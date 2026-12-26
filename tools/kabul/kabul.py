@@ -1320,14 +1320,17 @@ def k5_hiz(istemci: MCPIstemci | None, tail_dosyasi: Path | None, *, depo_koku: 
         return KSonuc(kod, BASLIKLAR[kod], KALDI, "manifestteki hız sınırı okunamadı", [f"{MANIFEST_PAKETI.as_posix()} okunamadı ya da biçimi bozuk (--depo-koku yanlış mı?); 20 sorgu atılmadı"])
     azami = K5_KUYRUK_AZAMI if sinir is None else sinir.azami_basari
     assert istemci is not None
+    iletisim: list[str] = []  # iletişim hatalarının türü: hüküm «bağlantı koptu» ile «401»i ayırt ettirmeli
     t0 = _simdi()
 
     def etiket(arac: str, girdi: dict) -> str:
         try:
             s = istemci.arac_cagir(arac, girdi)
-        except MCPHatasi:
+        except MCPHatasi as h:  # iletisi token ve adres taşımaz
+            iletisim.append(str(h))
             return "iletisim_hatasi"
-        except Exception:  # noqa: BLE001  tek sorgunun beklenmeyen hatası koşuyu çökertmesin
+        except Exception as h:  # noqa: BLE001  tek sorgunun beklenmeyen hatası koşuyu çökertmesin
+            iletisim.append(type(h).__name__)
             return "iletisim_hatasi"
         if s.hata or s.zarf is None:
             return "arac_hatasi"
@@ -1363,6 +1366,8 @@ def k5_hiz(istemci: MCPIstemci | None, tail_dosyasi: Path | None, *, depo_koku: 
     if acilan:
         kanit.append(f"pencerede {len(acilan)} devre_acildi satırı (kova bedesten): {', '.join(acilan)}")
     if hatali:
+        if iletisim:
+            kanit.append("iletişim hataları: " + ", ".join(f"{tur} ×{n}" for tur, n in sorted(Counter(iletisim).items())))
         kanit.append(f"DENEY GEÇERSİZ: {hatali} sorgu iletişim/araç hatası verdi (token süresi dolmuş/401, bağlantı, araç hatası olabilir); hız kanıtı sayılmaz")
         return KSonuc(kod, BASLIKLAR[kod], KALDI, f"{hatali}/{K5_SORGU_SAYISI} sorgu iletişim ya da araç hatası verdi", kanit)
     if islenen == 0 and not acilan:  # devre pencerede açıldıysa en az bir sorgu gitmiştir

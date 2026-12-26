@@ -16,6 +16,7 @@ import json
 import random
 import re
 import shutil
+import socket
 import sys
 import threading
 import time
@@ -244,6 +245,11 @@ def kapali_zarfi(kurum: str, sebep: str) -> dict:
     return z
 
 
+class _Sunucu(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 128  # standart kütüphanede 5'tir: K5'in aynı anda açtığı 20 bağlantı, sunucu yetişemezse düşerdi
+
+
 class FakeMCP:
     def __init__(self, *, sse: bool = False) -> None:
         self.token = JETON
@@ -288,9 +294,8 @@ class FakeMCP:
         self.tail_canli = False  # True: tail'e bekçi `gonderildi` olayları (wrangler tail --format json biçimi) yazılır
         self.tail_dusur: set[int] = set()  # `wrangler tail`in teslim etmediği gönderimlerin sırası (0'dan)
         self._anlar: list[float] = []  # bekçinin gönderim anları
-        self.sunucu = ThreadingHTTPServer(("127.0.0.1", 0), _Isleyici)
+        self.sunucu = _Sunucu(("127.0.0.1", 0), _Isleyici)
         self.sunucu.fake = self
-        self.sunucu.daemon_threads = True
         self.is_parcacigi = threading.Thread(target=self.sunucu.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
         self.is_parcacigi.start()
 
@@ -1369,6 +1374,23 @@ def _k5_tail(fake, tmp_path, *, canli: bool = True, aralik: float = 3.6) -> Path
     return fake.tail
 
 
+def test_sahte_sunucu_k5in_butun_baglantilarini_bekletebilir(fake):
+    """K5 20 bağlantıyı aynı anda açar. Sahte sunucu yavaş bir makinede henüz hiçbirini almamışken bile hepsi kuyruğa sığmalıdır: sığmayan bağlantı düşer ve K5 «iletişim
+    hatası» ile KALDI der (GitHub'da böyle oldu; standart kütüphanenin kuyruğu 5'tir)."""
+    al, ac = fake.sunucu.get_request, threading.Event()
+    fake.sunucu.get_request = lambda: (ac.wait(30), al())[1]
+    acik: list[socket.socket] = []
+    try:
+        for _ in range(kabul.K5_SORGU_SAYISI):
+            acik.append(socket.create_connection(fake.sunucu.server_address, timeout=2))
+    except OSError as h:
+        pytest.fail(f"{len(acik)} bağlantıdan sonra kuyruk doldu: {type(h).__name__}")
+    finally:
+        for s in acik:
+            s.close()
+        ac.set()
+
+
 def test_k5_tail_yoksa_dogrulanmadi_ve_sorgu_atilmaz(fake, istemci):
     s = kabul.k5_hiz(istemci, None, gunluk_bekleme=0)
     assert s.sonuc == kabul.DOGRULANMADI and fake.cagrilar == []
@@ -1572,6 +1594,7 @@ def test_k5_tum_sorgular_401_tail_dolu_olsa_da_kaldi(fake, istemci, tmp_path):
     assert s.sonuc == kabul.KALDI
     kanit = "\n".join(s.kanit)
     assert "iletisim_hatasi=20" in kanit and "DENEY GEÇERSİZ" in kanit
+    assert "HTTP 401" in kanit and "×20" in kanit and fake.token not in kanit  # hatanın türü kanıtta: «iletişim hatası» tek başına nedeni söylemez
 
 
 def test_k5_arac_hatasi_varsa_asla_gecti_degil(fake, istemci, tmp_path):
@@ -1650,7 +1673,7 @@ def test_k5_jeton_kurali_olmayan_kapida_da_devre_acildiysa_gecti_yok(fake, istem
     fake.jeton, fake.ret = None, "kuyruk_dolu"
     tail.write_text(_devre_satiri(dt.datetime.now(TZ03) + dt.timedelta(seconds=5), sebep=sebep), encoding="utf-8")
     s = kabul.k5_hiz(istemci, tail, depo_koku=kok, gunluk_bekleme=0)
-    assert s.sonuc == kabul.DOGRULANMADI and f"devre açıldı ({sebep})" in s.ozet and "jeton" not in s.ozet, s.kanit
+    assert s.sonuc == kabul.DOGRULANMADI and f"devre açıldı ({sebep})" in s.ozet and "jeton" not in s.ozet, "\n".join(s.kanit)
 
 
 def test_k5_asgari_islenen_sabiti_5():
@@ -1977,7 +2000,7 @@ def test_k5_jeton_yok_reddi_hemen_gelmeli(fake, istemci, tmp_path, monkeypatch, 
     tail.write_text("", encoding="utf-8")
     monkeypatch.setattr(kabul, "K5_HEMEN_SN", 0.2)
     s = kabul.k5_hiz(istemci, tail, gunluk_bekleme=0)
-    assert s.sonuc == kabul.DOGRULANMADI and "hemen" in s.ozet
+    assert s.sonuc == kabul.DOGRULANMADI and "hemen" in s.ozet, "\n".join(s.kanit)
 
 
 @pytest.mark.parametrize(

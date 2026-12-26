@@ -476,6 +476,7 @@ Araç sayısı 19'dan 22'ye çıktı: `mevzuat_tarihce`, `mevzuat_takip`, `yeten
 **Yetenekler.** Kapı on iki iş planı da verir (`gateway/yetenekler/`): hukuk araştırması, emsal karar, karşı görüş, atıf denetimi, süre hesabı, sözleşme inceleme, KVKK incelemesi, idari ceza itirazı, mevzuat değişikliği, yazılım uyumu, son kontrol ve «hukukçu gibi düşün». Plan nasıl düşünüleceğini ve hangi aracın sırayla çağrılacağını yazar; süre, ceza ve madde içeriği yazmaz, onları araçtan okutur.
 
 - MCP Skills uzantısını bilen istemcide (protokol `2026-07-28`) bağlanınca kendiliğinden görünür; bilmeyen istemci `yetenek_getir` ile aynı metni alır.
+- Claude Code'da (2.1.331 ve sonrası) etkileşimli oturumda `/mcp` → sunucu → «View skills» altındadır. `claude -p`, GitHub Actions ve Agent SDK MCP yeteneklerini göstermez: 26 Aralık 2026'da `claude -p` ile denendi, liste boştu, araçlar çalıştı. Etkileşimli görünüm bu depoda denenmedi.
 - Planları bir hukukçu incelemedi.
 - Yeni protokol yolu sorun çıkarırsa `--var YENI_PROTOKOL:kapali` ile kapatılır; eski yol ve `yetenek_getir` çalışmayı sürdürür.
 

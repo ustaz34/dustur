@@ -67,6 +67,14 @@ Bu kurulumda canlı kaynaklar, süre hesabı ve uyum denetimi çalışır. Arşi
 }
 ```
 
+Bütün projelerinizde kullanmak için aynı ayarı komutla ekleyin; tek tırnak önemlidir, anahtar dosyaya değil değişkenin adı yazılır:
+
+```sh
+claude mcp add --transport http --scope user turk-hukuku 'https://ustaz-hukuk.<alt-alan>.workers.dev/mcp' --header 'Authorization: Bearer ${HUKUK_MCP_ANAHTARI}'
+```
+
+Ajanınız kapıya bağlıyken bile resmî sitelere kendi ağınızdan gidebilir (WebFetch, `curl`). İstemiyorsanız projenizin `CLAUDE.md` dosyasına «Türk hukuku için yalnız turk-hukuku MCP'sini kullan, .gov.tr adreslerine doğrudan gitme» yazın.
+
 **OAuth ile** (`ORTAM=uretim`; varsayılan). Cloudflare Access ister ([`docs/kurulum.md`](docs/kurulum.md) §A.7). Anahtar tutmazsınız; Claude Code'da `/mcp` yazıp tarayıcıda onay verirsiniz. Bu yol testlerle sınandı, canlı bir kurulumda henüz denenmedi.
 
 ```sh

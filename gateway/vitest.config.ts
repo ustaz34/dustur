@@ -44,6 +44,9 @@ const SURELER = { testTimeout: 30_000, hookTimeout: 30_000 };
 export default defineConfig({
   test: {
     maxWorkers: "50%",
+    // Dosya önbelleği KAPALI kalır (vitest 5.1.2, @cloudflare/vitest-plugin 1.13.0). Açıkken tam koşuda workers dosyalarının çoğu çöker: Linux'ta «WebSocket … Message is too large», Windows'ta yalnız
+    // «Worker exited unexpectedly». Tek dosya koşusunda görünmez. 26 Aralık 2026'da temiz kopyada ölçüldü: açıkken 73 dosyanın 58'i. Yükseltmeden sonra açmak isterseniz tam koşuyla deneyin.
+    fsModuleCache: false,
     projects: [
       {
         test: {
