@@ -167,7 +167,7 @@ jobs:
 
       # Yapılandırma: .github/gitleaks.toml (varsayılan kural kümesi + yalnız yapay TLS test anahtarı için yol istisnası). Kişisel hesaplarda lisanssız çalışır;
       # bir kuruluşa taşınırsa GITLEAKS_LICENSE secret'ı gerekir. Bu adım ağsız ortamda doğrulanamadı: ilk koşuda sonucu denetleyin.
-      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .github/gitleaks.toml
