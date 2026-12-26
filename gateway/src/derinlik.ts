@@ -61,6 +61,8 @@ import { hukumCoz, isaretleriSinirla, kararBasliklari, type KararOzeti } from ".
 import { kirp, pencere, tekSatir, vekilCiftiOrtasi } from "./metin-kesimi";
 import { maddeAyiklaDetay, maddeDizini, maddeNoTam, maddeNoYaz, sorgudakiMaddeler } from "./araclar/madde-ayikla";
 import { maddeOzutu, mevzuatIcindekiler, type AyniAdli } from "./mevzuat-derinlik";
+import { abOzutu } from "./resmi-veri/ab-bolumleri";
+import { AB_HUKUKU } from "./resmi-veri/kaynaklar";
 import type { Belge, MevzuatKunye, Sonuc } from "./tipler";
 import { mulgaTuruMu } from "./tr-uri";
 import { trBuyuk, trKucuk } from "./turkce";
@@ -95,6 +97,8 @@ export type MaddeSecimi = {
   ayniAdli?: AyniAdli;
   /** Resmî veride sorgunun numarasıyla andığı maddeler (`6`, `geçici 2`). `bulunan` doluysa metin yalnız onlardır; `yinelenen`: başlığı belgede birden çok kez geçen, ilki verilen. */
   numarayla?: { bulunan: string[]; olmayan: string[]; yinelenen: { no: string; sayi: number }[] };
+  /** AB işleminde hangi bölümün neden verildiği (`resmi-veri/ab-bolumleri.ts`), yazıldığı gibi. */
+  bolumNotu?: string[];
 };
 
 export type DerinlikSonucu = MaddeSecimi & {
@@ -422,6 +426,10 @@ const maddeliAd = (b: Belge, gerekce: boolean | undefined): string | null => mad
  * aranır, başka madde onun yerine geçmez. Öbür belgelerde numara sorgunun sıradan bir sözüdür.
  */
 function ozutMetni(b: Belge, opts: DerinlikSecenekleri): Govde {
+  if (b.kunye?.tip === "resmi_veri" && b.kunye.kaynak === AB_HUKUKU) {
+    const { metin, notlar, uyarilar } = abOzutu(b.metin, opts.sorgu ?? ""); // İngilizce metin, kendi bölüm işaretleriyle: Türkçe madde kuralları uymaz
+    return { metin, uyarilar, baglam: JSON.stringify(["extract", "ab", metin]), secim: { bolumNotu: notlar } };
+  }
   const { maddeler, kalan } = sorgudakiMaddeler(b.kunye?.tip === "resmi_veri" ? (opts.sorgu ?? "") : "");
   if (maddeler.length === 0) return sozlerinOzutu(b, opts);
   const belgeMetni = typeof b.metin === "string" ? b.metin : "";

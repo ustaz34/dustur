@@ -415,12 +415,13 @@
         ]
       },
       "getir": {
-        "description": "Resmî veri belgesi. adres yalnız liste okunan kaynakta verilir: bir liste satırının bağlantısıdır (yüzde kodlanmış, yazdırılabilir ASCII, en çok 600 karakter); uyarlayıcı onu ayrıca manifestin baglanti kalıbıyla denetler.",
+        "description": "Resmî veri belgesi. adres yalnız liste okunan kaynakta verilir: bir liste satırının bağlantısıdır (yüzde kodlanmış, yazdırılabilir ASCII, en çok 600 karakter); uyarlayıcı onu ayrıca manifestin baglanti kalıbıyla denetler. ilk_metin yalnız cellar'da: birleştirilmiş sürüm yerine ilk yayımlanan metin (giriş gerekçeleri yalnız ondadır).",
         "type": "object",
         "additionalProperties": false,
         "required": ["kimlik"],
         "properties": {
           "kimlik": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:[!-~]{1,100}(?![\\s\\S])" },
+          "ilk_metin": { "type": "boolean" },
           "adres": { "type": "string", "pattern": "^https://[!-~]{1,592}(?![\\s\\S])" }
         }
       }

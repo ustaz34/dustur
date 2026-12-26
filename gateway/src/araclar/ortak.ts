@@ -316,6 +316,6 @@ export function belgeGorunumu(belge: Belge, rol: BelgeGorunumu["rol"], istek: De
     gorunum: { kunye, mime: belge.mime, metin: sonuc.metin, token_tahmini: sonuc.token_tahmini, devam_imleci: sonuc.devam_imleci ?? null, rol },
     uyarilar: sonuc.uyarilar,
     iskelet: istek.depth === "skeleton" || sonuc.uyarilar.includes("extract_sorgusuz") || sonuc.uyarilar.includes("extract_eslesme_yok"),
-    secim: { madde: sonuc.madde, ekte: sonuc.ekte, ayniAdli: sonuc.ayniAdli, numarayla: sonuc.numarayla },
+    secim: { madde: sonuc.madde, ekte: sonuc.ekte, ayniAdli: sonuc.ayniAdli, numarayla: sonuc.numarayla, bolumNotu: sonuc.bolumNotu },
   };
 }

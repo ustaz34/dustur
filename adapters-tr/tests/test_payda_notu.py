@@ -100,7 +100,7 @@ PAYDA_NOTLARI = {
     ),
     "disisleri_arsiv": "Sayfadaki 17 kurucu antlaşma (25 Aralık 2026).",
     "cellar": (
-        "Yalnız künye ve EUR-Lex bağlantısı: AB antlaşmaları, uluslararası anlaşmalar, AB mevzuatı, ABAD kararları ve hukuk sözcüsü görüşleri; tasarı, düzeltme ve konsolide metin yok. "
+        "AB antlaşmaları, uluslararası anlaşmalar ve AB mevzuatı künyesi ve İngilizce metniyle; ABAD kararları ve hukuk sözcüsü görüşleri yalnız künyesi ve EUR-Lex bağlantısıyla; tasarı ve düzeltme yok. "
         "Yalnız başlıklarda aranır; numarası yazılan işlemin kendisi başa konur. Sıra yeniden eskiyedir ama AB sunucusunun verdiği güne göredir, o gün yanlış olabilir: tarihi belgeden doğrulayın. Başlıklar İngilizcedir; İngilizce sözcük, CELEX, işlem numarası (2016/679) ya da dava numarası (C-26/62) yazın."
     ),
     "hcch": (

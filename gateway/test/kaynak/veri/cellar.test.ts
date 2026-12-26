@@ -261,7 +261,7 @@ describe("künye", () => {
         veri_turu: "uluslararasi_belge",
         tarih: "2016-04-27",
         baslik: TUZUK["baslik"],
-        metin_durumu: "verilmiyor",
+        metin_durumu: "acilabilir",
         resmi_link: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32016R0679",
         bilgi: { celex: "32016R0679", belge_turu: "Tüzük (REG)", eli: "http://data.europa.eu/eli/reg/2016/679/oj", metin_dilleri: "DEU, ENG, FRA", turkce_metin: "resmî Türkçe metin yok", tarih_notu: "başlıkta gün yazmıyor: tarih başlıkla doğrulanamadı" },
       }),
@@ -411,15 +411,16 @@ describe("bozuk_yanit", () => {
 });
 
 describe("metin_istenince", () => {
-  test("getir künyeyi verir: tek istek, EUR-Lex'e istek yok", async () => {
-    const { istemci, ag } = istemciYap("cellar", sparql(dillerle(TUZUK, "ENG")));
-    const s = AramaSonucu.parse(await cellarAdaptoru.islemler["getir"]!(istemci, { kimlik: "cellar:32016R0679" }));
-    expect(s.ogeler.map((o) => o.tip === "resmi_veri" && o.metin_durumu)).toEqual(["verilmiyor"]);
-    expect(ag.istekler.map((i) => new URL(i.url).hostname)).toEqual(["publications.europa.eu"]);
+  test("yargı belgesinde getir künyeyi ve nedeni verir: tek istek, metin sorulmaz", async () => {
+    const { istemci, ag } = istemciYap("cellar", sparql(dillerle(KARAR, "ENG")));
+    const s = AramaSonucu.parse(await cellarAdaptoru.islemler["getir"]!(istemci, { kimlik: "cellar:62018CJ0311" }));
+    expect(s.ogeler).toMatchObject([{ metin_durumu: "verilmiyor", bilgi: { metin_notu: expect.stringContaining("dava taraflarının adını taşıyabilir") } }]);
+    expect(ag.istekler.map((i) => sorguOku(i))).toEqual([kimlikSorgusu("62018CJ0311")]);
   });
 
   test("kaydı olmayan ve kaynağın biçiminde olmayan kimlik", async () => {
-    expect(await hatasi(sparql([]), "getir", { kimlik: "cellar:32016R9999" })).toMatchObject({ sebep: "http_404", ayrinti: "kayit_yok", istek: 1 });
+    expect(await hatasi(sparql([]), "getir", { kimlik: "cellar:62018CJ9999" })).toMatchObject({ sebep: "http_404", ayrinti: "kayit_yok", istek: 1 });
+    expect(await hatasi(sparql([]), "getir", { kimlik: "cellar:32016R9999" })).toMatchObject({ sebep: "http_404", ayrinti: "kayit_yok", istek: 2 }); // metnin adresi, sonra yalnız künye
     for (const islem of ["ara", "getir"] as const) expect(await hatasi(sparql([]), islem, { kimlik: `cellar:32016R0679"}` })).toEqual({ sebep: "ayristirma", ayrinti: "gecersiz_kimlik", istek: 0 });
   });
 });

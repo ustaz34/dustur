@@ -1,6 +1,9 @@
-// AB mevzuatı ve ABAD kararlarının künyesi (`sources/cellar.yaml`), `resmi_veri` aracının kaynağı: AB Yayın Ofisi'nin SPARQL ucu (CELLAR).
+// AB mevzuatının künyesi ve metni, ABAD kararlarının künyesi (`sources/cellar.yaml`), `resmi_veri` aracının kaynağı: AB Yayın Ofisi'nin SPARQL ucu ve belge deposu (CELLAR). EUR-Lex'e istek gitmez.
 //
-// - `ara({kimlik})` ve `getir({kimlik})` → CELEX'in künyesi, bir istek. Metin verilmez, EUR-Lex'e istek gitmez: `getir` de tek ögeli liste döner.
+// - `ara({kimlik})` → CELEX'in künyesi, bir istek.
+// - `getir({kimlik, ilk_metin?})` → işlemin İngilizce metni, olağan yolda iki istek: künye, sürümler ve metnin adresi tek sorguda; ardından metin. Tarihi gelmiş en yeni birleştirilmiş sürüm okunur, alınamaz ya da
+//   maddesizse bir öncekisi, sonra ilk yayımlanan metin (en çok üç metin isteği). `ilk_metin`: giriş gerekçeleri yalnız ilk metindedir. Hangi metnin neden verildiği künyenin `metin_notu` alanındadır. Kişi listeleri verilmez (`ab-metni.ts: kisisiz`).
+//   ABAD kararının, atama kararının ve İngilizce HTML'i olmayan işlemin künyesi tek ögeli liste olarak döner.
 // - `ara({metin, sayfa?})` → CELEX ya da dava numarası yazıldıysa o kayıt; değilse İngilizce başlıklarda arama. Dava numarasında üç belge birden sorulur (karar, order, hukuk sözcüsü görüşü); hiçbiri yoksa ikinci istek numarayı
 //   başlıklarda arar: birleştirilmiş davaların CELEX'i yalnız ilk numarayı taşır. İşlem numarasında (`2016/679`, `95/46/EC`) önce olası CELEX'ler sorulur, işlemin kendisi listenin başına konur; ikinci istek onu
 //   başlığında ananları getirir. Arama en yeniden eskiye sıraladığı için işlemin kendisi yoksa ilk sayfada görünmezdi (25 Aralık 2026).
@@ -14,14 +17,16 @@
 
 import { manifestler } from "../../manifestler";
 import { kirp, tekSatir } from "../../metin-kesimi";
-import { veriAyari, veriKimligiMi } from "../../resmi-veri/kaynaklar";
-import { ResmiVeri } from "../../tipler";
+import { abBolumleri, EKLER_VERILMEDI } from "../../resmi-veri/ab-bolumleri";
+import { BIRLESTIRILMIS_SURUM, DAHA_YENI_SURUM, METIN_NOTU, veriAyari, veriKimligiMi, YURURLUKTE_DEGIL } from "../../resmi-veri/kaynaklar";
+import { ResmiVeri, type Belge } from "../../tipler";
 import { trKucuk } from "../../turkce";
+import { abEksiz, abGovdeTamMi, abMetniOku, atamaMi, kisisiz } from "../ab-metni";
 import { AdaptorHatasi } from "../hata";
 import type { KaynakIstemcisi } from "../istemci";
 import type { Adaptor } from "../kayit";
-import { AramaSonucu, nesneMi } from "../ortak";
-import { gunGecerliMi, gunMetni } from "../saat-tr";
+import { AramaSonucu, belgeKur, nesneMi } from "../ortak";
+import { bugun, gunGecerliMi, gunMetni } from "../saat-tr";
 
 const KAYNAK = "cellar";
 const VERI = veriAyari(KAYNAK, manifestler)!;
@@ -109,19 +114,49 @@ const celexOku = (girdi: string): string | null => {
   return CELEX.test(celex) ? celex : null;
 };
 
+/** İki künye sorgusunun ortak satırları. */
+const KUNYE_ALANLARI = `  OPTIONAL { ?eser cdm:work_has_resource-type ?tur }
+  OPTIONAL { ?eser cdm:work_date_document ?tarih }
+  OPTIONAL { ?eser cdm:resource_legal_eli ?eli }
+`;
+const BASLIK_ALANI = `  OPTIONAL { ?ingilizce cdm:expression_belongs_to_work ?eser ; cdm:expression_uses_language ${INGILIZCE} ; cdm:expression_title ?baslik }
+`;
+
 /** Verilen CELEX'lerin künyesi, dil başına satır. */
 export function kimlikSorgusu(...celexler: string[]): string {
   if (celexler.length === 0 || !celexler.every((c) => CELEX.test(c))) throw new AdaptorHatasi("ayristirma", "gecersiz_kimlik");
   return `${ONEKLER}SELECT DISTINCT ?celex ?tur ?tarih ?eli ?ecli ?dil ?baslik WHERE {
   VALUES ?celex { ${celexler.map((c) => `"${c}"^^xsd:string`).join(" ")} }
   ?eser cdm:resource_legal_id_celex ?celex .
-  OPTIONAL { ?eser cdm:work_has_resource-type ?tur }
-  OPTIONAL { ?eser cdm:work_date_document ?tarih }
-  OPTIONAL { ?eser cdm:resource_legal_eli ?eli }
-  OPTIONAL { ?eser cdm:case-law_ecli ?ecli }
+${KUNYE_ALANLARI}  OPTIONAL { ?eser cdm:case-law_ecli ?ecli }
   OPTIONAL { ?ifade cdm:expression_belongs_to_work ?eser ; cdm:expression_uses_language ?dil }
-  OPTIONAL { ?ingilizce cdm:expression_belongs_to_work ?eser ; cdm:expression_uses_language ${INGILIZCE} ; cdm:expression_title ?baslik }
-} LIMIT ${SATIR_AZAMI}`;
+${BASLIK_ALANI}} LIMIT ${SATIR_AZAMI}`;
+}
+
+/**
+ * İşlemin künyesi ile İngilizce HTML metinlerinin adresleri: kendisi ve birleştirilmiş sürümleri; ikinci kolun satırları yalnız işlemin dillerini taşır. ÖLÇÜLDÜ (26 Aralık 2026): `act_consolidated_consolidates_resource_legal` işlemin DEĞİŞTİRDİĞİ işlemlerin sürümlerini de verir
+ * (2016/679 → 95/46'nınki), `based_on` yalnız kendisininkini; numara ayrıca denetlenir. Birleştirilmiş sürümün CELEX'i `0` ile başlar, günüyle biter: `02002L0058-20091219`.
+ */
+export function metinSorgusu(celex: string): string {
+  if (!CELEX.test(celex)) throw new AdaptorHatasi("ayristirma", "gecersiz_kimlik");
+  const islem = `VALUES ?celex { "${celex}"^^xsd:string }
+    ?eser cdm:resource_legal_id_celex ?celex .`;
+  return `${ONEKLER}SELECT DISTINCT ?celex ?tur ?tarih ?eli ?baslik ?yururluk ?bitis ?surum ?tip ?oge ?dil WHERE {
+  {
+    ${islem}
+    { ?belge cdm:resource_legal_id_celex ?celex } UNION { ?belge cdm:act_consolidated_based_on_resource_legal ?eser }
+    ?belge cdm:resource_legal_id_celex ?surum .
+    ?ifade cdm:expression_belongs_to_work ?belge ; cdm:expression_uses_language ${INGILIZCE} .
+    ?bicim cdm:manifestation_manifests_expression ?ifade ; cdm:manifestation_type ?tip .
+    FILTER(REGEX(STR(?tip), "html"))
+    ?oge cdm:item_belongs_to_manifestation ?bicim .
+  } UNION {
+    ${islem}
+    ?ceviri cdm:expression_belongs_to_work ?eser ; cdm:expression_uses_language ?dil .
+  }
+${KUNYE_ALANLARI}  OPTIONAL { ?eser cdm:resource_legal_in-force ?yururluk }
+  OPTIONAL { ?eser cdm:resource_legal_date_end-of-validity ?bitis }
+${BASLIK_ALANI}} ORDER BY DESC(?surum) LIMIT ${SATIR_AZAMI}`;
 }
 
 /**
@@ -240,6 +275,9 @@ function davaNotu(celex: string): string | null {
 /** `tarihler` alanında başlıktan okunan günün işareti: ucun verdiği günle çelişiyor. */
 const BASLIKTA = " (başlıkta)";
 
+/** Metni istenebilir: antlaşma, anlaşma ve mevzuat (1–3), atama kararı değilse. Yargı belgesinin metni dava taraflarının adını taşır. */
+const metniVar = (celex: string, baslik: string): boolean => /^[123]/.test(celex) && !atamaMi(baslik);
+
 /** `tekKayit`: bütün dilleri sorulmuş kayıt; listede dil sorulmaz, uzun başlığın bütünü verilmez. */
 function ogeKur(celex: string, satirlar: readonly Satir[], tekKayit: boolean): ResmiVeri {
   const degerler = (alan: string): string[] => [...new Set(satirlar.flatMap((s) => s[alan] ?? []))].sort();
@@ -270,7 +308,7 @@ function ogeKur(celex: string, satirlar: readonly Satir[], tekKayit: boolean): R
     veri_turu: VERI.tur,
     tarih: gunler.length === 1 ? gunler[0]! : null,
     baslik: kirp(baslik, baslik.length > BASLIK_AZAMI ? BASLIK_AZAMI - 1 : BASLIK_AZAMI),
-    metin_durumu: "verilmiyor",
+    metin_durumu: metniVar(celex, baslik) ? "acilabilir" : "verilmiyor",
     resmi_link: BELGE_ADRESI + celex,
     bilgi: Object.fromEntries(Object.entries(bilgi).flatMap(([ad, d]) => (d ? [[ad, kirp(d, BILGI_AZAMI - 1)]] : []))),
   });
@@ -345,11 +383,137 @@ async function ara(istemci: KaynakIstemcisi, govde: Record<string, unknown>): Pr
   return sayfa === 1 ? islemle(istemci, islemler, aranan) : baslikta(istemci, aranan, sayfa);
 }
 
-/** Metin yoktur: ögenin künyesi, tek ögeli liste olarak. */
-async function getir(istemci: KaynakIstemcisi, govde: Record<string, unknown>): Promise<AramaSonucu> {
-  const s = await celexle(istemci, [kimlikCelex(govde["kimlik"])], "getir");
-  if (s.ogeler.length === 0) throw new AdaptorHatasi("http_404", "kayit_yok");
-  return s;
+// --- metin -----------------------------------------------------------------------------------------------------------
+
+const METIN_ADRESI = /^https?:\/\/publications\.europa\.eu(\/resource\/cellar\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.[0-9]{4}\.[0-9]{2}\/DOC_[0-9]{1,3})$/;
+/** Bundan uzun HTML'in yalnız ilk ekten öncesi ayrıştırılır, o da uzunsa hiç. Ölçülenler (26 Aralık 2026): 1215/2012 2,39 MB (gömülü resimli), 2024/1689 1,26 MB; yalnız 269/2014'ün birleştirilmiş sürümü aşıyor (12,4 MB, maddeleri ilk 360 bin karakterde). */
+const HTML_AZAMI = 6_000_000;
+/** Bir sürümün metni: adresi ve kaç dosyada yayımlandığı. `gun`: birleştirilmiş sürümün günü, ilk metinde `null`. */
+type Surum = { celex: string; gun: string | null; adres: string; dosya: number };
+
+/** Yanıttaki sürümler, en yeni birleştirilmişten eskiye, ilk metin sonda. Adresi tanınmayan satır sayılmaz; XHTML varsa o, sürümün dosyalarından numarası en küçük olanı okunur. */
+function surumler(celex: string, satirlar: readonly Satir[]): Surum[] {
+  const adlari = [...new Set(satirlar.flatMap((s) => s["surum"] ?? []))];
+  return adlari.flatMap((surum): Surum[] => {
+    const e = surum.startsWith(`0${celex.slice(1)}-`) ? /-([0-9]{4})([0-9]{2})([0-9]{2})$/.exec(surum) : null;
+    const gun = e === null ? null : xsdGunu(e.slice(1).join("-"));
+    if (surum !== celex && gun === null) return [];
+    const dosyalar = (tip: string): string[] => [...new Set(satirlar.flatMap((s) => (s["surum"] === surum && s["tip"]?.startsWith(tip) === true ? (METIN_ADRESI.exec(s["oge"] ?? "")?.[1] ?? []) : [])))].sort((a, b) => a.length - b.length || a.localeCompare(b));
+    const [xhtml, hepsi] = [dosyalar("xhtml"), dosyalar("")];
+    const [yol] = xhtml.length > 0 ? xhtml : hepsi;
+    return yol === undefined ? [] : [{ celex: surum, gun, adres: `https://publications.europa.eu${yol}`, dosya: xhtml.length || hepsi.length }];
+  }).sort((a, b) => (b.gun ?? "").localeCompare(a.gun ?? ""));
+}
+
+const gunYaz = (gun: string): string => gun.split("-").reverse().join(".");
+
+/** Künyenin yürürlük alanları; yazmıyorsa ya da kopya kayıtlar çelişiyorsa `null`. */
+function yururlukOku(satirlar: readonly Satir[]): string | null {
+  const degerler = new Set(satirlar.flatMap((s) => s["yururluk"] ?? []).map((d) => /^(?:1|true)$/i.test(d)));
+  const bitis = [...new Set(satirlar.flatMap((s) => xsdGunu(s["bitis"] ?? "") ?? []))].sort().at(-1);
+  if (degerler.size > 1) return null;
+  const bitti = bitis !== undefined && bitis < bugun();
+  if (bitti || degerler.has(false)) return `${YURURLUKTE_DEGIL}${bitti ? ` (geçerliliği ${gunYaz(bitis)} tarihinde bitti)` : ""}`;
+  return degerler.has(true) ? "künyeye göre yürürlükte" : null;
+}
+
+const KALICI_AYRINTI: Readonly<Record<string, string>> = { govde_cok_buyuk: "çok büyük", izinsiz_yonlendirme: "adresi izin verilmeyen bir yere yönlendiriyor", cok_fazla_yonlendirme: "adresi yanıt vermedi" };
+/** Bir daha istense de sonucu değişmeyecek ret; başkası (hız, süre, 5xx, çözülemeyen gövde) çağırana hata olarak döner: künye yanıtı 12 saat saklanır. */
+function kaliciRet(hata: unknown): string {
+  const ret = !(hata instanceof AdaptorHatasi) ? undefined : /^http_4(?:04|06|10)$/.test(hata.sebep) ? "adresi yanıt vermedi" : KALICI_AYRINTI[hata.ayrinti ?? ""];
+  if (ret === undefined) throw hata;
+  return ret;
+}
+
+/** Sürüm okundu, içinde madde yok: yürürlükten kalkan işlemin son birleştirilmiş sürümü yalnız kapaktır (95/46, 25.05.2018). Kaynağın kalıcı durumu, sonraki istekte değişmez. */
+const MADDESIZ = "maddeleri tanınmadı (yalnız kapak olabilir)";
+const BIRLESIK_AZAMI = 2;
+
+/** Sürümün metni ya da neden okunamadığı. `eksiz`: belge çok büyüktü, ekleri okunmadı. */
+async function surumOku(istemci: KaynakIstemcisi, { adres, celex, gun }: Surum): Promise<{ metin: string; bayt: Uint8Array; eksiz: boolean } | string> {
+  let y: Awaited<ReturnType<KaynakIstemcisi["metinAl"]>>;
+  try {
+    y = await istemci.metinAl("GET", adres, { islem: "getir", basliklar: { accept: "*/*", "accept-language": "eng" }, yonlendirmeAzami: 2, httpsYap: true });
+  } catch (hata) {
+    return kaliciRet(hata);
+  }
+  if (!abGovdeTamMi(y.metin)) throw new AdaptorHatasi("ayristirma", "yarim_govde");
+  const eksiz = y.metin.length > HTML_AZAMI;
+  const govde = eksiz ? abEksiz(y.metin) : y.metin;
+  const metin = govde === null || govde.length > HTML_AZAMI ? null : abMetniOku(govde);
+  if (metin === null) return "çok büyük";
+  // Maddesi de eki de tanınmayan birleştirilmiş sürüm yerine ilk metin okunur; ilk metnin kendisi maddesiz olabilir (tavsiye, bildirim).
+  if (abBolumleri(metin).some((b) => b.tur === "madde" || b.tur === "ek")) return { metin, bayt: y.bayt, eksiz };
+  // Bakım ya da hata sayfası da 200 ile gelebilir: kapak kendi numarasını (`01995L0046 — EN —`), ilk metin Resmî Gazete başlığını taşır (eldeki beş ve altı gerçek metnin hepsi). Taşımayan, saklanmayan hatadır.
+  if (gun === null ? !metin.slice(0, 2_000).includes("Official Journal") : !metin.includes(celex.split("-")[0]!)) throw new AdaptorHatasi("ayristirma", "taninmayan_govde");
+  return gun === null && metin.length > 200 ? { metin, bayt: y.bayt, eksiz } : MADDESIZ;
+}
+
+type Atlanan = { celex: string; neden: string };
+const retYaz = (atlanan: readonly Atlanan[]): string[] => atlanan.map((x) => `${x.celex}: ${x.neden}`);
+
+/** Verilen metnin ne olduğu: her yanıtta yazar. */
+function metinNotu(okunan: Surum, hepsi: readonly Surum[], ilkIstendi: boolean, atlanan: readonly Atlanan[], cikan: readonly string[], eksiz: boolean, yururluk: string | null): string {
+  const retler = retYaz(atlanan);
+  // Yalnız kapak olduğu görülen sürüm «var» diye anılmaz.
+  const bugunku = hepsi.find((s) => s.gun !== null && s.gun <= bugun() && !atlanan.some((x) => x.celex === s.celex && x.neden === MADDESIZ));
+  const ileri = hepsi.filter((s) => s.gun !== null && s.gun > bugun()).at(-1);
+  const neden = ilkIstendi ? "giriş gerekçesi istendiği için" : retler.length > 0 ? `birleştirilmiş sürüm okunamadığı için (${retler.join("; ")})` : "birleştirilmiş sürümü bulunamadığı için";
+  return [
+    okunan.gun === null
+      ? `verilen metin işlemin İLK YAYIMLANAN hâlidir (${neden}): sonradan değişmiş olabilir${bugunku === undefined ? "" : `; ${gunYaz(bugunku.gun!)} tarihli birleştirilmiş sürümü var${ilkIstendi ? ", maddeler için sorguyu recital yazmadan yineleyin" : ""}`}`
+      : `verilen metin ${gunYaz(okunan.gun)} tarihli birleştirilmiş sürümdür (${okunan.celex}): bilgi amaçlıdır, bağlayıcı olan AB Resmî Gazetesi'nde yayımlanan metindir; sonraki değişiklikler görünmeyebilir. Giriş gerekçelerini taşımaz: gerekçe için sorguya recital 1 gibi numarasını yazın`,
+    ...(okunan.gun === null || retler.length === 0 ? [] : [`daha yeni birleştirilmiş sürüm verilmedi (${retler.join("; ")}): verilen metin sonradan değişmiş olabilir`]),
+    ...(ileri === undefined ? [] : [`ileri tarihli bir birleştirilmiş sürümü de var (${gunYaz(ileri.gun!)}): henüz uygulanmadığı için verilmedi`]),
+    ...(okunan.dosya > 1 ? [`bu sürüm ${okunan.dosya} dosyada yayımlanmış, yalnız ilki okundu: ekler eksik olabilir`] : []),
+    ...(eksiz ? ["ekler çok büyük olduğu için verilmedi, resmî bağlantıdan okuyun"] : []),
+    ...(cikan.length === 0 ? [] : [`kişi listesi taşıyabildiği için verilmeyen bölümler: ${cikan.join(", ")}`]),
+    `yürürlük: ${yururluk ?? "bilinmiyor, künyede yazmıyor"}; EUR-Lex'ten doğrulayın`,
+    "metin İngilizcedir, kapı çeviri yapmaz",
+  ].join(". ");
+}
+
+/** Metni verilmeyen kaydın künyesi, tek ögeli liste olarak; nedeni `metin_notu`ndadır. */
+const kunyeyle = (oge: ResmiVeri, not: string, uyarilar: readonly string[] = []): AramaSonucu => AramaSonucu.parse({ ogeler: [{ ...oge, metin_durumu: "verilmiyor", bilgi: { ...oge.bilgi, [METIN_NOTU]: not } }], toplam: 1, uyarilar });
+const RESMISI = "resmî bağlantıdan açın";
+const ATAMA_NOTU = `metni verilmiyor: atama kararı kişi adı taşır; ${RESMISI}`;
+
+async function getir(istemci: KaynakIstemcisi, govde: Record<string, unknown>): Promise<AramaSonucu | Belge> {
+  const celex = kimlikCelex(govde["kimlik"]);
+  const mevzuat = /^[123]/.test(celex);
+  const satirlar = mevzuat ? kayitlar(await sor(istemci, metinSorgusu(celex), "getir"), (c) => c === celex).kayit.get(celex) : undefined;
+  const hepsi = surumler(celex, satirlar ?? []);
+  const { ogeler: [oge], uyarilar } = satirlar === undefined ? await celexle(istemci, [celex], "getir") : { ogeler: [ogeKur(celex, satirlar, true)], uyarilar: [] };
+  if (oge?.tip !== "resmi_veri") throw new AdaptorHatasi("http_404", "kayit_yok");
+  if (!mevzuat) return kunyeyle(oge, `metni verilmiyor: mahkeme kararı ve görüşü dava taraflarının adını taşıyabilir; ${RESMISI}`, uyarilar);
+  const yururluk = yururlukOku(satirlar ?? []);
+  if (yururluk !== null) oge.bilgi["yururluk"] = yururluk;
+  const baslik = oge.bilgi["tam_baslik"] ?? oge.baslik;
+  if (atamaMi(baslik)) return kunyeyle(oge, ATAMA_NOTU, uyarilar);
+  if (satirlar === undefined || hepsi.length === 0) return kunyeyle(oge, `metni verilemedi: AB Yayın Ofisi'nin deposunda İngilizce HTML metni bulunamadı (yalnız PDF olabilir); ${RESMISI}`, uyarilar);
+  const ilk = hepsi.find((s) => s.gun === null);
+  const birlesikler = hepsi.filter((s) => s.gun !== null && s.gun <= bugun()).slice(0, BIRLESIK_AZAMI);
+  const ilkIstendi = govde["ilk_metin"] === true && ilk !== undefined;
+  const atlanan: Atlanan[] = [];
+  for (const surum of ilkIstendi ? [ilk] : [...birlesikler, ilk]) {
+    if (surum === undefined) continue;
+    const okunan = await surumOku(istemci, surum);
+    if (typeof okunan === "string") {
+      atlanan.push({ celex: surum.celex, neden: okunan });
+      continue;
+    }
+    const suzulen = kisisiz(okunan.metin, baslik);
+    if (suzulen === null) return kunyeyle(oge, `metni verilmiyor: kişi listesi taşıyabilir, maddeleri güvenle ayrılamadı; ${RESMISI}`);
+    const kunye: ResmiVeri = {
+      ...oge,
+      metin_durumu: suzulen.cikan.length > 0 || okunan.eksiz ? "izinli_bolumler" : "acilabilir",
+      bilgi: { ...oge.bilgi, dil: "İngilizce", ...(surum.gun === null ? {} : { [BIRLESTIRILMIS_SURUM]: surum.celex }), ...(atlanan.length === 0 ? {} : { [DAHA_YENI_SURUM]: atlanan[0]!.celex }), [METIN_NOTU]: metinNotu(surum, hepsi, ilkIstendi, atlanan, suzulen.cikan, okunan.eksiz, yururluk) },
+    };
+    // Kaynak düzelince daha yeni sürüm okunsun diye yedeğe düşen yanıt uyarı taşır, saklanmaz. Atlanan yalnız kapaksa saklanır; uyarıyı araç künyeden yazar (`abUyarilari`).
+    const metin = okunan.eksiz ? `${suzulen.metin}\n\n## ANNEX\n${EKLER_VERILMEDI}` : suzulen.metin;
+    return { ...(await belgeKur(okunan.bayt, "text/html", metin)), kunye, ham_b64: null, uyarilar: atlanan.some((x) => x.neden !== MADDESIZ) ? ["metin_eski_olabilir"] : [] };
+  }
+  return kunyeyle(oge, `metni verilemedi (${retYaz(atlanan).join("; ")}); ${RESMISI}`, ["ayristirma_kaymasi_olasi"]);
 }
 
 export const cellarAdaptoru: Adaptor = { kimlik: KAYNAK, islemler: { ara, getir }, kanaryaAlanlari: () => ["tarih", "baslik"] };

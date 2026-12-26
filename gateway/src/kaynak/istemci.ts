@@ -133,6 +133,8 @@ export type IstekSecenekleri = {
   hataIsaretleri?: HataIsaretleri;
   /** İzlenecek en çok yönlendirme (varsayılan `MAKS_YONLENDIRME`). 0: izlenmez, `cok_fazla_yonlendirme` olur; çağrı tek HTTP isteği kalsın diye (Resmî Gazete ve mevzuat.gov.tr'nin ortak kovası çağrı sayar). */
   yonlendirmeAzami?: number;
+  /** Aynı ana makinenin `http:` adresine yönlendirme `https:` ile izlenir (CELLAR adreslerini öyle yazar); `http:`ye istek yine gitmez. */
+  httpsYap?: boolean;
 };
 
 /** `istek`'in ek seçeneği: yanıttan ne beklendiği (Python `beklenen`). `metinAl`/`jsonAl` bunu kendileri verir. */
@@ -571,7 +573,7 @@ export class KaynakIstemcisi {
   istek(yontem: "GET" | "POST", url: string, secenekler: IstekSecenekleri & { beklenen: "html" }): Promise<MetinYaniti>;
   istek(yontem: "GET" | "POST", url: string, secenekler?: IstekSecenekleri & BeklenenSecenegi): Promise<Yanit>;
   async istek(yontem: "GET" | "POST", url: string, secenekler: IstekSecenekleri & BeklenenSecenegi = {}): Promise<Yanit> {
-    const { islem = null, json, govde, basliklar, hataIsaretleri, beklenen = "bayt", iptal, yonlendirmeAzami = MAKS_YONLENDIRME } = secenekler;
+    const { islem = null, json, govde, basliklar, hataIsaretleri, beklenen = "bayt", iptal, yonlendirmeAzami = MAKS_YONLENDIRME, httpsYap = false } = secenekler;
     if (json !== undefined && govde !== undefined) throw new TypeError("json ve govde birlikte verilemez");
     // `fetch` GET/HEAD isteğine gövde verilince TypeError atar; bu çağıran hatası ağ kopması (devre açan `baglanti_kesildi`) sanılmasın diye ağa çıkmadan reddedilir.
     // (Tür yalnız GET|POST kabul eder; çalışma zamanı denetimi JS çağıranlarını ve `as` ile geçirilen `HEAD`'i de kapsar.)
@@ -604,7 +606,7 @@ export class KaynakIstemcisi {
         try {
           const ham = await this.#tekIstek(yontemSimdi, hedef, baslik, govdeBayt);
           yanitBayti = ham.bayt.byteLength;
-          const yeni = this.#yonlendirmeHedefi(ham, hedef, izlenen, yonlendirmeAzami, islem);
+          const yeni = this.#yonlendirmeHedefi(ham, hedef, izlenen, yonlendirmeAzami, islem, httpsYap);
           if (yeni === null) return this.#yanitiIsle(ham, hedef, beklenen, isaretlerKodlu);
           yonlendirme = { kod: ham.durum, yeni };
         } catch (hata) {
@@ -821,12 +823,13 @@ export class KaynakIstemcisi {
    * Yanıt izlenecek bir yönlendirmeyse hedef adres (denetlenmiş), değilse `null`.
    * Reddedilen yönlendirme için `olay: "izinsiz_yonlendirme"` satırı yazılır; satırda yalnız hedef HOST adı vardır (yol, sorgu ve kullanıcı bilgisi yazılmaz).
    */
-  #yonlendirmeHedefi(ham: HamYanit, onceki: URL, izlenen: number, azami: number, islem: string | null): URL | null {
+  #yonlendirmeHedefi(ham: HamYanit, onceki: URL, izlenen: number, azami: number, islem: string | null, httpsYap: boolean): URL | null {
     const konum = ham.basliklar.get("location");
     if (!YONLENDIRME_KODLARI.has(ham.durum) || konum === null) return null;
     let yeni: URL;
     try {
       yeni = new URL(konum, onceki); // göreli adresi geçerli adrese göre çözer
+      if (httpsYap && yeni.protocol === "http:" && yeni.host === onceki.host) yeni.protocol = "https:";
     } catch {
       this.#gunlukYaz("izinsiz_yonlendirme", islem, { hedef_host: null });
       throw new AdaptorHatasi("ayristirma", "izinsiz_yonlendirme");

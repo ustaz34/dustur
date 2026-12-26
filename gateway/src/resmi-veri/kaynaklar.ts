@@ -67,7 +67,7 @@ const KAYNAK_NOTU: Readonly<Record<string, string>> = {
   ab_baskanligi:
     `${TUR_NOTU.uluslararasi_belge} Ortaklık Konseyi kararının yürürlüğünü ayrıca araştırın; ilerleme raporu bağlayıcı değildir.`,
   [AB_HUKUKU]:
-    "Hukuki dayanak değildir: Türkiye AB üyesi değildir, AB mevzuatı ve ABAD kararı Türkiye'de kendiliğinden bağlayıcı değildir. Türkiye'nin taraf olduğu antlaşmayı Resmî Gazete'den doğrulayın, ortaklık kararının yürürlüğünü ayrıca araştırın. Metin EUR-Lex'tedir.",
+    "Hukuki dayanak değildir: Türkiye AB üyesi değildir, AB mevzuatı ve ABAD kararı Türkiye'de kendiliğinden bağlayıcı değildir. Türkiye'nin taraf olduğu antlaşmayı Resmî Gazete'den doğrulayın, ortaklık kararının yürürlüğünü ayrıca araştırın. Aslı EUR-Lex'tedir.",
   clout:
     "Hukuki dayanak değildir: yabancı mahkeme ve hakem kararlarının listesidir, Türkiye'de bağlayıcı değildir. Türkiye'nin taraf olduğu Viyana Satım Sözleşmesi'nin (CISG) metni ayrıdır, onu Resmî Gazete'den doğrulayın.",
 };
@@ -78,6 +78,22 @@ export const GENEL_VERI_NOTU = "Hukuki dayanak değildir; bu araç yalnız resm�
 export const YAYIN_YILI = "yayin_yili";
 /** Kaydın yazdığı, ama yayın günü olduğu doğrulanmayan gün. */
 export const KAYITTAKI_TARIH = "kayittaki_tarih";
+
+/** `bilgi` alanı: verilen metnin ne olduğu ya da neden verilmediği; yanıtın notlarına da yazılır. */
+export const METIN_NOTU = "metin_notu";
+
+/** `bilgi` alanı: okunan birleştirilmiş AB metninin CELEX'i; ilk yayımlanan metin okunduysa yoktur. */
+export const BIRLESTIRILMIS_SURUM = "birlestirilmis_surum";
+/** `bilgi` alanı: daha yeni olduğu hâlde metni okunamayan birleştirilmiş sürümün CELEX'i. */
+export const DAHA_YENI_SURUM = "daha_yeni_surum";
+/** `bilgi.yururluk`un yürürlükten kalkmış işlemdeki başı. */
+export const YURURLUKTE_DEGIL = "künyeye göre yürürlükte değil";
+
+/** AB işleminin uyarıları: yürürlükten kalkmış; `metinli`: verilen, ilk yayımlanan metin ya da en yeni olmayan birleştirilmiş sürüm. */
+export const abUyarilari = ({ bilgi }: ResmiVeri, metinli: boolean): string[] => [
+  ...(bilgi["yururluk"]?.startsWith(YURURLUKTE_DEGIL) === true ? ["mulga_mevzuat"] : []),
+  ...(metinli && (bilgi[BIRLESTIRILMIS_SURUM] === undefined || bilgi[DAHA_YENI_SURUM] !== undefined) ? ["metin_eski_olabilir"] : []),
+];
 
 /** Kaynağın her yanıtına (liste, belge, boş sonuç, hata) yazılan notlar: kendi notu ya da türünün notu, istediği atıf, verilen ögelerden kaçının tarihi listede yazmıyor (belgenin içinde yazabilir), kaçının yalnız yılı yazıyor ve hangisinin numarası çelişkili. */
 export function sabitNotlar(kaynak: string, ayar: VeriAyari, ogeler: readonly Sonuc[]): string[] {

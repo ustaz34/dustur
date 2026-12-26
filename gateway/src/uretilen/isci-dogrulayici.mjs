@@ -3103,7 +3103,7 @@ return errors === 0;
 validate168.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const resmi_veri__getir = validate169;
-const schema258 = {"description":"Resmî veri belgesi. adres yalnız liste okunan kaynakta verilir: bir liste satırının bağlantısıdır (yüzde kodlanmış, yazdırılabilir ASCII, en çok 600 karakter); uyarlayıcı onu ayrıca manifestin baglanti kalıbıyla denetler.","type":"object","additionalProperties":false,"required":["kimlik"],"properties":{"kimlik":{"type":"string","pattern":"^[a-z][a-z0-9_]*:[!-~]{1,100}(?![\\s\\S])"},"adres":{"type":"string","pattern":"^https://[!-~]{1,592}(?![\\s\\S])"}}};
+const schema258 = {"description":"Resmî veri belgesi. adres yalnız liste okunan kaynakta verilir: bir liste satırının bağlantısıdır (yüzde kodlanmış, yazdırılabilir ASCII, en çok 600 karakter); uyarlayıcı onu ayrıca manifestin baglanti kalıbıyla denetler. ilk_metin yalnız cellar'da: birleştirilmiş sürüm yerine ilk yayımlanan metin (giriş gerekçeleri yalnız ondadır).","type":"object","additionalProperties":false,"required":["kimlik"],"properties":{"kimlik":{"type":"string","pattern":"^[a-z][a-z0-9_]*:[!-~]{1,100}(?![\\s\\S])"},"ilk_metin":{"type":"boolean"},"adres":{"type":"string","pattern":"^https://[!-~]{1,592}(?![\\s\\S])"}}};
 
 function validate169(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -3125,7 +3125,7 @@ return false;
 else {
 const _errs1 = errors;
 for(const key0 in data){
-if(!((key0 === "kimlik") || (key0 === "adres"))){
+if(!(((key0 === "kimlik") || (key0 === "ilk_metin")) || (key0 === "adres"))){
 validate169.errors = [{instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"}];
 return false;
 break;
@@ -3153,12 +3153,24 @@ else {
 var valid0 = true;
 }
 if(valid0){
-if(data.adres !== undefined){
-let data1 = data.adres;
+if(data.ilk_metin !== undefined){
 const _errs4 = errors;
-if(errors === _errs4){
-if(typeof data1 === "string"){
-if(!pattern119.test(data1)){
+if(typeof data.ilk_metin !== "boolean"){
+validate169.errors = [{instancePath:instancePath+"/ilk_metin",schemaPath:"#/properties/ilk_metin/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"}];
+return false;
+}
+var valid0 = _errs4 === errors;
+}
+else {
+var valid0 = true;
+}
+if(valid0){
+if(data.adres !== undefined){
+let data2 = data.adres;
+const _errs6 = errors;
+if(errors === _errs6){
+if(typeof data2 === "string"){
+if(!pattern119.test(data2)){
 validate169.errors = [{instancePath:instancePath+"/adres",schemaPath:"#/properties/adres/pattern",keyword:"pattern",params:{pattern: "^https://[!-~]{1,592}(?![\\s\\S])"},message:"must match pattern \""+"^https://[!-~]{1,592}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -3168,10 +3180,11 @@ validate169.errors = [{instancePath:instancePath+"/adres",schemaPath:"#/properti
 return false;
 }
 }
-var valid0 = _errs4 === errors;
+var valid0 = _errs6 === errors;
 }
 else {
 var valid0 = true;
+}
 }
 }
 }

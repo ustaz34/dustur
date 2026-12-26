@@ -24,7 +24,8 @@ import { alinmaYaz, canlidan, yanitOnbellegi, type YanitOnbellegi } from "../kay
 import { KAYMA_UYARISI, okunamadiNotu, VERILMIYOR_NOTU } from "../kurum-getir";
 import { listeAyari, type ListeBelgeAyari } from "../kurumlar";
 import type { Manifestler } from "../manifestler";
-import { AB_HUKUKU, belgeKuskulari, GENEL_VERI_NOTU, HARF_UYARISI, NUMARA_UYARISI, numarasiCeliskili, OZET_GIZLI, OZET_KAPALI, sabitNotlar, veriAyari, veriKaynaklari, veriKimligiCoz, type VeriAyari } from "../resmi-veri/kaynaklar";
+import { abGerekceIsterMi, abIcindekiler } from "../resmi-veri/ab-bolumleri";
+import { AB_HUKUKU, abUyarilari, belgeKuskulari, GENEL_VERI_NOTU, HARF_UYARISI, METIN_NOTU, NUMARA_UYARISI, numarasiCeliskili, OZET_GIZLI, OZET_KAPALI, sabitNotlar, veriAyari, veriKaynaklari, veriKimligiCoz, type VeriAyari } from "../resmi-veri/kaynaklar";
 import { sebepGecerliMi, type Belge, type KaynakSonucu, type ResmiVeri, type Sebep, type Sonuc, type VeriTuru } from "../tipler";
 import { zarflariBirlestir, type Sayfalama, type Zarf } from "../zarf";
 import type { AracBaglami } from "./baglam";
@@ -98,7 +99,7 @@ const BUTUN_METIN = "bütün metin için sorgusuz isteyin";
 const maddeAdi = (no: string): string => no.replace(/(?=\S+$)/, "Madde ");
 
 /** Sorguyla okunan belgede neyin verildiği. PDF'te satır sonu dizgiden gelir: maddesi seçilemeyen ve paragrafı ayrılmamış metinde sözün geçtiği satır yarım cümledir. Başka metinde satır kaydın ya da paragrafın kendisidir. */
-function bolumNotlari({ mime, metin }: Belge, iskelet: boolean, { madde, ekte, ayniAdli, numarayla }: BelgeCiktisi["secim"]): { notlar: string[]; uyarilar: string[] } {
+function bolumNotlari({ mime, metin }: Belge, iskelet: boolean, { madde, ekte, ayniAdli, numarayla, bolumNotu = [] }: BelgeCiktisi["secim"]): { notlar: string[]; uyarilar: string[] } {
   const { bulunan, olmayan, yinelenen } = numarayla ?? { bulunan: [], olmayan: [], yinelenen: [] };
   const satirKesimi = madde === undefined && bulunan.length === 0 && !iskelet && mime === "application/pdf" && !/\n[ \t]*\r?\n/.test(metin.trim());
   return {
@@ -109,12 +110,21 @@ function bolumNotlari({ mime, metin }: Belge, iskelet: boolean, { madde, ekte, a
       ...(madde === undefined ? [] : [`en ilgili madde ${madde} verildi${ayniAdli === undefined ? "" : ` (bu numarayı taşıyan ${ayniAdli.sayi} başlık daha var)`}; ${BUTUN_METIN}`]),
       ...(ekte === true ? ["sorgu maddelerden sonraki bölümde de geçiyor, burada verilmedi"] : []),
       ...(satirKesimi ? [`yalnız sorgunun geçtiği satırlar verildi, cümle yarım kalabilir; ${BUTUN_METIN}`] : []),
+      ...bolumNotu,
     ],
     uyarilar: [...(yinelenen.length > 0 || ayniAdli?.belirsiz === true ? ["eslesme_belirsiz"] : []), ...(olmayan.length > 0 || satirKesimi ? ["sorgu_dar_olabilir"] : [])],
   };
 }
 
+const metinNotu = (kunye: Sonuc | null): string | undefined => (kunye?.tip === "resmi_veri" ? kunye.bilgi[METIN_NOTU] : undefined);
+
 function metinle(a: Is, belge: Belge): Zarf {
+  const metninNotu = metinNotu(belge.kunye);
+  if (metninNotu !== undefined) a.notlar.push(metninNotu);
+  if (a.kaynak === AB_HUKUKU) {
+    if (belge.kunye?.tip === "resmi_veri") a.uyarilar = benzersiz([...a.uyarilar, ...abUyarilari(belge.kunye, true)]);
+    if (a.sorgu === "" && a.g.devam_imleci === undefined) a.notlar.push(`içindekiler (bölümü sorguya yazın: article 5, chapter II, annex I, recital 3): ${abIcindekiler(belge.metin)}`);
+  }
   const { gorunum, uyarilar, iskelet, secim } = belgeGorunumu(belge, "ana", {
     depth: a.sorgu === "" ? "full" : "extract",
     sorgu: a.sorgu,
@@ -316,12 +326,14 @@ function okunamamaNotu({ sebep, ayrinti }: { sebep: Sebep; ayrinti?: string }): 
 async function belgeAc(a: Is, kimlik: string, oge: ResmiVeri | null, canli = false): Promise<Zarf | HataliParca> {
   if (oge?.metin_durumu === "verilmiyor") return kunyeyle(a, oge, VERILMIYOR_NOTU);
   if (oge?.metin_durumu === "okunamadi") return kunyeyle(a, oge, okunamadiNotu());
-  const r = await tekCagri({ ...a.ctx, yanitOnbellegi: canli ? canlidan(a.onbellek) : a.onbellek }, a.butce, a.kaynak, "getir", { kimlik, ...(oge === null ? {} : { adres: oge.resmi_link }) });
+  const r = await tekCagri({ ...a.ctx, yanitOnbellegi: canli ? canlidan(a.onbellek) : a.onbellek }, a.butce, a.kaynak, "getir", { kimlik, ...(oge === null ? {} : { adres: oge.resmi_link }), ...(a.kaynak === AB_HUKUKU && abGerekceIsterMi(a.sorgu) ? { ilk_metin: true } : {}) });
   if (r.tamam) {
     alinmaNotu(a, "belge", r.alinma);
     if (r.islem === "getir") return metinle(a, { ...r.veri, kunye: r.veri.kunye ?? oge });
     a.uyarilar.push(...r.veri.uyarilar);
-    return kunyeyle(a, r.veri.ogeler[0]!, VERILMIYOR_NOTU);
+    const [kunye] = r.veri.ogeler;
+    if (a.kaynak === AB_HUKUKU && kunye?.tip === "resmi_veri") a.uyarilar.push(...abUyarilari(kunye, false));
+    return kunyeyle(a, kunye!, metinNotu(kunye!) ?? VERILMIYOR_NOTU);
   }
   if (resimdenMi(r)) a.uyarilar.push(GOVDE_RESIM_UYARISI);
   const not = oge === null ? null : okunamamaNotu(r);
