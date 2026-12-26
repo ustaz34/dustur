@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loop-hukuk.example/contract/schemas/siniflandirma.schema.json",
+  "title": "Siniflandirma",
+  "description": "Şema/paket tarayıcısının sınıflandırma sözlükleri (uyum katmanı spec §5.4 `sema_tara`): sütun adı desenleri (kurallar/siniflandirma/sutunlar.yaml) ve paket tablosu (kurallar/siniflandirma/paketler.yaml); ayrıca katalog dışı işaretçilerin arama ipuçları (spec §5.5, kurallar/siniflandirma/arama-ipuclari.yaml). Derleyici (gateway/scripts/kurallar.mjs) üç dosyayı birleştirip bu şemayla doğrular ve kurallar.json içine `siniflandirma` alanı olarak gömer.",
+  "$comment": "TypeScript karşılığı gateway/src/uyum/sema.ts (zod `Siniflandirma`). `desen` bir JS düzenli ifadesidir (`u` bayrağı, `i` bayrağı YOK) ve sütun adının KATLANMIŞ hâline uygulanır: trKucuk, sonra ASCII katlama (ç→c, ğ→g, ı→i, ö→o, ş→s, ü→u), harf-rakam dışı her dizi tek `_`; camelCase sınırlarına `_` eklenir. Bu yüzden desen yalnız küçük ASCII harf, rakam ve `_` içeren adlara göre yazılır. Desenin derlenebilirliği, katlanmış biçime uygunluğu, gruba sınırsız tekrar (ReDoS) içermemesi ve kişisel olmayan örnek adlara (id, created_at, urun_adi, fiyat, stok) uymaması derleyicide denetlenir; JSON Şema bunları ifade edemez. `ad` küçük harflidir; `_` dizileri karşılaştırmada `-` sayılır (PyPI adı normalleştirmesinin npm ile çelişmeyen kısmı; `.` korunur: `mailgun.js` ile `mailgun-js` ayrı paketlerdir). Sütun adı eşleştirmesi ayrıca rakamsız ve tekil sürümlere uygulanır. `_count/_sayisi/_adedi/_ratio` (sayaç) ve `_policy/_group/_neutral` (ilke) ile biten adlarda son sözcüğü tüketmeyen eşleşmeler şöyle atılır (gateway/src/uyum/sema.ts `sutunSiniflari`): özel nitelikli OLMAYAN eşleşme her iki ek türüyle; özel nitelikli eşleşme ilke ekiyle ASLA, sayaç ekiyle yalnız `guven` `orta` ise (`yuksek` özel eşleşme düşmez). `_list/_listesi` hiçbir eşleşmeyi atmaz. Desenler bundan etkilenmez. `arama_ipuclari` `sutunlar`/`paketler`den bağımsızdır (tarayıcı `semaTara` onu okumaz; `araclar/uyum.ts` okur) ve şemada isteğe bağlıdır: şemayı zod `Siniflandirma` (yalnız iki sözlük) ile eşdeğer tutar; derleyici `siniflandirma/` dizini varsa üç dosyayı birlikte ister. `arama_ipuclari[].konu` kapalı sözlüktür: proje profili alanları ve motorun sorular[] sözlüğü (gateway/src/uyum/ipuclari.ts testi ikisini sabitlerle karşılaştırır). Aynı konu bir kez yazılır (derleyici denetler); `ifade` kırpıldıktan sonra en az 2 karakter olmalıdır (derleyici denetler). Python tarafı bu dizindeki her şemanın `pattern` değerlerini ECMA/Python farkı için tarar: bu yüzden desenlerde `\\d \\w \\b` ve sınıf dışı `.` yoktur.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sutunlar", "paketler"],
+  "properties": {
+    "sutunlar": { "type": "array", "items": { "$ref": "#/$defs/SutunKurali" } },
+    "paketler": { "type": "array", "items": { "$ref": "#/$defs/PaketKurali" } },
+    "arama_ipuclari": { "type": "array", "items": { "$ref": "#/$defs/AramaIpucu" } }
+  },
+  "$defs": {
+    "SutunSinifi": {
+      "enum": ["kimlik", "iletisim", "konum", "finans", "saglik", "biyometrik", "ceza", "cocuk", "cevrimici_kimlik", "dogum_tarihi"]
+    },
+    "SutunGuveni": { "enum": ["yuksek", "orta"] },
+    "AramaKonusu": {
+      "description": "`kapsam_disi` maddesi: proje profili alanı ya da motorun yanıtlayabildiği soru.",
+      "enum": [
+        "sektor",
+        "kisisel_veri",
+        "veri_isleme_rolu",
+        "ozel_nitelikli_veri",
+        "cocuk_kullanici",
+        "kullanici_ulkeleri",
+        "sunucu_ulkeleri",
+        "yurt_disi_aktarim",
+        "aktarim_dayanagi",
+        "odeme_alma",
+        "elektronik_ticaret",
+        "ticari_ileti",
+        "calisan_sayisi",
+        "yillik_bilanco_tl",
+        "kamu_kurumu_musterisi",
+        "log_tutma",
+        "b2c_satis",
+        "aracilik_hizmeti",
+        "internet_hizmet_rolleri",
+        "dijital_icerik",
+        "aktarim_kurul_izni",
+        "odeme_hizmeti_sunma",
+        "elektronik_para_ihraci",
+        "banka_hizmet_saglayicisi",
+        "kritik_altyapi",
+        "siber_guvenlik_urun_hizmeti_sunma",
+        "abonelik_modeli",
+        "isleme_sartlari",
+        "yurt_ici_aktarim",
+        "isletme_turu",
+        "veri_nerede_durabilir",
+        "ne_kadar_saklanir"
+      ]
+    },
+    "PaketHizmeti": {
+      "enum": ["analitik", "hata_izleme", "harita", "eposta", "sms", "odeme", "reklam", "depolama", "yapay_zeka"]
+    },
+    "SutunKurali": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["desen", "sinif", "ozel_nitelikli", "guven"],
+      "properties": {
+        "desen": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "sinif": { "$ref": "#/$defs/SutunSinifi" },
+        "ozel_nitelikli": { "type": "boolean" },
+        "guven": { "$ref": "#/$defs/SutunGuveni" }
+      }
+    },
+    "AramaIpucu": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["konu", "ifade"],
+      "properties": {
+        "konu": { "$ref": "#/$defs/AramaKonusu" },
+        "ifade": { "type": "string", "minLength": 2, "maxLength": 250, "description": "`mevzuat_ara` ifadesi (mevzuat adında aranır)." },
+        "tur": { "type": "string", "minLength": 1, "maxLength": 40, "description": "`mevzuat_ara` tür süzgeci (isteğe bağlı)." }
+      }
+    },
+    "PaketKurali": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ad", "hizmet", "yurt_disi"],
+      "properties": {
+        "ad": {
+          "type": "string",
+          "maxLength": 214,
+          "pattern": "^(@[a-z0-9][a-z0-9._-]*/[*]|(@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*)$"
+        },
+        "hizmet": { "$ref": "#/$defs/PaketHizmeti" },
+        "yurt_disi": { "type": "boolean" },
+        "dogrulanmadi": { "type": "boolean", "const": true, "description": "Yalnız true yazılabilir: yurt_disi değeri doğrulanmadı (sağlayıcının sunucu konumu ve alt işleyenleri incelenmedi). Tarayıcı bu paketler için yurt_disi:false ise ayrıca yurt_disi_dogrulanmadi:<paket> uyarısı verir." }
+      }
+    }
+  }
+}

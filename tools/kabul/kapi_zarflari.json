@@ -1,0 +1,1379 @@
+{
+ "tamam": {
+  "arsiv_bos": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "bedesten",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "bedesten",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 3470
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir"
+    ]
+   },
+   "toplam": 3470,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000001",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/1",
+     "karar_no": "2021/1",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000001",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-1/2021-1",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "auto_proceed",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  },
+  "arsiv_dolu": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "bedesten,arsiv",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "bedesten",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 3470
+    },
+    {
+     "kaynak": "arsiv",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 2
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "toplam, arşivden eklenen 1 sonucu yalnız 1. sayfada içerir; sonraki sayfalarda yalnız canlı kaynakların toplamı bildirilir"
+    ]
+   },
+   "toplam": 3471,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000001",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/1",
+     "karar_no": "2021/1",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000001",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-1/2021-1",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "kaynak_kolu": "canli",
+     "alinma_zamani": "2026-12-21T10:00:00+03:00",
+     "arsiv_skoru": 0.0328,
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000002",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/2",
+     "karar_no": "2021/2",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000002",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-2/2021-2",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "kaynak_kolu": "arsiv_soguk",
+     "tamlik": "tam",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "auto_proceed",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  },
+  "k7": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "aym,bedesten,uyusmazlik",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "aym",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "aym",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "bedesten",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 3470
+    },
+    {
+     "kaynak": "uyusmazlik",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir"
+    ]
+   },
+   "toplam": 3470,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000001",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/1",
+     "karar_no": "2021/1",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000001",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-1/2021-1",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "auto_proceed",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "bos": {
+  "arsiv_bos": {
+   "durum": "sonuc_yok",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "bedesten",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "bedesten",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir"
+    ]
+   },
+   "toplam": 0,
+   "kapsam_notu": null,
+   "sonuclar": [],
+   "belgeler": [],
+   "agent_action_hint": "auto_proceed",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  },
+  "arsiv_dolu": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "bedesten,arsiv",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "bedesten",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "arsiv",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 2
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "toplam, arşivden eklenen 2 sonucu yalnız 1. sayfada içerir; sonraki sayfalarda yalnız canlı kaynakların toplamı bildirilir"
+    ]
+   },
+   "toplam": 2,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000001",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/1",
+     "karar_no": "2021/1",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000001",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-1/2021-1",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "kaynak_kolu": "arsiv_sicak",
+     "alinma_zamani": "2026-12-21T10:00:00+03:00",
+     "arsiv_skoru": 0.0328,
+     "tamlik": "tam",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000002",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/2",
+     "karar_no": "2021/2",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000002",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-2/2021-2",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "kaynak_kolu": "arsiv_soguk",
+     "tamlik": "tam",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "auto_proceed",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  },
+  "k7": {
+   "durum": "sonuc_yok",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "aym,bedesten,uyusmazlik",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "aym",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "aym",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "bedesten",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "uyusmazlik",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir"
+    ]
+   },
+   "toplam": 0,
+   "kapsam_notu": null,
+   "sonuclar": [],
+   "belgeler": [],
+   "agent_action_hint": "auto_proceed",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "jeton_yok": {
+  "arsiv_bos": {
+   "durum": "kaynak_erisilemedi",
+   "sebep": "hiz_siniri",
+   "uyari": [],
+   "kaynak": "bedesten",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "hiz_siniri",
+     "toplam": null
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "ayrinti.bedesten: jeton_yok",
+     "bedesten: arama ve karar okuma sınırı bütün kullanıcılar için ortaktır, şu an doludur; yaklaşık 45 sn sonra yeniden deneyin"
+    ]
+   },
+   "toplam": null,
+   "kapsam_notu": null,
+   "sonuclar": [],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  },
+  "arsiv_dolu": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "bedesten,arsiv",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "hiz_siniri",
+     "toplam": null
+    },
+    {
+     "kaynak": "arsiv",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 2
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "ayrinti.bedesten: jeton_yok",
+     "bedesten: arama ve karar okuma sınırı bütün kullanıcılar için ortaktır, şu an doludur; yaklaşık 45 sn sonra yeniden deneyin",
+     "toplam, arşivden eklenen 2 sonucu yalnız 1. sayfada içerir; sonraki sayfalarda yalnız canlı kaynakların toplamı bildirilir"
+    ]
+   },
+   "toplam": 2,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000001",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/1",
+     "karar_no": "2021/1",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000001",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-1/2021-1",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "kaynak_kolu": "arsiv_sicak",
+     "alinma_zamani": "2026-12-21T10:00:00+03:00",
+     "arsiv_skoru": 0.0328,
+     "tamlik": "tam",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000002",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/2",
+     "karar_no": "2021/2",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000002",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-2/2021-2",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "kaynak_kolu": "arsiv_soguk",
+     "tamlik": "tam",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  },
+  "k7": {
+   "durum": "kaynak_erisilemedi",
+   "sebep": "hiz_siniri",
+   "uyari": [],
+   "kaynak": "aym,bedesten,uyusmazlik",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "aym",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "aym",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "hiz_siniri",
+     "toplam": null
+    },
+    {
+     "kaynak": "uyusmazlik",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "ayrinti.bedesten: jeton_yok",
+     "bedesten: arama ve karar okuma sınırı bütün kullanıcılar için ortaktır, şu an doludur; yaklaşık 45 sn sonra yeniden deneyin"
+    ]
+   },
+   "toplam": null,
+   "kapsam_notu": null,
+   "sonuclar": [],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "kuyruk_dolu": {
+  "arsiv_bos": {
+   "durum": "kaynak_erisilemedi",
+   "sebep": "hiz_siniri",
+   "uyari": [],
+   "kaynak": "bedesten",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "hiz_siniri",
+     "toplam": null
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "ayrinti.bedesten: kuyruk_dolu",
+     "bedesten: istek sırası bütün kullanıcılar için ortaktır, şu an doludur; yaklaşık 45 sn sonra yeniden deneyin"
+    ]
+   },
+   "toplam": null,
+   "kapsam_notu": null,
+   "sonuclar": [],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  },
+  "arsiv_dolu": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "bedesten,arsiv",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "hiz_siniri",
+     "toplam": null
+    },
+    {
+     "kaynak": "arsiv",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 2
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "ayrinti.bedesten: kuyruk_dolu",
+     "bedesten: istek sırası bütün kullanıcılar için ortaktır, şu an doludur; yaklaşık 45 sn sonra yeniden deneyin",
+     "toplam, arşivden eklenen 2 sonucu yalnız 1. sayfada içerir; sonraki sayfalarda yalnız canlı kaynakların toplamı bildirilir"
+    ]
+   },
+   "toplam": 2,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000001",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/1",
+     "karar_no": "2021/1",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000001",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-1/2021-1",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "kaynak_kolu": "arsiv_sicak",
+     "alinma_zamani": "2026-12-21T10:00:00+03:00",
+     "arsiv_skoru": 0.0328,
+     "tamlik": "tam",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000002",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/2",
+     "karar_no": "2021/2",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000002",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-2/2021-2",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "kaynak_kolu": "arsiv_soguk",
+     "tamlik": "tam",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  },
+  "k7": {
+   "durum": "kaynak_erisilemedi",
+   "sebep": "hiz_siniri",
+   "uyari": [],
+   "kaynak": "aym,bedesten,uyusmazlik",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "aym",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "aym",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "hiz_siniri",
+     "toplam": null
+    },
+    {
+     "kaynak": "uyusmazlik",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "ayrinti.bedesten: kuyruk_dolu",
+     "bedesten: istek sırası bütün kullanıcılar için ortaktır, şu an doludur; yaklaşık 45 sn sonra yeniden deneyin"
+    ]
+   },
+   "toplam": null,
+   "kapsam_notu": null,
+   "sonuclar": [],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "kaynak_429": {
+  "arsiv_bos": {
+   "durum": "kaynak_erisilemedi",
+   "sebep": "hiz_siniri",
+   "uyari": [],
+   "kaynak": "bedesten",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "hiz_siniri",
+     "toplam": null
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "ayrinti.bedesten: HTTP 429"
+    ]
+   },
+   "toplam": null,
+   "kapsam_notu": null,
+   "sonuclar": [],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  },
+  "arsiv_dolu": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "bedesten,arsiv",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "hiz_siniri",
+     "toplam": null
+    },
+    {
+     "kaynak": "arsiv",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 2
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "ayrinti.bedesten: HTTP 429",
+     "toplam, arşivden eklenen 2 sonucu yalnız 1. sayfada içerir; sonraki sayfalarda yalnız canlı kaynakların toplamı bildirilir"
+    ]
+   },
+   "toplam": 2,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000001",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/1",
+     "karar_no": "2021/1",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000001",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-1/2021-1",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "kaynak_kolu": "arsiv_sicak",
+     "alinma_zamani": "2026-12-21T10:00:00+03:00",
+     "arsiv_skoru": 0.0328,
+     "tamlik": "tam",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000002",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/2",
+     "karar_no": "2021/2",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000002",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-2/2021-2",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "kaynak_kolu": "arsiv_soguk",
+     "tamlik": "tam",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  },
+  "k7": {
+   "durum": "kaynak_erisilemedi",
+   "sebep": "hiz_siniri",
+   "uyari": [],
+   "kaynak": "aym,bedesten,uyusmazlik",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "aym",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "aym",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "hiz_siniri",
+     "toplam": null
+    },
+    {
+     "kaynak": "uyusmazlik",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "ayrinti.bedesten: HTTP 429"
+    ]
+   },
+   "toplam": null,
+   "kapsam_notu": null,
+   "sonuclar": [],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "acik_devre": {
+  "arsiv_bos": {
+   "durum": "kaynak_erisilemedi",
+   "sebep": "hiz_siniri",
+   "uyari": [],
+   "kaynak": "bedesten",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "hiz_siniri",
+     "toplam": null
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir"
+    ]
+   },
+   "toplam": null,
+   "kapsam_notu": null,
+   "sonuclar": [],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  },
+  "arsiv_dolu": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "bedesten,arsiv",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "hiz_siniri",
+     "toplam": null
+    },
+    {
+     "kaynak": "arsiv",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 2
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "toplam, arşivden eklenen 2 sonucu yalnız 1. sayfada içerir; sonraki sayfalarda yalnız canlı kaynakların toplamı bildirilir"
+    ]
+   },
+   "toplam": 2,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000001",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/1",
+     "karar_no": "2021/1",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000001",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-1/2021-1",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "kaynak_kolu": "arsiv_sicak",
+     "alinma_zamani": "2026-12-21T10:00:00+03:00",
+     "arsiv_skoru": 0.0328,
+     "tamlik": "tam",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000002",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/2",
+     "karar_no": "2021/2",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000002",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-2/2021-2",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "kaynak_kolu": "arsiv_soguk",
+     "tamlik": "tam",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  },
+  "k7": {
+   "durum": "kaynak_erisilemedi",
+   "sebep": "hiz_siniri",
+   "uyari": [],
+   "kaynak": "aym,bedesten,uyusmazlik",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "aym",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "aym",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "hiz_siniri",
+     "toplam": null
+    },
+    {
+     "kaynak": "uyusmazlik",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir"
+    ]
+   },
+   "toplam": null,
+   "kapsam_notu": null,
+   "sonuclar": [],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "tls": {
+  "arsiv_bos": {
+   "durum": "kaynak_erisilemedi",
+   "sebep": "tls",
+   "uyari": [],
+   "kaynak": "bedesten",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "tls",
+     "toplam": null
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir"
+    ]
+   },
+   "toplam": null,
+   "kapsam_notu": null,
+   "sonuclar": [],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  },
+  "arsiv_dolu": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "bedesten,arsiv",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "tls",
+     "toplam": null
+    },
+    {
+     "kaynak": "arsiv",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 2
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "toplam, arşivden eklenen 2 sonucu yalnız 1. sayfada içerir; sonraki sayfalarda yalnız canlı kaynakların toplamı bildirilir"
+    ]
+   },
+   "toplam": 2,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000001",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/1",
+     "karar_no": "2021/1",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000001",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-1/2021-1",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "kaynak_kolu": "arsiv_sicak",
+     "alinma_zamani": "2026-12-21T10:00:00+03:00",
+     "arsiv_skoru": 0.0328,
+     "tamlik": "tam",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000002",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/2",
+     "karar_no": "2021/2",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000002",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-2/2021-2",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "kaynak_kolu": "arsiv_soguk",
+     "tamlik": "tam",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  },
+  "k7": {
+   "durum": "kaynak_erisilemedi",
+   "sebep": "tls",
+   "uyari": [],
+   "kaynak": "aym,bedesten,uyusmazlik",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "aym",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "aym",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "tls",
+     "toplam": null
+    },
+    {
+     "kaynak": "uyusmazlik",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir"
+    ]
+   },
+   "toplam": null,
+   "kapsam_notu": null,
+   "sonuclar": [],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "arac_butcesi": {
+  "arsiv_bos": {
+   "durum": "kaynak_erisilemedi",
+   "sebep": "zaman_asimi",
+   "uyari": [],
+   "kaynak": "bedesten",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "zaman_asimi",
+     "toplam": null
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "ayrinti.bedesten: arac_butcesi"
+    ]
+   },
+   "toplam": null,
+   "kapsam_notu": null,
+   "sonuclar": [],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  },
+  "arsiv_dolu": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "bedesten,arsiv",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "zaman_asimi",
+     "toplam": null
+    },
+    {
+     "kaynak": "arsiv",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 2
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "ayrinti.bedesten: arac_butcesi",
+     "toplam, arşivden eklenen 2 sonucu yalnız 1. sayfada içerir; sonraki sayfalarda yalnız canlı kaynakların toplamı bildirilir"
+    ]
+   },
+   "toplam": 2,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000001",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/1",
+     "karar_no": "2021/1",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000001",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-1/2021-1",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "kaynak_kolu": "arsiv_sicak",
+     "alinma_zamani": "2026-12-21T10:00:00+03:00",
+     "arsiv_skoru": 0.0328,
+     "tamlik": "tam",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "karar",
+     "kaynak": "bedesten",
+     "kimlik": "bedesten:0000000002",
+     "tur": "YARGITAYKARARI",
+     "mahkeme": "Yargıtay",
+     "daire": "9. Hukuk Dairesi",
+     "esas_no": "2020/2",
+     "karar_no": "2021/2",
+     "karar_tarihi": "2021-03-15",
+     "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/0000000002",
+     "tr_uri": "tr://yargitay/9-hukuk-dairesi/2020-2/2021-2",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "kaynak_kolu": "arsiv_soguk",
+     "tamlik": "tam",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  },
+  "k7": {
+   "durum": "kaynak_erisilemedi",
+   "sebep": "zaman_asimi",
+   "uyari": [],
+   "kaynak": "aym,bedesten,uyusmazlik",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "aym",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "aym",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "bedesten",
+     "durum": "erisilemedi",
+     "sebep": "zaman_asimi",
+     "toplam": null
+    },
+    {
+     "kaynak": "uyusmazlik",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    }
+   ],
+   "sorgu": {},
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "ayrinti.bedesten: arac_butcesi"
+    ]
+   },
+   "toplam": null,
+   "kapsam_notu": null,
+   "sonuclar": [],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-22T12:00:00.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ }
+}

@@ -1,0 +1,87 @@
+kimlik: kvkk.ozel_nitelikli.isleme_yasagi_ve_sartlar
+surum: 3
+baslik: "Özel nitelikli kişisel verilerin işlenmesi yasaktır; kanunda sayılan hâller saklıdır"
+alan: kvkk
+tetik:
+  ozel_nitelikli_veri: true
+yukumluluk: >
+  Kişilerin ırkı, etnik kökeni, siyasi düşüncesi, felsefi inancı, dini, mezhebi veya diğer inançları, kılık ve
+  kıyafeti, dernek, vakıf ya da sendika üyeliği, sağlığı, cinsel hayatı, ceza mahkûmiyeti ve güvenlik
+  tedbirleriyle ilgili verileri ile biyometrik ve genetik verileri özel nitelikli kişisel veridir. Bunların
+  işlenmesi yasaktır; ancak şu hâllerden birinde mümkündür: (a) ilgili kişinin açık rızası; (b) kanunlarda açıkça
+  öngörülme; (c) fiili imkânsızlık nedeniyle rızasını açıklayamayacak durumdaki ya da rızasına hukuki geçerlilik
+  tanınmayan kişinin kendisinin veya bir başkasının hayatı ya da beden bütünlüğünün korunması için zorunluluk; (ç)
+  ilgili kişinin alenileştirdiği verilere ilişkin ve alenileştirme iradesine uygun olma; (d) bir hakkın tesisi,
+  kullanılması veya korunması için zorunluluk; (e) sır saklama yükümlülüğü altındaki kişiler veya yetkili kurum ve
+  kuruluşlarca, kamu sağlığının korunması, koruyucu hekimlik, tıbbi teşhis, tedavi ve bakım hizmetlerinin yürütülmesi
+  ile sağlık hizmetlerinin planlanması, yönetimi ve finansmanı amacıyla gerekli olma; (f) istihdam, iş sağlığı ve
+  güvenliği, sosyal güvenlik, sosyal hizmetler ve sosyal yardım alanlarındaki hukuki yükümlülüklerin yerine
+  getirilmesi için zorunluluk; (g) siyasi, felsefi, dini veya sendikal amaçlarla kurulan vakıf, dernek ve diğer kâr
+  amacı gütmeyen kuruluş ya da oluşumların, tâbi oldukları mevzuata ve amaçlarına uygun olmak, faaliyet alanlarıyla
+  sınırlı olmak ve üçüncü kişilere açıklanmamak kaydıyla, mevcut veya eski üyelerine ve mensuplarına ya da düzenli
+  temasta olan kişilere yönelik işleme.
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m6/f1
+    tertip: "5"
+    alinti: "Kişilerin ırkı, etnik kökeni, siyasi düşüncesi, felsefi inancı, dini, mezhebi veya diğer inançları, kılık ve kıyafeti, dernek, vakıf ya da sendika üyeliği,"
+    metin_sha256: "c35557a695ce14520d07342bd370f55b2efff38438bccca49053b602a07c5fe0"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m6/f1
+    tertip: "5"
+    alinti: "sağlığı, cinsel hayatı, ceza mahkûmiyeti ve güvenlik tedbirleriyle ilgili verileri ile biyometrik ve genetik verileri özel nitelikli kişisel veridir."
+    metin_sha256: "c35557a695ce14520d07342bd370f55b2efff38438bccca49053b602a07c5fe0"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m6/f3
+    tertip: "5"
+    alinti: "Özel nitelikli kişisel verilerin işlenmesi yasaktır. Ancak bu verilerin işlenmesi; a) İlgili kişinin açık rızasının olması, b) Kanunlarda açıkça öngörülmesi,"
+    metin_sha256: "c35557a695ce14520d07342bd370f55b2efff38438bccca49053b602a07c5fe0"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m6/f3
+    tertip: "5"
+    alinti: "c) Fiili imkânsızlık nedeniyle rızasını açıklayamayacak durumda bulunan veya rızasına hukuki geçerlilik tanınmayan kişinin, kendisinin ya da bir başkasının hayatı veya beden bütünlüğünün korunması için zorunlu olması,"
+    metin_sha256: "c35557a695ce14520d07342bd370f55b2efff38438bccca49053b602a07c5fe0"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m6/f3
+    tertip: "5"
+    alinti: "ç) İlgili kişinin alenileştirdiği kişisel verilere ilişkin ve alenileştirme iradesine uygun olması, d) Bir hakkın tesisi, kullanılması veya korunması için zorunlu olması,"
+    metin_sha256: "c35557a695ce14520d07342bd370f55b2efff38438bccca49053b602a07c5fe0"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m6/f3
+    tertip: "5"
+    alinti: "e) Sır saklama yükümlülüğü altında bulunan kişiler veya yetkili kurum ve kuruluşlarca, kamu sağlığının korunması, koruyucu hekimlik, tıbbi teşhis, tedavi ve bakım hizmetlerinin yürütülmesi ile sağlık hizmetlerinin planlanması, yönetimi ve finansmanı amacıyla gerekli olması,"
+    metin_sha256: "c35557a695ce14520d07342bd370f55b2efff38438bccca49053b602a07c5fe0"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m6/f3
+    tertip: "5"
+    alinti: "f) İstihdam, iş sağlığı ve güvenliği, sosyal güvenlik, sosyal hizmetler ve sosyal yardım alanlarındaki hukuki yükümlülüklerin yerine getirilmesi için zorunlu olması,"
+    metin_sha256: "c35557a695ce14520d07342bd370f55b2efff38438bccca49053b602a07c5fe0"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m6/f3
+    tertip: "5"
+    alinti: "g) Siyasi, felsefi, dini veya sendikal amaçlarla kurulan vakıf, dernek ve diğer kâr amacı gütmeyen kuruluş ya da oluşumların, tâbi oldukları mevzuata ve amaçlarına uygun olmak, faaliyet alanlarıyla sınırlı olmak ve üçüncü kişilere açıklanmamak kaydıyla;"
+    metin_sha256: "c35557a695ce14520d07342bd370f55b2efff38438bccca49053b602a07c5fe0"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m6/f3
+    tertip: "5"
+    alinti: "mevcut veya eski üyelerine ve mensuplarına veyahut bu kuruluş ve oluşumlarla düzenli olarak temasta olan kişilere yönelik olması, halinde mümkündür."
+    metin_sha256: "c35557a695ce14520d07342bd370f55b2efff38438bccca49053b602a07c5fe0"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.ozel_nitelikli.yeterli_onlemler
+  - kvkk.riza.acik_riza_nitelikleri
+  - kvkk.isleme.isleme_sartlari
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

@@ -1,0 +1,18 @@
+{
+  "durum": "kaynak_erisilemedi",
+  "sebep": "zaman_asimi",
+  "uyari": [],
+  "kaynak": "bedesten",
+  "kaynaklar_durumu": [
+    { "kaynak": "bedesten", "durum": "erisilemedi", "sebep": "zaman_asimi" }
+  ],
+  "sorgu": { "ifade": "kira tespit davası" },
+  "sorgu_yorumu": { "notlar": [] },
+  "toplam": null,
+  "kapsam_notu": null,
+  "sonuclar": [],
+  "yakin_maddeler": [{ "neden": "sozluk", "soz": "kira tespit", "tr_uri": "tr://kanun/6098/m344" }],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-24T10:00:00+03:00"
+}

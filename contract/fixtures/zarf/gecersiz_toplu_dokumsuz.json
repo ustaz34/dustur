@@ -1,0 +1,34 @@
+{
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [],
+  "kaynak": "bedesten",
+  "kaynaklar_durumu": [{ "kaynak": "bedesten", "durum": "tamam", "sebep": null, "toplam": null }],
+  "sorgu": { "aramalar": [{ "ad": "k1", "arac": "karar_ara", "girdi": { "metin": "\"kira tespit davası\"" } }] },
+  "sorgu_yorumu": { "terimler": null, "maddeler": null, "notlar": [] },
+  "toplam": null,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "toplu_is",
+      "ad": "k1",
+      "arac": "karar_ara",
+      "kosu": "tam",
+      "neden": null,
+      "ayni": null,
+      "durum": "sonuc_yok",
+      "uyari": [],
+      "notlar": [],
+      "dogrulama": null,
+      "kayitlar": [],
+      "gosterilen": 0,
+      "toplam": 0,
+      "adaylar": null,
+      "belge_sirasi": null
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "auto_proceed",
+  "olcum_zamani": "2026-12-24T10:00:00+03:00",
+  "kalanlar": null
+}

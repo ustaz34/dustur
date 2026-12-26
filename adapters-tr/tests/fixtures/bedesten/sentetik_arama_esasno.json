@@ -1,0 +1,29 @@
+{
+  "data": {
+    "emsalKararList": [
+      {
+        "documentId": "sentetik-yargitay-1",
+        "itemType": "YARGITAYKARARI",
+        "birimAdi": "3. Hukuk Dairesi",
+        "kararTarihi": "2024-12-31T21:00:00.000Z",
+        "kesinlesmeDurumu": "KESİNLEŞTİ",
+        "esasNo": "2024/1234",
+        "kararNo": "2025/55"
+      },
+      {
+        "documentId": "sentetik-kyb-1",
+        "itemType": "KYB",
+        "birimAdi": "5. Ceza Dairesi",
+        "kararTarihi": "2024-06-14T21:00:00.000Z",
+        "kesinlesmeDurumu": "KESİNLEŞTİ",
+        "esasNo": "2023/88",
+        "kararNo": "2024/17"
+      }
+    ],
+    "total": 2
+  },
+  "metadata": {
+    "FMTY": "SUCCESS",
+    "FMTE": ""
+  }
+}

@@ -1,0 +1,29 @@
+sure: mal_teslimi
+surum: 4
+durum: ajan_incelemeli
+ad: "İnternetten satışta malın teslimi"
+baslangic_olayi: "Tüketicinin siparişinin satıcıya ulaştığı gün."
+sayi_kaynagi:
+  kural: e_ticaret.mesafeli_sozlesme.ifa_suresi
+  parametre: mal_satisinda_ifa_suresi_ust_siniri
+  tr_uri: "tr://kanun/6502/m48/f3"
+rejim: kanun_susuyor
+kosullar: []
+gecerli_baslangic: 2024-01-01
+gecerli_baslangic_notu: "İhtiyatlı gündür. Üst sınırı yazan cümleyi 24/3/2022 tarihli 7392 sayılı Kanunun 7 nci maddesi değiştirdi. O Kanun 1/4/2022 tarihli Resmî Gazete'de yayımlandı; 7 nci maddesinin yürürlük günü eldeki kanun metinlerinde bulunamadı."
+nitelik: null
+kullanim: "Bu süre satıcınındır. Satıcı iseniz malı tüketiciye en erken tarihe kadar teslim edin. Tüketici iseniz en geç tarih geçmeden satıcının süreyi aştığını varsaymayın. Satıcı daha kısa bir süre taahhüt ettiyse o süreye bakın."
+varsayimlar:
+  - "Kanun «edimini yerine getirir» der; araç bunu malın tüketiciye teslimi olarak aldı, kargoya verilmesi olarak değil (6502 m.48/3)."
+  - "Satıcının daha kısa bir teslim süresi taahhüt etmediği kabul edildi."
+  - "Süreyi yazan 6502 sayılı Kanunda gün sayma kuralı yok; genel hükümlere gönderir (6502 m.83/1). Genel hükümde ilk gün sayılmaz, tatile gelen son gün, izleyen ve tatil olmayan ilk güne geçer (6098 m.92, m.93). 6502 m.48/3 ise üst sınırın «her hâlükârda» geçilemeyeceğini söyler; bu söz, tatil yüzünden uzamaya engel okunabilir. Araç bu yüzden ihtiyatlı okumayı, yani ilk günün sayıldığı ve sürenin uzamadığı hesabı, en erken gün olarak verir."
+kapsamaz:
+  - "Satıcının taahhüt ettiği daha kısa süre: o süre geçerlidir, hesaplanan gün yalnız üst sınırdır (6502 m.48/3)."
+  - "Tüketicinin isteği ya da kişisel ihtiyacı için hazırlanan mallar bu üst sınırın dışındadır; taahhüt edilen süre onlarda da geçerlidir (6502 m.48/3)."
+  - "Hizmet satışı: bu üst sınır yalnız mal satışı içindir (6502 m.48/3)."
+  - "Araç saat vermez: süreyi yazan kanun son günün hangi saatte bittiğini yazmıyor; işi çalışma saati bitmeden yapın."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar: []

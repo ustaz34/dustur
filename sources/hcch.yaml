@@ -1,0 +1,57 @@
+# Lahey sözleşmelerinin taraf tabloları: HCCH (Lahey Devletler Özel Hukuku Konferansı). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Plan: docs/superpowers/plans/2026-12-25-yeni-kaynaklar-3-plan.md, Görev 7. İzin: docs/izinler/hcch-2026-12-25.md.
+# `resmi_veri` aracı okur; uyarlayıcısı gateway/src/kaynak/adaptorler/hcch.ts.
+#
+# Kullanım koşulu: bilginin çoğaltılması, kaynak anılırsa ve ticari amaç dışında serbest (`kosullar: kisitli`). Atıf her yanıttadır; ürün olarak sunulmadan önce kapatılır ya da HCCH'den izin istenir.
+# robots.txt 10 saniyede bir istek ister; taraf tablosunun yolu yasak listesinde değildir.
+kimlik: hcch
+ad: Lahey sözleşmelerinin taraf tabloları (HCCH)
+katman: canli
+erisim: html
+egress: worker
+kova: hcch
+hiz: { istek: 1, saniye: 10, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [www.hcch.net]
+robots: izinli
+kosullar: kisitli
+kisisel_veri: dusuk
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: { kimlik: "hcch:24" }
+  # Kaydedilen sayfada 103 satır okundu; tablo eksikse kayıt yerine hata döner.
+  beklenen_en_az: 1
+  # Doğrulama ağsızdır: 25 Aralık 2026'da kaydedilen sayfada, kapının kendi koduyla. Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-25"
+payda_notu: "Dokuz Lahey sözleşmesinin taraf tablosu: imza, onay ya da katılım, yürürlük, çekince ya da beyan olup olmadığı; sözleşmenin ve çekincenin metni yok. Bağlı sözleşmeler (ayraçtaki sayı kimliktir): apostil (41), tebligat (17), delil (82), çocuk kaçırma (24), evlat edinme (69), velayet ve çocukların korunması (70), yetki anlaşması (98), nafaka (131), yabancı kararların tanınması (137). Başka Lahey sözleşmesi aranmaz; Türkiye onlara da taraf olabilir: www.hcch.net. Türkçe adlar tanıtım içindir, resmî adı Resmî Gazete'den doğrulayın."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-25"
+  rapor: docs/olcum/2026-12-25-yeni-kaynaklar-2-denemesi.md
+genel_adaptor: null
+veri:
+  tur: uluslararasi_belge
+  tanim: "dokuz Lahey sözleşmesinin (apostil, tebligat, delil, çocuk kaçırma, nafaka…) taraf tablosu, Türkiye'nin durumuyla; devlet adları İngilizce"
+  kimlik: '^hcch:[1-9][0-9]{0,2}$'
+  ornek: "hcch:24"
+  sorgu: istege_bagli
+  atif: "Kaynak: HCCH (Lahey Devletler Özel Hukuku Konferansı), www.hcch.net; ticari amaçla çoğaltılamaz"
+  # `cid` sitenin adresindeki numara, `no` sözleşmenin numarası: açılan sayfa başka numara yazıyorsa tablo verilmez.
+  sozlesmeler:
+    - { cid: 41, no: 12, ad: "Yabancı Resmî Belgelerin Tasdiki Mecburiyetinin Kaldırılması Sözleşmesi", tarih: "1961-10-05", sozler: "apostil apostille belge onayı tasdik şerhi legalisation public documents" }
+    - { cid: 17, no: 14, ad: "Hukuki veya Ticari Konularda Adli ve Gayriadli Belgelerin Yabancı Ülkelerde Tebliğine Dair Sözleşme", tarih: "1965-11-15", sozler: "tebligat tebliğ yurt dışı yurtdışı evrak service abroad judicial documents" }
+    - { cid: 82, no: 20, ad: "Hukuki veya Ticari Konularda Yabancı Ülkelerde Delil Sağlanması Sözleşmesi", tarih: "1970-03-18", sozler: "delil istinabe tanık ifade toplama taking of evidence abroad" }
+    - { cid: 24, no: 28, ad: "Uluslararası Çocuk Kaçırmanın Hukuki Yönlerine Dair Sözleşme", tarih: "1980-10-25", sozler: "çocuk kaçırma kaçırılan çocuğun iadesi alıkoyma mutat mesken child abduction" }
+    - { cid: 69, no: 33, ad: "Çocukların Korunması ve Ülkelerarası Evlat Edinme Konusunda İşbirliğine Dair Sözleşme", tarih: "1993-05-29", sozler: "evlat edinme evlatlık uluslararası intercountry adoption" }
+    - { cid: 70, no: 34, ad: "Velayet Sorumluluğu ve Çocukların Korunması Hakkında Tedbirler Yönünden Yetki, Uygulanacak Hukuk, Tanıma, Tenfiz ve İşbirliğine Dair Sözleşme", tarih: "1996-10-19", sozler: "velayet kişisel ilişki koruma tedbiri çocuk koruma child protection parental responsibility" }
+    - { cid: 98, no: 37, ad: "Yetkili Mahkeme Seçimi Anlaşmalarına Dair Sözleşme", tarih: "2005-06-30", sozler: "yetki anlaşması yetki şartı yetki sözleşmesi choice of court" }
+    - { cid: 131, no: 38, ad: "Çocuk Nafakası ve Diğer Aile Nafakasının Uluslararası Tahsiline Dair Sözleşme", tarih: "2007-11-23", sozler: "nafaka alacağı tahsili iştirak nafakası yoksulluk nafakası child support maintenance" }
+    - { cid: 137, no: 41, ad: "Hukuki veya Ticari Konularda Yabancı Mahkeme Kararlarının Tanınması ve Tenfizine Dair Sözleşme", tarih: "2019-07-02", sozler: "tanıma tenfiz yabancı mahkeme kararı yabancı ilam recognition enforcement foreign judgments" }

@@ -1,0 +1,51 @@
+# TASLAK — KAYNAK BEKLENİYOR. Bağımlılık: "Kişisel Verilerin Silinmesi, Yok Edilmesi veya Anonim Hale Getirilmesi Hakkında Yönetmelik" (tr://yonetmelik/24038; periyodik imha hükmü; yönetmelik tohumda yok).
+# surum 3 (22/12/2026): süreler, başlangıç anları, "politika hazırlama yükümlülüğü" ayrımı ve kayıtların saklanması kapıdan alınan Yönetmelik metniyle (m.7/3, 11) karşılaştırıldı; başlıktaki üç ay da m.11/3'teki muhatabıyla yazıldı. Kural yine taslaktır: yönetmelik alıntısı dayanağa eklenip kural-dogrula ile sınanmadı.
+# Doğrulanabilen dayanak kanun düzeyindedir (m.7/1 resen silme, m.7/3 yönetmelik yetkisi). `periyodik_imha_azami_suresi`, `politikasiz_imha_suresi` ve `dayanak_kaynagi_bekleniyor` alıntıda geçmediği için kural-dogrula bu dosyayı taslak olmaktan çıkarmaz.
+# surum 2: Yönetmelik m.11/3'e göre politika hazırlama yükümlülüğü olmayan veri sorumlusu için süre ÜÇ AY (yalnız "altı ay" yazmak çoğunluk için gevşek süre bildirirdi); m.11/4 Kurul'un kısaltma yetkisi; "işleme şartlarının tamamı" kaydı.
+kimlik: kvkk.imha.periyodik_imha
+surum: 3
+baslik: "Resen imha süreleri: periyodik imha aralığı (azami altı ay) ve politika hazırlama yükümlülüğü olmayan veri sorumlusu için üç ay"
+alan: kvkk
+# Rol: yalnız veri sorumlusuna özgü yükümlülük; saf işleyen (veri_isleme_rolu: isleyen) için dönmez, rol bilinmiyorsa koşullu döner.
+tetik:
+  tum:
+    - kisisel_veri: true
+    - degil:
+        veri_isleme_rolu: isleyen
+yukumluluk: >
+  Kişisel Verilerin Silinmesi, Yok Edilmesi veya Anonim Hale Getirilmesi Hakkında Yönetmeliğe göre
+  (tr://yonetmelik/24038/m11), kişisel verileri işleme şartlarının tamamının ortadan kalkması hâlinde ilgili kişinin
+  talebi beklenmeden kişisel veriler resen silinir, yok edilir veya anonim hâle getirilir. Saklama ve imha politikası
+  hazırlamış olan veri sorumlusu bunu, yükümlülüğün ortaya çıktığı tarihi takip eden ilk periyodik imha işleminde
+  yapar; periyodik imhanın zaman aralığı politikada belirlenir ve her hâlde altı ayı geçemez. Politika hazırlama
+  yükümlülüğü bulunmayan veri sorumlusu ise yükümlülüğün ortaya çıktığı tarihi takip eden üç ay içinde yapar. Kurul,
+  telafisi güç veya imkânsız zararların doğması ve açıkça hukuka aykırılık olması hâlinde bu süreleri kısaltabilir.
+  İmha işlemleri kayıt altına alınır; kayıtlar, diğer hukuki yükümlülükler hariç, en az üç yıl saklanır (Yönetmelik
+  m.7/3).
+parametreler:
+  - { ad: periyodik_imha_azami_suresi, deger: 6, birim: ay, olcum_baslangici: null }
+  - { ad: politikasiz_imha_suresi, deger: 3, birim: ay, olcum_baslangici: imha_yukumlulugunun_ortaya_ciktigi_tarih }
+  - { ad: dayanak_kaynagi_bekleniyor, deger: "Kişisel Verilerin Silinmesi, Yok Edilmesi veya Anonim Hale Getirilmesi Hakkında Yönetmelik m.5, m.7 ve m.11 (kaynak bekleniyor)", birim: null, olcum_baslangici: null }
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m7/f1
+    tertip: "5"
+    alinti: "Bu Kanun ve ilgili diğer kanun hükümlerine uygun olarak işlenmiş olmasına rağmen, işlenmesini gerektiren sebeplerin ortadan kalkması hâlinde kişisel veriler resen veya ilgili kişinin talebi üzerine veri sorumlusu tarafından silinir, yok edilir veya anonim hâle getirilir."
+    metin_sha256: null
+    dogrulama_tarihi: null
+    dogrulama_kaynagi: null
+  - tr_uri: tr://kanun/6698/m7/f3
+    tertip: "5"
+    alinti: "Kişisel verilerin silinmesine, yok edilmesine veya anonim hâle getirilmesine ilişkin usul ve esaslar yönetmelikle düzenlenir."
+    metin_sha256: null
+    dogrulama_tarihi: null
+    dogrulama_kaynagi: null
+durum: taslak
+# Terfi kilidi: kural-dogrula bu kuralı doğrulasa bile taslaktan çıkarmaz; derleyici taslak olmayan kuralda bu alanı reddeder. Kilidi yalnız bir insan, kaynağı karşılaştırıp inceleme yaptıktan sonra (alanı silerek) kaldırır.
+terfi_kilidi: true
+ilgili:
+  - kvkk.imha.sebeplerin_ortadan_kalkmasi
+  - kvkk.imha.saklama_ve_imha_politikasi
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: yapilmadi
+celiski_notu: null

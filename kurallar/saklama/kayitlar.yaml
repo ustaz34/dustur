@@ -1,0 +1,118 @@
+# Saklama sözlüğü: `uyum_kontrol`ün `ne_kadar_saklanir` sorusunda hangi kaydın süresini hangi kuralın hangi parametresi söyler (uyum ikinci tur tasarımı §4).
+# Kural DEĞİL. Süre ve hüküm YAZILMAZ: sayı ve başlangıç yalnız kuraldan gelir, `ad` ve `kapsam`da rakam derlemeyi durdurur. Biçim: contract/schemas/saklama.schema.json.
+# `dayanaklar`: süreyi ve (yazıyorsa) başlangıcını söyleyen hüküm, madde okunarak seçilir; kuralın tanım ya da ceza maddesi yazılmaz.
+# `kapsam` (isteğe bağlı): kuralın süresi satırdaki her kayda işlemiyorsa neye işlediği; kural dönünce açıklamada yazar.
+# Satır eklemek ya da bağlamak bağımsız inceleme ister: «bu kural gerçekten bu kaydın süresini mi söylüyor?» Yanıt belirsizse satır `kuralsiz`a iner.
+
+kayitlar:
+  - kayit: eticaret_islem_kaydi
+    ad: E-ticaret işleminin kaydı ve belgesi (sipariş, sözleşme gibi) # fatura anılmaz: 6102 m.82/6'da on yıl takvim yılının bitişinden başlar
+    kurallar:
+      - kimlik: e_ticaret.kayit.bilgi_belge_saklama
+        parametreler: [{ ad: saklama_suresi, rol: en_az, dayanaklar: ["tr://kanun/6563/m11/f3"] }] # son cümle: on yıl, iş veya işlemin gerçekleştiği tarihten
+        adresler: []
+      - kimlik: e_ticaret.kayit.ticari_defter_belge_saklama # on yıl burada takvim yılının bitişinden başlar (m.82/6); işletme türüne bakar, internetten satmayan tacirde de döner
+        parametreler: [{ ad: ticari_saklama_suresi, rol: en_az, dayanaklar: ["tr://kanun/6102/m82/f5", "tr://kanun/6102/m82/f6"] }]
+        adresler: []
+        kapsam: tacirin defter kaydının dayandığı belge ve ticari yazışması # m.82/1-b, c, d
+
+  - kayit: fatura_ve_vergi_belgesi
+    ad: Fatura ve öbür vergi belgesi
+    kurallar:
+      - kimlik: e_ticaret.kayit.vergi_defter_belge_saklama
+        parametreler: # süreler eşit, başlangıçlar ayrı: defter tutanda belgenin ilgili olduğu yıl, tutmayanda düzenlenme tarihi
+          - { ad: defter_tutanin_vergi_saklama_suresi, rol: en_az, dayanaklar: ["tr://kanun/213/m253"] }
+          - { ad: defter_tutmayanin_vergi_saklama_suresi, rol: en_az, dayanaklar: ["tr://kanun/213/m254"] }
+        adresler: []
+      - kimlik: e_ticaret.kayit.ticari_defter_belge_saklama # fatura, defter kaydının dayandığı belgedir (m.82/1-d)
+        parametreler: [{ ad: ticari_saklama_suresi, rol: en_az, dayanaklar: ["tr://kanun/6102/m82/f5", "tr://kanun/6102/m82/f6"] }] # f5 süre, f6 başlangıç
+        adresler: []
+        kapsam: tacirin defter kaydının dayandığı belge (fatura gibi) # m.82/1-d; satır öbür vergi belgesini de sayar
+      - kimlik: e_ticaret.kayit.bilgi_belge_saklama
+        parametreler: [{ ad: saklama_suresi, rol: en_az, dayanaklar: ["tr://kanun/6563/m11/f3"] }]
+        adresler: []
+        kapsam: elektronik ticaret işine ilişkin fatura ve belge
+
+  - kayit: ticari_defter
+    ad: Defter, ticari yazışma ve defter kaydının dayandığı belge # «tacirin» denmez: esnafa vergi süresiyle döner
+    kurallar:
+      - kimlik: e_ticaret.kayit.vergi_defter_belge_saklama
+        parametreler: [{ ad: defter_tutanin_vergi_saklama_suresi, rol: en_az, dayanaklar: ["tr://kanun/213/m253"] }] # defter tutmayanın süresi yalnız aldığı belge içindir (m.254)
+        adresler: []
+      - kimlik: e_ticaret.kayit.ticari_defter_belge_saklama
+        parametreler: [{ ad: ticari_saklama_suresi, rol: en_az, dayanaklar: ["tr://kanun/6102/m82/f5", "tr://kanun/6102/m82/f6"] }]
+        adresler: []
+      - kimlik: e_ticaret.kayit.bilgi_belge_saklama
+        parametreler: [{ ad: saklama_suresi, rol: en_az, dayanaklar: ["tr://kanun/6563/m11/f3"] }] # «bilgi, belge, defter ve elektronik kayıtlar»: internetten satan esnafın defteri de on yıl
+        adresler: []
+        kapsam: elektronik ticaret işine ilişkin defter kaydı, yazışma ve belge
+
+  - kayit: yer_saglayici_trafik_bilgisi
+    ad: Yer sağlayıcının trafik bilgisi
+    kurallar:
+      - kimlik: internet.yer_saglayici.trafik_bilgisi_saklama
+        parametreler: # iki sınır aynı fıkradadır; başlangıç yazmaz
+          - { ad: saklama_suresi_alt_siniri, rol: en_az, dayanaklar: ["tr://kanun/5651/m5/f3"] }
+          - { ad: saklama_suresi_ust_siniri, rol: en_cok, dayanaklar: ["tr://kanun/5651/m5/f3"] }
+        adresler: []
+
+  - kayit: erisim_saglayici_trafik_bilgisi
+    ad: Erişim sağlayıcının trafik bilgisi
+    suresiz: metinde # kuralın iki sınır parametresi bağlanmaz: ikisi yönetmeliğin seçebileceği sürenin sınırlarıdır, uyulacak süreyi yönetmelik belirlemiştir
+    kanun_suresi_de_isler: false
+    kurallar:
+      - { kimlik: internet.erisim_saglayici.yukumlulukler, parametreler: [], adresler: ["tr://yonetmelik/11679/m15"] } # Kanun maddesi yazılmaz: oradaki altı ay uyulacak süre değildir
+
+  - kayit: odeme_kaydi
+    ad: Ödeme ya da elektronik para kuruluşunun işlem, hesap ve sözleşme kaydı
+    kurallar:
+      - kimlik: odeme.kayit.yurt_ici_saklama
+        parametreler: [{ ad: kayit_saklama_suresi_en_az, rol: en_az, dayanaklar: ["tr://kanun/6493/m23/f1"] }] # başlangıç yazmaz; m.31 cezadır
+        adresler: []
+
+  # Süresi yönetmelikten gelen kayıtta sayı verilmez, adres verilir: yönetmelik değişince kural metni eski kalabilir (tasarım §12). Aşağıdaki üçünde Kanundaki süre de ayrıca işler; onun maddesi de adrestedir.
+  - kayit: ileti_onayi_kaydi
+    ad: Ticari ileti onayının kaydı (ileti gönderiyorsanız) # kural ileti gönderip göndermediğine bakmaz, göndermeyende de döner
+    suresiz: metinde
+    kanun_suresi_de_isler: true
+    kurallar:
+      - { kimlik: e_ticaret.kayit.bilgi_belge_saklama, parametreler: [], adresler: ["tr://kanun/6563/m11/f3", "tr://yonetmelik/20914/m13"] }
+
+  - kayit: kimlik_tespiti_belgesi
+    ad: Ödeme ya da elektronik para kuruluşunun müşteri kimlik tespiti belgesi
+    suresiz: metinde
+    kanun_suresi_de_isler: true
+    kurallar:
+      - { kimlik: odeme.kayit.yurt_ici_saklama, parametreler: [], adresler: ["tr://kanun/6493/m23/f1", "tr://yonetmelik/200713012/m46"] }
+
+  - kayit: temsilci_belgesi
+    ad: Ödeme ya da elektronik para kuruluşunun temsilcisine ilişkin belge
+    suresiz: metinde
+    kanun_suresi_de_isler: true
+    kurallar:
+      - { kimlik: odeme.kayit.yurt_ici_saklama, parametreler: [], adresler: ["tr://kanun/6493/m23/f1", "tr://yonetmelik/39080/m18"] }
+
+  - kayit: obur_kisisel_veri
+    ad: Öbür kişisel veri
+    suresiz: yok
+    kurallar:
+      - { kimlik: kvkk.imha.sebeplerin_ortadan_kalkmasi, parametreler: [], adresler: ["tr://kanun/6698/m7/f1", "tr://yonetmelik/24038"] }
+
+  - kayit: imha_islemi_kaydi
+    ad: Kişisel veri imha işleminin kaydı
+    suresiz: metinde # Kanunda süre yoktur, yönetmelikte vardır
+    kanun_suresi_de_isler: false
+    kurallar:
+      - { kimlik: kvkk.imha.sebeplerin_ortadan_kalkmasi, parametreler: [], adresler: ["tr://yonetmelik/24038/m7"] }
+
+# Katalogda süre kuralı olmayan kayıtlar: her yanıtta adıyla döner. «Saklama gerekmez» demek değildir.
+kuralsiz:
+  - { ad: Elektronik fatura ve defterin saklanma usulü, adres: "tr://kanun/213/mukerrer-m242" }
+  - { ad: Çalışan kaydı, adres: "tr://kanun/4857/m75" }
+  # Bu iki satırın adresi (5510 m.86; 5253 m.11) kanunlar atıf tablosuna (`gateway/src/kanun-adlari.ts`) girince yazılır: katalogda adresi geçen her kanun orada olmak zorundadır.
+  - { ad: İşyerinin sigorta kaydı ve belgesi, adres: null }
+  - { ad: Derneğin alındı ve harcama belgesi, adres: null }
+  - { ad: Bankanın kendi belge ve yazışması, adres: "tr://kanun/5411/m42" }
+  - { ad: İnternet toplu kullanım kaydı, adres: "tr://kanun/5651/m7" }
+  - { ad: Suç gelirleri mevzuatındaki işlem kaydı ve öbür yükümlülerin kimlik kaydı, adres: "tr://kanun/5549/m8" }
+  - { ad: "Mesafeli satışta bilgilendirme, cayma ve teslimat belgesi", adres: "tr://yonetmelik/20237/m20" }

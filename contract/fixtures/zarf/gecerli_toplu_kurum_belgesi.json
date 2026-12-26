@@ -1,0 +1,91 @@
+{
+  "dokum": {
+    "istenen": 2,
+    "tam": 1,
+    "yarim": 1,
+    "yapilamayan": 0,
+    "gecersiz": 0,
+    "satirlar": ["s1: koştu, 1 kayıt.", "r1: YARIM (istek payı bitti)."]
+  },
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": ["toplu_eksik", "ucuncu_kisi_adi_kalabilir", "sorgu_dar_olabilir"],
+  "kaynak": "reklam,spk",
+  "kaynaklar_durumu": [
+    { "kaynak": "reklam", "durum": "tamam", "toplam": 1 },
+    { "kaynak": "spk", "durum": "tamam", "toplam": 1 }
+  ],
+  "sorgu": { "atiflar": [], "aramalar": ["r1", "s1"], "belgeler": [] },
+  "sorgu_yorumu": { "terimler": null, "maddeler": null, "notlar": ["r1: 372 okunmadı (SENTETİK TEST KAYDI)"] },
+  "toplam": null,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "toplu_is",
+      "ad": "r1",
+      "arac": "kurum_karari_ara",
+      "kosu": "yarim",
+      "neden": "istek_payi",
+      "ayni": null,
+      "durum": "sonuc_var",
+      "uyari": ["ucuncu_kisi_adi_kalabilir", "sorgu_dar_olabilir"],
+      "notlar": ["372 okunmadı (SENTETİK TEST KAYDI)"],
+      "dogrulama": null,
+      "kayitlar": [
+        {
+          "tip": "kurum_belgesi",
+          "kaynak": "reklam",
+          "kimlik": "reklam:374",
+          "kurum": "Reklam Kurulu",
+          "tur": "REKLAM_KURULU_BULTENI",
+          "sayi": "374",
+          "tarih": "2026-10-08",
+          "baslik": "374 sayılı örnek bülten (sentetik)",
+          "metin_durumu": "acilabilir",
+          "resmi_link": "https://ticaret.gov.tr/data/sentetik/ornek-bulten.pdf",
+          "tr_uri": "tr://kurul/reklam/374",
+          "eslesen_bolumler": ["2026/1 · Örnek Ticaret A.Ş. · örnek konu"]
+        }
+      ],
+      "gosterilen": 1,
+      "toplam": 1,
+      "adaylar": null,
+      "belge_sirasi": null
+    },
+    {
+      "tip": "toplu_is",
+      "ad": "s1",
+      "arac": "kurum_karari_ara",
+      "kosu": "tam",
+      "neden": null,
+      "ayni": null,
+      "durum": "sonuc_var",
+      "uyari": [],
+      "notlar": [],
+      "dogrulama": null,
+      "kayitlar": [
+        {
+          "tip": "kurum_belgesi",
+          "kaynak": "spk",
+          "kimlik": "spk:2026-92",
+          "kurum": "Sermaye Piyasası Kurulu",
+          "tur": "SPK_BULTENI",
+          "sayi": "2026/92",
+          "tarih": "2026-12-17",
+          "baslik": "2026/92 sayılı örnek bülten (sentetik)",
+          "metin_durumu": "verilmiyor",
+          "resmi_link": "https://spk.gov.tr/data/sentetik/ornek-bulten.pdf",
+          "tr_uri": "tr://kurul/spk/2026-92"
+        }
+      ],
+      "gosterilen": 1,
+      "toplam": 1,
+      "adaylar": null,
+      "belge_sirasi": null
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T10:00:00+03:00",
+  "kalanlar": { "aramalar": [{ "ad": "r1", "arac": "kurum_karari_ara", "girdi": { "kurum": "reklam", "sorgu": "örnek konu" } }] }
+}

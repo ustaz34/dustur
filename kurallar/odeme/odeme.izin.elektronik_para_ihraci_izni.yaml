@@ -1,0 +1,85 @@
+# İnceleme notu (6493 m.12/2; sema-istekleri Ş1/Ş2): kural yalnız m.12/1'deki ödeme hizmetini KENDİ sunan ya da elektronik para ihraç eden projeler içindir. m.12/2 istisnaları
+# (ticari temsilci; yalnız teknik destek veren, fonun hiçbir anda sahibi olmayan sağlayıcı; sınırlı ağ/mal-hizmet çeşidi vb.) ödeme hizmeti sayılmaz; lisanslı bir sağlayıcıyı (PSP) kendi
+# satışlarının tahsilatı için kullanan sıradan mağaza ödeme kuruluşu DEĞİLDİR ve kural onun için doğmaz. Profil alanı bilinmiyorsa kural koşullu döner. 6493'te "Banka" = TCMB (m.3/1-b).
+# Kaynak durumu: alıntılar kural-dogrula ile sınanır; bağımsız ajan incelemesi yanındaki .inceleme.md notundadır.
+# Banka dışlaması (p16 kabul beklentisi; 6493 m.13/1-a: banka zaten ödeme hizmeti sağlayıcısıdır, izin/bildirim/saklama yükümlülükleri ödeme ve elektronik para KURULUŞLARINA yöneliktir): `sektor: bankacilik` kapsam dışıdır.
+kimlik: odeme.izin.elektronik_para_ihraci_izni
+surum: 9
+baslik: "Elektronik para ihracı yalnız bankalar, PTT ve izinli elektronik para kuruluşlarınca yapılabilir; Bankadan (TCMB) izin"
+alan: odeme
+tetik:
+  tum:
+    - elektronik_para_ihraci: true
+    - degil:
+        sektor: bankacilik
+yukumluluk: >
+  5411 sayılı Kanun uyarınca faaliyet gösteren bankalar, Posta ve Telgraf Teşkilatı Anonim Şirketi ve 6493 sayılı
+  Kanun kapsamında elektronik para çıkarma izni verilen elektronik para kuruluşları dışındaki kişilerin elektronik
+  para ihracı faaliyetinde bulunmaları yasaktır. Elektronik para; fon karşılığı ihraç edilen, elektronik olarak
+  saklanan, ödeme işleminde kullanılan ve ihraç eden dışındakilerce de ödeme aracı olarak kabul edilen parasal
+  değerdir (m.3/1-ç). Elektronik para ihraç etmek isteyen elektronik para kuruluşu Bankadan (TCMB) izin almak kaydıyla
+  faaliyette bulunabilir. Elektronik parayı ihraç eden kuruluşun sadece kendi mağaza ağında, sadece belirli bir mal
+  veya hizmet grubunun satın alınmasında veya yapılan bir anlaşma sonucunda sadece belirli bir hizmet ağında
+  kullanılabilen ön ödemeli araçlar Kanun kapsamı dışındadır (Bankanın bunları kapsama alma yetkisi saklıdır). Kanun
+  bu istisnayı "sadece" sözüyle sınırlar; hizmet ağında geçen araç yalnız belirli bir mağazada ya da mağaza ağında
+  kullanılabilmelidir; sözleşmeyle eklenen her iş yerinde geçerli olacak biçimde tasarlanan ya da kartlı sistem
+  kuruluşlarıyla uyumlu araç istisnaya girmez (tr://yonetmelik/39080/m5). Lisanslı bir kuruluşun elektronik para
+  hizmetini kullanan ya da yalnız kapalı devre ön ödemeli araç çıkaran bir proje elektronik para ihraç etmiş olmaz
+  (elektronik_para_ihraci: false). Lisanslı kuruluş adına ödeme hizmeti sunan proje, onun Türkiye Ödeme ve Elektronik
+  Para Kuruluşları Birliği listesine kayıtlı temsilcisi olmalıdır; işi yalnız elektronik para dağıtmak ve fona
+  çevirmek olan ayrıktır (Yönetmelik m.18). Bankalar (5411 kapsamında, sektor: bankacilik) bu kuralın kapsamı
+  dışındadır: m.18/1 bankaları elektronik para ihraç edebilecekler arasında sayar, m.18/2'deki izin elektronik para
+  kuruluşları içindir; bu, bankaların 6493'ten doğan yükümlülüğü bulunmadığı anlamına gelmez (ör. m.21/1 denetimi).
+  İzin almadan elektronik para kuruluşu gibi faaliyet göstermek ya da bu izlenimi yaratacak ifadeleri (ticaret unvanı,
+  belge, ilan, reklam, kamuoyu açıklaması) kullanmak m.28/1–2'ye göre bir yıldan üç yıla kadar hapis ve beş bin güne
+  kadar adli para cezası gerektirir; tüzel kişide ceza görevlilere verilir, iş yeri de kapatılabilir (m.28).
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/6493/m18/f1
+    tertip: "5"
+    alinti: "5411 sayılı Kanun uyarınca faaliyet gösteren bankalar, Posta ve Telgraf Teşkilatı Anonim Şirketi ve bu Kanun kapsamında elektronik para çıkarma izni verilen elektronik para kuruluşları dışındaki kişilerin elektronik para ihracı faaliyetinde bulunmaları yasaktır."
+    metin_sha256: "08fd98bde1504624ffd66061795798a3476c0c7513c1e60791d78973e57bd1e4"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6493/m18/f2
+    tertip: "5"
+    alinti: "Bu Kanun kapsamında elektronik para ihraç etmek isteyen elektronik para kuruluşu Bankadan izin almak kaydıyla faaliyette bulunabilir."
+    metin_sha256: "08fd98bde1504624ffd66061795798a3476c0c7513c1e60791d78973e57bd1e4"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6493/m18/f5
+    tertip: "5"
+    alinti: "Banka, bu fıkrada bahsi geçen ödeme araçları ile yapılan işlemlerin toplam büyüklük ve etki alanı açısından Bankaca belirlenecek seviyeye ulaşması durumunda, bu Kanun kapsamında değerlendirilmesine karar verebilir."
+    metin_sha256: "08fd98bde1504624ffd66061795798a3476c0c7513c1e60791d78973e57bd1e4"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6493/m28/f1
+    tertip: "5"
+    alinti: "Bu Kanuna göre alınması gereken izinleri almaksızın sistem işleticisi, ödeme kuruluşu veya elektronik para kuruluşu gibi faaliyet gösteren gerçek kişiler ile tüzel kişilerin görevlileri bir yıldan üç yıla kadar hapis ve beş bin güne kadar adli para cezası ile cezalandırılır."
+    metin_sha256: "cf7335c69ad6d14b4f9bfc9aa761ae4d0a2351ef5d878bb7c6ca3eb529aa1138"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6493/m28/f2
+    tertip: "5"
+    alinti: "Bu Kanuna göre alınması gereken izinleri almaksızın ticaret unvanlarında, her türlü belgelerde, ilan ve reklamlarda veya kamuoyuna yaptıkları açıklamalarda sistem işleticisi, ödeme kuruluşu veya elektronik para kuruluşu gibi faaliyet gösterdiği izlenimini yaratacak söz ve deyimleri kullanan"
+    metin_sha256: "cf7335c69ad6d14b4f9bfc9aa761ae4d0a2351ef5d878bb7c6ca3eb529aa1138"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - odeme.bildirim.faaliyet_baslama_ve_degisiklik
+  - odeme.izin.odeme_hizmeti_tcmb_izni
+  - odeme.kayit.yurt_ici_saklama
+veri_yeri_etkisi: null
+lisans_gerektirir: true
+celiski_taramasi: kismi
+celiski_notu: null
+istisnalar:
+  - dayanak:
+      tr_uri: tr://kanun/6493/m18/f5
+      tertip: "5"
+      alinti: "Elektronik parayı ihraç eden kuruluşun sadece kendi mağaza ağında, sadece belirli bir mal veya hizmet grubunun satın alınmasında veya yapılan bir anlaşma sonucunda sadece belirli bir hizmet ağında kullanılabilen ön ödemeli araçlar bu Kanun kapsamı dışındadır."
+      metin_sha256: "08fd98bde1504624ffd66061795798a3476c0c7513c1e60791d78973e57bd1e4"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Yalnız ihraç edenin kendi mağaza ağında, belirli bir mal/hizmet grubunda ya da anlaşmayla belirli bir hizmet ağında kullanılabilen ön ödemeli araçlar Kanun kapsamı dışındadır (m.18/5 birinci cümle). Banka, bu araçlarla yapılan işlemler belirleyeceği büyüklük ve etki alanına ulaşırsa bunları kapsama alabilir (m.18/5 ikinci cümle; bu alıntıda yoktur)."

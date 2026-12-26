@@ -1,0 +1,349 @@
+{
+ "aciklama": "Task 6 ölçümü (2026-12-20, Cloudflare çıkışı; docs/olcum/2026-12-mevzuat-turleri.json): searchDocuments yanıtlarının ilk kaydı. mevzuatAdi kısaltıldı, metadata.TID/SID atıldı; öteki değerler ölçülenle aynıdır.",
+ "tur_listesi": {
+  "data": [
+   {
+    "mevzuatTurId": 1,
+    "mevzuatTur": "KANUN",
+    "mevzuatTurAdi": "Kanunlar",
+    "siraNo": 1,
+    "count": 917
+   },
+   {
+    "mevzuatTurId": 19,
+    "mevzuatTur": "CB_KARARNAME",
+    "mevzuatTurAdi": "Cumhurbaşkanı Kararnameleri",
+    "siraNo": 2,
+    "count": 56
+   },
+   {
+    "mevzuatTurId": 3,
+    "mevzuatTur": "YONETMELIK",
+    "mevzuatTurAdi": "Bakanlar Kurulu Yönetmelikleri",
+    "siraNo": 3,
+    "count": 172
+   },
+   {
+    "mevzuatTurId": 21,
+    "mevzuatTur": "CB_YONETMELIK",
+    "mevzuatTurAdi": "Cumhurbaşkanlığı Yönetmelikleri",
+    "siraNo": 4,
+    "count": 186
+   },
+   {
+    "mevzuatTurId": 20,
+    "mevzuatTur": "CB_KARAR",
+    "mevzuatTurAdi": "Cumhurbaşkanı Kararları",
+    "siraNo": 5,
+    "count": 4361
+   },
+   {
+    "mevzuatTurId": 22,
+    "mevzuatTur": "CB_GENELGE",
+    "mevzuatTurAdi": "Cumhurbaşkanlığı Genelgeleri",
+    "siraNo": 6,
+    "count": 29
+   },
+   {
+    "mevzuatTurId": 4,
+    "mevzuatTur": "KHK",
+    "mevzuatTurAdi": "Kanun Hükmünde Kararnameler",
+    "siraNo": 7,
+    "count": 63
+   },
+   {
+    "mevzuatTurId": 2,
+    "mevzuatTur": "TUZUK",
+    "mevzuatTurAdi": "Tüzükler",
+    "siraNo": 8,
+    "count": 110
+   },
+   {
+    "mevzuatTurId": 7,
+    "mevzuatTur": "KKY",
+    "mevzuatTurAdi": "Kurum ve Kuruluş Yönetmelikleri",
+    "siraNo": 9,
+    "count": 4047
+   },
+   {
+    "mevzuatTurId": 8,
+    "mevzuatTur": "UY",
+    "mevzuatTurAdi": "Üniversite Yönetmelikleri",
+    "siraNo": 10,
+    "count": 5740
+   },
+   {
+    "mevzuatTurId": 9,
+    "mevzuatTur": "TEBLIGLER",
+    "mevzuatTurAdi": "Tebliğler",
+    "siraNo": 11,
+    "count": 5011
+   },
+   {
+    "mevzuatTurId": 5,
+    "mevzuatTur": "MULGA",
+    "mevzuatTurAdi": "Mülga Mevzuat",
+    "siraNo": 12,
+    "count": 168
+   }
+  ],
+  "metadata": {
+   "FMTY": "SUCCESS",
+   "FMC": "ADALET_SUCCESS",
+   "FMTE": "İşlem başarıyla gerçekleştirildi!",
+   "FMU": "İşlem başarıyla gerçekleştirildi!",
+   "PTID": null
+  }
+ },
+ "arama": {
+  "CB_KARARNAME": {
+   "data": {
+    "mevzuatList": [
+     {
+      "mevzuatId": "114832",
+      "mevzuatNo": 1,
+      "mevzuatAdi": "CUMHURBAŞKANLIĞI TEŞKİLATI HAKKINDA CUMHURBAŞKANLIĞI KARARNAMESİ (KARARNAME NUMARASI: 1)",
+      "mevzuatTur": {
+       "id": 19,
+       "name": "CB_KARARNAME",
+       "description": "Cumhurbaşkanı Kararnameleri",
+       "maddeSonuRegex": ".*Bu Cumhurbaşkanlığı Kararnamesi hükümlerini.*yürütür\\."
+      },
+      "mevzuatTertip": 5,
+      "kayitTarihi": "2026-07-28T17:08:38.083",
+      "guncellemeTarihi": null,
+      "resmiGazeteTarihi": null,
+      "resmiGazeteSayisi": "30474",
+      "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=1&MevzuatTur=19&MevzuatTertip=5",
+      "mukerrer": "HAYIR",
+      "ekler": null,
+      "gerekceId": null
+     }
+    ],
+    "total": 1,
+    "start": 0
+   },
+   "metadata": {
+    "FMTY": "SUCCESS",
+    "FMC": "ADALET_SUCCESS",
+    "FMTE": "İşlem başarıyla gerçekleştirildi!",
+    "FMU": "İşlem başarıyla gerçekleştirildi!",
+    "PTID": null
+   }
+  },
+  "KHK": {
+   "data": {
+    "mevzuatList": [
+     {
+      "mevzuatId": "103277",
+      "mevzuatNo": 375,
+      "mevzuatAdi": "657 SAYILI DEVLET MEMURLARI KANUNU, 926 SAYILI TÜRK SİLAHLI KUVVETLERİ PERSONEL KANUNU, 2802 SAYILI HAKİMLER V",
+      "mevzuatTur": {
+       "id": 4,
+       "name": "KHK",
+       "description": "Kanun Hükmünde Kararnameler",
+       "maddeSonuRegex": ".*Bu Kanun Hükmünde Kararname hükümlerini.*yürütür\\."
+      },
+      "mevzuatTertip": 5,
+      "kayitTarihi": "2026-07-31T11:10:43.017",
+      "guncellemeTarihi": null,
+      "resmiGazeteTarihi": null,
+      "resmiGazeteSayisi": "20211 (Mükerrer)",
+      "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=375&MevzuatTur=4&MevzuatTertip=5",
+      "mukerrer": "EVET1",
+      "ekler": null,
+      "gerekceId": null
+     }
+    ],
+    "total": 63,
+    "start": 0
+   },
+   "metadata": {
+    "FMTY": "SUCCESS",
+    "FMC": "ADALET_SUCCESS",
+    "FMTE": "İşlem başarıyla gerçekleştirildi!",
+    "FMU": "İşlem başarıyla gerçekleştirildi!",
+    "PTID": null
+   }
+  },
+  "TEBLIGLER": {
+   "data": {
+    "mevzuatList": [
+     {
+      "mevzuatId": "353343",
+      "mevzuatNo": 46269,
+      "mevzuatAdi": "ULUSAL MESLEK STANDARTLARINA DAİR TEBLİĞ (TEBLİĞ NO: 2026/10)",
+      "mevzuatTur": {
+       "id": 9,
+       "name": "TEBLIGLER",
+       "description": "Tebliğler ",
+       "maddeSonuRegex": ".*Bu Tebliğ hükümlerini.*yürütür\\."
+      },
+      "mevzuatTertip": 5,
+      "kayitTarihi": "2026-09-06T23:35:00",
+      "guncellemeTarihi": null,
+      "resmiGazeteTarihi": "2026-09-06T23:35:00",
+      "resmiGazeteSayisi": "33362",
+      "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=46269&MevzuatTur=9&MevzuatTertip=5",
+      "mukerrer": null,
+      "ekler": [
+       "https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/9.5.46269-Ek.docx"
+      ],
+      "gerekceId": null
+     }
+    ],
+    "total": 5011,
+    "start": 0
+   },
+   "metadata": {
+    "FMTY": "SUCCESS",
+    "FMC": "ADALET_SUCCESS",
+    "FMTE": "İşlem başarıyla gerçekleştirildi!",
+    "FMU": "İşlem başarıyla gerçekleştirildi!",
+    "PTID": null
+   }
+  },
+  "KKY": {
+   "data": {
+    "mevzuatList": [
+     {
+      "mevzuatId": "353345",
+      "mevzuatNo": 46293,
+      "mevzuatAdi": "TÜRK OPTİSYEN-GÖZLÜKÇÜLER BİRLİĞİ YÖNETMELİĞİ",
+      "mevzuatTur": {
+       "id": 7,
+       "name": "KKY",
+       "description": "Kurum ve Kuruluş Yönetmelikleri",
+       "maddeSonuRegex": ".*Bu Yönetmelik hükümlerini.*yürütür\\."
+      },
+      "mevzuatTertip": 5,
+      "kayitTarihi": "2026-09-17T10:07:00",
+      "guncellemeTarihi": null,
+      "resmiGazeteTarihi": "2026-09-17T10:07:00",
+      "resmiGazeteSayisi": "33373",
+      "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=46293&MevzuatTur=7&MevzuatTertip=5",
+      "mukerrer": null,
+      "ekler": [
+       "https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/7.5.46293-EK.doc"
+      ],
+      "gerekceId": null
+     }
+    ],
+    "total": 4048,
+    "start": 0
+   },
+   "metadata": {
+    "FMTY": "SUCCESS",
+    "FMC": "ADALET_SUCCESS",
+    "FMTE": "İşlem başarıyla gerçekleştirildi!",
+    "FMU": "İşlem başarıyla gerçekleştirildi!",
+    "PTID": null
+   }
+  },
+  "UY": {
+   "data": {
+    "mevzuatList": [
+     {
+      "mevzuatId": "353344",
+      "mevzuatNo": 46278,
+      "mevzuatAdi": "KAFKAS ÜNİVERSİTESİ TIP FAKÜLTESİ EĞİTİM-ÖĞRETİM VE SINAV YÖNETMELİĞİ",
+      "mevzuatTur": {
+       "id": 8,
+       "name": "UY",
+       "description": "Üniversite Yönetmelikleri",
+       "maddeSonuRegex": ".*Bu Yönetmelik hükümlerini.*yürütür\\."
+      },
+      "mevzuatTertip": 5,
+      "kayitTarihi": "2026-09-11T09:23:00",
+      "guncellemeTarihi": null,
+      "resmiGazeteTarihi": "2026-09-11T09:23:00",
+      "resmiGazeteSayisi": "33367",
+      "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=46278&MevzuatTur=8&MevzuatTertip=5",
+      "mukerrer": null,
+      "ekler": null,
+      "gerekceId": null
+     }
+    ],
+    "total": 5740,
+    "start": 0
+   },
+   "metadata": {
+    "FMTY": "SUCCESS",
+    "FMC": "ADALET_SUCCESS",
+    "FMTE": "İşlem başarıyla gerçekleştirildi!",
+    "FMU": "İşlem başarıyla gerçekleştirildi!",
+    "PTID": null
+   }
+  },
+  "YONETMELIK": {
+   "data": {
+    "mevzuatList": [
+     {
+      "mevzuatId": "103021",
+      "mevzuatNo": 20112226,
+      "mevzuatAdi": "DEVLET MEMURLARINA VERİLECEK HASTALIK RAPORLARI iLE HASTALIK VE REFAKAT İZNİNE İLİŞKİN USUL VE ESASLAR HAKKIND",
+      "mevzuatTur": {
+       "id": 3,
+       "name": "YONETMELIK",
+       "description": "Yönetmelikler",
+       "maddeSonuRegex": ".*Bu Yönetmelik hükümlerini.*yürütür\\."
+      },
+      "mevzuatTertip": 5,
+      "kayitTarihi": "2026-08-19T16:43:47.727",
+      "guncellemeTarihi": null,
+      "resmiGazeteTarihi": null,
+      "resmiGazeteSayisi": "28099",
+      "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=20112226&MevzuatTur=3&MevzuatTertip=5",
+      "mukerrer": "HAYIR",
+      "ekler": null,
+      "gerekceId": null
+     }
+    ],
+    "total": 172,
+    "start": 0
+   },
+   "metadata": {
+    "FMTY": "SUCCESS",
+    "FMC": "ADALET_SUCCESS",
+    "FMTE": "İşlem başarıyla gerçekleştirildi!",
+    "FMU": "İşlem başarıyla gerçekleştirildi!",
+    "PTID": null
+   }
+  },
+  "CB_YONETMELIK": {
+   "data": {
+    "mevzuatList": [
+     {
+      "mevzuatId": "116754",
+      "mevzuatNo": 1134,
+      "mevzuatAdi": "TURİZM TESİSLERİNİN NİTELİKLERİNE İLİŞKİN YÖNETMELİK ",
+      "mevzuatTur": {
+       "id": 21,
+       "name": "CB_YONETMELIK",
+       "description": "Cumhurbaşkanı Yönetmelikleri",
+       "maddeSonuRegex": ".*Bu Yönetmelik hükümlerini.*yürütür\\."
+      },
+      "mevzuatTertip": 5,
+      "kayitTarihi": "2026-08-31T12:09:53.143",
+      "guncellemeTarihi": null,
+      "resmiGazeteTarihi": null,
+      "resmiGazeteSayisi": "30791",
+      "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=1134&MevzuatTur=21&MevzuatTertip=5",
+      "mukerrer": "HAYIR",
+      "ekler": null,
+      "gerekceId": null
+     }
+    ],
+    "total": 186,
+    "start": 0
+   },
+   "metadata": {
+    "FMTY": "SUCCESS",
+    "FMC": "ADALET_SUCCESS",
+    "FMTE": "İşlem başarıyla gerçekleştirildi!",
+    "FMU": "İşlem başarıyla gerçekleştirildi!",
+    "PTID": null
+   }
+  }
+ }
+}

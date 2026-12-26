@@ -1,0 +1,33 @@
+sure: kvkk_kurula_sikayet
+surum: 2
+durum: ajan_incelemeli
+ad: "KVKK Kuruluna şikâyet"
+baslangic_olayi: "İlgili kişinin veri sorumlusuna başvurduğu gün. Yanıtı öğrendiği gün yanit_tarihi alanına yazılır; yanıt gelmediyse oraya yok yazılır."
+sayi_kaynagi:
+  kural: kvkk.ilgili_kisi.kurula_sikayet
+  parametre: sikayet_suresi_cevaptan_itibaren
+  tr_uri: "tr://kanun/6698/m14/f1"
+ikinci_sinir:
+  kural: kvkk.ilgili_kisi.kurula_sikayet
+  parametre: sikayet_suresi_basvurudan_itibaren_azami
+  tr_uri: "tr://kanun/6698/m14/f1"
+rejim: kanun_susuyor
+kosullar: [yanit_tarihi]
+gecerli_baslangic: 2017-01-01
+gecerli_baslangic_notu: "Daha eski başlangıç hesaplanmaz: aracın sabit tatil listesi, 2429 m.2'nin 25/10/2016 tarihli 6752 sayılı Kanunla aldığı biçime göredir."
+nitelik: null
+kullanim: "Bu süre, veri sorumlusuna başvurmuş olan ilgili kişinindir. Şikâyet edecek ilgili kişi iseniz Kurula en erken tarihe kadar başvurun. Veri sorumlusu iseniz en geç tarih geçmeden şikâyet edilmeyeceğini varsaymayın."
+varsayimlar:
+  - "Yanıtın öğrenildiği günden ve başvuru gününden ayrı ayrı sayıldı; önce biten sınır alındı (6698 m.14/1)."
+  - "Verdiğiniz günün başvuru tarihi olduğu kabul edildi. Başvurunun gönderildiği gün ile ulaştığı gün farklıysa şikâyet edecek ilgili kişi için erken olanı, şikâyet gelip gelmeyeceğini bekleyen veri sorumlusu için geç olanı yazın."
+kapsamaz:
+  - "Hiç yanıt gelmediyse yalnız başvuru gününden sayılan üst sınır hesaplanır."
+  - "Yanıt gelmediyse şikâyetten önce veri sorumlusunun yanıt süresinin bitmesi gerekir; araç bunu bu hesapta denetlemez (6698 m.14/1; sure: kvkk_basvuru_yaniti)."
+  - "Veri sorumlusuna başvurulmadan Kurula şikâyet edilemez; araç başvurunun yapılıp yapılmadığını denetlemez (6698 m.14/2)."
+  - "Kurul, şikâyet süresi geçse de ihlal iddiasını öğrenirse resen inceleme yapabilir; veri sorumlusu en geç tarihten sonra incelemenin gelmeyeceğini varsaymamalıdır (6698 m.15/1)."
+  - "Araç saat vermez: süreyi yazan kanun son günün hangi saatte bittiğini yazmıyor; işi çalışma saati bitmeden yapın."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar: []

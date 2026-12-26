@@ -1,0 +1,50 @@
+kimlik: internet.yer_saglayici.trafik_bilgisi_saklama
+surum: 4
+baslik: "Yer sağlayıcının trafik bilgilerini bir ile iki yıl arasında yönetmelikte belirlenen süre saklaması"
+alan: internet
+tetik:
+  alan: internet_hizmet_rolleri
+  icinde: [yer_saglayici]
+yukumluluk: >
+  Yer sağlayıcı (hizmet ve içerikleri barındıran sistemleri sağlayan veya işleten gerçek veya tüzel kişi), yer
+  sağladığı hizmetlere ilişkin trafik bilgilerini (taraflara ilişkin IP adresi, kaynak ve hedef port bilgisi,
+  verilen hizmetin başlama ve bitiş zamanı, yararlanılan hizmetin türü, aktarılan veri miktarı ve varsa abone
+  kimlik bilgileri) bir yıldan az ve iki yıldan fazla olmamak üzere yönetmelikte belirlenecek süre kadar saklamakla ve
+  bu bilgilerin doğruluğunu, bütünlüğünü ve gizliliğini sağlamakla yükümlüdür. Kayıtların bütünlük değeri (hash) zaman
+  damgasıyla saklanır (tr://yonetmelik/11746/m7 saklama süresi için altı ay der; Kanundaki en az bir yıl geçerlidir).
+  Rolün projeye uyup uymadığını 5651 m.2 tanımlarına göre değerlendirin. Yer sağlayıcılık bildiriminde bulunmayan ya
+  da 5651'deki yükümlülüklerini yerine getirmeyen yer sağlayıcıya Siber Güvenlik Başkanı idari para cezası verir
+  (m.5/6; Kanunda yazan tutar 100.000–1.000.000 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7). Bildirimin
+  usulü Kanunda yazmaz; yönetmelik, yer sağlayıcıları işin niteliğine göre sınıflandırıp hak ve yükümlülüklerini
+  farklılaştırabilir (m.5/4).
+parametreler:
+  - { ad: saklama_suresi_alt_siniri, deger: 1, birim: yil, olcum_baslangici: null }
+  - { ad: saklama_suresi_ust_siniri, deger: 2, birim: yil, olcum_baslangici: null }
+dayanaklar:
+  - tr_uri: "tr://kanun/5651/m5/f3"
+    tertip: "5"
+    alinti: "Yer sağlayıcı, yer sağladığı hizmetlere ilişkin trafik bilgilerini bir yıldan az ve iki yıldan fazla olmamak üzere yönetmelikte belirlenecek süre kadar saklamakla ve bu bilgilerin doğruluğunu, bütünlüğünü ve gizliliğini sağlamakla yükümlüdür."
+    metin_sha256: "29a83fb014ad37bc7f1cfede678f095c5c149991fe8fb861c4a0311d7f4ddae2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5651/m2/f1/b-j"
+    tertip: "5"
+    alinti: "Trafik bilgisi: Taraflara ilişkin IP adresi, kaynak ve hedef port bilgisi, verilen hizmetin başlama ve bitiş zamanı, yararlanılan hizmetin türü, aktarılan veri miktarı ve varsa abone kimlik bilgilerini,"
+    metin_sha256: "0621abf27e3444983b12753bf9b86f75f2068b21430f8015940e91036987ae73"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5651/m2/f1/b-m"
+    tertip: "5"
+    alinti: "Yer sağlayıcı: Hizmet ve içerikleri barındıran sistemleri sağlayan veya işleten gerçek veya tüzel kişileri,"
+    metin_sha256: "0621abf27e3444983b12753bf9b86f75f2068b21430f8015940e91036987ae73"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - internet.yer_saglayici.hukuka_aykiri_icerik
+  - internet.saglayicilar.tanitici_bilgi
+  - internet.erisim_saglayici.yukumlulukler
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

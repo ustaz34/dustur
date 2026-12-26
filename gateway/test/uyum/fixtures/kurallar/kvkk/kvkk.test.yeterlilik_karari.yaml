@@ -1,0 +1,24 @@
+# TEST KURALI: gerçek katalogda kullanılmaz; içeriği hukuki doğruluk iddia etmez.
+kimlik: kvkk.test.yeterlilik_karari
+surum: 1
+baslik: "[TEST] Yeterlilik kararıyla aktarım"
+alan: kvkk
+tetik:
+  tum:
+    - kisisel_veri: true
+    - aktarim_dayanagi: yeterlilik_karari
+yukumluluk: >
+  TEST: Yeterlilik kararına dayanan aktarım kayda geçirilir.
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m9/f1
+    alinti: "TEST ALINTISI: yeterlilik kararı bulunan ülkeye aktarım."
+    metin_sha256: 05c9a4d337d8b1c7727415719e8810acca55924d88d88143fb84fd013912eef7
+    dogrulama_tarihi: 2026-11-30
+    dogrulama_kaynagi: mevzuat_gov
+durum: kaynak_dogrulandi
+ilgili: []
+veri_yeri_etkisi: serbest
+lisans_gerektirir: false
+celiski_taramasi: yapilmadi
+celiski_notu: null

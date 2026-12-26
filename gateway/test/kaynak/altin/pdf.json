@@ -1,0 +1,96 @@
+{
+  "uretici": "adapters-tr/tools/altin_pdf.py",
+  "vakalar": [
+    {
+      "ad": "metin_katmanli",
+      "dosya": "pdf/metin_katmanli.pdf",
+      "kaynak_vaka": "test_pdf_metin_katmanli_cozulur",
+      "sonuc": "metin",
+      "metin": "Madde 1 Kanun metni"
+    },
+    {
+      "ad": "sayfalar_satirla_birlestirilir",
+      "dosya": "pdf/sayfalar_satirla_birlestirilir.pdf",
+      "kaynak_vaka": "test_pdf_sayfalar_satirla_birlestirilir",
+      "sonuc": "metin",
+      "metin": "Birinci sayfa\nIkinci sayfa"
+    },
+    {
+      "ad": "metinsiz",
+      "dosya": "pdf/metinsiz.pdf",
+      "kaynak_vaka": "test_pdf_metinsiz_pdf_donusturulemedi",
+      "sonuc": "hata",
+      "sebep": "pdf_donusturulemedi",
+      "ayrinti": "metin_katmani_yok",
+      "python_ayrinti": "metin_katmani_yok"
+    },
+    {
+      "ad": "yalniz_bosluk_metni",
+      "dosya": "pdf/yalniz_bosluk_metni.pdf",
+      "kaynak_vaka": "test_pdf_yalniz_bosluk_metni_metinsiz_sayilir",
+      "sonuc": "hata",
+      "sebep": "pdf_donusturulemedi",
+      "ayrinti": "metin_katmani_yok",
+      "python_ayrinti": "metin_katmani_yok"
+    },
+    {
+      "ad": "bozuk_bos",
+      "dosya": "pdf/bozuk_bos.pdf",
+      "kaynak_vaka": "test_pdf_bozuk_girdi_donusturulemedi[b'']",
+      "sonuc": "hata",
+      "sebep": "pdf_donusturulemedi",
+      "ayrinti": "bozuk",
+      "python_ayrinti": "EmptyFileError"
+    },
+    {
+      "ad": "bozuk_pdf_degil",
+      "dosya": "pdf/bozuk_pdf_degil.pdf",
+      "kaynak_vaka": "test_pdf_bozuk_girdi_donusturulemedi[b'PDF degil']",
+      "sonuc": "hata",
+      "sebep": "pdf_donusturulemedi",
+      "ayrinti": "bozuk",
+      "python_ayrinti": "PdfStreamError"
+    },
+    {
+      "ad": "bozuk_baslik_yalniz",
+      "dosya": "pdf/bozuk_baslik_yalniz.pdf",
+      "kaynak_vaka": "test_pdf_bozuk_girdi_donusturulemedi[b'%PDF-1.4...']",
+      "sonuc": "hata",
+      "sebep": "pdf_donusturulemedi",
+      "ayrinti": "bozuk",
+      "python_ayrinti": "PdfStreamError"
+    },
+    {
+      "ad": "bozuk_html",
+      "dosya": "pdf/bozuk_html.pdf",
+      "kaynak_vaka": "test_pdf_bozuk_girdi_donusturulemedi[b'<html>...']",
+      "sonuc": "hata",
+      "sebep": "pdf_donusturulemedi",
+      "ayrinti": "bozuk",
+      "python_ayrinti": "PdfStreamError"
+    },
+    {
+      "ad": "sifreli_kullanici_parolali",
+      "dosya": "pdf/sifreli_kullanici_parolali.pdf",
+      "kaynak_vaka": "test_pdf_sifreli_pdf_donusturulemedi",
+      "sonuc": "hata",
+      "sebep": "pdf_donusturulemedi",
+      "ayrinti": "sifreli",
+      "python_ayrinti": "sifreli"
+    },
+    {
+      "ad": "bos_sayfa_atilir",
+      "dosya": "pdf/bos_sayfa_atilir.pdf",
+      "kaynak_vaka": "boş sayfa atılır, kalanlar '\\n' ile birleşir",
+      "sonuc": "metin",
+      "metin": "Birinci\nUcuncu"
+    },
+    {
+      "ad": "sifreli_bos_parola_acilir",
+      "dosya": "pdf/sifreli_bos_parola_acilir.pdf",
+      "kaynak_vaka": "boş parolayla açılan şifreli PDF okunur",
+      "sonuc": "metin",
+      "metin": "Sifreli ama bos parolayla acilir"
+    }
+  ]
+}

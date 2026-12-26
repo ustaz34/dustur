@@ -1,0 +1,69 @@
+# Onay: metni kullanıcı onayladı, 2026-12-24 (surum 5). Hukukçu onayı yok; bağımsız ajan incelemesi yandaki .inceleme.md dosyasındadır.
+# Kaynak: 6102 sayılı Kanunun yerel mevzuat görüntüsündeki metni. Süre bu kuralda yoktur; süreyi e_ticaret.kayit.ticari_defter_belge_saklama verir.
+# Tetik `isletme_turu`na bakar, e_ticaret.kayit.ticari_defter_belge_saklama ile aynıdır: tacire döner, alan yazılmazsa koşulludur.
+# Vergi belgelerinin elektronik biçimi ve saklanması (213 mükerrer m.242 ve 257, tebliğler) bu kuralda değerlendirilmez; tebliğ metinleri okunmadı.
+kimlik: e_ticaret.kayit.ticari_belge_elektronik_saklama
+surum: 5
+baslik: "Dijital saklanan ticari defter ve belgenin süre boyunca erişilir, okunur ve ibraz edilebilir tutulması (6102 sayılı Türk Ticaret Kanunu)"
+alan: e_ticaret
+tetik: { alan: isletme_turu, icinde: [sirket, tacir_sahis] }
+yukumluluk: >
+  Tacir, saklaması zorunlu ticari belgeleri (6102 sayılı Kanun m.82/1) dijital olarak (görüntü ya da veri
+  taşıyıcısında) şu koşulların hepsiyle saklayabilir (m.82/3): saklama Türkiye Muhasebe Standartlarına da uygun olur;
+  kayıt açıldığında alınan ticari mektuplarla ve defter kayıtlarının dayandığı belgelerle (ör. gelen ve kesilen
+  fatura) görüntü olarak, diğer belgelerle içerik olarak örtüşür; kayda saklama süresi boyunca her an ulaşılabilir ve
+  kayıt uygun bir süre içinde okunur hâle getirilebilir. Açılış ve ara bilançoları, finansal tablolar ve topluluk
+  finansal tabloları bu iznin dışındadır. Bu izin 6102 sayılı Kanun içindir, vergi hukukunu kapsamaz. Vergi belgesinin
+  elektronik ortamda saklanmasına izin verme yetkisi Hazine ve Maliye Bakanlığınındır (213 mükerrer m.257/1-3).
+  Bakanlığın düzenlemesine bakılmadan kâğıt faturanın aslı taranıp yok edilmez: saklanması zorunlu belgeyi yok etmek
+  hapis cezası gerektiren suçtur (213 m.359/b). Defterler ve gerekli diğer kayıtlar elektronik ortamda tutuluyorsa
+  saklama süresince bunlara ulaşılması ve bunların her zaman kolayca okunması sağlanmış olmalıdır (m.65/4). Saklanması
+  zorunlu belgeyi yalnız dijital gösterebilen, okumak için gereken araçları, masrafı kendisine ait olmak üzere hazır
+  tutar; gerekirse belgeyi bastırıp araçsız okunan kopyasını sunar (m.86/1). Yükümlü, tacirin kendisidir. Başka
+  işletmelerin belgesini onlar adına tutan yazılımda bu koşullar o işletmelerin yükümlülüğüdür; sağlayıcı da tacirse
+  kendi belgeleri için bu koşullara kendisi de uymak zorundadır. Defterini m.65'e uygun tutmayana ve belgeyi m.86'ya
+  göre ibraz etmeyene idari para cezası verilir (m.562/1-d, f; Kanunda yazan tutar 4.000 TL, her yıl yeniden değerleme
+  oranında artar: 5326 m.17/7). Bu kuralda yazmayanlar: saklama süresi (m.82/5–6), e-fatura ve e-defterin saklanma
+  usulü (Bakanlık düzenlemeleri; 213 mükerrer m.242/2). Profilde işletme türü yazmıyorsa işletmenin tacir olup olmadığı
+  kullanıcıya sorulur.
+parametreler: []
+dayanaklar:
+  - tr_uri: "tr://kanun/6102/m82/f3"
+    tertip: "5"
+    alinti: "Açılış ve ara bilançoları, finansal tablolar ve topluluk finansal tabloları hariç olmak üzere, birinci fıkrada sayılan belgeler, Türkiye Muhasebe Standartlarına da uygun olmak kaydıyla, görüntü veya veri taşıyıcılarda saklanabilirler"
+    metin_sha256: "e7c08d31fd72d2f74aafe764f21dd42d21c9e51806a75a5ce71ebd62d286d111"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6102/m82/f3/b-b"
+    tertip: "5"
+    alinti: "Saklama süresi boyunca kayıtlara her an ulaşılabilsin ve uygun bir süre içinde kayıtlar okunabilir hâle getirilebiliyor olsun."
+    metin_sha256: "e7c08d31fd72d2f74aafe764f21dd42d21c9e51806a75a5ce71ebd62d286d111"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6102/m65/f4"
+    tertip: "5"
+    alinti: "Defterlerin ve gerekli diğer kayıtların elektronik ortamda tutulması durumunda, bilgilerin saklanma süresince bunlara ulaşılmasının ve bu süre içinde bunların her zaman kolaylıkla okunmasının temin edilmiş olması şarttır."
+    metin_sha256: "6afa610237668bbf6ee40859df679de33ed9d445f44eabce32bb2900cc5e1f57"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6102/m86/f1"
+    tertip: "5"
+    alinti: "giderleri kendisine ait olmak üzere, o belgelerin okunabilmesi için gerekli olan yardımcı araçları kullanıma hazır bulundurmakla yükümlüdür"
+    metin_sha256: "a7f0f2bc8b7e6dd33a1e4b502239d7861a9fe26de4b5f34b4914d990ad50b5ac"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - e_ticaret.kayit.ticari_defter_belge_saklama
+  - e_ticaret.kayit.vergi_defter_belge_saklama
+  - e_ticaret.kayit.bilgi_belge_saklama
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null
+kart:
+  isler: [saklama, barindirma, talep_yanitlama]
+  adim: "Tacirseniz dijital belge süre boyunca erişilir ve okunur olsun; kaydın dayandığı belgeyi (ör. fatura) ve alınan ticari mektubu görüntüsüyle, öbürünü içeriğiyle koruyun. Bilanço ve finansal tablolar bu iznin dışındadır."
+  dayanak: "Saklama süresi boyunca kayıtlara her an ulaşılabilsin ve uygun bir süre içinde kayıtlar okunabilir hâle getirilebiliyor olsun"
+  sinama: "Eski bir belgeyi yedekten geri yükleyip açın. Gelen ve kesilen faturanın yalnız alanları değil, görüntüsü de duruyor mu?"
+  acik: "Kâğıt faturayı tarayıp aslını atmak vergi hukukunda serbest mi, bu kural söylemez: Bakanlık düzenlemesine bakmadan atmayın. e-Fatura usulü de burada yok."

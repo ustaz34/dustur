@@ -1,0 +1,31 @@
+{
+  "dokum": {
+    "istenen": 2,
+    "tam": 0,
+    "yarim": 0,
+    "yapilamayan": 2,
+    "gecersiz": 0,
+    "satirlar": [
+      "a1: YAPILAMADI (kaynak yanıt vermiyor; hemen yeniden göndermek işe yaramaz). Bu atıflarda «yok» denemez.",
+      "k1: YAPILAMADI (kaynak yanıt vermiyor; hemen yeniden göndermek işe yaramaz). Bu konularda «yok» denemez.",
+      "Bu yanıttan «yok» ya da «toplam şu kadar» sonucu çıkmaz."
+    ]
+  },
+  "durum": "kaynak_erisilemedi",
+  "sebep": "zaman_asimi",
+  "uyari": ["toplu_eksik"],
+  "kaynak": "bedesten",
+  "kaynaklar_durumu": [{ "kaynak": "bedesten", "durum": "erisilemedi", "sebep": "zaman_asimi", "toplam": null }],
+  "sorgu": { "atiflar": ["a1"], "aramalar": ["k1"], "belgeler": [] },
+  "sorgu_yorumu": { "terimler": null, "maddeler": null, "notlar": [] },
+  "toplam": null,
+  "kapsam_notu": null,
+  "sonuclar": [],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-24T10:00:00+03:00",
+  "kalanlar": {
+    "atiflar": [{ "ad": "a1", "atif": "TBK m. 344" }],
+    "aramalar": [{ "ad": "k1", "arac": "karar_ara", "girdi": { "metin": "\"kira tespit davası\"" } }]
+  }
+}

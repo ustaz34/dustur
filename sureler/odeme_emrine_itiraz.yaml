@@ -1,0 +1,37 @@
+sure: odeme_emrine_itiraz
+surum: 5
+durum: ajan_incelemeli
+ad: "Ödeme emrine itiraz"
+baslangic_olayi: "İcra dairesinin ödeme emrinin borçluya tebliğ edildiği gün. Elektronik tebligatla geldiyse teblig: elektronik yazın ve iletinin elektronik adrese ulaştığı günü verin. İhbarname kapıya yapıştırıldıysa yapıştırıldığı gün yazılır, zarfın alındığı gün değil."
+uzunluk: { deger: 7, birim: gun, tr_uri: "tr://kanun/2004/m62/f1" }
+rejim: iik
+kosullar: [teblig]
+gecerli_baslangic: 2017-01-01
+gecerli_baslangic_notu: "Daha eski başlangıç hesaplanmaz: aracın sabit tatil listesi, 2429 m.2'nin 25/10/2016 tarihli 6752 sayılı Kanunla aldığı biçime göredir."
+nitelik: null
+kullanim: "Bu süre, kendisine ödeme emri gönderilen borçlunundur. Borçlu iseniz itirazınızı icra dairesine en erken tarihe kadar bildirin. Alacaklı iseniz en geç tarih geçmeden itiraz edilmediğini varsaymayın."
+varsayimlar:
+  - "Elektronik tebligatta verdiğiniz günün iletinin elektronik adrese ulaştığı gün, öbür tebliğlerde kanunun tebliğ saydığı gün olduğu kabul edildi. teblig: elektronik yazarsanız kanunun eklediği günleri araç ekler; tebliğ edilmiş sayıldığı günü verecekseniz fiziki yazın. İhbarname kapıya yapıştırıldıysa yapıştırıldığı günü yazın, zarfı aldığınız günü değil (7201 m.21). Adreste bulunanlar muhatabın geçici olarak başka yere gittiğini söylediyse tebliğ, yapıştırmadan on beş gün sonra yapılmış sayılır (7201 m.20): süresi olan buna güvenmemeli, kuşkuda yine yapıştırma gününü yazmalıdır; karşı tarafı bekleyen on beş günü hesaba katmalıdır. İlanla yapılan tebliğde son ilan gününü değil, ondan yedi gün sonrasını yazın; ilana karar veren merci daha uzun bir süre (en çok 15 gün) belirlediyse o süre geçerlidir (7201 m.31)."
+  - "Takibin, 2004 sayılı Kanuna göre icra dairesinde yapılan ilamsız genel takip olduğu kabul edildi (2004 m.62)."
+  - "Elektronik tebliğde 7201 m.7/a'nın bugünkü metni uygulandı. Maddeyi 28/2/2018 tarihli 7101 sayılı Kanun değiştirdi; önceki metni okunmadı, daha eski tebliğlerde kural farklı olabilir."
+kapsamaz:
+  - "Kambiyo (çek, bono, poliçe) takibinde itiraz süresi daha kısadır; haciz yolunda itiraz icra dairesine değil icra mahkemesine yapılır (2004 m.168, m.172)."
+  - "Kira alacağı ve tahliye takibinde bazı hâllerde itiraz süresi daha kısadır (2004 m.269)."
+  - "Vergi dairesi gibi kamu alacaklısının 6183 sayılı Kanuna göre gönderdiği ödeme emri ayrı kurala bağlıdır (6183 m.58)."
+  - "Mahkeme ilamına dayanan takipteki icra emri bu hesabın dışındadır."
+  - "Kusuru olmadan engellenen borçlunun gecikmiş itirazı ayrı ve çok kısa bir süreye bağlıdır (2004 m.65)."
+  - "İcra dairesinin işlemine karşı şikâyet ayrı yoldur (2004 m.16)."
+  - "Abonelik sözleşmesinden doğan alacak için Merkezî Takip Sisteminden gönderilen ödeme emri ayrı kanundadır; itiraz herhangi bir icra dairesine yapılabilir (7155 m.7)."
+  - "Takip talik edildiyse (ertelendiyse; ör. borçlunun bir yakınının ölümü ya da borçlunun kendisinin ağır hastalığı) ve süre erteleme gününde bitiyorsa, süre ertelemenin bitiminden sonra bir gün uzar (2004 m.52–56). Araç bunu hesaba katmaz: borçlu uzamaya güvenmemeli, alacaklı itirazın en geç tarihten sonra da gelebileceğini bilmelidir."
+  - "Araç saat vermez: süre son günün tatil saatinde, yani çalışma saati bitince biter (2004 m.19/4), elektronik ortamda yapılan işlemde gün sonunda biter (2004 m.8/a)."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar:
+  - tr_uri: "tr://kanun/2004/m62/f1"
+    tertip: "3"
+    alinti: "İtiraz etmek istiyen borçlu, itirazını, ödeme emrinin tebliği tarihinden itibaren yedi gün içinde dilekçe ile veya sözlü olarak icra dairesine bildirmeye mecburdur."
+    metin_sha256: "060c1f07f3c36a615b21b182d350452730207bb92f8f66bcee044531266d01d7"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum

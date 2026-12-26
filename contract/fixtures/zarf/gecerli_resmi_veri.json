@@ -1,0 +1,40 @@
+{
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [],
+  "kaynak": "ornek_antlasma",
+  "kaynaklar_durumu": [{ "kaynak": "ornek_antlasma", "durum": "tamam", "toplam": 2 }],
+  "sorgu": { "kaynak": "ornek_antlasma", "sorgu": "örnek" },
+  "sorgu_yorumu": { "terimler": null, "maddeler": null, "notlar": ["Hukuki dayanak değildir; uluslararası belge verisidir (SENTETİK TEST KAYDI)."] },
+  "toplam": 2,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "resmi_veri",
+      "kaynak": "ornek_antlasma",
+      "kimlik": "ornek_antlasma:1700000001",
+      "kurum": "Örnek Kurum",
+      "veri_turu": "uluslararasi_belge",
+      "tarih": "1999-01-02",
+      "baslik": "Örnek Antlaşma (sentetik)",
+      "metin_durumu": "acilabilir",
+      "resmi_link": "https://ornek.gov.tr/sentetik/ornek-antlasma.pdf",
+      "bilgi": { "dil": "Fransızca", "sayi": "1/80" }
+    },
+    {
+      "tip": "resmi_veri",
+      "kaynak": "ornek_antlasma",
+      "kimlik": "ornek_antlasma:1700000002",
+      "kurum": "Örnek Kurum",
+      "veri_turu": "uluslararasi_belge",
+      "tarih": null,
+      "baslik": "Örnek Protokol (sentetik)",
+      "metin_durumu": "verilmiyor",
+      "resmi_link": "https://ornek.gov.tr/sentetik/ornek-protokol.pdf",
+      "bilgi": {}
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "auto_proceed",
+  "olcum_zamani": "2026-12-25T10:00:00+03:00"
+}

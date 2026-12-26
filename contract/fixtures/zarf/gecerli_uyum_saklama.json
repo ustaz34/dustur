@@ -1,0 +1,75 @@
+{
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": ["hukuki_gorus_degildir", "kaynagi_degisti:e_ticaret.test.islem_kaydi", "nobet_guncel_degil"],
+  "kaynak": "uyum",
+  "kaynaklar_durumu": [
+    { "kaynak": "uyum", "durum": "tamam", "toplam": 1 }
+  ],
+  "sorgu": { "sorular": ["ne_kadar_saklanir"] },
+  "sorgu_yorumu": { "terimler": null, "maddeler": null, "notlar": ["Bu yanıt hukuki görüş ya da uygunluk değerlendirmesi değildir."] },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "uyum",
+      "katalog_surumu": "0123456789ab",
+      "katalog_kapsami": { "donebilir_kural": 3, "degerlendirilen_kural": 3, "veri_yeri_degerlendirilen_kural": null },
+      "profil": { "elektronik_ticaret": true, "kisisel_veri": true },
+      "yukumlulukler": [],
+      "kosullu": [],
+      "yukumlulukler_ozeti": [
+        { "kimlik": "e_ticaret.test.islem_kaydi", "surum": 4, "baslik": "Örnek: işlem kaydının saklanması (SENTETİK TEST KAYDI)", "alan": "e_ticaret", "durum": "ajan_incelemeli", "bayat": false, "lisans_gerektirir": false, "celiski_taramasi": "yapildi", "dayanak_tr_uri": ["tr://kanun/6563/m11"], "netlestiren_alanlar": [], "celiski_notu_var": false, "istisna_sayisi": 0, "parametre_sayisi": 1 }
+      ],
+      "kapsam_disi": [],
+      "isaretciler": [],
+      "validity_signal": null,
+      "bayatlik": null,
+      "consensus_signal": null,
+      "saklama": {
+        "kayitlar": [
+          {
+            "kayit": "ornek_islem_kaydi",
+            "ad": "Örnek işlem kaydı",
+            "durum": "tek_sure",
+            "en_az": { "deger": 10, "birim": "yil" },
+            "en_cok": null,
+            "sureler": [
+              { "kimlik": "e_ticaret.test.islem_kaydi", "parametre": "saklama_suresi", "rol": "en_az", "deger": 10, "birim": "yil", "baslangic": "islem_tarihi", "dayanak_tr_uri": ["tr://kanun/6563/m11"], "bekliyor": false }
+            ],
+            "kurallar": ["e_ticaret.test.islem_kaydi"],
+            "adresler": ["tr://kanun/6563/m11"],
+            "netlestiren_alanlar": [],
+            "aciklama": "Örnek açıklama (sentetik)."
+          },
+          {
+            "kayit": "ornek_oteki_veri",
+            "ad": "Örnek öbür veri",
+            "durum": "sure_yok",
+            "en_az": null,
+            "en_cok": null,
+            "sureler": [],
+            "kurallar": ["kvkk.test.imha"],
+            "adresler": ["tr://kanun/6698/m7/f1", "tr://kanun/6698/m7/f2"],
+            "netlestiren_alanlar": ["veri_isleme_rolu"],
+            "aciklama": "Örnek açıklama (sentetik)."
+          }
+        ],
+        "donmeyen": [{ "kayit": "ornek_trafik_bilgisi", "ad": "Örnek trafik bilgisi", "kurallar": ["internet.test.trafik"] }],
+        "kuralsiz": [
+          { "ad": "Örnek çalışan kaydı", "adres": null },
+          { "ad": "Örnek banka belgesi", "adres": "tr://kanun/5411/m42" }
+        ],
+        "uyari": "Örnek uyarı (sentetik)."
+      },
+      "kaynak_nobeti": {
+        "durum": "guncel_degil",
+        "son_denetim": "2026-12-01",
+        "degisen": [{ "kimlik": "e_ticaret.test.islem_kaydi", "maddeler": ["6563 m.11"], "neden": "metin_degisti", "ilk_gorulme": "2026-12-01" }]
+      }
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-23T12:00:00+03:00"
+}

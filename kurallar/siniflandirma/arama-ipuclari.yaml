@@ -1,0 +1,52 @@
+# Katalog dışı işaretçi sözlüğü (uyum katmanı spec §5.5): `uyum_kontrol` / `sema_tara` yanıtındaki `kapsam_disi` konuları için `mevzuat_ara` arama ipucu.
+#
+# Her kayıt: `konu` = `kapsam_disi` maddesi (proje profili alanı ya da `sorular[]` sorusu; kapalı sözlük, şemada sayılı), `ifade` = `mevzuat_ara`ya giden
+# ifade (2–250 karakter; mevzuat adında aranır), isteğe bağlı `tur` = `mevzuat_ara` tür süzgeci (yoksa Bedesten her türde, mevzuat.gov.tr yalnız Kanun'da aranır).
+# Aynı ifade birden çok konuya yazılabilir (arama bir kez yapılır). Bir konunun burada kaydı yoksa o konu için işaretçi aranmaz; konu yine `kapsam_disi`nde görünür.
+#
+# Bu tablo bir HUKUKİ GÖRÜŞ ya da yükümlülük kaynağı DEĞİLDİR: yalnız ajana "şu mevzuata bak" diyen bir arama ipucudur; sonuçlar `dogrulanmamis: true` işaretlenir ve
+# asla `yukumlulukler[]` içine girmez.
+#
+# DOĞRULANMADI: ifadeler canlı aramada sınanmadı (testler ağa gitmez). Canlı deneme (plan Task 10) bu ifadelerin gerçekten sonuç verip vermediğine bakar;
+# sonuç vermeyen ifade burada düzeltilir (işaretçi boş dönse de yanıt bozulmaz: yalnız bulunamadı notu düşer).
+#
+# Bilerek kaydı olmayan konular: `sektor`, `isletme_turu`, `calisan_sayisi`, `yillik_bilanco_tl`, `veri_isleme_rolu`. Bunlar bir mevzuat konusu değil, kural tetiklerinin girdisidir; adla arama anlamsız sonuç verirdi.
+# Şema turu alanlarından kaydı olanlar: `odeme_hizmeti_sunma` ve `elektronik_para_ihraci` (`odeme_alma` ile AYNI ifade: tek aramaya birleşir), `kritik_altyapi` ve `siber_guvenlik_urun_hizmeti_sunma`
+# ("Siber Güvenlik Kanunu"): hiçbir kuralın tetiğinde geçmedikçe bu alanlar için tek yol işaretçidir. Kalan yeni alanların (`banka_hizmet_saglayicisi`, `abonelik_modeli`, `isleme_sartlari`,
+# `yurt_ici_aktarim`) kaydı yoktur: kural tetiklerine girince `kapsam_disi`ndan çıkarlar.
+
+arama_ipuclari:
+  - konu: aktarim_dayanagi
+    ifade: Kişisel Verilerin Yurt Dışına Aktarılmasına İlişkin Usul ve Esaslar
+  - konu: cocuk_kullanici
+    ifade: Türk Medeni Kanunu
+  - konu: elektronik_para_ihraci
+    ifade: Ödeme Hizmetleri ve Elektronik Para Kuruluşları
+  - konu: elektronik_ticaret
+    ifade: Elektronik Ticaretin Düzenlenmesi Hakkında Kanun
+  - konu: kamu_kurumu_musterisi
+    ifade: Kamu İhale Kanunu
+  - konu: kisisel_veri
+    ifade: Kişisel Verilerin Korunması Kanunu
+  - konu: kritik_altyapi
+    ifade: Siber Güvenlik Kanunu
+  - konu: kullanici_ulkeleri
+    ifade: Milletlerarası Özel Hukuk ve Usul Hukuku Hakkında Kanun
+  - konu: log_tutma
+    ifade: İnternet Ortamında Yapılan Yayınların Düzenlenmesi
+  - konu: odeme_alma
+    ifade: Ödeme Hizmetleri ve Elektronik Para Kuruluşları
+  - konu: odeme_hizmeti_sunma
+    ifade: Ödeme Hizmetleri ve Elektronik Para Kuruluşları
+  - konu: ozel_nitelikli_veri
+    ifade: Kişisel Verilerin Korunması Kanunu
+  - konu: siber_guvenlik_urun_hizmeti_sunma
+    ifade: Siber Güvenlik Kanunu
+  - konu: sunucu_ulkeleri
+    ifade: Kişisel Verilerin Yurt Dışına Aktarılmasına İlişkin Usul ve Esaslar
+  - konu: ticari_ileti
+    ifade: Ticari İletişim ve Ticari Elektronik İletiler
+  - konu: veri_nerede_durabilir
+    ifade: Kişisel Verilerin Yurt Dışına Aktarılmasına İlişkin Usul ve Esaslar
+  - konu: yurt_disi_aktarim
+    ifade: Kişisel Verilerin Yurt Dışına Aktarılmasına İlişkin Usul ve Esaslar

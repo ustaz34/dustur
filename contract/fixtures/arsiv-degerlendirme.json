@@ -1,0 +1,402 @@
+[
+  {
+    "kimlik": "q01",
+    "soru": "HMK 305/A maddesine göre, yargılamada hakkında hiç karar verilmeyen bir hususta ek karar verilmesini nihai kararın tebliğinden itibaren hangi süre içinde isteyebilirim?",
+    "beklenen": [
+      "tr://kanun/6100/m305-a"
+    ],
+    "kaynak": "deniz1923:endeks_sure#2"
+  },
+  {
+    "kimlik": "q02",
+    "soru": "Türk Borçlar Kanunu 445. maddeye göre işçiye getirilen rekabet yasağı en fazla ne kadar sürebilir, hâkim aşırı rekabet yasağını sınırlayabilir mi?",
+    "beklenen": [
+      "tr://kanun/6098/m445"
+    ],
+    "kaynak": "deniz1923:endeks_sure#31"
+  },
+  {
+    "kimlik": "q03",
+    "soru": "İşçinin ücreti ödeme gününden itibaren belli bir süre içinde ödenmezse işçi iş görme borcunu yerine getirmekten kaçınabilir mi, bu yüzden iş sözleşmesi feshedilebilir mi?",
+    "beklenen": [
+      "tr://kanun/4857/m34"
+    ],
+    "kaynak": "deniz1923:endeks_sure#82"
+  },
+  {
+    "kimlik": "q04",
+    "soru": "6502 sayılı Tüketicinin Korunması Hakkında Kanunun 18. maddesine göre taksitle satış sözleşmesinden cayma hakkı kaç gündür, cayma bildirimi nasıl yapılır?",
+    "beklenen": [
+      "tr://kanun/6502/m18"
+    ],
+    "kaynak": "deniz1923:endeks_sure#30"
+  },
+  {
+    "kimlik": "q05",
+    "soru": "Taraflardan birinin arabulucuya başvuru teklifine karşı taraf cevap vermezse teklif reddedilmiş sayılır mı, bunun için hangi süre aranır?",
+    "beklenen": [
+      "tr://kanun/6325/m13"
+    ],
+    "kaynak": "deniz1923:endeks_sure#93"
+  },
+  {
+    "kimlik": "q06",
+    "soru": "Kat irtifakı sahibi, ortak arsa üzerindeki yapının tamamlanması için kendisine düşen borçları noter ihtarına rağmen yerine getirmezse diğer kat irtifakı sahipleri hâkimden ne isteyebilir?",
+    "beklenen": [
+      "tr://kanun/634/m26"
+    ],
+    "kaynak": "deniz1923:endeks_sure#162"
+  },
+  {
+    "kimlik": "q07",
+    "soru": "7036 sayılı İş Mahkemeleri Kanunu m. 4 uyarınca sosyal güvenlik uyuşmazlıklarında Sosyal Güvenlik Kurumuna dava açmadan önce Kuruma başvurmak zorunlu mudur?",
+    "beklenen": [
+      "tr://kanun/7036/m4"
+    ],
+    "kaynak": "deniz1923:endeks_sure#196"
+  },
+  {
+    "kimlik": "q08",
+    "soru": "Paylı mülkiyette paydaşlardan biri malın paylaşılmasını her zaman isteyebilir mi, paylaşmayı isteme hakkı sözleşmeyle sınırlanabilir mi?",
+    "beklenen": [
+      "tr://kanun/4721/m698"
+    ],
+    "kaynak": "deniz1923:endeks_sure#1"
+  },
+  {
+    "kimlik": "q09",
+    "soru": "Dava devam ederken davalı dava konusunu üçüncü bir kişiye devrederse davacı hangi yetkileri kullanabilir?",
+    "beklenen": [
+      "tr://kanun/6100/m125"
+    ],
+    "kaynak": "deniz1923:endeks_guncel#69"
+  },
+  {
+    "kimlik": "q10",
+    "soru": "Görevsizlik veya yetkisizlik kararından sonra dosyanın görevli ya da yetkili mahkemeye gönderilmesini istemek için süre ne kadardır, bu süre kaçırılırsa dava ne olur?",
+    "beklenen": [
+      "tr://kanun/6100/m20"
+    ],
+    "kaynak": "deniz1923:endeks_guncel#90"
+  },
+  {
+    "kimlik": "q11",
+    "soru": "Hangi suçlarda uzlaştırma yoluna gidilir, Ceza Muhakemesi Kanununa göre uzlaştırma kapsamına giren suçlar nelerdir?",
+    "beklenen": [
+      "tr://kanun/5271/m253"
+    ],
+    "kaynak": "deniz1923:endeks_guncel#66"
+  },
+  {
+    "kimlik": "q12",
+    "soru": "CMK 268: hâkim veya mahkeme kararına itiraz süresi kaç gündür ve itiraz nasıl yapılır?",
+    "beklenen": [
+      "tr://kanun/5271/m268"
+    ],
+    "kaynak": "deniz1923:endeks_guncel#101"
+  },
+  {
+    "kimlik": "q13",
+    "soru": "Hukuk davasında hâkimin reddi sebepleri nelerdir, hangi hâllerde hâkimin tarafsızlığından şüphe edildiği kabul edilir?",
+    "beklenen": [
+      "tr://kanun/6100/m36"
+    ],
+    "kaynak": "deniz1923:endeks_guncel#157"
+  },
+  {
+    "kimlik": "q14",
+    "soru": "Küçük bir işletmenin esnaf mı yoksa ticari işletme mi sayılacağını belirleyen sınırı kim koyuyor?",
+    "beklenen": [
+      "tr://kanun/6102/m11"
+    ],
+    "kaynak": "deniz1923:endeks_guncel#2"
+  },
+  {
+    "kimlik": "q15",
+    "soru": "Kiraya veren, kendisi veya altsoyu için konut ihtiyacı sebebiyle kira sözleşmesini sona erdirmek isterse hangi koşullarla fesih yapabilir?",
+    "beklenen": [
+      "tr://kanun/6098/m350"
+    ],
+    "kaynak": "deniz1923:endeks_sure#69"
+  },
+  {
+    "kimlik": "q16",
+    "soru": "Suç işlendikten sonra kanun değişir ve yeni kanun sanığın lehine olursa hangi kanun uygulanır?",
+    "beklenen": [
+      "tr://kanun/5237/m7"
+    ],
+    "kaynak": "deniz1923:endeks_konu#198"
+  },
+  {
+    "kimlik": "q17",
+    "soru": "Bir hakkın kullanılmasında dürüstlük kuralı nedir, hakkın açıkça kötüye kullanılması hukuken korunur mu?",
+    "beklenen": [
+      "tr://kanun/4721/m2"
+    ],
+    "kaynak": "deniz1923:endeks_konu#206"
+  },
+  {
+    "kimlik": "q18",
+    "soru": "6769 sayılı Sınai Mülkiyet Kanunu madde 5: marka tescilinde mutlak ret nedenleri nelerdir?",
+    "beklenen": [
+      "tr://kanun/6769/m5"
+    ],
+    "kaynak": "deniz1923:endeks_konu#279"
+  },
+  {
+    "kimlik": "q19",
+    "soru": "Satın aldığım mal ayıplı çıktı; tüketici olarak seçimlik haklarım nelerdir, sözleşmeden dönme, bedelden indirim, ücretsiz onarım veya değiştirme isteyebilir miyim?",
+    "beklenen": [
+      "tr://kanun/6502/m11"
+    ],
+    "kaynak": "deniz1923:endeks_konu#138"
+  },
+  {
+    "kimlik": "q20",
+    "soru": "Anayasa m. 13: temel hak ve hürriyetler hangi şartlarla sınırlanabilir?",
+    "beklenen": [
+      "tr://kanun/2709/m13"
+    ],
+    "kaynak": "deniz1923:endeks_konu#191"
+  },
+  {
+    "kimlik": "q21",
+    "soru": "İdari yargıda dava açma süresi kaç gündür, vergi mahkemelerinde süre farklı mıdır?",
+    "beklenen": [
+      "tr://kanun/2577/m7"
+    ],
+    "kaynak": "deniz1923:endeks_konu#174"
+  },
+  {
+    "kimlik": "q22",
+    "soru": "İcra ve iflas dairelerinin işlemlerine karşı icra mahkemesine şikâyet süresi nedir, süre ne zaman başlar?",
+    "beklenen": [
+      "tr://kanun/2004/m16"
+    ],
+    "kaynak": "deniz1923:endeks_sure#127"
+  },
+  {
+    "kimlik": "q23",
+    "soru": "Birine kusurumla zarar verdim, tazminat borcum doğar mı?",
+    "beklenen": [
+      "tr://kanun/6098/m49"
+    ],
+    "kaynak": "elle"
+  },
+  {
+    "kimlik": "q24",
+    "soru": "İş sözleşmesini feshedecek tarafın uyması gereken bildirim süreleri işçinin kıdemine göre kaç haftadır?",
+    "beklenen": [
+      "tr://kanun/4857/m17"
+    ],
+    "kaynak": "elle"
+  },
+  {
+    "kimlik": "q25",
+    "soru": "Tutuklama nedenleri nelerdir, kuvvetli suç şüphesine ek olarak hangi hâllerde tutuklama kararı verilebilir?",
+    "beklenen": [
+      "tr://kanun/5271/m100"
+    ],
+    "kaynak": "elle"
+  },
+  {
+    "kimlik": "q26",
+    "soru": "6284 sayılı Kanun kapsamında korunan kişiye geçici maddi yardım nasıl hesaplanır?",
+    "beklenen": [
+      "tr://kanun/6284/m17"
+    ],
+    "kaynak": "deniz1923:endeks_sure#164"
+  },
+  {
+    "kimlik": "q27",
+    "soru": "Twitter'a erişimin engellenmesinin ifade özgürlüğünü ihlal ettiğine karar veren Anayasa Mahkemesi bireysel başvuru kararı",
+    "beklenen": [
+      "tr://aym/bireysel/2014-3986"
+    ],
+    "kaynak": "elle"
+  },
+  {
+    "kimlik": "q28",
+    "soru": "YouTube'a erişim engeli kararının ifade özgürlüğünü ihlal ettiğini tespit eden Anayasa Mahkemesi bireysel başvuru kararı",
+    "beklenen": [
+      "tr://aym/bireysel/2014-4705"
+    ],
+    "kaynak": "elle"
+  },
+  {
+    "kimlik": "q29",
+    "soru": "2012/1272 başvuru numaralı bireysel başvuruda Anayasa Mahkemesi'nin tutukluluğa ilişkin kişi özgürlüğü ve güvenliği hakkının ihlal edildiğine dair kararı",
+    "beklenen": [
+      "tr://aym/bireysel/2012-1272"
+    ],
+    "kaynak": "elle"
+  },
+  {
+    "kimlik": "q30",
+    "soru": "2016/16092 başvuru numaralı bireysel başvuru: gazetecinin tutukluluğunun kişi özgürlüğü ve güvenliği ile ifade özgürlüğünü ihlal ettiğine dair Anayasa Mahkemesi kararı",
+    "beklenen": [
+      "tr://aym/bireysel/2016-16092"
+    ],
+    "kaynak": "elle"
+  },
+  {
+    "kimlik": "q31",
+    "soru": "2016/23672 başvuru numaralı bireysel başvuruda Anayasa Mahkemesi'nin tutukluluk nedeniyle verdiği ihlal kararı",
+    "beklenen": [
+      "tr://aym/bireysel/2016-23672"
+    ],
+    "kaynak": "elle"
+  },
+  {
+    "kimlik": "q32",
+    "soru": "2015/18567 başvuru numaralı bireysel başvuru: gazete yetkililerinin tutukluluğuna ilişkin Anayasa Mahkemesi ihlal kararı",
+    "beklenen": [
+      "tr://aym/bireysel/2015-18567"
+    ],
+    "kaynak": "elle"
+  },
+  {
+    "kimlik": "q33",
+    "soru": "2012/849 başvuru numaralı bireysel başvuru: tutuklu sanığın tutukluluğunun devamına ilişkin Anayasa Mahkemesi kararı",
+    "beklenen": [
+      "tr://aym/bireysel/2012-849"
+    ],
+    "kaynak": "elle"
+  },
+  {
+    "kimlik": "q34",
+    "soru": "2008'de Anayasa'nın 10. ve 42. maddelerinde yapılan başörtüsü düzenlemesini iptal eden Anayasa Mahkemesi kararı",
+    "beklenen": [
+      "tr://aym/norm/2008-16"
+    ],
+    "kaynak": "elle"
+  },
+  {
+    "kimlik": "q35",
+    "soru": "5982 sayılı Kanunla yapılan 2010 Anayasa değişikliklerine karşı açılan iptal davasında Anayasa Mahkemesi'nin Temmuz 2010 tarihli kararı",
+    "beklenen": [
+      "tr://aym/norm/2010-49"
+    ],
+    "kaynak": "elle"
+  },
+  {
+    "kimlik": "q36",
+    "soru": "TCK 53. maddedeki bazı hakları kullanmaktan yoksun bırakma kurallarının bir kısmını iptal eden Anayasa Mahkemesi kararı",
+    "beklenen": [
+      "tr://aym/norm/2014-140"
+    ],
+    "kaynak": "deniz1923:endeks_uzun#66"
+  },
+  {
+    "kimlik": "q37",
+    "soru": "Sendikalar ve Toplu İş Sözleşmesi Kanunu'nda dayanışma aidatı ödeyerek toplu iş sözleşmesinden yararlanmaya ilişkin hükmün bir cümlesini iptal eden 2020 tarihli Anayasa Mahkemesi kararı",
+    "beklenen": [
+      "tr://aym/norm/2020-57"
+    ],
+    "kaynak": "deniz1923:endeks_uzun#68"
+  },
+  {
+    "kimlik": "q38",
+    "soru": "CMK geçici madde 5'te seri muhakeme usulü yönünden 'kovuşturma evresine geçilmiş, hükme bağlanmış' ibaresini iptal eden Anayasa Mahkemesi kararı",
+    "beklenen": [
+      "tr://aym/norm/2020-87"
+    ],
+    "kaynak": "deniz1923:endeks_arastirma#106"
+  },
+  {
+    "kimlik": "q39",
+    "soru": "Medeni Kanun 713. maddenin ikinci fıkrasındaki 'ölmüş ya da' ibaresinin iptaline ilişkin Anayasa Mahkemesi kararı",
+    "beklenen": [
+      "tr://aym/norm/2009-58"
+    ],
+    "kaynak": "deniz1923:endeks_arastirma#26"
+  },
+  {
+    "kimlik": "q40",
+    "soru": "Üniversitelerde başörtüsü kullanımına izin veren Yükseköğretim Kanunu düzenlemesini laiklik ilkesine aykırı bularak iptal eden 1989 tarihli Anayasa Mahkemesi kararı",
+    "beklenen": [
+      "tr://aym/norm/1989-1"
+    ],
+    "kaynak": "elle"
+  },
+  {
+    "kimlik": "q41",
+    "soru": "Yargıtay Ceza Genel Kurulu 2019/661 E., 2024/101 K. sayılı kararı",
+    "beklenen": [
+      "tr://yargitay/ceza-genel-kurulu/2019-661/2024-101"
+    ],
+    "kaynak": "deniz1923:endeks_uzun#1"
+  },
+  {
+    "kimlik": "q42",
+    "soru": "Ceza Genel Kurulu'nun uyuşturucu madde ithal etme suçuna ilişkin 2022/349 esas, 2025/19 karar sayılı kararı",
+    "beklenen": [
+      "tr://yargitay/ceza-genel-kurulu/2022-349/2025-19"
+    ],
+    "kaynak": "deniz1923:endeks_uzun#29"
+  },
+  {
+    "kimlik": "q43",
+    "soru": "Yargıtay CGK 2021/58 E., 2025/57 K. sayılı Anayasayı ihlal suçuna ilişkin karar",
+    "beklenen": [
+      "tr://yargitay/ceza-genel-kurulu/2021-58/2025-57"
+    ],
+    "kaynak": "deniz1923:endeks_uzun#54"
+  },
+  {
+    "kimlik": "q44",
+    "soru": "Yargıtay Ceza Genel Kurulu'nun cinsel taciz suçunda direnme kararına ilişkin 2023/586 E., 2024/93 K. sayılı kararı",
+    "beklenen": [
+      "tr://yargitay/ceza-genel-kurulu/2023-586/2024-93"
+    ],
+    "kaynak": "deniz1923:endeks_uzun#100"
+  },
+  {
+    "kimlik": "q45",
+    "soru": "Yargıtay Hukuk Genel Kurulu 2023/672 E., 2025/130 K. sayılı Medeni Kanun 1007. maddeye dayalı tazminat davası kararı",
+    "beklenen": [
+      "tr://yargitay/hukuk-genel-kurulu/2023-672/2025-130"
+    ],
+    "kaynak": "deniz1923:endeks_uzun#16"
+  },
+  {
+    "kimlik": "q46",
+    "soru": "Hukuk Genel Kurulu'nun 2/B uygulamasıyla ormandan çıkarılan yer şerhine ilişkin 2023/1089 E., 2024/81 K. sayılı kararı",
+    "beklenen": [
+      "tr://yargitay/hukuk-genel-kurulu/2023-1089/2024-81"
+    ],
+    "kaynak": "deniz1923:endeks_uzun#72"
+  },
+  {
+    "kimlik": "q47",
+    "soru": "Yargıtay HGK 2025/121 E., 2025/364 K. sayılı şirket feshi davası kararı",
+    "beklenen": [
+      "tr://yargitay/hukuk-genel-kurulu/2025-121/2025-364"
+    ],
+    "kaynak": "deniz1923:endeks_uzun#32"
+  },
+  {
+    "kimlik": "q48",
+    "soru": "Yargıtay Hukuk Genel Kurulu'nun işçilik alacağı davasına ilişkin 2023/567 esas, 2024/42 karar sayılı kararı",
+    "beklenen": [
+      "tr://yargitay/hukuk-genel-kurulu/2023-567/2024-42"
+    ],
+    "kaynak": "deniz1923:endeks_uzun#68"
+  },
+  {
+    "kimlik": "q49",
+    "soru": "Yargıtay CGK'nın nitelikli kasten öldürme ve kişiyi hürriyetinden yoksun kılma suçlarına ilişkin 2023/276 E., 2024/54 K. sayılı kararı",
+    "beklenen": [
+      "tr://yargitay/ceza-genel-kurulu/2023-276/2024-54"
+    ],
+    "kaynak": "deniz1923:endeks_uzun#6"
+  },
+  {
+    "kimlik": "q50",
+    "soru": "Yargıtay Hukuk Genel Kurulu'nun inançlı işlem nedeniyle tapu iptali ve tescil davasına ilişkin 2023/1039 E., 2025/60 K. sayılı kararı",
+    "beklenen": [
+      "tr://yargitay/hukuk-genel-kurulu/2023-1039/2025-60"
+    ],
+    "kaynak": "deniz1923:endeks_uzun#24"
+  }
+]

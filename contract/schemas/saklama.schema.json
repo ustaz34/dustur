@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loop-hukuk.example/contract/schemas/saklama.schema.json",
+  "title": "SaklamaSozlugu",
+  "description": "`uyum_kontrol`ün `ne_kadar_saklanir` sorusunun sözlüğü (kurallar/saklama/kayitlar.yaml; uyum ikinci tur tasarımı §4): hangi kayıt türünün süresini hangi kuralın hangi parametresi söyler. Süre ve hüküm YAZMAZ; ikisi de yalnız kuraldan gelir. Derleyici (gateway/scripts/kurallar.mjs) bu şemayla doğrular ve kurallar.json içine `saklama_sozlugu` alanı olarak gömer.",
+  "$comment": "TypeScript karşılığı gateway/src/uyum/saklama.ts (zod `SaklamaSozlugu`); ikisi aynı belgeleri kabul eder ve reddeder (gateway/test/uyum/saklama.test.ts). Şemanın ifade edemediği denetimleri kurallar.mjs `saklamaHatalari` yapar: var olan ve taslak olmayan kural, var olan ve ay ya da yılla yazılmış parametre, kuralda bulunan dayanak, adda ya da kapsamda rakam, kural metninde anılmayan yönetmelik, adressiz `metinde`, süresi varken `yok`, tekrar.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kayitlar", "kuralsiz"],
+  "properties": {
+    "kayitlar": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Kayit" }, "description": "Yanıttaki sıra budur." },
+    "kuralsiz": { "type": "array", "items": { "$ref": "#/$defs/Kuralsiz" }, "description": "Katalogda süre kuralı olmayan kayıtlar; her yanıtta adıyla döner." }
+  },
+  "$defs": {
+    "Ad": { "$ref": "kural.schema.json#/$defs/Metin", "type": "string", "maxLength": 80, "description": "Kaydın gündelik adı. Rakam taşımaz (derleyici): süre ve kanun numarası buraya yazılmaz." },
+    "Kayit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kayit", "ad", "kurallar"],
+      "properties": {
+        "kayit": { "type": "string", "pattern": "^[a-z_]+$" },
+        "ad": { "$ref": "#/$defs/Ad" },
+        "kurallar": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/KuralBagi" } },
+        "suresiz": {
+          "enum": ["metinde", "yok"],
+          "description": "Kaydın hiçbir kuralında parametre yoksa zorunlu, birinde bile varsa yasaktır. metinde: süre kuralın metninde ve `adresler`deki hükümde yazılıdır, sayı olarak verilmez. yok: katalogda bu kaydın süresi yoktur."
+        },
+        "kanun_suresi_de_isler": {
+          "type": "boolean",
+          "description": "Yalnız `suresiz: metinde` iken yazılır ve o zaman zorunludur; açıklamanın hangi cümleyle geleceğini söyler. true: Kanundaki süre bu kayda ayrıca işler, iki süre de dolmadan silinmez. false: metin tek bir süre söyler."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": { "kurallar": { "type": "array", "contains": { "type": "object", "properties": { "parametreler": { "type": "array", "minItems": 1 } } } } }
+          },
+          "then": { "type": "object", "properties": { "suresiz": false } },
+          "else": { "type": "object", "properties": { "suresiz": true }, "required": ["suresiz"] }
+        },
+        {
+          "if": { "type": "object", "properties": { "suresiz": { "const": "metinde" } }, "required": ["suresiz"] },
+          "then": { "type": "object", "properties": { "kanun_suresi_de_isler": true }, "required": ["kanun_suresi_de_isler"] },
+          "else": { "type": "object", "properties": { "kanun_suresi_de_isler": false } }
+        }
+      ]
+    },
+    "KuralBagi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kimlik", "parametreler", "adresler"],
+      "properties": {
+        "kimlik": { "$ref": "kural.schema.json#/$defs/Kimlik" },
+        "parametreler": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ad", "rol", "dayanaklar"],
+            "properties": {
+              "ad": { "type": "string", "pattern": "^[a-z0-9_]+$", "description": "Kuralın parametre adı." },
+              "rol": { "enum": ["en_az", "en_cok"], "description": "Süre bu kayıt için alt sınır mı, üst sınır mı." },
+              "dayanaklar": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "$ref": "kural.schema.json#/$defs/TrUri" },
+                "description": "Süreyi ve (yazıyorsa) başlangıcını söyleyen hükümler; kuralın dayanaklarından seçilir. Yanıt sürenin kaynağı olarak yalnız bunları verir."
+              }
+            }
+          }
+        },
+        "adresler": { "type": "array", "items": { "$ref": "kural.schema.json#/$defs/TrUri" }, "description": "Okunacak hükümler. Kuralın istisna dayanaklarını yanıt kendisi ekler." },
+        "kapsam": { "$ref": "#/$defs/Ad", "description": "Kuralın süresi satırdaki her kayda işlemiyorsa neye işlediği; kural dönünce yanıtın açıklamasına yazılır. Rakam taşımaz (derleyici)." }
+      }
+    },
+    "Kuralsiz": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ad", "adres"],
+      "properties": {
+        "ad": { "$ref": "#/$defs/Ad" },
+        "adres": { "anyOf": [{ "$ref": "kural.schema.json#/$defs/TrUri" }, { "type": "null" }] }
+      }
+    }
+  }
+}

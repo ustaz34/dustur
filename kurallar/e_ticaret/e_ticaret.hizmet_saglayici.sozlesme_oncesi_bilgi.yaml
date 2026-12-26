@@ -1,0 +1,80 @@
+kimlik: e_ticaret.hizmet_saglayici.sozlesme_oncesi_bilgi
+surum: 8
+baslik: "Elektronik iletişim araçlarıyla sözleşme yapılmadan önce hizmet sağlayıcının sunacağı bilgiler"
+alan: e_ticaret
+tetik:
+  elektronik_ticaret: true
+yukumluluk: >
+  Hizmet sağlayıcı, elektronik iletişim araçlarıyla bir sözleşmenin yapılmasından önce şunları sunar: (a) alıcıların
+  kolayca ulaşabileceği şekilde ve güncel olarak tanıtıcı bilgilerini (ana sayfadaki "iletişim" başlığında; ör. MERSİS
+  numarası, KEP adresi, telefon: tr://yonetmelik/39927/m5); (b) sözleşmenin kurulabilmesi için izlenecek teknik
+  adımlara ilişkin bilgileri; (c) sözleşme metninin, sözleşme kurulduktan sonra hizmet sağlayıcı tarafından saklanıp
+  saklanmayacağı, alıcının bu sözleşmeye daha sonra erişiminin mümkün olup olmayacağı ve bu erişimin ne kadar süreyle
+  sağlanacağına ilişkin bilgileri; (ç) veri girişindeki hataların açık ve anlaşılır şekilde belirlenmesine ve
+  düzeltilmesine ilişkin teknik araçlara ilişkin bilgileri; (d) uygulanan gizlilik kuralları ve varsa alternatif
+  uyuşmazlık çözüm mekanizmalarına ilişkin bilgileri. (b)–(ç) ve uyuşmazlık yolları ana sayfadaki "işlem rehberi"
+  başlığındadır; pazar yeri işleten de bunlara uyar (Yönetmelik m.6–7). Yönetmelik m.2/2'de sayılanlara (ör. yalnız
+  yetkilendirildiği işi yapan banka, ödeme kuruluşu) Yönetmelik değil, Kanun uygulanır. Varsa mensubu olduğu meslek
+  odası ile meslekle ilgili davranış kurallarını ve bunlara elektronik olarak ne şekilde ulaşılabileceğini belirtir;
+  sözleşme hükümlerinin ve genel işlem şartlarının alıcı tarafından saklanmasına imkân sağlar. Kanuni istisnalar
+  `istisnalar` alanındadır ve sonuçları farklıdır: taraflar tüketici değilse birinci ve ikinci fıkranın ((a)–(d) ile
+  meslek odası bilgisi) aksini kararlaştırabilir, kararlaştırmadıkça bu fıkralar uygulanır (m.3/3); münhasıran e-posta
+  ya da benzeri bireysel iletişim araçlarıyla yapılan sözleşmelere bu iki fıkra uygulanmaz (m.3/5). Saklama imkânına
+  ilişkin dördüncü fıkra her iki hâlde de uygulanır. Sözleşmenin istisnaya girdiğini projenin olguları göstermelidir.
+parametreler: []
+dayanaklar:
+  - tr_uri: "tr://kanun/6563/m3/f1"
+    tertip: "5"
+    alinti: "Hizmet sağlayıcı, elektronik iletişim araçlarıyla bir sözleşmenin yapılmasından önce; a) Alıcıların kolayca ulaşabileceği şekilde ve güncel olarak tanıtıcı bilgilerini, b) Sözleşmenin kurulabilmesi için izlenecek teknik adımlara ilişkin bilgileri,"
+    metin_sha256: "9d0df410fa0b211afb389b99ca4bb3a27274f0d5ac067d292d60ceecfaf201c3"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m3/f1"
+    tertip: "5"
+    alinti: "c) Sözleşme metninin sözleşmenin kurulmasından sonra, hizmet sağlayıcı tarafından saklanıp saklanmayacağı ile bu sözleşmeye alıcının daha sonra erişiminin mümkün olup olmayacağı ve bu erişimin ne kadar süreyle sağlanacağına ilişkin bilgileri,"
+    metin_sha256: "9d0df410fa0b211afb389b99ca4bb3a27274f0d5ac067d292d60ceecfaf201c3"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m3/f1"
+    tertip: "5"
+    alinti: "ç) Veri girişindeki hataların açık ve anlaşılır bir şekilde belirlenmesine ve düzeltilmesine ilişkin teknik araçlara ilişkin bilgileri, d) Uygulanan gizlilik kuralları ve varsa alternatif uyuşmazlık çözüm mekanizmalarına ilişkin bilgileri, sunar."
+    metin_sha256: "9d0df410fa0b211afb389b99ca4bb3a27274f0d5ac067d292d60ceecfaf201c3"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m3/f2"
+    tertip: "5"
+    alinti: "Hizmet sağlayıcı, varsa mensubu olduğu meslek odası ile meslekle ilgili davranış kurallarını ve bunlara elektronik olarak ne şekilde ulaşılabileceğini belirtir."
+    metin_sha256: "9d0df410fa0b211afb389b99ca4bb3a27274f0d5ac067d292d60ceecfaf201c3"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m3/f4"
+    tertip: "5"
+    alinti: "Hizmet sağlayıcı, sözleşme hükümlerinin ve genel işlem şartlarının alıcı tarafından saklanmasına imkan sağlar."
+    metin_sha256: "9d0df410fa0b211afb389b99ca4bb3a27274f0d5ac067d292d60ceecfaf201c3"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - e_ticaret.siparis.siparis_esaslari
+  - e_ticaret.mesafeli_sozlesme.on_bilgilendirme
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null
+istisnalar:
+  - dayanak:
+      tr_uri: "tr://kanun/6563/m3/f3"
+      tertip: "5"
+      alinti: "Tarafların tüketici olmadığı hâllerde taraflar, birinci ve ikinci fıkralardaki düzenlemelerin aksini kararlaştırabilirler."
+      metin_sha256: "9d0df410fa0b211afb389b99ca4bb3a27274f0d5ac067d292d60ceecfaf201c3"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Tarafların tüketici olmadığı hâllerde taraflar, birinci ve ikinci fıkralardaki düzenlemelerin (sunulacak bilgiler ve meslek odası bilgisi) aksini kararlaştırabilir."
+  - dayanak:
+      tr_uri: "tr://kanun/6563/m3/f5"
+      tertip: "5"
+      alinti: "Birinci ve ikinci fıkralar, münhasıran elektronik posta yoluyla veya benzeri bireysel iletişim araçlarıyla yapılan sözleşmelere uygulanmaz."
+      metin_sha256: "9d0df410fa0b211afb389b99ca4bb3a27274f0d5ac067d292d60ceecfaf201c3"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Birinci ve ikinci fıkra düzenlemeleri, münhasıran elektronik posta yoluyla veya benzeri bireysel iletişim araçlarıyla yapılan sözleşmelere uygulanmaz."

@@ -1,0 +1,37 @@
+# TASLAK — KAYNAK BEKLENİYOR. Bağımlılık: Kurulun veri ihlali bildirimine ilişkin 2019/10 sayılı kararı (m.12/5 "en kısa sürede" ibaresinin somutlaştırılması). Karar metni tohumda yok, KVKK kaynağı canlı değil.
+# ÖNEMLİ: 72 saat, "gecikme gerekçesi" ve ilgili kişi bildirimi içeriği yazarın genel bilgisinden alınmıştır ve KAYNAKLA KARŞILAŞTIRILMAMIŞTIR; başlangıç anı ve içerik dâhil her cümle kararın metniyle sınanmalıdır.
+# Doğrulanabilen tek dayanak kanundaki m.12/5 cümlesidir (kvkk.veri_ihlali.bildirim_en_kisa_surede ile aynı). `bildirim_suresi` ve `dayanak_kaynagi_bekleniyor` alıntıda geçmediği için kural-dogrula bu dosyayı taslak olmaktan çıkarmaz.
+kimlik: kvkk.veri_ihlali.kurul_72_saat
+surum: 1
+baslik: "Veri ihlalinin Kurula bildirimi: Kurulun belirlediği süre (öğrenmeden itibaren 72 saat)"
+alan: kvkk
+# Rol: yalnız veri sorumlusuna özgü yükümlülük; saf işleyen (veri_isleme_rolu: isleyen) için dönmez, rol bilinmiyorsa koşullu döner.
+tetik:
+  tum:
+    - kisisel_veri: true
+    - degil:
+        veri_isleme_rolu: isleyen
+yukumluluk: >
+  Kurulun 2019/10 sayılı kararına göre veri sorumlusu, işlenen kişisel verilerin kanuni olmayan yollarla
+  başkaları tarafından elde edildiğini (veri ihlalini) öğrendiği tarihten itibaren en geç 72 saat içinde Kurula
+  bildirir; bu süre içinde bildirim yapılamıyorsa gecikmenin gerekçelerini bildirimle birlikte Kurula sunar.
+  İlgili kişilere bildirim en kısa makul sürede yapılır.
+parametreler:
+  - { ad: bildirim_suresi, deger: 72, birim: saat, olcum_baslangici: ihlalin_ogrenildigi_an }
+  - { ad: dayanak_kaynagi_bekleniyor, deger: "Kurulun 2019/10 sayılı veri ihlali bildirimi kararı (kaynak bekleniyor)", birim: null, olcum_baslangici: null }
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m12/f5
+    tertip: "5"
+    alinti: "İşlenen kişisel verilerin kanuni olmayan yollarla başkaları tarafından elde edilmesi hâlinde, veri sorumlusu bu durumu en kısa sürede ilgilisine ve Kurula bildirir."
+    metin_sha256: null
+    dogrulama_tarihi: null
+    dogrulama_kaynagi: null
+durum: taslak
+# Terfi kilidi: kural-dogrula bu kuralı doğrulasa bile taslaktan çıkarmaz; derleyici taslak olmayan kuralda bu alanı reddeder. Kilidi yalnız bir insan, kaynağı karşılaştırıp inceleme yaptıktan sonra (alanı silerek) kaldırır.
+terfi_kilidi: true
+ilgili:
+  - kvkk.veri_ihlali.bildirim_en_kisa_surede
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: yapilmadi
+celiski_notu: null

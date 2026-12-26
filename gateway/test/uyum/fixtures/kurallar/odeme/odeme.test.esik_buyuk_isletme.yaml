@@ -1,0 +1,28 @@
+# TEST KURALI: gerçek katalogda kullanılmaz; içeriği hukuki doğruluk iddia etmez.
+kimlik: odeme.test.esik_buyuk_isletme
+surum: 1
+baslik: "[TEST] Büyük işletme eşiği"
+alan: odeme
+tetik:
+  tum:
+    - odeme_alma: true
+    - herhangi:
+        - { alan: calisan_sayisi, ">=": 50 }
+        - { alan: yillik_bilanco_tl, ">=": 100000000 }
+    - { alan: yillik_bilanco_tl, "<": 5000000000 }
+    - { alan: ticari_ileti, icinde: [sms, eposta] }
+yukumluluk: TEST taslağı; henüz doğrulanmadı.
+parametreler:
+  - { ad: calisan_esigi, deger: 50, birim: kisi, olcum_baslangici: null }
+dayanaklar:
+  - tr_uri: tr://kanun/6493/m1
+    alinti: "TEST ALINTISI (doğrulanmamış)."
+    metin_sha256: null
+    dogrulama_tarihi: null
+    dogrulama_kaynagi: null
+durum: taslak
+ilgili: [kvkk.test.yeterlilik_karari]
+veri_yeri_etkisi: yurt_ici_zorunlu
+lisans_gerektirir: true
+celiski_taramasi: yapilmadi
+celiski_notu: null

@@ -1,0 +1,44 @@
+{
+  "data": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000b1",
+      "basvuruNo": "2019/12345",
+      "kararTarihi": "2022-03-15",
+      "basvuruTarihi": "2019-04-02",
+      "yayinTarihi": "2022-04-01",
+      "basvuruAdi": "SENTETIK KISI ADI",
+      "kararKonusu": "Sentetik karar konusu: kira sözleşmesi",
+      "kararVerenBirim": "Sentetik Birinci Bölüm",
+      "durum": "Karar",
+      "gizlilik": false,
+      "highlightCount": 2
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000b2",
+      "basvuruNo": "2018-6789",
+      "kararTarihi": "2021-11-30T00:00:00",
+      "basvuruTarihi": "2018-02-10",
+      "yayinTarihi": "2021-12-20",
+      "basvuruAdi": "SENTETIK KISI ADI",
+      "kararKonusu": "Sentetik karar konusu: adil yargılanma hakkı",
+      "kararVerenBirim": "Sentetik İkinci Bölüm",
+      "durum": "Karar",
+      "gizlilik": false,
+      "highlightCount": 0
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000b3",
+      "basvuruNo": "2017/222",
+      "kararTarihi": "2020-12-31T21:00:00.000Z",
+      "basvuruTarihi": "2017-06-01",
+      "yayinTarihi": "2021-01-15",
+      "basvuruAdi": "SENTETIK KISI ADI",
+      "kararKonusu": "Sentetik karar konusu: mülkiyet hakkı",
+      "kararVerenBirim": "Sentetik Komisyon",
+      "durum": "Karar",
+      "gizlilik": false,
+      "highlightCount": 1
+    }
+  ],
+  "total": 389
+}

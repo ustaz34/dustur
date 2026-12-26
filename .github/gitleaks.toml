@@ -1,0 +1,15 @@
+# gitleaks yapılandırması (CI işi `gitleaks`; yerelde: `gitleaks detect --config .github/gitleaks.toml`).
+title = "loop-hukuk-altyapi gitleaks yapılandırması"
+
+[extend]
+# gitleaks'in varsayılan kural kümesi korunur; aşağıdaki istisna yalnız aşağıdaki yolu kapsar.
+useDefault = true
+
+[allowlist]
+description = "Yapay TLS test zinciri"
+# gateway/test/fixtures/tls-koprusu/yaprak.key.pem: ağa çıkmayan köprü testinin sahte sunucu anahtarı. GERÇEK ANAHTAR DEĞİLDİR: yapay zincirden başka bir şeyi imzalamaz,
+# hiçbir güven deposunda yoktur (aynı dizindeki README.md; kök ve ara anahtarlar üretimden sonra atıldı). PEM başlığı sır tarayıcılarında alarm verdiği için yolla izinlenir.
+# Başka hiçbir dosya izinli değildir; yeni bir test anahtarı gerekirse önce testte üretilmesi düşünülmeli.
+paths = [
+  '''gateway/test/fixtures/tls-koprusu/yaprak\.key\.pem''',
+]

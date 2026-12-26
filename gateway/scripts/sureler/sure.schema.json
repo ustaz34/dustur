@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loop-hukuk.example/gateway/scripts/sureler/sure.schema.json",
+  "title": "Süre dosyası",
+  "description": "sureler/<sure>.yaml (süre hesaplayıcısı tasarımı §4.2). Ortak dosyaların şemaları $defs altındadır: Sayim, TatilGunleri, CezaYollari. Tip karşılığı gateway/src/hesap/tipler.ts. Alanların birbirini gerektirdiği yerleri ve takvimi gateway/scripts/sureler.mjs denetler.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sure", "surum", "durum", "ad", "baslangic_olayi", "rejim", "kosullar", "gecerli_baslangic", "gecerli_baslangic_notu", "nitelik", "kullanim", "varsayimlar", "kapsamaz", "dayanaklar"],
+  "properties": {
+    "sure": {
+      "description": "§4.3 sırasıyla on altı süre (tipler.ts HESAP_SURELERI ile aynı).",
+      "enum": [
+        "kvkk_basvuru_yaniti",
+        "kvkk_kurula_sikayet",
+        "kvkk_kurula_belge",
+        "kvkk_kurul_karari_uygulama",
+        "kvkk_standart_sozlesme_bildirimi",
+        "cayma",
+        "mal_teslimi",
+        "kvkk_cezasina_dava",
+        "tuketici_cezasina_dava",
+        "kabahat_cezasina_basvuru",
+        "ceza_indirimli_odeme",
+        "hukuk_cevap_dilekcesi",
+        "hukuk_istinaf_temyiz",
+        "idari_dava",
+        "idari_istinaf_temyiz",
+        "odeme_emrine_itiraz"
+      ]
+    },
+    "surum": { "$ref": "#/$defs/Surum" },
+    "durum": { "$ref": "#/$defs/Durum" },
+    "ad": { "$ref": "#/$defs/Metin" },
+    "baslangic_olayi": { "$ref": "#/$defs/Metin" },
+    "uzunluk": { "$ref": "#/$defs/Uzunluk" },
+    "uzunluk_vergi": { "$ref": "#/$defs/Uzunluk" },
+    "sayi_kaynagi": { "$ref": "#/$defs/SayiKaynagi" },
+    "ikinci_sinir": { "$ref": "#/$defs/SayiKaynagi" },
+    "rejim": { "$ref": "#/$defs/Rejim" },
+    "ara_verme": { "enum": ["uygulanir", "tartismali"] },
+    "kosullar": { "type": "array", "uniqueItems": true, "items": { "enum": ["teblig", "tatilde_gorulur", "mahkeme", "kanun_no", "yanit_tarihi"] } },
+    "gecerli_baslangic": { "$ref": "#/$defs/Tarih" },
+    "gecerli_baslangic_notu": { "$ref": "#/$defs/Metin" },
+    "nitelik": {
+      "anyOf": [
+        { "type": "object", "additionalProperties": false, "required": ["soz", "tr_uri"], "properties": { "soz": { "$ref": "#/$defs/Metin" }, "tr_uri": { "$ref": "#/$defs/TrUri" } } },
+        { "type": "null" }
+      ]
+    },
+    "kullanim": { "$ref": "#/$defs/Metin" },
+    "varsayimlar": { "type": "array", "items": { "$ref": "#/$defs/Metin" } },
+    "kapsamaz": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Metin" } },
+    "dayanaklar": { "$ref": "#/$defs/Dayanaklar" }
+  },
+  "$defs": {
+    "Metin": { "$ref": "https://loop-hukuk.example/contract/schemas/kural.schema.json#/$defs/Metin" },
+    "Tarih": { "$ref": "https://loop-hukuk.example/contract/schemas/kural.schema.json#/$defs/Tarih" },
+    "TrUri": { "$ref": "https://loop-hukuk.example/contract/schemas/kural.schema.json#/$defs/TrUri" },
+    "Dayanaklar": { "type": "array", "items": { "$ref": "https://loop-hukuk.example/contract/schemas/kural.schema.json#/$defs/Dayanak" } },
+    "Surum": { "type": "integer", "minimum": 1 },
+    "Durum": { "enum": ["taslak", "kaynak_dogrulandi", "ajan_incelemeli"] },
+    "Rejim": { "enum": ["hmk", "iyuk", "iik", "kanun_susuyor"] },
+    "Birim": { "enum": ["gun", "is_gunu", "hafta", "ay"] },
+    "Uzunluk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deger", "birim", "tr_uri"],
+      "properties": { "deger": { "type": "integer", "minimum": 1 }, "birim": { "$ref": "#/$defs/Birim" }, "tr_uri": { "$ref": "#/$defs/TrUri" } }
+    },
+    "SayiKaynagi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kural", "parametre", "tr_uri"],
+      "properties": { "kural": { "$ref": "#/$defs/Metin" }, "parametre": { "$ref": "#/$defs/Metin" }, "tr_uri": { "$ref": "#/$defs/TrUri" } }
+    },
+    "Sayim": {
+      "description": "sureler/ortak/sayim.yaml",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["surum", "durum", "rejimler", "elektronik_teblig"],
+      "properties": {
+        "surum": { "$ref": "#/$defs/Surum" },
+        "durum": { "$ref": "#/$defs/Durum" },
+        "rejimler": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kod", "aciklama", "dayanaklar"],
+            "properties": { "kod": { "$ref": "#/$defs/Rejim" }, "aciklama": { "$ref": "#/$defs/Metin" }, "dayanaklar": { "$ref": "#/$defs/Dayanaklar" } }
+          }
+        },
+        "elektronik_teblig": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["genel", "vergi"],
+          "properties": { "genel": { "$ref": "#/$defs/Dayanaklar", "type": "array", "minItems": 1 }, "vergi": { "$ref": "#/$defs/Dayanaklar", "type": "array", "minItems": 1 } }
+        }
+      }
+    },
+    "TatilGunleri": {
+      "description": "sureler/ortak/tatil-gunleri.yaml",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["surum", "durum", "sabit", "dini", "kaynak", "alinma_tarihi", "dayanaklar"],
+      "properties": {
+        "surum": { "$ref": "#/$defs/Surum" },
+        "durum": { "$ref": "#/$defs/Durum" },
+        "sabit": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ay_gun", "tur"],
+            "properties": { "ay_gun": { "type": "string", "pattern": "^[0-9]{2}-[0-9]{2}$" }, "tur": { "enum": ["tatil", "yarim"] } }
+          }
+        },
+        "dini": {
+          "type": "object",
+          "propertyNames": { "pattern": "^20[0-9]{2}$" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ramazan", "kurban"],
+            "properties": { "ramazan": { "$ref": "#/$defs/Tarih" }, "kurban": { "$ref": "#/$defs/Tarih" } }
+          }
+        },
+        "kaynak": { "anyOf": [{ "$ref": "#/$defs/Metin" }, { "type": "null" }] },
+        "alinma_tarihi": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] },
+        "dayanaklar": { "$ref": "#/$defs/Dayanaklar", "type": "array", "minItems": 1 }
+      }
+    },
+    "CezaYollari": {
+      "description": "sureler/ortak/ceza-yollari.yaml",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["surum", "durum", "tarama", "kanunlar"],
+      "properties": {
+        "surum": { "$ref": "#/$defs/Surum" },
+        "durum": { "$ref": "#/$defs/Durum" },
+        "tarama": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tarih", "kanun_sayisi", "kaynak"],
+          "properties": { "tarih": { "$ref": "#/$defs/Tarih" }, "kanun_sayisi": { "type": "integer", "minimum": 1 }, "kaynak": { "$ref": "#/$defs/Metin" } }
+        },
+        "kanunlar": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kanun_no", "ad", "yol", "odeme", "madde", "not"],
+            "properties": {
+              "kanun_no": { "type": "string", "pattern": "^[1-9][0-9]{0,11}$" },
+              "ad": { "$ref": "#/$defs/Metin" },
+              "yol": { "enum": ["genel", "baska", "belirsiz"] },
+              "odeme": { "enum": ["genel", "kendi", "belirsiz"] },
+              "madde": { "anyOf": [{ "$ref": "#/$defs/Metin" }, { "type": "null" }] },
+              "not": { "anyOf": [{ "$ref": "#/$defs/Metin" }, { "type": "null" }] }
+            }
+          }
+        }
+      }
+    }
+  }
+}

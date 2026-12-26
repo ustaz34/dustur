@@ -1,0 +1,325 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loop-hukuk.example/contract/schemas/kural.schema.json",
+  "title": "Kural",
+  "description": "Uyum kataloğundaki bir kural (uyum katmanı spec §5.1): kurallar/<alan>/<kimlik>.yaml. Bütün alanlar açıkça yazılır; null alabilenler null yazılır (atlanamaz).",
+  "$comment": "TypeScript karşılığı gateway/src/uyum/tipler.ts (zod `Kural`, `Tetik`); ikisi aynı belgeleri kabul eder ve reddeder, gateway/test/uyum/ altındaki eşdeğerlik testleri bunu sınar. Profil değer kümeleri proje-profili.schema.json'dan gelir: bu şemayı derlemeden önce o şema $id'siyle kaydedilmelidir. Kurallar: (1) Bilinmeyen alan her yerde reddedilir. (2) Tetik özyinelemelidir ($defs/Tetik). Eşitlik ve karşılaştırma alan türüne bağlıdır: eşitlik yalnız skaler alanlarda (dizi alanlarında `icinde` kullanılır), `>=`/`<` yalnız sayısal alanlarda, `icinde` yalnız sektor, aktarim_dayanagi, kullanici_ulkeleri, sunucu_ulkeleri, ticari_ileti, internet_hizmet_rolleri ve isleme_sartlari alanlarında; değerler alanın kendi değer kümesinden olmalıdır ve tetikte 'bilinmiyor' yazılamaz. Sekizinci biçim `{ her_zaman: true }` hiçbir profil alanına bakmaz: HER profilde doğrudur ve 'bilinmiyor' sonucu veremez (yalnız sabit true yazılabilir; false, başka değer, ek anahtar ya da `alan` ile karışım reddedilir; `degil` altında hiç tetiklenmeyen kural olur, bu geçerlidir). (3) tum/herhangi en az bir alt tetik taşır. (3b) baslik, yukumluluk, alinti ve celiski_notu.not en az bir görünür karakter içerir (yalnız boşluk ya da sıfır genişlikli U+200B/U+2060/U+180E/U+FEFF reddedilir); celiski_taramasi 'yapilmadi' iken celiski_notu null olmalıdır ('kismi' ve 'yapildi' ile not yazılabilir); ülke kodları ISO 3166-1 alpha-2 resmî listesindendir (proje-profili.schema.json). (3c) terfi_kilidi yalnız true olabilir; durumu taslak olmayan bir kuralda bulunması derleyicide reddedilir (JSON Schema ifade etmez: durum ile terfi_kilidi alanlar arasıdır). (4) Alanlar arası kurallar (kimlik dosya adıyla aynı, kimlik tekilliği, ilgili kimliklerin varlığı, dizin ve kimlik öneki = alan, parametre adı tekilliği, taslak olmayan kuralda sha256, tarih ve kaynak dolu, gelecek tarih yok, ajan_incelemeli/hukukcu_onayli için .inceleme.md (tek Karar satırı, Kural-ozeti) ve çelişki taraması yapildi ya da kismi, gerçek takvim günü; istisnalar[].dayanak için taslak olmayan kuralda aynı doluluk ve tarih denetimi; tertip yalnız tr://kanun/<no> adresinde; resmi_link'teki mevzuat numarası (MevzuatNo sorgu parametresi büyük/küçük harfe duyarsız ya da normalleştirilmiş /MevzuatMetin/<tür>.<tertip>.<no>.<uzantı> yolu; alt klasörlü [numarası doğru olsa da; bilinçli ret], çözülemeyen, ASCII olmayan rakamlı ya da tanınmayan numaralı yol reddedilir; hata iletisi sorgu biçimini söyler) tr_uri'deki numarayla, MevzuatTur adresin türüyle (kanun 1, yönetmelik 3/7/8/21, tebliğ 9, CBK 19, KHK 4) ve MevzuatTertip (kanunda dayanağın tertip'iyle) uyuşur; kanun dışı numaralı bağlantı tür ve tertip de taşır; kart alanının içeriği [dayanak kuralın alıntısından birebir; süre alıntıda ya da parametrede; sonuç cümlesi, adres ve çalışma notu yok] ve ayrı onayı [Kart-ozeti]) JSON Schema ile ifade edilemez; gateway/scripts/kurallar.mjs denetler.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kimlik",
+    "surum",
+    "baslik",
+    "alan",
+    "tetik",
+    "yukumluluk",
+    "parametreler",
+    "dayanaklar",
+    "durum",
+    "ilgili",
+    "veri_yeri_etkisi",
+    "lisans_gerektirir",
+    "celiski_taramasi",
+    "celiski_notu"
+  ],
+  "allOf": [
+    {
+      "description": "'celiski_notu yalnız taraması yapıldıysa anlamlı' (spec §5.1): celiski_taramasi 'yapilmadi' iken celiski_notu null olmalıdır; 'kismi' ve 'yapildi' ile not yazılabilir.",
+      "if": { "required": ["celiski_taramasi"], "properties": { "celiski_taramasi": { "const": "yapilmadi" } } },
+      "then": { "properties": { "celiski_notu": { "type": "null" } } }
+    }
+  ],
+  "properties": {
+    "kimlik": { "$ref": "#/$defs/Kimlik", "description": "Dosya adıyla (<kimlik>.yaml) aynıdır." },
+    "surum": { "type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "Kuralın içeriği değiştikçe artar (yalnız kart değişince artmaz)." },
+    "baslik": { "$ref": "#/$defs/Metin" },
+    "alan": { "$ref": "#/$defs/Alan" },
+    "tetik": { "$ref": "#/$defs/Tetik" },
+    "yukumluluk": { "$ref": "#/$defs/Metin" },
+    "parametreler": { "type": "array", "items": { "$ref": "#/$defs/Parametre" } },
+    "dayanaklar": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Dayanak" } },
+    "durum": { "enum": ["taslak", "kaynak_dogrulandi", "ajan_incelemeli", "hukukcu_onayli"] },
+    "ilgili": { "type": "array", "items": { "$ref": "#/$defs/Kimlik" } },
+    "veri_yeri_etkisi": { "enum": ["serbest", "kosullu", "yurt_ici_zorunlu", null], "description": "Yalnız veri yeri kuralları için; diğerlerinde null. 'belirlenemedi' kuralda yazılamaz (yokluktan türer)." },
+    "lisans_gerektirir": { "type": "boolean" },
+    "celiski_taramasi": {
+      "enum": ["yapilmadi", "kismi", "yapildi"],
+      "description": "yapilmadi: çelişki taraması yapılmadı; kismi: yalnız ikincil kaynaklardan (şerhler, makaleler) tarandı, canlı Kurul kararı ve içtihat taraması BEKLİYOR; yapildi: Kurul kararları ve içtihat dâhil taranıp bulgular celiski_notu'na yazıldı. ajan_incelemeli ve hukukcu_onayli kural yapildi ya da kismi taşır."
+    },
+    "celiski_notu": { "anyOf": [{ "$ref": "#/$defs/CeliskiNotu" }, { "type": "null" }] },
+    "terfi_kilidi": {
+      "const": true,
+      "description": "İsteğe bağlı; yalnız true yazılabilir. Kurala bir İNSAN KARARI olmadan 'taslak'tan yukarı çıkılamaz: kural-dogrula kilitli taslağı atlar (dayanak alıntısı doğrulansa bile durum değişmez) ve derleyici (gateway/scripts/kurallar.mjs) taslak olmayan bir kuralda bu alanı REDDEDER. Kilidi kaldırmak = alanı silmek (kaynak karşılaştırması ve inceleme yapıldıktan sonra, bilinçli bir düzenleme). Parametre hilesine (dayanak_kaynagi_bekleniyor) ek, bağımsız ikinci koruma."
+    },
+    "istisnalar": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Istisna" },
+      "description": "İsteğe bağlı (atlanırsa boş sayılır). Kuralın yükümlülüğüne getirilen kanuni istisnalar (ör. 6698 m.28 kapsamı dışında kalan işlemler): her biri kendi dayanağı ve kısa özetiyle. İstisna kuralı yanıttan çıkarmaz: şartlarının bulunup bulunmadığını ajan projenin olgularına göre değerlendirir (celiski_notu bunun için kullanılmaz)."
+    },
+    "kart": {
+      "$ref": "#/$defs/Kart",
+      "description": "İsteğe bağlı. Kuralın iş kartındaki karşılığı: hangi işlerde, ne yapılacağı. Kural-ozeti'ne girmez; .inceleme.md notunda ayrı onayı vardır (Kart-ozeti, gateway/scripts/kurallar.mjs)."
+    }
+  },
+  "$defs": {
+    "Metin": { "type": "string", "minLength": 1, "pattern": "[^\\s\\u200B\\u2060\\u180E\\uFEFF]", "description": "En az bir görünür karakter içerir: yalnız boşluktan (\\s) ya da sıfır genişlikli karakterlerden (U+200B, U+2060, U+180E, U+FEFF) oluşan metin reddedilir. gateway/src/uyum/tipler.ts Metin ile aynı kural." },
+    "Kimlik": { "type": "string", "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$" },
+    "Alan": { "enum": ["kvkk", "e_ticaret", "ticari_ileti", "internet", "odeme", "bankacilik", "saglik", "kamu"] },
+    "TrUri": { "type": "string", "pattern": "^tr://[^\\s]+$" },
+    "Tarih": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+      "description": "YYYY-AA-GG (zarf.schema.json Tarih ile aynı). Gerçek takvim günü olduğunu kurallar.mjs ayrıca denetler (ör. 2026-02-30 reddedilir)."
+    },
+    "Dayanak": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tr_uri", "alinti", "metin_sha256", "dogrulama_tarihi", "dogrulama_kaynagi"],
+      "properties": {
+        "tr_uri": { "$ref": "#/$defs/TrUri" },
+        "alinti": { "$ref": "#/$defs/Metin", "type": "string", "maxLength": 300, "description": "Resmî metinden birebir alıntı; en fazla 300 karakter." },
+        "metin_sha256": { "anyOf": [{ "type": "string", "pattern": "^[0-9a-f]{64}$" }, { "type": "null" }], "description": "Alıntılanan madde metninin normalize edilmiş hâlinin parmak izi. Durumu taslak olmayan kuralda dolu olmalıdır (kurallar.mjs)." },
+        "dogrulama_tarihi": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }], "description": "Durumu taslak olmayan kuralda dolu olmalıdır (kurallar.mjs)." },
+        "dogrulama_kaynagi": { "enum": ["arsiv_tohum", "mevzuat_gov", "bedesten", "kvkk", null] },
+        "tertip": { "$ref": "#/$defs/Tertip" },
+        "resmi_link": { "$ref": "#/$defs/ResmiLink" }
+      }
+    },
+    "Tertip": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]?$",
+      "description": "mevzuat.gov.tr 'MevzuatTertip' değeri (Düstur tertibi; ör. \"5\"). Yalnız tr://kanun/<no> dayanağı için anlamlıdır: yanıttaki resmi_link MevzuatNo, MevzuatTur=1 ve bu tertipten kurulur. Kanun numarasından tertip ÇIKARILMAZ (aynı numara farklı tertiplerde farklı kanunlara aittir); atlanırsa ve resmi_link da yoksa yanıtta resmi_link null olur."
+    },
+    "ResmiLink": {
+      "type": "string",
+      "maxLength": 500,
+      "pattern": "^https://(www\\.)?mevzuat\\.gov\\.tr/[!-~]*$",
+      "description": "Dayanağın kaynak sitedeki sayfası: yalnız https ve yalnız mevzuat.gov.tr (www.mevzuat.gov.tr) sunucusu; bağlantı olduğu gibi yanıta yazılır ve tertipten önceliklidir; yalnız görünür ASCII karakterler (boşluk, denetim ve ASCII dışı karakter yok). Kanun dışı türler (yönetmelik, tebliğ, CBK, KHK) için tek yoldur. Taşıdığı mevzuat numarası, türü ve tertibi dayanağın tr_uri'siyle derleyicide (gateway/scripts/kurallar-baglanti.mjs) denetlenir: sorgu parametreleri büyük/küçük harfe duyarsız okunur, yol yüzde kodlaması çözülüp ; parametreleri atılarak taranır; /MevzuatMetin/ altında alt klasör (numarası doğru olsa da; bilinçli ret) ya da üçlü kalıba (<tür>.<tertip>.<no>.<uzantı>) uymayan numaralı yazım ile ASCII olmayan rakam reddedilir; hata iletisi sorgu biçimini (/mevzuat?MevzuatNo=<no>&MevzuatTur=<tür>&MevzuatTertip=<tertip>) söyler."
+    },
+    "Istisna": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dayanak", "ozet"],
+      "properties": {
+        "dayanak": { "$ref": "#/$defs/Dayanak", "description": "İstisnanın resmî dayanağı; kuralın dayanakları gibi doğrulanır (durumu taslak olmayan kuralda parmak izi, tarih ve kaynak dolu)." },
+        "ozet": { "$ref": "#/$defs/Metin", "description": "İstisnanın kısa, resmî metne sadık özeti." }
+      }
+    },
+    "Parametre": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ad", "deger", "birim", "olcum_baslangici"],
+      "properties": {
+        "ad": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "deger": { "type": ["number", "string", "boolean"] },
+        "birim": { "type": ["string", "null"] },
+        "olcum_baslangici": { "type": ["string", "null"] }
+      }
+    },
+    "CeliskiNotu": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["not", "tr_uri"],
+      "properties": {
+        "not": { "$ref": "#/$defs/Metin" },
+        "tr_uri": { "type": "array", "items": { "$ref": "#/$defs/TrUri" } }
+      }
+    },
+    "Is": {
+      "enum": [
+        "veri_toplama",
+        "riza_alma",
+        "ileti_gonderme",
+        "veri_paylasma",
+        "barindirma",
+        "guvenlik",
+        "saklama",
+        "silme",
+        "talep_yanitlama",
+        "odeme",
+        "satis",
+        "abonelik",
+        "icerik_yayimlama",
+        "olay_mudahalesi"
+      ],
+      "description": "Ajanın o an yaptığı iş; kapalı liste. gateway/src/uyum/tipler.ts ISLER ile aynı."
+    },
+    "Kart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["isler", "adim", "dayanak"],
+      "properties": {
+        "isler": { "type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true, "items": { "$ref": "#/$defs/Is" } },
+        "adim": { "$ref": "#/$defs/Metin", "type": "string", "maxLength": 220, "description": "Ne yapılacağı; kuraldan fazlasını söylemez." },
+        "dayanak": { "$ref": "#/$defs/Metin", "type": "string", "maxLength": 300, "description": "Kuralın kendi alıntılarından (dayanaklar[].alinti) birinin birebir parçası." },
+        "sinama": { "$ref": "#/$defs/Metin", "type": "string", "maxLength": 160, "description": "Mühendislik önerisi; kanun hükmü değildir." },
+        "acik": { "$ref": "#/$defs/Metin", "type": "string", "maxLength": 160, "description": "Kuralın çözmediği nokta." },
+        "yanilgi": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["yanlis", "belirti", "kanit"],
+          "properties": {
+            "yanlis": { "$ref": "#/$defs/Metin", "type": "string", "maxLength": 160 },
+            "belirti": { "$ref": "#/$defs/Tetik" },
+            "kanit": { "$ref": "#/$defs/Metin", "type": "string", "maxLength": 200 }
+          },
+          "description": "Sık düşülen yanlış, onu ele veren profil koşulu ve görüldüğü yer; kanıtsız yazılamaz."
+        }
+      }
+    },
+
+    "Tetik": {
+      "description": "Özyinelemeli tetik dili (spec §5.2). Yürütülebilir kod yoktur. Sekiz biçim: tum, herhangi, degil, eşitlik, icinde, >=, < ve her_zaman (her profilde doğru).",
+      "anyOf": [
+        { "$ref": "#/$defs/TumTetigi" },
+        { "$ref": "#/$defs/HerhangiTetigi" },
+        { "$ref": "#/$defs/DegilTetigi" },
+        { "$ref": "#/$defs/EsitlikTetigi" },
+        { "$ref": "#/$defs/IcindeTetigi" },
+        { "$ref": "#/$defs/BuyukEsitTetigi" },
+        { "$ref": "#/$defs/KucukTetigi" },
+        { "$ref": "#/$defs/HerZamanTetigi" }
+      ]
+    },
+    "TumTetigi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tum"],
+      "properties": { "tum": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Tetik" } } }
+    },
+    "HerhangiTetigi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["herhangi"],
+      "properties": { "herhangi": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Tetik" } } }
+    },
+    "DegilTetigi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["degil"],
+      "properties": { "degil": { "$ref": "#/$defs/Tetik" } }
+    },
+    "HerZamanTetigi": {
+      "description": "{ her_zaman: true }: her profilde doğru (kapsamı kişi türüne ya da sektöre bağlı olmayan kurallar için). Hiçbir profil alanına bakmaz, bu yüzden 'bilinmiyor' sonucu yoktur ve netleştiren alan üretmez. Yalnız sabit true.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["her_zaman"],
+      "properties": { "her_zaman": { "const": true } }
+    },
+    "EsitlikTetigi": {
+      "description": "Tek anahtarlı nesne: { <skaler profil alanı>: <değer> }. Dizi alanlarında (kullanici_ulkeleri, sunucu_ulkeleri, ticari_ileti, internet_hizmet_rolleri, isleme_sartlari) eşitlik yoktur; `icinde` kullanılır.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "sektor": { "$ref": "proje-profili.schema.json#/$defs/Sektor" },
+        "kisisel_veri": { "type": "boolean" },
+        "veri_isleme_rolu": { "$ref": "proje-profili.schema.json#/$defs/VeriIslemeRolu" },
+        "ozel_nitelikli_veri": { "type": "boolean" },
+        "cocuk_kullanici": { "type": "boolean" },
+        "yurt_disi_aktarim": { "type": "boolean" },
+        "aktarim_dayanagi": { "$ref": "proje-profili.schema.json#/$defs/AktarimDayanagi" },
+        "odeme_alma": { "type": "boolean" },
+        "elektronik_ticaret": { "type": "boolean" },
+        "calisan_sayisi": { "type": "number" },
+        "yillik_bilanco_tl": { "type": "number" },
+        "kamu_kurumu_musterisi": { "type": "boolean" },
+        "log_tutma": { "type": "boolean" },
+        "b2c_satis": { "type": "boolean" },
+        "aracilik_hizmeti": { "type": "boolean" },
+        "dijital_icerik": { "type": "boolean" },
+        "aktarim_kurul_izni": { "type": "boolean" },
+        "odeme_hizmeti_sunma": { "type": "boolean" },
+        "elektronik_para_ihraci": { "type": "boolean" },
+        "banka_hizmet_saglayicisi": { "type": "boolean" },
+        "kritik_altyapi": { "type": "boolean" },
+        "siber_guvenlik_urun_hizmeti_sunma": { "type": "boolean" },
+        "abonelik_modeli": { "type": "boolean" },
+        "yurt_ici_aktarim": { "type": "boolean" },
+        "isletme_turu": { "$ref": "proje-profili.schema.json#/$defs/IsletmeTuru" }
+      }
+    },
+    "IcindeTetigi": {
+      "description": "{ alan, icinde: [değerler] }. Skaler alanda değer listede mi; dizi alanında kesişim boş değil mi.",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["alan", "icinde"],
+          "properties": {
+            "alan": { "const": "sektor" },
+            "icinde": { "type": "array", "minItems": 1, "items": { "$ref": "proje-profili.schema.json#/$defs/Sektor" } }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["alan", "icinde"],
+          "properties": {
+            "alan": { "const": "aktarim_dayanagi" },
+            "icinde": { "type": "array", "minItems": 1, "items": { "$ref": "proje-profili.schema.json#/$defs/AktarimDayanagi" } }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["alan", "icinde"],
+          "properties": {
+            "alan": { "enum": ["kullanici_ulkeleri", "sunucu_ulkeleri"] },
+            "icinde": { "type": "array", "minItems": 1, "items": { "$ref": "proje-profili.schema.json#/$defs/UlkeKodu" } }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["alan", "icinde"],
+          "properties": {
+            "alan": { "const": "ticari_ileti" },
+            "icinde": { "type": "array", "minItems": 1, "items": { "$ref": "proje-profili.schema.json#/$defs/TicariIletiKanali" } }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["alan", "icinde"],
+          "properties": {
+            "alan": { "const": "isleme_sartlari" },
+            "icinde": { "type": "array", "minItems": 1, "items": { "$ref": "proje-profili.schema.json#/$defs/IslemeSarti" } }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["alan", "icinde"],
+          "properties": {
+            "alan": { "const": "internet_hizmet_rolleri" },
+            "icinde": { "type": "array", "minItems": 1, "items": { "$ref": "proje-profili.schema.json#/$defs/InternetHizmetRolu" } }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["alan", "icinde"],
+          "properties": {
+            "alan": { "const": "isletme_turu" },
+            "icinde": { "type": "array", "minItems": 1, "items": { "$ref": "proje-profili.schema.json#/$defs/IsletmeTuru" } }
+          }
+        }
+      ]
+    },
+    "BuyukEsitTetigi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alan", ">="],
+      "properties": { "alan": { "$ref": "#/$defs/SayisalAlan" }, ">=": { "type": "number" } }
+    },
+    "KucukTetigi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alan", "<"],
+      "properties": { "alan": { "$ref": "#/$defs/SayisalAlan" }, "<": { "type": "number" } }
+    },
+    "SayisalAlan": { "enum": ["calisan_sayisi", "yillik_bilanco_tl"] }
+  }
+}

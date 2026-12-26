@@ -1,0 +1,80 @@
+surum: 2
+durum: ajan_incelemeli
+# Her yıl aynı güne gelenler (AA-GG). Cumartesi ve pazar buraya yazılmaz; araç onları tatil sayar (657 m.99).
+sabit:
+  - { ay_gun: "01-01", tur: tatil }
+  - { ay_gun: "04-23", tur: tatil }
+  - { ay_gun: "05-01", tur: tatil }
+  - { ay_gun: "05-19", tur: tatil }
+  - { ay_gun: "07-15", tur: tatil }
+  - { ay_gun: "08-30", tur: tatil }
+  - { ay_gun: "10-28", tur: yarim }
+  - { ay_gun: "10-29", tur: tatil }
+# Yıl başına yalnız Ramazan ve Kurban bayramlarının ilk günü yazılır. Kaynak ve yazma düzeni: ../README.md, «Dini bayram günleri».
+# Yorumda bayramın bütün günleri, arefeler ve günlerin okunduğu sayfa yazar.
+dini:
+  # 2022: Ramazan arefesi 1 Mayıs, bayram 2–4 Mayıs; Kurban arefesi 8 Temmuz, bayram 9–12 Temmuz. https://vakithesaplama.diyanet.gov.tr/dinigunler.php?yil=2022
+  "2022": { ramazan: 2022-05-02, kurban: 2022-07-09 }
+  # 2023: Ramazan arefesi 20 Nisan, bayram 21–23 Nisan; Kurban arefesi 27 Haziran, bayram 28 Haziran–1 Temmuz. https://vakithesaplama.diyanet.gov.tr/dinigunler.php?yil=2023
+  "2023": { ramazan: 2023-04-21, kurban: 2023-06-28 }
+  # 2024: Ramazan arefesi 9 Nisan, bayram 10–12 Nisan; Kurban arefesi 15 Haziran, bayram 16–19 Haziran. https://vakithesaplama.diyanet.gov.tr/dinigunler.php?yil=2024
+  "2024": { ramazan: 2024-04-10, kurban: 2024-06-16 }
+  # 2025: Ramazan arefesi 29 Mart, bayram 30 Mart–1 Nisan; Kurban arefesi 5 Haziran, bayram 6–9 Haziran. https://vakithesaplama.diyanet.gov.tr/dinigunler.php?yil=2025
+  "2025": { ramazan: 2025-03-30, kurban: 2025-06-06 }
+  # 2026: Ramazan arefesi 19 Mart, bayram 20–22 Mart; Kurban arefesi 26 Mayıs, bayram 27–30 Mayıs. https://vakithesaplama.diyanet.gov.tr/dinigunler.php?yil=2026
+  "2026": { ramazan: 2026-03-20, kurban: 2026-05-27 }
+  # 2027: Ramazan arefesi 8 Mart, bayram 9–11 Mart; Kurban arefesi 15 Mayıs, bayram 16–19 Mayıs. https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=154
+  "2027": { ramazan: 2027-03-09, kurban: 2027-05-16 }
+  # 2028: Ramazan arefesi 25 Şubat, bayram 26–28 Şubat; Kurban arefesi 4 Mayıs, bayram 5–8 Mayıs. https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=185
+  "2028": { ramazan: 2028-02-26, kurban: 2028-05-05 }
+kaynak: "Diyanet İşleri Başkanlığı dini günler takvimi (vakithesaplama.diyanet.gov.tr)"
+alinma_tarihi: 2026-12-24
+dayanaklar:
+  - tr_uri: "tr://kanun/2429/m1"
+    tertip: "5"
+    alinti: "Bayram 28 Ekim günü saat 13.00'ten itibaren başlar ve 29 Ekim günü devam eder."
+    metin_sha256: "5073aebbf276021089d8bf6d8882f40af9c44785ef101d387cd2cb828e5f5581"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/2429/m2"
+    tertip: "5"
+    alinti: "23 Nisan günü Ulusal Egemenlik ve Çocuk Bayramıdır."
+    metin_sha256: "732eee785235a24fce48cfd9c529b0743af211b7f90188225801d0a074856748"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/2429/m2"
+    tertip: "5"
+    alinti: "19 Mayıs günü Atatürk'ü Anma ve Gençlik ve Spor Bayramı günüdür."
+    metin_sha256: "732eee785235a24fce48cfd9c529b0743af211b7f90188225801d0a074856748"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/2429/m2"
+    tertip: "5"
+    alinti: "30 Ağustos günü Zafer Bayramıdır."
+    metin_sha256: "732eee785235a24fce48cfd9c529b0743af211b7f90188225801d0a074856748"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/2429/m2"
+    tertip: "5"
+    alinti: "1 Ocak günü yılbaşı tatili, 1 Mayıs günü Emek ve Dayanışma Günü ve 15 Temmuz günü Demokrasi ve Milli Birlik Günü tatilidir."
+    metin_sha256: "732eee785235a24fce48cfd9c529b0743af211b7f90188225801d0a074856748"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/2429/m2"
+    tertip: "5"
+    alinti: "Ramazan Bayramı; Arefe günü saat 13.00'ten itibaren 3,5 gündür."
+    metin_sha256: "732eee785235a24fce48cfd9c529b0743af211b7f90188225801d0a074856748"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/2429/m2"
+    tertip: "5"
+    alinti: "Kurban Bayramı; Arefe günü saat 13.00'ten itibaren 4,5 gündür."
+    metin_sha256: "732eee785235a24fce48cfd9c529b0743af211b7f90188225801d0a074856748"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/657/m99/f2"
+    tertip: "5"
+    alinti: "Bu süre Cumartesi ve Pazar günleri tatil olmak üzere düzenlenir."
+    metin_sha256: "e94dfe3e7116d21c9a669552937ef05ff3a2bfb23d8b150504c15ca36f01a5c4"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum

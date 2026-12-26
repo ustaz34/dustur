@@ -1,0 +1,200 @@
+{
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [
+    "hukuki_gorus_degildir",
+    "bayat_kural:kvkk.test.aktarim_bildirimi",
+    "veri_yeri_filtre_disi:kamu.test.veri_yurt_ici",
+    "veri_yeri_cozulmedi",
+    "celiski_taramasi_kismi",
+    "yurt_disi_dogrulanmadi:iyzipay",
+    "profil_sema_celisiyor:kisisel_veri"
+  ],
+  "kaynak": "uyum",
+  "kaynaklar_durumu": [
+    { "kaynak": "uyum", "durum": "tamam", "toplam": 1 }
+  ],
+  "sorgu": { "profil": { "kisisel_veri": false, "sektor": "e_ticaret" }, "alanlar": ["kvkk"], "sorular": ["veri_nerede_durabilir"] },
+  "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+      "Bu yanıt hukuki görüş ya da uygunluk değerlendirmesi değildir; yükümlülük listesi katalogdaki kurallarla sınırlıdır.",
+      "veri_yeri: çözülmedi (belirlenemedi); serbest ya da sorun yok anlamına gelmez.",
+      "celiski_taramasi_kismi: 2 kuralın çelişki taraması KISMİ (yalnız ikincil kaynaklardan; canlı Kurul kararı ve içtihat taraması yapılmadı): e_ticaret.test.ozet_kosullu, kamu.test.veri_yurt_ici. Bu kurallar için aleyhte ya da çelişen bir Kurul kararı/içtihat bulunmadığı söylenemez."
+    ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "uyum",
+      "katalog_surumu": "0123456789ab",
+      "katalog_kapsami": { "donebilir_kural": 3, "degerlendirilen_kural": 2, "veri_yeri_degerlendirilen_kural": 3 },
+      "profil": { "kisisel_veri": false, "sektor": "e_ticaret", "yurt_disi_aktarim": true },
+      "yukumlulukler": [
+        {
+          "kimlik": "kvkk.test.aktarim_bildirimi",
+          "surum": 1,
+          "baslik": "Örnek: standart sözleşmeyle aktarımda bildirim (SENTETİK TEST KAYDI)",
+          "alan": "kvkk",
+          "yukumluluk": "Örnek yükümlülük metni (sentetik).",
+          "parametreler": [
+            { "ad": "bildirim_suresi", "deger": 5, "birim": "is_gunu", "olcum_baslangici": "sozlesme_imza_tarihi" }
+          ],
+          "dayanaklar": [
+            {
+              "tr_uri": "tr://kanun/6698/m9",
+              "alinti": "Örnek alıntı (sentetik).",
+              "metin_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "dogrulama_tarihi": "2026-05-01",
+              "dogrulama_kaynagi": "arsiv_tohum",
+              "resmi_link": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=6698&MevzuatTur=1&MevzuatTertip=5"
+            }
+          ],
+          "durum": "ajan_incelemeli",
+          "lisans_gerektirir": false,
+          "celiski_taramasi": "yapildi",
+          "celiski_notu": { "not": "Örnek çelişki notu (sentetik).", "tr_uri": ["tr://kurul/kvkk/2024-1"] },
+          "inceleme_notu": "ajan incelemeli; hukukçu onaylı değil; çelişki taraması yapıldı (bulgular varsa celiski_notu'nda; çelişki bulunmaması kuralın doğruluğu demek değildir)",
+          "bayat": true,
+          "istisnalar": [
+            {
+              "dayanak": {
+                "tr_uri": "tr://kanun/6698/m28/f1",
+                "alinti": "Örnek istisna alıntısı (sentetik).",
+                "metin_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "dogrulama_tarihi": "2026-12-01",
+                "dogrulama_kaynagi": "arsiv_tohum",
+                "resmi_link": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=6698&MevzuatTur=1&MevzuatTertip=5"
+              },
+              "ozet": "Örnek istisna özeti (sentetik)."
+            }
+          ]
+        }
+      ],
+      "kosullu": [
+        {
+          "kimlik": "kvkk.test.yeterlilik_karari",
+          "surum": 2,
+          "baslik": "Örnek: yeterlilik kararı (SENTETİK TEST KAYDI)",
+          "alan": "kvkk",
+          "yukumluluk": "Örnek koşullu yükümlülük (sentetik).",
+          "parametreler": [],
+          "dayanaklar": [
+            {
+              "tr_uri": "tr://kanun/6698/m9/f1",
+              "alinti": "Örnek alıntı 2 (sentetik).",
+              "metin_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "dogrulama_tarihi": "2026-12-01",
+              "dogrulama_kaynagi": "mevzuat_gov",
+              "resmi_link": null
+            }
+          ],
+          "durum": "kaynak_dogrulandi",
+          "lisans_gerektirir": true,
+          "celiski_taramasi": "yapilmadi",
+          "celiski_notu": null,
+          "inceleme_notu": "yalnız kaynak doğrulandı; bağımsız hukuki inceleme yok; çelişki taraması yapılmadı",
+          "bayat": false,
+          "istisnalar": [],
+          "netlestiren_alanlar": ["aktarim_dayanagi", "aktarim_kurul_izni", "veri_isleme_rolu", "isleme_sartlari"],
+          "tetik": { "tum": [{ "kisisel_veri": true }, { "aktarim_dayanagi": "yeterlilik_karari" }, { "alan": "isleme_sartlari", "icinde": ["mesru_menfaat"] }] }
+        }
+      ],
+      "yukumlulukler_ozeti": [
+        { "kimlik": "kvkk.test.ozet_yukumluluk", "surum": 1, "baslik": "Örnek: boyut tavanında özetlenen yükümlülük (SENTETİK TEST KAYDI)", "alan": "kvkk", "durum": "kaynak_dogrulandi", "bayat": false, "lisans_gerektirir": false, "celiski_taramasi": "yapilmadi", "dayanak_tr_uri": ["tr://kanun/6698/m12/f2", "tr://kanun/6698/m12/f4"], "netlestiren_alanlar": [], "celiski_notu_var": true, "istisna_sayisi": 1, "parametre_sayisi": 2 }
+      ],
+      "kosullu_ozeti": [
+        { "kimlik": "e_ticaret.test.ozet_kosullu", "surum": 1, "baslik": "Örnek: boyut tavanında özetlenen koşullu kural (SENTETİK TEST KAYDI)", "alan": "e_ticaret", "durum": "ajan_incelemeli", "bayat": true, "lisans_gerektirir": true, "celiski_taramasi": "kismi", "dayanak_tr_uri": ["tr://kanun/6563/m6"], "netlestiren_alanlar": ["elektronik_ticaret", "ticari_ileti", "isletme_turu"], "celiski_notu_var": false, "istisna_sayisi": 0, "parametre_sayisi": 1 }
+      ],
+      "kosullu_gruplari": [
+        { "alan": "e_ticaret", "sayi": 14, "netlestiren_alanlar": ["elektronik_ticaret", "ticari_ileti", "b2c_satis", "abonelik_modeli"], "kimlikler": ["e_ticaret.test.grup_a", "e_ticaret.test.grup_b"] },
+        { "alan": "internet", "sayi": 3, "netlestiren_alanlar": ["log_tutma"], "kimlikler": [] }
+      ],
+      "yukumlulukler_gruplari": [
+        { "alan": "kvkk", "sayi": 5, "netlestiren_alanlar": [], "kimlikler": ["kvkk.test.grup_a"] }
+      ],
+      "veri_yeri": {
+        "deger": "belirlenemedi",
+        "gerekce": ["kamu.test.veri_yurt_ici"],
+        "gerekce_kurallari": [
+          {
+            "kimlik": "kamu.test.veri_yurt_ici",
+            "baslik": "Örnek: kamu müşterisi için yurt içi saklama (SENTETİK TEST KAYDI)",
+            "alan": "kamu",
+            "durum": "ajan_incelemeli",
+            "bayat": false,
+            "celiski_taramasi": "kismi",
+            "inceleme_notu": "ajan incelemeli; hukukçu onaylı değil; çelişki taraması kısmi — canlı Kurul/içtihat taraması yapılmadı",
+            "tetik_durumu": "bekliyor",
+            "dayanaklar": [
+              {
+                "tr_uri": "tr://kanun/6698/m9",
+                "alinti": "Örnek alıntı 3 (sentetik).",
+                "metin_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                "dogrulama_tarihi": "2026-12-01",
+                "dogrulama_kaynagi": "arsiv_tohum",
+                "resmi_link": null
+              }
+            ]
+          }
+        ],
+        "gerekce_ozeti": [
+          { "kimlik": "kamu.test.veri_yurt_ici_ozet", "surum": 1, "baslik": "Örnek: boyut hedefinde özetlenen süzgeç dışı veri yeri kuralı (SENTETİK TEST KAYDI)", "alan": "kamu", "durum": "ajan_incelemeli", "bayat": false, "lisans_gerektirir": false, "celiski_taramasi": "yapildi", "dayanak_tr_uri": ["tr://kanun/5018/m1"], "netlestiren_alanlar": ["kamu_kurumu_musterisi"], "celiski_notu_var": false, "istisna_sayisi": 0, "parametre_sayisi": 0 }
+        ],
+        "aciklama": "çözülmedi: bir veri yeri kuralının tetiği bilinmeyen profil alanlarına bağlı; serbest ya da sorun yok anlamına GELMEZ."
+      },
+      "veri_yeri_filtre_disi": [
+        { "kimlik": "kamu.test.veri_yurt_ici", "neden": "tetik_bilinmiyor", "netlestiren_alanlar": ["kamu_kurumu_musterisi"] }
+      ],
+      "kapsam_disi": ["sektor"],
+      "isaretciler": [
+        {
+          "tip": "mevzuat",
+          "kaynak": "bedesten",
+          "kimlik": "bedesten_mevzuat:123456",
+          "mevzuat_no": "6698",
+          "ad": "Kişisel Verilerin Korunması Kanunu",
+          "tur": "Kanun",
+          "tertip": null,
+          "rg_tarihi": "2016-04-07",
+          "rg_sayisi": "29677",
+          "gerekce_id": null,
+          "resmi_link": "https://mevzuat.adalet.gov.tr/mevzuat/123456",
+          "tr_uri": "tr://kanun/6698",
+          "validity_signal": null,
+          "bayatlik": null,
+          "consensus_signal": null,
+          "dogrulanmamis": true,
+          "konu": "kisisel_veri"
+        }
+      ],
+      "sema_isaretleri": [
+        { "yer": "musteri.tckn", "sinif": "kimlik", "ozel_nitelikli": false, "guven": "yuksek", "yurt_disi": null, "dogrulanmadi": null },
+        { "yer": "paket:iyzipay", "sinif": "odeme", "ozel_nitelikli": false, "guven": "yuksek", "yurt_disi": false, "dogrulanmadi": true }
+      ],
+      "sema_taranan": { "tablo": 1, "sutun": 4, "paket": 1 },
+      "profil_katkisi": [
+        {
+          "alan": "kisisel_veri",
+          "deger": true,
+          "verilen": false,
+          "uygulandi": false,
+          "celisiyor": true,
+          "kaynak_sayisi": 2,
+          "kaynaklar": [
+            { "yer": "musteri.tckn", "guven": "yuksek" },
+            { "yer": "paket:iyzipay", "guven": "yuksek" }
+          ]
+        }
+      ],
+      "validity_signal": null,
+      "bayatlik": null,
+      "consensus_signal": null
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "require_human_review",
+  "olcum_zamani": "2026-12-20T12:00:00+03:00"
+}

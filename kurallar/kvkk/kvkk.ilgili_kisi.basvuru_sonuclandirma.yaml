@@ -1,0 +1,55 @@
+kimlik: kvkk.ilgili_kisi.basvuru_sonuclandirma
+surum: 4
+baslik: "İlgili kişi başvurularının en geç otuz gün içinde ücretsiz sonuçlandırılması"
+alan: kvkk
+# Rol: yalnız veri sorumlusuna özgü yükümlülük; saf işleyen (veri_isleme_rolu: isleyen) için dönmez, rol bilinmiyorsa koşullu döner.
+tetik:
+  tum:
+    - kisisel_veri: true
+    - degil:
+        veri_isleme_rolu: isleyen
+yukumluluk: >
+  İlgili kişi taleplerini veri sorumlusuna yazılı olarak ya da KEP, güvenli elektronik imza, mobil imza, önceden
+  bildirdiği ve sistemde kayıtlı e-posta adresi veya başvuru için geliştirilmiş bir yazılımla iletir; başvuru tarihi,
+  talebin tebliğ edildiği ya da ulaştığı tarihtir (tr://teblig/24455/m5). Veri sorumlusu başvuruda yer alan talepleri,
+  talebin niteliğine göre en kısa sürede ve en geç otuz gün içinde ücretsiz olarak sonuçlandırır; işlemin ayrıca bir
+  maliyeti gerektirmesi hâlinde Kurulca belirlenen tarifedeki ücret alınabilir. Veri sorumlusu talebi kabul eder veya
+  gerekçesini açıklayarak reddeder ve cevabını ilgili kişiye yazılı olarak veya elektronik ortamda bildirir; talep
+  kabul edilirse gereği yerine getirilir. Cevapta veri sorumlusunun ya da temsilcisinin bilgileri, başvuranın kimlik
+  ve iletişim bilgileri, talep konusu ve veri sorumlusunun açıklamaları bulunur (Tebliğ m.6/4). Başvurunun veri
+  sorumlusunun hatasından kaynaklanması hâlinde alınan ücret iade edilir.
+parametreler:
+  - { ad: basvuru_sonuclandirma_suresi, deger: 30, birim: gun, olcum_baslangici: basvuru_tarihi }
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m13/f1
+    tertip: "5"
+    alinti: "İlgili kişi, bu Kanunun uygulanmasıyla ilgili taleplerini yazılı olarak veya Kurulun belirleyeceği diğer yöntemlerle veri sorumlusuna iletir."
+    metin_sha256: "b2c7465ea0bd1004003b13893e85584e8eb4966abb9bbd72b94709288be87055"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m13/f2
+    tertip: "5"
+    alinti: "Veri sorumlusu başvuruda yer alan talepleri, talebin niteliğine göre en kısa sürede ve en geç otuz gün içinde ücretsiz olarak sonuçlandırır. Ancak, işlemin ayrıca bir maliyeti gerektirmesi hâlinde, Kurulca belirlenen tarifedeki ücret alınabilir."
+    metin_sha256: "b2c7465ea0bd1004003b13893e85584e8eb4966abb9bbd72b94709288be87055"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m13/f3
+    tertip: "5"
+    alinti: "Veri sorumlusu talebi kabul eder veya gerekçesini açıklayarak reddeder ve cevabını ilgili kişiye yazılı olarak veya elektronik ortamda bildirir. Başvuruda yer alan talebin kabul edilmesi hâlinde veri sorumlusunca gereği yerine getirilir."
+    metin_sha256: "b2c7465ea0bd1004003b13893e85584e8eb4966abb9bbd72b94709288be87055"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m13/f3
+    tertip: "5"
+    alinti: "Başvurunun veri sorumlusunun hatasından kaynaklanması hâlinde alınan ücret ilgiliye iade edilir."
+    metin_sha256: "b2c7465ea0bd1004003b13893e85584e8eb4966abb9bbd72b94709288be87055"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.ilgili_kisi.haklar
+  - kvkk.ilgili_kisi.kurula_sikayet
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

@@ -1,0 +1,67 @@
+kimlik: ticari_ileti.onay.onceden_onay
+surum: 8
+baslik: "Ticari elektronik ileti göndermeden önce alıcının onayının alınması"
+alan: ticari_ileti
+tetik:
+  alan: ticari_ileti
+  icinde: [sms, eposta, arama, push, mesajlasma_uygulamasi]
+yukumluluk: >
+  Telefon, çağrı merkezi, otomatik arama makinesi, elektronik posta, kısa mesaj gibi vasıtalarla ticari amaçla
+  gönderilen veri, ses ve görüntü içerikli iletiler (ticari elektronik ileti) alıcılara ancak önceden onayları
+  alınmak kaydıyla gönderilebilir. Onay yazılı olarak veya her türlü elektronik iletişim araçlarıyla alınabilir. Onay
+  kutusu önceden seçili olamaz, onay mal ya da hizmetin ön şartı yapılamaz, ileti göndererek onay istenemez;
+  Bakanlığın ileti yönetim sistemi (İYS) dışında alınan onayda ad ve soyad da bulunur; elektronik alınmışsa 24 saat
+  içinde, ret yoluyla birlikte alıcıya bildirilir (tr://yonetmelik/20914/m7). Kanuni istisnalar `istisnalar`
+  alanındadır: (a) alıcı kendisiyle iletişime geçilmesi amacıyla iletişim bilgilerini vermişse, temin edilen mal veya
+  hizmetlere ilişkin değişiklik, kullanım ve bakıma yönelik iletiler için ayrıca onay alınmaz; (b) esnaf ve tacirlere
+  (tacir: 6102 m.12 ve 16; esnaf: 6102 m.15) önceden onay alınmaksızın ticari elektronik ileti gönderilebilir, ama
+  adresleri önce İYS'ye kaydedilir ve ret durumu oradan denetlenir (Yönetmelik m.6/6). Sipariş, teslimat, tahsilat ve
+  üyelik bildirimlerinde de onay aranmaz; tanıtım içeremezler (Yönetmelik m.6/2). İstisnaya giren ileti için önceden
+  onay aranmaz, alıcının ret hakkı ise sürer (m.8/1); iletinin istisnaya girdiğini projenin olguları göstermelidir.
+  Kanunun yürürlüğe girdiği 1/5/2015'ten önce, ticari elektronik ileti göndermek için onay alınarak oluşturulmuş veri
+  tabanlarına onay şartı (m.6/1) uygulanmaz (geçici m.1/1); bu onaylar da İYS'de kayıtlı olmalıdır (Yönetmelik m.5/3),
+  ret hakkı da sürer. Kanundaki ileti tanımı (m.2/1-c) açık uçludur ("gibi vasıtalar"): push bildirimi ve mesajlaşma
+  uygulaması iletilerinin kapsama girip girmediği hukuki değerlendirmedir. Kanuna aykırılıkta (m.6/1) hizmet
+  sağlayıcıya (elektronik ticaret faaliyetinde bulunan kişi, m.2/1-ç) ve aracı hizmet sağlayıcıya idari para cezası
+  verilir (m.12/1-a; Kanunda yazan tutar 1.000–5.000 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7);
+  onaysız ileti bir defada birden fazla kişiye gönderilmişse ceza on katına kadar artırılır (m.12/2).
+parametreler: []
+dayanaklar:
+  - tr_uri: "tr://kanun/6563/m2/f1/b-c"
+    tertip: "5"
+    alinti: "Ticari elektronik ileti: Telefon, çağrı merkezleri, faks, otomatik arama makineleri, akıllı ses kaydedici sistemler, elektronik posta, kısa mesaj hizmeti gibi vasıtalar kullanılarak elektronik ortamda gerçekleştirilen ve ticari amaçlarla gönderilen veri, ses ve görüntü içerikli iletileri,"
+    metin_sha256: "c7d69dd0c0898fbbad5a39e2053382584eff546c27704fd390702e5a3f5d4721"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m6/f1"
+    tertip: "5"
+    alinti: "Ticari elektronik iletiler, alıcılara ancak önceden onayları alınmak kaydıyla gönderilebilir. Bu onay, yazılı olarak veya her türlü elektronik iletişim araçlarıyla alınabilir."
+    metin_sha256: "6c430967152aa0ccf06c37eddb0383f97ddc8e8ca6d74f64744545e3700ef115"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - ticari_ileti.icerik.onaya_uygunluk_ve_bilgiler
+  - ticari_ileti.ret.ret_hakki_ve_durdurma
+  - ticari_ileti.sistem.onay_ve_ret_sistemi
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null
+istisnalar:
+  - dayanak:
+      tr_uri: "tr://kanun/6563/m6/f1"
+      tertip: "5"
+      alinti: "Kendisiyle iletişime geçilmesi amacıyla alıcının iletişim bilgilerini vermesi hâlinde, temin edilen mal veya hizmetlere ilişkin değişiklik, kullanım ve bakıma yönelik ticari elektronik iletiler için ayrıca onay alınmaz."
+      metin_sha256: "6c430967152aa0ccf06c37eddb0383f97ddc8e8ca6d74f64744545e3700ef115"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Alıcı kendisiyle iletişime geçilmesi amacıyla iletişim bilgilerini vermişse, temin edilen mal veya hizmetlere ilişkin değişiklik, kullanım ve bakıma yönelik ticari elektronik iletiler için ayrıca onay alınmaz."
+  - dayanak:
+      tr_uri: "tr://kanun/6563/m6/f2"
+      tertip: "5"
+      alinti: "Esnaf ve tacirlere önceden onay alınmaksızın ticari elektronik iletiler gönderilebilir."
+      metin_sha256: "6c430967152aa0ccf06c37eddb0383f97ddc8e8ca6d74f64744545e3700ef115"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Esnaf ve tacirlere önceden onay alınmaksızın ticari elektronik iletiler gönderilebilir; adresleri önce İYS'ye kaydedilir, ret durumu denetlenir (Yönetmelik m.6/6)."

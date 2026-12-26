@@ -1,0 +1,45 @@
+sure: kabahat_cezasina_basvuru
+surum: 5
+durum: ajan_incelemeli
+ad: "Kabahat cezasına başvuru"
+baslangic_olayi: "İdari para cezası kararının ceza verilene tebliğ ya da tefhim edildiği (yüzüne karşı bildirildiği) gün. Elektronik tebligatla geldiyse teblig: elektronik yazın ve iletinin elektronik adrese ulaştığı günü verin. İhbarname kapıya yapıştırıldıysa yapıştırıldığı gün yazılır, zarfın alındığı gün değil."
+uzunluk: { deger: 15, birim: gun, tr_uri: "tr://kanun/5326/m27/f1" }
+rejim: kanun_susuyor
+kosullar: [teblig, kanun_no]
+gecerli_baslangic: 2017-01-01
+gecerli_baslangic_notu: "Daha eski başlangıç hesaplanmaz: aracın sabit tatil listesi, 2429 m.2'nin 25/10/2016 tarihli 6752 sayılı Kanunla aldığı biçime göredir."
+nitelik: null
+kullanim: "Bu süre, kendisine idari para cezası verilen kişinin ya da şirketindir. Başvuruyu siz yapacaksanız sulh ceza hâkimliğine en erken tarihe kadar başvurun. Cezayı veren idare iseniz en geç tarih geçmeden başvuru yapılmadığını varsaymayın."
+varsayimlar:
+  - "Elektronik tebligatta verdiğiniz günün iletinin elektronik adrese ulaştığı gün, öbür tebliğlerde kanunun tebliğ saydığı gün olduğu kabul edildi. teblig: elektronik yazarsanız kanunun eklediği günleri araç ekler; tebliğ edilmiş sayıldığı günü verecekseniz fiziki yazın. İhbarname kapıya yapıştırıldıysa yapıştırıldığı günü yazın, zarfı aldığınız günü değil (7201 m.21). Adreste bulunanlar muhatabın geçici olarak başka yere gittiğini söylediyse tebliğ, yapıştırmadan on beş gün sonra yapılmış sayılır (7201 m.20): süresi olan buna güvenmemeli, kuşkuda yine yapıştırma gününü yazmalıdır; karşı tarafı bekleyen on beş günü hesaba katmalıdır. İlanla yapılan tebliğde son ilan gününü değil, ondan yedi gün sonrasını yazın; ilana karar veren merci daha uzun bir süre (en çok 15 gün) belirlediyse o süre geçerlidir (7201 m.31)."
+  - "Ceza, gerçek kişinin huzurunda verilip tutanağın örneği kendisine bırakıldıysa o gün yazılır (5326 m.26/2, m.27/1). Tüzel kişiye karar ayrıca tebliğ edilir (5326 m.26/3)."
+  - "Cezayı düzenleyen kanunda başka bir başvuru yolu bulunmadığı, taranan kanunlar listesine göre kabul edildi (5326 m.3/1-a)."
+  - "Maddedeki «sulh ceza mahkemesi», sulh ceza hâkimliği olarak okundu (5326 m.27/1; 5320 ek m.1/1-a)."
+  - "Elektronik tebliğde 7201 m.7/a'nın bugünkü metni uygulandı. Maddeyi 28/2/2018 tarihli 7101 sayılı Kanun değiştirdi; önceki metni okunmadı, daha eski tebliğlerde kural farklı olabilir. Kabahat cezasında aynı kural 5326 m.26/4'te de yazar."
+kapsamaz:
+  - "Kendi kanununda başka başvuru yolu ya da süresi yazan ceza bu hesabın dışındadır (5326 m.3/1-a)."
+  - "Süre mücbir sebeple geçirildiyse kanun, sebebin kalktığı günden başlayan ayrı ve daha kısa bir süre tanır (5326 m.27/2)."
+  - "Adli tatil uzaması hesaplanmaz: 5271 m.331/4 tatile rastlayan süreyi uzatır, ama bu başvuruya uygulanıp uygulanmadığı kanunda yazmıyor. Başvuracak olan uzamaya güvenmemeli, bekleyen taraf başvurunun en geç tarihten sonra da gelebileceğini bilmelidir."
+  - "Aynı işlemde aynı kişi için idari yargının görevine giren bir karar da verildiyse cezaya itiraz, o işlemin iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8); bu süreyi kullanmayın."
+  - "Cezayı mahkeme verdiyse başvuru değil, itiraz yolu vardır (5326 m.27/5)."
+  - "Cezayı savcılık kovuşturmaya yer olmadığı kararıyla birlikte verdiyse ve o karara itiraz edildiyse, cezaya karşı başvuru da itiraz merciinde incelenir (5326 m.27/6)."
+  - "Başvuru üzerine verilen karara itiraz ayrı süredir (5326 m.29/1)."
+  - "Cezanın indirimli ödenmesi ayrı süredir (5326 m.17/6; sure: ceza_indirimli_odeme)."
+  - "Araç saat vermez: süreyi yazan kanun son günün hangi saatte bittiğini yazmıyor; işi çalışma saati bitmeden yapın."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar:
+  - tr_uri: "tr://kanun/5326/m27/f1"
+    tertip: "5"
+    alinti: "İdarî para cezası ve mülkiyetin kamuya geçirilmesine ilişkin idarî yaptırım kararına karşı, kararın tebliği veya tefhimi tarihinden itibaren en geç onbeş gün içinde, sulh ceza mahkemesine başvurulabilir. Bu süre içinde başvurunun yapılmamış olması halinde idarî yaptırım kararı kesinleşir."
+    metin_sha256: "fe5782b9f8620b886ff439abe9999b80f87d653f6940caf4fcdff40e5db4c677"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5326/m3/f1/b-a"
+    tertip: "5"
+    alinti: "İdarî yaptırım kararlarına karşı kanun yoluna ilişkin hükümleri, diğer kanunlarda aksine hüküm bulunmaması halinde,"
+    metin_sha256: "50aaa81d007160bbd267e75ba13ccb29758c5130440f3705435f0bf65a271229"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum

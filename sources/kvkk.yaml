@@ -1,0 +1,43 @@
+# KVKK Kurul karar özetleri (kvkk.gov.tr). Şema: contract/schemas/kaynak-manifest.schema.json.
+# İzin ve ölçüm kaydı: docs/izinler/kvkk-2026-12-20.md, docs/olcum/2026-12-kvkk.json.
+#
+# Çıkış `kap`: kvkk.gov.tr sunucusu TLS'te ara sertifikayı (GlobalSign GCC R46 OV TLS CA 2025) göndermiyor; Workers `fetch` bu yüzden 526 alır.
+# İstekler TLS köprüsünden geçer (gateway/kaplar/tls-koprusu: ayrı Worker + Cloudflare Container, sabitlenmiş ara sertifika). TLS doğrulaması hiçbir yerde kapatılmaz.
+# robots.txt yok: GET /robots.txt 302 ile ana sayfaya yönlendiriyor (kural yok). Kullanım koşulları sayfası bulunamadı. Bu yüzden robots/kosullar `bilinmiyor`;
+# kaynak, kullanıcı onayıyla (docs/izinler/kvkk-2026-12-20.md "Karar") aktiftir. FSEK m.31 soruları açık: `ham_saklama: false` (ham kopya tutulmaz), ürünleşmede yeniden bakılacak.
+# Hız: 1 istek / 5 sn, eşzamanlı 1 (ölçüm de bu hızla yapıldı).
+kimlik: kvkk
+ad: KVKK Kurul karar özetleri
+katman: canli
+erisim: html
+egress: kap
+kova: kvkk
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+# Kaynağa giden isteklerin (yönlendirmeler dahil) gidebileceği tek hostlar; başkası reddedilir. Köprünün kendi izin listesi (ortak/dogrulama.mjs) aynı iki hostu taşır.
+izinli_hostlar: [www.kvkk.gov.tr, kvkk.gov.tr]
+robots: bilinmiyor
+kosullar: bilinmiyor
+kisisel_veri: dusuk
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+# Mahkeme değildir (idari kurul kararı): mahkeme_duzeyi null. Karar araması (`karar_ara`) mahkeme düzeyi olmayan kayıtları yönlendirmediği için bu kaynak yalnız
+# `kurum_karari_ara` / `kurum_karari_getir` ve `tr://kurul/kvkk/<yıl>-<karar_no>` ile erişilir.
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  beklenen_en_az: 1
+  # Kaydedilmiş gerçek sayfalar üzerinde doğrulandı (liste ve karar sayfası, 2026-12-20; gateway/test/fixtures/kvkk/). Köprü zincirinin canlıda ilk uçtan uca denemesi
+  # köprü deploy edildikten sonraki ilk kanaryadır (gateway/kaplar/tls-koprusu/README.md "Deploy öncesi").
+  elle_dogrulandi: "2026-12-20"
+payda_notu: "Kurulun yayımladığı karar özetleri (yaklaşık 350–360; Kurulun verdiği bütün kararlar değil, tam karar metni de değil). Liste sayfaları tarih sırasında değildir."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-20"
+  rapor: docs/olcum/2026-12-kvkk.json

@@ -1,0 +1,99 @@
+kimlik: kamu.siber_guvenlik.kamu_bilisim_sistemleri_kriterleri
+surum: 7
+baslik: "Kamu kurumu ve kritik altyapı sistemlerinde kullanılacak yazılım, ürün ve hizmetler: Siber Güvenlik Başkanlığı kriterleri, bildirim usulleri; siber güvenlik ürün ve hizmetini yetkili kaynaktan satın alma, sunanlar için belgelendirme"
+alan: kamu
+# Ş6: `kritik_altyapi: true` kolu (7545 m.3/1-d; Başkanlık/Kurul belirlemesi ya da müşterinin bildirimi). Alan çoğu zaman bilinmiyor kalır ve kural koşullu döner; bu doğrudur: bankacılık/enerji gibi sektörler kendiliğinden kritik sayılmaz.
+tetik:
+  herhangi:
+    - kamu_kurumu_musterisi: true
+    - sektor: kamu
+    - kritik_altyapi: true
+yukumluluk: >
+  YETKİ (Kanun m.5/1-ı, m.6/1-h, -ı): Siber Güvenlik Başkanlığı, kamu kurum ve kuruluşları ile kritik altyapıların bilişim
+  sistemlerinde kullanılacak ve siber güvenliğe etkisi olan yazılım, donanım, ürün ve hizmetlere dair kriterler ile
+  Başkanlığa yapılacak bildirimlere ilişkin usul ve esasları belirler (m.6/1-h); kamu kurumları ve kritik
+  altyapılarda kullanılacak siber güvenlik ürün ve hizmetleri ile bunları sağlayacak işletmelerin taşıması gereken
+  niteliklere yönelik teknik kriterleri de belirler (m.5/1-ı); siber güvenlik yazılım, donanım, ürün ve
+  hizmetlerinin asgari güvenlik kriterlerini belirler, bunları sağlayacak ya da tedarik edecek kişilere yönelik
+  sertifikasyon, yetkilendirme ve belgelendirme süreçlerini yönetir; bu ürün ve hizmetlerin belirlenecek standartlara
+  uygun hâle getirilmesini talep edebilir ve bu talebe uyum sağlamayanların kullanılmasını önleyici tedbirler alabilir
+  (m.6/1-ı). Bunlar Başkanlığın yetkisidir; kanun kriterleri ve
+  usulleri kendisi saymaz: yayımlanmış kriter ve usuller (Kanunda yer almaz) ayrıca doğrulanmadan bu kuraldan
+  somut bir teknik gereklilik çıkarılamaz ve "kriter yok" sonucuna varılamaz. Başkanlık kriterlerini yayımlayana
+  kadar kamu kurumlarının fiilen Cumhurbaşkanlığı Dijital Dönüşüm Ofisinin 2020 tarihli Bilgi ve İletişim Güvenliği
+  Rehberine (2019/12 sayılı Genelge dayanaklı) uyum istediği ikincil kaynaklardan bilinmektedir; Rehberin ve
+  Genelgenin güncel geçerliliği ve kamu verisinin yurt içinde/bulutta tutulmasına ilişkin hükümleri bu katalogda
+  doğrulanmamıştır, kamu kurumunun şartnamesi ve sözleşmesiyle birlikte ayrıca doğrulanmalıdır.
+  YÜKÜMLÜLÜK (m.7/1-c, -ç; m.16/2, m.16/10): Kamu kurumları ve kuruluşları ile kritik altyapılarda kullanılacak siber
+  güvenlik ürün, sistem ve hizmetleri Başkanlıkça yetkilendirilmiş ve belgelendirilmiş siber güvenlik uzmanlarından,
+  üreticilerden veya şirketlerden tedarik etmek, satın alanın görevidir: çoğunlukla kamu kurumunun ya da kritik altyapı
+  işleticisinin, onlar için satın alıyorsa yüklenicinin. Kanun görevi alıcı kurumla sınırlamaz; bilişim sistemleriyle
+  hizmet sunan, veri toplayan, işleyen ve benzeri faaliyet yürütenlere verir (m.7/1). Uymayana idari para cezası verilir
+  (m.16/10).
+  Siber güvenlik ürünü, sistemi veya hizmeti sunuyorsanız (müşteriniz kamu, kritik altyapı ya da özel sektör olsun)
+  ayrıca: sertifikasyon, yetkilendirme ve belgelendirmeye tabi siber güvenlik şirketleri faaliyete başlamadan önce
+  Başkanlığın onayını almalıdır (m.7/1-ç); bu onay, yetki veya izinler alınmaksızın faaliyet yürütenler iki yıldan
+  dört yıla kadar hapis ve bin günden ikibin güne kadar adli para cezası ile cezalandırılır (m.16/2); siber güvenlik
+  alanında faaliyet gösteren ticaret şirketleri, dernekler, dernek federasyonları ve vakıflar, uygulama düzenlemelerinin
+  yürürlüğe girmesinden itibaren bir yıl içinde sertifikasyon, yetkilendirme ve belgelendirmeyi tamamlamazsa siber
+  güvenlik alanında faaliyette bulunamaz; bu durumdaki ticaret şirketi ayrıca unvan ve faaliyet konularındaki siber
+  güvenliğe ilişkin ibareleri çıkarmak ya da tasfiye sürecini başlatmak zorundadır; dernek, federasyon ve vakfın tüzel
+  kişiliğine ise Başkanlığın talebi üzerine mahkeme kararıyla son verilir (geçici m.1/4; geçici madde
+  tr:// adresiyle doğrulanamadığından bu cümle Kanunun açık veri kopyasından özetlenmiştir). Onay rejiminin kapsamı
+  ve süreci (hangi şirketlerin "tabi" olduğu) uygulama düzenlemelerine bağlıdır (geçici m.1/6: bu düzenlemeler çıkana
+  kadar mevcut düzenlemelerin Kanuna aykırı olmayan hükümleri uygulanır) ve bu katalogda doğrulanmamıştır; Başkanlıktan
+  teyit edin. Siber güvenlik ürün ya da hizmeti sunmayan, kamu kurumu ya da kritik altyapı için böyle bir ürün ya da
+  hizmet de satın almayan genel yazılım ve hizmet sağlayıcıları için bu tedarik ve belgelendirme yükümlülükleri
+  uygulanmaz; onlar için Başkanlığın yayımlayacağı kriterler (m.6/1-h) belirleyicidir. Kritik altyapı işleticilerine
+  hizmet veriyorsanız
+  (ör. bankacılık, enerji, haberleşme, sağlık) aynı kriterlerin onlar için de geçerli olabileceği unutulmamalıdır;
+  hangi altyapıların kritik sayıldığı Başkanlık ve Siber Güvenlik Kurulu tarafından belirlenir (m.5/1-c, m.9/4-ç); bu bilgi profilde
+  `kritik_altyapi` alanıyla (Başkanlık/Kurul belirlemesi ya da müşterinin bildirimi) verilir ve bilinmiyorsa kural koşullu döner.
+  Kolluğun istihbarat faaliyetleri (2559, 2692 ve 2803 sayılı kanunlar) ile MİT (2937) ve Türk Silahlı Kuvvetleri İç
+  Hizmet (211) kanunlarına göre yürütülen faaliyetler 7545 sayılı Kanunun kapsamı dışındadır (m.2/2).
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/7545/m6/f1
+    tertip: "5"
+    alinti: "Kamu kurum ve kuruluşları ile kritik altyapıların bilişim sistemlerinde kullanılacak ve siber güvenliğe etkisi olan yazılım, donanım, ürün ve hizmetlere dair kriterler ile Başkanlığa yapılacak bildirimlere ilişkin usul ve esasları belirler."
+    metin_sha256: "9b7e0a730961d42d83510db6684752fe8e254c5608a0f99478eb8c45c57cc0cb"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/7545/m6/f1
+    tertip: "5"
+    alinti: "Siber güvenlik yazılım, donanım, ürün ve hizmetlerinin belirlenecek standartlara uygun hale getirilmesini talep edebilir, bu talebe uyum sağlamayanların kullanılmasını önleyici tedbirler alabilir."
+    metin_sha256: "9b7e0a730961d42d83510db6684752fe8e254c5608a0f99478eb8c45c57cc0cb"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/7545/m5/f1
+    tertip: "5"
+    alinti: "Kamu kurum ve kuruluşları ile kritik altyapılarda kullanılacak siber güvenlik ürün ve hizmetleri ile bunları sağlayacak işletmelerin taşıması gereken niteliklere yönelik teknik kriterler belirlemek ve mevzuat düzenlemeleri yapmak,"
+    metin_sha256: "22ce9b4401f491464370be87133a2330233a512dc46ef357c90ca7ddf5999170"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/7545/m7/f1/b-c
+    tertip: "5"
+    alinti: "Kamu kurumları ve kuruluşları ile kritik altyapılarda kullanılacak siber güvenlik ürün, sistem ve hizmetleri Başkanlık tarafından yetkilendirilmiş ve belgelendirilmiş siber güvenlik uzmanlarından, üreticilerden veya şirketlerden tedarik etmek."
+    metin_sha256: "bb3dcf495b323ad97ee9888acc425233f3445b81b6f16e3d8ff10dd635f0bfb9"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/7545/m7/f1
+    tertip: "5"
+    alinti: "Sertifikasyon, yetkilendirme ve belgelendirmeye tabi siber güvenlik şirketlerince faaliyete başlamadan önce mevcut düzenlemeler çerçevesinde Başkanlığın onayını almak."
+    metin_sha256: "bb3dcf495b323ad97ee9888acc425233f3445b81b6f16e3d8ff10dd635f0bfb9"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/7545/m16/f2
+    tertip: "5"
+    alinti: "Bu Kanun uyarınca alınması gerekli onay, yetki veya izinleri almaksızın faaliyet yürütenler iki yıldan dört yıla kadar hapis ve bin günden ikibin güne kadar adli para cezası ile cezalandırılır."
+    metin_sha256: "41d09e4e00ed3c23501f711914223eb9f60626ab283ffd25cc538f4955d12682"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kamu.siber_guvenlik.bilgi_verme_ve_olay_bildirimi
+  - kamu.veri_yeri.genelge_2019_12_kamu_verisi
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

@@ -1,0 +1,119 @@
+# İnceleme notu (6493 m.12/2; sema-istekleri Ş1/Ş2): kural yalnız m.12/1'deki ödeme hizmetini KENDİ sunan ya da elektronik para ihraç eden projeler içindir. m.12/2 istisnaları
+# (ticari temsilci; yalnız teknik destek veren, fonun hiçbir anda sahibi olmayan sağlayıcı; sınırlı ağ/mal-hizmet çeşidi vb.) ödeme hizmeti sayılmaz; lisanslı bir sağlayıcıyı (PSP) kendi
+# satışlarının tahsilatı için kullanan sıradan mağaza ödeme kuruluşu DEĞİLDİR ve kural onun için doğmaz. Profil alanı bilinmiyorsa kural koşullu döner. 6493'te "Banka" = TCMB (m.3/1-b).
+# Kaynak durumu: alıntılar kural-dogrula ile sınanır; bağımsız ajan incelemesi yanındaki .inceleme.md notundadır.
+# Banka dışlaması (p16 kabul beklentisi; 6493 m.13/1-a: banka zaten ödeme hizmeti sağlayıcısıdır, izin/bildirim/saklama yükümlülükleri ödeme ve elektronik para KURULUŞLARINA yöneliktir): `sektor: bankacilik` kapsam dışıdır.
+kimlik: odeme.izin.odeme_hizmeti_tcmb_izni
+surum: 8
+baslik: "Ödeme hizmeti sunmak için Bankadan (TCMB) faaliyet izni; ödeme hizmeti sağlayıcısı olmayanlar ödeme hizmeti sunamaz"
+alan: odeme
+tetik:
+  tum:
+    - odeme_hizmeti_sunma: true
+    - degil:
+        sektor: bankacilik
+yukumluluk: >
+  Banka (TCMB) ve ödeme hizmeti sağlayıcısı dışındaki kişiler ödeme hizmeti (6493 m.12) sunamaz (m.13/2). Ödeme hizmeti
+  sağlayıcıları bankalar, elektronik para kuruluşları, ödeme kuruluşları ve Posta ve Telgraf Teşkilatı Anonim Şirketidir
+  (m.13/1). Ödeme hizmeti sunmak isteyen ödeme kuruluşu Bankadan izin almak kaydıyla faaliyette bulunabilir (m.14/1).
+  Banka ve kredi kartlarında 5464 sayılı Kanunun ve düzenlemelerinin yer verdiği hususlara 6493 uygulanmaz (m.24/1):
+  kredi kartı çıkarmak ve üye işyeri anlaşması yapmak için izin TCMB'den değil BDDK'dan alınır (5464 m.4); bunları
+  izinsiz yapmak suçtur (5464 m.38). İş yeriyle anlaşıp ödeme aracıyla ödenen tutarı ona aktarmak ise TCMB izni
+  isteyen "ödeme aracının kabulü" olabilir (tr://yonetmelik/39080/m3). Öteki ödeme hizmetlerinde (ör. para transferi)
+  TCMB izni yine aranır. Kanun, m.12/2'de sayılan bazı işlem ve hizmetleri ödeme hizmeti saymaz (ör. ticari temsilci
+  aracılığıyla yapılan işlemler, teknik hizmet sağlayanların fonun sahibi olmadığı hizmetleri, sınırlı ağda kullanılan
+  araçlar); istisnaya giren hizmet için bu izin aranmaz; istisnanın uygulanıp uygulanmadığı somut olgulara göre
+  değerlendirilir. Banka, ticari temsilci (b) ve sınırlı ağ (h) işlemleri toplam büyüklük ve etki alanında
+  belirleyeceği seviyeye ulaşırsa bunları ödeme hizmeti saymaya karar verebilir (m.12/5); bu iki istisnada son on iki
+  ayın işlem tutarı 50 milyon TL'yi aşarsa her yıl ocakta Bankaya rapor verilir (Yönetmelik m.82). Lisanslı bir ödeme
+  hizmeti sağlayıcısının hizmetini kendi satışlarının tahsilatı için kullanan sıradan bir mağaza ya da yazılım projesi
+  ödeme hizmeti sunmuş olmaz (odeme_hizmeti_sunma: false). Bankalar (5411 kapsamında, sektor: bankacilik) bu kuralın
+  kapsamı dışındadır: bankalar zaten ödeme hizmeti sağlayıcısıdır (m.13/1-a), m.14/1'deki izin ödeme kuruluşları
+  içindir; bu, bankaların 6493'ten doğan yükümlülüğü bulunmadığı anlamına gelmez (ör. m.21/1 denetimi). İzin
+  almaksızın ödeme kuruluşu gibi faaliyet göstermek m.28/1'e göre bir yıldan üç yıla kadar hapis ve beş bin güne kadar
+  adli para cezasını gerektiren suçtur (tüzel kişide ceza görevlilere verilir, iş yeri de kapatılabilir: m.28/3); izin
+  almadan ticaret unvanı, belge, ilan, reklam ya da kamuoyu açıklamasında ödeme kuruluşu gibi faaliyet gösterdiği
+  izlenimini yaratacak söz ve deyimleri kullanmak da m.28/2 kapsamındadır. İzniniz sunduğunuz hizmeti kapsıyorsa bu
+  yükümlülük karşılanmıştır; izin şartlarının sürdürülmesi (m.16/1-ç) ve Banka denetimi (m.21) devam eder.
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/6493/m13/f2
+    tertip: "5"
+    alinti: "Banka ve ödeme hizmeti sağlayıcısı dışındaki kişiler ödeme hizmeti sunamazlar."
+    metin_sha256: "0ef49b194b43ff78a542225054f17cebf0435e1c4d7e21a17e2a42f0c7db4e70"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6493/m14/f1
+    tertip: "5"
+    alinti: "Bu Kanun kapsamında ödeme hizmetleri alanında faaliyette bulunmak isteyen ödeme kuruluşu Bankadan izin almak kaydıyla faaliyette bulunabilir."
+    metin_sha256: "6d0090869405d5f812f4e1691eea28779d9ef51be4aadce8bdd79a38cfe6644c"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6493/m3
+    tertip: "5"
+    alinti: "Banka: Türkiye Cumhuriyet Merkez Bankası Anonim Şirketini,"
+    metin_sha256: "3a54ebec2c29db608697fd015e49744c78731d9766cd235e47081e22986d7fd9"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6493/m3
+    tertip: "5"
+    alinti: "Ödeme hizmeti: Bu Kanunun 12 nci maddesinde belirtilen hizmetleri,"
+    metin_sha256: "3a54ebec2c29db608697fd015e49744c78731d9766cd235e47081e22986d7fd9"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6493/m13/f1
+    tertip: "5"
+    alinti: "a) 5411 sayılı Kanun kapsamındaki bankalar, b) Elektronik para kuruluşları, c) Ödeme kuruluşları,"
+    metin_sha256: "0ef49b194b43ff78a542225054f17cebf0435e1c4d7e21a17e2a42f0c7db4e70"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6493/m28/f1
+    tertip: "5"
+    alinti: "Bu Kanuna göre alınması gereken izinleri almaksızın sistem işleticisi, ödeme kuruluşu veya elektronik para kuruluşu gibi faaliyet gösteren gerçek kişiler ile tüzel kişilerin görevlileri bir yıldan üç yıla kadar hapis ve beş bin güne kadar adli para cezası ile cezalandırılır."
+    metin_sha256: "cf7335c69ad6d14b4f9bfc9aa761ae4d0a2351ef5d878bb7c6ca3eb529aa1138"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6493/m28/f2
+    tertip: "5"
+    alinti: "Bu Kanuna göre alınması gereken izinleri almaksızın ticaret unvanlarında, her türlü belgelerde, ilan ve reklamlarda veya kamuoyuna yaptıkları açıklamalarda sistem işleticisi, ödeme kuruluşu veya elektronik para kuruluşu gibi faaliyet gösterdiği izlenimini yaratacak söz ve deyimleri kullanan"
+    metin_sha256: "cf7335c69ad6d14b4f9bfc9aa761ae4d0a2351ef5d878bb7c6ca3eb529aa1138"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6493/m12/f5
+    tertip: "5"
+    alinti: "Banka, ikinci fıkranın (b) ve (h) bentlerinde yer alan işlemlerin toplam büyüklük ve etki alanı açısından Bankaca belirlenecek seviyeye ulaşması durumunda, bu Kanun kapsamında ödeme hizmeti olarak değerlendirilmesine karar verebilir."
+    metin_sha256: "2c3e78e133d0e365cbb23e9680586fc20c5af2b4e521988a3b55d794d5ca6a92"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - odeme.kayit.yurt_ici_saklama
+veri_yeri_etkisi: null
+lisans_gerektirir: true
+celiski_taramasi: kismi
+celiski_notu: null
+istisnalar:
+  - dayanak:
+      tr_uri: tr://kanun/6493/m12/f2
+      tertip: "5"
+      alinti: "Ödeme işleminin, gönderen ya da alıcı namına mal veya hizmet pazarlığına ya da alım satımına yetkili olan ticari temsilci aracılığıyla yapılması"
+      metin_sha256: "2c3e78e133d0e365cbb23e9680586fc20c5af2b4e521988a3b55d794d5ca6a92"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Ödeme işleminin, gönderen ya da alıcı namına mal veya hizmet pazarlığına ya da alım satımına yetkili ticari temsilci aracılığıyla yapılması ödeme hizmeti sayılmaz (Bankanın büyüklük/etki alanı belirlemesi saklı: m.12/5)."
+  - dayanak:
+      tr_uri: tr://kanun/6493/m12/f2
+      tertip: "5"
+      alinti: "teknik hizmet sağlayanların işlemin herhangi bir anında transfer edilen fonun sahibi olmadığı hizmetler"
+      metin_sha256: "2c3e78e133d0e365cbb23e9680586fc20c5af2b4e521988a3b55d794d5ca6a92"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Teknik hizmet sağlayanların m.12/2-ğ'de sayılan hizmetleri (ör. provizyon desteği, veri işleme/saklama/güvenlik, altyapı tedariki ve bakımı), işlemin hiçbir anında transfer edilen fonun sahibi değillerse, ödeme hizmeti sayılmaz. Ödeme emri başlatma ve hesap bilgisi hizmeti fon tutulmasa da ödeme hizmetidir (m.12/1-f, g). Başka sağlayıcıların hesabını ya da kartını tanımlatıp ödeme yaptıran dijital cüzdanı ise kural olarak ödeme hizmeti sağlayıcısı sunar (Yönetmelik m.4/A)."
+  - dayanak:
+      tr_uri: tr://kanun/6493/m12/f2
+      tertip: "5"
+      alinti: "Sadece ödeme aracını çıkaranın iş yerinde, sınırlı bir hizmet sağlayıcı ağında ya da sınırlı bir mal veya hizmet çeşidi için ödeme aracını ihraç eden ile yapılan ticari bir anlaşma çerçevesinde gerçekleştirilen mal veya hizmet alımında kullanılabilen araçlara ilişkin işlemler"
+      metin_sha256: "2c3e78e133d0e365cbb23e9680586fc20c5af2b4e521988a3b55d794d5ca6a92"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Yalnız ödeme aracını çıkaranın iş yerinde, sınırlı bir hizmet sağlayıcı ağında ya da sınırlı bir mal/hizmet çeşidi için, ihraç edenle yapılan ticari anlaşma çerçevesinde mal veya hizmet alımında kullanılabilen araçlara ilişkin işlemler ödeme hizmeti sayılmaz (Bankanın büyüklük/etki alanı belirlemesi saklı: m.12/5). Sözleşmeyle eklenen her iş yerinde geçerli olacak biçimde tasarlanan araç sınırlı ağ sayılmaz (Yönetmelik m.4/14)."

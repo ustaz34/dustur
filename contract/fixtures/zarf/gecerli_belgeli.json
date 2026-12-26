@@ -1,0 +1,48 @@
+{
+  "durum": "sonuc_var",
+  "uyari": ["kunye_metin_tarih_uyusmaz"],
+  "kaynak": "bedesten",
+  "kaynaklar_durumu": [
+    { "kaynak": "bedesten", "durum": "tamam" }
+  ],
+  "sorgu": { "tr_uri": "tr://yerel/istanbul-23-asliye-ticaret-mahkemesi/2024-512/2025-880" },
+  "sorgu_yorumu": { "notlar": ["Metin Bedesten getDocumentContent ile alındı (sentetik)."] },
+  "toplam": null,
+  "kapsam_notu": "secki",
+  "sonuclar": [],
+  "belgeler": [
+    {
+      "kunye": {
+        "tip": "karar",
+        "kaynak": "bedesten",
+        "kimlik": "bedesten:1234567890",
+        "tur": "YERELHUKUK",
+        "mahkeme": "İstanbul 23. Asliye Ticaret Mahkemesi",
+        "daire": null,
+        "esas_no": "2024/512",
+        "karar_no": "2025/880",
+        "karar_tarihi": "2025-06-03",
+        "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/1234567890",
+        "tr_uri": "tr://yerel/istanbul-23-asliye-ticaret-mahkemesi/2024-512/2025-880",
+        "ilk_derece_kaynagi": "dogrudan_metin",
+        "alt_mahkeme": null,
+        "es_kimlikler": []
+      },
+      "mime": "text/plain",
+      "metin": "T.C. İSTANBUL 23. ASLİYE TİCARET MAHKEMESİ — sentetik karar metni. HÜKÜM: Davanın kabulüne.",
+      "token_tahmini": 28,
+      "devam_imleci": "eyJvZnNldCI6MjAwLCJzaGEiOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiYiI6IjQwYzA1ODFhNjQ1MjJlYzAifQ",
+      "rol": "ana"
+    },
+    {
+      "kunye": null,
+      "mime": "text/plain",
+      "metin": "Sentetik gerekçe metni.",
+      "token_tahmini": 7,
+      "devam_imleci": null,
+      "rol": "gerekce"
+    }
+  ],
+  "agent_action_hint": "auto_proceed",
+  "olcum_zamani": "2026-12-19T10:00:00+03:00"
+}

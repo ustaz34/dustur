@@ -1,0 +1,1063 @@
+# Konu sözlüğü: günlük ya da uygulamadaki addan, o konuyu düzenleyen kanun maddesine. Yalnız «bu ad şu maddede düzenlenir» der; görüş, eğilim ve yorum yazılmaz. HUKUKÇU ONAYI YOKTUR.
+#
+#   sozler      Aynı konunun adları. Aramada bir sözün bütün sözcükleri geçiyorsa giriş tutar. Tek sözcüklü söz, başka bir kanunun kenar başlığında geçiyorsa yazılmaz.
+#   haric       İsteğe bağlı: sorguda biri geçerse giriş hiç tutmaz. Sözün maddesinin geçerli olmadığı rejimi anlatan sözcüklerdir (tasarrufun iptali davasında: vergi, amme, kamu). Tek sözcük, yalın hâliyle
+#               yazılır; çekimleri de tutar. O rejimin maddesi metinden kesin gösterilebiliyorsa daha uzun sözlü ayrı giriş yazılır (vergi tasarrufun iptali); gösterilemiyorsa sözlük susar.
+#   yalin       İsteğe bağlı, yalnız true: giriş, sorguda kendi sözlerinin sözcükleri ile genel soru sözcükleri (kaç, gün, nereye; sozluk-denetimi.mjs `GENEL_SOZCUKLER`) DIŞINDA sözcük yoksa tutar. Süre, merci
+#               ya da itiraz gösteren ve başka rejimleri sayılıp bitirilemeyen girişler içindir (idari para cezasına itiraz: EPDK, SPK, maden…); `haric` ile birlikte yazılmaz. Aynı maddeye giden olağan
+#               yazımlar ayrı söz olarak eklenir (trafik idari para cezasına itiraz).
+#   maddeler    adres: güncel kanunun maddesi. 1960 öncesi kanunun (2004, 5846, 6183, 7201) adresi yoktur: kanun ve madde yazılır; madde arşivin parça numarasıdır (`62`, `179_b`, `ek_2`).
+#               mevzuat_id: yalnız numarayı iki kanun taşıyorsa (657). kanit: o maddenin KENDİ metninde geçen söz.
+#   inceleme    taslak | ajan_incelemeli. Girişi yazan ile onaylayan ayrı ajandır; taslak giriş derlenmişe girmez.
+#
+# Derleme ve metne karşı denetim: gateway/ içinde `npm run konu-sozlugu` (yerel kanun metnini ister). Başka 1960 öncesi kanun eklenirse gateway/scripts/konu/sozluk-denetimi.mjs `ESKI_SERI`ye de yazılır.
+
+- sozler: [geçerli nedenle fesih, geçerli sebeple fesih, iş güvencesi]
+  haric: [kira, kiracı, acente, acentelik, abonelik, tüketici, memur, gemi, gemiadamı]
+  maddeler:
+    - { adres: "tr://kanun/4857/m18", kanit: geçerli bir sebebe }
+  inceleme: ajan_incelemeli
+- sozler: [telafi çalışması]
+  maddeler:
+    - { adres: "tr://kanun/4857/m64", kanit: telafi çalışması }
+  inceleme: ajan_incelemeli
+- sozler: [maaş bordrosu]
+  maddeler:
+    - { adres: "tr://kanun/4857/m37", kanit: pusula }
+  inceleme: ajan_incelemeli
+- sozler: [zincirleme sözleşme, belirli süreli iş sözleşmesi]
+  haric: [kira, kiracı]
+  maddeler:
+    - { adres: "tr://kanun/4857/m11", kanit: zincirleme }
+  inceleme: ajan_incelemeli
+- sozler: [mola, ara dinlenmesi]
+  haric: [sürücü, takograf, trafik, memur]
+  maddeler:
+    - { adres: "tr://kanun/4857/m68", kanit: ara dinlenmesi }
+  inceleme: ajan_incelemeli
+- sozler: [süt izni]
+  maddeler:
+    - { adres: "tr://kanun/4857/m74", kanit: süt izni }
+    - { adres: "tr://kanun/657/m104", mevzuat_id: "102924", kanit: süt izni verilir }
+  inceleme: ajan_incelemeli
+- sozler: [babalık izni]
+  maddeler:
+    - { adres: "tr://kanun/4857/ek-m2", kanit: eşinin doğum yapması }
+    - { adres: "tr://kanun/657/m104", mevzuat_id: "102924", kanit: on gün babalık izni }
+  inceleme: ajan_incelemeli
+- sozler: [engelli kotası]
+  maddeler:
+    - { adres: "tr://kanun/4857/m30", kanit: engelli }
+    - { adres: "tr://kanun/657/m53", mevzuat_id: "102924", kanit: oranında engelli çalıştırmak zorundadır }
+  inceleme: ajan_incelemeli
+- sozler: [engelli işçi çalıştırma]
+  maddeler:
+    - { adres: "tr://kanun/4857/m30", kanit: engelli }
+  inceleme: ajan_incelemeli
+- sozler: [iş arama izni]
+  haric: [hükümlü, memur]
+  maddeler:
+    - { adres: "tr://kanun/4857/m27", kanit: iş arama }
+  inceleme: ajan_incelemeli
+- sozler: [çalışma belgesi]
+  haric: [gemi, gemiadamı, yabancı]
+  maddeler:
+    - { adres: "tr://kanun/4857/m28", kanit: belge verilir }
+  inceleme: ajan_incelemeli
+- sozler: [ödünç işçi, kiralık işçi]
+  maddeler:
+    - { adres: "tr://kanun/4857/m7", kanit: geçici iş ilişkisi }
+  inceleme: ajan_incelemeli
+- sozler: [ayrımcılık tazminatı]
+  haric: [sendika, sendikal, memur]
+  maddeler:
+    - { adres: "tr://kanun/4857/m5", kanit: ayrım }
+  inceleme: ajan_incelemeli
+- sozler: [işçinin görev yeri değişikliği]
+  maddeler:
+    - { adres: "tr://kanun/4857/m22", kanit: esaslı }
+  inceleme: ajan_incelemeli
+- sozler: [taşeron]
+  maddeler:
+    - { adres: "tr://kanun/4857/m2", kanit: alt işveren }
+  inceleme: ajan_incelemeli
+- sozler: [bayram çalışması ücreti, resmi tatil çalışması]
+  haric: [memur, gazeteci, basın, gemi, gemiadamı]
+  maddeler:
+    - { adres: "tr://kanun/4857/m47", kanit: genel tatil }
+  inceleme: ajan_incelemeli
+- sozler: [hizmet tespit davası]
+  haric: [memur]
+  maddeler:
+    - { adres: "tr://kanun/5510/m86", kanit: iş mahkemesine başvurarak }
+  inceleme: ajan_incelemeli
+- sozler: [iki haklı ihtar]
+  maddeler:
+    - { adres: "tr://kanun/6098/m352", kanit: iki haklı ihtar }
+  inceleme: ajan_incelemeli
+- sozler: [ihtiyaç nedeniyle tahliye, konut ihtiyacı tahliye]
+  maddeler:
+    - { adres: "tr://kanun/6098/m350", kanit: gereksinim }
+  inceleme: ajan_incelemeli
+- sozler: [yeni malik ihtiyaç, yeni malik tahliye]
+  maddeler:
+    - { adres: "tr://kanun/6098/m351", kanit: gereksinim }
+  inceleme: ajan_incelemeli
+- sozler: [on yıllık kiracı, on yıllık uzama]
+  haric: [zamanaşımı]
+  maddeler:
+    - { adres: "tr://kanun/6098/m347", kanit: on yıllık }
+  inceleme: ajan_incelemeli
+- sozler: [kiracının erken çıkması]
+  maddeler:
+    - { adres: "tr://kanun/6098/m325", kanit: sözleşme süresine }
+  inceleme: ajan_incelemeli
+- sozler: [kira uyarlama, uyarlama davası]
+  haric: [idari, idare, danıştay, nafaka]
+  maddeler:
+    - { adres: "tr://kanun/6098/m138", kanit: uyarlanmasını }
+  inceleme: ajan_incelemeli
+- sozler: [apartman yöneticisi, site yöneticisi]
+  maddeler:
+    - { adres: "tr://kanun/634/m34", kanit: yönetici }
+  inceleme: ajan_incelemeli
+- sozler: [yönetim planı değişikliği]
+  maddeler:
+    - { adres: "tr://kanun/634/m28", kanit: yönetim planı }
+  inceleme: ajan_incelemeli
+- sozler: [maketten satış, maketten konut]
+  maddeler:
+    - { adres: "tr://kanun/6502/m40", kanit: ön ödemeli konut }
+  inceleme: ajan_incelemeli
+- sozler: [kredi kartı aidatı]
+  maddeler:
+    - { adres: "tr://kanun/6502/m31", kanit: üyelik }
+  inceleme: ajan_incelemeli
+- sozler: [devre tatil]
+  maddeler:
+    - { adres: "tr://kanun/6502/m50", kanit: devre tatil }
+  inceleme: ajan_incelemeli
+- sozler: [saadet zinciri, piramit satış]
+  maddeler:
+    - { adres: "tr://kanun/6502/m80", kanit: piramit }
+  inceleme: ajan_incelemeli
+- sozler: [satış sonrası servis, yetkili servis]
+  maddeler:
+    - { adres: "tr://kanun/6502/m58", kanit: servis }
+  inceleme: ajan_incelemeli
+- sozler: [verbis]
+  maddeler:
+    - { adres: "tr://kanun/6698/m16", kanit: sicil }
+  inceleme: ajan_incelemeli
+- sozler: [veri sorumlusuna başvuru]
+  maddeler:
+    - { adres: "tr://kanun/6698/m13", kanit: veri sorumlusuna iletir }
+  inceleme: ajan_incelemeli
+- sozler: [teknik iflas, sermaye kaybı]
+  haric: [kooperatif]
+  maddeler:
+    - { adres: "tr://kanun/6102/m376", kanit: borca batık }
+  inceleme: ajan_incelemeli
+- sozler: [genel kurul kararının iptali, genel kurul kararının iptali davası açma süresi, anonim şirket genel kurul kararının iptali]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/6102/m445", kanit: iptal davası }
+  inceleme: ajan_incelemeli
+- sozler: [limited şirket genel kurul kararının iptali, limited ortaklık genel kurul kararının iptali]
+  maddeler:
+    - { adres: "tr://kanun/6102/m622", kanit: kıyas yoluyla limited şirketlere de uygulanır }
+    - { adres: "tr://kanun/6102/m445", kanit: karar tarihinden itibaren üç ay içinde }
+  inceleme: ajan_incelemeli
+- sozler: [dernek genel kurul kararının iptali]
+  maddeler:
+    - { adres: "tr://kanun/4721/m83", kanit: karar tarihinden başlayarak bir ay içinde }
+  inceleme: ajan_incelemeli
+- sozler: [kooperatif genel kurul kararının iptali]
+  maddeler:
+    - { adres: "tr://kanun/1163/m53", kanit: toplantıyı kovalıyan günden başlamak üzere bir ay içinde }
+  inceleme: ajan_incelemeli
+- sozler: [site genel kurul kararının iptali, apartman genel kurul kararının iptali, kat malikleri kurulu kararının iptali]
+  haric: [kooperatif, şirket, limited, anonim, internet]
+  maddeler:
+    - { adres: "tr://kanun/634/m33", kanit: Kat malikleri kurulunca verilen kararlar aleyhine }
+  inceleme: ajan_incelemeli
+- sozler: [limited ortaklıktan çıkma, limited şirketten çıkma]
+  maddeler:
+    - { adres: "tr://kanun/6102/m638", kanit: çıkma }
+  inceleme: ajan_incelemeli
+- sozler: [temettü dağıtımı, kar payı dağıtımı]
+  haric: [limited, kooperatif, halka, vergi]
+  maddeler:
+    - { adres: "tr://kanun/6102/m509", kanit: pay }
+  inceleme: ajan_incelemeli
+- sozler: [portföy tazminatı, denkleştirme tazminatı]
+  haric: [miras, vasiyetname, evlilik, evlenme]
+  maddeler:
+    - { adres: "tr://kanun/6102/m122", kanit: denkleştirme }
+  inceleme: ajan_incelemeli
+- sozler: [aval]
+  maddeler:
+    - { adres: "tr://kanun/6102/m700", kanit: aval }
+  inceleme: ajan_incelemeli
+- sozler: [ortaklıktan ihraç kooperatif, kooperatif ortaklığından çıkarılma]
+  maddeler:
+    - { adres: "tr://kanun/1163/m16", kanit: çıkarılma }
+  inceleme: ajan_incelemeli
+- sozler: [marka koruma süresi]
+  maddeler:
+    - { adres: "tr://kanun/6769/m23", kanit: on yıl }
+  inceleme: ajan_incelemeli
+- sozler: [patent koruma süresi]
+  maddeler:
+    - { adres: "tr://kanun/6769/m101", kanit: yirmi yıl }
+  inceleme: ajan_incelemeli
+- sozler: [icra inkar tazminatı]
+  maddeler:
+    - { kanun: "2004", madde: "67", kanit: yüzde yirmisinden }
+  inceleme: ajan_incelemeli
+- sozler: [istirdat davası]
+  haric: [vergi, amme, kamu, sgk, prim, idari, idare, danıştay, çek]
+  maddeler:
+    - { kanun: "2004", madde: "72", kanit: geriye alınmasını }
+  inceleme: ajan_incelemeli
+- sozler: [taahhüdü ihlal]
+  haric: [tahliye, rekabet, ihale, gümrük]
+  maddeler:
+    - { kanun: "2004", madde: "340", kanit: ödeme şartını }
+  inceleme: ajan_incelemeli
+- sozler: [taahhüdü ihlal şikayet süresi, nafaka ödememe şikayet süresi]
+  haric: [tahliye, rekabet, ihale, gümrük]
+  maddeler:
+    - { kanun: "2004", madde: "347", kanit: fiilin öğrenildiği tarihten itibaren üç ay }
+  inceleme: ajan_incelemeli
+- sozler: [tasarrufun iptali davası]
+  haric: [vergi, amme, kamu, sgk, prim, idari, idare, danıştay, vasiyetname, miras]
+  maddeler:
+    - { kanun: "2004", madde: "277", kanit: iptal davası }
+  inceleme: ajan_incelemeli
+- sozler: [vergi tasarrufun iptali, amme alacağı tasarrufun iptali, kamu alacağı tasarrufun iptali]
+  maddeler:
+    - { kanun: "6183", madde: "24", kanit: muamelelerinin iptali için umumi mahkemelerde dava açılır }
+  inceleme: ajan_incelemeli
+- sozler: [vergi tasarrufun iptali süresi, vergi tasarrufun iptali zamanaşımı, amme alacağı tasarrufun iptali süresi, amme alacağı tasarrufun iptali zamanaşımı, kamu alacağı tasarrufun iptali süresi, kamu alacağı tasarrufun iptali zamanaşımı]
+  maddeler:
+    - { kanun: "6183", madde: "26", kanit: vukuu tarihinden beş yıl geçtikten sonra mezkür maddelere istinaden dava açılamaz }
+  inceleme: ajan_incelemeli
+- sozler: [tasarrufun iptali davası süresi, tasarrufun iptali davası zamanaşımı, tasarrufun iptali davası hak düşürücü süre, tasarrufun iptali davası açma süresi]
+  yalin: true
+  maddeler:
+    - { kanun: "2004", madde: "284", kanit: batıl tasarrufun vukuu tarihinden itibaren beş sene geçmekle düşer }
+  inceleme: ajan_incelemeli
+- sozler: [ölüme bağlı tasarrufun iptali]
+  maddeler:
+    - { adres: "tr://kanun/4721/m557", kanit: ölüme bağlı bir tasarrufun iptali için dava açılabilir }
+  inceleme: ajan_incelemeli
+- sozler: [ölüme bağlı tasarrufun iptali süresi, ölüme bağlı tasarrufun iptali zamanaşımı]
+  maddeler:
+    - { adres: "tr://kanun/4721/m559", kanit: öğrendiği tarihten başlayarak bir yıl }
+  inceleme: ajan_incelemeli
+- sozler: [nafaka borcu hapis, nafaka ödememe cezası]
+  maddeler:
+    - { kanun: "2004", madde: "344", kanit: nafaka }
+  inceleme: ajan_incelemeli
+- sozler: [haciz ihbarnamesi, "89/1 ihbarnamesi"]
+  haric: [vergi, amme, kamu, sgk, prim]
+  maddeler:
+    - { kanun: "2004", madde: "89", kanit: haciz ihbarnamesi }
+  inceleme: ajan_incelemeli
+- sozler: [vergi haciz ihbarnamesi, amme alacağı haciz ihbarnamesi, kamu alacağı haciz ihbarnamesi, haciz bildirisi]
+  maddeler:
+    - { kanun: "6183", madde: "79", kanit: haciz bildirisinin kendisine tebliğinden itibaren yedi gün içinde }
+  inceleme: ajan_incelemeli
+- sozler: [meskeniyet iddiası, ev haczi]
+  haric: [vergi, amme, kamu, sgk, prim]
+  maddeler:
+    - { kanun: "2004", madde: "82", kanit: haline münasip evi }
+  inceleme: ajan_incelemeli
+- sozler: [tehiri icra]
+  haric: [vergi, amme, kamu, idari, idare, danıştay, ceza]
+  maddeler:
+    - { kanun: "2004", madde: "36", kanit: icranın geri bırakılması }
+  inceleme: ajan_incelemeli
+- sozler: [emekli maaşı haczi]
+  maddeler:
+    - { adres: "tr://kanun/5510/m93", kanit: haczedilemez }
+  inceleme: ajan_incelemeli
+- sozler: [sıra cetveli itiraz]
+  maddeler:
+    - { kanun: "2004", madde: "142", kanit: cetvel }
+    - { kanun: "2004", madde: "235", kanit: Sıra cetveline itiraz edenler }
+  inceleme: ajan_incelemeli
+- sozler: [yediemin]
+  haric: [ceza, suç, sanık, vergi, amme, kamu, trafik, gümrük]
+  maddeler:
+    - { kanun: "2004", madde: "88", kanit: yediemin }
+  inceleme: ajan_incelemeli
+- sozler: [şiddetli geçimsizlik]
+  maddeler:
+    - { adres: "tr://kanun/4721/m166", kanit: temelinden sarsılmış }
+  inceleme: ajan_incelemeli
+- sozler: [tedbir nafakası]
+  maddeler:
+    - { adres: "tr://kanun/4721/m169", kanit: geçici önlemleri }
+  inceleme: ajan_incelemeli
+- sozler: [nafaka artırımı, nafaka artırım davası]
+  maddeler:
+    - { adres: "tr://kanun/4721/m176", kanit: artırılması }
+    - { adres: "tr://kanun/4721/m331", kanit: nafaka miktarını yeniden belirler }
+  inceleme: ajan_incelemeli
+- sozler: [katılma alacağı]
+  maddeler:
+    - { adres: "tr://kanun/4721/m236", kanit: artık değerin }
+  inceleme: ajan_incelemeli
+- sozler: [babalık davası]
+  maddeler:
+    - { adres: "tr://kanun/4721/m301", kanit: babalık }
+  inceleme: ajan_incelemeli
+- sozler: [babalık davası süresi, babalık davası zamanaşımı]
+  maddeler:
+    - { adres: "tr://kanun/4721/m303", kanit: doğumdan başlayarak bir yıl geçmekle düşer }
+  inceleme: ajan_incelemeli
+- sozler: [soybağının reddi]
+  maddeler:
+    - { adres: "tr://kanun/4721/m286", kanit: soybağının reddi }
+  inceleme: ajan_incelemeli
+- sozler: [soybağının reddi süresi, soybağının reddi zamanaşımı]
+  maddeler:
+    - { adres: "tr://kanun/4721/m289", kanit: öğrendiği tarihten başlayarak bir yıl }
+  inceleme: ajan_incelemeli
+- sozler: [çocukla kişisel ilişki, çocukla görüşme hakkı]
+  maddeler:
+    - { adres: "tr://kanun/4721/m323", kanit: kişisel ilişki }
+  inceleme: ajan_incelemeli
+- sozler: [vasi atanması akıl hastalığı, kısıtlama akıl hastalığı]
+  maddeler:
+    - { adres: "tr://kanun/4721/m405", kanit: kısıtlanır }
+  inceleme: ajan_incelemeli
+- sozler: [el yazısı vasiyetname, el yazılı vasiyet]
+  maddeler:
+    - { adres: "tr://kanun/4721/m538", kanit: el yazısıyla }
+  inceleme: ajan_incelemeli
+- sozler: [tenkis davası]
+  maddeler:
+    - { adres: "tr://kanun/4721/m560", kanit: tenkis }
+  inceleme: ajan_incelemeli
+- sozler: [tenkis davası süresi, tenkis davası zamanaşımı]
+  maddeler:
+    - { adres: "tr://kanun/4721/m571", kanit: Tenkis davası açma hakkı }
+  inceleme: ajan_incelemeli
+- sozler: [evlatlıktan reddetme, mirastan çıkarma]
+  maddeler:
+    - { adres: "tr://kanun/4721/m510", kanit: mirasçılıktan çıkarabilir }
+  inceleme: ajan_incelemeli
+- sozler: [veraset ilamı, mirasçılık belgesi]
+  maddeler:
+    - { adres: "tr://kanun/4721/m598", kanit: mirasçı }
+  inceleme: ajan_incelemeli
+- sozler: ["izale-i şuyu", izalei şuyu, "izale-i şüyu", izalei şüyu, izaleişüyu, izaleişuyu, ortaklığın giderilmesi]
+  haric: [şirket, limited, ticari, tacir, adi, kooperatif]
+  maddeler:
+    - { adres: "tr://kanun/4721/m698", kanit: paylaş }
+    - { adres: "tr://kanun/4721/m699", kanit: paylaş }
+  inceleme: ajan_incelemeli
+- sozler: [haksız işgal tazminatı]
+  haric: [hazine, devlet, belediye, vakıf, idari, idare, danıştay]
+  maddeler:
+    - { adres: "tr://kanun/4721/m995", kanit: iyiniyetli olmayan zilyet }
+  inceleme: ajan_incelemeli
+- sozler: [şufa davası, şufa hakkı, önalım davası]
+  haric: [marka, patent, şirket]
+  maddeler:
+    - { adres: "tr://kanun/4721/m732", kanit: önalım }
+    - { adres: "tr://kanun/4721/m733", kanit: önalım }
+  inceleme: ajan_incelemeli
+- sozler: [taşkın yapı]
+  maddeler:
+    - { adres: "tr://kanun/4721/m725", kanit: taşırılan }
+  inceleme: ajan_incelemeli
+- sozler: [yolsuz tescil, tapu iptal ve tescil]
+  haric: [kadastro]
+  maddeler:
+    - { adres: "tr://kanun/4721/m1024", kanit: yolsuz }
+    - { adres: "tr://kanun/4721/m1025", kanit: yolsuz }
+  inceleme: ajan_incelemeli
+- sozler: [kadastro tapu iptal ve tescil]
+  maddeler:
+    - { adres: "tr://kanun/3402/m12", kanit: kadastrodan önceki hukuki sebeplere dayanarak itiraz olunamaz ve dava açılamaz }
+  inceleme: ajan_incelemeli
+- sozler: [zilyetlikle kazanma]
+  haric: [kadastro]
+  maddeler:
+    - { adres: "tr://kanun/4721/m713", kanit: yirmi yıl }
+  inceleme: ajan_incelemeli
+- sozler: [isim değiştirme, ad değişikliği davası]
+  haric: [şirket, limited, marka, patent, dernek, vakıf, sendika, kooperatif, belediye, mahalle]
+  maddeler:
+    - { adres: "tr://kanun/4721/m27", kanit: adın değiştirilmesi }
+  inceleme: ajan_incelemeli
+- sozler: [muris muvazaası, muvazaa]
+  haric: [işçi, işveren, iş, taşeron, vergi, amme, kamu, evlilik, evlenme]
+  maddeler:
+    - { adres: "tr://kanun/6098/m19", kanit: gerçek ve ortak iradeleri }
+  inceleme: ajan_incelemeli
+- sozler: [alt işveren muvazaa, taşeron muvazaa]
+  maddeler:
+    - { adres: "tr://kanun/4857/m3", kanit: muvazaalı işlemin tespiti halinde }
+    - { adres: "tr://kanun/4857/m2", kanit: muvazaalı işleme dayandığı }
+  inceleme: ajan_incelemeli
+- sozler: [darp, kasten yaralama]
+  maddeler:
+    - { adres: "tr://kanun/5237/m86", kanit: yaralama }
+  inceleme: ajan_incelemeli
+- sozler: [adam öldürme]
+  maddeler:
+    - { adres: "tr://kanun/5237/m81", kanit: öldüren }
+  inceleme: ajan_incelemeli
+- sozler: [taksirle adam öldürme]
+  maddeler:
+    - { adres: "tr://kanun/5237/m85", kanit: Taksirle bir insanın ölümüne neden olan }
+  inceleme: ajan_incelemeli
+- sozler: [ısrarlı takip]
+  maddeler:
+    - { adres: "tr://kanun/5237/m123-a", kanit: takip }
+  inceleme: ajan_incelemeli
+- sozler: [yalancı şahitlik, yalan tanıklık]
+  maddeler:
+    - { adres: "tr://kanun/5237/m272", kanit: tanıklık }
+  inceleme: ajan_incelemeli
+- sozler: [uyuşturucu ticareti]
+  maddeler:
+    - { adres: "tr://kanun/5237/m188", kanit: uyuşturucu }
+  inceleme: ajan_incelemeli
+- sozler: [uyuşturucu kullanma]
+  haric: [araç, sürücü, trafik, işçi, işveren, memur]
+  maddeler:
+    - { adres: "tr://kanun/5237/m191", kanit: kullanmak }
+  inceleme: ajan_incelemeli
+- sozler: [uyuşturucu araç kullanma, trafikte uyuşturucu kullanma]
+  maddeler:
+    - { adres: "tr://kanun/2918/m48", kanit: karayolunda araç sürmeleri yasaktır }
+    - { adres: "tr://kanun/5237/m179", kanit: uyuşturucu madde etkisiyle }
+  inceleme: ajan_incelemeli
+- sozler: [nefsi müdafaa]
+  maddeler:
+    - { adres: "tr://kanun/5237/m25", kanit: saldırı }
+  inceleme: ajan_incelemeli
+- sozler: [iyi hal indirimi, takdiri indirim]
+  haric: [memur, disiplin, vergi, işçi, işveren]
+  maddeler:
+    - { adres: "tr://kanun/5237/m62", kanit: takdiri indirim }
+  inceleme: ajan_incelemeli
+- sozler: [hapis cezasının ertelenmesi]
+  maddeler:
+    - { adres: "tr://kanun/5237/m51", kanit: ertelenebilir }
+  inceleme: ajan_incelemeli
+- sozler: [hapis cezasının infazının ertelenmesi]
+  maddeler:
+    - { adres: "tr://kanun/5275/m16", kanit: cezasının infazı iyileşinceye kadar geri bırakılır }
+    - { adres: "tr://kanun/5275/m17", kanit: Cumhuriyet Başsavcılığınca ertelenebilir }
+  inceleme: ajan_incelemeli
+- sozler: [hagb]
+  maddeler:
+    - { adres: "tr://kanun/5271/m231", kanit: hükmün açıklanmasının geri bırakılması }
+  inceleme: ajan_incelemeli
+- sozler: [takipsizlik kararı]
+  haric: [icra]
+  maddeler:
+    - { adres: "tr://kanun/5271/m172", kanit: kovuşturmaya yer olmadığına }
+  inceleme: ajan_incelemeli
+- sozler: [takipsizlik kararına itiraz, takipsizliğe itiraz, kovuşturmaya yer olmadığına itiraz]
+  haric: [icra]
+  maddeler:
+    - { adres: "tr://kanun/5271/m173", kanit: kovuşturmaya yer olmadığına dair kararın kendisine tebliğ edildiği tarihten itibaren iki hafta içinde }
+  inceleme: ajan_incelemeli
+- sozler: [telefon dinleme]
+  haric: [eş, işçi, işveren]
+  maddeler:
+    - { adres: "tr://kanun/5271/m135", kanit: iletişimi }
+  inceleme: ajan_incelemeli
+- sozler: [tutukluluk süresi]
+  haric: [emeklilik, sigorta, borçlanma, sgk, prim]
+  maddeler:
+    - { adres: "tr://kanun/5271/m102", kanit: tutukluluk süresi }
+  inceleme: ajan_incelemeli
+- sozler: [ev araması, konutta arama]
+  haric: [vergi, icra, haciz, kiralık]
+  maddeler:
+    - { adres: "tr://kanun/5271/m116", kanit: konut }
+    - { adres: "tr://kanun/5271/m119", kanit: konut }
+  inceleme: ajan_incelemeli
+- sozler: [zorunlu müdafi]
+  maddeler:
+    - { adres: "tr://kanun/5271/m150", kanit: müdafi }
+  inceleme: ajan_incelemeli
+- sozler: [şartlı tahliye]
+  maddeler:
+    - { adres: "tr://kanun/5275/m107", kanit: koşullu salıverilme }
+  inceleme: ajan_incelemeli
+- sozler: [denetimli serbestlik]
+  maddeler:
+    - { adres: "tr://kanun/5275/m105-a", kanit: denetimli serbestlik }
+  inceleme: ajan_incelemeli
+- sozler: [sabıka kaydı silme, sabıka kaydının silinmesi]
+  maddeler:
+    - { adres: "tr://kanun/5352/m9", kanit: silin }
+    - { adres: "tr://kanun/5352/m12", kanit: silin }
+  inceleme: ajan_incelemeli
+- sozler: [naylon fatura, sahte fatura]
+  maddeler:
+    - { adres: "tr://kanun/213/m359", kanit: sahte }
+  inceleme: ajan_incelemeli
+- sozler: [şüpheli alacak karşılığı]
+  maddeler:
+    - { adres: "tr://kanun/213/m323", kanit: şüpheli alacak }
+  inceleme: ajan_incelemeli
+- sozler: [vergi cezasında indirim]
+  maddeler:
+    - { adres: "tr://kanun/213/m376", kanit: indirilir }
+  inceleme: ajan_incelemeli
+- sozler: [kdv tevkifatı]
+  maddeler:
+    - { adres: "tr://kanun/3065/m9", kanit: sorumlu tutabilir }
+  inceleme: ajan_incelemeli
+- sozler: [vergi borcu taksitlendirme]
+  maddeler:
+    - { kanun: "6183", madde: "48", kanit: tecil }
+  inceleme: ajan_incelemeli
+- sozler: [transfer fiyatlandırması]
+  maddeler:
+    - { adres: "tr://kanun/5520/m13", kanit: transfer fiyatlandırması }
+  inceleme: ajan_incelemeli
+- sozler: [zımni ret]
+  haric: [ihale]
+  maddeler:
+    - { adres: "tr://kanun/2577/m10", kanit: reddedilmiş sayılır }
+    - { adres: "tr://kanun/2577/m11", kanit: reddedilmiş sayılır }
+  inceleme: ajan_incelemeli
+- sozler: [ivedi yargılama]
+  maddeler:
+    - { adres: "tr://kanun/2577/m20-a", kanit: ivedi yargılama }
+  inceleme: ajan_incelemeli
+- sozler: [ivedi yargılamada cevap süresi, ivedi yargılamada davaya cevap süresi, ivedi yargılamada savunma süresi]
+  maddeler:
+    - { adres: "tr://kanun/2577/m20-a", kanit: Savunma süresi dava dilekçesinin tebliğinden itibaren on beş gün }
+  inceleme: ajan_incelemeli
+- sozler: [kamulaştırmasız el atma]
+  maddeler:
+    - { adres: "tr://kanun/2942/gecici-m6", kanit: kamulaştırma }
+  inceleme: ajan_incelemeli
+- sozler: [imar barışı, yapı kayıt belgesi]
+  maddeler:
+    - { adres: "tr://kanun/3194/gecici-m16", kanit: yapı kayıt belgesi }
+  inceleme: ajan_incelemeli
+- sozler: [kaçak yapı, ruhsatsız yapı yıkım]
+  maddeler:
+    - { adres: "tr://kanun/3194/m32", kanit: ruhsat }
+  inceleme: ajan_incelemeli
+- sozler: [kaçak yapı cezası, ruhsatsız yapı cezası]
+  maddeler:
+    - { adres: "tr://kanun/3194/m42", kanit: Ruhsat alınmaksızın }
+    - { adres: "tr://kanun/5237/m184", kanit: Yapı ruhsatiyesi alınmadan }
+  inceleme: ajan_incelemeli
+- sozler: [iskan ruhsatı, iskan belgesi]
+  maddeler:
+    - { adres: "tr://kanun/3194/m30", kanit: yapı kullanma izni }
+  inceleme: ajan_incelemeli
+- sozler: [aşırı düşük teklif]
+  maddeler:
+    - { adres: "tr://kanun/4734/m38", kanit: aşırı düşük }
+  inceleme: ajan_incelemeli
+- sozler: [itirazen şikayet]
+  maddeler:
+    - { adres: "tr://kanun/4734/m56", kanit: itirazen şikayet }
+  inceleme: ajan_incelemeli
+- sozler: [memurun ek iş yapması, memurun ticaret yapması]
+  maddeler:
+    - { adres: "tr://kanun/657/m28", mevzuat_id: "102924", kanit: ticaret }
+  inceleme: ajan_incelemeli
+- sozler: [memurun açığa alınması, açığa alınma]
+  haric: [hakim, savcı, üniversite, akademisyen, asker, işçi, işveren]
+  maddeler:
+    - { adres: "tr://kanun/657/m137", mevzuat_id: "102924", kanit: görevden uzaklaştırma }
+  inceleme: ajan_incelemeli
+- sozler: [görevden uzaklaştırma kararı]
+  haric: [hakim, savcı, üniversite, akademisyen, asker, avukat, noter, dernek, kooperatif, sendika, oda, esnaf, işçi, işveren]
+  maddeler:
+    - { adres: "tr://kanun/657/m137", mevzuat_id: "102924", kanit: görevden uzaklaştırma }
+    - { adres: "tr://kanun/5393/m47", kanit: görevden uzaklaştırma kararı }
+  inceleme: ajan_incelemeli
+- sozler: [çed raporu]
+  maddeler:
+    - { adres: "tr://kanun/2872/m10", kanit: çevresel etki değerlendirmesi }
+  inceleme: ajan_incelemeli
+- sozler: [deport, sınır dışı edilme]
+  maddeler:
+    - { adres: "tr://kanun/6458/m54", kanit: sınır dışı etme }
+  inceleme: ajan_incelemeli
+- sozler: [sınır dışı kararına itiraz, sınır dışı edilmeye itiraz, sınır dışı kararına dava, sınır dışı edilmeye dava, deport kararına itiraz, deport davası]
+  haric: [gözetim, yasak]
+  maddeler:
+    - { adres: "tr://kanun/6458/m53", kanit: kararın tebliğinden itibaren yedi gün içinde idare mahkemesine başvurabilir }
+  inceleme: ajan_incelemeli
+- sozler: [kentsel dönüşüm riskli yapı, riskli yapı tespiti]
+  maddeler:
+    - { adres: "tr://kanun/6306/m3", kanit: riskli yapı }
+  inceleme: ajan_incelemeli
+- sozler: [delil tespiti]
+  haric: [idari, idare, danıştay, vergi, ceza, suç, sanık, gemi, tahkim, hakem]
+  maddeler:
+    - { adres: "tr://kanun/6100/m400", kanit: delil tespiti }
+  inceleme: ajan_incelemeli
+- sozler: [terditli dava]
+  haric: [idari, idare, danıştay, vergi, ceza, suç, sanık]
+  maddeler:
+    - { adres: "tr://kanun/6100/m111", kanit: "aslilik-ferîlik" }
+  inceleme: ajan_incelemeli
+- sozler: [gider avansı]
+  haric: [idari, idare, danıştay, vergi, ceza, suç, sanık, tahkim, hakem, icra, iflas, konkordato, site, apartman, kat]
+  maddeler:
+    - { adres: "tr://kanun/6100/m120", kanit: avans }
+  inceleme: ajan_incelemeli
+- sozler: [davadan feragat]
+  haric: [ceza, suç, sanık]
+  maddeler:
+    - { adres: "tr://kanun/6100/m307", kanit: feragat }
+  inceleme: ajan_incelemeli
+- sozler: [temyiz süresi hukuk, hukuk davasında temyiz süresi, bölge adliye mahkemesi hukuk dairesi kararının temyiz süresi]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/6100/m361", kanit: tebliğ tarihinden itibaren iki hafta içinde temyiz yoluna başvurulabilir }
+  inceleme: ajan_incelemeli
+- sozler: [ceza davası temyiz süresi, ceza hukuku temyiz süresi, ceza mahkemesi temyiz süresi]
+  haric: [cevap, disiplin, icra, trafik, para, çek, idari, idare, danıştay, vergi]
+  maddeler:
+    - { adres: "tr://kanun/5271/m291", kanit: iki hafta içinde hükmü veren mahkemeye bir dilekçe verilmesi }
+  inceleme: ajan_incelemeli
+- sozler: [idari temyiz süresi, idare temyiz süresi, danıştay temyiz süresi, vergi temyiz süresi, idari davada temyiz süresi, idare hukukunda temyiz süresi, idari yargıda temyiz süresi, bölge idare mahkemesi kararının temyiz süresi, tam yargı davasında temyiz süresi]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/2577/m46", kanit: tebliğinden itibaren otuz gün içinde temyiz edilebilir }
+  inceleme: ajan_incelemeli
+- sozler: [dosyanın işlemden kaldırılması, davanın açılmamış sayılması]
+  haric: [idari, idare, danıştay, vergi, ceza, suç, sanık, kadastro]
+  maddeler:
+    - { adres: "tr://kanun/6100/m150", kanit: işlemden kaldırıl }
+  inceleme: ajan_incelemeli
+- sozler: [idari dosyanın işlemden kaldırılması, idare mahkemesinde dosyanın işlemden kaldırılması, vergi mahkemesinde dosyanın işlemden kaldırılması, idari davanın açılmamış sayılması, idare mahkemesinde davanın açılmamış sayılması, vergi davasının açılmamış sayılması]
+  haric: [ceza]
+  maddeler:
+    - { adres: "tr://kanun/2577/m6", kanit: dosyanın işlemden kaldırılmasına karar verilir }
+    - { adres: "tr://kanun/2577/m26", kanit: davanın açılmamış sayılmasına karar verilir }
+  inceleme: ajan_incelemeli
+- sozler: [senetle ispat, senetle ispat zorunluluğu]
+  haric: [idari, idare, danıştay, vergi, ceza, suç, sanık]
+  maddeler:
+    - { adres: "tr://kanun/6100/m200", kanit: senet }
+  inceleme: ajan_incelemeli
+- sozler: [cevap dilekçesi süresi, davaya cevap süresi, asliye hukuk davasına cevap süresi, hukuk mahkemesinde cevap süresi, boşanma davasına cevap süresi, cevap dilekçesi süresinin uzatılması, cevap dilekçesi süresi uzatma]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/6100/m127", kanit: "Cevap dilekçesini verme süresi, dava dilekçesinin davalıya tebliğinden itibaren iki haftadır" }
+  inceleme: ajan_incelemeli
+- sozler: [idari davaya cevap süresi, vergi davasına cevap süresi, idare mahkemesinde cevap süresi, vergi mahkemesinde cevap süresi, danıştayda cevap süresi, danıştayda açılan davaya cevap süresi, idari yargıda cevap süresi, tam yargı davasına cevap süresi, idari davaya cevap süresi iş günü]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/2577/m16", kanit: otuz gün içinde cevap verebilirler }
+  inceleme: ajan_incelemeli
+- sozler: [istinafa cevap süresi, istinafa cevap dilekçesi, hukuk davasında istinafa cevap süresi, boşanma davasında istinafa cevap süresi, iş davasında istinafa cevap süresi]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/6100/m347", kanit: iki hafta içinde cevap dilekçesini }
+  inceleme: ajan_incelemeli
+- sozler: [temyize cevap süresi, temyize cevap dilekçesi, hukuk davasında temyize cevap süresi, boşanma davasında temyize cevap süresi, iş davasında temyize cevap süresi]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/6100/m366", kanit: "343 ilâ 349" }
+    - { adres: "tr://kanun/6100/m347", kanit: iki hafta içinde cevap dilekçesini }
+  inceleme: ajan_incelemeli
+- sozler: [basit yargılama cevap süresi]
+  haric: [istinaf, temyiz, ceza, suç, sanık]
+  maddeler:
+    - { adres: "tr://kanun/6100/m317", kanit: "Cevap süresi, dava dilekçesinin davalıya tebliğinden itibaren iki haftadır" }
+  inceleme: ajan_incelemeli
+- sozler: [iş davasına cevap süresi, iş mahkemesinde cevap süresi, iş davasına cevap kaç gün]
+  haric: [istinaf, temyiz, idari, idare, danıştay, vergi, ceza, suç, sanık, günü]
+  maddeler:
+    - { adres: "tr://kanun/6100/m317", kanit: "Cevap süresi, dava dilekçesinin davalıya tebliğinden itibaren iki haftadır" }
+    - { adres: "tr://kanun/7036/m7", kanit: basit yargılama usulü uygulanır }
+  inceleme: ajan_incelemeli
+- sozler: [tüketici davasına cevap süresi, tüketici mahkemesinde cevap süresi]
+  haric: [istinaf, temyiz]
+  maddeler:
+    - { adres: "tr://kanun/6100/m317", kanit: "Cevap süresi, dava dilekçesinin davalıya tebliğinden itibaren iki haftadır" }
+    - { adres: "tr://kanun/6502/m73", kanit: Altıncı Kısım hükümlerine göre }
+  inceleme: ajan_incelemeli
+- sozler: [davaya cevap süresi iş günü, davaya cevap kaç iş günü]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/6100/m127", kanit: "Cevap dilekçesini verme süresi, dava dilekçesinin davalıya tebliğinden itibaren iki haftadır" }
+    - { adres: "tr://kanun/6100/m317", kanit: "Cevap süresi, dava dilekçesinin davalıya tebliğinden itibaren iki haftadır" }
+  inceleme: ajan_incelemeli
+- sozler: [derdestlik]
+  haric: [idari, idare, danıştay, vergi, ceza, suç, sanık, yabancı, milletlerarası, tahkim, hakem]
+  maddeler:
+    - { adres: "tr://kanun/6100/m114", kanit: hâlen görülmekte }
+  inceleme: ajan_incelemeli
+- sozler: [usulsüz tebligat, usulsüz tebliğ]
+  haric: [vergi]
+  maddeler:
+    - { kanun: "7201", madde: "32", kanit: usulüne aykırı }
+  inceleme: ajan_incelemeli
+- sozler: [muhtara tebligat, muhtara tebliğ]
+  haric: [vergi, imar]
+  maddeler:
+    - { kanun: "7201", madde: "21", kanit: muhtar }
+  inceleme: ajan_incelemeli
+- sozler: [ilanen tebligat]
+  haric: [vergi, marka, patent]
+  maddeler:
+    - { kanun: "7201", madde: "28", kanit: ilan }
+  inceleme: ajan_incelemeli
+- sozler: [avukatlık vekalet ücreti, akdi vekalet ücreti]
+  maddeler:
+    - { adres: "tr://kanun/1136/m164", kanit: avukatlık ücreti }
+  inceleme: ajan_incelemeli
+- sozler: [avukatın azli]
+  maddeler:
+    - { adres: "tr://kanun/1136/m174", kanit: azli }
+  inceleme: ajan_incelemeli
+- sozler: [munzam zarar, aşkın zarar]
+  maddeler:
+    - { adres: "tr://kanun/6098/m122", kanit: aşkın }
+  inceleme: ajan_incelemeli
+- sozler: [kapora, pey akçesi]
+  haric: [ihale]
+  maddeler:
+    - { adres: "tr://kanun/6098/m177", kanit: bağlanma parası }
+  inceleme: ajan_incelemeli
+- sozler: [cayma akçesi, pişmanlık akçesi]
+  maddeler:
+    - { adres: "tr://kanun/6098/m178", kanit: cayma parası }
+  inceleme: ajan_incelemeli
+- sozler: [gabin]
+  maddeler:
+    - { adres: "tr://kanun/6098/m28", kanit: oransızlık }
+  inceleme: ajan_incelemeli
+- sozler: [irade sakatlığı hata, esaslı hata]
+  haric: [ceza, suç, sanık, evlilik, evlenme, vasiyetname, miras, vergi, ihale]
+  maddeler:
+    - { adres: "tr://kanun/6098/m30", kanit: yanılma }
+    - { adres: "tr://kanun/6098/m31", kanit: yanılma }
+  inceleme: ajan_incelemeli
+- sozler: [ikrah]
+  haric: [ceza, suç, sanık, evlilik, evlenme, vasiyetname, miras]
+  maddeler:
+    - { adres: "tr://kanun/6098/m37", kanit: korkut }
+  inceleme: ajan_incelemeli
+- sozler: [irade sakatlığı süresi, esaslı hata süresi, ikrah süresi]
+  haric: [ceza, suç, sanık, evlilik, evlenme, vasiyetname, miras, vergi, ihale]
+  maddeler:
+    - { adres: "tr://kanun/6098/m39", kanit: andan başlayarak bir yıl içinde }
+  inceleme: ajan_incelemeli
+- sozler: [alacağın temliki]
+  haric: [işçi, işveren, ücret, maaş, memur, sgk, prim]
+  maddeler:
+    - { adres: "tr://kanun/6098/m183", kanit: alacağını }
+  inceleme: ajan_incelemeli
+- sozler: [borcun nakli]
+  haric: [vergi, amme, kamu]
+  maddeler:
+    - { adres: "tr://kanun/6098/m195", kanit: borcu üstlen }
+    - { adres: "tr://kanun/6098/m196", kanit: borcu üstlen }
+  inceleme: ajan_incelemeli
+- sozler: [müteselsil kefil, müteselsil kefalet]
+  haric: [tüketici, vergi, amme, kamu]
+  maddeler:
+    - { adres: "tr://kanun/6098/m586", kanit: müteselsil }
+  inceleme: ajan_incelemeli
+- sozler: [gizli ayıp, ayıp ihbarı]
+  haric: [eser, yüklenici, müteahhit, tüketici, kiralanan, kira, kiracı]
+  maddeler:
+    - { adres: "tr://kanun/6098/m223", kanit: ayıp }
+  inceleme: ajan_incelemeli
+- sozler: [ayıplı mal ihbarı]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/6502/m8", kanit: "Ayıplı mal, tüketiciye teslimi anında" }
+    - { adres: "tr://kanun/6102/m23", kanit: iki gün içinde durumu satıcıya ihbar etmelidir }
+    - { adres: "tr://kanun/6098/m223", kanit: uygun bir süre içinde ona bildirmek zorundadır }
+  inceleme: ajan_incelemeli
+- sozler: [ticari ayıp ihbarı, tacir ayıp ihbarı]
+  haric: [tüketici, eser, yüklenici, müteahhit, kira, kiracı]
+  maddeler:
+    - { adres: "tr://kanun/6102/m23", kanit: iki gün içinde durumu satıcıya ihbar etmelidir }
+    - { adres: "tr://kanun/6098/m223", kanit: uygun bir süre içinde ona bildirmek zorundadır }
+  inceleme: ajan_incelemeli
+- sozler: [eserde ayıp ihbarı, yükleniciye ayıp ihbarı, eserde gizli ayıp, yüklenicinin gizli ayıbı]
+  maddeler:
+    - { adres: "tr://kanun/6098/m474", kanit: uygun bir süre içinde yükleniciye bildirmek zorundadır }
+    - { adres: "tr://kanun/6098/m477", kanit: gecikmeksizin durumu yükleniciye bildirmek zorundadır }
+  inceleme: ajan_incelemeli
+- sozler: [gizli ayıp zamanaşımı, satılanda gizli ayıp zamanaşımı]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/6098/m231", kanit: iki yıl geçmekle zamanaşımına uğrar }
+  inceleme: ajan_incelemeli
+- sozler: [konutta gizli ayıp zamanaşımı, evde gizli ayıp zamanaşımı, dairede gizli ayıp zamanaşımı, binada gizli ayıp zamanaşımı, yapıda gizli ayıp zamanaşımı, taşınmazda gizli ayıp zamanaşımı, taşınmaz satışında gizli ayıp zamanaşımı]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/6098/m244", kanit: "Bir yapının ayıplı olmasından doğan davalar, mülkiyetin geçmesinden başlayarak beş yılın" }
+    - { adres: "tr://kanun/6502/m12", kanit: konut veya tatil amaçlı taşınmaz mallarda taşınmazın teslim tarihinden itibaren beş yıldır }
+  inceleme: ajan_incelemeli
+- sozler: [hibeden dönme, bağıştan rücu]
+  maddeler:
+    - { adres: "tr://kanun/6098/m295", kanit: geri alabilir }
+  inceleme: ajan_incelemeli
+- sozler: [destekten yoksun kalma tazminatı]
+  maddeler:
+    - { adres: "tr://kanun/6098/m53", kanit: desteğinden yoksun }
+  inceleme: ajan_incelemeli
+- sozler: [istihdam edenin sorumluluğu, adam çalıştıranın sorumluluğu]
+  haric: [ceza, suç, sanık, cezai, idari, idare, danıştay, memur]
+  maddeler:
+    - { adres: "tr://kanun/6098/m66", kanit: adam çalıştıran }
+  inceleme: ajan_incelemeli
+- sozler: [ödemezlik defi]
+  maddeler:
+    - { adres: "tr://kanun/6098/m97", kanit: kendi borcunu ifa }
+  inceleme: ajan_incelemeli
+- sozler: [takas mahsup]
+  haric: [vergi, amme, kamu, sgk, prim, iflas, müflis, nafaka, ücret, işçi, işveren]
+  maddeler:
+    - { adres: "tr://kanun/6098/m139", kanit: takas }
+  inceleme: ajan_incelemeli
+- sozler: [on yıllık zamanaşımı, alacakta on yıllık zamanaşımı, sözleşmede on yıllık zamanaşımı]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/6098/m146", kanit: her alacak on yıllık zamanaşımına tabidir }
+  inceleme: ajan_incelemeli
+- sozler: [ilam on yıllık zamanaşımı, ilamlı takip on yıllık zamanaşımı]
+  maddeler:
+    - { kanun: "2004", madde: "39", kanit: son muamele üzerinden on sene geçmekle zamanaşımına uğrar }
+  inceleme: ajan_incelemeli
+- sozler: [sgk on yıllık zamanaşımı, prim borcu on yıllık zamanaşımı]
+  maddeler:
+    - { adres: "tr://kanun/5510/m93", kanit: on yıllık zamanaşımına tâbidir }
+  inceleme: ajan_incelemeli
+- sozler: [haksız fiil on yıllık zamanaşımı]
+  maddeler:
+    - { adres: "tr://kanun/6098/m72", kanit: her hâlde fiilin işlendiği tarihten başlayarak on yılın geçmesiyle }
+  inceleme: ajan_incelemeli
+- sozler: [iş kazası on yıllık zamanaşımı]
+  haric: [sgk, prim, sigorta, trafik]
+  maddeler:
+    - { adres: "tr://kanun/6098/m146", kanit: her alacak on yıllık zamanaşımına tabidir }
+    - { adres: "tr://kanun/6098/m417", kanit: sözleşmeye aykırılıktan doğan sorumluluk hükümlerine tabidir }
+  inceleme: ajan_incelemeli
+- sozler: [emlakçı komisyonu, simsarlık ücreti, tellallık]
+  haric: [belediye, harç, evlilik, evlenme]
+  maddeler:
+    - { adres: "tr://kanun/6098/m520", kanit: simsar }
+    - { adres: "tr://kanun/6098/m521", kanit: simsar }
+  inceleme: ajan_incelemeli
+- sozler: [ölünceye kadar bakma]
+  maddeler:
+    - { adres: "tr://kanun/6098/m611", kanit: bakma }
+  inceleme: ajan_incelemeli
+- sozler: [telif süresi, eser koruma süresi]
+  maddeler:
+    - { kanun: "5846", madde: "27", kanit: yetmiş yıl }
+  inceleme: ajan_incelemeli
+- sozler: [iktibas serbestisi]
+  maddeler:
+    - { kanun: "5846", madde: "35", kanit: iktibas }
+  inceleme: ajan_incelemeli
+- sozler: [istenmeyen sms, spam mesaj]
+  maddeler:
+    - { adres: "tr://kanun/6563/m6", kanit: ticari elektronik ileti }
+  inceleme: ajan_incelemeli
+- sozler: [ihbar tazminatı]
+  haric: [kira, kiracı, acente, acentelik, abonelik, memur, gazeteci, basın, gemi, gemiadamı]
+  maddeler:
+    - { adres: "tr://kanun/4857/m17", kanit: bildirim süresine ilişkin ücret tutarında tazminat }
+  inceleme: ajan_incelemeli
+- sozler: [ihbar süresi, ihbar öneli, işçinin ihbar süresi, işverenin ihbar süresi, iş sözleşmesinde ihbar süresi, istifada ihbar süresi, işten çıkarmada ihbar süresi]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/4857/m17", kanit: bildirim sür }
+  inceleme: ajan_incelemeli
+- sozler: [iş kazası ihbar süresi]
+  maddeler:
+    - { adres: "tr://kanun/5510/m13", kanit: kazadan sonraki üç işgünü içinde }
+    - { adres: "tr://kanun/6331/m14", kanit: kazadan sonraki üç iş günü içinde }
+  inceleme: ajan_incelemeli
+- sozler: [ihbar tazminatı zamanaşımı]
+  haric: [kira, kiracı, acente, acentelik, abonelik, memur]
+  maddeler:
+    - { adres: "tr://kanun/4857/ek-m3", kanit: bildirim şartına uyulmaksızın feshinden kaynaklanan tazminat }
+    - { adres: "tr://kanun/4857/gecici-m8", kanit: yürürlüğe girdiği tarihten sonra sona eren iş sözleşmelerinden }
+  inceleme: ajan_incelemeli
+- sozler: [fazla mesai]
+  haric: [gazeteci, basın, gemi, gemiadamı, asker]
+  maddeler:
+    - { adres: "tr://kanun/4857/m41", kanit: fazla çalışma }
+    - { adres: "tr://kanun/657/m178", mevzuat_id: "102924", kanit: yapılan fazla çalışmalar ücretle karşılanır }
+  inceleme: ajan_incelemeli
+- sozler: [fazla mesai zamanaşımı, bayram çalışması ücreti zamanaşımı]
+  haric: [gazeteci, basın, gemi, gemiadamı, asker, memur]
+  maddeler:
+    - { adres: "tr://kanun/4857/m32", kanit: Ücret alacaklarında zamanaşımı süresi beş yıldır }
+  inceleme: ajan_incelemeli
+- sozler: [işe iade]
+  haric: [memur, idari, idare, danıştay, gemi, gemiadamı]
+  maddeler:
+    - { adres: "tr://kanun/4857/m20", kanit: işe iade talebiyle }
+    - { adres: "tr://kanun/4857/m21", kanit: işe başlat }
+  inceleme: ajan_incelemeli
+- sozler: [kira artış, kira zammı, kira artırım]
+  maddeler:
+    - { adres: "tr://kanun/6098/m344", kanit: kira bedel }
+  inceleme: ajan_incelemeli
+- sozler: [kira tespit]
+  haric: [vergi]
+  maddeler:
+    - { adres: "tr://kanun/6098/m344", kanit: kira bedelinin belirlenmesi }
+    - { adres: "tr://kanun/6098/m345", kanit: kira bedelinin belirlenmesi }
+  inceleme: ajan_incelemeli
+- sozler: [tahliye taahhüdü, tahliye taahhütnamesi]
+  maddeler:
+    - { adres: "tr://kanun/6098/m352", kanit: boşaltmayı yazılı olarak }
+  inceleme: ajan_incelemeli
+- sozler: [depozito kira]
+  maddeler:
+    - { adres: "tr://kanun/6098/m342", kanit: güvence }
+  inceleme: ajan_incelemeli
+- sozler: [aidat gecikme, aidat borcu, apartman aidatı]
+  haric: [oda, esnaf, baro, dernek, sendika, kooperatif, kulüp, noter]
+  maddeler:
+    - { adres: "tr://kanun/634/m20", kanit: gecikme tazminatı }
+  inceleme: ajan_incelemeli
+- sozler: [kapıdan satış]
+  maddeler:
+    - { adres: "tr://kanun/6502/m47", kanit: iş yeri dışında }
+  inceleme: ajan_incelemeli
+- sozler: [veri ihlali]
+  maddeler:
+    - { adres: "tr://kanun/6698/m12", kanit: kanuni olmayan yollarla başkaları tarafından elde edilmesi }
+  inceleme: ajan_incelemeli
+- sozler: [çek ibraz süresi]
+  maddeler:
+    - { adres: "tr://kanun/6102/m796", kanit: ibraz edil }
+  inceleme: ajan_incelemeli
+- sozler: [ödeme emrine itiraz, icra takibinde ödeme emrine itiraz, ilamsız icrada ödeme emrine itiraz, genel haciz yoluyla takipte ödeme emrine itiraz, borçlunun ödeme emrine itirazı]
+  yalin: true
+  maddeler:
+    - { kanun: "2004", madde: "62", kanit: "itirazını, ödeme emrinin" }
+  inceleme: ajan_incelemeli
+- sozler: [vergi ödeme emrine itiraz, amme alacağı ödeme emrine itiraz, kamu alacağı ödeme emrine itiraz]
+  haric: [banka]
+  maddeler:
+    - { kanun: "6183", madde: "58", kanit: tebliğ tarihinden itibaren 15 gün içinde }
+  inceleme: ajan_incelemeli
+- sozler: [sgk ödeme emrine itiraz, prim borcu ödeme emrine itiraz]
+  maddeler:
+    - { kanun: "6183", madde: "58", kanit: tebliğ tarihinden itibaren 15 gün içinde }
+    - { adres: "tr://kanun/5510/m88", kanit: "ödenmeyen prim ve diğer alacaklarının tahsilinde, 6183 sayılı" }
+  inceleme: ajan_incelemeli
+- sozler: [kambiyo ödeme emrine itiraz, çek ödeme emrine itiraz, bono ödeme emrine itiraz]
+  haric: [iflas]
+  maddeler:
+    - { kanun: "2004", madde: "168", kanit: beş gün içinde açıkça bir dilekçe ile icra mahkemesine bildirmesi }
+    - { kanun: "2004", madde: "169", kanit: borca karşı yapacağı itirazını }
+    - { kanun: "2004", madde: "170", kanit: imzanın kendisine ait olmadığı yolundaki itirazını }
+  inceleme: ajan_incelemeli
+- sozler: [iflas ödeme emrine itiraz]
+  maddeler:
+    - { kanun: "2004", madde: "155", kanit: dilekçe ile icra dairesine bildirmesi }
+    - { kanun: "2004", madde: "172", kanit: ödeme emrinin tebliğinden itibaren beş gün içinde }
+  inceleme: ajan_incelemeli
+- sozler: [rehin ödeme emrine itiraz, ipotek ödeme emrine itiraz]
+  maddeler:
+    - { kanun: "2004", madde: "147", kanit: Sırf rehin hakkına itiraz }
+    - { kanun: "2004", madde: "150", kanit: yedi gün içinde itirazda bulunabilirler }
+  inceleme: ajan_incelemeli
+- sozler: [kira ödeme emrine itiraz, kiracı ödeme emrine itiraz]
+  maddeler:
+    - { kanun: "2004", madde: "269", kanit: "yedi gün içinde, itiraz sebeplerini" }
+    - { kanun: "2004", madde: "62", kanit: ödeme emrinin tebliği tarihinden itibaren yedi gün içinde }
+  inceleme: ajan_incelemeli
+- sozler: [haczedilemeyen mal]
+  haric: [vergi, amme, kamu, sgk, prim, belediye]
+  maddeler:
+    - { kanun: "2004", madde: "82", kanit: haczolunamaz }
+  inceleme: ajan_incelemeli
+- sozler: [iştirak nafakası, çocuk nafakası]
+  maddeler:
+    - { adres: "tr://kanun/4721/m182", kanit: gider }
+    - { adres: "tr://kanun/4721/m327", kanit: gider }
+    - { adres: "tr://kanun/4721/m328", kanit: bakım borcu }
+    - { adres: "tr://kanun/4721/m329", kanit: nafaka davası açabilir }
+    - { adres: "tr://kanun/4721/m330", kanit: nafaka miktarı }
+  inceleme: ajan_incelemeli
+- sozler: [mirasın reddi süre, reddi miras süre]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/4721/m606", kanit: üç ay içinde reddolunabilir }
+  inceleme: ajan_incelemeli
+- sozler: [uzaklaştırma kararı]
+  haric: [görevden, memur, disiplin, öğrenci, okul, üniversite, akademisyen, belediye]
+  maddeler:
+    - { adres: "tr://kanun/6284/m5", kanit: uzaklaştırılması }
+  inceleme: ajan_incelemeli
+- sozler: [uzaklaştırma kararına itiraz, 6284 uzaklaştırma kararına itiraz, aile mahkemesinin uzaklaştırma kararına itiraz, eşin uzaklaştırma kararına itirazı]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/6284/m9", kanit: iki hafta içinde ilgililer tarafından aile mahkemesine itiraz edilebilir }
+  inceleme: ajan_incelemeli
+- sozler: [koruyucu tedbir kararına itiraz, önleyici tedbir kararına itiraz, 6284 tedbir kararına itiraz, aile mahkemesinin önleyici tedbir kararına itiraz]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/6284/m9", kanit: iki hafta içinde ilgililer tarafından aile mahkemesine itiraz edilebilir }
+  inceleme: ajan_incelemeli
+- sozler: [idari para cezasına itiraz, trafik idari para cezasına itiraz, idari para cezasına sulh ceza hakimliğinde itiraz]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/5326/m27", kanit: sulh ceza }
+  inceleme: ajan_incelemeli
+- sozler: [sgk idari para cezasına itiraz]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/5510/m102", kanit: onbeş gün içinde Kuruma }
+  inceleme: ajan_incelemeli
+- sozler: [çevre idari para cezasına itiraz]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/2872/m25", kanit: otuz gün içinde idare mahkemesinde dava açılabilir }
+  inceleme: ajan_incelemeli
+- sozler: [gümrük idari para cezasına itiraz]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/4458/m242", kanit: onbeş gün içinde bir üst makama }
+  inceleme: ajan_incelemeli
+- sozler: [kvkk idari para cezasına itiraz]
+  yalin: true
+  maddeler:
+    - { adres: "tr://kanun/6698/m18", kanit: idare mahkemelerinde dava açılabilir }
+  inceleme: ajan_incelemeli
+- sozler: [cezai şart]
+  haric: [suç, sanık, sorumluluk, ehliyet, yaptırım]
+  maddeler:
+    - { adres: "tr://kanun/6098/m179", kanit: ceza }
+    - { adres: "tr://kanun/6098/m180", kanit: ceza }
+    - { adres: "tr://kanun/6098/m182", kanit: ceza }
+  inceleme: ajan_incelemeli
+- sozler: [tüzel kişilerin cezai sorumluluğu, tüzel kişinin ceza sorumluluğu]
+  maddeler:
+    - { adres: "tr://kanun/5237/m20", kanit: Tüzel kişiler hakkında ceza yaptırımı uygulanamaz }
+    - { adres: "tr://kanun/5237/m60", kanit: özel hukuk tüzel kişisinin }
+  inceleme: ajan_incelemeli
+- sozler: [mobbing]
+  haric: [memur, idari, idare, danıştay, asker, öğrenci]
+  maddeler:
+    - { adres: "tr://kanun/6098/m417", kanit: psikolojik }
+  inceleme: ajan_incelemeli

@@ -1,0 +1,27 @@
+sure: kvkk_kurula_belge
+surum: 2
+durum: ajan_incelemeli
+ad: "KVKK Kurulunun istediği belgeyi gönderme"
+baslangic_olayi: "Kurulun bilgi ve belge isteyen yazısının veri sorumlusuna ulaştığı gün."
+sayi_kaynagi:
+  kural: kvkk.kurul_inceleme.bilgi_belge_gonderme
+  parametre: bilgi_belge_gonderme_suresi
+  tr_uri: "tr://kanun/6698/m15/f3"
+rejim: kanun_susuyor
+kosullar: []
+gecerli_baslangic: 2017-01-01
+gecerli_baslangic_notu: "Daha eski başlangıç hesaplanmaz: aracın sabit tatil listesi, 2429 m.2'nin 25/10/2016 tarihli 6752 sayılı Kanunla aldığı biçime göredir."
+nitelik: null
+kullanim: "Bu süre, Kurulun bilgi ve belge istediği veri sorumlusunundur. Veri sorumlusu iseniz belgeleri en erken tarihe kadar gönderin. Şikâyet eden ilgili kişi iseniz en geç tarih geçmeden belgelerin gönderilmediğini varsaymayın."
+varsayimlar:
+  - "Sürenin hangi gün başladığı maddede yazmıyor; Kurulun yazısının veri sorumlusuna ulaştığı gün başlangıç sayıldı (6698 m.15/3)."
+  - "Yazı elektronik tebligatla geldiyse de iletinin ulaştığı gün esas alındı; araç bu sürede, kanunun elektronik tebliğe eklediği günleri eklemez (7201 m.7/a). Belgeyi bekleyen taraf, o günlerin en geç tarihe eklenebileceğini hesaba katmalıdır."
+kapsamaz:
+  - "Kurulun yazısında ek süre, başka bir süre ya da belirli bir tarih yazıyorsa araç onu bilmez; yazıyı ayrıca okuyun. 6698 sayılı Kanunda ek süre hükmü bulunmadı."
+  - "Devlet sırrı niteliğindeki bilgi ve belgeler bu yükümlülüğün dışındadır (6698 m.15/3)."
+  - "Araç saat vermez: süreyi yazan kanun son günün hangi saatte bittiğini yazmıyor; işi çalışma saati bitmeden yapın."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar: []

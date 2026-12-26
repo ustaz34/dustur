@@ -1,0 +1,122 @@
+# Bilinçli olarak dışarıda bırakılan kaynaklar (spec §5.8.2). Ajan bu kaynaklardan birini gerektiren bir
+# soru sorduğunda zarf `kapsam_notu: kaynak_kapali` ile adı, sebebi ve resmî sayfasıyla yanıt verir.
+# resmi_sayfa: kurumun ana sayfası; null ise ajana link verilmez (yalnız sitenin adı söylenir).
+#   null olanlar: ilan_gov (koşullar link vermeyi yasaklıyor), ticari_veritabani (birden çok satıcı; biri seçilemez).
+# Şema: contract/schemas/kaynak-manifest.schema.json ($defs/KapaliDosyasi).
+kapali:
+  - kimlik: gib
+    ad: GİB özelgeler
+    sebep: izin_bekliyor
+    gerekce: "robots Disallow: / (ölçüldü)"
+    resmi_sayfa: "https://www.gib.gov.tr"
+  - kimlik: btk
+    ad: BTK kararları
+    sebep: izin_bekliyor
+    gerekce: "robots /api/ yasak (ölçüldü)"
+    resmi_sayfa: "https://www.btk.gov.tr"
+  - kimlik: kik
+    ad: KİK / EKAP
+    sebep: kaynak_aktif_degil
+    gerekce: "e-imza girişi"
+    resmi_sayfa: "https://www.kik.gov.tr"
+  - kimlik: ttsg
+    ad: Ticaret Sicil Gazetesi
+    sebep: kaynak_aktif_degil
+    gerekce: "captcha"
+    resmi_sayfa: "https://www.ticaretsicil.gov.tr"
+  - kimlik: mersis
+    ad: MERSİS
+    sebep: kaynak_aktif_degil
+    gerekce: "giriş"
+    resmi_sayfa: "https://mersis.ticaret.gov.tr"
+  - kimlik: turkpatent
+    ad: TÜRKPATENT araması
+    sebep: kaynak_aktif_degil
+    gerekce: "captcha"
+    resmi_sayfa: "https://www.turkpatent.gov.tr"
+  - kimlik: kap
+    ad: KAP
+    sebep: kaynak_aktif_degil
+    gerekce: "lisanslı yayın"
+    resmi_sayfa: "https://www.kap.org.tr"
+  - kimlik: tuketici_hakem
+    ad: Tüketici hakem heyetleri
+    sebep: kaynak_aktif_degil
+    gerekce: "e-Devlet girişi"
+    resmi_sayfa: "https://ticaret.gov.tr"
+  - kimlik: ticari_veritabani
+    ad: Kazancı, Lexpera vb.
+    sebep: kaynak_aktif_degil
+    gerekce: "ticari lisans"
+    resmi_sayfa: null
+  - kimlik: tkgm
+    ad: TKGM
+    sebep: kaynak_aktif_degil
+    gerekce: "kullanım koşulları yasaklıyor"
+    resmi_sayfa: "https://www.tkgm.gov.tr"
+  - kimlik: ilan_gov
+    ad: ilan.gov.tr
+    sebep: kaynak_aktif_degil
+    gerekce: "koşullar robotu ve link vermeyi yasaklıyor"
+    resmi_sayfa: null
+  - kimlik: dergipark
+    ad: DergiPark
+    sebep: izin_bekliyor
+    gerekce: "robots toplu erişimi yasaklıyor"
+    resmi_sayfa: "https://dergipark.org.tr/tr/search"
+  - kimlik: seddk
+    ad: SEDDK
+    sebep: tls
+    gerekce: "sunucu TLS yapılandırması bozuk (ölçüldü: tarayıcıda ERR_SSL_PROTOCOL_ERROR, Cloudflare çıkışında 504)"
+    resmi_sayfa: "https://www.seddk.gov.tr"
+  - kimlik: kaysis
+    ad: KAYSIS (SGK/ÇSGB genelgeleri)
+    sebep: kaynak_aktif_degil
+    gerekce: "Cloudflare çıkışından açılmıyor (ölçüldü: 522 zaman aşımı)"
+    resmi_sayfa: "https://kms.kaysis.gov.tr"
+  # Üçüncü dilim (25 Aralık 2026): denendi, okunmuyor. Ölçüm: docs/olcum/2026-12-25-adres-kesfi.md ve docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md.
+  - kimlik: erzurummeclis
+    ad: Erzurum Büyükşehir Belediyesi meclis karar özetleri
+    sebep: kaynak_aktif_degil
+    gerekce: "belgeler robots.txt ile kapalı, listede konu yazmıyor (ölçüldü)"
+    resmi_sayfa: "https://erzurum.bel.tr/meclis-karar-ozetleri"
+  - kimlik: izmirmeclis
+    ad: İzmir Büyükşehir Belediyesi meclis kararları
+    sebep: kaynak_aktif_degil
+    gerekce: "liste betikle doluyor, sayfa boş geliyor (ölçüldü)"
+    resmi_sayfa: "https://www.izmir.bel.tr/tr/mecliskararlari/58"
+  - kimlik: aski
+    ad: ASKİ meclis kararları
+    sebep: kaynak_aktif_degil
+    gerekce: "Cloudflare çıkışından açılmıyor (ölçüldü: 522 zaman aşımı)"
+    resmi_sayfa: "https://www.aski.gov.tr/tr/mecliskararlari.aspx"
+  - kimlik: ibb
+    ad: İstanbul Büyükşehir Belediyesi meclis kararları
+    sebep: kaynak_aktif_degil
+    gerekce: "Cloudflare çıkışından açılmıyor (ölçüldü: 522 zaman aşımı)"
+    resmi_sayfa: "https://ibb.istanbul/ibb/buyuksehir-belediye-meclisi/"
+  - kimlik: eskisehirbelediye
+    ad: Eskişehir Büyükşehir Belediyesi mevzuatı
+    sebep: kaynak_aktif_degil
+    gerekce: "Cloudflare çıkışından açılmıyor (ölçüldü: 20 saniyede yanıt yok)"
+    resmi_sayfa: "https://www.eskisehir.bel.tr/mevzuat"
+  - kimlik: vgm
+    ad: Vakıflar Genel Müdürlüğü vakıf kayıtları
+    sebep: kaynak_aktif_degil
+    gerekce: "sorgu formu; kayıt ucu yönlendiriyor (ölçüldü: 302), sütunlarda telefon ve e-posta var"
+    resmi_sayfa: "https://www.vgm.gov.tr/vakif-sorgulama/vakif-sorgulama"
+  - kimlik: ilo
+    ad: ILO sözleşmelerinin onayları (NORMLEX)
+    sebep: kaynak_aktif_degil
+    gerekce: "onay sayfası her denemede başka adrese yönlendirdi (ölçüldü: 301, 301, 302)"
+    resmi_sayfa: "https://normlex.ilo.org/dyn/nrmlx_en/f?p=1000:11110:0::NO:11110:P11110_COUNTRY_ID:102893"
+  - kimlik: trdizin
+    ad: TR Dizin makaleleri
+    sebep: kaynak_aktif_degil
+    gerekce: "arama ucu giriş istiyor (ölçüldü: 401)"
+    resmi_sayfa: "https://search.trdizin.gov.tr/"
+  - kimlik: tuik
+    ad: TÜİK bültenleri ve veri portalı
+    sebep: kaynak_aktif_degil
+    gerekce: "sayfalar betikle doluyor, site haritasında bülten adresi yok (ölçüldü)"
+    resmi_sayfa: "https://veriportali.tuik.gov.tr/"

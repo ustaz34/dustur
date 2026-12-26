@@ -1,0 +1,39 @@
+kimlik: kvkk.kurul_inceleme.bilgi_belge_gonderme
+surum: 1
+baslik: "Kurulun istediği bilgi ve belgelerin on beş gün içinde gönderilmesi ve yerinde incelemeye imkân sağlanması"
+alan: kvkk
+# Rol: yalnız veri sorumlusuna özgü yükümlülük; saf işleyen (veri_isleme_rolu: isleyen) için dönmez, rol bilinmiyorsa koşullu döner.
+tetik:
+  tum:
+    - kisisel_veri: true
+    - degil:
+        veri_isleme_rolu: isleyen
+yukumluluk: >
+  Devlet sırrı niteliğindeki bilgi ve belgeler hariç olmak üzere veri sorumlusu, Kurulun inceleme konusuyla
+  ilgili istemiş olduğu bilgi ve belgeleri on beş gün içinde göndermek ve gerektiğinde yerinde inceleme
+  yapılmasına imkân sağlamak zorundadır.
+parametreler:
+  - { ad: bilgi_belge_gonderme_suresi, deger: 15, birim: gun, olcum_baslangici: kurul_istemi_tarihi }
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m15/f3
+    tertip: "5"
+    alinti: "Devlet sırrı niteliğindeki bilgi ve belgeler hariç; veri sorumlusu, Kurulun, inceleme konusuyla ilgili istemiş olduğu bilgi ve belgeleri on beş gün içinde göndermek ve gerektiğinde yerinde inceleme yapılmasına imkân sağlamak zorundadır."
+    metin_sha256: "3773fffa5fde41ab4b76f8c3d71b024bbccb98b1b2dbf37ee7e0744fee0bf378"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.kurul_inceleme.karar_yerine_getirme
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null
+istisnalar:
+  - dayanak:
+      tr_uri: tr://kanun/6698/m15/f3
+      tertip: "5"
+      alinti: "Devlet sırrı niteliğindeki bilgi ve belgeler hariç"
+      metin_sha256: "3773fffa5fde41ab4b76f8c3d71b024bbccb98b1b2dbf37ee7e0744fee0bf378"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Devlet sırrı niteliğindeki bilgi ve belgeler, Kurulun istediği bilgi ve belgeleri on beş gün içinde gönderme yükümlülüğünün dışındadır (m.15/3)."

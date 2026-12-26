@@ -1,0 +1,68 @@
+# İnceleme notu (6493 m.12/2; sema-istekleri Ş1/Ş2): kural yalnız m.12/1'deki ödeme hizmetini KENDİ sunan ya da elektronik para ihraç eden projeler içindir. m.12/2 istisnaları
+# (ticari temsilci; yalnız teknik destek veren, fonun hiçbir anda sahibi olmayan sağlayıcı; sınırlı ağ/mal-hizmet çeşidi vb.) ödeme hizmeti sayılmaz; lisanslı bir sağlayıcıyı (PSP) kendi
+# satışlarının tahsilatı için kullanan sıradan mağaza ödeme kuruluşu DEĞİLDİR ve kural onun için doğmaz. Profil alanı bilinmiyorsa kural koşullu döner. 6493'te "Banka" = TCMB (m.3/1-b).
+# Ş3 (REDDEDİLDİ): sistem işleticiliği (6493 m.4-5) için profil alanı yoktur; sistem işleticisi olmak bu kuralın tetiğinde yer almaz.
+# Kaynak durumu: alıntılar kural-dogrula ile sınanır; bağımsız ajan incelemesi yanındaki .inceleme.md notundadır.
+# Banka dışlaması (p16 kabul beklentisi; 6493 m.13/1-a: banka zaten ödeme hizmeti sağlayıcısıdır, izin/bildirim/saklama yükümlülükleri ödeme ve elektronik para KURULUŞLARINA yöneliktir): `sektor: bankacilik` kapsam dışıdır.
+kimlik: odeme.kayit.yurt_ici_saklama
+surum: 10
+baslik: "Ödeme/elektronik para kuruluşu: 6493 sayılı Kanunda yer alan hususlara ilişkin belge ve kayıtların en az on yıl yurt içinde saklanması (sistem işleticisi tetikte yoktur)"
+alan: odeme
+tetik:
+  tum:
+    - herhangi:
+        - odeme_hizmeti_sunma: true
+        - elektronik_para_ihraci: true
+    - degil:
+        sektor: bankacilik
+yukumluluk: >
+  Sistem işleticisi, ödeme kuruluşu ve elektronik para kuruluşu, 6493 sayılı Kanunda yer alan hususlar ile ilgili
+  belgeleri ve kayıtları en az on yıl süreyle güvenli ve istenildiği an erişime imkân sağlayacak şekilde yurt
+  içinde saklar (m.23/1 birinci cümle). Bu yükümlülük doğrudan
+  KANUNDAN doğar; yönetmeliğe ya da Bankanın (TCMB) düzenlemesine bağlı değildir. Sistem işleticisinin
+  faaliyetlerini yürütmede kullandığı bilgi sistemleri ve bunların yedekleri de Kanun gereği yurt içinde tutulur
+  (m.23/1 ikinci cümle). Ödeme kuruluşu ve elektronik para kuruluşunun faaliyetlerini yürütmede kullandıkları bilgi
+  sistemlerine ilişkin usul ve esasları ise Banka belirler (m.23/1 üçüncü cümle). Bankanın Tebliği bu kuruluşların
+  birincil ve ikincil sistemleri ile veri yedekleme merkezlerini, ödeme işlemi için dış hizmet verenin sistem ve
+  yedeklerini de yurt içinde tutmayı zorunlu kılar (tr://teblig/39081/m21). Göndereni ya da alıcısı yurt dışında olan
+  ödemede TCMB izinli yabancı iş ortağının sistemi, bütün işlemler kuruluşun sisteminden geçer ve denetim izini
+  kuruluş tutarsa yurt dışında olabilir (tr://yonetmelik/39080/m19). Bulut yurt içinde kurulu olur; müşteri verisi,
+  kişisel veri ya da rekabete duyarlı veri (ücret, komisyon, faiz gibi) için yalnız kuruluşa ayrılmış özel bulut ya da
+  Tebliğ m.16/7'deki koşullarla topluluk bulutu olabilir; müşteri verisi içermeyen test ve geliştirme ortamı, güvenlik
+  tedbirleri alınırsa, bu sınırların dışındadır. Saklama yükümlülüğü projenin tüm verisini ya da tüm sistemlerini
+  değil, 6493 sayılı Kanunda yer alan hususlarla ilgili belge ve kayıtları (ör. ödeme işlemi ve hesap kayıtları,
+  sözleşmeler, izin ve denetim belgeleri) kapsar; yurt dışı taraflı işlemde yalnız gereken veri, yurt içindeki kaydı
+  kalmak üzere, müşterinin talep ya da talimatıyla yurt dışına verilebilir (Tebliğ m.21/4; 6698 m.9 saklıdır). On yıl,
+  Kanunda öngörülen en az saklama süresidir: bu belge ve kayıtlar kişisel veri içerse de süre dolmadan imha edilemez;
+  Kanun, sürenin hangi andan başladığını yazmaz. On yıl dolsa da kimlik tespiti belgeleri hesap kapandıktan, hesap
+  yoksa son işlemden sonra sekiz yıl (tr://yonetmelik/200713012/m46), temsilci belgeleri temsilcilik bittikten sonra
+  en az on yıl (39080 m.18) saklanır. Kanundaki saklama yükümlülüğüne (m.23/1) uymamak m.31/1'e göre bir yıldan üç
+  yıla kadar hapis ve beş yüz günden bin beş yüz güne kadar adli para cezası gerektiren suçtur. Sınır: sistem
+  işleticiliği (6493 m.4-5) bu kuralın tetiğinde olmaz, profilde alanı da yoktur: kuralın dönmemesi sistem
+  işleticisinin yükümlülüğü bulunmadığı anlamına gelmez. Bankalar (5411 kapsamında, sektor: bankacilik) bu kuralın
+  kapsamı dışındadır: m.23/1 bankaları yükümlüler arasında saymaz; bu, bankaların kayıt saklama yükümlülüğü
+  bulunmadığı anlamına gelmez.
+parametreler:
+  - { ad: kayit_saklama_suresi_en_az, deger: 10, birim: yil, olcum_baslangici: null }
+dayanaklar:
+  - tr_uri: tr://kanun/6493/m23/f1
+    tertip: "5"
+    alinti: "Sistem işleticisi, ödeme kuruluşu ve elektronik para kuruluşu bu Kanunda yer alan hususlar ile ilgili belgeleri ve kayıtları en az on yıl süreyle güvenli ve istenildiği an erişime imkân sağlayacak şekilde yurt içinde saklar."
+    metin_sha256: "21b086fd8a145f285708438e989d11bac30104b8bccf91dc44a94bfc15d78362"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6493/m31/f1
+    tertip: "5"
+    alinti: "Bu Kanunun 23 üncü maddesinin birinci fıkrasında belirtilen yükümlülüğe uymayanlar bir yıldan üç yıla kadar hapis ve beş yüz günden bin beş yüz güne kadar adli para cezası ile cezalandırılır."
+    metin_sha256: "b6a7012c52969d24b81dff4ed06d5e42c11e53a3d39b230d4f917ae8edf05e41"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.imha.saklama_ve_imha_politikasi
+  - kvkk.imha.sebeplerin_ortadan_kalkmasi
+  - odeme.bilgi_sistemleri.banka_usul_esaslari
+veri_yeri_etkisi: yurt_ici_zorunlu
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

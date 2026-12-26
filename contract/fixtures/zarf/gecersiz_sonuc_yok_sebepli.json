@@ -1,0 +1,17 @@
+{
+  "durum": "sonuc_yok",
+  "sebep": "zaman_asimi",
+  "uyari": [],
+  "kaynak": "yargitay",
+  "kaynaklar_durumu": [
+    { "kaynak": "yargitay", "durum": "tamam", "toplam": 0 }
+  ],
+  "sorgu": { "metin": "haksız fiil" },
+  "sorgu_yorumu": { "notlar": [] },
+  "toplam": 0,
+  "kapsam_notu": null,
+  "sonuclar": [],
+  "belgeler": [],
+  "agent_action_hint": "auto_proceed",
+  "olcum_zamani": "2026-12-19T10:00:00+03:00"
+}

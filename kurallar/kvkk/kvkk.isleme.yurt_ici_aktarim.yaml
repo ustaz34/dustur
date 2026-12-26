@@ -1,0 +1,43 @@
+kimlik: kvkk.isleme.yurt_ici_aktarim
+surum: 4
+baslik: "Kişisel verilerin yurt içinde üçüncü kişilere aktarılması"
+alan: kvkk
+# m.8 yalnız kişisel veri yurt içinde üçüncü kişilere aktarılıyorsa doğar (`yurt_ici_aktarim`); aktarım bilinmiyorsa koşullu döner (netleştiren alan: yurt_ici_aktarim).
+tetik:
+  tum:
+    - kisisel_veri: true
+    - yurt_ici_aktarim: true
+yukumluluk: >
+  Kişisel veriler, ilgili kişinin açık rızası olmaksızın aktarılamaz. Açık rıza aranmaksızın aktarım, özel nitelikli
+  olmayan veride 5 inci maddenin ikinci fıkrasındaki, özel nitelikli veride ise yeterli önlemler alınmak kaydıyla
+  yalnız 6 ncı maddenin üçüncü fıkrasındaki şartlardan birinin bulunması hâlinde mümkündür (aktarmak da işlemedir,
+  m.3/1-e). Kişisel verilerin aktarılmasına ilişkin diğer kanunlardaki hükümler saklıdır. Kişisel veriyi hukuka aykırı
+  olarak bir başkasına vermek suçtur (m.17/1; 5237 m.136: iki yıldan dört yıla kadar hapis).
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m8/f1
+    tertip: "5"
+    alinti: "Kişisel veriler, ilgili kişinin açık rızası olmaksızın aktarılamaz."
+    metin_sha256: "2b279233a928ef23c4591169a6d203ed6f9dbe398bb3bf679d368c15165d72ec"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m8/f2
+    tertip: "5"
+    alinti: "Kişisel veriler; a) 5 inci maddenin ikinci fıkrasında, b) Yeterli önlemler alınmak kaydıyla, 6 ncı maddenin üçüncü fıkrasında, belirtilen şartlardan birinin bulunması hâlinde, ilgili kişinin açık rızası aranmaksızın aktarılabilir."
+    metin_sha256: "2b279233a928ef23c4591169a6d203ed6f9dbe398bb3bf679d368c15165d72ec"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m8/f3
+    tertip: "5"
+    alinti: "Kişisel verilerin aktarılmasına ilişkin diğer kanunlarda yer alan hükümler saklıdır."
+    metin_sha256: "2b279233a928ef23c4591169a6d203ed6f9dbe398bb3bf679d368c15165d72ec"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.isleme.isleme_sartlari
+  - kvkk.yurt_disi_aktarim.genel_sistem
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

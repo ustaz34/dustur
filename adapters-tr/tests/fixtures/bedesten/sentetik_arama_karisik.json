@@ -1,0 +1,55 @@
+{
+  "data": {
+    "emsalKararList": [
+      {
+        "documentId": "sentetik-danistay-1",
+        "itemType": "DANISTAYKARAR",
+        "birimAdi": "1. Daire",
+        "esasNoYil": 2022,
+        "esasNoSira": 410,
+        "kararNoYil": 2023,
+        "kararNoSira": 902,
+        "kararTarihi": "2023-11-19T21:00:00.000Z",
+        "kesinlesmeDurumu": "KESİNLEŞTİ"
+      },
+      {
+        "documentId": "sentetik-yeni-tur-1",
+        "itemType": "YENITUR",
+        "birimAdi": "Sentetik Birim",
+        "esasNoYil": 2024,
+        "esasNoSira": 5,
+        "kararNoYil": 2024,
+        "kararNoSira": 6,
+        "kararTarihi": "2024-01-09T21:00:00.000Z",
+        "kesinlesmeDurumu": "KESİNLEŞTİ"
+      },
+      {
+        "documentId": "sentetik-eksik-1",
+        "itemType": "YARGITAYKARARI",
+        "birimAdi": "7. Hukuk Dairesi",
+        "esasNoYil": 2024,
+        "esasNoSira": null,
+        "kararNoYil": 2024,
+        "kararNoSira": 2,
+        "kararTarihi": "2024-02-01T21:00:00.000Z",
+        "kesinlesmeDurumu": "KESİNLEŞTİ"
+      },
+      {
+        "documentId": "sentetik-yargitay-2",
+        "itemType": "YARGITAYKARARI",
+        "birimAdi": "9. Hukuk Dairesi",
+        "esasNoYil": 2021,
+        "esasNoSira": 3100,
+        "kararNoYil": 2022,
+        "kararNoSira": 4200,
+        "kararTarihi": "2022-05-05T21:00:00.000Z",
+        "kesinlesmeDurumu": "KESİNLEŞTİ"
+      }
+    ],
+    "total": 17
+  },
+  "metadata": {
+    "FMTY": "SUCCESS",
+    "FMTE": ""
+  }
+}

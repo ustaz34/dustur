@@ -1,0 +1,31 @@
+{
+  "draw": 1,
+  "recordsTotal": 852,
+  "recordsFiltered": 3,
+  "data": [
+    {
+      "mevzuatNo": 9001,
+      "mevAdi": "<span style='background-color:yellow'>SENTETİK</span> <span style='background-color:yellow'>ÖRNEK</span> KANUN",
+      "mevzuatTertip": 5,
+      "mevzuatTur": 1,
+      "resmiGazeteTarihi": "04.02.2011",
+      "resmiGazeteSayisi": "27836"
+    },
+    {
+      "mevzuatNo": "09002",
+      "mevAdi": "<span style=\"background-color: yellow\">SENTETİK</span> İKİNCİ KANUN",
+      "mevzuatTertip": "5",
+      "mevzuatTur": 1,
+      "resmiGazeteTarihi": "2012-07-01T00:00:00",
+      "resmiGazeteSayisi": 28000
+    },
+    {
+      "mevzuatNo": 9003,
+      "mevAdi": "<SPAN STYLE='BACKGROUND-COLOR:YELLOW;'>SENTETİK</SPAN> ÜÇÜNCÜ &amp; DÖRDÜNCÜ KANUN",
+      "mevzuatTertip": 5,
+      "mevzuatTur": 1,
+      "resmiGazeteTarihi": null,
+      "resmiGazeteSayisi": null
+    }
+  ]
+}

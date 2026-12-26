@@ -1,0 +1,76 @@
+# Adana Bölge Adliye Mahkemesi yıllık faaliyet raporları (adanabam.adalet.gov.tr). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Plan: docs/superpowers/plans/2026-12-25-yeni-kaynaklar-3-plan.md, Görev 27. Ölçüm: docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md.
+# İzin: docs/izinler/adana_bam-2026-12-25.md (kullanıcı onayı, 24 ve 25 Aralık 2026). Toplu yükleme, ham kopya ve ürün olarak sunma bu onayın dışındadır.
+# Kapatmak için: `durum: olculecek`, `npm run manifest`, `npm run araclar-sozlesme`, yeniden yayın. `resmi_veri` aracı okur; `kurum_karari_ara` tanımaz.
+#
+# robots.txt 200: `User-agent: *` için yalnız `/yonetim/` yasak. Hak sözü görülmedi. Metin açılmaz: rapora istek gitmez.
+kimlik: adana_bam
+ad: Adana Bölge Adliye Mahkemesi faaliyet raporları
+katman: canli
+erisim: html
+egress: worker
+kova: adalet_gm
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [adanabam.adalet.gov.tr]
+robots: izinli
+kosullar: bilinmiyor
+kisisel_veri: dusuk
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  # 25 Aralık 2026'da kaydedilen gerçek listede ağsız okunan: 7 rapor.
+  beklenen_en_az: 6
+  # Doğrulama ağsızdır: kaydedilen o sayfada, kapının kendi koduyla (25 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-25"
+payda_notu: "Yıllık faaliyet raporları: sayfada 7 rapor (2019–2025; 25 Aralık 2026). Yalnız künye ve resmî bağlantı verilir. Raporun yılı adındadır, yayım tarihi yazmaz."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-25"
+  rapor: docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md
+veri:
+  tur: istatistik
+  tanim: "Adana Bölge Adliye Mahkemesi yıllık faaliyet raporları"
+  kimlik: '^adana_bam:b[a-z0-9-]{10,64}$'
+  ornek: "adana_bam:b2023-yili-faaliyet-raporu-yht0fhff"
+  sorgu: istege_bagli
+  atif: null
+# Kalıplar `giu` ile derlenir (gateway/src/kaynak/adaptorler/liste-belge.ts); alanların anlamı gateway/src/kurumlar.ts `ListeBelgeAyari`ndadır.
+genel_adaptor:
+  tur: liste_belge
+  kurum: Adana Bölge Adliye Mahkemesi
+  tanim: yıllık faaliyet raporları
+  tip: resmi_veri
+  sinif: null
+  baslik: "Adana Bölge Adliye Mahkemesi {metin}"
+  adres: https://adanabam.adalet.gov.tr/faaliyet-raporlari
+  sayfa_parametresi: null
+  sayfa_satiri: null
+  # Her rapor aynı sitede ayrı bir sayfadadır; raporun kendisi o sayfada görülmedi.
+  baglanti: '^https://adanabam\.adalet\.gov\.tr/[^?#]*[0-9]{4}[^?#]*$'
+  # Rapor adı satırın sonundadır, ardında altbilginin «»» imi yoktur: bağlantısı bozulan son raporun adı ilgisiz belgeye geçmesin. Günün yılı (02.07.2020) rapor yılı değildir.
+  alinan: '(?<![0-9./])(?:19|20)[0-9]{2}[^0-9]*Faal[iİ]yet Rapor[^»]*$'
+  benzeri: 'faal[iİ]yet|rapor'
+  satir_sayaci: { bas: 'yılı faaliyet rapor', son: null, iceren: null, icermeyen: null }
+  kimlik_kalibi: null
+  kimlik_dosya_adindan: true
+  numara_uzakligi: 120
+  alanlar:
+    sayi: null
+    esas: null
+    # Dosya adındaki gün yükleme günüdür, rapor yılı da tarih değildir: ikisi de okunmaz.
+    tarih: null
+    konu: null
+  arama: null
+  metin: "yok"
+  izinli_basliklar: []
+  belge: null
+  sabit_not: null

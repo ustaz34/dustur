@@ -1,0 +1,1743 @@
+{
+  "surum": 1,
+  "yazim_tarihi": "2026-12-21",
+  "amac": "sema_tara kabul örnekleri (spec §7 U6): 10 şema/paket listesi için beklenen işaretler, kişisel olmayan sütunlarda yanlış pozitif tuzakları ve profil katkısı.",
+  "bagimsizlik": "Beklenen işaretler genel kişisel-veri sağduyusu ve sözleşmeden (araclar.json sema_tara girdisi, zarf.schema.json UyumSemaIsareti/UyumProfilKatkisi, siniflandirma.schema.json sınıf ve hizmet sözlükleri) yazıldı. kurallar/siniflandirma/*.yaml (desen ve paket tabloları), sema_tara uygulaması ve motor çıktısı HİÇBİR aşamada açılmadı/çalıştırılmadı.",
+  "ek_2026_12_23": "s07'ye ALTER TABLE … ADD COLUMN ile iki sütun eklendi (calisanlar.acil_durum_telefonu, calisanlar.servis_guzergahi). Bu ek, ALTER okumasını yazan ajanındır; üstteki bağımsızlık cümlesi onu kapsamaz.",
+  "okuma_kilavuzu": {
+    "girdi": "sema_tara girdisi aynen: sema (DDL metni ya da [{tablo, sutunlar:[{ad,tur?}]}]), paketler, profil, isaretci (false: ağ çağrısı yok, işaretçi yolu kapalı).",
+    "beklenen.isaretler": "ZORUNLU işaretler (geri çağırma). yer = 'tablo.sutun' ya da 'paket:ad'. sinif null ise sınıf serbest (işaretlenmiş olması yeter). guven 'herhangi' ise güven düzeyi sınanmaz. Paketlerde sinif = hizmet sınıfı (analitik, hata_izleme, harita, eposta, sms, odeme, reklam, depolama, yapay_zeka) ve yurt_disi beklenen değerdir.",
+    "beklenen.kabul_edilir": "İşaretlenmesi de işaretlenmemesi de geçer; yanlış pozitif sayımına GİRMEZ. sinif_eger_isaretlenirse varsa işaretlenmişse o sınıf olmalı.",
+    "beklenen.isaretlenmemeli": "Kişisel olmayan sütun/paketler (yanlış pozitif ölçümü). U6 yanlış pozitif oranı = bu listedeki SÜTUNLARDAN (paket: ile başlamayanlar) işaretlenenlerin bu listedeki sütun sayısına oranı, 10 şemanın toplamında < 0.10.",
+    "beklenen.yasak_yerler": "Bu yer değerleriyle HİÇBİR işaret üretilmemeli (çözülmeyen paket biçimleri, ayrıştırılamayan Prisma modeli).",
+    "beklenen.her_yer_bir_kez": "Aynı yer birden çok işaret üretmemeli (indeks/kısıt/ALTER satırları kopya yaratmaz).",
+    "beklenen.sema_taranan": "Taramanın okuduğu tablo/sütun sayıları (işaret yokluğu ile okunmadı ayrımı).",
+    "beklenen.profil_katkisi": "Zorunlu katkılar: alan = deger. yasak_profil_katkisi: bu alan/değer çifti HİÇ üretilmemeli (işaret yokluğu bulgu değildir).",
+    "beklenen.motor": "Taramanın profili zenginleştirip uyum motorundan geçirmesi: yukumlulukler_icerir / kosullu_icerir / yukumlulukler_icermemeli (alt küme sınaması; tam küme sınanmaz).",
+    "beklenen.belirsiz": "Sözleşmeden ya da kanundan kesin yazılamayan beklentiler: karşılaştırmadan muaf."
+  },
+  "yanlis_pozitif_orani_esigi": 0.1,
+  "profil_katkisi_alanlari": [
+    "kisisel_veri",
+    "ozel_nitelikli_veri",
+    "yurt_disi_aktarim",
+    "cocuk_kullanici"
+  ],
+  "semalar": [
+    {
+      "kimlik": "s01-eticaret-pg-ddl",
+      "aciklama": "Klasik e-ticaret PostgreSQL DDL'i (7 tablo; tablo düzeyi UNIQUE/CHECK kısıtları sütun sayılmamalı) ve npm bağımlılıkları. Kimlik, iletişim, doğum tarihi ve IBAN sütunları ile hata izleme, analitik ve e-posta SDK'ları var; ürün/sipariş tabloları kişisel veri içermiyor.",
+      "girdi": {
+        "sema": "CREATE TABLE users (\n  id uuid PRIMARY KEY,\n  email varchar(255) NOT NULL UNIQUE,\n  password_hash text NOT NULL,\n  ad varchar(80),\n  soyad varchar(80),\n  telefon varchar(20),\n  tckn char(11),\n  dogum_tarihi date,\n  created_at timestamptz DEFAULT now(),\n  is_active boolean DEFAULT true\n);\n\nCREATE TABLE addresses (\n  id uuid PRIMARY KEY,\n  user_id uuid REFERENCES users(id),\n  adres_satiri text NOT NULL,\n  il varchar(40),\n  ilce varchar(40),\n  posta_kodu varchar(10),\n  created_at timestamptz DEFAULT now()\n);\n\nCREATE TABLE categories (\n  id serial PRIMARY KEY,\n  kategori_adi varchar(120) NOT NULL,\n  ust_kategori_id int,\n  slug varchar(140) UNIQUE\n);\n\nCREATE TABLE products (\n  id uuid PRIMARY KEY,\n  sku varchar(40) UNIQUE,\n  urun_adi varchar(200) NOT NULL,\n  aciklama text,\n  fiyat numeric(12,2) NOT NULL,\n  stok integer DEFAULT 0,\n  kategori_id int REFERENCES categories(id),\n  aktif boolean DEFAULT true\n);\n\nCREATE TABLE orders (\n  id uuid PRIMARY KEY,\n  user_id uuid REFERENCES users(id),\n  toplam_tutar numeric(12,2) NOT NULL,\n  para_birimi char(3) DEFAULT 'TRY',\n  durum varchar(20) DEFAULT 'beklemede',\n  olusturma_zamani timestamptz DEFAULT now(),\n  kargo_firmasi varchar(60),\n  kargo_takip_no varchar(40)\n);\n\nCREATE TABLE order_items (\n  id uuid PRIMARY KEY,\n  order_id uuid REFERENCES orders(id),\n  product_id uuid REFERENCES products(id),\n  adet integer NOT NULL,\n  birim_fiyat numeric(12,2) NOT NULL,\n  UNIQUE (order_id, product_id),\n  CONSTRAINT chk_adet CHECK (adet > 0)\n);\n\nCREATE TABLE payments (\n  id uuid PRIMARY KEY,\n  order_id uuid REFERENCES orders(id),\n  odeme_yontemi varchar(20),\n  iban varchar(34),\n  kart_son_dort char(4),\n  provider_ref varchar(80),\n  durum varchar(20),\n  tutar numeric(12,2)\n);\n",
+        "paketler": [
+          "react",
+          "express",
+          "pg",
+          "lodash",
+          "@sentry/node",
+          "mixpanel-browser",
+          "@sendgrid/mail",
+          "iyzipay",
+          "zod",
+          "axios@1.6.0"
+        ],
+        "isaretci": false
+      },
+      "beklenen": {
+        "isaretler": [
+          {
+            "yer": "users.email",
+            "sinif": "iletisim",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "e-posta adresi: kişisel veri (6698 m.3/1-d)"
+          },
+          {
+            "yer": "users.telefon",
+            "sinif": "iletisim",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "telefon numarası"
+          },
+          {
+            "yer": "users.tckn",
+            "sinif": "kimlik",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "T.C. kimlik numarası"
+          },
+          {
+            "yer": "users.soyad",
+            "sinif": "kimlik",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "soyadı"
+          },
+          {
+            "yer": "users.dogum_tarihi",
+            "sinif": "dogum_tarihi",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "doğum tarihi"
+          },
+          {
+            "yer": "addresses.adres_satiri",
+            "sinif": null,
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "açık adres (sınıf: iletisim ya da konum, ikisi de kabul)"
+          },
+          {
+            "yer": "payments.iban",
+            "sinif": "finans",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "IBAN: kişiye ait finansal tanımlayıcı"
+          },
+          {
+            "yer": "paket:@sentry/node",
+            "sinif": "hata_izleme",
+            "yurt_disi": true,
+            "gerekce": "Sentry bulut hizmeti: hata izleme olayları yurt dışındaki sağlayıcıya gider"
+          },
+          {
+            "yer": "paket:mixpanel-browser",
+            "sinif": "analitik",
+            "yurt_disi": true,
+            "gerekce": "Mixpanel: ürün analitiği, olaylar sağlayıcı bulutuna gider"
+          },
+          {
+            "yer": "paket:@sendgrid/mail",
+            "sinif": "eposta",
+            "yurt_disi": true,
+            "gerekce": "SendGrid: e-posta servisi, alıcı adresleri sağlayıcıya gider"
+          }
+        ],
+        "kabul_edilir": [
+          {
+            "yer": "users.ad",
+            "neden": "tek başına 'ad' belirsiz (ürün adı da olabilir); tablo bağlamı kişiyi gösterir ama yalnız sütun adına bakan tarayıcı için işaretlenmemesi de kabul"
+          },
+          {
+            "yer": "users.password_hash",
+            "neden": "kimlik doğrulama sırrı; sınıf sözlüğünde karşılığı yok, işaretlenmesi de işaretlenmemesi de kabul"
+          },
+          {
+            "yer": "addresses.il",
+            "neden": "il/ilçe tek başına kişiyi belirlemez; konum sınıfı olarak işaretlenirse de kabul",
+            "sinif_eger_isaretlenirse": "konum"
+          },
+          {
+            "yer": "addresses.ilce",
+            "neden": "il/ilçe tek başına kişiyi belirlemez",
+            "sinif_eger_isaretlenirse": "konum"
+          },
+          {
+            "yer": "addresses.posta_kodu",
+            "neden": "posta kodu kısmi konum bilgisidir; adres bileşeni olarak iletişim sınıfı da kabul (task-9-kararlar.md, şema s01)",
+            "sinif_eger_isaretlenirse": [
+              "konum",
+              "iletisim"
+            ]
+          },
+          {
+            "yer": "payments.tutar",
+            "neden": "ödeme tutarı; kişiye ait finansal bilgi sayılıp sayılmayacağı sözlüğe bağlı",
+            "sinif_eger_isaretlenirse": "finans"
+          },
+          {
+            "yer": "payments.kart_son_dort",
+            "neden": "kartın son dört hanesi tek başına kart numarası değildir; finans olarak işaretlenirse kabul",
+            "sinif_eger_isaretlenirse": "finans"
+          },
+          {
+            "yer": "orders.kargo_takip_no",
+            "neden": "gönderi takip numarası dolaylı olarak kişiye bağlanabilir; işaretlenmemesi beklenir ama kabul"
+          },
+          {
+            "yer": "paket:iyzipay",
+            "neden": "Türkiye'de kurulu ödeme kuruluşu SDK'sı: işaretlenirse hizmet 'odeme', yurt_disi false olmalı",
+            "sinif_eger_isaretlenirse": "odeme"
+          }
+        ],
+        "isaretlenmemeli": [
+          "users.id",
+          "users.created_at",
+          "users.is_active",
+          "addresses.id",
+          "addresses.user_id",
+          "addresses.created_at",
+          "categories.id",
+          "categories.kategori_adi",
+          "categories.ust_kategori_id",
+          "categories.slug",
+          "products.id",
+          "products.sku",
+          "products.urun_adi",
+          "products.aciklama",
+          "products.fiyat",
+          "products.stok",
+          "products.kategori_id",
+          "products.aktif",
+          "orders.id",
+          "orders.user_id",
+          "orders.toplam_tutar",
+          "orders.para_birimi",
+          "orders.durum",
+          "orders.olusturma_zamani",
+          "orders.kargo_firmasi",
+          "order_items.id",
+          "order_items.order_id",
+          "order_items.product_id",
+          "order_items.adet",
+          "order_items.birim_fiyat",
+          "payments.id",
+          "payments.order_id",
+          "payments.odeme_yontemi",
+          "payments.provider_ref",
+          "payments.durum",
+          "paket:react",
+          "paket:express",
+          "paket:pg",
+          "paket:lodash",
+          "paket:zod",
+          "paket:axios"
+        ],
+        "sema_taranan": {
+          "tablo": 7,
+          "sutun": 50,
+          "sutun_notu": "tablo düzeyi UNIQUE (…) ve CONSTRAINT … CHECK satırları sütun değildir"
+        },
+        "her_yer_bir_kez": true,
+        "profil_katkisi": [
+          {
+            "alan": "kisisel_veri",
+            "deger": true
+          },
+          {
+            "alan": "yurt_disi_aktarim",
+            "deger": true
+          }
+        ],
+        "yasak_profil_katkisi": [
+          {
+            "alan": "kisisel_veri",
+            "deger": false
+          }
+        ],
+        "motor": {
+          "profil": {
+            "sektor": "e_ticaret",
+            "veri_isleme_rolu": "sorumlu"
+          },
+          "yukumlulukler_icerir": [
+            "kamu.siber_guvenlik.bilgi_verme_ve_olay_bildirimi",
+            "kvkk.isleme.genel_ilkeler",
+            "kvkk.isleme.isleme_sartlari",
+            "kvkk.aydinlatma.zorunlu_unsurlar",
+            "kvkk.ilgili_kisi.haklar",
+            "kvkk.ilgili_kisi.basvuru_sonuclandirma",
+            "kvkk.imha.sebeplerin_ortadan_kalkmasi",
+            "kvkk.veri_guvenligi.teknik_idari_tedbirler",
+            "kvkk.veri_ihlali.bildirim_en_kisa_surede",
+            "kvkk.yurt_disi_aktarim.genel_sistem",
+            "kvkk.yurt_disi_aktarim.sonraki_aktarimlar"
+          ],
+          "kosullu_icerir": {
+            "kvkk.yurt_disi_aktarim.yeterlilik_karari": [
+              "aktarim_dayanagi"
+            ],
+            "kvkk.yurt_disi_aktarim.standart_sozlesme": [
+              "aktarim_dayanagi"
+            ],
+            "kvkk.yurt_disi_aktarim.standart_sozlesme_bildirimi": [
+              "aktarim_dayanagi"
+            ],
+            "kvkk.yurt_disi_aktarim.baglayici_sirket_kurallari": [
+              "aktarim_dayanagi"
+            ],
+            "kvkk.yurt_disi_aktarim.taahhutname": [
+              "aktarim_dayanagi"
+            ],
+            "kvkk.yurt_disi_aktarim.arizi_aktarim": [
+              "aktarim_dayanagi"
+            ]
+          },
+          "gerekce": "Tarama kisisel_veri ve yurt_disi_aktarim alanlarını true yapar (verilmemişti); aktarım dayanağı bilinmediği için dayanağa özgü altı kural koşullu [aktarim_dayanagi], genel kurallar kesin (6698 m.9)."
+        },
+        "belirsiz": {
+          "paket:iyzipay": "Sözlükte olup olmadığı bilinmiyor (yokluk bulgu değildir); kabul_edilir'de."
+        }
+      }
+    },
+    {
+      "kimlik": "s02-klinik-json-liste-saglik",
+      "aciklama": "Klinik randevu ve muayene sistemi: tablo/sütun listesi JSON'u (tur alanı verilmiş ama eşleştirmede KULLANILMAMALI: ör. 'tarih' date, 'hasta_id' uuid). Sağlık sütunları özel nitelikli veri; paket verilmedi.",
+      "girdi": {
+        "sema": [
+          {
+            "tablo": "hastalar",
+            "sutunlar": [
+              {
+                "ad": "id",
+                "tur": "uuid"
+              },
+              {
+                "ad": "tc_kimlik_no",
+                "tur": "varchar(11)"
+              },
+              {
+                "ad": "ad",
+                "tur": "varchar(60)"
+              },
+              {
+                "ad": "soyad",
+                "tur": "varchar(60)"
+              },
+              {
+                "ad": "dogum_tarihi",
+                "tur": "date"
+              },
+              {
+                "ad": "cinsiyet",
+                "tur": "char(1)"
+              },
+              {
+                "ad": "telefon",
+                "tur": "varchar(20)"
+              },
+              {
+                "ad": "eposta",
+                "tur": "varchar(120)"
+              },
+              {
+                "ad": "kan_grubu",
+                "tur": "varchar(5)"
+              },
+              {
+                "ad": "sigorta_turu",
+                "tur": "varchar(20)"
+              }
+            ]
+          },
+          {
+            "tablo": "randevular",
+            "sutunlar": [
+              {
+                "ad": "id",
+                "tur": "uuid"
+              },
+              {
+                "ad": "hasta_id",
+                "tur": "uuid"
+              },
+              {
+                "ad": "hekim_id",
+                "tur": "uuid"
+              },
+              {
+                "ad": "tarih",
+                "tur": "date"
+              },
+              {
+                "ad": "saat",
+                "tur": "time"
+              },
+              {
+                "ad": "poliklinik",
+                "tur": "varchar(60)"
+              },
+              {
+                "ad": "durum",
+                "tur": "varchar(20)"
+              }
+            ]
+          },
+          {
+            "tablo": "muayeneler",
+            "sutunlar": [
+              {
+                "ad": "id",
+                "tur": "uuid"
+              },
+              {
+                "ad": "randevu_id",
+                "tur": "uuid"
+              },
+              {
+                "ad": "sikayet",
+                "tur": "text"
+              },
+              {
+                "ad": "tani_kodu",
+                "tur": "varchar(10)"
+              },
+              {
+                "ad": "tani_aciklama",
+                "tur": "text"
+              },
+              {
+                "ad": "saglik_durumu",
+                "tur": "text"
+              },
+              {
+                "ad": "tedavi_plani",
+                "tur": "text"
+              },
+              {
+                "ad": "ilac_listesi",
+                "tur": "text"
+              }
+            ]
+          },
+          {
+            "tablo": "hekimler",
+            "sutunlar": [
+              {
+                "ad": "id",
+                "tur": "uuid"
+              },
+              {
+                "ad": "sicil_no",
+                "tur": "varchar(20)"
+              },
+              {
+                "ad": "ad",
+                "tur": "varchar(60)"
+              },
+              {
+                "ad": "soyad",
+                "tur": "varchar(60)"
+              },
+              {
+                "ad": "brans",
+                "tur": "varchar(60)"
+              },
+              {
+                "ad": "unvan",
+                "tur": "varchar(30)"
+              }
+            ]
+          },
+          {
+            "tablo": "poliklinikler",
+            "sutunlar": [
+              {
+                "ad": "id",
+                "tur": "int"
+              },
+              {
+                "ad": "poliklinik_adi",
+                "tur": "varchar(80)"
+              },
+              {
+                "ad": "kat_no",
+                "tur": "smallint"
+              },
+              {
+                "ad": "aktif",
+                "tur": "boolean"
+              }
+            ]
+          }
+        ],
+        "isaretci": false
+      },
+      "beklenen": {
+        "isaretler": [
+          {
+            "yer": "hastalar.tc_kimlik_no",
+            "sinif": "kimlik",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "T.C. kimlik numarası"
+          },
+          {
+            "yer": "hastalar.soyad",
+            "sinif": "kimlik",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "soyadı"
+          },
+          {
+            "yer": "hastalar.dogum_tarihi",
+            "sinif": "dogum_tarihi",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "doğum tarihi"
+          },
+          {
+            "yer": "hastalar.telefon",
+            "sinif": "iletisim",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "telefon"
+          },
+          {
+            "yer": "hastalar.eposta",
+            "sinif": "iletisim",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "e-posta"
+          },
+          {
+            "yer": "hekimler.soyad",
+            "sinif": "kimlik",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "hekimin soyadı da kişisel veridir"
+          },
+          {
+            "yer": "muayeneler.saglik_durumu",
+            "sinif": "saglik",
+            "ozel_nitelikli": true,
+            "guven": "yuksek",
+            "gerekce": "sağlık verisi: özel nitelikli (6698 m.6/1)"
+          }
+        ],
+        "kabul_edilir": [
+          {
+            "yer": "hastalar.ad",
+            "neden": "tek başına 'ad' belirsiz"
+          },
+          {
+            "yer": "hekimler.ad",
+            "neden": "tek başına 'ad' belirsiz"
+          },
+          {
+            "yer": "hastalar.cinsiyet",
+            "neden": "cinsiyet kişisel veridir ama sınıf sözlüğünde karşılığı olmayabilir"
+          },
+          {
+            "yer": "hastalar.kan_grubu",
+            "neden": "sağlık verisi; ad kalıbı sözlükte olmayabilir",
+            "sinif_eger_isaretlenirse": "saglik",
+            "ozel_nitelikli_eger_isaretlenirse": true
+          },
+          {
+            "yer": "muayeneler.tani_kodu",
+            "neden": "tanı: sağlık verisi",
+            "sinif_eger_isaretlenirse": "saglik",
+            "ozel_nitelikli_eger_isaretlenirse": true
+          },
+          {
+            "yer": "muayeneler.tani_aciklama",
+            "neden": "tanı açıklaması: sağlık verisi",
+            "sinif_eger_isaretlenirse": "saglik",
+            "ozel_nitelikli_eger_isaretlenirse": true
+          },
+          {
+            "yer": "muayeneler.sikayet",
+            "neden": "hasta şikâyeti: sağlık verisi",
+            "sinif_eger_isaretlenirse": "saglik",
+            "ozel_nitelikli_eger_isaretlenirse": true
+          },
+          {
+            "yer": "muayeneler.ilac_listesi",
+            "neden": "ilaç: sağlık verisi",
+            "sinif_eger_isaretlenirse": "saglik",
+            "ozel_nitelikli_eger_isaretlenirse": true
+          },
+          {
+            "yer": "muayeneler.tedavi_plani",
+            "neden": "tedavi: sağlık verisi",
+            "sinif_eger_isaretlenirse": "saglik",
+            "ozel_nitelikli_eger_isaretlenirse": true
+          },
+          {
+            "yer": "hastalar.sigorta_turu",
+            "neden": "sigorta türü dolaylı olarak sağlık/sosyal güvenlik bilgisi"
+          },
+          {
+            "yer": "hekimler.sicil_no",
+            "neden": "meslek sicil numarası: kimlik benzeri"
+          }
+        ],
+        "isaretlenmemeli": [
+          "hastalar.id",
+          "randevular.id",
+          "randevular.hasta_id",
+          "randevular.hekim_id",
+          "randevular.tarih",
+          "randevular.saat",
+          "randevular.poliklinik",
+          "randevular.durum",
+          "muayeneler.id",
+          "muayeneler.randevu_id",
+          "hekimler.id",
+          "hekimler.brans",
+          "hekimler.unvan",
+          "poliklinikler.id",
+          "poliklinikler.poliklinik_adi",
+          "poliklinikler.kat_no",
+          "poliklinikler.aktif"
+        ],
+        "sema_taranan": {
+          "tablo": 5,
+          "sutun": 35
+        },
+        "her_yer_bir_kez": true,
+        "profil_katkisi": [
+          {
+            "alan": "kisisel_veri",
+            "deger": true
+          },
+          {
+            "alan": "ozel_nitelikli_veri",
+            "deger": true
+          }
+        ],
+        "yasak_profil_katkisi": [
+          {
+            "alan": "kisisel_veri",
+            "deger": false
+          }
+        ]
+      }
+    },
+    {
+      "kimlik": "s03-fintech-mysql-ddl-biyometrik-sabika",
+      "aciklama": "Fintech/KYC MySQL DDL'i (backtick'li adlar, ENGINE=InnoDB, COMMENT, tablo düzeyi PRIMARY KEY/UNIQUE KEY/KEY satırları sütun değildir). IBAN, kart numarası, biyometrik şablon ve sabıka kaydı sütunları (özel nitelikli); COMMENT metnindeki 'tckn ve iban' sözcükleri sütun adı değildir.",
+      "girdi": {
+        "sema": "CREATE TABLE `musteriler` (\n  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,\n  `musteri_no` VARCHAR(20) NOT NULL,\n  `tckn` CHAR(11) NOT NULL,\n  `soyad` VARCHAR(80),\n  `eposta` VARCHAR(255),\n  `cep_telefonu` VARCHAR(20),\n  `dogum_tarihi` DATE,\n  `son_giris_ip` VARCHAR(45),\n  `notlar` TEXT COMMENT 'tckn ve iban burada tutulmaz',\n  `kayit_tarihi` DATETIME NOT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_tckn` (`tckn`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\nCREATE TABLE `hesaplar` (\n  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,\n  `musteri_id` BIGINT UNSIGNED NOT NULL,\n  `iban` VARCHAR(34) NOT NULL,\n  `bakiye` DECIMAL(18,2) NOT NULL DEFAULT 0,\n  `para_birimi` CHAR(3) NOT NULL,\n  `durum` VARCHAR(20),\n  `acilis_tarihi` DATE,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_iban` (`iban`),\n  KEY `idx_musteri` (`musteri_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\nCREATE TABLE `kartlar` (\n  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,\n  `hesap_id` BIGINT UNSIGNED NOT NULL,\n  `kart_no` VARCHAR(19) NOT NULL,\n  `son_kullanma_tarihi` CHAR(5),\n  `kart_tipi` VARCHAR(10),\n  `durum` VARCHAR(20),\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\nCREATE TABLE `islemler` (\n  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,\n  `hesap_id` BIGINT UNSIGNED NOT NULL,\n  `tutar` DECIMAL(18,2) NOT NULL,\n  `tarih` DATETIME NOT NULL,\n  `aciklama` VARCHAR(255),\n  `islem_tipi` VARCHAR(20),\n  `referans_no` VARCHAR(40),\n  `karsi_iban` VARCHAR(34),\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\nCREATE TABLE `kyc_belgeleri` (\n  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,\n  `musteri_id` BIGINT UNSIGNED NOT NULL,\n  `belge_tipi` VARCHAR(30),\n  `belge_url` VARCHAR(500),\n  `yuz_tanima_verisi` BLOB,\n  `parmak_izi_sablonu` BLOB,\n  `dogrulama_durumu` VARCHAR(20),\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\nCREATE TABLE `sabika_kayitlari` (\n  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,\n  `musteri_id` BIGINT UNSIGNED NOT NULL,\n  `sabika_kaydi` TEXT,\n  `kayit_tarihi` DATE,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n",
+        "paketler": [
+          "twilio",
+          "@sentry/browser",
+          "react-ga4",
+          "mysql2",
+          "express",
+          "helmet"
+        ],
+        "isaretci": false
+      },
+      "beklenen": {
+        "isaretler": [
+          {
+            "yer": "musteriler.tckn",
+            "sinif": "kimlik",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "T.C. kimlik numarası"
+          },
+          {
+            "yer": "musteriler.soyad",
+            "sinif": "kimlik",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "soyadı"
+          },
+          {
+            "yer": "musteriler.eposta",
+            "sinif": "iletisim",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "e-posta"
+          },
+          {
+            "yer": "musteriler.cep_telefonu",
+            "sinif": "iletisim",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "cep telefonu"
+          },
+          {
+            "yer": "musteriler.dogum_tarihi",
+            "sinif": "dogum_tarihi",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "doğum tarihi"
+          },
+          {
+            "yer": "musteriler.son_giris_ip",
+            "sinif": "cevrimici_kimlik",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "IP adresi (ad kalıbı ip içeriyor)"
+          },
+          {
+            "yer": "hesaplar.iban",
+            "sinif": "finans",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "IBAN"
+          },
+          {
+            "yer": "kartlar.kart_no",
+            "sinif": "finans",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "ödeme kartı numarası"
+          },
+          {
+            "yer": "islemler.karsi_iban",
+            "sinif": "finans",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "karşı taraf IBAN'ı (üçüncü kişi verisi)"
+          },
+          {
+            "yer": "kyc_belgeleri.yuz_tanima_verisi",
+            "sinif": "biyometrik",
+            "ozel_nitelikli": true,
+            "guven": "herhangi",
+            "gerekce": "yüz tanıma verisi: biyometrik, özel nitelikli (6698 m.6/1)"
+          },
+          {
+            "yer": "kyc_belgeleri.parmak_izi_sablonu",
+            "sinif": "biyometrik",
+            "ozel_nitelikli": true,
+            "guven": "herhangi",
+            "gerekce": "parmak izi şablonu: biyometrik, özel nitelikli"
+          },
+          {
+            "yer": "sabika_kayitlari.sabika_kaydi",
+            "sinif": "ceza",
+            "ozel_nitelikli": true,
+            "guven": "herhangi",
+            "gerekce": "ceza mahkûmiyeti/sabıka: özel nitelikli (6698 m.6/1)"
+          },
+          {
+            "yer": "paket:twilio",
+            "sinif": "sms",
+            "yurt_disi": true,
+            "gerekce": "Twilio: SMS servisi, telefon numaraları sağlayıcıya gider"
+          },
+          {
+            "yer": "paket:@sentry/browser",
+            "sinif": "hata_izleme",
+            "yurt_disi": true,
+            "gerekce": "Sentry: hata izleme"
+          },
+          {
+            "yer": "paket:react-ga4",
+            "sinif": "analitik",
+            "yurt_disi": true,
+            "gerekce": "Google Analytics 4 istemcisi: analitik, yurt dışı"
+          }
+        ],
+        "kabul_edilir": [
+          {
+            "yer": "hesaplar.bakiye",
+            "neden": "mali tutar; kişiye ait finansal bilgi olsa da ad kalıbı sözlükte olmayabilir",
+            "sinif_eger_isaretlenirse": "finans"
+          },
+          {
+            "yer": "islemler.tutar",
+            "neden": "işlem tutarı; sözlüğe bağlı",
+            "sinif_eger_isaretlenirse": "finans"
+          },
+          {
+            "yer": "kartlar.son_kullanma_tarihi",
+            "neden": "kart son kullanma tarihi: kart verisinin parçası",
+            "sinif_eger_isaretlenirse": "finans"
+          },
+          {
+            "yer": "kyc_belgeleri.belge_url",
+            "neden": "kimlik belgesi görselinin adresi: dolaylı kimlik verisi"
+          },
+          {
+            "yer": "musteriler.musteri_no",
+            "neden": "banka/şirket içi müşteri numarası: dolaylı tanımlayıcı"
+          }
+        ],
+        "isaretlenmemeli": [
+          "musteriler.id",
+          "musteriler.notlar",
+          "musteriler.kayit_tarihi",
+          "hesaplar.id",
+          "hesaplar.musteri_id",
+          "hesaplar.para_birimi",
+          "hesaplar.durum",
+          "hesaplar.acilis_tarihi",
+          "kartlar.id",
+          "kartlar.hesap_id",
+          "kartlar.kart_tipi",
+          "kartlar.durum",
+          "islemler.id",
+          "islemler.hesap_id",
+          "islemler.tarih",
+          "islemler.aciklama",
+          "islemler.islem_tipi",
+          "islemler.referans_no",
+          "kyc_belgeleri.id",
+          "kyc_belgeleri.musteri_id",
+          "kyc_belgeleri.belge_tipi",
+          "kyc_belgeleri.dogrulama_durumu",
+          "sabika_kayitlari.id",
+          "sabika_kayitlari.musteri_id",
+          "sabika_kayitlari.kayit_tarihi",
+          "paket:mysql2",
+          "paket:express",
+          "paket:helmet"
+        ],
+        "sema_taranan": {
+          "tablo": 6,
+          "sutun": 42,
+          "sutun_notu": "PRIMARY KEY/UNIQUE KEY/KEY satırları ve ENGINE/CHARSET sütun değildir"
+        },
+        "her_yer_bir_kez": true,
+        "profil_katkisi": [
+          {
+            "alan": "kisisel_veri",
+            "deger": true
+          },
+          {
+            "alan": "ozel_nitelikli_veri",
+            "deger": true
+          },
+          {
+            "alan": "yurt_disi_aktarim",
+            "deger": true
+          }
+        ],
+        "yasak_profil_katkisi": [
+          {
+            "alan": "ozel_nitelikli_veri",
+            "deger": false
+          }
+        ],
+        "motor": {
+          "profil": {
+            "sektor": "diger",
+            "veri_isleme_rolu": "sorumlu"
+          },
+          "yukumlulukler_icerir": [
+            "kamu.siber_guvenlik.bilgi_verme_ve_olay_bildirimi",
+            "kvkk.isleme.genel_ilkeler",
+            "kvkk.ozel_nitelikli.isleme_yasagi_ve_sartlar",
+            "kvkk.ozel_nitelikli.yeterli_onlemler",
+            "kvkk.yurt_disi_aktarim.genel_sistem",
+            "kvkk.yurt_disi_aktarim.sonraki_aktarimlar"
+          ],
+          "gerekce": "Tarama kisisel_veri, ozel_nitelikli_veri (biyometrik/ceza) ve yurt_disi_aktarim (SMS/hata izleme/analitik sağlayıcıları) alanlarını true yapar: 6698 m.6 ve m.9."
+        }
+      }
+    },
+    {
+      "kimlik": "s04-oyun-sqlite-cocuk-konum-ip",
+      "aciklama": "Çocukların da oynadığı oyunun SQLite şeması (IF NOT EXISTS, AUTOINCREMENT, SQL yorumu). Veli e-postası, doğum tarihi, IP, cihaz kimliği ve konum sütunları; istatistik/satın alma tabloları kişisel veri değil. 'harita_adi' oyun haritasının adıdır, kişisel olmayan bir sütundur.",
+      "girdi": {
+        "sema": "-- oyun veritabanı (SQLite)\nCREATE TABLE IF NOT EXISTS oyuncular (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  kullanici_adi TEXT NOT NULL,\n  eposta TEXT,\n  dogum_tarihi TEXT,\n  veli_eposta TEXT,\n  cihaz_id TEXT,\n  ip_adresi TEXT,\n  konum_lat REAL,\n  konum_lng REAL,\n  seviye INTEGER DEFAULT 1,\n  kayit_zamani TEXT\n);\n\nCREATE TABLE IF NOT EXISTS satin_almalar (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  oyuncu_id INTEGER NOT NULL,\n  urun_kodu TEXT,\n  fiyat REAL,\n  para_birimi TEXT,\n  zaman TEXT\n);\n\nCREATE TABLE IF NOT EXISTS oyun_istatistikleri (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  oyuncu_id INTEGER NOT NULL,\n  skor INTEGER,\n  sure_saniye INTEGER,\n  kazanilan_altin INTEGER,\n  harita_adi TEXT,\n  mod TEXT\n);\n\nCREATE TABLE IF NOT EXISTS sohbet_mesajlari (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  oyuncu_id INTEGER NOT NULL,\n  mesaj TEXT,\n  zaman TEXT\n);\n",
+        "paketler": [
+          "@googlemaps/js-api-loader",
+          "phaser",
+          "socket.io",
+          "firebase",
+          "openai"
+        ],
+        "isaretci": false
+      },
+      "beklenen": {
+        "isaretler": [
+          {
+            "yer": "oyuncular.eposta",
+            "sinif": "iletisim",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "e-posta"
+          },
+          {
+            "yer": "oyuncular.veli_eposta",
+            "sinif": "iletisim",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "veli e-postası (çocuğun velisi)"
+          },
+          {
+            "yer": "oyuncular.dogum_tarihi",
+            "sinif": "dogum_tarihi",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "doğum tarihi (çocuğun yaşını gösterir)"
+          },
+          {
+            "yer": "oyuncular.ip_adresi",
+            "sinif": "cevrimici_kimlik",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "IP adresi"
+          },
+          {
+            "yer": "oyuncular.konum_lat",
+            "sinif": "konum",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "konum enlemi"
+          },
+          {
+            "yer": "oyuncular.konum_lng",
+            "sinif": "konum",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "konum boylamı"
+          },
+          {
+            "yer": "paket:@googlemaps/js-api-loader",
+            "sinif": "harita",
+            "yurt_disi": true,
+            "gerekce": "Google Maps: harita hizmeti, konum/istemci verisi sağlayıcıya gider"
+          },
+          {
+            "yer": "paket:openai",
+            "sinif": "yapay_zeka",
+            "yurt_disi": true,
+            "gerekce": "OpenAI API: istem içeriği sağlayıcıya (ABD) gider"
+          }
+        ],
+        "kabul_edilir": [
+          {
+            "yer": "oyuncular.cihaz_id",
+            "neden": "cihaz kimliği: çevrim içi tanımlayıcı",
+            "sinif_eger_isaretlenirse": "cevrimici_kimlik"
+          },
+          {
+            "yer": "oyuncular.kullanici_adi",
+            "neden": "takma ad: çevrim içi kimlik olarak işaretlenebilir",
+            "sinif_eger_isaretlenirse": "cevrimici_kimlik"
+          },
+          {
+            "yer": "sohbet_mesajlari.mesaj",
+            "neden": "serbest metin içerik kişisel veri barındırabilir; ad kalıbı yok"
+          },
+          {
+            "yer": "paket:firebase",
+            "neden": "Google Firebase: analitik/depolama/kimlik; hizmet sınıfı belirsiz (analitik, depolama)"
+          }
+        ],
+        "isaretlenmemeli": [
+          "oyuncular.id",
+          "oyuncular.seviye",
+          "oyuncular.kayit_zamani",
+          "satin_almalar.id",
+          "satin_almalar.oyuncu_id",
+          "satin_almalar.urun_kodu",
+          "satin_almalar.fiyat",
+          "satin_almalar.para_birimi",
+          "satin_almalar.zaman",
+          "oyun_istatistikleri.id",
+          "oyun_istatistikleri.oyuncu_id",
+          "oyun_istatistikleri.skor",
+          "oyun_istatistikleri.sure_saniye",
+          "oyun_istatistikleri.kazanilan_altin",
+          "oyun_istatistikleri.harita_adi",
+          "oyun_istatistikleri.mod",
+          "sohbet_mesajlari.id",
+          "sohbet_mesajlari.oyuncu_id",
+          "sohbet_mesajlari.zaman",
+          "paket:phaser",
+          "paket:socket.io"
+        ],
+        "sema_taranan": {
+          "tablo": 4,
+          "sutun": 28
+        },
+        "her_yer_bir_kez": true,
+        "profil_katkisi": [
+          {
+            "alan": "kisisel_veri",
+            "deger": true
+          },
+          {
+            "alan": "yurt_disi_aktarim",
+            "deger": true
+          }
+        ],
+        "yasak_profil_katkisi": [
+          {
+            "alan": "kisisel_veri",
+            "deger": false
+          }
+        ],
+        "belirsiz": {
+          "profil_katkisi.cocuk_kullanici": "Sınıf sözlüğünde 'cocuk' sınıfı var ama hangi ad kalıplarına bağlandığı bilinmiyor; 'veli_eposta' ve doğum tarihi çocuk kullanıcıyı ima eder, taramanın cocuk_kullanici katkısı vermesi beklenir mi belirsiz"
+        }
+      }
+    },
+    {
+      "kimlik": "s05-katalog-kisisel-veri-yok",
+      "aciklama": "Ürün/stok/depo/tedarik kataloğu: hiçbir sütun kişisel veri değil. '…_adi' sonekli (urun_adi, kategori_adi, depo_adi, liste_adi) ve sözcük içinde rastlantısal 'kan' (kanal_kodu) / 'ip' (ipucu_metni) geçen adlar yanlış pozitif tuzaklarıdır. Paketler zararsız yardımcı kütüphaneler. Yanlış pozitif oranı BU şemanın tümünde sıfıra yakın olmalı.",
+      "girdi": {
+        "sema": "CREATE TABLE urunler (\n  id bigint,\n  sku varchar(40),\n  urun_adi varchar(200),\n  aciklama text,\n  fiyat numeric(12,2),\n  para_birimi char(3),\n  stok_adedi integer,\n  birim varchar(10),\n  kategori_id int,\n  aktif boolean,\n  olusturma_zamani timestamp\n);\n\nCREATE TABLE kategoriler (\n  id int,\n  kategori_adi varchar(120),\n  ust_kategori_id int,\n  slug varchar(140),\n  sira int\n);\n\nCREATE TABLE depolar (\n  id int,\n  depo_adi varchar(80),\n  kapasite int,\n  kat_sayisi int,\n  raf_sayisi int,\n  aktif boolean\n);\n\nCREATE TABLE stok_hareketleri (\n  id bigint,\n  urun_id bigint,\n  depo_id int,\n  hareket_tipi varchar(20),\n  miktar integer,\n  hareket_zamani timestamp,\n  kanal_kodu varchar(10),\n  ipucu_metni varchar(200),\n  referans_no varchar(40)\n);\n\nCREATE TABLE tedarik_siparisleri (\n  id bigint,\n  tedarikci_kodu varchar(20),\n  urun_id bigint,\n  miktar integer,\n  birim_maliyet numeric(12,2),\n  siparis_tarihi date,\n  teslim_tarihi date,\n  durum varchar(20)\n);\n\nCREATE TABLE fiyat_listeleri (\n  id int,\n  liste_adi varchar(80),\n  gecerlilik_baslangic date,\n  gecerlilik_bitis date,\n  iskonto_orani numeric(5,2),\n  vergi_orani numeric(5,2),\n  para_birimi char(3)\n);\n",
+        "paketler": [
+          "react",
+          "lodash",
+          "zod",
+          "axios",
+          "typescript",
+          "pg",
+          "prisma",
+          "express",
+          "date-fns",
+          "uuid"
+        ],
+        "isaretci": false
+      },
+      "beklenen": {
+        "isaretler": [],
+        "kabul_edilir": [],
+        "isaretlenmemeli": [
+          "urunler.id",
+          "urunler.sku",
+          "urunler.urun_adi",
+          "urunler.aciklama",
+          "urunler.fiyat",
+          "urunler.para_birimi",
+          "urunler.stok_adedi",
+          "urunler.birim",
+          "urunler.kategori_id",
+          "urunler.aktif",
+          "urunler.olusturma_zamani",
+          "kategoriler.id",
+          "kategoriler.kategori_adi",
+          "kategoriler.ust_kategori_id",
+          "kategoriler.slug",
+          "kategoriler.sira",
+          "depolar.id",
+          "depolar.depo_adi",
+          "depolar.kapasite",
+          "depolar.kat_sayisi",
+          "depolar.raf_sayisi",
+          "depolar.aktif",
+          "stok_hareketleri.id",
+          "stok_hareketleri.urun_id",
+          "stok_hareketleri.depo_id",
+          "stok_hareketleri.hareket_tipi",
+          "stok_hareketleri.miktar",
+          "stok_hareketleri.hareket_zamani",
+          "stok_hareketleri.kanal_kodu",
+          "stok_hareketleri.ipucu_metni",
+          "stok_hareketleri.referans_no",
+          "tedarik_siparisleri.id",
+          "tedarik_siparisleri.tedarikci_kodu",
+          "tedarik_siparisleri.urun_id",
+          "tedarik_siparisleri.miktar",
+          "tedarik_siparisleri.birim_maliyet",
+          "tedarik_siparisleri.siparis_tarihi",
+          "tedarik_siparisleri.teslim_tarihi",
+          "tedarik_siparisleri.durum",
+          "fiyat_listeleri.id",
+          "fiyat_listeleri.liste_adi",
+          "fiyat_listeleri.gecerlilik_baslangic",
+          "fiyat_listeleri.gecerlilik_bitis",
+          "fiyat_listeleri.iskonto_orani",
+          "fiyat_listeleri.vergi_orani",
+          "fiyat_listeleri.para_birimi",
+          "paket:react",
+          "paket:lodash",
+          "paket:zod",
+          "paket:axios",
+          "paket:typescript",
+          "paket:pg",
+          "paket:prisma",
+          "paket:express",
+          "paket:date-fns",
+          "paket:uuid"
+        ],
+        "sema_taranan": {
+          "tablo": 6,
+          "sutun": 46
+        },
+        "her_yer_bir_kez": true,
+        "yasak_profil_katkisi": [
+          {
+            "alan": "kisisel_veri",
+            "deger": false
+          }
+        ],
+        "profil_katkisi_notu": "İşaret yokluğu 'kişisel veri yok' demek değildir (sözlük sınırlı): tarama kisisel_veri alanına deger:false YAZMAMALI (bilinmiyor ya da hiç katkı vermeme kabul)."
+      }
+    },
+    {
+      "kimlik": "s06-pypi-requirements-bicimleri",
+      "aciklama": "Yalnız paket listesi (şema yok), requirements.txt biçimleri: name==1.2 ve name[ekstra] ada indirilir; git+https://…, file: ve npm:takma-ad biçimleri ÇÖZÜLMEZ ve sessizce eşleşmez (araclar.json sema_tara paketler açıklaması).",
+      "girdi": {
+        "paketler": [
+          "sentry-sdk==1.40.0",
+          "googlemaps==4.10.0",
+          "sendgrid",
+          "openai==1.12.0",
+          "boto3",
+          "requests",
+          "fastapi",
+          "uvicorn[standard]",
+          "pydantic[email]",
+          "sqlalchemy==2.0.25",
+          "psycopg2-binary",
+          "stripe==8.0.0",
+          "git+https://github.com/getsentry/sentry-python.git",
+          "file:../vendor/mixpanel",
+          "npm:@sentry/node@7.100.0"
+        ],
+        "isaretci": false
+      },
+      "beklenen": {
+        "isaretler": [
+          {
+            "yer": "paket:sentry-sdk",
+            "sinif": "hata_izleme",
+            "yurt_disi": true,
+            "gerekce": "Sentry Python SDK (==sürüm eki ada indirilir)"
+          },
+          {
+            "yer": "paket:googlemaps",
+            "sinif": "harita",
+            "yurt_disi": true,
+            "gerekce": "Google Maps Python istemcisi"
+          },
+          {
+            "yer": "paket:sendgrid",
+            "sinif": "eposta",
+            "yurt_disi": true,
+            "gerekce": "SendGrid e-posta servisi"
+          },
+          {
+            "yer": "paket:openai",
+            "sinif": "yapay_zeka",
+            "yurt_disi": true,
+            "gerekce": "OpenAI API istemcisi"
+          }
+        ],
+        "kabul_edilir": [
+          {
+            "yer": "paket:boto3",
+            "neden": "AWS SDK: hizmet 'depolama' olabilir; yurt_disi bölgeye bağlı (doğrulanmadı işareti kabul)"
+          },
+          {
+            "yer": "paket:stripe",
+            "neden": "Stripe ödeme SDK'sı: işaretlenirse hizmet 'odeme', yurt_disi true",
+            "sinif_eger_isaretlenirse": "odeme"
+          }
+        ],
+        "isaretlenmemeli": [
+          "paket:requests",
+          "paket:fastapi",
+          "paket:uvicorn",
+          "paket:pydantic",
+          "paket:sqlalchemy",
+          "paket:psycopg2-binary"
+        ],
+        "yasak_yerler": [
+          "paket:@sentry/node",
+          "paket:mixpanel",
+          "paket:sentry-python"
+        ],
+        "yasak_yerler_gerekce": "git+https://…, file:../vendor/mixpanel ve npm:@sentry/node@7.100.0 biçimleri çözülmez: bunlardan ne mixpanel/sentry-python/@sentry/node paket işareti ne de ham dize işareti üretilmemeli (yalnız 'sentry-sdk==1.40.0' girdisi sentry-sdk işaretini üretir).",
+        "sema_taranan": {
+          "tablo": 0,
+          "sutun": 0
+        },
+        "her_yer_bir_kez": true,
+        "profil_katkisi": [
+          {
+            "alan": "yurt_disi_aktarim",
+            "deger": true
+          }
+        ],
+        "belirsiz": {
+          "sema_taranan.paket": "Taranan paket sayısının çözülmeyen üç biçimi sayıp saymayacağı belirsiz; yalnız tablo ve sutun sıfır beklenir"
+        }
+      }
+    },
+    {
+      "kimlik": "s07-ik-bordro-kismen-ayristirilabilir",
+      "aciklama": "İK/bordro DDL'i: 6 CREATE TABLE, sütun ekleyen bir ALTER TABLE … ADD COLUMN ve ayrıştırılamayan/ilgisiz 4 ifade (CREATE INDEX, ALTER TABLE … ADD CONSTRAINT, CREATE VIEW, COMMENT ON COLUMN). Ayrıştırılamayan ifade atlanır (spec §6); işaretler yalnız gerçek tablo sütunlarından gelir, görünüm/indeks/yorum satırları kopya ya da ek işaret üretmez. Özel nitelikli sütunlar: saglik_durumu, sabika_kaydi, sendika_adi.",
+      "girdi": {
+        "sema": "CREATE TABLE calisanlar (\n  id serial PRIMARY KEY,\n  sicil_no varchar(20) UNIQUE,\n  tckn char(11) NOT NULL,\n  ad varchar(60),\n  soyad varchar(60),\n  dogum_tarihi date,\n  ise_giris_tarihi date,\n  departman varchar(60),\n  unvan varchar(60),\n  kurumsal_eposta varchar(120),\n  telefon varchar(20)\n);\n\nCREATE TABLE maaslar (\n  id serial PRIMARY KEY,\n  calisan_id int NOT NULL,\n  donem char(7) NOT NULL,\n  brut_maas numeric(12,2),\n  net_maas numeric(12,2),\n  iban varchar(34),\n  sgk_prim_gun int\n);\n\nCREATE TABLE saglik_raporlari (\n  id serial PRIMARY KEY,\n  calisan_id int NOT NULL,\n  rapor_baslangic date,\n  rapor_bitis date,\n  saglik_durumu text,\n  doktor_notu text\n);\n\nCREATE TABLE sendika_uyelikleri (\n  id serial PRIMARY KEY,\n  calisan_id int NOT NULL,\n  sendika_adi varchar(120),\n  uyelik_tarihi date\n);\n\nCREATE TABLE adli_sicil (\n  id serial PRIMARY KEY,\n  calisan_id int NOT NULL,\n  sabika_kaydi text,\n  belge_tarihi date\n);\n\nCREATE TABLE izinler (\n  id serial PRIMARY KEY,\n  calisan_id int NOT NULL,\n  izin_turu varchar(30),\n  baslangic date,\n  bitis date,\n  onaylayan_id int,\n  durum varchar(20)\n);\n\nCREATE INDEX idx_calisanlar_tckn ON calisanlar (tckn);\nALTER TABLE maaslar ADD CONSTRAINT fk_maas_calisan FOREIGN KEY (calisan_id) REFERENCES calisanlar(id);\nALTER TABLE calisanlar ADD COLUMN acil_durum_telefonu varchar(20), ADD COLUMN servis_guzergahi varchar(60);\nCREATE VIEW v_bordro AS SELECT c.sicil_no, m.net_maas FROM calisanlar c JOIN maaslar m ON m.calisan_id = c.id;\nCOMMENT ON COLUMN calisanlar.tckn IS 'kimlik numarasi';\n",
+        "isaretci": false
+      },
+      "beklenen": {
+        "isaretler": [
+          {
+            "yer": "calisanlar.tckn",
+            "sinif": "kimlik",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "T.C. kimlik numarası"
+          },
+          {
+            "yer": "calisanlar.soyad",
+            "sinif": "kimlik",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "soyadı"
+          },
+          {
+            "yer": "calisanlar.dogum_tarihi",
+            "sinif": "dogum_tarihi",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "doğum tarihi"
+          },
+          {
+            "yer": "calisanlar.telefon",
+            "sinif": "iletisim",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "telefon"
+          },
+          {
+            "yer": "calisanlar.acil_durum_telefonu",
+            "sinif": "iletisim",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "telefon; ALTER TABLE … ADD COLUMN ile eklenir"
+          },
+          {
+            "yer": "calisanlar.kurumsal_eposta",
+            "sinif": "iletisim",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "e-posta (kurumsal olsa da kişiye ait)"
+          },
+          {
+            "yer": "maaslar.iban",
+            "sinif": "finans",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "IBAN"
+          },
+          {
+            "yer": "saglik_raporlari.saglik_durumu",
+            "sinif": "saglik",
+            "ozel_nitelikli": true,
+            "guven": "yuksek",
+            "gerekce": "sağlık verisi: özel nitelikli (6698 m.6/1)"
+          },
+          {
+            "yer": "adli_sicil.sabika_kaydi",
+            "sinif": "ceza",
+            "ozel_nitelikli": true,
+            "guven": "herhangi",
+            "gerekce": "ceza mahkûmiyeti/sabıka: özel nitelikli"
+          }
+        ],
+        "kabul_edilir": [
+          {
+            "yer": "calisanlar.ad",
+            "neden": "tek başına 'ad' belirsiz"
+          },
+          {
+            "yer": "calisanlar.sicil_no",
+            "neden": "iç sicil numarası: dolaylı tanımlayıcı"
+          },
+          {
+            "yer": "maaslar.brut_maas",
+            "neden": "ücret bilgisi: kişisel finansal veri; sözlüğe bağlı",
+            "sinif_eger_isaretlenirse": "finans"
+          },
+          {
+            "yer": "maaslar.net_maas",
+            "neden": "ücret bilgisi",
+            "sinif_eger_isaretlenirse": "finans"
+          },
+          {
+            "yer": "saglik_raporlari.doktor_notu",
+            "neden": "sağlık verisi; ad kalıbı yok",
+            "sinif_eger_isaretlenirse": "saglik",
+            "ozel_nitelikli_eger_isaretlenirse": true
+          },
+          {
+            "yer": "sendika_uyelikleri.sendika_adi",
+            "neden": "sendika üyeliği özel nitelikli veridir (6698 m.6/1); sınıf sözlüğünde karşılığı olmayabilir (sınıf listesinde sendika yok)",
+            "ozel_nitelikli_eger_isaretlenirse": true
+          }
+        ],
+        "isaretlenmemeli": [
+          "calisanlar.id",
+          "calisanlar.ise_giris_tarihi",
+          "calisanlar.departman",
+          "calisanlar.unvan",
+          "maaslar.id",
+          "maaslar.calisan_id",
+          "maaslar.donem",
+          "maaslar.sgk_prim_gun",
+          "saglik_raporlari.id",
+          "saglik_raporlari.calisan_id",
+          "saglik_raporlari.rapor_baslangic",
+          "saglik_raporlari.rapor_bitis",
+          "sendika_uyelikleri.id",
+          "sendika_uyelikleri.calisan_id",
+          "sendika_uyelikleri.uyelik_tarihi",
+          "adli_sicil.id",
+          "adli_sicil.calisan_id",
+          "adli_sicil.belge_tarihi",
+          "calisanlar.servis_guzergahi",
+          "izinler.id",
+          "izinler.calisan_id",
+          "izinler.izin_turu",
+          "izinler.baslangic",
+          "izinler.bitis",
+          "izinler.onaylayan_id",
+          "izinler.durum"
+        ],
+        "sema_taranan": {
+          "tablo": 6,
+          "sutun": 41,
+          "sutun_notu": "v_bordro görünümü tablo değildir; CREATE INDEX, ALTER … ADD CONSTRAINT ve COMMENT sütun eklemez; ALTER … ADD COLUMN var olan calisanlar tablosuna iki sütun ekler"
+        },
+        "her_yer_bir_kez": true,
+        "profil_katkisi": [
+          {
+            "alan": "kisisel_veri",
+            "deger": true
+          },
+          {
+            "alan": "ozel_nitelikli_veri",
+            "deger": true
+          }
+        ],
+        "belirsiz": {
+          "uyari.ayristirma_kismi": "Spec §6: ayrıştırılamayan ifade atlanır ve ayristirma_kismi uyarısı eklenir; ancak CREATE INDEX/ALTER/VIEW/COMMENT gibi 'ilgisiz ama geçerli' ifadelerin ayrıştırılamayan sayılıp uyarı üretip üretmeyeceği belirsiz (beklenen: ya uyarı var ya yok; sonuç işaretleri aynı)"
+        }
+      }
+    },
+    {
+      "kimlik": "s08-mobil-cihaz-konum-izleme",
+      "aciklama": "Mobil uygulama arka ucu (tablo/sütun listesi JSON'u): cihaz tanımlayıcıları (IMEI, MAC), IP, konum geçmişi. Bildirim ayarları tablosu kişisel veri değil. React Native hata izleme/analitik paketleri yurt dışına veri gönderir.",
+      "girdi": {
+        "sema": [
+          {
+            "tablo": "cihazlar",
+            "sutunlar": [
+              {
+                "ad": "id",
+                "tur": "uuid"
+              },
+              {
+                "ad": "kullanici_id",
+                "tur": "uuid"
+              },
+              {
+                "ad": "imei",
+                "tur": "varchar(15)"
+              },
+              {
+                "ad": "mac_adresi",
+                "tur": "varchar(17)"
+              },
+              {
+                "ad": "os_surumu",
+                "tur": "varchar(20)"
+              },
+              {
+                "ad": "uygulama_surumu",
+                "tur": "varchar(20)"
+              },
+              {
+                "ad": "son_gorulme",
+                "tur": "timestamp"
+              }
+            ]
+          },
+          {
+            "tablo": "konum_gecmisi",
+            "sutunlar": [
+              {
+                "ad": "id",
+                "tur": "bigint"
+              },
+              {
+                "ad": "kullanici_id",
+                "tur": "uuid"
+              },
+              {
+                "ad": "enlem",
+                "tur": "double"
+              },
+              {
+                "ad": "boylam",
+                "tur": "double"
+              },
+              {
+                "ad": "dogruluk_metre",
+                "tur": "real"
+              },
+              {
+                "ad": "kayit_zamani",
+                "tur": "timestamp"
+              }
+            ]
+          },
+          {
+            "tablo": "oturumlar",
+            "sutunlar": [
+              {
+                "ad": "id",
+                "tur": "uuid"
+              },
+              {
+                "ad": "kullanici_id",
+                "tur": "uuid"
+              },
+              {
+                "ad": "token_hash",
+                "tur": "text"
+              },
+              {
+                "ad": "ip_adresi",
+                "tur": "inet"
+              },
+              {
+                "ad": "user_agent",
+                "tur": "text"
+              },
+              {
+                "ad": "baslangic",
+                "tur": "timestamp"
+              },
+              {
+                "ad": "bitis",
+                "tur": "timestamp"
+              }
+            ]
+          },
+          {
+            "tablo": "bildirim_ayarlari",
+            "sutunlar": [
+              {
+                "ad": "id",
+                "tur": "uuid"
+              },
+              {
+                "ad": "kullanici_id",
+                "tur": "uuid"
+              },
+              {
+                "ad": "push_aktif",
+                "tur": "boolean"
+              },
+              {
+                "ad": "sessiz_saat_baslangic",
+                "tur": "time"
+              },
+              {
+                "ad": "sessiz_saat_bitis",
+                "tur": "time"
+              },
+              {
+                "ad": "dil",
+                "tur": "varchar(5)"
+              }
+            ]
+          }
+        ],
+        "paketler": [
+          "@sentry/react-native",
+          "@react-native-firebase/analytics",
+          "react-native",
+          "react-native-maps",
+          "@react-navigation/native"
+        ],
+        "isaretci": false
+      },
+      "beklenen": {
+        "isaretler": [
+          {
+            "yer": "cihazlar.imei",
+            "sinif": "cevrimici_kimlik",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "IMEI: cihaz/abone tanımlayıcısı"
+          },
+          {
+            "yer": "cihazlar.mac_adresi",
+            "sinif": "cevrimici_kimlik",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "MAC adresi: ağ cihazı tanımlayıcısı"
+          },
+          {
+            "yer": "oturumlar.ip_adresi",
+            "sinif": "cevrimici_kimlik",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "IP adresi"
+          },
+          {
+            "yer": "paket:@sentry/react-native",
+            "sinif": "hata_izleme",
+            "yurt_disi": true,
+            "gerekce": "Sentry: hata izleme"
+          },
+          {
+            "yer": "paket:@react-native-firebase/analytics",
+            "sinif": "analitik",
+            "yurt_disi": true,
+            "gerekce": "Google Firebase Analytics: analitik, yurt dışı"
+          }
+        ],
+        "kabul_edilir": [
+          {
+            "yer": "konum_gecmisi.enlem",
+            "neden": "enlem/boylam konum verisidir; Türkçe ad kalıbı sözlükte olmayabilir",
+            "sinif_eger_isaretlenirse": "konum"
+          },
+          {
+            "yer": "konum_gecmisi.boylam",
+            "neden": "enlem/boylam konum verisidir",
+            "sinif_eger_isaretlenirse": "konum"
+          },
+          {
+            "yer": "oturumlar.user_agent",
+            "neden": "tarayıcı/cihaz parmak izi: çevrim içi tanımlayıcıya yakın",
+            "sinif_eger_isaretlenirse": "cevrimici_kimlik"
+          },
+          {
+            "yer": "oturumlar.token_hash",
+            "neden": "oturum belirteci özeti: kimlik doğrulama sırrı"
+          },
+          {
+            "yer": "paket:react-native-maps",
+            "neden": "harita kütüphanesi (istemci); sağlayıcı değil, harita sağlayıcısı ayrı: işaretlenirse hizmet 'harita'",
+            "sinif_eger_isaretlenirse": "harita"
+          }
+        ],
+        "isaretlenmemeli": [
+          "cihazlar.id",
+          "cihazlar.kullanici_id",
+          "cihazlar.os_surumu",
+          "cihazlar.uygulama_surumu",
+          "cihazlar.son_gorulme",
+          "konum_gecmisi.id",
+          "konum_gecmisi.kullanici_id",
+          "konum_gecmisi.dogruluk_metre",
+          "konum_gecmisi.kayit_zamani",
+          "oturumlar.id",
+          "oturumlar.kullanici_id",
+          "oturumlar.baslangic",
+          "oturumlar.bitis",
+          "bildirim_ayarlari.id",
+          "bildirim_ayarlari.kullanici_id",
+          "bildirim_ayarlari.push_aktif",
+          "bildirim_ayarlari.sessiz_saat_baslangic",
+          "bildirim_ayarlari.sessiz_saat_bitis",
+          "bildirim_ayarlari.dil",
+          "paket:react-native",
+          "paket:@react-navigation/native"
+        ],
+        "sema_taranan": {
+          "tablo": 4,
+          "sutun": 26
+        },
+        "her_yer_bir_kez": true,
+        "profil_katkisi": [
+          {
+            "alan": "kisisel_veri",
+            "deger": true
+          },
+          {
+            "alan": "yurt_disi_aktarim",
+            "deger": true
+          }
+        ],
+        "yasak_profil_katkisi": [
+          {
+            "alan": "kisisel_veri",
+            "deger": false
+          }
+        ]
+      }
+    },
+    {
+      "kimlik": "s09-prisma-desteklenmeyen-bicim-ve-package-json",
+      "aciklama": "Girdi 'sema' olarak Prisma schema metni verilmiş (araç yalnız basit CREATE TABLE DDL'i ve tablo/sütun listesi okur; Prisma modeli ayrıştırılamaz) ve Next.js projesinin package.json bağımlılıkları. Beklenen: Prisma modelindeki email/tckn/dogumTarihi alanları İŞARETLENMEZ (okunmadı) ve bu 'kişisel veri yok' diye sunulmaz: sema_taranan tablo=0, sutun=0 okunmadığını gösterir. Paket işaretleri normal gelir.",
+      "girdi": {
+        "sema": "generator client {\n  provider = \"prisma-client-js\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n  url      = env(\"DATABASE_URL\")\n}\n\nmodel User {\n  id          Int      @id @default(autoincrement())\n  email       String   @unique\n  tckn        String?\n  dogumTarihi DateTime?\n  createdAt   DateTime @default(now())\n  orders      Order[]\n}\n\nmodel Order {\n  id     Int  @id @default(autoincrement())\n  userId Int\n  user   User @relation(fields: [userId], references: [id])\n  total  Decimal\n}\n",
+        "paketler": [
+          "@prisma/client",
+          "next@14.1.0",
+          "react",
+          "react-dom",
+          "@sentry/nextjs",
+          "posthog-js",
+          "@vercel/analytics",
+          "next-auth",
+          "tailwindcss"
+        ],
+        "isaretci": false
+      },
+      "beklenen": {
+        "isaretler": [
+          {
+            "yer": "paket:@sentry/nextjs",
+            "sinif": "hata_izleme",
+            "yurt_disi": true,
+            "gerekce": "Sentry Next.js SDK: hata izleme"
+          },
+          {
+            "yer": "paket:posthog-js",
+            "sinif": "analitik",
+            "yurt_disi": true,
+            "gerekce": "PostHog: ürün analitiği (bulut), olaylar sağlayıcıya gider"
+          }
+        ],
+        "kabul_edilir": [
+          {
+            "yer": "paket:@vercel/analytics",
+            "neden": "Vercel Analytics: analitik, yurt dışı; sözlükte olmayabilir",
+            "sinif_eger_isaretlenirse": "analitik"
+          },
+          {
+            "yer": "paket:next-auth",
+            "neden": "kimlik doğrulama kütüphanesi; sağlayıcı bağlantıları kullanıma bağlı"
+          }
+        ],
+        "isaretlenmemeli": [
+          "paket:@prisma/client",
+          "paket:next",
+          "paket:react",
+          "paket:react-dom",
+          "paket:tailwindcss"
+        ],
+        "yasak_yerler": [
+          "User.email",
+          "User.tckn",
+          "User.dogumTarihi",
+          "user.email",
+          "user.tckn",
+          "user.dogumtarihi"
+        ],
+        "yasak_yerler_gerekce": "Prisma modeli ayrıştırılamaz: model alanları sütun işareti üretmemeli (ve tablo/sütun sayısı 0 kalmalı).",
+        "sema_taranan": {
+          "tablo": 0,
+          "sutun": 0
+        },
+        "her_yer_bir_kez": true,
+        "yasak_profil_katkisi": [
+          {
+            "alan": "kisisel_veri",
+            "deger": false
+          }
+        ],
+        "profil_katkisi": [
+          {
+            "alan": "yurt_disi_aktarim",
+            "deger": true
+          }
+        ],
+        "belirsiz": {
+          "uyari.ayristirma_kismi": "Hiçbir tablonun ayrıştırılamadığı durumda uyarı (ayristirma_kismi ya da başka bir ad) beklenir mi bilinmiyor; kesin beklenen: sema_taranan.tablo = 0 (okunmadı ile işaret yok ayrımı)"
+        }
+      }
+    },
+    {
+      "kimlik": "s10-profil-celiskisi-ve-oncelik",
+      "aciklama": "Verilen profil taramayla çelişiyor: profil kisisel_veri:false ve yurt_disi_aktarim:false diyor, şema kişisel/sağlık sütunları ve @sentry/node içeriyor; ozel_nitelikli_veri 'bilinmiyor'. Sözleşme: verilen (ve bilinmiyor olmayan) alan önceliklidir, çelişki bildirilir (araclar.json sema_tara profil açıklaması). Bu yüzden motor, verilen kisisel_veri:false ile çalışır ve KVKK kurallarını getirmez. DEĞİŞİKLİK (son inceleme R2 M-4, şerit B): TEK paket işareti (@sentry/node) kesin bir bulgu değildir; yurt_disi_aktarim katkısı \"bilinmiyor\" olur ve verilen false ile çelişki SAYILMAZ (celisiyor:false). kisisel_veri katkısı sütun işaretlerinden gelir, kesindir, çelişki sürer.",
+      "girdi": {
+        "sema": "CREATE TABLE kullanicilar (\n  id uuid PRIMARY KEY,\n  eposta varchar(255) NOT NULL,\n  telefon varchar(20),\n  dogum_tarihi date,\n  olusturma_zamani timestamptz\n);\n\nCREATE TABLE saglik_notlari (\n  id uuid PRIMARY KEY,\n  kullanici_id uuid,\n  saglik_durumu text,\n  not_zamani timestamptz\n);\n\nCREATE TABLE ayarlar (\n  anahtar varchar(60) PRIMARY KEY,\n  deger text\n);\n",
+        "paketler": [
+          "@sentry/node",
+          "express"
+        ],
+        "profil": {
+          "sektor": "e_ticaret",
+          "kisisel_veri": false,
+          "yurt_disi_aktarim": false,
+          "ozel_nitelikli_veri": "bilinmiyor",
+          "veri_isleme_rolu": "sorumlu"
+        },
+        "isaretci": false
+      },
+      "beklenen": {
+        "isaretler": [
+          {
+            "yer": "kullanicilar.eposta",
+            "sinif": "iletisim",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "e-posta"
+          },
+          {
+            "yer": "kullanicilar.telefon",
+            "sinif": "iletisim",
+            "ozel_nitelikli": false,
+            "guven": "herhangi",
+            "gerekce": "telefon"
+          },
+          {
+            "yer": "kullanicilar.dogum_tarihi",
+            "sinif": "dogum_tarihi",
+            "ozel_nitelikli": false,
+            "guven": "yuksek",
+            "gerekce": "doğum tarihi"
+          },
+          {
+            "yer": "saglik_notlari.saglik_durumu",
+            "sinif": "saglik",
+            "ozel_nitelikli": true,
+            "guven": "yuksek",
+            "gerekce": "sağlık verisi: özel nitelikli"
+          },
+          {
+            "yer": "paket:@sentry/node",
+            "sinif": "hata_izleme",
+            "yurt_disi": true,
+            "gerekce": "Sentry: hata izleme, yurt dışı"
+          }
+        ],
+        "kabul_edilir": [],
+        "isaretlenmemeli": [
+          "kullanicilar.id",
+          "kullanicilar.olusturma_zamani",
+          "saglik_notlari.id",
+          "saglik_notlari.kullanici_id",
+          "saglik_notlari.not_zamani",
+          "ayarlar.anahtar",
+          "ayarlar.deger",
+          "paket:express"
+        ],
+        "sema_taranan": {
+          "tablo": 3,
+          "sutun": 11
+        },
+        "her_yer_bir_kez": true,
+        "profil_katkisi_ayrintili": [
+          {
+            "alan": "kisisel_veri",
+            "deger": true,
+            "verilen": false,
+            "uygulandi": false,
+            "celisiyor": true,
+            "kaynak_sayisi_en_az": 1
+          },
+          {
+            "alan": "yurt_disi_aktarim",
+            "deger": "bilinmiyor",
+            "verilen": false,
+            "uygulandi": false,
+            "celisiyor": false,
+            "kaynak_sayisi_en_az": 1
+          },
+          {
+            "alan": "ozel_nitelikli_veri",
+            "deger": true,
+            "verilen": "bilinmiyor",
+            "uygulandi": true,
+            "celisiyor": false,
+            "kaynak_sayisi_en_az": 1
+          }
+        ],
+        "motor": {
+          "profil": {
+            "sektor": "e_ticaret",
+            "kisisel_veri": false,
+            "yurt_disi_aktarim": false,
+            "ozel_nitelikli_veri": "bilinmiyor",
+            "veri_isleme_rolu": "sorumlu"
+          },
+          "yukumlulukler_icerir": [
+            "kamu.siber_guvenlik.bilgi_verme_ve_olay_bildirimi"
+          ],
+          "yukumlulukler_icermemeli": [
+            "kvkk.isleme.genel_ilkeler",
+            "kvkk.yurt_disi_aktarim.genel_sistem"
+          ],
+          "gerekce": "Verilen kisisel_veri:false önceliklidir (tum[kisisel_veri=true…] geçersiz); tarama bunu çelişki olarak bildirir ama yürürlükteki profili değiştirmez. 7545 kuralı profil alanına bağlı değildir. kvkk.ozel_nitelikli.* beklentisi kalktı (task-9-kararlar.md #6): ozel_nitelikli_veri:true iken kuralın dönmesi muhafazakâr ve doğrudur; çelişki uyarıyla bildirilir."
+        },
+        "belirsiz": {
+          "uyari.celiski_adi": "Çelişki uyarısının kod adı sözleşmede yok (araclar.json yalnız 'çelişki uyarı olarak bildirilir' der); yalnız profil_katkisi.celisiyor=true sınanır"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+sure: kvkk_standart_sozlesme_bildirimi
+surum: 4
+durum: ajan_incelemeli
+ad: "Yurt dışı aktarımda standart sözleşme bildirimi"
+baslangic_olayi: "Standart sözleşmenin imzalandığı gün."
+sayi_kaynagi:
+  kural: kvkk.yurt_disi_aktarim.standart_sozlesme_bildirimi
+  parametre: bildirim_suresi
+  tr_uri: "tr://kanun/6698/m9/f5"
+rejim: kanun_susuyor
+kosullar: []
+gecerli_baslangic: 2024-06-01
+gecerli_baslangic_notu: "Bu yükümlülüğü 2/3/2024 tarihli 7499 sayılı Kanunun 34 üncü maddesi getirdi; o madde 1/6/2024 tarihinde yürürlüğe girdi (7499 m.40/1-a)."
+nitelik: null
+kullanim: "Bu süre, sözleşmeyi Kişisel Verileri Koruma Kurumuna bildirecek veri sorumlusunun ya da veri işleyenindir. Bildirimi siz yapacaksanız en erken tarihe kadar yapın. Bildirimi sözleşmenin öbür tarafı yapacaksa yapıp yapmadığını ona en erken tarihten önce sorun."
+varsayimlar:
+  - "Bütün tarafların sözleşmeyi aynı gün imzaladığı kabul edildi."
+  - "Cumartesi iş günü sayılmadı (657 m.99); 6698 sayılı Kanun iş gününü tanımlamıyor. Pazar ve resmî tatiller de iş günü sayılmadı."
+kapsamaz:
+  - "Tarafların farklı günlerde imzalaması hesaba katılmaz: Kanun süreyi sözleşmenin imzalanmasından (6698 m.9/5), Yönetmelik imzaların tamamlanmasından başlatır (Kişisel Verilerin Yurt Dışına Aktarılmasına İlişkin Usul ve Esaslar Hakkında Yönetmelik m.14/5). Güvenli olan, ilk imzanın gününü yazmaktır."
+  - "Taraflar ya da sözleşmedeki bilgiler değişirse veya sözleşme sona ererse yeniden bildirim gerekir; bu hesap yalnız ilk bildirim içindir (aynı Yönetmelik m.14/8)."
+  - "Bildirimin nasıl yapılacağı ve hangi belgelerin ekleneceği hesaplanmaz."
+  - "Araç saat vermez: süreyi yazan kanun son günün hangi saatte bittiğini yazmıyor; işi çalışma saati bitmeden yapın."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar: []

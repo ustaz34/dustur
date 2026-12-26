@@ -1,0 +1,50 @@
+sure: hukuk_istinaf_temyiz
+surum: 5
+durum: ajan_incelemeli
+ad: "Hukuk davasında istinaf ve temyiz"
+baslangic_olayi: "İlamın (gerekçeli kararın) istinafa ya da temyize başvuracak tarafa tebliğ edildiği gün. Elektronik tebligatla geldiyse teblig: elektronik yazın ve iletinin elektronik adrese ulaştığı günü verin. Davayı vekille izliyorsanız vekile yapılan tebliğin günü yazılır. İhbarname kapıya yapıştırıldıysa yapıştırıldığı gün yazılır, zarfın alındığı gün değil."
+uzunluk: { deger: 2, birim: hafta, tr_uri: "tr://kanun/6100/m345/f1" }
+rejim: hmk
+kosullar: [teblig, tatilde_gorulur]
+gecerli_baslangic: 2024-06-01
+gecerli_baslangic_notu: "2/3/2024 tarihli 7499 sayılı Kanunun 6100 sayılı Kanundaki istinaf ve temyiz başvuru sürelerine ve bu sürelerin tebliğden başlamasına ilişkin değişiklikleri 1/6/2024 tarihinde yürürlüğe girdi (7499 m.40/1-b); o gün ve sonrasında verilen kararlara uygulanır, daha önce verilen kararlarda eski hükümler geçerlidir (7499 geçici m.1/1-d)."
+nitelik: { soz: "kesin süre", tr_uri: "tr://kanun/6100/m94/f1" }
+kullanim: "Bu süre, karara karşı istinafa ya da temyize başvuracak tarafındır. Başvuracak taraf sizseniz dilekçeyi en erken tarihe kadar verin. Kararın kesinleşmesini bekleyen karşı taraf iseniz en geç tarih geçmeden başvuru yapılmadığını varsaymayın."
+varsayimlar:
+  - "Elektronik tebligatta verdiğiniz günün iletinin elektronik adrese ulaştığı gün, öbür tebliğlerde kanunun tebliğ saydığı gün olduğu kabul edildi. teblig: elektronik yazarsanız kanunun eklediği günleri araç ekler; tebliğ edilmiş sayıldığı günü verecekseniz fiziki yazın. İhbarname kapıya yapıştırıldıysa yapıştırıldığı günü yazın, zarfı aldığınız günü değil (7201 m.21). Adreste bulunanlar muhatabın geçici olarak başka yere gittiğini söylediyse tebliğ, yapıştırmadan on beş gün sonra yapılmış sayılır (7201 m.20): süresi olan buna güvenmemeli, kuşkuda yine yapıştırma gününü yazmalıdır; karşı tarafı bekleyen on beş günü hesaba katmalıdır. İlanla yapılan tebliğde son ilan gününü değil, ondan yedi gün sonrasını yazın; ilana karar veren merci daha uzun bir süre (en çok 15 gün) belirlediyse o süre geçerlidir (7201 m.31)."
+  - "Vekille izlenen davada tebliğ vekile yapılır; birden çok vekile yapıldıysa ilk tebliğ esastır (7201 m.11). Kararı vekilinizden sonra öğrendiğiniz günü yazmayın."
+  - "Süre her taraf için kendisine ya da vekiline yapılan tebliğle ayrı ayrı başlar; verdiğiniz günün başvuracak tarafa ait tebliğ olduğu kabul edildi (6100 m.345/1)."
+  - "Kararın 1/6/2024 tarihinde ya da sonra verildiği kabul edildi (7499 geçici m.1/1-d)."
+kapsamaz:
+  - "1/6/2024 tarihinden önce verilen karar, sonra tebliğ edilmiş olsa bile: eski hükümler uygulanır, bu hesabı kullanmayın (7499 geçici m.1/1-d)."
+  - "İcra mahkemesi, iflas ve konkordato kararlarında adli tatil uzamasına güvenmeyin: bu süreleri 2004 sayılı Kanun yazar (m.363, m.364, m.164, m.308/a), uzama ise yalnız 6100 sayılı Kanunun belirlediği süreler içindir (6100 m.104). Bu kararlarda tatilde_gorulur alanına hayir yazmayın; bilinmiyor yazarsanız araç iki tarihi de verir, başvuracak olan erken olanı esas alır."
+  - "Konkordatonun tasdikine itiraz etmiş alacaklı için istinaf süresi tebliğle değil, tasdik kararının ilanıyla başlar: ilan gününü yazın, gün eklemeyin, teblig alanına fiziki yazın (2004 m.308/a)."
+  - "Adli tatilde de görülen işlerde süre uzamaz: ör. işçinin açtığı dava, nafaka, velayet, çekişmesiz yargı (6100 m.103/1) ve özel kanunlarda sayılanlar (ör. kadastro mahkemesi: 3402 m.29; çocuğun iadesi: 5717 m.16). Davanız bunlardansa tatilde_gorulur alanına evet yazın. Emin değilseniz hayir yazmayın; bilinmiyor yazarsanız araç iki tarihi de verir."
+  - "Kararın kesin olup olmadığı, yani istinafa ya da temyize açık olup olmadığı incelenmez (6100 m.341, m.362)."
+  - "Özel kanunda ayrı yazılmış başvuru süreleri hesaplanmaz (6100 m.345/1)."
+  - "Karşı tarafın istinaf ya da temyiz dilekçesine cevap ve katılma yoluyla başvuru ayrıdır; süresi o dilekçenin tebliğiyle başlar (6100 m.347, m.348, m.366)."
+  - "Ceza davası kararları (5271 m.273, m.291) ve idari yargı kararları (sure: idari_istinaf_temyiz) bu hesabın dışındadır."
+  - "Araç saat vermez: elden verilen dilekçede süre son günün çalışma saati sonunda biter (6100 m.92, m.93), elektronik ortamda yapılan işlemde gün sonunda biter (6100 m.445/4)."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar:
+  - tr_uri: "tr://kanun/6100/m345/f1"
+    tertip: "5"
+    alinti: "İstinaf yoluna başvuru süresi iki haftadır. Bu süre, ilamın usulen taraflardan her birine tebliğiyle işlemeye başlar. İstinaf yoluna başvuru süresine ilişkin özel kanun hükümleri saklıdır."
+    metin_sha256: "651d2e253464c3438ff00b00f6485a58a4ba9efe4ff4c74fe78eebd0ac1b9457"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6100/m361/f1"
+    tertip: "5"
+    alinti: "Bölge adliye mahkemesi hukuk dairelerinden verilen temyizi kabil nihai kararlar ile hakem kararlarının iptali talebi üzerine verilen kararlara karşı tebliğ tarihinden itibaren iki hafta içinde temyiz yoluna başvurulabilir."
+    metin_sha256: "746627eb780c6d3add69f93d45c4a5bb33a29d7254b1a75bbf95d41913252e87"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6100/m94/f1"
+    tertip: "5"
+    alinti: "Kanunun belirlediği süreler kesindir."
+    metin_sha256: "e1aa7102be3c0f21f280efb627c125967c2dc931ade00c6f199cbc7563258e81"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum

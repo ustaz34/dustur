@@ -1,0 +1,1343 @@
+# `belirsiz` nedenleri: kanun cezayı yalnız anıyor ya da başka kanuna işliyor; yazdığı yol cezaların bir bölümünü kapsıyor; yolu idari yargı olan başka kanunun cezasını artırıyor ya da uyguluyor; cezayı davası idare mahkemesinde görülen bir kurul veriyor; ayrı itiraz yolu olan başka bir cezayla karışabiliyor; cezayı kimin verdiği anlaşılmıyor; ya da aşağıdaki 27/8 ölçütü.
+# 27/8 ölçütü: Kanundaki bütün idari para cezaları, maddede koşulsuz yazılmış bir kapatma, durdurma, faaliyetten men ya da belge geri alma kararıyla birlikte veriliyorsa `belirsiz`; bu karar cezaların yalnız bir bölümünde ya da tekrar, süre, takdir gibi bir koşulla geliyorsa `genel` ve `not`ta uyarı.
+# Uyarı (5326 m.27/8) yalnız ek karar maddede cezayla aynı fiil ya da o fiilin sürmesi veya tekrarı için yazılmışsa ve kanun iki kararı ayrı makamlara bırakmıyorsa eklenir; iki makam aynı kişi olabiliyorsa (ör. 5188) uyarı kalır.
+# 167, 3194 ve 5403 bu ölçüte göre `genel` olurdu; kuşku kuralıyla `belirsiz` bırakıldı.
+surum: 5
+durum: ajan_incelemeli
+tarama:
+  tarih: 2026-12-24
+  kanun_sayisi: 222
+  kaynak: "Yerel madde metinleri (maddeler.json, 20 Aralık 2026 kopyası); türü kanun olup metninde idari para cezası geçenler."
+kanunlar:
+  - kanun_no: "167"
+    ad: "Yeraltı Suları Hakkında Kanun"
+    yol: belirsiz
+    odeme: genel
+    madde: "m.18"
+    not: "Kanun başvuru yolu yazmıyor. m.18/b'deki cezada kuyu ayrıca kapatılır; m.18/a'dakinde ancak Devlet Su İşleri sakınca görürse kapatılır. Cezayla aynı işlemde aynı kişi için kapatma kararı da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "213"
+    ad: "Vergi Usul Kanunu"
+    yol: baska
+    odeme: kendi
+    madde: "m.377 (başvuru), m.368 (ödeme)"
+    not: "Vergi cezaları: vergi mahkemesinde dava açılır; uzlaşma da vardır (ek m.7). Kabahatler Kanunundaki 15 günlük başvuru bu cezalara uygulanmaz."
+  - kanun_no: "222"
+    ad: "İlköğretim ve Eğitim Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "298"
+    ad: "Seçimlerin Temel Hükümleri ve Seçmen Kütükleri Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayı Cumhuriyet savcısı verir (m.175)."
+  - kanun_no: "618"
+    ad: "Limanlar Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "634"
+    ad: "Kat Mülkiyeti Kanunu"
+    yol: baska
+    odeme: genel
+    madde: "m.33/3, m.34"
+    not: "Cezayı davaya bakan mahkeme verir; mahkemenin verdiği cezaya yalnız itiraz edilir (5326 m.27/5)."
+  - kanun_no: "775"
+    ad: "Gecekondu Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "815"
+    ad: "Türkiye Sahillerinde Nakliyatı Bahriye (Kabotaj) ve Limanlarla Kara Suları Dahilinde İcrayi Sanat ve Ticaret Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "854"
+    ad: "Deniz İş Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayı Çalışma ve Sosyal Güvenlik Bakanlığı bölge müdürü verir (ek m.1); m.53'teki sulh ceza mahkemesi suçlar içindir."
+  - kanun_no: "984"
+    ad: "Ecza Ticarethaneleriyle Sanat ve Ziraat İşlerinde Kullanılan Zehirli ve Müessir Kimyevi Maddelerin Satıldığı Dükkanlara Mahsus Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayla aynı işlemde aynı kişi için işletmenin faaliyetten men edilmesi (m.21) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "992"
+    ad: "Seriri ve Gıdai Taharriyat ve Tahlilat Yapılan ve Masli Teamüller Aranılan Umuma Mahsus Bakteriyoloji ve Kimya Laboratuvarları Kanunu"
+    yol: belirsiz
+    odeme: genel
+    madde: "m.10"
+    not: "Kanun başvuru yolu yazmıyor. Ceza verilince laboratuvar da kapatılır (m.10). Cezayla aynı işlemde aynı kişi için kapatma kararı da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "1136"
+    ad: "Avukatlık Kanunu"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.64, m.86, m.157"
+    not: "Baronun para cezasına karşı ayrı itiraz yolu var (on beş gün; Türkiye Barolar Birliğine otuz gün). Cumhuriyet savcısının verdiği idari para cezası için (m.17, m.35, m.63) kanun yol yazmıyor; iki ceza karışabilir."
+  - kanun_no: "1163"
+    ad: "Kooperatifler Kanunu"
+    yol: genel
+    odeme: kendi
+    madde: "ek m.2"
+    not: "Ödeme süresi tebliğden itibaren bir aydır."
+  - kanun_no: "1219"
+    ad: "Tababet ve Şuabatı San'atlarının Tarzı İcrasına Dair Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "1262"
+    ad: "İspençiyari ve Tıbbi Müstahzarlar Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "1380"
+    ad: "Su Ürünleri Kanunu"
+    yol: baska
+    odeme: kendi
+    madde: "ek m.3"
+    not: "On beş gün içinde idare mahkemesi; ödeme süresi bir aydır (ek m.3)."
+  - kanun_no: "1567"
+    ad: "Türk Parasının Kıymetini Koruma Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayı Cumhuriyet savcısı verir (m.3)."
+  - kanun_no: "1593"
+    ad: "Umumi Hıfzıssıhha Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Ek m.2 de on beş gün içinde sulh ceza mahkemesini gösteriyor."
+  - kanun_no: "1608"
+    ad: "Umuru Belediyeye Müteallik Ahkamı Cezaiye Hakkında 16 Nisan 1340 Tarih ve 486 Numaralı Kanunun Bazı Maddelerini Muaddil Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayı belediye encümeni verir."
+  - kanun_no: "1618"
+    ad: "Seyahat Acentaları ve Seyahat Acentaları Birliği Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "1632"
+    ad: "Askeri Ceza Kanunu"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.63 (cezanın anıldığı madde)"
+    not: "Askeralma Kanunundaki cezayı anıyor; kendisi idari para cezası düzenlemiyor. 7179 sayılı Kanuna bakılmalı."
+  - kanun_no: "1705"
+    ad: "Ticarette Tağşişin Men'i ve İhracatın Murakabesi ve Korunması Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayla aynı işlemde aynı kişi için sınai ya da ticari faaliyetin durdurulması (m.6) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "1774"
+    ad: "Kimlik Bildirme Kanunu"
+    yol: genel
+    odeme: kendi
+    madde: "ek m.1, ek m.3"
+    not: "Ödeme süresi tebliğden itibaren bir aydır. Cezayla aynı işlemde aynı kişi için işletme ruhsatının iptali (ek m.1, ek m.3) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "2004"
+    ad: "İcra ve İflas Kanunu"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.114"
+    not: "Cezayı icra dairesi veriyor; başvuru yolu ve ödeme süresi yazmıyor."
+  - kanun_no: "2090"
+    ad: "Tabii Afetlerden Zarar Gören Çiftçilere Yapılacak Yardımlar Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "2219"
+    ad: "Hususi Hastaneler Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "2313"
+    ad: "Uyuşturucu Maddelerin Murakabesi Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "2464"
+    ad: "Belediye Gelirleri Kanunu"
+    yol: genel
+    odeme: kendi
+    madde: "mükerrer m.79"
+    not: "Altyapı kazısı cezasını belediye encümeni verir. Ödeme süresi tebliğden itibaren bir aydır."
+  - kanun_no: "2521"
+    ad: "Avda ve Sporda Kullanılan Tüfekler, Nişan Tabancaları ve Av Bıçaklarının Yapımı, Alımı, Satımı ve Bulundurulmasına Dair Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.11"
+    not: "6502 sayılı Kanundaki cezayı mülki amire verdiriyor; başvuruda 6502 m.78'in uygulanıp uygulanmadığı yazmıyor."
+  - kanun_no: "2548"
+    ad: "Gemi Sağlık Resmi Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Aynı numarayı taşıyan başka bir kanun daha vardır; bu satır gemi sağlık resmi kanunu içindir."
+  - kanun_no: "2559"
+    ad: "Polis Vazife ve Salahiyet Kanunu"
+    yol: baska
+    odeme: genel
+    madde: "m.6"
+    not: "Yedi gün içinde idare mahkemesine itiraz; itiraz üzerine verilen karar kesindir."
+  - kanun_no: "2634"
+    ad: "Turizmi Teşvik Kanunu"
+    yol: genel
+    odeme: kendi
+    madde: "m.33"
+    not: "Ödeme süresi tebliğden itibaren bir aydır. Cezayla aynı işlemde aynı kişi için işletme faaliyetinin durdurulması ya da belgenin iptali (m.33) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "2813"
+    ad: "Bilgi Teknolojileri ve İletişim Kurumunun Kuruluşuna İlişkin Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.5 (cezanın anıldığı madde)"
+    not: "Kurumun başka kanunlara göre verdiği cezaları gelir olarak anıyor. Cezayı yazan kanuna (ör. 5809) bakılmalı."
+  - kanun_no: "2827"
+    ad: "Nüfus Planlaması Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "2828"
+    ad: "Sosyal Hizmetler Kanunu"
+    yol: genel
+    odeme: kendi
+    madde: "m.35/A"
+    not: "Ödeme süresi tebliğden itibaren bir aydır."
+  - kanun_no: "2841"
+    ad: "Zorunlu İlköğrenim Çağı Dışında Kalmış Okuma - Yazma Bilmeyen Vatandaşların, Okur - Yazar Duruma Getirilmesi veya Bunlara İlkokul Düzeyinde Eğitim - Öğretim Yaptırılması Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "2844"
+    ad: "Fındık Üretiminin Planlanması ve Dikim Alanlarının Belirlenmesi Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "2860"
+    ad: "Yardım Toplama Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "2866"
+    ad: "Öğrencilerle İlgili Bazı Basılı Evrakın Milli Eğitim Bakanlığınca Hazırlanması, Bastırılması ve Satılması Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "2872"
+    ad: "Çevre Kanunu"
+    yol: baska
+    odeme: genel
+    madde: "m.25"
+    not: "Tebliğden itibaren otuz gün içinde idare mahkemesinde dava."
+  - kanun_no: "2873"
+    ad: "Milli Parklar Kanunu"
+    yol: belirsiz
+    odeme: kendi
+    madde: "m.20 (cezayı artıran madde), ek m.1 (ödeme)"
+    not: "Kendi cezası için yol yazmıyor; m.20 başka kanunların cezalarını (6831, 4915, 1380) bir misli artırıyor, 1380'de idare mahkemesi yazılı. Ödeme süresi tebliğden itibaren bir aydır."
+  - kanun_no: "2893"
+    ad: "Türk Bayrağı Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "2903"
+    ad: "Pamuk Islahı Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "2918"
+    ad: "Karayolları Trafik Kanunu"
+    yol: genel
+    odeme: kendi
+    madde: "m.115, m.35"
+    not: "Ödeme süresi tebliğden itibaren bir ay (m.115), araç muayene istasyonuna verilen cezada on beş gündür (m.35). Cezayla aynı işlemde aynı kişi için sürücü belgesinin trafik görevlisince geri alınması ya da aracın trafikten men edilmesi (ör. m.23, m.48) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "2920"
+    ad: "Türk Sivil Havacılık Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "3039"
+    ad: "Çeltik Ekimi Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "3092"
+    ad: "Çay Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "3093"
+    ad: "Türkiye Radyo - Televizyon Kurumu Gelirleri Kanunu"
+    yol: baska
+    odeme: kendi
+    madde: "m.5, m.6"
+    not: "Bir ay içinde idare mahkemesi; ödeme süresi de bir aydır (m.5)."
+  - kanun_no: "3153"
+    ad: "Radiyoloji, Radiyom ve Elektrikle Tedavi ve Diğer Fizyoterapi Müesseseleri Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "3194"
+    ad: "İmar Kanunu"
+    yol: belirsiz
+    odeme: genel
+    madde: "m.42"
+    not: "Kanun başvuru yolu yazmıyor. Cezayla aynı işlemde aynı kişi için mühürleme ya da yıkım kararı (m.32) da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "3213"
+    ad: "Maden Kanunu"
+    yol: baska
+    odeme: kendi
+    madde: "m.13"
+    not: "Otuz gün içinde idare mahkemesi; ödeme süresi bir aydır."
+  - kanun_no: "3224"
+    ad: "Türk Diş Hekimleri Birliği Kanunu"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.18, m.29, m.39, m.47"
+    not: "Odanın disiplin para cezasının kendi itiraz yolu var; idari para cezası için kanun yol yazmıyor. İki ceza karışabilir."
+  - kanun_no: "3284"
+    ad: "Bazı Maden Hurdalarının Dışarı Çıkarılmasının Yasak Edilmesi ve Satınalınması Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "3294"
+    ad: "Sosyal Yardımlaşma ve Dayanışmayı Teşvik Kanunu"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "ek m.5 (cezanın anıldığı madde)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "3298"
+    ad: "Uyuşturucu Maddelerle İlgili Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "3308"
+    ad: "Mesleki Eğitim Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayla aynı işlemde aynı kişi için meslekten geçici men ya da işyerinin kapatılması (m.41) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "3359"
+    ad: "Sağlık Hizmetleri Temel Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "3402"
+    ad: "Kadastro Kanunu"
+    yol: baska
+    odeme: genel
+    madde: "m.42"
+    not: "Cezayı kadastro hâkimi verir; mahkemenin verdiği cezaya yalnız itiraz edilir (5326 m.27/5)."
+  - kanun_no: "3468"
+    ad: "Pul ve Kıymetli Kağıtların Bayiler ve Memurlar Vasıtasiyle Sattırılmasına ve Bunlara Satış Aidatı Verilmesine Dair Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayla aynı işlemde aynı kişi için bayinin ruhsat tezkeresinin iptali (m.5) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "3516"
+    ad: "Ölçüler ve Ayar Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "3573"
+    ad: "Zeytinciliğin Islahı ve Yabanilerin Aşılattırılması Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "3621"
+    ad: "Kıyı Kanunu"
+    yol: belirsiz
+    odeme: genel
+    madde: "m.15"
+    not: "Kendi cezası için yol yazmıyor; m.15 İmar Kanununa göre verilecek cezayı bir kat artırıyor, engel koyma cezasında engelin kaldırılmasına da karar veriliyor. Cezayla aynı işlemde aynı kişi için kaldırma ya da yıkım kararı da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "3624"
+    ad: "Küçük ve Orta Ölçekli İşletmeleri Geliştirme ve Destekleme İdaresi Başkanlığı Teşvik ve Muafiyetleri Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "3634"
+    ad: "Milli Müdafaa Mükellefiyeti Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "3670"
+    ad: "Milli Piyango Teşkiline Dair Kanun"
+    yol: belirsiz
+    odeme: genel
+    madde: "m.13"
+    not: "Kanun başvuru yolu yazmıyor. Ceza verilen bayinin ruhsatnamesi de geri alınır (m.13). Cezayla aynı işlemde aynı kişi için bu karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8). Aynı numarayı taşıyan başka bir kanun daha vardır; bu satır Milli Piyango kanunu içindir."
+  - kanun_no: "4054"
+    ad: "Rekabetin Korunması Hakkında Kanun"
+    yol: baska
+    odeme: genel
+    madde: "m.55"
+    not: "İdare mahkemesinde dava; kanun süre yazmıyor. Uzlaşmayla kesinleşen cezaya dava açılamaz (m.43)."
+  - kanun_no: "4081"
+    ad: "Çiftçi Mallarının Korunması Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Kabahatler Kanununa açıkça gönderiyor (m.10)."
+  - kanun_no: "4108"
+    ad: "213 Sayılı Vergi Usul Kanunu, 6183 Sayılı Amme Alacaklarının Tahsil Usulü Hakkında Kanun, 193 Sayılı Gelir Vergisi Kanunu, 5422 Sayılı Kurumlar Vergisi Kanunu ve 3065 Sayılı Katma Değer Vergisi Kanununda Değişiklikler Yapılması Hakkında Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.38"
+    not: "Değişiklik kanunu; ceza Milli Piyango hakkındaki 320 sayılı Kanun Hükmünde Kararnameye bağlı, o metin taranmadı."
+  - kanun_no: "4207"
+    ad: "Tütün Ürünlerinin Zararlarının Önlenmesi ve Kontrolü Hakkında Kanun"
+    yol: belirsiz
+    odeme: genel
+    madde: "m.5"
+    not: "Kanun başvuru yolu yazmıyor. Mülki amirin, belediye zabıtasının ve kamu görevlilerinin verdiği cezalarda kanunda ayrı yol yok. Radyo ve Televizyon Üst Kurulunun verdiği cezada (m.5/4, m.5/14) 6112 m.47/3 Üst Kurula karşı davalar için Ankara idare mahkemelerini yetkili sayıyor; tütün piyasası kurulunun verdiği ceza için de yol açık değil."
+  - kanun_no: "4247"
+    ad: "17.7.1964 Tarihli, 506 Sayılı Sosyal Sigortalar Kanunu ve 2.9.1971 Tarihli, 1479 Sayılı Esnaf ve Sanatkarlar ve Diğer Bağımsız Çalışanlar Sosyal Sigortalar Kurumu Kanunu ile 17.10.1983 Tarihli, 2926 Sayılı Tarımda Kendi Adına ve Hesabına Çalışanlar Sosyal Sigortalar Kanununa Göre Tahakkuk Eden Prim ve Diğer Alacaklarının Tahsilatının Hızlandırılması Hakkında Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.1, m.2 (cezanın anıldığı maddeler)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "4250"
+    ad: "İspirto ve İspirtolu İçkiler İnhisarı Kanunu"
+    yol: belirsiz
+    odeme: genel
+    madde: "m.7"
+    not: "Kanun başvuru yolu yazmıyor. 4733 m.8 bu kanuna aykırılıkların bir bölümünü kendisi cezalandırıyor ve on beş gün içinde idare mahkemesini gösteriyor; m.7/1-e'deki cezanın tutarı da 4733 m.8'dedir. Radyo ve televizyonlara cezayı Radyo ve Televizyon Üst Kurulu verir (6112 m.47/3: Ankara idare mahkemeleri)."
+  - kanun_no: "4447"
+    ad: "İşsizlik Sigortası Kanunu"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.54"
+    not: "İdari para cezaları ve idari işlemler için Kuruma on beş gün içinde itiraz yazıyor; hangi cezaların bu yola girdiği metinden kesin anlaşılmıyor."
+  - kanun_no: "4458"
+    ad: "Gümrük Kanunu"
+    yol: baska
+    odeme: kendi
+    madde: "m.242 (başvuru), m.244 (uzlaşma), m.232, m.198 (ödeme)"
+    not: "Önce on beş gün içinde üst makama itiraz, ret üzerine idari yargı; uzlaşma da vardır. Gümrük vergileriyle birlikte alınan ceza bu vergilerle aynı zamanda ödenir (m.232): denetimde eksik bulunan vergide tebliğden itibaren on beş gün, itiraz edilirse süre kesilir (m.198). Uzlaşılan ceza bir ay içinde ödenir (m.244/5)."
+  - kanun_no: "4536"
+    ad: "Denizlerde ve Yurt Yüzeyinde Görülen Patlayıcı Madde ve Şüpheli Cisimlere Uygulanacak Esaslara İlişkin Kanun"
+    yol: baska
+    odeme: genel
+    madde: "m.15"
+    not: "Yedi gün içinde yetkili mahkemeye başvuru; mahkemenin kararı kesindir."
+  - kanun_no: "4562"
+    ad: "Organize Sanayi Bölgeleri Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "4628"
+    ad: "Enerji Piyasası Düzenleme Kurumunun Teşkilat ve Görevleri Hakkında Kanun"
+    yol: baska
+    odeme: genel
+    madde: "m.12"
+    not: "İdare mahkemesinde dava; kanun süre yazmıyor."
+  - kanun_no: "4632"
+    ad: "Bireysel Emeklilik Tasarruf ve Yatırım Sistemi Kanunu"
+    yol: belirsiz
+    odeme: genel
+    madde: "m.22"
+    not: "Cezayı iki ayrı kurum verebiliyor; kanun başvuru yolu yazmıyor. Sermaye Piyasası Kurulunun kararlarında idari yargı yolu 6362 sayılı Kanunda yazılı."
+  - kanun_no: "4634"
+    ad: "Şeker Kanunu"
+    yol: baska
+    odeme: genel
+    madde: "m.11"
+    not: "İdare mahkemesinde dava; kanun süre yazmıyor."
+  - kanun_no: "4646"
+    ad: "Doğal Gaz Piyasası Kanunu"
+    yol: baska
+    odeme: genel
+    madde: "m.10"
+    not: "İdare mahkemesinde dava; kanun süre yazmıyor."
+  - kanun_no: "4654"
+    ad: "Memleket İçi Düşmana Karşı Silahlı Müdafaa Mükellefiyeti Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "4708"
+    ad: "Yapı Denetimi Hakkında Kanun"
+    yol: baska
+    odeme: kendi
+    madde: "m.8"
+    not: "On beş gün içinde idare mahkemesi; ödeme süresi bir aydır."
+  - kanun_no: "4733"
+    ad: "Tütün, Tütün Mamulleri ve Alkol Piyasasının Düzenlenmesine Dair Kanun"
+    yol: baska
+    odeme: genel
+    madde: "m.8"
+    not: "On beş gün içinde idare mahkemesinde dava (2577 sayılı Kanun)."
+  - kanun_no: "4734"
+    ad: "Kamu İhale Kanunu"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "ek m.8"
+    not: "Kamu görevlilerine kesilen ceza; kimin verdiği ve başvuru yolu yazmıyor."
+  - kanun_no: "4736"
+    ad: "Kamu Kurum ve Kuruluşlarının Ürettikleri Mal ve Hizmet Tarifeleri ile Bazı Kanunlarda Değişiklik Yapılması Hakkında Kanun"
+    yol: genel
+    odeme: kendi
+    madde: "m.1"
+    not: "Ödeme süresi tebliğden itibaren bir aydır."
+  - kanun_no: "4737"
+    ad: "Endüstri Bölgeleri Kanunu"
+    yol: belirsiz
+    odeme: kendi
+    madde: "m.4/A (İmar Kanununa göre ceza yetkisi veren madde), m.4/D (ödeme)"
+    not: "Kendi cezası için yol yazmıyor; m.4/A'da Bakanlık İmar Kanununun 32 ve 42. maddelerine göre ceza veriyor, yıkım kararı da alabiliyor (5326 m.27/8). Ödeme süresi tebliğden itibaren bir aydır."
+  - kanun_no: "4749"
+    ad: "Kamu Finansmanı ve Borç Yönetiminin Düzenlenmesi Hakkında Kanun"
+    yol: belirsiz
+    odeme: kendi
+    madde: "m.14/A"
+    not: "Başvuru yolu yazmıyor; geçici m.37 Sermaye Piyasası Kanununa gönderiyor. Ödeme süresi bir aydır (m.14/A)."
+  - kanun_no: "4854"
+    ad: "Bazı Kanunlardaki Cezaların İdari Para Cezasına Dönüştürülmesine Dair Kanun"
+    yol: baska
+    odeme: genel
+    madde: "m.3, m.4, m.5, ek m.1"
+    not: "Yedi gün içinde idare mahkemesine itiraz. Bu kanunun değiştirdiği kanunların sonradan değişmiş olanları vardır; cezayı yazan kanuna ayrıca bakılmalıdır."
+  - kanun_no: "4857"
+    ad: "İş Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "4904"
+    ad: "Türkiye İş Kurumu ile İlgili Bazı Düzenlemeler Hakkında Kanun"
+    yol: genel
+    odeme: kendi
+    madde: "m.20"
+    not: "Ödeme süresi otuz gündür; boşlukta Kabahatler Kanununa açıkça gönderiyor (m.20)."
+  - kanun_no: "4915"
+    ad: "Kara Avcılığı Kanunu"
+    yol: genel
+    odeme: kendi
+    madde: "2873 ek m.1"
+    not: "Ödeme süresi 2873 sayılı Kanunun ek 1. maddesinde bir ay olarak yazılı. Cezayla aynı işlemde aynı kişi için avcılık belgesinin iptali (m.29) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "4922"
+    ad: "Denizde Can ve Mal Koruma Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayla aynı işlemde aynı kişi için geminin seferden alıkonulması ya da belgelerinin iptali (m.20, m.21) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "4925"
+    ad: "Karayolu Taşıma Kanunu"
+    yol: genel
+    odeme: kendi
+    madde: "m.26"
+    not: "Ödeme süresi tebliğden itibaren bir aydır."
+  - kanun_no: "5015"
+    ad: "Petrol Piyasası Kanunu"
+    yol: baska
+    odeme: kendi
+    madde: "m.21 (başvuru), m.19 (ödeme)"
+    not: "İdare mahkemesinde dava; kanun süre yazmıyor. Ödeme süresi bir aydır (m.19)."
+  - kanun_no: "5018"
+    ad: "Kamu Mali Yönetimi ve Kontrol Kanunu"
+    yol: belirsiz
+    odeme: kendi
+    madde: "m.53, m.73"
+    not: "Cezayı üst yönetici personele verir ve maaştan keser; başvuru yolu yazmıyor."
+  - kanun_no: "5070"
+    ad: "Elektronik İmza Kanunu"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.8, m.13, m.18"
+    not: "Kanun itiraz için başka maddelere gönderiyor; o maddelerde başvuru yolu yazan fıkralar artık yok. Bilgi Teknolojileri ve İletişim Kurumunun cezalarında idari yargı yolu 5809 m.62'de yazılı."
+  - kanun_no: "5083"
+    ad: "Türkiye Cumhuriyeti Devletinin Para Birimi Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "5174"
+    ad: "Türkiye Odalar ve Borsalar Birliği ile Odalar ve Borsalar Kanunu"
+    yol: baska
+    odeme: genel
+    madde: "m.93"
+    not: "Otuz gün içinde idare mahkemesine itiraz; itiraz cezanın yerine getirilmesini durdurmaz."
+  - kanun_no: "5188"
+    ad: "Özel Güvenlik Hizmetlerine Dair Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayla aynı işlemde aynı kişi için özel güvenlik kimlik kartının iptali (m.20) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "5193"
+    ad: "Optisyenlik Hakkında Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "ek m.2, m.14, m.15"
+    not: "Disiplin para cezasında on beş günlük ayrı itiraz var; mülki amirin verdiği idari para cezası için kanun yol yazmıyor. İki ceza karışabilir."
+  - kanun_no: "5199"
+    ad: "Hayvanları Koruma Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "5224"
+    ad: "Sinema Filmlerinin Değerlendirilmesi ve Sınıflandırılması ile Desteklenmesi Hakkında Kanun"
+    yol: genel
+    odeme: kendi
+    madde: "m.13"
+    not: "Ödeme süresi tebliğden itibaren bir aydır. Cezayla aynı işlemde aynı kişi için filmin gösterim ve dağıtımının durdurulması (m.13) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "5225"
+    ad: "Kültür Yatırımları ve Girişimlerini Teşvik Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "5228"
+    ad: "Bazı Kanunlarda ve 178 Sayılı Kanun Hükmünde Kararnamede Değişiklik Yapılması Hakkında Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.35"
+    not: "Değişiklik kanunu; cezayı 2918 m.35'e işliyor. 2918 sayılı Kanuna bakılmalı."
+  - kanun_no: "5252"
+    ad: "Türk Ceza Kanununun Yürürlük ve Uygulama Şekli Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "5253"
+    ad: "Dernekler Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayla aynı işlemde aynı kişi için izinsiz şubenin, temsilciliğin ya da tesisin kapatılması (m.32/g, m.32/m) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "5262"
+    ad: "Organik Tarım Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayla aynı işlemde aynı kişi için yetki belgesinin ya da çalışma izninin iptali (m.12) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "5271"
+    ad: "Ceza Muhakemesi Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayı Cumhuriyet savcısı verir (m.94, m.128/A)."
+  - kanun_no: "5300"
+    ad: "Tarım Ürünleri Lisanslı Depoculuk Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "5302"
+    ad: "İl Özel İdaresi Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayla aynı işlemde aynı kişi için işyerinin kapatılması (m.55, m.56) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "5307"
+    ad: "Sıvılaştırılmış Petrol Gazları (LPG) Piyasası Kanunu"
+    yol: baska
+    odeme: kendi
+    madde: "m.18 (başvuru), m.16 (ödeme)"
+    not: "İdare mahkemesinde dava; kanun süre yazmıyor. Ödeme süresi bir aydır (m.16)."
+  - kanun_no: "5324"
+    ad: "Kozmetik Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "5326"
+    ad: "Kabahatler Kanunu"
+    yol: genel
+    odeme: genel
+    madde: "m.27"
+    not: "Mahkemenin verdiği cezaya yalnız itiraz edilir (m.27/5; ör. m.43/A)."
+  - kanun_no: "5352"
+    ad: "Adli Sicil Kanunu"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.5 (cezanın anıldığı madde)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "5368"
+    ad: "Lisanslı Harita Kadastro Mühendisleri ve Büroları Hakkında Kanun"
+    yol: baska
+    odeme: genel
+    madde: "m.10"
+    not: "Altmış gün içinde idare mahkemesi. Aynı numarayı taşıyan başka bir kanun daha vardır (Verem Savaşı Kanunu)."
+  - kanun_no: "5369"
+    ad: "Evrensel Hizmet Kanunu"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.6 (cezanın anıldığı madde)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "5378"
+    ad: "Engelliler Hakkında Kanun"
+    yol: genel
+    odeme: kendi
+    madde: "geçici m.3"
+    not: "Ödeme süresi tebliğden itibaren bir aydır."
+  - kanun_no: "5395"
+    ad: "Çocuk Koruma Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "5403"
+    ad: "Toprak Koruma ve Arazi Kullanımı Kanunu"
+    yol: belirsiz
+    odeme: genel
+    madde: "m.20, m.21"
+    not: "Kanun başvuru yolu yazmıyor. m.21/a'da izinsiz iş durdurulur ve ceza verilir; m.20 ve m.21/b'de faaliyet ancak ilk cezadan sonra verilen sürenin sonunda aykırılık sürerse durdurulur; m.21'deki abonelik ve tüzel kişi cezalarında durdurma yazmıyor. Cezayla aynı işlemde aynı kişi için durdurma ya da yıkım kararı da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "5411"
+    ad: "Bankacılık Kanunu"
+    yol: baska
+    odeme: genel
+    madde: "m.105"
+    not: "İdare mahkemesinde dava; kanun süre yazmıyor."
+  - kanun_no: "5429"
+    ad: "Türkiye İstatistik Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "5454"
+    ad: "T.C. Emekli Sandığı, Sosyal Sigortalar Kurumu ve Bağ-Kurdan Aylık veya Gelir Almakta Olanlara Ek Ödeme Yapılması ile Sosyal Sigortalar Kurumu ve Bağ-Kurdan Aylık veya Gelir Almakta Olanlara Ödenen Gelir ve Aylıklarda 2006 Yılında Yapılacak Artışlar ve Bazı Kanunlarda Değişiklik Yapılması Hakkında Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.4 (cezanın anıldığı madde)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "5458"
+    ad: "Sosyal Güvenlik Prim Alacaklarının Yeniden Yapılandırılması ve Bazı Kanunlarda Değişiklik Yapılması Hakkında Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.1 (cezanın anıldığı madde)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "5464"
+    ad: "Banka Kartları ve Kredi Kartları Kanunu"
+    yol: belirsiz
+    odeme: genel
+    madde: "m.35"
+    not: "Cezayı Bankacılık Düzenleme ve Denetleme Kurulu veriyor; kanun yol yazmıyor. Kurulun idari yaptırımlarında idare mahkemesi 5411 m.105'te yazılı."
+  - kanun_no: "5488"
+    ad: "Tarım Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "5490"
+    ad: "Nüfus Hizmetleri Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "5502"
+    ad: "Sosyal Güvenlik Kurumuna İlişkin Bazı Düzenlemeler Hakkında Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.37 (cezanın anıldığı madde)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "5510"
+    ad: "Sosyal Sigortalar ve Genel Sağlık Sigortası Kanunu"
+    yol: baska
+    odeme: kendi
+    madde: "m.102"
+    not: "Önce on beş gün içinde Kuruma itiraz; ret üzerine otuz gün içinde idare mahkemesi. Ödeme süresi on beş gündür; bu sürede peşin ödenirse dörtte üçü alınır."
+  - kanun_no: "5544"
+    ad: "Meslekî Yeterlilik Kurumu ile İlgili Bazı Düzenlemeler Hakkında Kanun"
+    yol: genel
+    odeme: kendi
+    madde: "ek m.1"
+    not: "Ödeme süresi tebliğden itibaren bir aydır."
+  - kanun_no: "5549"
+    ad: "Suç Gelirlerinin Aklanmasının Önlenmesi Hakkında Kanun"
+    yol: baska
+    odeme: genel
+    madde: "m.13/7"
+    not: "İdari yargı; kanun süre yazmıyor."
+  - kanun_no: "5553"
+    ad: "Tohumculuk Kanunu"
+    yol: baska
+    odeme: genel
+    madde: "m.12"
+    not: "Yedi gün içinde idare mahkemesi."
+  - kanun_no: "5564"
+    ad: "Kimyasal Silahların Geliştirilmesi, Üretimi, Stoklanması ve Kullanımının Yasaklanması Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayla aynı işlemde aynı kişi için işletme izninin iptali (m.4) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "5580"
+    ad: "Özel Öğretim Kurumları Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayla aynı işlemde aynı kişi için kurumun kapatılması ya da kurum açma izninin iptali (m.3, m.7) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "5607"
+    ad: "Kaçakçılıkla Mücadele Kanunu"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "geçici m.3 (cezanın anıldığı madde)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "5624"
+    ad: "Kan ve Kan Ürünleri Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayla aynı işlemde aynı kişi için faaliyetten men ya da faaliyetin durdurulması (m.6) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "5627"
+    ad: "Enerji Verimliliği Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "5651"
+    ad: "İnternet Ortamında Yapılan Yayınların Düzenlenmesi ve Bu Yayınlar Yoluyla İşlenen Suçlarla Mücadele Edilmesi Hakkında Kanun"
+    yol: belirsiz
+    odeme: genel
+    madde: "m.8/12, m.7"
+    not: "Ayrı yol yalnız Başkanlığın verdiği cezalar içindir: idari yargı (2577 sayılı Kanun, m.8/12). m.7'de mülki amirin verdiği ceza için kanun yol yazmıyor."
+  - kanun_no: "5661"
+    ad: "Yüksek Öğrenim Öğrenci Yurtları ve Aşevleri Hakkındaki Kanuna Ek Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Aynı numarayı taşıyan başka bir kanun daha vardır; bu satır yurt ve aşevleri kanunu içindir. Cezayla aynı işlemde aynı kişi için kurum açma izninin ve çalışma ruhsatının iptali (m.1) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "5681"
+    ad: "Matbaalar Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayı Cumhuriyet savcısı verir."
+  - kanun_no: "5682"
+    ad: "Pasaport Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "5684"
+    ad: "Sigortacılık Kanunu"
+    yol: belirsiz
+    odeme: genel
+    madde: "m.24/23, m.26/21, m.34"
+    not: "Cezayı ayrı ayrı kuruluşlar verebiliyor; disiplin cezasında idareye itiraz var, idari para cezası için kanun yol yazmıyor."
+  - kanun_no: "5686"
+    ad: "Jeotermal Kaynaklar ve Doğal Mineralli Sular Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "m.11/4'teki ceza 5302 sayılı Kanuna göre verilir. Cezayla aynı işlemde aynı kişi için faaliyetin durdurulması ya da ruhsatın iptali (m.11) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "5729"
+    ad: "Ses ve Gaz Fişeği Atabilen Silahlar Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "5737"
+    ad: "Vakıflar Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Kabahatler Kanununa açıkça gönderiyor (m.11)."
+  - kanun_no: "5738"
+    ad: "Spor Müsabakalarına Dayalı Sabit İhtimalli ve Müşterek Bahis Oyunlarının Özel Hukuk Tüzel Kişilerine Yaptırılması Hakkında Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.24"
+    not: "Sözleşmeye dayanan ceza; başvuru yolu yazmıyor."
+  - kanun_no: "5809"
+    ad: "Elektronik Haberleşme Kanunu"
+    yol: baska
+    odeme: kendi
+    madde: "m.62 (başvuru), m.61, m.60/A (ödeme)"
+    not: "İdare mahkemesinde dava. Ödeme süresi otuz gündür. m.60'ta Cumhuriyet savcısının verdiği ceza da vardır."
+  - kanun_no: "5838"
+    ad: "Bazı Kanunlarda Değişiklik Yapılması Hakkında Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "geçici m.2 (cezanın anıldığı madde)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "5846"
+    ad: "Fikir ve Sanat Eserleri Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "5898"
+    ad: "Uçucu Maddelerin Zararlarından İnsan Sağlığının Korunmasına Dair Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "5941"
+    ad: "Çek Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayı Cumhuriyet savcısı verir."
+  - kanun_no: "5953"
+    ad: "Basın Mesleğinde Çalışanlarla Çalıştıranlar Arasındaki Münasebetlerin Tanzimi Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "5957"
+    ad: "Sebze ve Meyveler ile Yeterli Arz ve Talep Derinliği Bulunan Diğer Malların Ticaretinin Düzenlenmesi Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayla aynı işlemde aynı kişi için faaliyetten men ya da toptancı halinin faaliyetinin durdurulması (m.14) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "5977"
+    ad: "Biyogüvenlik Kanunu"
+    yol: belirsiz
+    odeme: kendi
+    madde: "m.15"
+    not: "Kanun başvuru yolu yazmıyor; m.15/9 yalnız cezayı kimin verdiğini söylüyor: 5. fıkradakini davaya bakan mahkeme (5326 m.27/5: itiraz), 6 ve 7. fıkralardakini Cumhuriyet savcısı. Ödeme süresi bir aydır (m.15/9)."
+  - kanun_no: "5996"
+    ad: "Veteriner Hizmetleri, Bitki Sağlığı, Gıda ve Yem Kanunu"
+    yol: genel
+    odeme: kendi
+    madde: "m.42"
+    not: "Ödeme süresi otuz gündür. Cezayla aynı işlemde aynı kişi için faaliyetten men ya da faaliyetin durdurulması (ör. m.36, m.41) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "6001"
+    ad: "Karayolları Genel Müdürlüğünün Hizmetleri Hakkında Kanun"
+    yol: genel
+    odeme: kendi
+    madde: "m.30/3"
+    not: "Ödeme süresi bir aydır. Karayolunda Çevre Kanununa göre verilen cezada 2872 sayılı Kanuna bakılmalı (m.30/2)."
+  - kanun_no: "6015"
+    ad: "Devlet Desteklerinin İzlenmesi ve Denetlenmesi Hakkında Kanun"
+    yol: belirsiz
+    odeme: genel
+    madde: "ek m.1, m.6"
+    not: "Kanun Kurul kararlarında Danıştayı anıyor; cezanın bu yola girip girmediği yazmıyor."
+  - kanun_no: "6102"
+    ad: "Türk Ticaret Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "6111"
+    ad: "Bazı Alacakların Yeniden Yapılandırılması ile Sosyal Sigortalar ve Genel Sağlık Sigortası Kanunu ve Diğer Bazı Kanun ve Kanun Hükmünde Kararnamelerde Değişiklik Yapılması Hakkında Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.1, m.2, m.3, m.5, m.12, m.13, m.17, geçici m.5 (cezanın anıldığı maddeler)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "6112"
+    ad: "Radyo ve Televizyonların Kuruluş ve Yayın Hizmetleri Hakkında Kanun"
+    yol: baska
+    odeme: kendi
+    madde: "m.32"
+    not: "On beş gün içinde idare mahkemesi (m.32/9); ödeme süresi bir aydır (m.32/11)."
+  - kanun_no: "6114"
+    ad: "Ölçme, Seçme ve Yerleştirme Merkezi Hizmetleri Hakkında Kanun"
+    yol: baska
+    odeme: kendi
+    madde: "m.10/9"
+    not: "Başkanlık merkezinin bulunduğu yerdeki idare mahkemesinde dava; kanun süre yazmıyor. Ödeme süresi bir aydır."
+  - kanun_no: "6136"
+    ad: "Ateşli Silahlar ve Bıçaklar ile Diğer Aletler Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayı mülki amir verir (m.6, m.13)."
+  - kanun_no: "6172"
+    ad: "Sulama Birlikleri Kanunu"
+    yol: genel
+    odeme: kendi
+    madde: "m.12/2"
+    not: "Ödeme süresi tebliğden itibaren bir aydır."
+  - kanun_no: "6183"
+    ad: "Amme Alacaklarının Tahsil Usulü Hakkında Kanun"
+    yol: baska
+    odeme: kendi
+    madde: "m.22/A"
+    not: "Otuz gün içinde idare mahkemesi; ödeme süresi bir aydır."
+  - kanun_no: "6197"
+    ad: "Eczacılar ve Eczaneler Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "6200"
+    ad: "Devlet Su İşleri Genel Müdürlüğünce Yürütülen Hizmetler Hakkında Kanun"
+    yol: baska
+    odeme: kendi
+    madde: "ek m.6"
+    not: "Otuz gün içinde idare mahkemesi; ödeme süresi bir aydır."
+  - kanun_no: "6222"
+    ad: "Sporda Şiddet ve Düzensizliğin Önlenmesine Dair Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayı Cumhuriyet savcısı verir (m.23)."
+  - kanun_no: "6279"
+    ad: "Çoğaltılmış Fikir ve Sanat Eserlerini Derleme Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Kabahatler Kanununa açıkça gönderiyor (m.11)."
+  - kanun_no: "6283"
+    ad: "Hemşirelik Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "6301"
+    ad: "Öğle Dinlenmesi Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "6306"
+    ad: "Afet Riski Altındaki Alanların Dönüştürülmesi Hakkında Kanun"
+    yol: baska
+    odeme: kendi
+    madde: "m.3/9"
+    not: "Otuz gün içinde idare mahkemesi; ödeme süresi bir aydır."
+  - kanun_no: "6326"
+    ad: "Turist Rehberliği Meslek Kanunu"
+    yol: genel
+    odeme: kendi
+    madde: "m.7/8"
+    not: "Ödeme süresi bir aydır; boşlukta Kabahatler Kanununa açıkça gönderiyor (m.7/8). Cezayla aynı işlemde aynı kişi için faaliyetten men (m.7/4) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "6331"
+    ad: "İş Sağlığı ve Güvenliği Kanunu"
+    yol: belirsiz
+    odeme: kendi
+    madde: "m.26/2"
+    not: "Ayrı yol yalnız m.14'teki bildirim yükümlülüğü için Sosyal Güvenlik Kurumunun verdiği cezadadır (5510 m.102). Çalışma ve İş Kurumu il müdürünün verdiği öbür cezalar için kanun yol yazmıyor; onlarda ödeme süresi otuz gündür."
+  - kanun_no: "6343"
+    ad: "Veteriner Hekimliği Mesleğinin İcrasına, Türk Veteriner Hekimleri Birliği ile Odalarının Teşekkül Tarzına ve Göreceği İşlere Dair Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.41, m.52, m.72"
+    not: "Disiplin para cezasının kendi itiraz yolu var; mülki amirin verdiği idari para cezası için kanun yol yazmıyor. İki ceza karışabilir."
+  - kanun_no: "6356"
+    ad: "Sendikalar ve Toplu İş Sözleşmesi Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "6360"
+    ad: "On Dört İlde Büyükşehir Belediyesi ve Yirmi Yedi İlçe Kurulması ile Bazı Kanun ve Kanun Hükmünde Kararnamelerde Değişiklik Yapılmasına Dair Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.3 (cezanın anıldığı madde)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "6361"
+    ad: "Finansal Kiralama, Faktoring, Finansman ve Tasarruf Finansman Şirketleri Kanunu"
+    yol: belirsiz
+    odeme: genel
+    madde: "m.42, m.44"
+    not: "Cezayı Bankacılık Düzenleme ve Denetleme Kurulu, bir bölümünü meslek birliği veriyor (m.42); kanun yol yazmıyor. Kurulun idari yaptırımlarında idare mahkemesi 5411 m.105'te yazılı."
+  - kanun_no: "6362"
+    ad: "Sermaye Piyasası Kanunu"
+    yol: baska
+    odeme: genel
+    madde: "m.105/4"
+    not: "İdari yargı; kanun süre yazmıyor."
+  - kanun_no: "6415"
+    ad: "Terörizmin Finansmanının Önlenmesi Hakkında Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.15/3"
+    not: "Tüzel kişiye verilen ceza; kimin verdiği yazmıyor. Cezayı mahkeme verdiyse yalnız itiraz edilir (5326 m.27/5)."
+  - kanun_no: "6446"
+    ad: "Elektrik Piyasası Kanunu"
+    yol: belirsiz
+    odeme: kendi
+    madde: "m.16"
+    not: "Kanun yol yazmıyor; Enerji Piyasası Düzenleme Kurulunun idari yaptırımlarında idare mahkemesi 4628 m.12'de yazılı. Ödeme süresi bir aydır (m.16)."
+  - kanun_no: "6458"
+    ad: "Yabancılar ve Uluslararası Koruma Kanunu"
+    yol: genel
+    odeme: kendi
+    madde: "m.102"
+    not: "Ödeme süresi otuz gündür."
+  - kanun_no: "6475"
+    ad: "Posta Hizmetleri Kanunu"
+    yol: baska
+    odeme: kendi
+    madde: "m.20 (başvuru), m.19/9 (ödeme)"
+    not: "İdare mahkemesinde dava; kanun süre yazmıyor. Ödeme süresi bir aydır."
+  - kanun_no: "6491"
+    ad: "Türk Petrol Kanunu"
+    yol: baska
+    odeme: kendi
+    madde: "m.23"
+    not: "Otuz gün içinde dava (m.23/4); ödeme süresi bir aydır (m.23/3)."
+  - kanun_no: "6493"
+    ad: "Ödeme ve Menkul Kıymet Mutabakat Sistemleri, Ödeme Hizmetleri ve Elektronik Para Kuruluşları Hakkında Kanun"
+    yol: belirsiz
+    odeme: kendi
+    madde: "m.27, ek m.1"
+    not: "Ayrı yol yalnız m.27'deki cezalar içindir: idare mahkemesinde dava (m.27/5), kanun süre yazmıyor. Birliğin üyelerine verdiği ceza (ek m.1/5) için kanun yol yazmıyor. Ödeme süresi bir aydır (m.27/4)."
+  - kanun_no: "6495"
+    ad: "Bazı Kanun ve Kanun Hükmünde Kararnamelerde Değişiklik Yapılmasına Dair Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "geçici m.2 (cezanın anıldığı madde)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "6502"
+    ad: "Tüketicinin Korunması Hakkında Kanun"
+    yol: baska
+    odeme: kendi
+    madde: "m.78"
+    not: "Otuz gün içinde idare mahkemesi (m.78/2); uzlaşma da vardır (m.77/A). Ödeme süresi bir aydır (m.78/3)."
+  - kanun_no: "6546"
+    ad: "Çanakkale Savaşları Gelibolu Tarihi Alanı Hakkında Bazı Düzenlemeler Yapılmasına Dair Kanun"
+    yol: belirsiz
+    odeme: kendi
+    madde: "m.12"
+    not: "Kendi cezası için yol yazmıyor; m.12/6 başka kanunların cezalarını (1380 dâhil) iki kat uyguluyor, 1380'de idare mahkemesi yazılı. Ödeme süresi bir aydır (m.12/10)."
+  - kanun_no: "6552"
+    ad: "İş Kanunu ile Bazı Kanun ve Kanun Hükmünde Kararnamelerde Değişiklik Yapılması ile Bazı Alacakların Yeniden Yapılandırılmasına Dair Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.73, m.80 (cezanın anıldığı maddeler)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "6563"
+    ad: "Elektronik Ticaretin Düzenlenmesi Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "6585"
+    ad: "Perakende Ticaretin Düzenlenmesi Hakkında Kanun"
+    yol: genel
+    odeme: kendi
+    madde: "m.18/8"
+    not: "Ödeme süresi tebliğden itibaren bir aydır."
+  - kanun_no: "6698"
+    ad: "Kişisel Verilerin Korunması Kanunu"
+    yol: baska
+    odeme: genel
+    madde: "m.18/3"
+    not: "İdare mahkemesinde dava; kanun süre yazmıyor."
+  - kanun_no: "6701"
+    ad: "Türkiye İnsan Hakları ve Eşitlik Kurumu Kanunu"
+    yol: genel
+    odeme: kendi
+    madde: "m.25/5"
+    not: "Ödeme süresi bir aydır; boşlukta Kabahatler Kanununa açıkça gönderiyor (m.25/6)."
+  - kanun_no: "6735"
+    ad: "Uluslararası İşgücü Kanunu"
+    yol: belirsiz
+    odeme: kendi
+    madde: "m.21/2, m.23/4"
+    not: "Bakanlığın kararlarına otuz gün içinde Bakanlığa itiraz, sonra idari yargı yazıyor (m.21/2). Cezayı il müdürü veriyor; cezanın bu yola girip girmediği açık değil. Ödeme süresi bir aydır."
+  - kanun_no: "6736"
+    ad: "Bazı Alacakların Yeniden Yapılandırılmasına İlişkin Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.1, m.2, m.3, m.4, m.7, m.8, m.11 (cezanın anıldığı maddeler)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "6750"
+    ad: "Ticari İşlemlerde Taşınır Rehni Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "6831"
+    ad: "Orman Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayla aynı işlemde aynı kişi için ocağın işletilmekten men edilmesi ya da tesisin işletilmesinin yasaklanması (m.92, m.94) gibi bir karar da verildiyse cezaya itiraz, o kararın iptali davasıyla birlikte idari yargıda görülür (5326 m.27/8)."
+  - kanun_no: "6948"
+    ad: "Sanayi Sicili Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "7020"
+    ad: "Bazı Alacakların Yeniden Yapılandırılması ile Bazı Kanunlarda ve Bir Kanun Hükmünde Kararnamede Değişiklik Yapılmasına Dair Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.1, m.2, m.4, geçici m.1 (cezanın anıldığı maddeler)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "7036"
+    ad: "İş Mahkemeleri Kanunu"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.5 (cezanın anıldığı madde)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "7060"
+    ad: "Helal Akreditasyon Kurumu ile İlgili Bazı Düzenlemeler Hakkında Kanun"
+    yol: baska
+    odeme: genel
+    madde: "ek m.1/2"
+    not: "İdari yargı yolu yazılı; kanun ödeme süresi yazmıyor."
+  - kanun_no: "7126"
+    ad: "Sivil Savunma Kanunu"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "7143"
+    ad: "Vergi ve Diğer Bazı Alacakların Yeniden Yapılandırılması ile Bazı Kanunlarda Değişiklik Yapılmasına İlişkin Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.1, m.2, m.3, m.4, m.7, m.8, m.9, m.10, geçici m.2 (cezanın anıldığı maddeler)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "7174"
+    ad: "Kapadokya Alanı Hakkında Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.8"
+    not: "Kendi cezası için yol yazmıyor; m.8/4 başka kanunların cezalarını (2872, 3213, 1380) iki kat uyguluyor, o kanunlarda idare mahkemesi yazılı."
+  - kanun_no: "7179"
+    ad: "Askeralma Kanunu"
+    yol: genel
+    odeme: kendi
+    madde: "m.24"
+    not: "Ödeme süresi tebliğden itibaren bir aydır."
+  - kanun_no: "7221"
+    ad: "Coğrafi Bilgi Sistemleri ile Bazı Kanunlarda Değişiklik Yapılması Hakkında Kanun"
+    yol: baska
+    odeme: kendi
+    madde: "m.1"
+    not: "Otuz gün içinde idare mahkemesi; ödeme süresi bir aydır."
+  - kanun_no: "7223"
+    ad: "Ürün Güvenliği ve Teknik Düzenlemeler Kanunu"
+    yol: baska
+    odeme: kendi
+    madde: "m.22/2 (başvuru), m.20/10 (ödeme)"
+    not: "İdari yargı (2577 sayılı Kanun); kanun ayrı süre yazmıyor. Ödeme süresi bir aydır."
+  - kanun_no: "7256"
+    ad: "Bazı Alacakların Yeniden Yapılandırılması ile Bazı Kanunlarda Değişiklik Yapılması Hakkında Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.1, m.2, m.3, m.4 (cezanın anıldığı maddeler)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "7258"
+    ad: "Futbol ve Diğer Spor Müsabakalarında Bahis ve Şans Oyunları Düzenlenmesi Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayı mahallin en büyük mülki idare amiri verir (m.5)."
+  - kanun_no: "7262"
+    ad: "Kitle İmha Silahlarının Yayılmasının Finansmanının Önlenmesine İlişkin Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezaya Komisyon karar verir (m.5/9)."
+  - kanun_no: "7269"
+    ad: "Umumi Hayata Müessir Afetler Dolayısiyle Alınacak Tedbirlerle Yapılacak Yardımlara Dair Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "7326"
+    ad: "Bazı Alacakların Yeniden Yapılandırılması ile Bazı Kanunlarda Değişiklik Yapılmasına İlişkin Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.1, m.2, m.3, m.4, m.7, m.8, m.9 (cezanın anıldığı maddeler)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "7381"
+    ad: "Nükleer Düzenleme Kanunu"
+    yol: baska
+    odeme: kendi
+    madde: "m.25/7"
+    not: "Otuz gün içinde idare mahkemesi; ödeme süresi bir aydır."
+  - kanun_no: "7402"
+    ad: "Sıtmanın İmhası Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "7405"
+    ad: "Spor Kulüpleri ve Spor Federasyonları Kanunu"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.32, m.47"
+    not: "Spor disiplin kurullarının para cezasının ayrı yolu var; Bakanlığın verdiği idari para cezası (m.47) için kanun yol yazmıyor. İki ceza karışabilir."
+  - kanun_no: "7420"
+    ad: "Gelir Vergisi Kanunu ile Bazı Kanun ve Kanun Hükmünde Kararnamelerde Değişiklik Yapılmasına Dair Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "geçici m.4 (cezanın anıldığı madde)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "7432"
+    ad: "Uludağ Alanı Hakkında Kanun"
+    yol: baska
+    odeme: genel
+    madde: "m.9/5"
+    not: "Otuz gün içinde idare mahkemesi; dava takip ve tahsilatı durdurmaz."
+  - kanun_no: "7440"
+    ad: "Bazı Alacakların Yeniden Yapılandırılması ile Bazı Kanunlarda Değişiklik Yapılmasına Dair Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.1, m.2, m.3, m.4, m.7, m.8, m.9, m.10 (cezanın anıldığı maddeler)"
+    not: "Kanun bir idari para cezası düzenlemiyor, başka kanunların cezasını anıyor. Cezayı yazan kanunun numarasına bakılmalı."
+  - kanun_no: "7452"
+    ad: "Olağanüstü Hal Kapsamında Yerleşme ve Yapılaşmaya İlişkin Cumhurbaşkanlığı Kararnamesinin Kabul Edilmesine Dair Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "geçici m.1"
+    not: "6585 sayılı Kanundaki cezayı geçici olarak artırıyor. 6585 sayılı Kanuna bakılmalı."
+  - kanun_no: "7464"
+    ad: "Konutların Turizm Amaçlı Kiralanmasına ve Bazı Kanunlarda Değişiklik Yapılmasına Dair Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: "Cezayı mülki idare amiri ya da Bakanlık verir (m.4)."
+  - kanun_no: "7472"
+    ad: "Ziraat Yüksek Mühendisliği Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "7478"
+    ad: "Köy İçme Suları Hakkında Kanun"
+    yol: genel
+    odeme: genel
+    madde: null
+    not: null
+  - kanun_no: "7545"
+    ad: "Siber Güvenlik Kanunu"
+    yol: baska
+    odeme: kendi
+    madde: "m.17"
+    not: "İdari yargı (m.17/5); ödeme süresi bir aydır (m.17/3)."
+  - kanun_no: "7552"
+    ad: "İklim Kanunu"
+    yol: baska
+    odeme: genel
+    madde: "m.16/2"
+    not: "İdari yargıda Başkanlığa karşı dava; kanun süre yazmıyor. Tahsilde Kabahatler Kanunu uygulanır (m.16/3)."
+  - kanun_no: "7578"
+    ad: "Sosyal Hizmetler Kanunu ve Bazı Kanunlarda Değişiklik Yapılmasına Dair Kanun"
+    yol: belirsiz
+    odeme: belirsiz
+    madde: "m.22, ek m.5"
+    not: "Değişiklik kanunu; cezaları 5651 sayılı Kanuna işliyor. 5651 sayılı Kanuna bakılmalı."

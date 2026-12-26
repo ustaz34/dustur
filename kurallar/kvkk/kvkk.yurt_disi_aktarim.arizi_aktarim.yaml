@@ -1,0 +1,83 @@
+kimlik: kvkk.yurt_disi_aktarim.arizi_aktarim
+surum: 6
+baslik: "Arızi yurt dışı aktarım (açık rıza dâhil) yalnız sayılı hâllerde"
+alan: kvkk
+tetik:
+  tum:
+    - kisisel_veri: true
+    - yurt_disi_aktarim: true
+    - { alan: aktarim_dayanagi, icinde: [arizi, acik_riza] }
+yukumluluk: >
+  Yeterlilik kararı yoksa ve 9 uncu maddenin dördüncü fıkrasındaki uygun güvencelerden hiçbiri sağlanamıyorsa, arızi
+  olmak kaydıyla yalnız şu hâllerden birinin varlığında yurt dışına kişisel veri aktarılabilir: (a) ilgili kişinin,
+  muhtemel riskler hakkında bilgilendirilmesi kaydıyla, aktarıma açık rıza vermesi; (b) ilgili kişi ile veri sorumlusu
+  arasındaki sözleşmenin ifası veya ilgili kişinin talebi üzerine alınan sözleşme öncesi tedbirlerin uygulanması için
+  aktarımın zorunlu olması; (c) ilgili kişi yararına veri sorumlusu ve diğer bir kişi arasında yapılacak sözleşmenin
+  kurulması veya ifası için zorunlu olması; (ç) üstün bir kamu yararı için zorunlu olması; (d) bir hakkın tesisi,
+  kullanılması veya korunması için zorunlu olması; (e) fiili imkânsızlık nedeniyle rızasını açıklayamayacak durumda
+  bulunan veya rızasına hukuki geçerlilik tanınmayan kişinin kendisinin veya bir başkasının hayatı ya da beden
+  bütünlüğünün korunması için zorunlu olması; (f) kamuya veya meşru menfaati bulunan kişilere açık bir sicilden,
+  sicile erişim şartları sağlanarak ve meşru menfaati olan kişinin talebiyle aktarım yapılması (verilerin ya da veri
+  kategorilerinin tamamı aktarılamaz: tr://yonetmelik/40863/m16). (a), (b) ve (c) bentleri kamu kurum ve
+  kuruluşlarının kamu hukukuna tâbi faaliyetlerine uygulanmaz. Arızi aktarım düzenli olmayan, tek veya birkaç sefer
+  gerçekleşen, süreklilik arz etmeyen ve olağan faaliyet akışı içinde bulunmayan aktarımdır (m.9/11; Yönetmelik
+  m.16/1). Ürünün olağan işleyişindeki aktarım (ör. kullanıcı verisini yurt dışındaki sunucuda tutmak) arızi değildir;
+  açık rıza bunu değiştirmez.
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m9/f6
+    tertip: "5"
+    alinti: "Veri sorumluları ve veri işleyenler, yeterlilik kararının bulunmaması ve dördüncü fıkrada öngörülen uygun güvencelerden herhangi birinin sağlanamaması durumunda, arızi olmak kaydıyla sadece aşağıdaki hallerden birinin varlığı halinde yurt dışına kişisel veri aktarabilir:"
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m9/f6
+    tertip: "5"
+    alinti: "a) İlgili kişinin, muhtemel riskler hakkında bilgilendirilmesi kaydıyla, aktarıma açık rıza vermesi."
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m9/f6
+    tertip: "5"
+    alinti: "b) Aktarımın, ilgili kişi ile veri sorumlusu arasındaki bir sözleşmenin ifası veya ilgili kişinin talebi üzerine alınan sözleşme öncesi tedbirlerin uygulanması için zorunlu olması."
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m9/f6
+    tertip: "5"
+    alinti: "c) Aktarımın, ilgili kişi yararına veri sorumlusu ve diğer bir gerçek veya tüzel kişi arasında yapılacak bir sözleşmenin kurulması veya ifası için zorunlu olması."
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m9/f6
+    tertip: "5"
+    alinti: "ç) Aktarımın üstün bir kamu yararı için zorunlu olması. d) Bir hakkın tesisi, kullanılması veya korunması için kişisel verilerin aktarılmasının zorunlu olması."
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m9/f6
+    tertip: "5"
+    alinti: "e) Fiili imkânsızlık nedeniyle rızasını açıklayamayacak durumda bulunan veya rızasına hukuki geçerlilik tanınmayan kişinin kendisinin ya da bir başkasının hayatı veya beden bütünlüğünün korunması için kişisel verilerin aktarılmasının zorunlu olması."
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m9/f6
+    tertip: "5"
+    alinti: "f) Kamuya veya meşru menfaati bulunan kişilere açık olan bir sicilden, ilgili mevzuatta sicile erişmek için gereken şartların sağlanması ve meşru menfaati olan kişinin talep etmesi kaydıyla aktarım yapılması."
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m9/f7
+    tertip: "5"
+    alinti: "Altıncı fıkranın (a), (b) ve (c) bentleri, kamu kurum ve kuruluşlarının kamu hukukuna tâbi faaliyetlerine uygulanmaz."
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.yurt_disi_aktarim.genel_sistem
+  - kvkk.riza.acik_riza_nitelikleri
+veri_yeri_etkisi: kosullu
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

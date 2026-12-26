@@ -1,0 +1,52 @@
+kimlik: internet.icerik_cikarma.karar_uygulama_suresi
+surum: 4
+baslik: "İçeriğin çıkarılması ve/veya erişimin engellenmesi kararlarının bildirimden itibaren en geç dört saat içinde yerine getirilmesi"
+alan: internet
+tetik:
+  alan: internet_hizmet_rolleri
+  icinde: [icerik_saglayici, yer_saglayici, erisim_saglayici]
+yukumluluk: >
+  5651 sayılı Kanunun 8 inci maddesi (katalog suçlar) ve 8/A maddesi (yaşam hakkı, can ve mal güvenliği, millî
+  güvenlik, kamu düzeni, suç işlenmesinin önlenmesi, genel sağlık) kapsamında verilen içeriğin çıkarılması ve/veya
+  erişimin engellenmesi kararları ilgili içerik ve yer sağlayıcılar ile erişim sağlayıcılarına bildirilir; kararın
+  gereği derhâl ve en geç kararın bildirilmesi anından itibaren dört saat içinde yerine getirilir. Türkiye'den günlük
+  erişimi on milyondan fazla olan sosyal ağ sağlayıcı, gecikmesinde sakınca bulunan hâlde verilen 8/A kararını derhâl
+  ve en geç bir saat içinde uygular (ek m.4/22). Erişim sağlayıcı için dört saat, özel hayatın gizliliği tedbirinde
+  (m.9/A-3) ve sosyal ağın ya da oyun platformunun bant genişliğini daraltma kararında da (ek m.4, 5) geçerlidir.
+  Rolün projeye uyup uymadığını 5651 m.2 tanımlarına göre değerlendirin. Karara uymamanın sonucu: m.8 koruma
+  tedbirinde (hâkim, mahkeme ya da savcı kararı) içerik, yer veya erişim sağlayıcının sorumlularına 500–3.000 gün adli
+  para cezası (m.8/10); idari para cezası olarak Kanunda yazan tutar idari tedbirde 10.000–100.000 TL (m.8/11), 8/A
+  kararında 50.000–500.000 TL (m.8/A-5), Türkiye'den günlük erişimi bir milyondan fazla olan yurt dışı kaynaklı sosyal
+  ağda 1.000.000 TL (ek m.4/9; m.8/10'daki adli ceza da elli bin gündür), her yıl yeniden değerleme oranında artar:
+  5326 m.17/7. İdari tedbire cezadan sonra yirmi dört saat içinde de uymayan erişim sağlayıcının yetkilendirmesi iptal
+  edilebilir (m.8/11). 8/A kapsamındaki suçun failine ulaşmak için gereken bilgiyi hâkim kararına rağmen adli mercie
+  vermeyen sağlayıcının sorumlularına 3.000–10.000 gün adli para cezası verilir (m.8/A-4).
+parametreler:
+  - { ad: karar_uygulama_suresi, deger: 4, birim: saat, olcum_baslangici: kararin_bildirilmesi_ani }
+dayanaklar:
+  - tr_uri: "tr://kanun/5651/m8/f4"
+    tertip: "5"
+    alinti: "Bu karar, ilgili içerik ve yer sağlayıcılar ile erişim sağlayıcısına bildirilerek gereğinin yerine getirilmesi istenir."
+    metin_sha256: "59aefecf37deb72de0be831354566f4eb88f1a1b2af07423775b857d26d68238"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5651/m8/f5"
+    tertip: "5"
+    alinti: "İçeriğin çıkarılması ve/veya erişimin engellenmesi kararının gereği, derhal ve en geç kararın bildirilmesi anından itibaren dört saat içinde yerine getirilir."
+    metin_sha256: "59aefecf37deb72de0be831354566f4eb88f1a1b2af07423775b857d26d68238"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5651/m8-a/f1"
+    tertip: "5"
+    alinti: "Karar, Başkan tarafından derhâl erişim sağlayıcılara ve ilgili içerik ve yer sağlayıcılara bildirilir. İçerik çıkartılması ve/veya erişimin engellenmesi kararının gereği, derhâl ve en geç kararın bildirilmesi anından itibaren dört saat içinde yerine getirilir."
+    metin_sha256: "a530074c623c807b7ae72505a5d60dae1adeb982bd98956f7000084a6ea861c3"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - internet.yer_saglayici.hukuka_aykiri_icerik
+  - internet.erisim_saglayici.yukumlulukler
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

@@ -1,0 +1,202 @@
+{
+ "total": 300,
+ "page": 1,
+ "pageSize": 3,
+ "timestamp": "2026-12-23T17:30:49.433101Z",
+ "query": "issn:2667-6974",
+ "results": [
+  {
+   "last_updated": "2026-12-17T19:47:56Z",
+   "bibjson": {
+    "identifier": [
+     {
+      "id": "2667-6974",
+      "type": "eissn"
+     },
+     {
+      "id": "10.26650/mecmua.2025.83.1.0006",
+      "type": "doi"
+     }
+    ],
+    "journal": {
+     "volume": "83",
+     "number": "1",
+     "country": "TR",
+     "issns": [
+      "2636-7734",
+      "2667-6974"
+     ],
+     "publisher": "Istanbul University Press",
+     "language": [
+      "EN",
+      "TR"
+     ],
+     "title": "İstanbul Hukuk Mecmuası"
+    },
+    "month": "5",
+    "end_page": "439",
+    "keywords": [
+     "law",
+     "logic",
+     "mathematics",
+     "certainty",
+     "philosophy"
+    ],
+    "year": "2025",
+    "start_page": "419",
+    "subject": [
+     {
+      "code": "K520-5582",
+      "scheme": "LCC",
+      "term": "Comparative law. International uniform law"
+     }
+    ],
+    "author": [
+     {
+      "name": "Deneme5 Yazar5"
+     }
+    ],
+    "link": [
+     {
+      "content_type": "pdf",
+      "type": "fulltext",
+      "url": "https://cdn.istanbul.edu.tr/file/JTA6CLJ8T5/2C2D152DCD014AF7A02492CA6D082774"
+     }
+    ],
+    "abstract": "SENTETIK OZET METNI: ayristirici bunu okumamalidir.",
+    "title": "Philosophical Foundations of Law’s Relationship with Mathematics: Is Law Having Mathematical  Certainty?"
+   },
+   "id": "00557e70b8af4a989688769e6c17257a",
+   "created_date": "2025-05-12T12:01:13Z"
+  },
+  {
+   "last_updated": "2026-12-17T18:38:13Z",
+   "bibjson": {
+    "identifier": [
+     {
+      "id": "2667-6974",
+      "type": "eissn"
+     }
+    ],
+    "journal": {
+     "volume": "83",
+     "number": "1",
+     "country": "TR",
+     "issns": [
+      "2636-7734",
+      "2667-6974"
+     ],
+     "publisher": "Istanbul University Press",
+     "language": [
+      "EN",
+      "TR"
+     ],
+     "title": "İstanbul Hukuk Mecmuası"
+    },
+    "month": "5",
+    "end_page": "486",
+    "keywords": [
+     "discrimination",
+     "children’s rights",
+     "discrimination against children",
+     "ecthr landmark decisions",
+     "us supreme court \nlandmark decisions"
+    ],
+    "year": "2025",
+    "start_page": "441",
+    "subject": [
+     {
+      "code": "K520-5582",
+      "scheme": "LCC",
+      "term": "Comparative law. International uniform law"
+     }
+    ],
+    "author": [
+     {
+      "name": "Deneme6 Yazar6"
+     }
+    ],
+    "link": [
+     {
+      "content_type": "pdf",
+      "type": "fulltext",
+      "url": "https://cdn.istanbul.edu.tr/file/JTA6CLJ8T5/32D90B15E84E45E187DB3E2066AA944B"
+     }
+    ],
+    "abstract": "SENTETIK OZET METNI: ayristirici bunu okumamalidir.",
+    "title": "”Discrimination Against Children” in the Light of Landmark Decisions  of the European Court of Human Rights and the Us Supreme Court"
+   },
+   "id": "00af81ce91e0486eb155eca3463a4339",
+   "created_date": "2025-05-12T12:01:14Z"
+  },
+  {
+   "last_updated": "2026-12-17T19:07:24Z",
+   "bibjson": {
+    "identifier": [
+     {
+      "id": "2667-6974",
+      "type": "eissn"
+     },
+     {
+      "id": "10.26650/mecmua.2022.80.1.0004",
+      "type": "doi"
+     }
+    ],
+    "journal": {
+     "volume": "80",
+     "number": "1",
+     "country": "TR",
+     "issns": [
+      "2636-7734",
+      "2667-6974"
+     ],
+     "publisher": "Istanbul University Press",
+     "language": [
+      "EN",
+      "TR"
+     ],
+     "title": "İstanbul Hukuk Mecmuası"
+    },
+    "month": "4",
+    "end_page": "152",
+    "keywords": [
+     "platforms",
+     "mfn clauses",
+     "competition law",
+     "narrow mfn",
+     "digital markets"
+    ],
+    "year": "2022",
+    "start_page": "117",
+    "subject": [
+     {
+      "code": "K520-5582",
+      "scheme": "LCC",
+      "term": "Comparative law. International uniform law"
+     }
+    ],
+    "author": [
+     {
+      "name": "Deneme7 Yazar7"
+     },
+     {
+      "name": "Deneme8 Yazar8"
+     }
+    ],
+    "link": [
+     {
+      "content_type": "pdf",
+      "type": "fulltext",
+      "url": "https://cdn.istanbul.edu.tr/file/JTA6CLJ8T5/3B18FE3E35E141579ECB7922D7357835"
+     }
+    ],
+    "abstract": "SENTETIK OZET METNI: ayristirici bunu okumamalidir.",
+    "title": "Narrow MFN Clauses from Competition Law and Economics Prespective"
+   },
+   "id": "013cc6d42057478bb4e89872dd443e7e",
+   "created_date": "2025-05-12T11:59:53Z"
+  }
+ ],
+ "next": "https://doaj.org/api/v4/search/articles/issn:2667-6974?page=2&pageSize=3",
+ "last": "https://doaj.org/api/v4/search/articles/issn:2667-6974?page=100&pageSize=3"
+}

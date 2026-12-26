@@ -1,0 +1,1394 @@
+{
+  "hedefler": {
+    "bedesten_ictihat_ara": {
+      "kimlik": "bedesten_ictihat_ara",
+      "kova": "bedesten",
+      "method": "POST",
+      "url": "https://bedesten.adalet.gov.tr/emsal-karar/searchDocuments",
+      "govde": {
+        "data": {
+          "pageSize": 1,
+          "pageNumber": 1,
+          "itemTypeList": [
+            "YARGITAYKARARI"
+          ],
+          "phrase": "kira",
+          "kararTarihiStart": "2024-12-31T21:00:00.000Z",
+          "kararTarihiEnd": "2025-12-31T20:59:59.999Z",
+          "sortFields": [
+            "KARAR_TARIHI"
+          ],
+          "sortDirection": "desc"
+        },
+        "applicationName": "UyapMevzuat",
+        "paging": true
+      }
+    },
+    "bedesten_ictihat_belge": {
+      "kimlik": "bedesten_ictihat_belge",
+      "kova": "bedesten",
+      "method": "POST",
+      "url": "https://bedesten.adalet.gov.tr/emsal-karar/getDocumentContent",
+      "govde": {
+        "data": {
+          "documentId": "{{belge_id}}"
+        },
+        "applicationName": "UyapMevzuat"
+      }
+    },
+    "bedesten_mevzuat_ara": {
+      "kimlik": "bedesten_mevzuat_ara",
+      "kova": "bedesten",
+      "method": "POST",
+      "url": "https://bedesten.adalet.gov.tr/mevzuat/searchDocuments",
+      "govde": {
+        "data": {
+          "pageSize": 20,
+          "pageNumber": 1,
+          "phrase": "6698",
+          "sortFields": [
+            "RESMI_GAZETE_TARIHI"
+          ],
+          "sortDirection": "desc"
+        },
+        "applicationName": "UyapMevzuat",
+        "paging": true
+      }
+    },
+    "bedesten_mevzuat_turleri": {
+      "kimlik": "bedesten_mevzuat_turleri",
+      "kova": "bedesten",
+      "method": "POST",
+      "url": "https://bedesten.adalet.gov.tr/mevzuat/mevzuatTypes",
+      "govde": {
+        "applicationName": "UyapMevzuat"
+      }
+    },
+    "bedesten_mevzuat_madde_agaci": {
+      "kimlik": "bedesten_mevzuat_madde_agaci",
+      "kova": "bedesten",
+      "method": "POST",
+      "url": "https://bedesten.adalet.gov.tr/mevzuat/mevzuatMaddeTree",
+      "govde": {
+        "data": {
+          "mevzuatId": "104383"
+        },
+        "applicationName": "UyapMevzuat"
+      }
+    },
+    "bedesten_mevzuat_metni": {
+      "kimlik": "bedesten_mevzuat_metni",
+      "kova": "bedesten",
+      "method": "POST",
+      "url": "https://bedesten.adalet.gov.tr/mevzuat/getDocumentContent",
+      "govde": {
+        "data": {
+          "documentType": "MEVZUAT",
+          "id": "104383"
+        },
+        "applicationName": "UyapMevzuat"
+      }
+    },
+    "bedesten_mevzuat_madde": {
+      "kimlik": "bedesten_mevzuat_madde",
+      "kova": "bedesten",
+      "method": "POST",
+      "url": "https://bedesten.adalet.gov.tr/mevzuat/getDocumentContent",
+      "govde": {
+        "data": {
+          "documentType": "MADDE",
+          "id": "{{madde_id}}"
+        },
+        "applicationName": "UyapMevzuat"
+      }
+    },
+    "bedesten_mevzuat_gerekce": {
+      "kimlik": "bedesten_mevzuat_gerekce",
+      "kova": "bedesten",
+      "method": "POST",
+      "url": "https://bedesten.adalet.gov.tr/mevzuat/getGerekceContent",
+      "govde": {
+        "data": {
+          "id": "{{gerekce_id}}"
+        },
+        "applicationName": "UyapMevzuat"
+      }
+    },
+    "yargitay_ara": {
+      "kimlik": "yargitay_ara",
+      "kova": "yargitay",
+      "method": "GET",
+      "url": "https://karararama-services.yargitay.gov.tr/api/kararlar?searchText=kira&page=0&size=1&sortOrder=tarih_desc"
+    },
+    "yargitay_karar": {
+      "kimlik": "yargitay_karar",
+      "kova": "yargitay",
+      "method": "GET",
+      "url": "https://karararama-services.yargitay.gov.tr/api/kararlar/karar/{{karar_uuid}}"
+    },
+    "yargitay_daireler": {
+      "kimlik": "yargitay_daireler",
+      "kova": "yargitay",
+      "method": "GET",
+      "url": "https://karararama-services.yargitay.gov.tr/api/daireler/all"
+    },
+    "yargitay_mahkeme_turleri": {
+      "kimlik": "yargitay_mahkeme_turleri",
+      "kova": "yargitay",
+      "method": "GET",
+      "url": "https://karararama-services.yargitay.gov.tr/api/mahkeme-turleri/all"
+    },
+    "aym_ara": {
+      "kimlik": "aym_ara",
+      "kova": "aym",
+      "method": "POST",
+      "url": "https://kararlarbilgibankasi.anayasa.gov.tr/api/core/public/search",
+      "govde": {
+        "kararTipi": "BireyselBasvuru",
+        "query": "kira",
+        "page": 1,
+        "size": 1
+      }
+    },
+    "aym_detay": {
+      "kimlik": "aym_detay",
+      "kova": "aym",
+      "method": "POST",
+      "url": "https://kararlarbilgibankasi.anayasa.gov.tr/api/core/public/search",
+      "govde": {
+        "kararTipi": "BireyselBasvuru",
+        "id": "{{aym_id}}",
+        "page": 1,
+        "size": 1
+      }
+    },
+    "rg_fihrist": {
+      "kimlik": "rg_fihrist",
+      "kova": "cumhurbaskanligi",
+      "method": "GET",
+      "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261218.htm"
+    },
+    "rg_kalem_htm": {
+      "kimlik": "rg_kalem_htm",
+      "kova": "cumhurbaskanligi",
+      "method": "GET",
+      "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261218-{{rg_sira}}.htm"
+    },
+    "rg_kalem_pdf": {
+      "kimlik": "rg_kalem_pdf",
+      "kova": "cumhurbaskanligi",
+      "method": "GET",
+      "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261218.pdf"
+    },
+    "mevzuat_gov_ara": {
+      "kimlik": "mevzuat_gov_ara",
+      "kova": "cumhurbaskanligi",
+      "method": "POST",
+      "url": "https://www.mevzuat.gov.tr/Anasayfa/MevzuatDatatable",
+      "govde": {
+        "draw": 1,
+        "start": 0,
+        "length": 10,
+        "parameters": {
+          "MevzuatTur": 1,
+          "AranacakIfade": "VMO8cmsgQm9yw6dsYXIgS2FudW51",
+          "AranacakYer": "Baslik",
+          "GenelArama": true
+        }
+      }
+    },
+    "mevzuat_gov_metin": {
+      "kimlik": "mevzuat_gov_metin",
+      "kova": "cumhurbaskanligi",
+      "method": "GET",
+      "url": "https://www.mevzuat.gov.tr/anasayfa/MevzuatFihristDetayIframe?MevzuatTur=1&MevzuatNo=6698&MevzuatTertip=5"
+    },
+    "kaysis_ana": {
+      "kimlik": "kaysis_ana",
+      "kova": "cumhurbaskanligi",
+      "method": "GET",
+      "url": "https://kms.kaysis.gov.tr/Home/Kurum/22620739"
+    },
+    "seddk_ana": {
+      "kimlik": "seddk_ana",
+      "kova": "seddk",
+      "method": "GET",
+      "url": "https://www.seddk.gov.tr/"
+    },
+    "kurul_reklam": {
+      "kimlik": "kurul_reklam",
+      "kova": "reklam_kurulu",
+      "method": "GET",
+      "url": "https://ticaret.gov.tr/tuketici/ticari-reklamlar/reklam-kurulu-kararlari"
+    },
+    "kurul_rekabet": {
+      "kimlik": "kurul_rekabet",
+      "kova": "rekabet",
+      "method": "GET",
+      "url": "https://www.rekabet.gov.tr/tr/Kararlar?sayfaAdi=&YayinlanmaTarihi=&PdfText=&KararTuruID=&KararSayisi=&KararTarihi=&page=1"
+    },
+    "kurul_spk": {
+      "kimlik": "kurul_spk",
+      "kova": "spk",
+      "method": "GET",
+      "url": "https://spk.gov.tr/spk-bultenleri/2026-yili-spk-bultenleri"
+    },
+    "kurul_ticaret_robots": {
+      "kimlik": "kurul_ticaret_robots",
+      "kova": "reklam_kurulu",
+      "method": "GET",
+      "url": "https://ticaret.gov.tr/robots.txt"
+    },
+    "kurul_ticaret_liste": {
+      "kimlik": "kurul_ticaret_liste",
+      "kova": "reklam_kurulu",
+      "method": "GET",
+      "url": "https://ticaret.gov.tr/tuketici/mevzuat/teblig-ve-kilavuzlar"
+    },
+    "kurul_rekabet_robots": {
+      "kimlik": "kurul_rekabet_robots",
+      "kova": "rekabet",
+      "method": "GET",
+      "url": "https://www.rekabet.gov.tr/robots.txt"
+    },
+    "kurul_spk_robots": {
+      "kimlik": "kurul_spk_robots",
+      "kova": "spk",
+      "method": "GET",
+      "url": "https://spk.gov.tr/robots.txt"
+    },
+    "kurul_rtuk_robots": {
+      "kimlik": "kurul_rtuk_robots",
+      "kova": "rtuk",
+      "method": "GET",
+      "url": "https://www.rtuk.gov.tr/robots.txt"
+    },
+    "kurul_rtuk_liste": {
+      "kimlik": "kurul_rtuk_liste",
+      "kova": "rtuk",
+      "method": "GET",
+      "url": "https://www.rtuk.gov.tr/ust-kurul-kararlari"
+    },
+    "kurul_epdk_robots": {
+      "kimlik": "kurul_epdk_robots",
+      "kova": "epdk",
+      "method": "GET",
+      "url": "https://epdk.gov.tr/robots.txt"
+    },
+    "kurul_epdk_liste": {
+      "kimlik": "kurul_epdk_liste",
+      "kova": "epdk",
+      "method": "GET",
+      "url": "https://epdk.gov.tr/Detay/Icerik/3-0-39/kurul-kararlari-"
+    },
+    "kurul_kdk_robots": {
+      "kimlik": "kurul_kdk_robots",
+      "kova": "kdk",
+      "method": "GET",
+      "url": "https://kararlar.ombudsman.gov.tr/robots.txt"
+    },
+    "kurul_kdk_liste": {
+      "kimlik": "kurul_kdk_liste",
+      "kova": "kdk",
+      "method": "GET",
+      "url": "https://kararlar.ombudsman.gov.tr/"
+    },
+    "kurul_tihek_robots": {
+      "kimlik": "kurul_tihek_robots",
+      "kova": "tihek",
+      "method": "GET",
+      "url": "https://tihek.gov.tr/robots.txt"
+    },
+    "kurul_tihek_liste": {
+      "kimlik": "kurul_tihek_liste",
+      "kova": "tihek",
+      "method": "GET",
+      "url": "https://tihek.gov.tr/kategori/pages/kararlar"
+    },
+    "kurul_tbb_robots": {
+      "kimlik": "kurul_tbb_robots",
+      "kova": "tbb",
+      "method": "GET",
+      "url": "https://www.barobirlik.org.tr/robots.txt"
+    },
+    "kurul_tbb_liste": {
+      "kimlik": "kurul_tbb_liste",
+      "kova": "tbb",
+      "method": "GET",
+      "url": "https://www.barobirlik.org.tr/disiplin-kararlari"
+    },
+    "kurul_hsk_robots": {
+      "kimlik": "kurul_hsk_robots",
+      "kova": "hsk",
+      "method": "GET",
+      "url": "https://www.hsk.gov.tr/robots.txt"
+    },
+    "kurul_hsk_liste": {
+      "kimlik": "kurul_hsk_liste",
+      "kova": "hsk",
+      "method": "GET",
+      "url": "https://www.hsk.gov.tr/ilke-kararlari"
+    },
+    "kurul_bedk_robots": {
+      "kimlik": "kurul_bedk_robots",
+      "kova": "bedk",
+      "method": "GET",
+      "url": "https://bedk.adalet.gov.tr/robots.txt"
+    },
+    "kurul_bedk_liste": {
+      "kimlik": "kurul_bedk_liste",
+      "kova": "bedk",
+      "method": "GET",
+      "url": "https://bedk.adalet.gov.tr/"
+    },
+    "kurul_seddk_robots": {
+      "kimlik": "kurul_seddk_robots",
+      "kova": "seddk",
+      "method": "GET",
+      "url": "https://www.seddk.gov.tr/robots.txt"
+    },
+    "kurul_seddk_liste": {
+      "kimlik": "kurul_seddk_liste",
+      "kova": "seddk",
+      "method": "GET",
+      "url": "https://www.seddk.gov.tr/tr/mevzuat/kurul-kararlari"
+    },
+    "kurul_ysk_robots": {
+      "kimlik": "kurul_ysk_robots",
+      "kova": "ysk",
+      "method": "GET",
+      "url": "https://www.ysk.gov.tr/robots.txt"
+    },
+    "kurul_ysk_liste": {
+      "kimlik": "kurul_ysk_liste",
+      "kova": "ysk",
+      "method": "GET",
+      "url": "https://www.ysk.gov.tr/tr/karar/listesi"
+    },
+    "kurul_uyusmazlik_robots": {
+      "kimlik": "kurul_uyusmazlik_robots",
+      "kova": "uyusmazlik",
+      "method": "GET",
+      "url": "https://kararlar.uyusmazlik.gov.tr/robots.txt"
+    },
+    "kurul_uyusmazlik_liste": {
+      "kimlik": "kurul_uyusmazlik_liste",
+      "kova": "uyusmazlik",
+      "method": "GET",
+      "url": "https://kararlar.uyusmazlik.gov.tr/"
+    },
+    "kurul_sigorta_tahkim_robots": {
+      "kimlik": "kurul_sigorta_tahkim_robots",
+      "kova": "sigorta_tahkim",
+      "method": "GET",
+      "url": "https://www.sigortatahkim.org/robots.txt"
+    },
+    "kurul_sigorta_tahkim_liste": {
+      "kimlik": "kurul_sigorta_tahkim_liste",
+      "kova": "sigorta_tahkim",
+      "method": "GET",
+      "url": "https://www.sigortatahkim.org/"
+    },
+    "kurul_csgb_robots": {
+      "kimlik": "kurul_csgb_robots",
+      "kova": "csgb",
+      "method": "GET",
+      "url": "https://www.csgb.gov.tr/robots.txt"
+    },
+    "kurul_csgb_liste": {
+      "kimlik": "kurul_csgb_liste",
+      "kova": "csgb",
+      "method": "GET",
+      "url": "https://www.csgb.gov.tr/cgm/tr/mevzuat/"
+    },
+    "kurul_cigm_robots": {
+      "kimlik": "kurul_cigm_robots",
+      "kova": "cigm",
+      "method": "GET",
+      "url": "https://cigm.adalet.gov.tr/robots.txt"
+    },
+    "kurul_cigm_liste": {
+      "kimlik": "kurul_cigm_liste",
+      "kova": "cigm",
+      "method": "GET",
+      "url": "https://cigm.adalet.gov.tr/Home/SayfaDetay/genelgeler17022020044512"
+    },
+    "kurul_higm_robots": {
+      "kimlik": "kurul_higm_robots",
+      "kova": "higm",
+      "method": "GET",
+      "url": "https://higm.adalet.gov.tr/robots.txt"
+    },
+    "kurul_higm_liste": {
+      "kimlik": "kurul_higm_liste",
+      "kova": "higm",
+      "method": "GET",
+      "url": "https://higm.adalet.gov.tr/Home/SayfaDetay/genelge"
+    },
+    "kurul_adb_robots": {
+      "kimlik": "kurul_adb_robots",
+      "kova": "adb",
+      "method": "GET",
+      "url": "https://adb.adalet.gov.tr/robots.txt"
+    },
+    "kurul_adb_liste": {
+      "kimlik": "kurul_adb_liste",
+      "kova": "adb",
+      "method": "GET",
+      "url": "https://adb.adalet.gov.tr/Home/SayfaDetay/ucret-tarifeleri30092020013011"
+    },
+    "kurul_bilirkisilik_robots": {
+      "kimlik": "kurul_bilirkisilik_robots",
+      "kova": "bilirkisilik",
+      "method": "GET",
+      "url": "https://bilirkisilik.adalet.gov.tr/robots.txt"
+    },
+    "kurul_bilirkisilik_liste": {
+      "kimlik": "kurul_bilirkisilik_liste",
+      "kova": "bilirkisilik",
+      "method": "GET",
+      "url": "https://bilirkisilik.adalet.gov.tr/Home/SayfaDetay/genelgeler02072020034247"
+    },
+    "kurul_tnb_robots": {
+      "kimlik": "kurul_tnb_robots",
+      "kova": "tnb",
+      "method": "GET",
+      "url": "https://portal.tnb.org.tr/robots.txt"
+    },
+    "kurul_tnb_liste": {
+      "kimlik": "kurul_tnb_liste",
+      "kova": "tnb",
+      "method": "GET",
+      "url": "https://portal.tnb.org.tr/Sayfalar/Genelgeler.aspx"
+    },
+    "kurul_masak_robots": {
+      "kimlik": "kurul_masak_robots",
+      "kova": "masak",
+      "method": "GET",
+      "url": "https://masak.hmb.gov.tr/robots.txt"
+    },
+    "kurul_masak_liste": {
+      "kimlik": "kurul_masak_liste",
+      "kova": "masak",
+      "method": "GET",
+      "url": "https://masak.hmb.gov.tr/mevzuat-tamami"
+    },
+    "kurul_kgk_robots": {
+      "kimlik": "kurul_kgk_robots",
+      "kova": "kgk",
+      "method": "GET",
+      "url": "https://www.kgk.gov.tr/robots.txt"
+    },
+    "kurul_kgk_liste": {
+      "kimlik": "kurul_kgk_liste",
+      "kova": "kgk",
+      "method": "GET",
+      "url": "https://www.kgk.gov.tr/Assignments/1/0/Duyurular-"
+    },
+    "kurul_yok_robots": {
+      "kimlik": "kurul_yok_robots",
+      "kova": "yok",
+      "method": "GET",
+      "url": "https://www.yok.gov.tr/robots.txt"
+    },
+    "kurul_yok_liste": {
+      "kimlik": "kurul_yok_liste",
+      "kova": "yok",
+      "method": "GET",
+      "url": "https://www.yok.gov.tr/tr/page/mevzuat-aYrMB"
+    },
+    "kurul_meb_robots": {
+      "kimlik": "kurul_meb_robots",
+      "kova": "meb",
+      "method": "GET",
+      "url": "https://www.meb.gov.tr/robots.txt"
+    },
+    "kurul_meb_liste": {
+      "kimlik": "kurul_meb_liste",
+      "kova": "meb",
+      "method": "GET",
+      "url": "https://www.meb.gov.tr/mevzuat/liste.php?ara=1"
+    },
+    "kurul_tbmm_robots": {
+      "kimlik": "kurul_tbmm_robots",
+      "kova": "tbmm",
+      "method": "GET",
+      "url": "https://www.tbmm.gov.tr/robots.txt"
+    },
+    "kurul_tbmm_liste": {
+      "kimlik": "kurul_tbmm_liste",
+      "kova": "tbmm",
+      "method": "GET",
+      "url": "https://www.tbmm.gov.tr/Yasama/Kanun-Teklifleri"
+    },
+    "kurul_cellar_robots": {
+      "kimlik": "kurul_cellar_robots",
+      "kova": "cellar",
+      "method": "GET",
+      "url": "https://publications.europa.eu/robots.txt"
+    },
+    "kurul_cellar_liste": {
+      "kimlik": "kurul_cellar_liste",
+      "kova": "cellar",
+      "method": "GET",
+      "url": "https://publications.europa.eu/webapi/rdf/sparql"
+    },
+    "kurul_coe_robots": {
+      "kimlik": "kurul_coe_robots",
+      "kova": "coe",
+      "method": "GET",
+      "url": "https://www.coe.int/robots.txt"
+    },
+    "kurul_coe_liste": {
+      "kimlik": "kurul_coe_liste",
+      "kova": "coe",
+      "method": "GET",
+      "url": "https://www.coe.int/en/web/conventions/by-member-states-of-the-council-of-europe"
+    },
+    "kurul_hudoc_exec_robots": {
+      "kimlik": "kurul_hudoc_exec_robots",
+      "kova": "hudoc_exec",
+      "method": "GET",
+      "url": "https://hudoc.exec.coe.int/robots.txt"
+    },
+    "kurul_hudoc_exec_liste": {
+      "kimlik": "kurul_hudoc_exec_liste",
+      "kova": "hudoc_exec",
+      "method": "GET",
+      "url": "https://hudoc.exec.coe.int/"
+    },
+    "kurul_untc_robots": {
+      "kimlik": "kurul_untc_robots",
+      "kova": "untc",
+      "method": "GET",
+      "url": "https://treaties.un.org/robots.txt"
+    },
+    "kurul_untc_liste": {
+      "kimlik": "kurul_untc_liste",
+      "kova": "untc",
+      "method": "GET",
+      "url": "https://treaties.un.org/Pages/TreatyParticipantSearch.aspx?clang=_en"
+    },
+    "kurul_ohchr_juris_robots": {
+      "kimlik": "kurul_ohchr_juris_robots",
+      "kova": "ohchr_juris",
+      "method": "GET",
+      "url": "https://juris.ohchr.org/robots.txt"
+    },
+    "kurul_ohchr_juris_liste": {
+      "kimlik": "kurul_ohchr_juris_liste",
+      "kova": "ohchr_juris",
+      "method": "GET",
+      "url": "https://juris.ohchr.org/"
+    },
+    "kurul_tbinternet_robots": {
+      "kimlik": "kurul_tbinternet_robots",
+      "kova": "tbinternet",
+      "method": "GET",
+      "url": "https://tbinternet.ohchr.org/robots.txt"
+    },
+    "kurul_ilo_robots": {
+      "kimlik": "kurul_ilo_robots",
+      "kova": "ilo",
+      "method": "GET",
+      "url": "https://www.ilo.org/robots.txt"
+    },
+    "kurul_ilo_liste": {
+      "kimlik": "kurul_ilo_liste",
+      "kova": "ilo",
+      "method": "GET",
+      "url": "https://www.ilo.org/dyn/normlex/en/f?p=1000:11110:0::NO:11110:P11110_COUNTRY_ID:102893"
+    },
+    "kurul_dagm_robots": {
+      "kimlik": "kurul_dagm_robots",
+      "kova": "dagm",
+      "method": "GET",
+      "url": "https://dagm.mfa.gov.tr/robots.txt"
+    },
+    "kurul_dagm_liste": {
+      "kimlik": "kurul_dagm_liste",
+      "kova": "dagm",
+      "method": "GET",
+      "url": "https://dagm.mfa.gov.tr/"
+    },
+    "kurul_ab_baskanligi_robots": {
+      "kimlik": "kurul_ab_baskanligi_robots",
+      "kova": "ab_baskanligi",
+      "method": "GET",
+      "url": "https://www.ab.gov.tr/robots.txt"
+    },
+    "kurul_ab_baskanligi_liste": {
+      "kimlik": "kurul_ab_baskanligi_liste",
+      "kova": "ab_baskanligi",
+      "method": "GET",
+      "url": "https://www.ab.gov.tr/files/ardb/elektronik_veri_arsivi.html"
+    },
+    "kurul_unctad_robots": {
+      "kimlik": "kurul_unctad_robots",
+      "kova": "unctad",
+      "method": "GET",
+      "url": "https://investmentpolicy.unctad.org/robots.txt"
+    },
+    "kurul_unctad_liste": {
+      "kimlik": "kurul_unctad_liste",
+      "kova": "unctad",
+      "method": "GET",
+      "url": "https://investmentpolicy.unctad.org/investment-dispute-settlement/country/214/t-rkiye/respondent"
+    },
+    "kurul_wto_robots": {
+      "kimlik": "kurul_wto_robots",
+      "kova": "wto",
+      "method": "GET",
+      "url": "https://www.wto.org/robots.txt"
+    },
+    "kurul_clout_robots": {
+      "kimlik": "kurul_clout_robots",
+      "kova": "clout",
+      "method": "GET",
+      "url": "https://uncitral.un.org/robots.txt"
+    },
+    "kurul_clout_liste": {
+      "kimlik": "kurul_clout_liste",
+      "kova": "clout",
+      "method": "GET",
+      "url": "https://uncitral.un.org/en/search-CLOUT-abstracts"
+    },
+    "kurul_hcch_robots": {
+      "kimlik": "kurul_hcch_robots",
+      "kova": "hcch",
+      "method": "GET",
+      "url": "https://www.hcch.net/robots.txt"
+    },
+    "kurul_hcch_liste": {
+      "kimlik": "kurul_hcch_liste",
+      "kova": "hcch",
+      "method": "GET",
+      "url": "https://www.hcch.net/en/instruments/conventions/status-table/print/?cid=29"
+    },
+    "kurul_oecd_robots": {
+      "kimlik": "kurul_oecd_robots",
+      "kova": "oecd",
+      "method": "GET",
+      "url": "https://legalinstruments.oecd.org/robots.txt"
+    },
+    "kurul_oecd_liste": {
+      "kimlik": "kurul_oecd_liste",
+      "kova": "oecd",
+      "method": "GET",
+      "url": "https://legalinstruments.oecd.org/"
+    },
+    "kurul_ibb_robots": {
+      "kimlik": "kurul_ibb_robots",
+      "kova": "ibb",
+      "method": "GET",
+      "url": "https://data.ibb.gov.tr/robots.txt"
+    },
+    "kurul_ibb_liste": {
+      "kimlik": "kurul_ibb_liste",
+      "kova": "ibb",
+      "method": "GET",
+      "url": "https://data.ibb.gov.tr/api/3/action/package_search?q=meclis&rows=5"
+    },
+    "kurul_izmir_robots": {
+      "kimlik": "kurul_izmir_robots",
+      "kova": "izmir",
+      "method": "GET",
+      "url": "https://acikveri.bizizmir.com/robots.txt"
+    },
+    "kurul_izmir_liste": {
+      "kimlik": "kurul_izmir_liste",
+      "kova": "izmir",
+      "method": "GET",
+      "url": "https://acikveri.bizizmir.com/api/3/action/package_search?q=meclis&rows=5"
+    },
+    "kurul_konya_robots": {
+      "kimlik": "kurul_konya_robots",
+      "kova": "konya",
+      "method": "GET",
+      "url": "https://acikveri.konya.bel.tr/robots.txt"
+    },
+    "kurul_konya_liste": {
+      "kimlik": "kurul_konya_liste",
+      "kova": "konya",
+      "method": "GET",
+      "url": "https://acikveri.konya.bel.tr/api/3/action/package_search?q=meclis&rows=5"
+    },
+    "kurul_seffaf_ankara_robots": {
+      "kimlik": "kurul_seffaf_ankara_robots",
+      "kova": "seffaf_ankara",
+      "method": "GET",
+      "url": "https://seffaf.ankara.bel.tr/robots.txt"
+    },
+    "kurul_seffaf_ankara_liste": {
+      "kimlik": "kurul_seffaf_ankara_liste",
+      "kova": "seffaf_ankara",
+      "method": "GET",
+      "url": "https://seffaf.ankara.bel.tr/"
+    },
+    "kurul_rayp_robots": {
+      "kimlik": "kurul_rayp_robots",
+      "kova": "rayp",
+      "method": "GET",
+      "url": "https://rayp.adalet.gov.tr/robots.txt"
+    },
+    "kurul_rayp_liste": {
+      "kimlik": "kurul_rayp_liste",
+      "kova": "rayp",
+      "method": "GET",
+      "url": "https://rayp.adalet.gov.tr/"
+    },
+    "kurul_cte_robots": {
+      "kimlik": "kurul_cte_robots",
+      "kova": "cte",
+      "method": "GET",
+      "url": "https://cte.adalet.gov.tr/robots.txt"
+    },
+    "kurul_cte_liste": {
+      "kimlik": "kurul_cte_liste",
+      "kova": "cte",
+      "method": "GET",
+      "url": "https://cte.adalet.gov.tr/"
+    },
+    "kurul_aym_istatistik_robots": {
+      "kimlik": "kurul_aym_istatistik_robots",
+      "kova": "aym",
+      "method": "GET",
+      "url": "https://anayasa.gov.tr/robots.txt"
+    },
+    "kurul_tuik_robots": {
+      "kimlik": "kurul_tuik_robots",
+      "kova": "tuik",
+      "method": "GET",
+      "url": "https://veriportali.tuik.gov.tr/robots.txt"
+    },
+    "kurul_tuik_liste": {
+      "kimlik": "kurul_tuik_liste",
+      "kova": "tuik",
+      "method": "GET",
+      "url": "https://veriportali.tuik.gov.tr/"
+    },
+    "kurul_etbis_robots": {
+      "kimlik": "kurul_etbis_robots",
+      "kova": "etbis",
+      "method": "GET",
+      "url": "https://www.eticaret.gov.tr/robots.txt"
+    },
+    "kurul_etbis_liste": {
+      "kimlik": "kurul_etbis_liste",
+      "kova": "etbis",
+      "method": "GET",
+      "url": "https://www.eticaret.gov.tr/App/Site/CompanySearch"
+    },
+    "kurul_vgm_robots": {
+      "kimlik": "kurul_vgm_robots",
+      "kova": "vgm",
+      "method": "GET",
+      "url": "https://www.vgm.gov.tr/robots.txt"
+    },
+    "kurul_vgm_liste": {
+      "kimlik": "kurul_vgm_liste",
+      "kova": "vgm",
+      "method": "GET",
+      "url": "https://www.vgm.gov.tr/vakif-sorgulama/vakif-sorgulama?Page=1&FoundationCategoryId=5"
+    },
+    "kurul_tr_dizin_robots": {
+      "kimlik": "kurul_tr_dizin_robots",
+      "kova": "tr_dizin",
+      "method": "GET",
+      "url": "https://search.trdizin.gov.tr/robots.txt"
+    },
+    "kurul_tr_dizin_liste": {
+      "kimlik": "kurul_tr_dizin_liste",
+      "kova": "tr_dizin",
+      "method": "GET",
+      "url": "https://search.trdizin.gov.tr/"
+    },
+    "kurul_aperta_robots": {
+      "kimlik": "kurul_aperta_robots",
+      "kova": "aperta",
+      "method": "GET",
+      "url": "https://aperta.ulakbim.gov.tr/robots.txt"
+    },
+    "kurul_aperta_liste": {
+      "kimlik": "kurul_aperta_liste",
+      "kova": "aperta",
+      "method": "GET",
+      "url": "https://aperta.ulakbim.gov.tr/api/records?q=hukuk&size=1"
+    },
+    "kurul_bilgi_arsiv_robots": {
+      "kimlik": "kurul_bilgi_arsiv_robots",
+      "kova": "bilgi_arsiv",
+      "method": "GET",
+      "url": "https://openaccess.bilgi.edu.tr/robots.txt"
+    },
+    "kurul_bilgi_arsiv_liste": {
+      "kimlik": "kurul_bilgi_arsiv_liste",
+      "kova": "bilgi_arsiv",
+      "method": "GET",
+      "url": "https://openaccess.bilgi.edu.tr/"
+    },
+    "kurul_taad_robots": {
+      "kimlik": "kurul_taad_robots",
+      "kova": "taad",
+      "method": "GET",
+      "url": "https://taad.taa.gov.tr/robots.txt"
+    },
+    "kurul_taad_liste": {
+      "kimlik": "kurul_taad_liste",
+      "kova": "taad",
+      "method": "GET",
+      "url": "https://taad.taa.gov.tr/"
+    },
+    "kurul_reklam_belge_liste": {
+      "kimlik": "kurul_reklam_belge_liste",
+      "kova": "reklam_kurulu",
+      "method": "GET",
+      "url": "https://ticaret.gov.tr/data/5d1c9edd13b87615344cd4c8/_374_Reklam_Kurulu_Basin_Bulteni.pdf.pdf"
+    },
+    "kurul_reklam_docx_liste": {
+      "kimlik": "kurul_reklam_docx_liste",
+      "kova": "reklam_kurulu",
+      "method": "GET",
+      "url": "https://ticaret.gov.tr/data/5d1c9edd13b87615344cd4c8/_336_Reklam_Kurulu_Basin_Bulteni..docx"
+    },
+    "kurul_rekabet_belge_liste": {
+      "kimlik": "kurul_rekabet_belge_liste",
+      "kova": "rekabet",
+      "method": "GET",
+      "url": "https://www.rekabet.gov.tr/Karar?kararId=124d2ce7-3e0f-481c-880c-d9511a19c769"
+    },
+    "kurul_spk_belge_liste": {
+      "kimlik": "kurul_spk_belge_liste",
+      "kova": "spk",
+      "method": "GET",
+      "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf"
+    },
+    "kurul_tihek_www_robots": {
+      "kimlik": "kurul_tihek_www_robots",
+      "kova": "tihek",
+      "method": "GET",
+      "url": "https://www.tihek.gov.tr/robots.txt"
+    },
+    "kurul_tihek_www_liste": {
+      "kimlik": "kurul_tihek_www_liste",
+      "kova": "tihek",
+      "method": "GET",
+      "url": "https://www.tihek.gov.tr/kategori/pages/kararlar"
+    },
+    "kurul_ilo_normlex_robots": {
+      "kimlik": "kurul_ilo_normlex_robots",
+      "kova": "ilo",
+      "method": "GET",
+      "url": "https://normlex.ilo.org/robots.txt"
+    },
+    "kurul_ilo_normlex_liste": {
+      "kimlik": "kurul_ilo_normlex_liste",
+      "kova": "ilo",
+      "method": "GET",
+      "url": "https://normlex.ilo.org/dyn/normlex/en/f?p=1000:11110:0::NO:11110:P11110_COUNTRY_ID:102893"
+    },
+    "kurul_cellar_op_robots": {
+      "kimlik": "kurul_cellar_op_robots",
+      "kova": "cellar",
+      "method": "GET",
+      "url": "https://op.europa.eu/robots.txt"
+    },
+    "kurul_cellar_op_liste": {
+      "kimlik": "kurul_cellar_op_liste",
+      "kova": "cellar",
+      "method": "GET",
+      "url": "https://publications.europa.eu/webapi/rdf/sparql?query=SELECT%20%3Feser%20WHERE%20%7B%20%3Feser%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23resource_legal_id_celex%3E%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20%7D%20LIMIT%205&format=application%2Fsparql-results%2Bjson"
+    },
+    "kurul_epdk_betik_liste": {
+      "kimlik": "kurul_epdk_betik_liste",
+      "kova": "epdk",
+      "method": "GET",
+      "url": "https://epdk.gov.tr/Scripts/Parameter/Icerik.js?v=5"
+    },
+    "kurul_epdk_veri_liste": {
+      "kimlik": "kurul_epdk_veri_liste",
+      "kova": "epdk",
+      "method": "POST",
+      "url": "https://epdk.gov.tr/Detay/GetFastAccessList",
+      "govde": {
+        "fId": 33874
+      }
+    },
+    "kurul_bedk_2_liste": {
+      "kimlik": "kurul_bedk_2_liste",
+      "kova": "bedk",
+      "method": "GET",
+      "url": "https://bedk.adalet.gov.tr/SayfaDetay/kararlar13072021121109"
+    },
+    "kurul_sigorta_tahkim_2_liste": {
+      "kimlik": "kurul_sigorta_tahkim_2_liste",
+      "kova": "sigorta_tahkim",
+      "method": "GET",
+      "url": "https://www.sigortatahkim.org/page/Layout.js"
+    },
+    "kurul_tbmm_oai_robots": {
+      "kimlik": "kurul_tbmm_oai_robots",
+      "kova": "tbmm",
+      "method": "GET",
+      "url": "https://acikerisim.tbmm.gov.tr/robots.txt"
+    },
+    "kurul_tbmm_oai_liste": {
+      "kimlik": "kurul_tbmm_oai_liste",
+      "kova": "tbmm",
+      "method": "GET",
+      "url": "https://acikerisim.tbmm.gov.tr/server/oai/request?verb=ListSets"
+    },
+    "kurul_untc_2_liste": {
+      "kimlik": "kurul_untc_2_liste",
+      "kova": "untc",
+      "method": "GET",
+      "url": "https://treaties.un.org/PAGES/Treaties.aspx?id=4&subid=A&clang=_en"
+    },
+    "kurul_dagm_2_liste": {
+      "kimlik": "kurul_dagm_2_liste",
+      "kova": "dagm",
+      "method": "GET",
+      "url": "https://dagm.mfa.gov.tr/kurucu-antlasmalar"
+    },
+    "kurul_clout_2_liste": {
+      "kimlik": "kurul_clout_2_liste",
+      "kova": "clout",
+      "method": "GET",
+      "url": "https://uncitral.un.org/en/clout-abstracts-cisg"
+    },
+    "kurul_oecd_2_liste": {
+      "kimlik": "kurul_oecd_2_liste",
+      "kova": "oecd",
+      "method": "GET",
+      "url": "https://legalinstruments.oecd.org/static/js/main.6fd842a6.js"
+    },
+    "kurul_cepej_liste": {
+      "kimlik": "kurul_cepej_liste",
+      "kova": "coe",
+      "method": "GET",
+      "url": "https://www.coe.int/web/cepej/cepej-work/evaluation-of-judicial-systems-2026"
+    },
+    "kurul_izmir_2_liste": {
+      "kimlik": "kurul_izmir_2_liste",
+      "kova": "izmir",
+      "method": "GET",
+      "url": "https://acikveri.bizizmir.com/sitemap.xml"
+    },
+    "kurul_konya_2_liste": {
+      "kimlik": "kurul_konya_2_liste",
+      "kova": "konya",
+      "method": "GET",
+      "url": "https://acikveri.konya.bel.tr/sitemap.xml"
+    },
+    "kurul_cte_2_liste": {
+      "kimlik": "kurul_cte_2_liste",
+      "kova": "cte",
+      "method": "GET",
+      "url": "https://cte.adalet.gov.tr/Home/BilgiDetay/22"
+    },
+    "kurul_tuik_2_liste": {
+      "kimlik": "kurul_tuik_2_liste",
+      "kova": "tuik",
+      "method": "GET",
+      "url": "https://veriportali.tuik.gov.tr/assets/index-SETwwOjD.js"
+    },
+    "kurul_tr_dizin_2_liste": {
+      "kimlik": "kurul_tr_dizin_2_liste",
+      "kova": "tr_dizin",
+      "method": "GET",
+      "url": "https://search.trdizin.gov.tr/main.c1a3a3267d2bfc7f.js"
+    },
+    "kurul_ibb_2_liste": {
+      "kimlik": "kurul_ibb_2_liste",
+      "kova": "ibb",
+      "method": "GET",
+      "url": "https://data.ibb.gov.tr/tr/dataset?q=meclis"
+    },
+    "kurul_rtuk_belge_liste": {
+      "kimlik": "kurul_rtuk_belge_liste",
+      "kova": "rtuk",
+      "method": "GET",
+      "url": "https://www.rtuk.gov.tr/UstKurulKarar/Detay/20816"
+    },
+    "kurul_hsk_belge_liste": {
+      "kimlik": "kurul_hsk_belge_liste",
+      "kova": "hsk",
+      "method": "GET",
+      "url": "https://www.hsk.gov.tr/Eklentiler/231020261458cumhuriyet-bassavci-vekillerinin-adli-islere-katilimina-iliskin-ilke-karari-14944165645-pdf.pdf"
+    },
+    "kurul_tbb_belge_liste": {
+      "kimlik": "kurul_tbb_belge_liste",
+      "kova": "tbb",
+      "method": "GET",
+      "url": "https://www.barobirlik.org.tr/disiplin-kararlari/2148"
+    },
+    "kurul_csgb_belge_liste": {
+      "kimlik": "kurul_csgb_belge_liste",
+      "kova": "csgb",
+      "method": "GET",
+      "url": "https://www.csgb.gov.tr/Media/ee2fssa0/hizmet-kollar%C4%B1na-y%C3%B6nelik-mali-ve-sosyal-haklara-ili%C5%9Fkin-2026-ve-2027-y%C4%B1llar%C4%B1n%C4%B1-kapsayan-8-d%C3%B6nem-toplu-s%C3%B6zle%C5%9Fme.pdf"
+    },
+    "kurul_uyusmazlik_belge_liste": {
+      "kimlik": "kurul_uyusmazlik_belge_liste",
+      "kova": "uyusmazlik",
+      "method": "GET",
+      "url": "https://kararlar.uyusmazlik.gov.tr/Uploads/2026-510.pdf"
+    },
+    "kurul_cigm_belge_liste": {
+      "kimlik": "kurul_cigm_belge_liste",
+      "kova": "cigm",
+      "method": "GET",
+      "url": "https://cigm.adalet.gov.tr/Resimler/SayfaDokuman/202611061604389242026-2%20Soru%C5%9Fturma%20%C4%B0%C5%9Flemlerinin%20Gizlili%C4%9Finin%20Korunmas%C4%B1%20ve%20Soru%C5%9Fturma%20Dosyas%C4%B1%20Kapsam%C4%B1ndaki%20Bilgi%20ve%20Belgelerin%20Bas%C4%B1n%20ve%20Yay%C4%B1n%20Organlar%C4%B1nda%20Yay%C4%B1mlanmas%C4%B1n%C4%B1n%20%C3%96nlenmesi.pdf"
+    },
+    "kurul_higm_belge_liste": {
+      "kimlik": "kurul_higm_belge_liste",
+      "kova": "higm",
+      "method": "GET",
+      "url": "https://higm.adalet.gov.tr/Resimler/SayfaDokuman/1692019142048109.pdf"
+    },
+    "kurul_adb_belge_liste": {
+      "kimlik": "kurul_adb_belge_liste",
+      "kova": "adb",
+      "method": "GET",
+      "url": "https://adb.adalet.gov.tr/Resimler/SayfaDokuman/202512261346231902026%20Y%C4%B1l%C4%B1%20Arabuluculuk%20Asgari%20%C3%9Ccret%20Tarifesi.pdf"
+    },
+    "kurul_bilirkisilik_belge_liste": {
+      "kimlik": "kurul_bilirkisilik_belge_liste",
+      "kova": "bilirkisilik",
+      "method": "GET",
+      "url": "https://bilirkisilik.adalet.gov.tr/Resimler/SayfaDokuman/11032025093531%C4%B0fl%C3%A2s%20%C4%B0dare%20Memurlu%C4%9Fu%20Temel%20ve%20Yenileme%20E%C4%9Fitiminin%20Usul%20ve%20Esaslar%C4%B1na%20%C4%B0li%C5%9Fkin%202025-1%20Nolu%20Bakanl%C4%B1k%20Genelgesi.pdf"
+    },
+    "kurul_yok_belge_liste": {
+      "kimlik": "kurul_yok_belge_liste",
+      "kova": "yok",
+      "method": "GET",
+      "url": "https://www.yok.gov.tr/documents/documents/6b212ad5b4f32.pdf"
+    },
+    "kurul_tihek_veri_liste": {
+      "kimlik": "kurul_tihek_veri_liste",
+      "kova": "tihek",
+      "method": "POST",
+      "url": "https://www.tihek.gov.tr/dinamik/ajax_kararlar.php?lang=0",
+      "govde": {
+        "form": {
+          "draw": "1",
+          "columns[0][data]": "",
+          "columns[0][name]": "",
+          "columns[0][searchable]": "true",
+          "columns[0][orderable]": "false",
+          "columns[0][search][value]": "",
+          "columns[0][search][regex]": "false",
+          "columns[1][data]": "karar",
+          "columns[1][name]": "",
+          "columns[1][searchable]": "true",
+          "columns[1][orderable]": "false",
+          "columns[1][search][value]": "",
+          "columns[1][search][regex]": "false",
+          "start": "0",
+          "length": "10",
+          "search[value]": "",
+          "search[regex]": "false",
+          "kelime": "",
+          "yil1": "",
+          "yil2": "",
+          "konu": ""
+        }
+      },
+      "basliklar": {
+        "X-Requested-With": "XMLHttpRequest"
+      }
+    },
+    "kurul_tihek_suz_liste": {
+      "kimlik": "kurul_tihek_suz_liste",
+      "kova": "tihek",
+      "method": "POST",
+      "url": "https://www.tihek.gov.tr/dinamik/ajax_kararlar.php?lang=0",
+      "govde": {
+        "form": {
+          "draw": "1",
+          "columns[0][data]": "",
+          "columns[0][name]": "",
+          "columns[0][searchable]": "true",
+          "columns[0][orderable]": "false",
+          "columns[0][search][value]": "",
+          "columns[0][search][regex]": "false",
+          "columns[1][data]": "karar",
+          "columns[1][name]": "",
+          "columns[1][searchable]": "true",
+          "columns[1][orderable]": "false",
+          "columns[1][search][value]": "",
+          "columns[1][search][regex]": "false",
+          "start": "0",
+          "length": "10",
+          "search[value]": "",
+          "search[regex]": "false",
+          "kelime": "engelli",
+          "yil1": "2022",
+          "yil2": "2024",
+          "konu": "İhlal Yapıldığına"
+        }
+      },
+      "basliklar": {
+        "X-Requested-With": "XMLHttpRequest"
+      }
+    },
+    "kurul_tihek_belge_liste": {
+      "kimlik": "kurul_tihek_belge_liste",
+      "kova": "tihek",
+      "method": "GET",
+      "url": "https://www.tihek.gov.tr/public/images/kararlar/qnpvlp.pdf"
+    },
+    "kurul_kgk_pdf_liste": {
+      "kimlik": "kurul_kgk_pdf_liste",
+      "kova": "kgk",
+      "method": "GET",
+      "url": "https://www.kgk.gov.tr/Portalv2Uploads/files/Duyurular/v2/Surdurulebilirlik/Duyuru/Duyuru%20-%2041.pdf"
+    },
+    "kurul_kgk_html_liste": {
+      "kimlik": "kurul_kgk_html_liste",
+      "kova": "kgk",
+      "method": "GET",
+      "url": "https://www.kgk.gov.tr/ContentAssignmentDetail/5164/S%C3%BCrd%C3%BCr%C3%BClebilirlik-Denetim-Ekiplerine-Y%C3%B6nelik-Muafiyet"
+    },
+    "kurul_ilo_yeni_liste": {
+      "kimlik": "kurul_ilo_yeni_liste",
+      "kova": "ilo",
+      "method": "GET",
+      "url": "https://normlex.ilo.org/dyn/nrmlx_en/f?p=1000:11110:0::NO:11110:P11110_COUNTRY_ID:102893"
+    },
+    "kurul_tbmm_kayit_liste": {
+      "kimlik": "kurul_tbmm_kayit_liste",
+      "kova": "tbmm",
+      "method": "GET",
+      "url": "https://acikerisim.tbmm.gov.tr/server/oai/request?verb=ListRecords&metadataPrefix=oai_dc&set=col_11543_85"
+    },
+    "kurul_tuik_harita_liste": {
+      "kimlik": "kurul_tuik_harita_liste",
+      "kova": "tuik",
+      "method": "GET",
+      "url": "https://veriportali.tuik.gov.tr/sitemap.xml"
+    },
+    "kurul_tr_dizin_uc_robots": {
+      "kimlik": "kurul_tr_dizin_uc_robots",
+      "kova": "tr_dizin",
+      "method": "GET",
+      "url": "https://yonetim.trdizin.gov.tr/robots.txt"
+    },
+    "kurul_tr_dizin_uc_liste": {
+      "kimlik": "kurul_tr_dizin_uc_liste",
+      "kova": "tr_dizin",
+      "method": "GET",
+      "url": "https://yonetim.trdizin.gov.tr/api/v1/api/defaultSearch/publication/?q=hukuk&order=relevance-DESC&page=1&limit=5"
+    },
+    "kurul_tr_dizin_kosul_robots": {
+      "kimlik": "kurul_tr_dizin_kosul_robots",
+      "kova": "tr_dizin",
+      "method": "GET",
+      "url": "https://trdizin.gov.tr/robots.txt"
+    },
+    "kurul_tr_dizin_kosul_liste": {
+      "kimlik": "kurul_tr_dizin_kosul_liste",
+      "kova": "tr_dizin",
+      "method": "GET",
+      "url": "https://trdizin.gov.tr/kullanim-sartlari/"
+    },
+    "kurul_bm_kosul_robots": {
+      "kimlik": "kurul_bm_kosul_robots",
+      "kova": "bm",
+      "method": "GET",
+      "url": "https://www.un.org/robots.txt"
+    },
+    "kurul_bm_kosul_liste": {
+      "kimlik": "kurul_bm_kosul_liste",
+      "kova": "bm",
+      "method": "GET",
+      "url": "https://www.un.org/en/about-us/terms-of-use"
+    },
+    "kurul_gumruk_yil_liste": {
+      "kimlik": "kurul_gumruk_yil_liste",
+      "kova": "reklam_kurulu",
+      "method": "GET",
+      "url": "https://ticaret.gov.tr/gumruk-islemleri/mevzuat/genelge/2026"
+    },
+    "kurul_gumruk_belge_liste": {
+      "kimlik": "kurul_gumruk_belge_liste",
+      "kova": "reklam_kurulu",
+      "method": "GET",
+      "url": "https://ticaret.gov.tr/data/67a49d0313b87622acec6888/2025-2.pdf"
+    },
+    "kurul_ab_baskanligi_belge_liste": {
+      "kimlik": "kurul_ab_baskanligi_belge_liste",
+      "kova": "ab_baskanligi",
+      "method": "GET",
+      "url": "https://www.ab.gov.tr/files/ardb/evt/2_turkiye_ab_iliskileri/2_1_ortaklik_iliskileri/2_1_3_ortaklik_konseyi_kararlari_2000e_kadar/1980_1_80_okk_tr.pdf"
+    },
+    "kurul_hcch_belge_liste": {
+      "kimlik": "kurul_hcch_belge_liste",
+      "kova": "hcch",
+      "method": "GET",
+      "url": "https://www.hcch.net/en/instruments/conventions/status-table/?cid=29"
+    },
+    "kurul_openaire_robots": {
+      "kimlik": "kurul_openaire_robots",
+      "kova": "openaire",
+      "method": "GET",
+      "url": "https://api.openaire.eu/robots.txt"
+    },
+    "kurul_openaire_liste": {
+      "kimlik": "kurul_openaire_liste",
+      "kova": "openaire",
+      "method": "GET",
+      "url": "https://api.openaire.eu/graph/v2/researchProducts?type=publication&countryCode=TR&search=hukuk&pageSize=5"
+    },
+    "kurul_tbb_2149_liste": {
+      "kimlik": "kurul_tbb_2149_liste",
+      "kova": "tbb",
+      "method": "GET",
+      "url": "https://www.barobirlik.org.tr/disiplin-kararlari/2149"
+    },
+    "kurul_tbb_2147_liste": {
+      "kimlik": "kurul_tbb_2147_liste",
+      "kova": "tbb",
+      "method": "GET",
+      "url": "https://www.barobirlik.org.tr/disiplin-kararlari/2147"
+    },
+    "kurul_tbb_2115_liste": {
+      "kimlik": "kurul_tbb_2115_liste",
+      "kova": "tbb",
+      "method": "GET",
+      "url": "https://www.barobirlik.org.tr/disiplin-kararlari/2115"
+    },
+    "kurul_tbb_2118_liste": {
+      "kimlik": "kurul_tbb_2118_liste",
+      "kova": "tbb",
+      "method": "GET",
+      "url": "https://www.barobirlik.org.tr/disiplin-kararlari/2118"
+    },
+    "kurul_tbb_2123_liste": {
+      "kimlik": "kurul_tbb_2123_liste",
+      "kova": "tbb",
+      "method": "GET",
+      "url": "https://www.barobirlik.org.tr/disiplin-kararlari/2123"
+    },
+    "kurul_tbb_2124_liste": {
+      "kimlik": "kurul_tbb_2124_liste",
+      "kova": "tbb",
+      "method": "GET",
+      "url": "https://www.barobirlik.org.tr/disiplin-kararlari/2124"
+    },
+    "kurul_tbb_2125_liste": {
+      "kimlik": "kurul_tbb_2125_liste",
+      "kova": "tbb",
+      "method": "GET",
+      "url": "https://www.barobirlik.org.tr/disiplin-kararlari/2125"
+    },
+    "kurul_tbb_2126_liste": {
+      "kimlik": "kurul_tbb_2126_liste",
+      "kova": "tbb",
+      "method": "GET",
+      "url": "https://www.barobirlik.org.tr/disiplin-kararlari/2126"
+    },
+    "kurul_tbb_2127_liste": {
+      "kimlik": "kurul_tbb_2127_liste",
+      "kova": "tbb",
+      "method": "GET",
+      "url": "https://www.barobirlik.org.tr/disiplin-kararlari/2127"
+    },
+    "diyanet_robots": {
+      "kimlik": "diyanet_robots",
+      "kova": "diyanet",
+      "method": "GET",
+      "url": "https://vakithesaplama.diyanet.gov.tr/robots.txt"
+    },
+    "diyanet_yil": {
+      "kimlik": "diyanet_yil",
+      "kova": "diyanet",
+      "method": "GET",
+      "url": "https://vakithesaplama.diyanet.gov.tr/dinigunler.php?yil={{yil}}"
+    },
+    "diyanet_gunler": {
+      "kimlik": "diyanet_gunler",
+      "kova": "diyanet",
+      "method": "GET",
+      "url": "https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik={{icerik}}"
+    },
+    "diyanet_aralik": {
+      "kimlik": "diyanet_aralik",
+      "kova": "diyanet",
+      "method": "GET",
+      "url": "https://vakithesaplama.diyanet.gov.tr/dini_gunler.php"
+    },
+    "politika_bedesten_robots": {
+      "kimlik": "politika_bedesten_robots",
+      "kova": "bedesten",
+      "method": "GET",
+      "url": "https://bedesten.adalet.gov.tr/robots.txt"
+    },
+    "politika_bedesten_mevzuat_adalet_robots": {
+      "kimlik": "politika_bedesten_mevzuat_adalet_robots",
+      "kova": "bedesten",
+      "method": "GET",
+      "url": "https://mevzuat.adalet.gov.tr/robots.txt"
+    },
+    "politika_bedesten_uyap_gizlilik": {
+      "kimlik": "politika_bedesten_uyap_gizlilik",
+      "kova": "bedesten",
+      "method": "GET",
+      "url": "https://uyap.gov.tr/gizlilik-politikasi"
+    },
+    "politika_aym_robots": {
+      "kimlik": "politika_aym_robots",
+      "kova": "aym",
+      "method": "GET",
+      "url": "https://kararlarbilgibankasi.anayasa.gov.tr/robots.txt"
+    },
+    "politika_aym_norm_robots": {
+      "kimlik": "politika_aym_norm_robots",
+      "kova": "aym",
+      "method": "GET",
+      "url": "https://normkararlarbilgibankasi.anayasa.gov.tr/robots.txt"
+    },
+    "politika_aym_kvkk": {
+      "kimlik": "politika_aym_kvkk",
+      "kova": "aym",
+      "method": "GET",
+      "url": "https://anayasa.gov.tr/tr/iletisim/kvkk"
+    },
+    "politika_mevzuat_gov_robots": {
+      "kimlik": "politika_mevzuat_gov_robots",
+      "kova": "cumhurbaskanligi",
+      "method": "GET",
+      "url": "https://www.mevzuat.gov.tr/robots.txt"
+    },
+    "politika_mevzuat_gov_gizlilik": {
+      "kimlik": "politika_mevzuat_gov_gizlilik",
+      "kova": "cumhurbaskanligi",
+      "method": "GET",
+      "url": "https://mevzuat.gov.tr/privacy"
+    },
+    "politika_mevzuat_gov_gizlilik_www": {
+      "kimlik": "politika_mevzuat_gov_gizlilik_www",
+      "kova": "cumhurbaskanligi",
+      "method": "GET",
+      "url": "https://www.mevzuat.gov.tr/privacy"
+    },
+    "politika_resmi_gazete_robots": {
+      "kimlik": "politika_resmi_gazete_robots",
+      "kova": "cumhurbaskanligi",
+      "method": "GET",
+      "url": "https://www.resmigazete.gov.tr/robots.txt"
+    },
+    "politika_resmi_gazete_gizlilik": {
+      "kimlik": "politika_resmi_gazete_gizlilik",
+      "kova": "cumhurbaskanligi",
+      "method": "GET",
+      "url": "https://resmigazete.gov.tr/privacy"
+    },
+    "politika_resmi_gazete_gizlilik_www": {
+      "kimlik": "politika_resmi_gazete_gizlilik_www",
+      "kova": "cumhurbaskanligi",
+      "method": "GET",
+      "url": "https://www.resmigazete.gov.tr/privacy"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+kimlik: kvkk.ilgili_kisi.kurula_sikayet
+surum: 3
+baslik: "Başvurunun reddi, yetersiz ya da süresinde verilmeyen cevap hâlinde Kurula şikâyet yolu"
+alan: kvkk
+# Rol: yalnız veri sorumlusuna özgü yükümlülük; saf işleyen (veri_isleme_rolu: isleyen) için dönmez, rol bilinmiyorsa koşullu döner.
+tetik:
+  tum:
+    - kisisel_veri: true
+    - degil:
+        veri_isleme_rolu: isleyen
+yukumluluk: >
+  Başvurunun reddedilmesi, verilen cevabın yetersiz bulunması veya süresinde başvuruya cevap verilmemesi
+  hâllerinde ilgili kişi, veri sorumlusunun cevabını öğrendiği tarihten itibaren otuz ve her hâlde başvuru
+  tarihinden itibaren altmış gün içinde Kurula şikâyette bulunabilir. 13 üncü madde uyarınca başvuru yolu
+  tüketilmeden şikâyet yoluna başvurulamaz. Kişilik hakları ihlal edilenlerin genel hükümlere göre tazminat
+  hakkı saklıdır.
+parametreler:
+  - { ad: sikayet_suresi_cevaptan_itibaren, deger: 30, birim: gun, olcum_baslangici: cevabin_ogrenildigi_tarih }
+  - { ad: sikayet_suresi_basvurudan_itibaren_azami, deger: 60, birim: gun, olcum_baslangici: basvuru_tarihi }
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m14/f1
+    tertip: "5"
+    alinti: "Başvurunun reddedilmesi, verilen cevabın yetersiz bulunması veya süresinde başvuruya cevap verilmemesi hâllerinde; ilgili kişi, veri sorumlusunun cevabını öğrendiği tarihten itibaren otuz ve her hâlde başvuru tarihinden itibaren altmış gün içinde Kurula şikâyette bulunabilir."
+    metin_sha256: "8cd571c4e2d93c2c1a9307b1be3a4f2be797e91f1182be7ebd5fbceb7b4e51b2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m14/f2
+    tertip: "5"
+    alinti: "13 üncü madde uyarınca başvuru yolu tüketilmeden şikâyet yoluna başvurulamaz."
+    metin_sha256: "8cd571c4e2d93c2c1a9307b1be3a4f2be797e91f1182be7ebd5fbceb7b4e51b2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m14/f3
+    tertip: "5"
+    alinti: "Kişilik hakları ihlal edilenlerin, genel hükümlere göre tazminat hakkı saklıdır."
+    metin_sha256: "8cd571c4e2d93c2c1a9307b1be3a4f2be797e91f1182be7ebd5fbceb7b4e51b2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.ilgili_kisi.basvuru_sonuclandirma
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

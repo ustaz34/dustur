@@ -1,0 +1,33 @@
+sure: cayma
+surum: 4
+durum: ajan_incelemeli
+ad: "İnternetten satışta cayma"
+baslangic_olayi: "Cayma süresinin başladığı gün. Sürenin hangi olayla başladığını yönetmelik belirler; araç seçmez, kullanıcıya sorun."
+sayi_kaynagi:
+  kural: e_ticaret.mesafeli_sozlesme.cayma_hakki
+  parametre: cayma_suresi
+  tr_uri: "tr://kanun/6502/m48/f4"
+rejim: kanun_susuyor
+kosullar: []
+gecerli_baslangic: 2017-01-01
+gecerli_baslangic_notu: "Daha eski başlangıç hesaplanmaz: aracın sabit tatil listesi, 2429 m.2'nin 25/10/2016 tarihli 6752 sayılı Kanunla aldığı biçime göredir."
+nitelik: null
+kullanim: "Bu süre tüketicinindir. Cayacak tüketici iseniz cayma bildirimini en erken tarihe kadar gönderin. Satıcı ya da sağlayıcı iseniz tüketicinin en geç tarihe kadar gönderdiği bildirimi, size sonra ulaşsa bile, geri çevirmeyin (6502 m.48/4)."
+varsayimlar:
+  - "Verdiğiniz günün cayma süresinin başladığı gün olduğu kabul edildi; araç bunu denetlemez."
+  - "Başlangıç gününden emin değilseniz, cayacak tüketici erken olan günü, satıcı ya da sağlayıcı geç olan günü yazsın."
+  - "Tüketicinin cayma hakkı konusunda gerektiği gibi bilgilendirildiği kabul edildi."
+  - "Süreyi yazan 6502 sayılı Kanunda gün sayma kuralı yok; genel hükümlere gönderir (6502 m.83/1). Genel hükümde ilk gün sayılmaz, tatile gelen son gün, izleyen ve tatil olmayan ilk güne geçer (6098 m.92, m.93). Bu iki madde borcun ifasını düzenler; cayma hakkının kullanılmasına da uygulanmaları yorumdur. Araç bu yüzden ihtiyatlı okumayı, yani ilk günün sayıldığı ve sürenin uzamadığı hesabı, en erken gün olarak verir."
+kapsamaz:
+  - "Taksitle satış sözleşmesinde cayma hakkı ayrı maddededir ve süresi daha kısadır (6502 m.17, m.18). İnternetten taksitle satışta hangi maddenin uygulanacağını kanun açık yazmıyor; cayacak tüketici kısa olan süreyi esas almalıdır."
+  - "Eksik bilgilendirme: tüketici cayma hakkı konusunda gerektiği gibi bilgilendirilmediyse hesaplanan günle bağlı değildir, en geç tarihten sonra da cayabilir; kanun o durum için çok daha uzun bir üst sınır koyar (6502 m.48/4)."
+  - "Cayma hakkı olmayan mal ve hizmetler: ayrıntıyı yönetmelik belirler (6502 m.48/7)."
+  - "Finansal hizmetlere ilişkin mesafeli sözleşmeler ayrı maddededir (6502 m.49)."
+  - "İş yeri dışında kurulan sözleşmeler ve doğrudan satış ayrı maddelerdedir (6502 m.47, m.47/A)."
+  - "Bedelin iadesi ve malın geri gönderilmesi süreleri hesaplanmaz."
+  - "Araç saat vermez: süreyi yazan kanun son günün hangi saatte bittiğini yazmıyor; işi çalışma saati bitmeden yapın."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar: []

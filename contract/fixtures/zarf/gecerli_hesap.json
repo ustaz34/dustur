@@ -1,0 +1,58 @@
+{
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": ["hukuki_gorus_degildir", "iki_tarih"],
+  "kaynak": "hesap",
+  "kaynaklar_durumu": [
+    { "kaynak": "hesap", "durum": "tamam" }
+  ],
+  "sorgu": { "sure": "idari_para_cezasi", "baslangic": "2026-10-28", "kanun_no": "6698" },
+  "sorgu_yorumu": { "terimler": null, "maddeler": null, "notlar": ["Örnek not: başka süreye yönlendirildi (SENTETİK TEST KAYDI)."] },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "hesap",
+      "sure": "kvkk_cezasina_dava",
+      "ad": "KVKK cezasına dava",
+      "durum": "iki_tarih",
+      "en_erken": { "tarih": "2026-12-28", "gun_adi": "Pazartesi" },
+      "en_gec": { "tarih": "2027-01-04", "gun_adi": "Pazartesi" },
+      "neden": null,
+      "ne_yapmali": null,
+      "baslangic": { "tarih": "2026-10-28", "olay": "Örnek: kararın tebliğ edildiği gün." },
+      "kullanim": "Örnek: dava açacak olan en erken tarihe, bekleyen en geç tarihe bakar.",
+      "adimlar": [
+        { "okuma": "en_erken", "aciklama": "Örnek: 28 Ekim 2026 sayılmadan 60 gün sayıldı.", "gun": "2026-12-27", "dayanak": "2577 m.7/1" },
+        { "okuma": "en_erken", "aciklama": "Örnek: hafta sonuna rastlayan süre izleyen ilk iş gününe geçer.", "gun": "2026-12-28", "dayanak": "2577 m.8/2" },
+        { "okuma": "en_gec", "aciklama": "Örnek: tebligat elektronikse beş gün eklenir.", "gun": "2026-11-02", "dayanak": "7201 m.7/a" },
+        { "okuma": "en_gec", "aciklama": "Örnek: maddesi olmayan adım.", "gun": "2027-01-04", "dayanak": null }
+      ],
+      "belirsizlikler": ["Örnek: tebliğin yolu bilinmiyor; iki okuma da hesaplandı."],
+      "varsayimlar": ["Örnek varsayım."],
+      "kapsamaz": ["Örnek ayrık."],
+      "nitelik": "niteliği maddede yazmıyor",
+      "dayanaklar": [
+        {
+          "tr_uri": "tr://kanun/2577/m7/f1",
+          "alinti": "Örnek alıntı metni (sentetik).",
+          "metin_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "dogrulama_tarihi": "2026-12-15",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "resmi_link": null
+        }
+      ],
+      "surum": 3,
+      "dogrulama_tarihi": "2026-12-15",
+      "inceleme_notu": "ajan incelemeli; hukukçu onaylı değil",
+      "metin_karsilastirma": { "durum": "ayni", "arsiv_metin_tarihi": "2026-12-20" },
+      "tatil_listesi": { "yillar": [2026, 2027], "kaynak": "Örnek takvim (sentetik)", "alinma_tarihi": "2026-12-24" },
+      "validity_signal": null,
+      "bayatlik": null,
+      "consensus_signal": null
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "require_human_review",
+  "olcum_zamani": "2026-12-24T10:00:00+03:00"
+}

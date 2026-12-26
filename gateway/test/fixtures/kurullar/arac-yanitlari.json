@@ -1,0 +1,934 @@
+{
+ "reklam liste": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[\"ucuncu_kisi_adi_kalabilir\"],\"kaynak\":\"reklam\",\"kaynaklar_durumu\":[{\"kaynak\":\"reklam\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":5}],\"sorgu\":{\"kurum\":\"reklam\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"kaynaklar arası tekrar olabilir\",\"reklam: metinde işaretsiz anılan üçüncü kişinin adı kalmış olabilir; [taraf] yazan yerde tarafın adı gizlenmiştir; gizlenen ad aranamaz: adla aramanın boş dönmesi o taraf hakkında karar olmadığını göstermez\"]},\"toplam\":5,\"kapsam_notu\":null,\"sonuclar\":[{\"tip\":\"kurum_belgesi\",\"kaynak\":\"reklam\",\"kimlik\":\"reklam:374\",\"kurum\":\"Reklam Kurulu\",\"tur\":\"REKLAM_KURULU_BULTENI\",\"sayi\":\"374\",\"tarih\":\"2026-10-08\",\"baslik\":\"374 sayılı Reklam Kurulu toplantısı basın bülteni\",\"metin_durumu\":\"acilabilir\",\"resmi_link\":\"https://ticaret.gov.tr/data/6a00000000000000000000b1/374%20Say%C4%B1l%C4%B1%20Bas%C4%B1n%20B%C3%BClteni.pdf\",\"tr_uri\":\"tr://kurul/reklam/374\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null},{\"tip\":\"kurum_belgesi\",\"kaynak\":\"reklam\",\"kimlik\":\"reklam:373\",\"kurum\":\"Reklam Kurulu\",\"tur\":\"REKLAM_KURULU_BULTENI\",\"sayi\":\"373\",\"tarih\":\"2026-09-10\",\"baslik\":\"373 sayılı Reklam Kurulu toplantısı basın bülteni\",\"metin_durumu\":\"acilabilir\",\"resmi_link\":\"https://ticaret.gov.tr/data/6a00000000000000000000b2/373.PDF\",\"tr_uri\":\"tr://kurul/reklam/373\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null},{\"tip\":\"kurum_belgesi\",\"kaynak\":\"reklam\",\"kimlik\":\"reklam:336\",\"kurum\":\"Reklam Kurulu\",\"tur\":\"REKLAM_KURULU_BULTENI\",\"sayi\":\"336\",\"tarih\":\"2025-08-12\",\"baslik\":\"336 sayılı Reklam Kurulu toplantısı basın bülteni\",\"metin_durumu\":\"acilabilir\",\"resmi_link\":\"https://ticaret.gov.tr/data/6a00000000000000000000b3/bulten.docx\",\"tr_uri\":\"tr://kurul/reklam/336\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null},{\"tip\":\"kurum_belgesi\",\"kaynak\":\"reklam\",\"kimlik\":\"reklam:226\",\"kurum\":\"Reklam Kurulu\",\"tur\":\"REKLAM_KURULU_BULTENI\",\"sayi\":\"226\",\"tarih\":\"2014-06-10\",\"baslik\":\"226 sayılı Reklam Kurulu toplantısı basın bülteni\",\"metin_durumu\":\"okunamadi\",\"resmi_link\":\"https://ticaret.gov.tr/data/6a00000000000000000000b4/0f3ac329be7d4c1e9a5b66d0c2e18f74.doc\",\"tr_uri\":\"tr://kurul/reklam/226\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null},{\"tip\":\"kurum_belgesi\",\"kaynak\":\"reklam\",\"kimlik\":\"reklam:197\",\"kurum\":\"Reklam Kurulu\",\"tur\":\"REKLAM_KURULU_BULTENI\",\"sayi\":\"197\",\"tarih\":null,\"baslik\":\"197 sayılı Reklam Kurulu toplantısı basın bülteni\",\"metin_durumu\":\"okunamadi\",\"resmi_link\":\"https://ticaret.gov.tr/data/6a00000000000000000000b5/7c1d.zip\",\"tr_uri\":\"tr://kurul/reklam/197\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}],\"belgeler\":[],\"agent_action_hint\":\"auto_proceed\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
+   }
+  ],
+  "structuredContent": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [
+    "ucuncu_kisi_adi_kalabilir"
+   ],
+   "kaynak": "reklam",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "reklam",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 5
+    }
+   ],
+   "sorgu": {
+    "kurum": "reklam"
+   },
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "reklam: metinde işaretsiz anılan üçüncü kişinin adı kalmış olabilir; [taraf] yazan yerde tarafın adı gizlenmiştir; gizlenen ad aranamaz: adla aramanın boş dönmesi o taraf hakkında karar olmadığını göstermez"
+    ]
+   },
+   "toplam": 5,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "kurum_belgesi",
+     "kaynak": "reklam",
+     "kimlik": "reklam:374",
+     "kurum": "Reklam Kurulu",
+     "tur": "REKLAM_KURULU_BULTENI",
+     "sayi": "374",
+     "tarih": "2026-10-08",
+     "baslik": "374 sayılı Reklam Kurulu toplantısı basın bülteni",
+     "metin_durumu": "acilabilir",
+     "resmi_link": "https://ticaret.gov.tr/data/6a00000000000000000000b1/374%20Say%C4%B1l%C4%B1%20Bas%C4%B1n%20B%C3%BClteni.pdf",
+     "tr_uri": "tr://kurul/reklam/374",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "kurum_belgesi",
+     "kaynak": "reklam",
+     "kimlik": "reklam:373",
+     "kurum": "Reklam Kurulu",
+     "tur": "REKLAM_KURULU_BULTENI",
+     "sayi": "373",
+     "tarih": "2026-09-10",
+     "baslik": "373 sayılı Reklam Kurulu toplantısı basın bülteni",
+     "metin_durumu": "acilabilir",
+     "resmi_link": "https://ticaret.gov.tr/data/6a00000000000000000000b2/373.PDF",
+     "tr_uri": "tr://kurul/reklam/373",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "kurum_belgesi",
+     "kaynak": "reklam",
+     "kimlik": "reklam:336",
+     "kurum": "Reklam Kurulu",
+     "tur": "REKLAM_KURULU_BULTENI",
+     "sayi": "336",
+     "tarih": "2025-08-12",
+     "baslik": "336 sayılı Reklam Kurulu toplantısı basın bülteni",
+     "metin_durumu": "acilabilir",
+     "resmi_link": "https://ticaret.gov.tr/data/6a00000000000000000000b3/bulten.docx",
+     "tr_uri": "tr://kurul/reklam/336",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "kurum_belgesi",
+     "kaynak": "reklam",
+     "kimlik": "reklam:226",
+     "kurum": "Reklam Kurulu",
+     "tur": "REKLAM_KURULU_BULTENI",
+     "sayi": "226",
+     "tarih": "2014-06-10",
+     "baslik": "226 sayılı Reklam Kurulu toplantısı basın bülteni",
+     "metin_durumu": "okunamadi",
+     "resmi_link": "https://ticaret.gov.tr/data/6a00000000000000000000b4/0f3ac329be7d4c1e9a5b66d0c2e18f74.doc",
+     "tr_uri": "tr://kurul/reklam/226",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "kurum_belgesi",
+     "kaynak": "reklam",
+     "kimlik": "reklam:197",
+     "kurum": "Reklam Kurulu",
+     "tur": "REKLAM_KURULU_BULTENI",
+     "sayi": "197",
+     "tarih": null,
+     "baslik": "197 sayılı Reklam Kurulu toplantısı basın bülteni",
+     "metin_durumu": "okunamadi",
+     "resmi_link": "https://ticaret.gov.tr/data/6a00000000000000000000b5/7c1d.zip",
+     "tr_uri": "tr://kurul/reklam/197",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "auto_proceed",
+   "olcum_zamani": "2026-12-24T09:05:09.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "reklam konu": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[\"sorgu_dar_olabilir\",\"ucuncu_kisi_adi_kalabilir\"],\"kaynak\":\"reklam\",\"kaynaklar_durumu\":[{\"kaynak\":\"reklam\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":3}],\"sorgu\":{\"kurum\":\"reklam\",\"sorgu\":\"gıda takviyesi\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"kaynaklar arası tekrar olabilir\",\"reklam: konu yalnız şu bültenlerin metninde arandı: 374, 373, 336.\",\"reklam: eşleşen kararların metni için kurum_karari_getir'e sonuçtaki kimliği ve aynı sorguyu verin\",\"reklam: metinde işaretsiz anılan üçüncü kişinin adı kalmış olabilir; [taraf] yazan yerde tarafın adı gizlenmiştir; gizlenen ad aranamaz: adla aramanın boş dönmesi o taraf hakkında karar olmadığını göstermez\"]},\"toplam\":3,\"kapsam_notu\":null,\"sonuclar\":[{\"tip\":\"kurum_belgesi\",\"kaynak\":\"reklam\",\"kimlik\":\"reklam:374\",\"kurum\":\"Reklam Kurulu\",\"tur\":\"REKLAM_KURULU_BULTENI\",\"sayi\":\"374\",\"tarih\":\"2026-10-08\",\"baslik\":\"374 sayılı Reklam Kurulu toplantısı basın bülteni\",\"metin_durumu\":\"acilabilir\",\"resmi_link\":\"https://ticaret.gov.tr/data/6a00000000000000000000b1/374%20Say%C4%B1l%C4%B1%20Bas%C4%B1n%20B%C3%BClteni.pdf\",\"tr_uri\":\"tr://kurul/reklam/374\",\"eslesen_bolumler\":[\"2026/1002 · Örnek Ticaret A.Ş. · gıda takviyesi\"],\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null},{\"tip\":\"kurum_belgesi\",\"kaynak\":\"reklam\",\"kimlik\":\"reklam:373\",\"kurum\":\"Reklam Kurulu\",\"tur\":\"REKLAM_KURULU_BULTENI\",\"sayi\":\"373\",\"tarih\":\"2026-09-10\",\"baslik\":\"373 sayılı Reklam Kurulu toplantısı basın bülteni\",\"metin_durumu\":\"acilabilir\",\"resmi_link\":\"https://ticaret.gov.tr/data/6a00000000000000000000b2/373.PDF\",\"tr_uri\":\"tr://kurul/reklam/373\",\"eslesen_bolumler\":[\"2026/1002 · Örnek Ticaret A.Ş. · gıda takviyesi\"],\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null},{\"tip\":\"kurum_belgesi\",\"kaynak\":\"reklam\",\"kimlik\":\"reklam:336\",\"kurum\":\"Reklam Kurulu\",\"tur\":\"REKLAM_KURULU_BULTENI\",\"sayi\":\"336\",\"tarih\":\"2025-08-12\",\"baslik\":\"336 sayılı Reklam Kurulu toplantısı basın bülteni\",\"metin_durumu\":\"acilabilir\",\"resmi_link\":\"https://ticaret.gov.tr/data/6a00000000000000000000b3/bulten.docx\",\"tr_uri\":\"tr://kurul/reklam/336\",\"eslesen_bolumler\":[\"2026/1002 · Örnek Ticaret A.Ş. · gıda takviyesi\"],\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}],\"belgeler\":[],\"agent_action_hint\":\"proceed_with_caveat\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
+   }
+  ],
+  "structuredContent": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [
+    "sorgu_dar_olabilir",
+    "ucuncu_kisi_adi_kalabilir"
+   ],
+   "kaynak": "reklam",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "reklam",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 3
+    }
+   ],
+   "sorgu": {
+    "kurum": "reklam",
+    "sorgu": "gıda takviyesi"
+   },
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "reklam: konu yalnız şu bültenlerin metninde arandı: 374, 373, 336.",
+     "reklam: eşleşen kararların metni için kurum_karari_getir'e sonuçtaki kimliği ve aynı sorguyu verin",
+     "reklam: metinde işaretsiz anılan üçüncü kişinin adı kalmış olabilir; [taraf] yazan yerde tarafın adı gizlenmiştir; gizlenen ad aranamaz: adla aramanın boş dönmesi o taraf hakkında karar olmadığını göstermez"
+    ]
+   },
+   "toplam": 3,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "kurum_belgesi",
+     "kaynak": "reklam",
+     "kimlik": "reklam:374",
+     "kurum": "Reklam Kurulu",
+     "tur": "REKLAM_KURULU_BULTENI",
+     "sayi": "374",
+     "tarih": "2026-10-08",
+     "baslik": "374 sayılı Reklam Kurulu toplantısı basın bülteni",
+     "metin_durumu": "acilabilir",
+     "resmi_link": "https://ticaret.gov.tr/data/6a00000000000000000000b1/374%20Say%C4%B1l%C4%B1%20Bas%C4%B1n%20B%C3%BClteni.pdf",
+     "tr_uri": "tr://kurul/reklam/374",
+     "eslesen_bolumler": [
+      "2026/1002 · Örnek Ticaret A.Ş. · gıda takviyesi"
+     ],
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "kurum_belgesi",
+     "kaynak": "reklam",
+     "kimlik": "reklam:373",
+     "kurum": "Reklam Kurulu",
+     "tur": "REKLAM_KURULU_BULTENI",
+     "sayi": "373",
+     "tarih": "2026-09-10",
+     "baslik": "373 sayılı Reklam Kurulu toplantısı basın bülteni",
+     "metin_durumu": "acilabilir",
+     "resmi_link": "https://ticaret.gov.tr/data/6a00000000000000000000b2/373.PDF",
+     "tr_uri": "tr://kurul/reklam/373",
+     "eslesen_bolumler": [
+      "2026/1002 · Örnek Ticaret A.Ş. · gıda takviyesi"
+     ],
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "kurum_belgesi",
+     "kaynak": "reklam",
+     "kimlik": "reklam:336",
+     "kurum": "Reklam Kurulu",
+     "tur": "REKLAM_KURULU_BULTENI",
+     "sayi": "336",
+     "tarih": "2025-08-12",
+     "baslik": "336 sayılı Reklam Kurulu toplantısı basın bülteni",
+     "metin_durumu": "acilabilir",
+     "resmi_link": "https://ticaret.gov.tr/data/6a00000000000000000000b3/bulten.docx",
+     "tr_uri": "tr://kurul/reklam/336",
+     "eslesen_bolumler": [
+      "2026/1002 · Örnek Ticaret A.Ş. · gıda takviyesi"
+     ],
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-24T09:05:09.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "reklam numara": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[\"ucuncu_kisi_adi_kalabilir\"],\"kaynak\":\"reklam\",\"kaynaklar_durumu\":[{\"kaynak\":\"reklam\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":1}],\"sorgu\":{\"kurum\":\"reklam\",\"sorgu\":\"373\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"kaynaklar arası tekrar olabilir\",\"reklam: metinde işaretsiz anılan üçüncü kişinin adı kalmış olabilir; [taraf] yazan yerde tarafın adı gizlenmiştir; gizlenen ad aranamaz: adla aramanın boş dönmesi o taraf hakkında karar olmadığını göstermez\"]},\"toplam\":1,\"kapsam_notu\":null,\"sonuclar\":[{\"tip\":\"kurum_belgesi\",\"kaynak\":\"reklam\",\"kimlik\":\"reklam:373\",\"kurum\":\"Reklam Kurulu\",\"tur\":\"REKLAM_KURULU_BULTENI\",\"sayi\":\"373\",\"tarih\":\"2026-09-10\",\"baslik\":\"373 sayılı Reklam Kurulu toplantısı basın bülteni\",\"metin_durumu\":\"acilabilir\",\"resmi_link\":\"https://ticaret.gov.tr/data/6a00000000000000000000b2/373.PDF\",\"tr_uri\":\"tr://kurul/reklam/373\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}],\"belgeler\":[],\"agent_action_hint\":\"auto_proceed\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
+   }
+  ],
+  "structuredContent": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [
+    "ucuncu_kisi_adi_kalabilir"
+   ],
+   "kaynak": "reklam",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "reklam",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 1
+    }
+   ],
+   "sorgu": {
+    "kurum": "reklam",
+    "sorgu": "373"
+   },
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "reklam: metinde işaretsiz anılan üçüncü kişinin adı kalmış olabilir; [taraf] yazan yerde tarafın adı gizlenmiştir; gizlenen ad aranamaz: adla aramanın boş dönmesi o taraf hakkında karar olmadığını göstermez"
+    ]
+   },
+   "toplam": 1,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "kurum_belgesi",
+     "kaynak": "reklam",
+     "kimlik": "reklam:373",
+     "kurum": "Reklam Kurulu",
+     "tur": "REKLAM_KURULU_BULTENI",
+     "sayi": "373",
+     "tarih": "2026-09-10",
+     "baslik": "373 sayılı Reklam Kurulu toplantısı basın bülteni",
+     "metin_durumu": "acilabilir",
+     "resmi_link": "https://ticaret.gov.tr/data/6a00000000000000000000b2/373.PDF",
+     "tr_uri": "tr://kurul/reklam/373",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "auto_proceed",
+   "olcum_zamani": "2026-12-24T09:05:09.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "reklam getir": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[\"ucuncu_kisi_adi_kalabilir\"],\"kaynak\":\"reklam\",\"kaynaklar_durumu\":[{\"kaynak\":\"reklam\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":null}],\"sorgu\":{\"kurum\":\"reklam\",\"karar_id\":\"374\",\"depth\":\"skeleton\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"ipucu: yalnız içindekiler döndü; bir kararın metni için sorgu alanına dosya numarasını ya da konusunu yazın, bütün metin için depth=\\\"full\\\"\",\"reklam: metinde işaretsiz anılan üçüncü kişinin adı kalmış olabilir; [taraf] yazan yerde tarafın adı gizlenmiştir; gizlenen ad aranamaz: adla aramanın boş dönmesi o taraf hakkında karar olmadığını göstermez\"]},\"toplam\":1,\"kapsam_notu\":null,\"sonuclar\":[],\"belgeler\":[{\"kunye\":{\"tip\":\"kurum_belgesi\",\"kaynak\":\"reklam\",\"kimlik\":\"reklam:374\",\"kurum\":\"Reklam Kurulu\",\"tur\":\"REKLAM_KURULU_BULTENI\",\"sayi\":\"374\",\"tarih\":\"2026-10-08\",\"baslik\":\"374 sayılı Reklam Kurulu toplantısı basın bülteni\",\"metin_durumu\":\"acilabilir\",\"resmi_link\":\"https://ticaret.gov.tr/data/6a00000000000000000000b1/374%20Say%C4%B1l%C4%B1%20Bas%C4%B1n%20B%C3%BClteni.pdf\",\"tr_uri\":\"tr://kurul/reklam/374\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null},\"mime\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"metin\":\"1. 2026/1001 · Örnek Ticaret A.Ş. · kozmetik ürün tanıtımı\\n\\n2. 2026/1002 · Örnek Ticaret A.Ş. · gıda takviyesi\",\"token_tahmini\":32,\"devam_imleci\":null,\"rol\":\"ana\"}],\"agent_action_hint\":\"auto_proceed\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
+   }
+  ],
+  "structuredContent": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [
+    "ucuncu_kisi_adi_kalabilir"
+   ],
+   "kaynak": "reklam",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "reklam",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": null
+    }
+   ],
+   "sorgu": {
+    "kurum": "reklam",
+    "karar_id": "374",
+    "depth": "skeleton"
+   },
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "ipucu: yalnız içindekiler döndü; bir kararın metni için sorgu alanına dosya numarasını ya da konusunu yazın, bütün metin için depth=\"full\"",
+     "reklam: metinde işaretsiz anılan üçüncü kişinin adı kalmış olabilir; [taraf] yazan yerde tarafın adı gizlenmiştir; gizlenen ad aranamaz: adla aramanın boş dönmesi o taraf hakkında karar olmadığını göstermez"
+    ]
+   },
+   "toplam": 1,
+   "kapsam_notu": null,
+   "sonuclar": [],
+   "belgeler": [
+    {
+     "kunye": {
+      "tip": "kurum_belgesi",
+      "kaynak": "reklam",
+      "kimlik": "reklam:374",
+      "kurum": "Reklam Kurulu",
+      "tur": "REKLAM_KURULU_BULTENI",
+      "sayi": "374",
+      "tarih": "2026-10-08",
+      "baslik": "374 sayılı Reklam Kurulu toplantısı basın bülteni",
+      "metin_durumu": "acilabilir",
+      "resmi_link": "https://ticaret.gov.tr/data/6a00000000000000000000b1/374%20Say%C4%B1l%C4%B1%20Bas%C4%B1n%20B%C3%BClteni.pdf",
+      "tr_uri": "tr://kurul/reklam/374",
+      "validity_signal": null,
+      "bayatlik": null,
+      "consensus_signal": null
+     },
+     "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+     "metin": "1. 2026/1001 · Örnek Ticaret A.Ş. · kozmetik ürün tanıtımı\n\n2. 2026/1002 · Örnek Ticaret A.Ş. · gıda takviyesi",
+     "token_tahmini": 32,
+     "devam_imleci": null,
+     "rol": "ana"
+    }
+   ],
+   "agent_action_hint": "auto_proceed",
+   "olcum_zamani": "2026-12-24T09:05:09.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "rekabet liste": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[],\"kaynak\":\"rekabet\",\"kaynaklar_durumu\":[{\"kaynak\":\"rekabet\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":2}],\"sorgu\":{\"kurum\":\"rekabet\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"kaynaklar arası tekrar olabilir\",\"rekabet: liste karar tarihi sırasında değildir; sonuçlar sitenin sırasıyladır\"]},\"toplam\":2,\"kapsam_notu\":null,\"sonuclar\":[{\"tip\":\"karar\",\"kaynak\":\"rekabet\",\"kimlik\":\"rekabet:26-32-939-397\",\"tur\":\"REKABET_KURULU_KARARI\",\"mahkeme\":\"Rekabet Kurulu\",\"daire\":\"Birleşme ve Devralma: Örnek Çimento A.Ş. devralma başvurusu\",\"esas_no\":\"\",\"karar_no\":\"26-32/939-397\",\"karar_tarihi\":\"2026-10-03\",\"resmi_link\":\"https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555501\",\"tr_uri\":\"tr://kurul/rekabet/26-32-939-397\",\"ilk_derece_kaynagi\":null,\"alt_mahkeme\":null,\"es_kimlikler\":[],\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null},{\"tip\":\"karar\",\"kaynak\":\"rekabet\",\"kimlik\":\"rekabet:26-31-900-380\",\"tur\":\"REKABET_KURULU_KARARI\",\"mahkeme\":\"Rekabet Kurulu\",\"daire\":\"Muafiyet: Örnek Dağıtım Ltd. Şti. muafiyet başvurusu\",\"esas_no\":\"\",\"karar_no\":\"26-31/900-380\",\"karar_tarihi\":\"2026-09-24\",\"resmi_link\":\"https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555502\",\"tr_uri\":\"tr://kurul/rekabet/26-31-900-380\",\"ilk_derece_kaynagi\":null,\"alt_mahkeme\":null,\"es_kimlikler\":[],\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}],\"belgeler\":[],\"agent_action_hint\":\"auto_proceed\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
+   }
+  ],
+  "structuredContent": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "rekabet",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "rekabet",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 2
+    }
+   ],
+   "sorgu": {
+    "kurum": "rekabet"
+   },
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "rekabet: liste karar tarihi sırasında değildir; sonuçlar sitenin sırasıyladır"
+    ]
+   },
+   "toplam": 2,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "karar",
+     "kaynak": "rekabet",
+     "kimlik": "rekabet:26-32-939-397",
+     "tur": "REKABET_KURULU_KARARI",
+     "mahkeme": "Rekabet Kurulu",
+     "daire": "Birleşme ve Devralma: Örnek Çimento A.Ş. devralma başvurusu",
+     "esas_no": "",
+     "karar_no": "26-32/939-397",
+     "karar_tarihi": "2026-10-03",
+     "resmi_link": "https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555501",
+     "tr_uri": "tr://kurul/rekabet/26-32-939-397",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "karar",
+     "kaynak": "rekabet",
+     "kimlik": "rekabet:26-31-900-380",
+     "tur": "REKABET_KURULU_KARARI",
+     "mahkeme": "Rekabet Kurulu",
+     "daire": "Muafiyet: Örnek Dağıtım Ltd. Şti. muafiyet başvurusu",
+     "esas_no": "",
+     "karar_no": "26-31/900-380",
+     "karar_tarihi": "2026-09-24",
+     "resmi_link": "https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555502",
+     "tr_uri": "tr://kurul/rekabet/26-31-900-380",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "auto_proceed",
+   "olcum_zamani": "2026-12-24T09:05:09.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "rekabet konu": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[],\"kaynak\":\"rekabet\",\"kaynaklar_durumu\":[{\"kaynak\":\"rekabet\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":2}],\"sorgu\":{\"kurum\":\"rekabet\",\"sorgu\":\"çimento\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"kaynaklar arası tekrar olabilir\",\"rekabet: «çimento» karar metinlerinde bulundu\",\"rekabet: liste karar tarihi sırasında değildir; sonuçlar sitenin sırasıyladır\"]},\"toplam\":2,\"kapsam_notu\":null,\"sonuclar\":[{\"tip\":\"karar\",\"kaynak\":\"rekabet\",\"kimlik\":\"rekabet:26-32-939-397\",\"tur\":\"REKABET_KURULU_KARARI\",\"mahkeme\":\"Rekabet Kurulu\",\"daire\":\"Birleşme ve Devralma: Örnek Çimento A.Ş. devralma başvurusu\",\"esas_no\":\"\",\"karar_no\":\"26-32/939-397\",\"karar_tarihi\":\"2026-10-03\",\"resmi_link\":\"https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555501\",\"tr_uri\":\"tr://kurul/rekabet/26-32-939-397\",\"ilk_derece_kaynagi\":null,\"alt_mahkeme\":null,\"es_kimlikler\":[],\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null},{\"tip\":\"karar\",\"kaynak\":\"rekabet\",\"kimlik\":\"rekabet:26-31-900-380\",\"tur\":\"REKABET_KURULU_KARARI\",\"mahkeme\":\"Rekabet Kurulu\",\"daire\":\"Muafiyet: Örnek Dağıtım Ltd. Şti. muafiyet başvurusu\",\"esas_no\":\"\",\"karar_no\":\"26-31/900-380\",\"karar_tarihi\":\"2026-09-24\",\"resmi_link\":\"https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555502\",\"tr_uri\":\"tr://kurul/rekabet/26-31-900-380\",\"ilk_derece_kaynagi\":null,\"alt_mahkeme\":null,\"es_kimlikler\":[],\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}],\"belgeler\":[],\"agent_action_hint\":\"auto_proceed\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
+   }
+  ],
+  "structuredContent": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "rekabet",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "rekabet",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 2
+    }
+   ],
+   "sorgu": {
+    "kurum": "rekabet",
+    "sorgu": "çimento"
+   },
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "rekabet: «çimento» karar metinlerinde bulundu",
+     "rekabet: liste karar tarihi sırasında değildir; sonuçlar sitenin sırasıyladır"
+    ]
+   },
+   "toplam": 2,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "karar",
+     "kaynak": "rekabet",
+     "kimlik": "rekabet:26-32-939-397",
+     "tur": "REKABET_KURULU_KARARI",
+     "mahkeme": "Rekabet Kurulu",
+     "daire": "Birleşme ve Devralma: Örnek Çimento A.Ş. devralma başvurusu",
+     "esas_no": "",
+     "karar_no": "26-32/939-397",
+     "karar_tarihi": "2026-10-03",
+     "resmi_link": "https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555501",
+     "tr_uri": "tr://kurul/rekabet/26-32-939-397",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "karar",
+     "kaynak": "rekabet",
+     "kimlik": "rekabet:26-31-900-380",
+     "tur": "REKABET_KURULU_KARARI",
+     "mahkeme": "Rekabet Kurulu",
+     "daire": "Muafiyet: Örnek Dağıtım Ltd. Şti. muafiyet başvurusu",
+     "esas_no": "",
+     "karar_no": "26-31/900-380",
+     "karar_tarihi": "2026-09-24",
+     "resmi_link": "https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555502",
+     "tr_uri": "tr://kurul/rekabet/26-31-900-380",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "auto_proceed",
+   "olcum_zamani": "2026-12-24T09:05:09.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "rekabet numara": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[],\"kaynak\":\"rekabet\",\"kaynaklar_durumu\":[{\"kaynak\":\"rekabet\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":1}],\"sorgu\":{\"kurum\":\"rekabet\",\"sorgu\":\"26-32/939-397\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"kaynaklar arası tekrar olabilir\"]},\"toplam\":1,\"kapsam_notu\":null,\"sonuclar\":[{\"tip\":\"karar\",\"kaynak\":\"rekabet\",\"kimlik\":\"rekabet:26-32-939-397\",\"tur\":\"REKABET_KURULU_KARARI\",\"mahkeme\":\"Rekabet Kurulu\",\"daire\":\"Birleşme ve Devralma: Örnek Çimento A.Ş. devralma başvurusu\",\"esas_no\":\"\",\"karar_no\":\"26-32/939-397\",\"karar_tarihi\":\"2026-10-03\",\"resmi_link\":\"https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555501\",\"tr_uri\":\"tr://kurul/rekabet/26-32-939-397\",\"ilk_derece_kaynagi\":null,\"alt_mahkeme\":null,\"es_kimlikler\":[],\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}],\"belgeler\":[],\"agent_action_hint\":\"auto_proceed\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
+   }
+  ],
+  "structuredContent": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "rekabet",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "rekabet",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 1
+    }
+   ],
+   "sorgu": {
+    "kurum": "rekabet",
+    "sorgu": "26-32/939-397"
+   },
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir"
+    ]
+   },
+   "toplam": 1,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "karar",
+     "kaynak": "rekabet",
+     "kimlik": "rekabet:26-32-939-397",
+     "tur": "REKABET_KURULU_KARARI",
+     "mahkeme": "Rekabet Kurulu",
+     "daire": "Birleşme ve Devralma: Örnek Çimento A.Ş. devralma başvurusu",
+     "esas_no": "",
+     "karar_no": "26-32/939-397",
+     "karar_tarihi": "2026-10-03",
+     "resmi_link": "https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555501",
+     "tr_uri": "tr://kurul/rekabet/26-32-939-397",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "auto_proceed",
+   "olcum_zamani": "2026-12-24T09:05:09.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "rekabet getir": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[],\"kaynak\":\"rekabet\",\"kaynaklar_durumu\":[{\"kaynak\":\"rekabet\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":null}],\"sorgu\":{\"kurum\":\"rekabet\",\"karar_id\":\"26-32/939-397\",\"depth\":\"skeleton\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"ipucu: yalnız künye ve özet döndü; metin için aranan konuyu sorgu ile, mevzuatta maddeyi madde ile isteyin ya da depth=\\\"full\\\" yazın\",\"dayanak maddeleri denetlenemedi: arşiv kapalı; değişiklik yok demek değildir\"]},\"toplam\":1,\"kapsam_notu\":null,\"sonuclar\":[],\"belgeler\":[{\"kunye\":{\"tip\":\"karar\",\"kaynak\":\"rekabet\",\"kimlik\":\"rekabet:26-32-939-397\",\"tur\":\"REKABET_KURULU_KARARI\",\"mahkeme\":\"Rekabet Kurulu\",\"daire\":\"Birleşme ve Devralma: Örnek Çimento A.Ş. devralma başvurusu\",\"esas_no\":\"\",\"karar_no\":\"26-32/939-397\",\"karar_tarihi\":\"2026-10-03\",\"resmi_link\":\"https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555501\",\"tr_uri\":\"tr://kurul/rekabet/26-32-939-397\",\"ilk_derece_kaynagi\":null,\"alt_mahkeme\":null,\"es_kimlikler\":[],\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null},\"mime\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"metin\":\"Künye: Rekabet Kurulu Birleşme ve Devralma: Örnek Çimento A.Ş. devralma başvurusu, K. 26-32/939-397, T. 2026-10-03 [tr://kurul/rekabet/26-32-939-397]\\nHüküm özeti: Devralmaya izin verilmesine\\nİçindekiler: SONUÇ\",\"token_tahmini\":60,\"devam_imleci\":null,\"rol\":\"ana\",\"dayanak_durumu\":null}],\"agent_action_hint\":\"auto_proceed\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
+   }
+  ],
+  "structuredContent": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "rekabet",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "rekabet",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": null
+    }
+   ],
+   "sorgu": {
+    "kurum": "rekabet",
+    "karar_id": "26-32/939-397",
+    "depth": "skeleton"
+   },
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "ipucu: yalnız künye ve özet döndü; metin için aranan konuyu sorgu ile, mevzuatta maddeyi madde ile isteyin ya da depth=\"full\" yazın",
+     "dayanak maddeleri denetlenemedi: arşiv kapalı; değişiklik yok demek değildir"
+    ]
+   },
+   "toplam": 1,
+   "kapsam_notu": null,
+   "sonuclar": [],
+   "belgeler": [
+    {
+     "kunye": {
+      "tip": "karar",
+      "kaynak": "rekabet",
+      "kimlik": "rekabet:26-32-939-397",
+      "tur": "REKABET_KURULU_KARARI",
+      "mahkeme": "Rekabet Kurulu",
+      "daire": "Birleşme ve Devralma: Örnek Çimento A.Ş. devralma başvurusu",
+      "esas_no": "",
+      "karar_no": "26-32/939-397",
+      "karar_tarihi": "2026-10-03",
+      "resmi_link": "https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555501",
+      "tr_uri": "tr://kurul/rekabet/26-32-939-397",
+      "ilk_derece_kaynagi": null,
+      "alt_mahkeme": null,
+      "es_kimlikler": [],
+      "validity_signal": null,
+      "bayatlik": null,
+      "consensus_signal": null
+     },
+     "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+     "metin": "Künye: Rekabet Kurulu Birleşme ve Devralma: Örnek Çimento A.Ş. devralma başvurusu, K. 26-32/939-397, T. 2026-10-03 [tr://kurul/rekabet/26-32-939-397]\nHüküm özeti: Devralmaya izin verilmesine\nİçindekiler: SONUÇ",
+     "token_tahmini": 60,
+     "devam_imleci": null,
+     "rol": "ana",
+     "dayanak_durumu": null
+    }
+   ],
+   "agent_action_hint": "auto_proceed",
+   "olcum_zamani": "2026-12-24T09:05:09.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "spk liste": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[],\"kaynak\":\"spk\",\"kaynaklar_durumu\":[{\"kaynak\":\"spk\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":2}],\"sorgu\":{\"kurum\":\"spk\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"kaynaklar arası tekrar olabilir\"]},\"toplam\":2,\"kapsam_notu\":null,\"sonuclar\":[{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-92\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/92\",\"tarih\":\"2026-12-22\",\"baslik\":\"2026/92 sayılı SPK bülteni\",\"metin_durumu\":\"verilmiyor\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b1/2026-92.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-92\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null},{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-91\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/91\",\"tarih\":\"2026-12-17\",\"baslik\":\"2026/91 sayılı SPK bülteni\",\"metin_durumu\":\"verilmiyor\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b2/2026-91.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-91\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}],\"belgeler\":[],\"agent_action_hint\":\"auto_proceed\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
+   }
+  ],
+  "structuredContent": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "spk",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "spk",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 2
+    }
+   ],
+   "sorgu": {
+    "kurum": "spk"
+   },
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir"
+    ]
+   },
+   "toplam": 2,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "kurum_belgesi",
+     "kaynak": "spk",
+     "kimlik": "spk:2026-92",
+     "kurum": "Sermaye Piyasası Kurulu",
+     "tur": "SPK_BULTENI",
+     "sayi": "2026/92",
+     "tarih": "2026-12-22",
+     "baslik": "2026/92 sayılı SPK bülteni",
+     "metin_durumu": "verilmiyor",
+     "resmi_link": "https://spk.gov.tr/data/6b00000000000000000000b1/2026-92.pdf",
+     "tr_uri": "tr://kurul/spk/2026-92",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "kurum_belgesi",
+     "kaynak": "spk",
+     "kimlik": "spk:2026-91",
+     "kurum": "Sermaye Piyasası Kurulu",
+     "tur": "SPK_BULTENI",
+     "sayi": "2026/91",
+     "tarih": "2026-12-17",
+     "baslik": "2026/91 sayılı SPK bülteni",
+     "metin_durumu": "verilmiyor",
+     "resmi_link": "https://spk.gov.tr/data/6b00000000000000000000b2/2026-91.pdf",
+     "tr_uri": "tr://kurul/spk/2026-91",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "auto_proceed",
+   "olcum_zamani": "2026-12-24T09:05:09.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "spk konu": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[\"filtre_yok_sayildi\"],\"kaynak\":\"spk\",\"kaynaklar_durumu\":[{\"kaynak\":\"spk\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":2}],\"sorgu\":{\"kurum\":\"spk\",\"sorgu\":\"halka arz\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"kaynaklar arası tekrar olabilir\",\"spk: bültenlerin metni verilmiyor; konu aranmadı\"]},\"toplam\":2,\"kapsam_notu\":null,\"sonuclar\":[{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-92\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/92\",\"tarih\":\"2026-12-22\",\"baslik\":\"2026/92 sayılı SPK bülteni\",\"metin_durumu\":\"verilmiyor\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b1/2026-92.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-92\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null},{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-91\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/91\",\"tarih\":\"2026-12-17\",\"baslik\":\"2026/91 sayılı SPK bülteni\",\"metin_durumu\":\"verilmiyor\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b2/2026-91.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-91\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}],\"belgeler\":[],\"agent_action_hint\":\"proceed_with_caveat\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
+   }
+  ],
+  "structuredContent": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [
+    "filtre_yok_sayildi"
+   ],
+   "kaynak": "spk",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "spk",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 2
+    }
+   ],
+   "sorgu": {
+    "kurum": "spk",
+    "sorgu": "halka arz"
+   },
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir",
+     "spk: bültenlerin metni verilmiyor; konu aranmadı"
+    ]
+   },
+   "toplam": 2,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "kurum_belgesi",
+     "kaynak": "spk",
+     "kimlik": "spk:2026-92",
+     "kurum": "Sermaye Piyasası Kurulu",
+     "tur": "SPK_BULTENI",
+     "sayi": "2026/92",
+     "tarih": "2026-12-22",
+     "baslik": "2026/92 sayılı SPK bülteni",
+     "metin_durumu": "verilmiyor",
+     "resmi_link": "https://spk.gov.tr/data/6b00000000000000000000b1/2026-92.pdf",
+     "tr_uri": "tr://kurul/spk/2026-92",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    {
+     "tip": "kurum_belgesi",
+     "kaynak": "spk",
+     "kimlik": "spk:2026-91",
+     "kurum": "Sermaye Piyasası Kurulu",
+     "tur": "SPK_BULTENI",
+     "sayi": "2026/91",
+     "tarih": "2026-12-17",
+     "baslik": "2026/91 sayılı SPK bülteni",
+     "metin_durumu": "verilmiyor",
+     "resmi_link": "https://spk.gov.tr/data/6b00000000000000000000b2/2026-91.pdf",
+     "tr_uri": "tr://kurul/spk/2026-91",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-24T09:05:09.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "spk numara": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[],\"kaynak\":\"spk\",\"kaynaklar_durumu\":[{\"kaynak\":\"spk\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":1}],\"sorgu\":{\"kurum\":\"spk\",\"sorgu\":\"2026/91\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"kaynaklar arası tekrar olabilir\"]},\"toplam\":1,\"kapsam_notu\":null,\"sonuclar\":[{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-91\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/91\",\"tarih\":\"2026-12-17\",\"baslik\":\"2026/91 sayılı SPK bülteni\",\"metin_durumu\":\"verilmiyor\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b2/2026-91.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-91\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}],\"belgeler\":[],\"agent_action_hint\":\"auto_proceed\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
+   }
+  ],
+  "structuredContent": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "spk",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "spk",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 1
+    }
+   ],
+   "sorgu": {
+    "kurum": "spk",
+    "sorgu": "2026/91"
+   },
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "kaynaklar arası tekrar olabilir"
+    ]
+   },
+   "toplam": 1,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "kurum_belgesi",
+     "kaynak": "spk",
+     "kimlik": "spk:2026-91",
+     "kurum": "Sermaye Piyasası Kurulu",
+     "tur": "SPK_BULTENI",
+     "sayi": "2026/91",
+     "tarih": "2026-12-17",
+     "baslik": "2026/91 sayılı SPK bülteni",
+     "metin_durumu": "verilmiyor",
+     "resmi_link": "https://spk.gov.tr/data/6b00000000000000000000b2/2026-91.pdf",
+     "tr_uri": "tr://kurul/spk/2026-91",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "auto_proceed",
+   "olcum_zamani": "2026-12-24T09:05:09.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ },
+ "spk getir": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[],\"kaynak\":\"spk\",\"kaynaklar_durumu\":[{\"kaynak\":\"spk\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":null}],\"sorgu\":{\"kurum\":\"spk\",\"karar_id\":\"2026/92\",\"depth\":\"skeleton\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"metni verilmiyor; resmî bağlantıdan açın\"]},\"toplam\":1,\"kapsam_notu\":null,\"sonuclar\":[{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-92\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/92\",\"tarih\":\"2026-12-22\",\"baslik\":\"2026/92 sayılı SPK bülteni\",\"metin_durumu\":\"verilmiyor\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b1/2026-92.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-92\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}],\"belgeler\":[],\"agent_action_hint\":\"proceed_with_caveat\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
+   }
+  ],
+  "structuredContent": {
+   "durum": "sonuc_var",
+   "sebep": null,
+   "uyari": [],
+   "kaynak": "spk",
+   "kaynaklar_durumu": [
+    {
+     "kaynak": "spk",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": null
+    }
+   ],
+   "sorgu": {
+    "kurum": "spk",
+    "karar_id": "2026/92",
+    "depth": "skeleton"
+   },
+   "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+     "metni verilmiyor; resmî bağlantıdan açın"
+    ]
+   },
+   "toplam": 1,
+   "kapsam_notu": null,
+   "sonuclar": [
+    {
+     "tip": "kurum_belgesi",
+     "kaynak": "spk",
+     "kimlik": "spk:2026-92",
+     "kurum": "Sermaye Piyasası Kurulu",
+     "tur": "SPK_BULTENI",
+     "sayi": "2026/92",
+     "tarih": "2026-12-22",
+     "baslik": "2026/92 sayılı SPK bülteni",
+     "metin_durumu": "verilmiyor",
+     "resmi_link": "https://spk.gov.tr/data/6b00000000000000000000b1/2026-92.pdf",
+     "tr_uri": "tr://kurul/spk/2026-92",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    }
+   ],
+   "belgeler": [],
+   "agent_action_hint": "proceed_with_caveat",
+   "olcum_zamani": "2026-12-24T09:05:09.000+03:00",
+   "validity_signal": null,
+   "bayatlik": null,
+   "consensus_signal": null
+  }
+ }
+}

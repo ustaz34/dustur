@@ -1,0 +1,28 @@
+{
+  "dokum": {
+    "istenen": 2,
+    "tam": 1,
+    "yarim": 1,
+    "yapilamayan": 0,
+    "gecersiz": 0,
+    "satirlar": [
+      "b1: YARIM (canlı kaynaktan kayıt gelmedi; yokluk kanıtı değil).",
+      "k1: koştu, sonucu boş. Uyarı: sorgu_dar_olabilir.",
+      "Bu yanıttan «yok» ya da «toplam şu kadar» sonucu çıkmaz."
+    ]
+  },
+  "durum": "kaynak_erisilemedi",
+  "sebep": "http_404",
+  "uyari": ["toplu_eksik", "sorgu_dar_olabilir"],
+  "kaynak": "bedesten",
+  "kaynaklar_durumu": [{ "kaynak": "bedesten", "durum": "erisilemedi", "sebep": "http_404", "toplam": null }],
+  "sorgu": { "atiflar": [], "aramalar": ["k1"], "belgeler": ["b1"] },
+  "sorgu_yorumu": { "terimler": null, "maddeler": null, "notlar": ["k1: 0 sonuç böyle bir karar olmadığını göstermez", "b1: madde ağacında bu madde bulunamadı"] },
+  "toplam": null,
+  "kapsam_notu": null,
+  "sonuclar": [],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-24T10:00:00+03:00",
+  "kalanlar": null
+}

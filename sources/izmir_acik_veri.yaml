@@ -1,0 +1,45 @@
+# İzmir Büyükşehir Belediyesi açık veri kümeleri (acikveri.bizizmir.com, CKAN). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Plan: docs/superpowers/plans/2026-12-25-yeni-kaynaklar-3-plan.md, Görev 8. Ölçüm: docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md.
+# İzin: docs/izinler/izmir_acik_veri-2026-12-25.md (kullanıcı onayı, 25 Aralık 2026). Toplu yükleme, dosyaların içeriğini indirmek, ham kopya ve ürün olarak sunma bu onayın dışındadır.
+# Kapatmak için: `durum: olculecek`, `npm run manifest`, `npm run araclar-sozlesme`, yeniden yayın. `resmi_veri` aracı okur; uyarlayıcı gateway/src/kaynak/adaptorler/acik-veri.ts.
+#
+# robots.txt 200: `/api/`, `/dataset/rate/`, `/revision/` ve `/dataset/*/history` yasak, `Crawl-Delay: 10`. Kapı yalnız `/sitemap.xml` ve `/dataset/<kısa ad>` yollarını ister. Lisans CC BY 4.0, atıf zorunlu.
+kimlik: izmir_acik_veri
+ad: İzmir Büyükşehir Belediyesi açık veri kümeleri
+katman: canli
+erisim: html
+egress: worker
+kova: izmir_acik_veri
+hiz: { istek: 1, saniye: 10, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [acikveri.bizizmir.com]
+robots: izinli
+kosullar: izinli
+kisisel_veri: dusuk
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  # Liste 20'şer verilir, eşik dönen öge sayısına da bakar. 25 Aralık 2026'da kaydedilen gerçek haritada ağsız okunan: 254 küme, ilk sayfada 20.
+  beklenen_en_az: 20
+  # Doğrulama ağsızdır: kaydedilen o haritada, kapının kendi koduyla (25 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-25"
+payda_notu: "Portalın site haritasındaki 255 kümeden 254'ü (25 Aralık 2026): kişi listesi olan küme (meclis üyeleri) verilmez. Sorgu yalnız kümelerin kısa adında aranır, başlığa, açıklamaya ve etikete bakılmaz: ayırt edici sözlerden en az biri geçen kümeler, en uygunu önde. Bulunmayan konu yine de portalda olabilir: yakın anlamlı tek sözle ya da sorgusuz (bütün liste, 20'şer) deneyin. Başlık, açıklama ve dosya bağlantıları için kimliği açın; dosyaların içeriği okunmaz. Listedeki tarih kaydın son değiştiği gündür, verinin dönemi değil."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-25"
+  rapor: docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md
+veri:
+  tur: acik_veri
+  tanim: "İzmir Büyükşehir Belediyesi'nin veri kümeleri; listede yalnız kısa ad yazar, başlık, açıklama ve dosya bağlantıları kimlikle açılır"
+  kimlik: '^izmir_acik_veri:[a-z0-9_-]{2,100}$'
+  ornek: "izmir_acik_veri:izban-elektrik-tuketimi"
+  sorgu: istege_bagli
+  atif: "Kaynak: İzmir Büyükşehir Belediyesi Açık Veri Portalı, CC BY 4.0 (aksi belirtilmedikçe; kümenin lisansı künyesinde yazar)"

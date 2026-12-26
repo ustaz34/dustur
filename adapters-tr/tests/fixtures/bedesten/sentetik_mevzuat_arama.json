@@ -1,0 +1,41 @@
+{
+  "data": {
+    "mevzuatList": [
+      {
+        "mevzuatId": "104383",
+        "mevzuatNo": "6698",
+        "mevzuatAdi": "Kişisel Verilerin Korunması Kanunu",
+        "mevzuatTur": "KANUN",
+        "mevzuatTertip": "5",
+        "resmiGazeteTarihi": "2016-04-06T21:00:00.000Z",
+        "resmiGazeteSayisi": "29677",
+        "gerekceId": null
+      },
+      {
+        "mevzuatId": "sentetik-kanun-2",
+        "mevzuatNo": "9001",
+        "mevzuatAdi": "Sentetik Örnek Kanun",
+        "mevzuatTur": "Kanun",
+        "mevzuatTertip": "5",
+        "resmiGazeteTarihi": "2020-01-14T21:00:00.000Z",
+        "resmiGazeteSayisi": "31000",
+        "gerekceId": "sentetik-gerekce-1"
+      },
+      {
+        "mevzuatId": "sentetik-yonetmelik-1",
+        "mevzuatNo": "20190001",
+        "mevzuatAdi": "Sentetik Örnek Yönetmelik",
+        "mevzuatTur": "YONETMELIK",
+        "mevzuatTertip": "5",
+        "resmiGazeteTarihi": "2019-03-09T21:00:00.000Z",
+        "resmiGazeteSayisi": "30700",
+        "gerekceId": null
+      }
+    ],
+    "total": 3
+  },
+  "metadata": {
+    "FMTY": "SUCCESS",
+    "FMTE": ""
+  }
+}

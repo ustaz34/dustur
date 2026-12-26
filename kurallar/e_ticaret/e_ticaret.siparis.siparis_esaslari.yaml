@@ -1,0 +1,70 @@
+kimlik: e_ticaret.siparis.siparis_esaslari
+surum: 7
+baslik: "Elektronik iletişim araçlarıyla verilen siparişlerde toplam bedelin gösterilmesi, teyit ve veri giriş hatalarının düzeltilmesi"
+alan: e_ticaret
+tetik:
+  elektronik_ticaret: true
+yukumluluk: >
+  Elektronik iletişim araçlarıyla verilen siparişlerde hizmet sağlayıcı: (1) siparişin onaylanması aşamasında ve
+  ödeme bilgilerinin girilmesinden önce, ödeyeceği toplam bedel de dâhil olmak üzere, sözleşmenin şartlarının alıcı
+  tarafından açıkça görülmesini sağlar; (2) alıcının siparişini aldığını gecikmeksizin hem sitede ya da uygulamada hem
+  de e-posta, SMS ya da telefon gibi bir araçla teyit eder (tr://yonetmelik/39927/m9); (3) sipariş verilmeden önce
+  alıcıya, veri giriş hatalarını belirleyebilmesi ve düzeltebilmesi için uygun, etkili ve erişilebilir teknik araçları
+  sunar. Pazar yeri işleten de bunlara uyar (Yönetmelik m.8–9). Yönetmelik m.2/2'de sayılanlara (ör. yalnız
+  yetkilendirildiği işi yapan banka, ödeme kuruluşu) Yönetmelik değil, Kanun uygulanır. Sipariş ve siparişin
+  alındığının teyidi, tarafların söz konusu beyanlara erişiminin mümkün olduğu anda gerçekleşmiş sayılır. Kanuni
+  istisnalar `istisnalar` alanındadır ve sonuçları farklıdır: taraflar tüketici değilse bu esasların hepsinin aksini
+  kararlaştırabilir, kararlaştırmadıkça esaslar uygulanır (m.4/3); (1), (2) ve (3) münhasıran elektronik posta ya da
+  benzeri bireysel iletişim araçlarıyla yapılan sözleşmelere uygulanmaz, beyanların gerçekleşme anına ilişkin kural
+  ise uygulanır (m.4/4). Sözleşmenin istisnaya girdiğini projenin olguları göstermelidir.
+parametreler: []
+dayanaklar:
+  - tr_uri: "tr://kanun/6563/m4/f1/b-a"
+    tertip: "5"
+    alinti: "Hizmet sağlayıcı, siparişin onaylanması aşamasında ve ödeme bilgilerinin girilmesinden önce, ödeyeceği toplam bedel de dâhil olmak üzere, sözleşmenin şartlarının alıcı tarafından açıkça görülmesini sağlar."
+    metin_sha256: "2e0a63ab7b70924c58ad25f55567c4214750cab55b882d2c49e1080bf54987ad"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m4/f1/b-b"
+    tertip: "5"
+    alinti: "Hizmet sağlayıcı, alıcının siparişini aldığını gecikmeksizin elektronik iletişim araçlarıyla teyit eder."
+    metin_sha256: "2e0a63ab7b70924c58ad25f55567c4214750cab55b882d2c49e1080bf54987ad"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m4/f1/b-c"
+    tertip: "5"
+    alinti: "Sipariş ve siparişin alındığının teyidi, tarafların söz konusu beyanlara erişiminin mümkün olduğu anda gerçekleşmiş sayılır."
+    metin_sha256: "2e0a63ab7b70924c58ad25f55567c4214750cab55b882d2c49e1080bf54987ad"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m4/f2"
+    tertip: "5"
+    alinti: "Hizmet sağlayıcı, sipariş verilmeden önce alıcıya, veri giriş hatalarını belirleyebilmesi ve düzeltebilmesi için uygun, etkili ve erişilebilir teknik araçları sunar."
+    metin_sha256: "2e0a63ab7b70924c58ad25f55567c4214750cab55b882d2c49e1080bf54987ad"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - e_ticaret.hizmet_saglayici.sozlesme_oncesi_bilgi
+  - e_ticaret.mesafeli_sozlesme.on_bilgilendirme
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null
+istisnalar:
+  - dayanak:
+      tr_uri: "tr://kanun/6563/m4/f3"
+      tertip: "5"
+      alinti: "Tarafların tüketici olmadığı hâllerde taraflar, birinci ve ikinci fıkralardaki düzenlemelerin aksini kararlaştırabilirler."
+      metin_sha256: "2e0a63ab7b70924c58ad25f55567c4214750cab55b882d2c49e1080bf54987ad"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Tarafların tüketici olmadığı hâllerde taraflar, birinci ve ikinci fıkralardaki sipariş esaslarının aksini kararlaştırabilir."
+  - dayanak:
+      tr_uri: "tr://kanun/6563/m4/f4"
+      tertip: "5"
+      alinti: "Birinci fıkranın (a) ve (b) bentleri ile ikinci fıkra, münhasıran elektronik posta yoluyla veya benzeri bireysel iletişim araçlarıyla yapılan sözleşmelere uygulanmaz."
+      metin_sha256: "2e0a63ab7b70924c58ad25f55567c4214750cab55b882d2c49e1080bf54987ad"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Birinci fıkranın (a) ve (b) bentleri ile ikinci fıkra, münhasıran elektronik posta yoluyla veya benzeri bireysel iletişim araçlarıyla yapılan sözleşmelere uygulanmaz."

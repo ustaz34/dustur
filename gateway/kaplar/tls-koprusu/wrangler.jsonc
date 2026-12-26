@@ -1,0 +1,35 @@
+{
+  // TLS köprüsü: ayrı Worker + Cloudflare Container. Ayrıntı ve deploy adımları: README.md. BU DOSYA DEPLOY EDİLMEDİ (denetleyici kararı 2026-12-20).
+  //
+  // Erişim: yalnız kapı Worker'ının servis bağlaması (`TLS_KOPRUSU` → bu Worker). Genel adresi YOKTUR:
+  //   * workers_dev kapalı → `<ad>.<alt-alan>.workers.dev` adresi açılmaz; preview_urls kapalı → sürüm başına önizleme adresi açılmaz;
+  //   * `routes` / `route` yok → özel alan adı bağlanmaz.
+  // Kapı Worker'ındaki bağlama (gateway/wrangler.jsonc; `Env.TLS_KOPRUSU`; dagitim-yapilandirma.test.ts denetler):
+  //   "services": [{ "binding": "TLS_KOPRUSU", "service": "ustaz-hukuk-tls-koprusu" }]
+  "name": "ustaz-hukuk-tls-koprusu",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  // İstek adresleri sorgu terimleri taşıyabilir (kullanıcının aradığı sözcükler): platform günlüğü kapalı; köprünün kendi günlüğü yalnız host/durum/bayt/süre yazar.
+  "observability": { "enabled": false },
+
+  "containers": [
+    {
+      "class_name": "TlsKoprusu",
+      "scheduling_policy": "durable_object",
+      // Tek Container örneği YAPILANDIRMA ile değil KOD ile sağlanır: `scheduling_policy: "durable_object"` Container'ları Durable Object yönetir ve wrangler `max_instances` alanını bu
+      // kipte REDDEDER ("Unsupported fields for Durable Object-managed Containers"; wrangler 4.176, yeniden inceleme 3 Y-C1). Her Durable Object örneği kendi Container'ını yönetir; Worker
+      // YALNIZ tek bir adlı örneğe gider (src/index.ts `TEK_ORNEK = "tekil"`, `KOPRU.getByName(TEK_ORNEK)`), yani en çok bir Container vardır (Container süresi ücretlidir; R5 M-11).
+      // Bu sözleşmeyi test pinler (yapilandirma.test.ts `container_tek_ornek_…`); alanı geri koymak `wrangler-dogrulama.test.ts`'i kırar.
+      // Yapı bağlamı Dockerfile'ın dizinidir (bu dizin): ca/, ortak/, sunucu/ görüntüye girer; src/ (Worker) girmez (.dockerignore).
+      "images": { "base": { "dockerfile": "./Dockerfile" } }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "KOPRU", "class_name": "TlsKoprusu" }]
+  },
+  "exports": {
+    "TlsKoprusu": { "type": "durable-object", "storage": "sqlite" }
+  }
+}

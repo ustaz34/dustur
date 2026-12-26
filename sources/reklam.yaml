@@ -1,0 +1,71 @@
+# Reklam Kurulu basın bültenleri (ticaret.gov.tr). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Tasarım: docs/superpowers/specs/2026-12-24-yeni-kaynaklar-design.md §5. Ölçüm: docs/olcum/2026-12-24-kurul-belgeleri.md.
+# İzin: docs/izinler/reklam-2026-12-24.md (kullanıcı onayı, 24 Aralık 2026). Toplu yükleme ve ham kopya bu onayın dışındadır.
+#
+# robots.txt yayımlanmamış: adres 200 koduyla «sayfa bulunamadı» yazan bir HTML sayfası döndürüyor (kural satırı yok). Sitenin altındaki «Tüm Hakları Saklıdır» satırından başka koşul okunmadı.
+# Kapatmak için: `durum: olculecek`, `npm run manifest`, yeniden yayın.
+kimlik: reklam
+ad: Reklam Kurulu basın bültenleri
+katman: canli
+erisim: html
+egress: worker
+# Bakanlığın öbür kaynakları da bu kovayı kullanacak.
+kova: ticaret
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [ticaret.gov.tr]
+robots: yok_404
+kosullar: bilinmiyor
+# Reklam veren gerçek kişi olabilir: ham kopya tutulmaz.
+# Metin 25 Aralık 2026 akşamı kapatıldı (`metin: yok`): canlı kabulde 10 bültende açık kişi adı 0 olmalıydı, 52 yerde çıktı (30 ayrı kişi; alt sınır), bir kararda telefon numarası da açık kaldı.
+# Yeniden açmak için: ad gizleme düzelir, 10 bültenlik okuma yeni metinle yinelenir, açık kişi adı kalmazsa `metin: tam` yazılır (`npm run manifest`, `npm run araclar-sozlesme`). Notlar, açıklamalar ve testler iki hâlde de geçerlidir.
+# Açarken `YANIT_SURUMU` (gateway/src/kaynak-onbellek.ts) artmış olmalı: ayar eski hâline dönünce önbelleğin eski anahtarı da döner, kapatmadan önce saklanan metin 12 saat dolmadan yeniden okunurdu.
+kisisel_veri: yuksek
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  # Kayıtlı sayfada 225 numaralı bülten vardı ve bültenler listeden silinmiyor: belirgin azalma satırların okunamadığını gösterir. Bağlantı metni "bülten" demediğinden
+  # numarası okunamayan satırın uyarısı yalnız dosya adına dayanır; bu eşik onu tamamlar.
+  beklenen_en_az: 200
+  # 23 Aralık'ta kaydedilen gerçek liste sayfasında ağsız doğrulandı: 225 bülten, uyarı yok (24 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-24"
+payda_notu: "150–374 sayılı 225 bülten (25 Aralık 2026). Metnin verilip verilmediğini sonucun metin_durumu alanı söyler; verildiğinde de 227'den eskisi yalnız bağlantıdır. Kararların tam metni değil, basın bülteni özetidir."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-24"
+  rapor: docs/olcum/2026-12-24-kurul-belgeleri.md
+# Kalıplar `giu` ile derlenir (gateway/src/kaynak/adaptorler/liste-belge.ts). Numara satırın metninden okunur, dosya adından okunmaz: eski dosyaların rastgele adları sahte numara verir.
+genel_adaptor:
+  tur: liste_belge
+  kurum: Reklam Kurulu
+  tanim: Reklam Kurulu
+  belge_turu: REKLAM_KURULU_BULTENI
+  tip: kurum_belgesi
+  sinif: karar
+  baslik: "{sayi} sayılı Reklam Kurulu toplantısı basın bülteni"
+  adres: https://ticaret.gov.tr/tuketici/ticari-reklamlar/reklam-kurulu-kararlari
+  sayfa_parametresi: null
+  sayfa_satiri: null
+  baglanti: '^https://ticaret\.gov\.tr/data/[^?#]+\.(?:pdf|docx?|zip)$'
+  alinan: null
+  kimlik_kalibi: null
+  # 23 Aralık 2026'da kaydedilen üç sayfada doğru satırlarda en çok 90, numara başka belgeye geçince en az 148 karakter ölçüldü.
+  numara_uzakligi: 120
+  alanlar:
+    sayi: '(?<![0-9])([0-9]{1,3}) ?\.? ?Sayılı Reklam Kurulu'
+    esas: null
+    tarih: '([0-9]{1,2}\.[0-9]{1,2}\.[0-9]{4}|[0-9]{1,2} \p{L}+ [0-9]{4}) tarihli'
+    konu: null
+  arama: null
+  metin: yok
+  izinli_basliklar: []
+  belge: null
+  sabit_not: null

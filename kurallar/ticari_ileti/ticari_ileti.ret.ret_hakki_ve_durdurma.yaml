@@ -1,0 +1,47 @@
+kimlik: ticari_ileti.ret.ret_hakki_ve_durdurma
+surum: 7
+baslik: "Ticari elektronik iletiyi reddetme hakkı ve gönderimin üç iş günü içinde durdurulması"
+alan: ticari_ileti
+tetik:
+  alan: ticari_ileti
+  icinde: [sms, eposta, arama, push, mesajlasma_uygulamasi]
+yukumluluk: >
+  Alıcılar diledikleri zaman, hiçbir gerekçe belirtmeksizin ticari elektronik iletileri almayı reddedebilir.
+  Hizmet sağlayıcı, ret bildiriminin elektronik iletişim araçlarıyla kolay ve ücretsiz olarak iletilmesini
+  sağlamakla ve gönderdiği iletide buna ilişkin gerekli bilgileri sunmakla yükümlüdür. Talebin ulaşmasını müteakip
+  hizmet sağlayıcı üç iş günü içinde alıcıya ticari elektronik ileti göndermeyi durdurur ve reddi İleti Yönetim
+  Sistemine (İYS) bildirir; mevzuatın zorunlu kıldığı bildirimler sürer; ret yolu her iletide ve iletinin gönderildiği
+  kanalda (SMS'te SMS) sunulur (tr://yonetmelik/20914/m9 ve m.10). Kanundaki ileti tanımı (m.2/1-c) açık uçludur
+  ("gibi vasıtalar"): push bildirimi ve mesajlaşma uygulaması iletilerinin kapsama girip girmediği hukuki
+  değerlendirmedir. Kanuna aykırılıkta (m.8/2–3) hizmet sağlayıcıya (elektronik ticaret faaliyetinde bulunan kişi,
+  m.2/1-ç) ve aracı hizmet sağlayıcıya idari para cezası verilir (m.12/1-c; Kanunda yazan tutar 2.000–15.000 TL, her
+  yıl yeniden değerleme oranında artar: 5326 m.17/7).
+parametreler:
+  - { ad: gonderimi_durdurma_suresi, deger: 3, birim: is_gunu, olcum_baslangici: talebin_hizmet_saglayiciya_ulasmasi }
+dayanaklar:
+  - tr_uri: "tr://kanun/6563/m8/f1"
+    tertip: "5"
+    alinti: "Alıcılar diledikleri zaman, hiçbir gerekçe belirtmeksizin ticari elektronik iletileri almayı reddedebilir."
+    metin_sha256: "88b3f29a5d3b7b5753d0d948a2cbe7a5cd00138265018705fc8a6e3de8cc84ff"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m8/f2"
+    tertip: "5"
+    alinti: "Hizmet sağlayıcı ret bildiriminin, elektronik iletişim araçlarıyla kolay ve ücretsiz olarak iletilmesini sağlamakla ve gönderdiği iletide buna ilişkin gerekli bilgileri sunmakla yükümlüdür."
+    metin_sha256: "88b3f29a5d3b7b5753d0d948a2cbe7a5cd00138265018705fc8a6e3de8cc84ff"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m8/f3"
+    tertip: "5"
+    alinti: "Talebin ulaşmasını müteakip hizmet sağlayıcı üç iş günü içinde alıcıya elektronik ileti göndermeyi durdurur."
+    metin_sha256: "88b3f29a5d3b7b5753d0d948a2cbe7a5cd00138265018705fc8a6e3de8cc84ff"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - ticari_ileti.onay.onceden_onay
+  - ticari_ileti.sistem.onay_ve_ret_sistemi
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

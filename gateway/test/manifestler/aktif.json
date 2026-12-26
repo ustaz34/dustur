@@ -1,0 +1,338 @@
+{
+  "kaynaklar": {
+    "aym": {
+      "ad": "Anayasa Mahkemesi Kararlar Bilgi Bankası",
+      "devre_kesici_sn": 120,
+      "durum": "aktif",
+      "egress": "worker",
+      "erisim": "api",
+      "ham_saklama": true,
+      "hiz": {
+        "eszamanli": 1,
+        "istek": 1,
+        "saniye": 1
+      },
+      "islemler": [
+        "ara",
+        "getir"
+      ],
+      "izinli_hostlar": [
+        "kararlarbilgibankasi.anayasa.gov.tr",
+        "normkararlarbilgibankasi.anayasa.gov.tr"
+      ],
+      "kanarya": {
+        "beklenen_en_az": 1,
+        "elle_dogrulandi": "2026-12-19",
+        "govde": {
+          "boyut": 1,
+          "sorgu": "kira",
+          "tip": "BireyselBasvuru"
+        },
+        "islem": "ara"
+      },
+      "kapsam": [
+        {
+          "alan": "anayasa",
+          "mahkeme_duzeyi": "anayasa"
+        }
+      ],
+      "katman": "canli",
+      "kimlik": "aym",
+      "kisisel_veri": "dusuk",
+      "kosullar": "bilinmiyor",
+      "kova": "aym",
+      "olcum": {
+        "rapor": "test",
+        "tarih": "2026-12-19"
+      },
+      "payda_notu": null,
+      "resmi_link_kalibi": null,
+      "robots": "yok_404",
+      "tur_esleme": null
+    },
+    "bedesten": {
+      "ad": "Adalet Bakanlığı Bedesten",
+      "devre_kesici_sn": 120,
+      "durum": "aktif",
+      "egress": "worker",
+      "erisim": "api",
+      "ham_saklama": true,
+      "hiz": {
+        "eszamanli": 1,
+        "istek": 1,
+        "jeton": {
+          "dolum_sn": 22,
+          "islemler": [
+            "ara",
+            "getir"
+          ],
+          "kapasite": 5
+        },
+        "saniye": 3.5
+      },
+      "islemler": [
+        "ara",
+        "getir",
+        "mevzuat_ara",
+        "madde_agaci",
+        "madde_getir",
+        "mevzuat_metni",
+        "gerekce_getir"
+      ],
+      "izinli_hostlar": [
+        "bedesten.adalet.gov.tr",
+        "mevzuat.adalet.gov.tr"
+      ],
+      "kanarya": {
+        "beklenen_en_az": 1,
+        "elle_dogrulandi": "2026-12-19",
+        "govde": {
+          "boyut": 1,
+          "phrase": "kira",
+          "tarih_bas": "2025-01-01",
+          "tarih_bit": "2025-12-31",
+          "turler": [
+            "YARGITAYKARARI"
+          ]
+        },
+        "islem": "ara"
+      },
+      "kapsam": [
+        {
+          "alan": "hukuk",
+          "bedesten_tur": [
+            "YARGITAYKARARI",
+            "KYB"
+          ],
+          "mahkeme_duzeyi": "yuksek_yargi"
+        },
+        {
+          "alan": "ceza",
+          "bedesten_tur": [
+            "YARGITAYKARARI",
+            "KYB"
+          ],
+          "mahkeme_duzeyi": "yuksek_yargi"
+        },
+        {
+          "alan": "idare",
+          "bedesten_tur": [
+            "DANISTAYKARAR"
+          ],
+          "mahkeme_duzeyi": "yuksek_yargi"
+        },
+        {
+          "alan": "hukuk",
+          "bedesten_tur": [
+            "ISTINAFHUKUK"
+          ],
+          "mahkeme_duzeyi": "istinaf"
+        },
+        {
+          "alan": "hukuk",
+          "bedesten_tur": [
+            "YERELHUKUK"
+          ],
+          "mahkeme_duzeyi": "ilk_derece"
+        }
+      ],
+      "katman": "canli",
+      "kimlik": "bedesten",
+      "kisisel_veri": "dusuk",
+      "kosullar": "bilinmiyor",
+      "kova": "bedesten",
+      "olcum": {
+        "rapor": "test",
+        "tarih": "2026-12-19"
+      },
+      "payda_notu": null,
+      "resmi_link_kalibi": null,
+      "robots": "yok_404",
+      "tur_esleme": null
+    },
+    "mevzuat_gov": {
+      "ad": "Mevzuat Bilgi Sistemi (mevzuat.gov.tr)",
+      "devre_kesici_sn": 120,
+      "durum": "aktif",
+      "egress": "worker",
+      "erisim": "api",
+      "ham_saklama": true,
+      "hiz": {
+        "eszamanli": 1,
+        "istek": 1,
+        "saniye": 3
+      },
+      "islemler": [
+        "ara",
+        "metin"
+      ],
+      "izinli_hostlar": [
+        "www.mevzuat.gov.tr",
+        "mevzuat.gov.tr"
+      ],
+      "kanarya": {
+        "beklenen_en_az": 1,
+        "elle_dogrulandi": "2026-12-19",
+        "govde": {
+          "boyut": 1,
+          "ifade": "Türk Borçlar Kanunu",
+          "tur": 1
+        },
+        "islem": "ara"
+      },
+      "kapsam": [
+        {
+          "alan": "mevzuat",
+          "mahkeme_duzeyi": null
+        }
+      ],
+      "katman": "canli",
+      "kimlik": "mevzuat_gov",
+      "kisisel_veri": "dusuk",
+      "kosullar": "bilinmiyor",
+      "kova": "cumhurbaskanligi",
+      "olcum": {
+        "rapor": "test",
+        "tarih": "2026-12-19"
+      },
+      "payda_notu": null,
+      "resmi_link_kalibi": null,
+      "robots": "bilinmiyor",
+      "tur_esleme": null
+    },
+    "resmi_gazete": {
+      "ad": "Resmî Gazete",
+      "devre_kesici_sn": 120,
+      "durum": "aktif",
+      "egress": "worker",
+      "erisim": "html",
+      "ham_saklama": true,
+      "hiz": {
+        "eszamanli": 1,
+        "istek": 1,
+        "saniye": 3
+      },
+      "islemler": [
+        "fihrist",
+        "kalem_getir"
+      ],
+      "izinli_hostlar": [
+        "www.resmigazete.gov.tr",
+        "resmigazete.gov.tr"
+      ],
+      "kanarya": {
+        "beklenen_en_az": 2,
+        "elle_dogrulandi": "2026-12-19",
+        "govde": {
+          "gun": "2026-12-18"
+        },
+        "islem": "fihrist"
+      },
+      "kapsam": [
+        {
+          "alan": "rg",
+          "mahkeme_duzeyi": null
+        }
+      ],
+      "katman": "canli",
+      "kimlik": "resmi_gazete",
+      "kisisel_veri": "dusuk",
+      "kosullar": "bilinmiyor",
+      "kova": "cumhurbaskanligi",
+      "olcum": {
+        "rapor": "test",
+        "tarih": "2026-12-19"
+      },
+      "payda_notu": null,
+      "resmi_link_kalibi": null,
+      "robots": "izinli",
+      "tur_esleme": null
+    },
+    "yargitay": {
+      "ad": "Yargıtay Karar Arama",
+      "devre_kesici_sn": 120,
+      "durum": "aktif",
+      "egress": "worker",
+      "erisim": "api",
+      "ham_saklama": true,
+      "hiz": {
+        "eszamanli": 1,
+        "istek": 1,
+        "saniye": 1
+      },
+      "islemler": [
+        "ara",
+        "getir",
+        "sozluk"
+      ],
+      "izinli_hostlar": [
+        "karararama-services.yargitay.gov.tr"
+      ],
+      "kanarya": {
+        "beklenen_en_az": 1,
+        "elle_dogrulandi": "2026-12-19",
+        "govde": {
+          "boyut": 1,
+          "metin": "kira"
+        },
+        "islem": "ara"
+      },
+      "kapsam": [
+        {
+          "alan": "hukuk",
+          "mahkeme_duzeyi": "yuksek_yargi"
+        },
+        {
+          "alan": "ceza",
+          "mahkeme_duzeyi": "yuksek_yargi"
+        },
+        {
+          "alan": "ceza",
+          "mahkeme_duzeyi": "ilk_derece",
+          "mahkeme_turu_adlari": [
+            "Ağır Ceza",
+            "Asliye Ceza",
+            "Sulh Ceza",
+            "Çocuk",
+            "İnfaz Hakimliği"
+          ]
+        },
+        {
+          "alan": "hukuk",
+          "mahkeme_duzeyi": "ilk_derece",
+          "mahkeme_turu_adlari": [
+            "İş",
+            "Aile",
+            "Tüketici",
+            "Asliye Hukuk",
+            "Asliye Ticaret",
+            "Sulh Hukuk",
+            "İcra"
+          ]
+        },
+        {
+          "alan": "idare",
+          "mahkeme_duzeyi": "ilk_derece",
+          "mahkeme_turu_adlari": [
+            "İdare",
+            "Vergi"
+          ]
+        }
+      ],
+      "katman": "canli",
+      "kimlik": "yargitay",
+      "kisisel_veri": "dusuk",
+      "kosullar": "bilinmiyor",
+      "kova": "yargitay",
+      "olcum": {
+        "rapor": "test",
+        "tarih": "2026-12-19"
+      },
+      "payda_notu": null,
+      "resmi_link_kalibi": null,
+      "robots": "yok_404",
+      "tur_esleme": null
+    }
+  },
+  "kapali": []
+}

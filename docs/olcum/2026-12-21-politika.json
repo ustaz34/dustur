@@ -1,0 +1,162 @@
+[
+  {
+    "kimlik": "politika_bedesten_robots",
+    "url": "https://bedesten.adalet.gov.tr/robots.txt",
+    "alan": "robots",
+    "zaman_utc": "2026-12-21T01:34:40Z",
+    "zaman_kaynagi": "ham yanıt dosyasının yazım zamanı (isteğin bitişi)",
+    "yanit": {
+      "http_kodu": 404,
+      "sure_ms": 222,
+      "icerik_turu": "text/plain",
+      "captcha_isaretleri": [],
+      "hata": null
+    },
+    "sonuc_sinifi": "yok_404",
+    "ozet": "404 (`404 page not found`): Bedesten API sunucusunda robots.txt yok; okunmuş bir kural ya da yasak yok."
+  },
+  {
+    "kimlik": "politika_bedesten_mevzuat_adalet_robots",
+    "url": "https://mevzuat.adalet.gov.tr/robots.txt",
+    "alan": "robots",
+    "zaman_utc": "2026-12-21T01:34:46Z",
+    "zaman_kaynagi": "ham yanıt dosyasının yazım zamanı (isteğin bitişi)",
+    "yanit": {
+      "http_kodu": 200,
+      "sure_ms": 341,
+      "icerik_turu": "text/plain",
+      "captcha_isaretleri": [],
+      "hata": null
+    },
+    "sonuc_sinifi": "izinli",
+    "ozet": "Tek grup: `User-agent: *` ve boş `Disallow:` (her şey açık). Crawl-delay ve Sitemap yok."
+  },
+  {
+    "kimlik": "politika_bedesten_uyap_gizlilik",
+    "url": "https://uyap.gov.tr/gizlilik-politikasi",
+    "alan": "kosullar",
+    "zaman_utc": "2026-12-21T01:34:53Z",
+    "zaman_kaynagi": "ham yanıt dosyasının yazım zamanı (isteğin bitişi)",
+    "yanit": {
+      "http_kodu": 200,
+      "sure_ms": 549,
+      "icerik_turu": "text/html",
+      "captcha_isaretleri": [],
+      "hata": null
+    },
+    "sonuc_sinifi": "bilinmiyor",
+    "ozet": "UYAP Bilişim Sistemi uygulama gizlilik politikası (TR ve EN): kişisel bilgi toplanmadığı, teknik bilginin (IP vb.) kullanılmayıp saklanmadığı, anonim istatistik ve üçüncü taraf paylaşımı yok beyanı; Adalet Bakanlığı Bilgi İşlem Genel Müdürlüğü iletişim bloğu. Yeniden kullanım, otomatik erişim, telif/lisans ya da yazılı izin hükmü yok; Bedesten'i kapsadığı doğrulanmadı. Gövdede 30 adet çözülmemiş HTML sayısal varlığı (`&#x15F;` vb.) var: ölçüm aracı varlıkları çözmüyor, metin yine okunabildi."
+  },
+  {
+    "kimlik": "politika_aym_robots",
+    "url": "https://kararlarbilgibankasi.anayasa.gov.tr/robots.txt",
+    "alan": "robots",
+    "zaman_utc": "2026-12-21T01:35:00Z",
+    "zaman_kaynagi": "ham yanıt dosyasının yazım zamanı (isteğin bitişi)",
+    "yanit": {
+      "http_kodu": 404,
+      "sure_ms": 288,
+      "icerik_turu": "text/html",
+      "captcha_isaretleri": [],
+      "hata": null
+    },
+    "sonuc_sinifi": "yok_404",
+    "ozet": "404 (nginx sayfası): kararlarbilgibankasi ana makinesinde robots.txt yok; Cloudflare çıkışından da doğrulandı (2026-12-19 ev IP'si ölçümüyle aynı sonuç)."
+  },
+  {
+    "kimlik": "politika_aym_norm_robots",
+    "url": "https://normkararlarbilgibankasi.anayasa.gov.tr/robots.txt",
+    "alan": "robots",
+    "zaman_utc": "2026-12-21T01:35:07Z",
+    "zaman_kaynagi": "ham yanıt dosyasının yazım zamanı (isteğin bitişi)",
+    "yanit": {
+      "http_kodu": 404,
+      "sure_ms": 380,
+      "icerik_turu": "text/html",
+      "captcha_isaretleri": [],
+      "hata": null
+    },
+    "sonuc_sinifi": "yok_404",
+    "ozet": "404 (nginx sayfası): norm karar bankası ana makinesinde robots.txt yok; bu host ilk kez ölçüldü."
+  },
+  {
+    "kimlik": "politika_aym_kvkk",
+    "url": "https://anayasa.gov.tr/tr/iletisim/kvkk",
+    "alan": "kosullar",
+    "zaman_utc": "2026-12-21T01:35:14Z",
+    "zaman_kaynagi": "ham yanıt dosyasının yazım zamanı (isteğin bitişi)",
+    "yanit": {
+      "http_kodu": 526,
+      "sure_ms": 259,
+      "icerik_turu": "text/plain",
+      "captcha_isaretleri": [],
+      "hata": null
+    },
+    "sonuc_sinifi": "okunamadi_526",
+    "ozet": "526 (`error code: 526`, 16 bayt): Workers fetch bu sitenin TLS sertifikasını doğrulayamadı; sayfa okunamadı. WAF, CAPTCHA, hız sınırı görülmedi; TLS doğrulaması kapatılmadı. Aynı sınıf KVKK'da (kvkk.gov.tr) eksik ara sertifikaydı; bu sitede neden bu görevde incelenmedi. kosullar için sonuç: bilinmiyor (sayfa okunamadı)."
+  },
+  {
+    "kimlik": "politika_resmi_gazete_robots",
+    "url": "https://www.resmigazete.gov.tr/robots.txt",
+    "alan": "robots",
+    "zaman_utc": "2026-12-21T10:31:02Z",
+    "zaman_kaynagi": "ham yanıt dosyasının yazım zamanı (isteğin bitişi)",
+    "yanit": {
+      "http_kodu": 200,
+      "sure_ms": 621,
+      "icerik_turu": "text/plain",
+      "captcha_isaretleri": [],
+      "hata": null
+    },
+    "sonuc_sinifi": "izinli",
+    "ozet": "4 grup (Googlebot, Bingbot, Slurp, Yandex) ve yalnız 32 `Noindex:` satırı (arşiv, ilan ve `/eskiler/` PDF yolları; `/eskiler/` altında 10 satır, 7 benzersiz yol). `User-agent: *` grubu yok, hiçbir `Disallow` yok, Crawl-delay yok. Noindex arama motoru dizinlemesine ilişkin standart dışı bir yönergedir, erişim kısıtı değildir. Ön deneme (2026-12-21T10:27:59Z): yerel wrangler 403 `Disallowed remote preview request` verdi (PowerShell istemcisi kaynaklı, kaynağa istek gitmedi); curl ile yeniden yapıldı, kaynağa tek istek gitti."
+  },
+  {
+    "kimlik": "politika_mevzuat_gov_robots",
+    "url": "https://www.mevzuat.gov.tr/robots.txt",
+    "alan": "robots",
+    "zaman_utc": "2026-12-21T10:31:10Z",
+    "zaman_kaynagi": "ham yanıt dosyasının yazım zamanı (isteğin bitişi)",
+    "yanit": {
+      "http_kodu": 200,
+      "sure_ms": 764,
+      "icerik_turu": "text/plain",
+      "captcha_isaretleri": [],
+      "hata": null
+    },
+    "sonuc_sinifi": "izinli",
+    "ozet": "Tek grup (Googlebot) ve yalnız 64 `Noindex:` satırı (53 `/MevzuatMetin/…` PDF, 4 `/Metin.Aspx?…`, 4 `/mevzuat?…`, 3 `/anasayfa/MevzuatFihristDetayIframe?…`). `User-agent: *` grubu yok, hiçbir `Disallow` yok, Crawl-delay yok. Noindex arama motoru dizinlemesine ilişkin standart dışı bir yönergedir, erişim kısıtı değildir."
+  },
+  {
+    "kimlik": "politika_resmi_gazete_gizlilik",
+    "url": "https://resmigazete.gov.tr/privacy",
+    "alan": "kosullar",
+    "zaman_utc": "2026-12-21T10:31:17Z",
+    "zaman_kaynagi": "ham yanıt dosyasının yazım zamanı (isteğin bitişi)",
+    "yanit": {
+      "http_kodu": 200,
+      "sure_ms": 666,
+      "icerik_turu": "text/html",
+      "captcha_isaretleri": [],
+      "hata": null
+    },
+    "sonuc_sinifi": "bilinmiyor",
+    "ozet": "T.C. Cumhurbaşkanlığı (TCCB) 'Gizlilik Politikası ve Veri Kullanım Bildirisi' (gövde sha256 öneki ddb14e962971; mevzuat.gov.tr/privacy ile birebir aynı): mobil uygulama ziyaretçileri için KVKK aydınlatması. Otomatik erişim, yeniden kullanım ya da içerik lisansı hükmü yok; 'Kayıt ve Şartlar' bölümü yalnız uygulama kullanımına ilişkin genel kabul ve Ankara mahkemelerinin yetkisini söyler. Ayrı kullanım koşulları sayfası yok. Gövde UTF-8 olarak bozulmadan okundu (U+FFFD sayısı 0). Yedek hedef (`_www`) kullanılmadı: birincil 200."
+  },
+  {
+    "kimlik": "politika_mevzuat_gov_gizlilik",
+    "url": "https://mevzuat.gov.tr/privacy",
+    "alan": "kosullar",
+    "zaman_utc": "2026-12-21T10:31:25Z",
+    "zaman_kaynagi": "ham yanıt dosyasının yazım zamanı (isteğin bitişi)",
+    "yanit": {
+      "http_kodu": 200,
+      "sure_ms": 665,
+      "icerik_turu": "text/html",
+      "captcha_isaretleri": [],
+      "hata": null
+    },
+    "sonuc_sinifi": "bilinmiyor",
+    "ozet": "resmigazete.gov.tr/privacy ile birebir aynı sayfa (gövde sha256 öneki ddb14e962971): TCCB mobil uygulama gizlilik bildirisi; otomatik erişim, yeniden kullanım ya da lisans hükmü yok; ayrı kullanım koşulları sayfası yok. Yedek hedef (`_www`) kullanılmadı: birincil 200."
+  }
+]

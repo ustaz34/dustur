@@ -1,0 +1,20 @@
+# GET https://www.kvkk.gov.tr/robots.txt  (2026-12-20, Cloudflare Container, sistem deposu + sabitlenmis ara sertifika)
+# Govde bos (Content-Length: 0): robots.txt yok, ana sayfaya 302. Oturum cerezi degerleri <oturum> ile degistirildi.
+HTTP/1.1 302 Found
+Date: Sun, 20 Dec 2026 16:54:04 GMT
+Server:XXXXXXXXXXXXXXXX
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+X-XSS-Protection: 1; mode=block
+Referrer-Policy: no-referrer
+Strict-Transport-Security: max-age=15552000
+Set-Cookie: PHPSESSID=<oturum>; path=/
+Set-Cookie: http_referer=%2Frobots.txt; path=/
+Set-Cookie: cookiesession1=<oturum>;Expires=Mon, 20 Dec 2027 16:54:04 GMT;Path=/;HttpOnly
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Location: https://www.kvkk.gov.tr/
+Content-Length: 0
+Connection: close
+Content-Type: text/html; charset=UTF-8

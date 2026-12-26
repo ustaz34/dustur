@@ -1,0 +1,45 @@
+# TEST KOPYASI: sources/bedesten.yaml ile aynıdır; yalnız aktif olmak için gereken alanlar farklıdır
+# (durum: aktif, egress: tr, robots: izinli, kosullar: izinli, kanarya.elle_dogrulandi dolu).
+# Sonraki görevlerin testleri bunu HUKUK_TR_KAYNAKLAR ile enjekte eder. Gerçek manifest değişirse burayı da
+# aynı değişiklikle güncelleyin (test_test_manifestleri_gercekten_yalniz_politika_alanlarinda_ayrilir denetler).
+kimlik: bedesten
+ad: Adalet Bakanlığı Bedesten
+katman: canli
+erisim: api
+egress: tr
+kova: bedesten
+hiz: { istek: 1, saniye: 3.5, eszamanli: 1, jeton: { islemler: [ara, getir], kapasite: 5, dolum_sn: 22 } }
+devre_kesici_sn: 120
+# Kaynağa giden isteklerin (yönlendirmeler dahil) gidebileceği tek hostlar; başkası reddedilir.
+izinli_hostlar: [bedesten.adalet.gov.tr, mevzuat.adalet.gov.tr]
+robots: izinli
+kosullar: izinli
+kisisel_veri: dusuk
+ham_saklama: true
+durum: aktif
+islemler:
+  - ara
+  - getir
+  - mevzuat_ara
+  - madde_agaci
+  - madde_getir
+  - mevzuat_metni
+  - gerekce_getir
+  - mevzuat_turleri
+kapsam:
+  - { mahkeme_duzeyi: yuksek_yargi, alan: hukuk, bedesten_tur: [YARGITAYKARARI, KYB] }
+  - { mahkeme_duzeyi: yuksek_yargi, alan: ceza, bedesten_tur: [YARGITAYKARARI, KYB] }
+  - { mahkeme_duzeyi: yuksek_yargi, alan: idare, bedesten_tur: [DANISTAYKARAR] }
+  - { mahkeme_duzeyi: istinaf, alan: hukuk, bedesten_tur: [ISTINAFHUKUK] }
+  - { mahkeme_duzeyi: ilk_derece, alan: hukuk, bedesten_tur: [YERELHUKUK] }
+kanarya:
+  islem: ara
+  govde: { phrase: kira, turler: [YARGITAYKARARI], tarih_bas: "2025-01-01", tarih_bit: "2025-12-31", boyut: 3 }
+  beklenen_en_az: 1
+  elle_dogrulandi: "2026-12-21"
+payda_notu: "Yargıtay ~10,07M; Danıştay ~432 bin; istinaf hukuk ~256 bin; ilk derece hukuk ~633 bin (seçki, yıllık üretimin ~%21'i); KYB ~1.341. Payda: HSK / Adalet İstatistikleri (sayısal payda Aşama 2)."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-21"
+  rapor: docs/olcum/2026-12-21-politika.json

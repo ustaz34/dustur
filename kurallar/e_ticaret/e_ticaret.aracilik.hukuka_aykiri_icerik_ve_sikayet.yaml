@@ -1,0 +1,94 @@
+kimlik: e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet
+surum: 6
+baslik: "Elektronik ticaret aracı hizmet sağlayıcının hukuka aykırı içerik ve fikrî-sınaî hak şikâyetlerindeki yükümlülükleri"
+alan: e_ticaret
+tetik:
+  aracilik_hizmeti: true
+yukumluluk: >
+  Diğer kanunlarda aksine hüküm bulunmadıkça, aracı hizmet sağlayıcı, hizmet sağlayıcı tarafından sunulan içerik
+  ve içeriğe konu mal veya hizmetle ilgili hukuka aykırı hususlardan sorumlu değildir (m.9/1). Elektronik ticaret
+  aracı hizmet sağlayıcı (elektronik ticaret pazar yerinde, hizmet sağlayıcıların mal veya hizmetlerinin teminine
+  yönelik sözleşme yapılmasına ya da sipariş verilmesine imkân sağlayan aracı), elektronik ticaret hizmet
+  sağlayıcı tarafından sunulan içeriğin hukuka aykırı olduğundan haberdar olması hâlinde bu içeriği gecikmeksizin
+  yayımdan kaldırarak hukuka aykırı hususu gerekçesiyle hizmet sağlayıcıya (tr://yonetmelik/39927/m10) ve ilgili kamu
+  kurum ve kuruluşlarına bildirir (m.9/2). Hak sahibinin fikri ve sınai mülkiyet hakkı ihlaline dair bilgi ve belgeye
+  dayanan şikâyeti üzerine, hizmet sağlayıcının şikâyete konu ürününü yayımdan kaldırarak durumu hizmet sağlayıcıya ve
+  hak sahibine bildirir; hizmet sağlayıcının şikâyetin aksini gösteren bilgi ve belgeye dayanan itirazı üzerine
+  şikâyete konu ürünü yeniden yayımlar. Şikâyet ve itirazda ilgililerin açık kimlik ve adres bilgileri, ihtilafa konu
+  ürün hakkındaki bilgiler, ürünün yayımdan kaldırılması veya yayımlanmasının gerekliliğine dair gerekçeler ile
+  yönetmelikle belirlenen diğer hususlar yer alır; ilgililerin adli ve idari mercilere başvurma hakları saklıdır
+  (m.9/3). Kural, başkalarının elektronik ticaretine aracılık eden (aracilik_hizmeti) projeler içindir; f2 ve f3
+  yükümlülükleri Kanun metninde "elektronik ticaret aracı hizmet sağlayıcı" (pazar yeri) için konmuştur, genel aracı
+  hizmet sağlayıcı için yalnız f1 geçerlidir: ajan bu ayrımı kendi olgularına göre değerlendirir. Not (iptal; yalnız
+  ikincil kaynaklarla doğrulandı): Anayasa Mahkemesi 12/2/2026 tarihli ve E.2024/187, K.2026/42 sayılı Kararıyla (RG
+  2/6/2026-33268; karar metni ve Resmî Gazete resmî kaynaktan açılmadı) 9 uncu maddenin birinci fıkrasını 'tüketici
+  sözleşmeleri' yönünden iptal etmiştir; iptal, yayımından dokuz ay sonra (yaklaşık 2/3/2027) yürürlüğe girer. Bu
+  tarihten sonra aracı hizmet sağlayıcı, tüketici sözleşmeleriyle ilgili hukuka aykırılıklarda birinci fıkradaki
+  sorumsuzluğa dayanamaz; ikinci ve üçüncü fıkralar iptal kapsamında değildir. Not (ilişki): 'Diğer kanunlarda aksine
+  hüküm bulunmadıkça' kaydı nedeniyle 5651 sayılı Kanunun 5 inci maddesi, 6502 m.48/5–6 ve genel hükümler bu kuralla
+  birlikte uygulanır. Yönetmelik kaldırmayı, haberdar olunmasından ya da şikâyetin ulaşmasından itibaren en geç 48
+  saatle, yeniden yayımı haklı itirazın ulaşmasından itibaren en geç 24 saatle sınırlar (Yönetmelik m.10/2, 12/3,
+  14/1); bilgisi ya da belgesi eksik başvuru işleme alınmaz, eksiklik başvurana bildirilir (Yönetmelik m.12/2, 13/2).
+parametreler: []
+dayanaklar:
+  - tr_uri: "tr://kanun/6563/m2/f1/b-f"
+    tertip: "5"
+    alinti: "Elektronik ticaret aracı hizmet sağlayıcı: Elektronik ticaret pazar yerinde elektronik ticaret hizmet sağlayıcıların mal veya hizmetlerinin teminine yönelik sözleşme yapılmasına ya da sipariş verilmesine imkân sağlayan aracı hizmet sağlayıcıyı,"
+    metin_sha256: "c7d69dd0c0898fbbad5a39e2053382584eff546c27704fd390702e5a3f5d4721"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m9/f1"
+    tertip: "5"
+    alinti: "Diğer kanunlarda aksine hüküm bulunmadıkça, aracı hizmet sağlayıcı, hizmet sağlayıcı tarafından sunulan içerik ve içeriğe konu mal veya hizmetle ilgili hukuka aykırı hususlardan sorumlu değildir."
+    metin_sha256: "385b612dfe82d7a5f45be0f6ace4ad1bca1e33fd1f9ff245e941a5376c6f6631"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m9/f2"
+    tertip: "5"
+    alinti: "Elektronik ticaret aracı hizmet sağlayıcı, elektronik ticaret hizmet sağlayıcı tarafından sunulan içeriğin hukuka aykırı olduğundan haberdar olması hâlinde, bu içeriği gecikmeksizin yayımdan kaldırarak hukuka aykırı hususu ilgili kamu kurum ve kuruluşlarına bildirir."
+    metin_sha256: "385b612dfe82d7a5f45be0f6ace4ad1bca1e33fd1f9ff245e941a5376c6f6631"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m9/f3"
+    tertip: "5"
+    alinti: "Elektronik ticaret aracı hizmet sağlayıcı, hak sahibinin, fikri ve sınai mülkiyet hakkı ihlaline dair bilgi ve belgeye dayanan şikâyeti üzerine, elektronik ticaret hizmet sağlayıcının şikâyete konu ürününü yayımdan kaldırarak durumu kendisine ve hak sahibine bildirir."
+    metin_sha256: "385b612dfe82d7a5f45be0f6ace4ad1bca1e33fd1f9ff245e941a5376c6f6631"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m9/f3"
+    tertip: "5"
+    alinti: "Elektronik ticaret hizmet sağlayıcının, şikâyetin aksini gösteren bilgi ve belgeye dayanan itirazını elektronik ticaret aracı hizmet sağlayıcıya sunması üzerine şikâyete konu ürünü yeniden yayımlar."
+    metin_sha256: "385b612dfe82d7a5f45be0f6ace4ad1bca1e33fd1f9ff245e941a5376c6f6631"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m9/f3"
+    tertip: "5"
+    alinti: "Şikâyet ve itirazda; ilgililerin açık kimlik ve adres bilgileri, ihtilafa konu ürün hakkındaki bilgiler, ürünün yayımdan kaldırılması veya yayımlanmasının gerekliliğine dair gerekçeler ile yönetmelikle belirlenen diğer hususlar yer alır."
+    metin_sha256: "385b612dfe82d7a5f45be0f6ace4ad1bca1e33fd1f9ff245e941a5376c6f6631"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m9/f3"
+    tertip: "5"
+    alinti: "İlgililerin genel hükümlere göre adli ve idari mercilere başvurma hakları saklıdır."
+    metin_sha256: "385b612dfe82d7a5f45be0f6ace4ad1bca1e33fd1f9ff245e941a5376c6f6631"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk
+  - internet.yer_saglayici.hukuka_aykiri_icerik
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu:
+  not: "AYM E.2024/187, K.2026/42: 6563 m.9/1 tüketici sözleşmeleri yönünden iptal, ≈2/3/2027'de yürürlüğe girer; m.9/2–3 kapsam dışı (karar yalnız ikincil kaynaklarla doğrulandı: alomaliye RG metni, alomaliye haber, hukukihaber). Yargıtay HGK 2013/1138 E., 2014/16 K. ve 11. HD 2019/618 E., 2019/8167 K.: bildirim sonrası kaldırmama kusurlu sayılır; men/ref'î talepte kusur aranmaz. İkincil kaynak; Bedesten'de içtihat taraması yapılmadı."
+  tr_uri: ["tr://aym/norm/2024-187", "tr://yargitay/hukuk-genel-kurulu/2013-1138/2014-16", "tr://yargitay/11-hukuk-dairesi/2019-618/2019-8167"]
+istisnalar:
+  - dayanak:
+      tr_uri: "tr://kanun/6563/m1/f3"
+      tertip: "5"
+      alinti: "ile bunların verdiği yetki dâhilinde münhasıran şans ve bahis oyunları alanında faaliyet gösterenler bu Kanunun uygulanmasında elektronik ticaret aracı hizmet sağlayıcı veya elektronik ticaret hizmet sağlayıcı kabul edilmez."
+      metin_sha256: "8435e24b9659f99b3d63615210949b1d692e6b9fb854feecac2ce5396b061d31"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "1618, 2920, 4632, 5411, 5684, 6361, 6362, 6493 ve 5809 sayılı Kanunlarla kuruluş ve faaliyetleri düzenlenen ve bu kanunlara göre yetkilendirilerek münhasıran yetkilendirildikleri konularda faaliyet gösterenler ile 5602 sayılı Kanunun 3/1-(ç) bendinde tanımlananlar ve onların verdiği yetki dâhilinde münhasıran şans ve bahis oyunları alanında faaliyet gösterenler, bu Kanunun uygulanmasında elektronik ticaret aracı hizmet sağlayıcı veya elektronik ticaret hizmet sağlayıcı kabul edilmez."

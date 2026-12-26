@@ -1,0 +1,8 @@
+# Windows'ta core.autocrlf=true çalışma kopyasını CRLF yapar; baytı karşılaştıran testler
+# (altın fixture'lar, kurulum belgesi) depodaki LF içeriği bekler. Bu dosyalar dönüştürülmeden çıkar.
+adapters-tr/tests/fixtures/** -text
+docs/**/*.md text eol=lf
+*.md text eol=lf
+# Kaydedilmiş gerçek windows-1254 yanıt kesiti: baytı baytına korunur.
+gateway/test/kaynak/olculen/*.htm -text
+gateway/test/fixtures/kurullar/*.html text eol=lf

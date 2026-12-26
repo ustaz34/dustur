@@ -1,0 +1,96 @@
+surum: 3
+durum: ajan_incelemeli
+rejimler:
+  - kod: hmk
+    aciklama: "6100 sayılı Kanun. Gün olarak yazılan sürede tebliğ günü sayılmaz; hafta, ay ya da yıl olarak yazılan süre, başladığı güne karşılık gelen günde biter (m.92). Son gün resmî tatilse süre izleyen ilk iş gününde biter (m.93). Adli tatil 20 Temmuz'da başlar, 31 Ağustos'ta biter (m.102). Adli tatile tabi işlerde, bu Kanunun belirlediği süre bu dönemde bitiyorsa tatilin bittiği günden itibaren bir hafta uzar (m.104). Başka kanunun yazdığı sürede bu uzamaya güvenilmemelidir: ör. icra mahkemesi, iflas ve konkordato kararlarına karşı 2004 sayılı Kanundaki süreler (2004 m.363, m.364, m.164, m.308/a). Süre son günün tatil saatinde (6100 m.92), elektronik işlemde gün sonunda biter (6100 m.445/4); araç saat vermez."
+    dayanaklar:
+      - tr_uri: "tr://kanun/6100/m92/f1"
+        tertip: "5"
+        alinti: "Süreler gün olarak belirlenmiş ise tebliğ veya tefhim edildiği gün hesaba katılmaz ve süre son günün tatil saatinde biter."
+        metin_sha256: "3e9036cb8084924314497e0be86ec79b6201c153917e0a5c7edf7db28167d7ce"
+        dogrulama_tarihi: 2026-12-15
+        dogrulama_kaynagi: arsiv_tohum
+      - tr_uri: "tr://kanun/6100/m92/f2"
+        tertip: "5"
+        alinti: "Süre; hafta, ay veya yıl olarak belirlenmiş ise başladığı güne son hafta, ay veya yıl içindeki karşılık gelen günün tatil saatinde biter. Sürenin bittiği ayda, başladığı güne karşılık gelen bir gün yoksa, süre bu ayın son günü tatil saatinde biter."
+        metin_sha256: "3e9036cb8084924314497e0be86ec79b6201c153917e0a5c7edf7db28167d7ce"
+        dogrulama_tarihi: 2026-12-15
+        dogrulama_kaynagi: arsiv_tohum
+      - tr_uri: "tr://kanun/6100/m93/f1"
+        tertip: "5"
+        alinti: "Resmî tatil günleri, süreye dâhildir. Sürenin son gününün resmî tatil gününe rastlaması hâlinde, süre tatili takip eden ilk iş günü çalışma saati sonunda biter."
+        metin_sha256: "5f0e66400d24cf3455f84cce1b64537eeec2b48d9b849462faef4e32ee8cf3a6"
+        dogrulama_tarihi: 2026-12-15
+        dogrulama_kaynagi: arsiv_tohum
+      - tr_uri: "tr://kanun/6100/m102/f1"
+        tertip: "5"
+        alinti: "Adli tatil, her yıl yirmi temmuzda başlar, otuz bir ağustosta sona erer."
+        metin_sha256: "ac80a219feb1b51bd77eb7d94034eb414a1c31a1763288121267c2cdd56a2bf6"
+        dogrulama_tarihi: 2026-12-15
+        dogrulama_kaynagi: arsiv_tohum
+      - tr_uri: "tr://kanun/6100/m104/f1"
+        tertip: "5"
+        alinti: "Adli tatile tabi olan dava ve işlerde, bu Kanunun tayin ettiği sürelerin bitmesi tatil zamanına rastlarsa, bu süreler ayrıca bir karara gerek olmaksızın adli tatilin bittiği günden itibaren bir hafta uzatılmış sayılır."
+        metin_sha256: "bdfbc270d50cd643ff9b9796f2433ad9a4a55faa0114298c84c4162a9bb63ffa"
+        dogrulama_tarihi: 2026-12-15
+        dogrulama_kaynagi: arsiv_tohum
+  - kod: iyuk
+    aciklama: "2577 sayılı Kanun. Süre, tebliğ gününü izleyen günden işler (m.8/1). Son gün tatilse süre izleyen çalışma gününün bitimine kadar uzar (m.8/2). İdari yargı 20 Temmuz'dan 31 Ağustos'a kadar çalışmaya ara verir (m.61/1; Danıştay için 2575 m.86/1); bu Kanunda yazılı süre bu dönemde bitiyorsa yedi gün uzar (m.8/3). Yedinci gün, metne göre 7 ya da 8 Eylül okunabilir; araç erken olanı, 7 Eylül'ü alır. Karşı tarafı bekleyen 8 Eylül'ü de hesaba katmalıdır. Araç saat vermez."
+    dayanaklar:
+      - tr_uri: "tr://kanun/2577/m8/f1"
+        tertip: "5"
+        alinti: "Süreler, tebliğ, yayın veya ilan tarihini izleyen günden itibaren işlemeye başlar."
+        metin_sha256: "7c7ee694de8c488af91db5eb126828f413aeec48c42062050d81d692ec420c27"
+        dogrulama_tarihi: 2026-12-15
+        dogrulama_kaynagi: arsiv_tohum
+      - tr_uri: "tr://kanun/2577/m8/f2"
+        tertip: "5"
+        alinti: "Tatil günleri sürelere dahildir. Şu kadarki, sürenin son günü tatil gününe rastlarsa, süre tatil gününü izleyen çalışma gününün bitimine kadar uzar."
+        metin_sha256: "7c7ee694de8c488af91db5eb126828f413aeec48c42062050d81d692ec420c27"
+        dogrulama_tarihi: 2026-12-15
+        dogrulama_kaynagi: arsiv_tohum
+      - tr_uri: "tr://kanun/2577/m8/f3"
+        tertip: "5"
+        alinti: "Bu Kanunda yazılı sürelerin bitmesi çalışmaya ara verme zamanına rastlarsa bu süreler, ara vermenin sona erdiği günü izleyen tarihten itibaren yedi gün uzamış sayılır."
+        metin_sha256: "7c7ee694de8c488af91db5eb126828f413aeec48c42062050d81d692ec420c27"
+        dogrulama_tarihi: 2026-12-15
+        dogrulama_kaynagi: arsiv_tohum
+      - tr_uri: "tr://kanun/2577/m61/f1"
+        tertip: "5"
+        alinti: "Bölge idare, idare ve vergi mahkemeleri her yıl bir eylülde başlamak üzere, yirmi temmuzdan otuz bir ağustosa kadar çalışmaya ara verirler."
+        metin_sha256: "540e647b2174cdda6e9f1c7b6179a5e945fd686793c6a3b093d8d8a1238b4de5"
+        dogrulama_tarihi: 2026-12-15
+        dogrulama_kaynagi: arsiv_tohum
+  - kod: iik
+    aciklama: "2004 sayılı Kanun. Gün olarak yazılan sürede ilk gün sayılmaz; son gün resmî tatilse süre tatili izleyen günde biter (m.19). Bu Kanun adli tatil için uzama yazmıyor; araç uzama hesaplamaz. Süre son günün tatil saatinde (m.19/4), elektronik işlemde gün sonunda biter (m.8/a); araç saat vermez."
+    dayanaklar:
+      - tr_uri: "tr://kanun/2004/m19/f1"
+        tertip: "3"
+        alinti: "Gün olarak tayin olunan müddetlerde ilk gün hesaba katılmaz."
+        metin_sha256: "64d42fbfc6309a5ad65c885d6770c9fc64cabf5a031d897919af6dfade50d3d5"
+        dogrulama_tarihi: 2026-12-15
+        dogrulama_kaynagi: arsiv_tohum
+      - tr_uri: "tr://kanun/2004/m19/f3"
+        tertip: "3"
+        alinti: "Bir müddetin sonuncu günü resmi bir tatil gününe rastlarsa, müddet tatili takibeden günde biter."
+        metin_sha256: "64d42fbfc6309a5ad65c885d6770c9fc64cabf5a031d897919af6dfade50d3d5"
+        dogrulama_tarihi: 2026-12-15
+        dogrulama_kaynagi: arsiv_tohum
+  - kod: kanun_susuyor
+    aciklama: "Süreyi yazan kanun, ilk günün sayılıp sayılmayacağını ve son günü tatile gelen sürenin uzayıp uzamayacağını yazmıyor. Genel kanunlarda ilk gün sayılmaz, tatile gelen son gün uzar (6098 m.92, m.93; 5271 m.39). 6502 sayılı Kanun genel hükümlere gönderir (6502 m.83/1); öbür kanunlarda bu kuralların bu sürelere de uygulanacağı yazmıyor. Araç bu yüzden iki okumayı da hesaplar. En erken: ilk gün sayılır, süre uzamaz. En geç: ilk gün sayılmaz, süre izleyen iş gününe uzar. Araç saat vermez."
+    dayanaklar: []
+elektronik_teblig:
+  genel:
+    - tr_uri: "tr://kanun/7201/m7-a/f4"
+      tertip: "3"
+      alinti: "Elektronik yolla tebligat, muhatabın elektronik adresine ulaştığı tarihi izleyen beşinci günün sonunda yapılmış sayılır."
+      metin_sha256: "40a53960ef514611b5be291e4032b9b18af609ee7a9f60267252c4443f6e41e4"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+  vergi:
+    - tr_uri: "tr://kanun/213/m107-a/f5"
+      tertip: "4"
+      alinti: "Elektronik ortamda tebligat, tebliğin bu sistem ile muhatabına iletildiği tarihi izleyen beşinci günün sonunda yapılmış sayılır."
+      metin_sha256: "2aeb678c5c7c55d2ad68f79221c58f7154fb53e357f9ce082bad89781377eef2"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum

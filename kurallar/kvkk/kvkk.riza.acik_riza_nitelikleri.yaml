@@ -1,0 +1,50 @@
+kimlik: kvkk.riza.acik_riza_nitelikleri
+surum: 5
+baslik: "Açık rıza: belirli bir konuya ilişkin, bilgilendirmeye dayanan, özgür iradeyle açıklanan rıza"
+alan: kvkk
+# Rol: yalnız veri sorumlusuna özgü yükümlülük; saf işleyen (veri_isleme_rolu: isleyen) için dönmez, rol bilinmiyorsa koşullu döner.
+# İşleme şartı: açık rıza seçmeli bir işleme şartıdır (6698 m.5); her projeye yükümlülük olarak dönmez. Yalnız proje bu şarta dayandığını bildirirse
+# (`isleme_sartlari` içinde acik_riza) döner; alan bilinmiyorsa koşullu döner (netleştiren alan: isleme_sartlari).
+tetik:
+  tum:
+    - kisisel_veri: true
+    - degil:
+        veri_isleme_rolu: isleyen
+    - alan: isleme_sartlari
+      icinde: [acik_riza]
+yukumluluk: >
+  İşlemenin dayanağı ilgili kişinin açık rızası ise bu rıza belirli bir konuya ilişkin olmalı, bilgilendirilmeye
+  dayanmalı ve özgür iradeyle açıklanmış olmalıdır. Aydınlatma ile açık rızanın alınması ayrı ayrı yapılır, tek onayda
+  birleştirilmez (tr://teblig/24454/m5). Kişisel veriler açık rıza olmaksızın işlenemez; açık rıza aranmaksızın
+  işleme, özel nitelikli olmayan veriler için 5 inci maddenin ikinci fıkrasındaki, özel nitelikli veriler için 6 ncı
+  maddenin üçüncü fıkrasındaki şartlardan birinin varlığı hâlinde mümkündür.
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m3/f1/b-a
+    tertip: "5"
+    alinti: "Açık rıza: Belirli bir konuya ilişkin, bilgilendirilmeye dayanan ve özgür iradeyle açıklanan rızayı,"
+    metin_sha256: "95c6b41d1622c7006b0958b357f566c15632f8f1a111606e2deb0d65b0942634"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m5/f1
+    tertip: "5"
+    alinti: "Kişisel veriler ilgili kişinin açık rızası olmaksızın işlenemez."
+    metin_sha256: "4a74341c7800f29c93fbf8d0271c9683760b2c2ab3285a7c0b6fb28dfa2220e7"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m6/f3
+    tertip: "5"
+    alinti: "Özel nitelikli kişisel verilerin işlenmesi yasaktır. Ancak bu verilerin işlenmesi; a) İlgili kişinin açık rızasının olması, b) Kanunlarda açıkça öngörülmesi,"
+    metin_sha256: "c35557a695ce14520d07342bd370f55b2efff38438bccca49053b602a07c5fe0"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.isleme.isleme_sartlari
+  - kvkk.aydinlatma.zorunlu_unsurlar
+  - kvkk.ozel_nitelikli.isleme_yasagi_ve_sartlar
+  - kvkk.yurt_disi_aktarim.arizi_aktarim
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

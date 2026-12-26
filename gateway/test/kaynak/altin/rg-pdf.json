@@ -1,0 +1,7 @@
+{
+  "uretici": "adapters-tr/tools/altin_rg_pdf.py",
+  "dosya": "pdf/rg_turkce_metin.pdf",
+  "yazi_tipi": "Helvetica (standart 14; yazı tipi gömülü değil), /Encoding /Differences ile Adobe glif adları",
+  "beklenen": "Resmî Gazete İş Güvenliği Yönetmeliği ğüşıöç",
+  "python_metin": "Resmî Gazete İş Güvenliği Yönetmeliği ğüşıöç"
+}

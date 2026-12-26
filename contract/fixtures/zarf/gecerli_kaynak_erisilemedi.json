@@ -1,0 +1,17 @@
+{
+  "durum": "kaynak_erisilemedi",
+  "sebep": "insan_dogrulamasi",
+  "uyari": [],
+  "kaynak": "yargitay",
+  "kaynaklar_durumu": [
+    { "kaynak": "yargitay", "durum": "erisilemedi", "sebep": "insan_dogrulamasi" }
+  ],
+  "sorgu": { "metin": "haksız fiil", "daire": "4. Hukuk Dairesi" },
+  "sorgu_yorumu": { "terimler": ["haksız", "fiil"], "notlar": [] },
+  "toplam": null,
+  "kapsam_notu": null,
+  "sonuclar": [],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-19T10:00:00.123+03:00"
+}

@@ -1,0 +1,74 @@
+# Türkiye'nin kurucu antlaşmaları (dagm.mfa.gov.tr, Dışişleri Bakanlığı Diplomatik Arşivi). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Plan: docs/superpowers/plans/2026-12-25-yeni-kaynaklar-3-plan.md, Görev 3 ve 5. Ölçüm: docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md.
+# İzin: docs/izinler/disisleri_arsiv-2026-12-25.md (kullanıcı onayı, 24 ve 25 Aralık 2026). Toplu yükleme, ham kopya ve ürün olarak sunma bu onayın dışındadır.
+# Kapatmak için: `durum: olculecek`, `npm run manifest`, `npm run araclar-sozlesme`, yeniden yayın. `resmi_veri` aracı okur; `kurum_karari_ara` tanımaz.
+#
+# robots.txt 200: `Disallow:` (boş). Sayfada yalnız `meta` telif etiketi var; kullanım koşulu görülmedi.
+kimlik: disisleri_arsiv
+ad: Türkiye'nin kurucu antlaşmaları
+katman: canli
+erisim: html
+egress: worker
+kova: dagm
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [dagm.mfa.gov.tr]
+robots: izinli
+kosullar: bilinmiyor
+kisisel_veri: dusuk
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  # 25 Aralık 2026'da kaydedilen gerçek listede ağsız okunan: 17 antlaşma.
+  beklenen_en_az: 15
+  # Doğrulama ağsızdır: kaydedilen o sayfada, kapının kendi koduyla (25 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-25"
+payda_notu: "Sayfadaki 17 kurucu antlaşma (25 Aralık 2026)."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-25"
+  rapor: docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md
+veri:
+  tur: uluslararasi_belge
+  tanim: "Türkiye'nin kurucu antlaşmaları (Lozan, Montrö, Ankara …), Dışişleri Diplomatik Arşivi"
+  kimlik: '^disisleri_arsiv:[0-9]{10}$'
+  ornek: "disisleri_arsiv:1771972403"
+  sorgu: istege_bagli
+  atif: null
+# Kalıplar `giu` ile derlenir (gateway/src/kaynak/adaptorler/liste-belge.ts); alanların anlamı gateway/src/kurumlar.ts `ListeBelgeAyari`ndadır.
+genel_adaptor:
+  tur: liste_belge
+  kurum: Dışişleri Bakanlığı Diplomatik Arşiv Genel Müdürlüğü
+  tanim: kurucu antlaşmalar
+  tip: resmi_veri
+  sinif: null
+  baslik: "{metin}"
+  adres: https://dagm.mfa.gov.tr/kurucu-antlasmalar
+  sayfa_parametresi: null
+  sayfa_satiri: null
+  # Her antlaşmaya iki bağlantı vardır: ilki görseldir (metni boş), ikincisi adını taşır.
+  baglanti: '^https://dagm\.mfa\.gov\.tr/storage/content/file-groups/kurucu-antlasmalar-[0-9]{10}\.pdf$'
+  alinan: null
+  # Adresteki on hane dosyanın yükleme anıdır: yalnız kimliktir, tarih sayılmaz.
+  kimlik_kalibi: '-([0-9]{10})\.pdf$'
+  numara_uzakligi: 120
+  alanlar:
+    sayi: null
+    esas: null
+    # Adın sonundaki ayraçtadır; yalnız ay ve yıl yazan ayraç («(Temmuz 1936)») gün vermez, tarih boş kalır.
+    tarih: '\(([0-9]{1,2} \p{L}+ [0-9]{4})\)'
+    konu: null
+  arama: null
+  # Dosya hiç istenmez, künye ve bağlantı verilir. 25 Aralık 2026'da açılan Lozan dosyası tarama: ilk 12 MiB'ında 80 sayfa, 80 görüntü, yazı tipi yok; bütünü daha büyük. OCR yapılmaz.
+  metin: "yok"
+  izinli_basliklar: []
+  belge: null
+  sabit_not: null

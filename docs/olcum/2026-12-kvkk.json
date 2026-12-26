@@ -1,0 +1,241 @@
+{
+  "surum": "0.1.0",
+  "gorev": "Aşama 3 uyum katmanı, Görev 7 Adım 1 (KVKK Kurul kararları kaynağı)",
+  "olcum_tarihi_utc": "2026-12-20",
+  "olcum_zamani_utc": "2026-12-20T15:56:58Z / 15:57:54Z",
+  "yontem": {
+    "cikis": "Cloudflare Worker (geçici, `olcum-kvkk`; çıkış noktası AMS). Bu makinenin IP'sinden kvkk.gov.tr'ye hiç istek atılmadı.",
+    "user_agent_sablonu": "ustaz-hukuk-olcum/0.1 (hukuk altyapisi; kamu kaynaklari erisim olcumu; +<iletisim-adresi>)",
+    "iletisim_adresi": "deploy sırasında `--var` ile verildi; depoya yazılmadı",
+    "yonlendirme": "redirect: manual (yönlendirme izlenmedi, kaydedilirdi)",
+    "tls_dogrulama": "Worker'ın kendi doğrulaması kapatılmadı; hata Cloudflare kenarından döndü (aşağıya bakın)",
+    "istek_araligi_sn": "en az 3,5 (Worker içinde zorlandı; fiilen 13–27 sn)",
+    "istek_ust_siniri": 5,
+    "kullanilan_istek": {
+      "kesin": 4,
+      "belirsiz": 1,
+      "toplam_en_kotu_durum": 5,
+      "not": "Belirsiz olan: Worker yayımlandıktan hemen sonraki ilk çağrı JSON yerine HTML döndü (workers.dev yayılımı sanılıyor; Worker çalışmadı). Sayaç bu yüzden en kötü durumla 5 sayıldı."
+    },
+    "gecici_kaynak": "olcum-kvkk Worker'ı ölçümden sonra silindi; `wrangler deployments list --name olcum-kvkk` → 'This Worker does not exist on your account [code: 10007]'."
+  },
+  "sonuclar": [
+    {
+      "kimlik": "kvkk_robots",
+      "url": "https://www.kvkk.gov.tr/robots.txt",
+      "http_kodu": 526,
+      "sure_ms": 4327,
+      "icerik_turu": "text/plain; charset=UTF-8",
+      "bayt": 16,
+      "govde": "error code: 526",
+      "server": "cloudflare",
+      "hata": null,
+      "captcha_isaretleri": []
+    },
+    {
+      "kimlik": "kvkk_kurul_karar_ozetleri_liste",
+      "url": "https://www.kvkk.gov.tr/Icerik/5406/kurul-karar-ozetleri",
+      "http_kodu": 526,
+      "sure_ms": 728,
+      "icerik_turu": "text/plain; charset=UTF-8",
+      "bayt": 16,
+      "govde": "error code: 526",
+      "server": "cloudflare",
+      "hata": null,
+      "captcha_isaretleri": []
+    },
+    {
+      "kimlik": "kvkk_karar_sayfasi",
+      "url": "https://www.kvkk.gov.tr/Icerik/7781/2023-1509",
+      "http_kodu": 526,
+      "sure_ms": 3664,
+      "icerik_turu": "text/plain; charset=UTF-8",
+      "bayt": 16,
+      "govde": "error code: 526",
+      "server": "cloudflare",
+      "hata": null,
+      "captcha_isaretleri": []
+    },
+    {
+      "kimlik": "kvkk_robots_apex",
+      "url": "https://kvkk.gov.tr/robots.txt",
+      "http_kodu": 526,
+      "sure_ms": 2417,
+      "icerik_turu": "text/plain; charset=UTF-8",
+      "bayt": 16,
+      "govde": "error code: 526",
+      "server": "cloudflare",
+      "hata": null,
+      "captcha_isaretleri": []
+    }
+  ],
+  "yanit_basliklari_ortak": {
+    "server": "cloudflare",
+    "cache-control": "private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0",
+    "x-frame-options": "SAMEORIGIN",
+    "referrer-policy": "same-origin",
+    "oran_siniri_basliklari": "yok (Retry-After, X-RateLimit-*, cf-mitigated görülmedi)",
+    "cerez": "yok"
+  },
+  "yorum": {
+    "ulasilabilirlik": "ULAŞILAMADI: dört istekten dördü de HTTP 526 (Cloudflare 'Invalid SSL certificate': kvkk.gov.tr bölgesinin Cloudflare kenarı, kendi kaynak sunucusunun TLS sertifikasını doğrulayamadı). Yanıtı Cloudflare üretti; siteye ait bir sayfa, robots.txt ya da WAF/CAPTCHA sayfası alınmadı. www ve çıplak alan adı aynı sonucu verdi.",
+    "engel_turu": "WAF/CAPTCHA/hız sınırı değil; kaynak sunucu sertifika sorunu (sitede kalıcı ya da geçici olabilir). Bu ölçümle ikisi ayırt edilemez.",
+    "aranan_ama_olculemeyen": [
+      "robots.txt içeriği",
+      "karar listesi sayfalama biçimi (arama sonuçlarından yalnızca `?page=N` kalıbı görüldü: https://www.kvkk.gov.tr/Icerik/5406/kurul-karar-ozetleri?page=13; ölçülmedi)",
+      "karar HTML mi PDF mi (arama sonuçlarındaki karar bağlantıları `/Icerik/<no>/<yil>-<karar_no>` biçiminde HTML sayfa; ölçülmedi)",
+      "yaklaşık karar sayısı",
+      "kullanım koşulları sayfası"
+    ],
+    "dolayli_bilgi_not": "Yukarıdaki URL kalıpları yalnızca web arama sonuç listesinden alındı (kvkk.gov.tr'ye istek atılmadan); doğrulanmış ölçüm değildir ve adaptör için temel alınmamalıdır.",
+    "fikstur": "Kaydedilmiş yanıt olmadığı için fikstür üretilmedi (gateway/test/kaynak/fikstur/kvkk/ oluşturulmadı).",
+    "durum_onerisi": "olculecek (kalmalı)"
+  },
+  "olcum_2": {
+    "gorev": "Aşama 3 uyum katmanı, Görev 7 ara adım: 526 teşhisi ve TLS köprüsü ölçümü",
+    "olcum_tarihi_utc": "2026-12-20",
+    "olcum_zamani_utc": "2026-12-20T16:53:50Z – 16:54:55Z (yaklaşık; ilk istek 16:54:04'ten en az 5 sn önce)",
+    "yontem": {
+      "cikis": "Cloudflare Containers: geçici Worker `olcum-kvkk-kap` (lite örnek, node:22-slim üzerinde Debian 12, curl 7.88.1 / OpenSSL 3.0.22, sistem `ca-certificates`). İstekler container içinden curl ile atıldı. Bu makinenin IP'sinden kvkk.gov.tr'ye hiç istek atılmadı: yaprak sertifika CT servisinden (api.certspotter.com), ara sertifika GlobalSign'ın kendi AIA adresinden (secure.globalsign.com) alındı.",
+      "user_agent_sablonu": "ustaz-hukuk-olcum/0.1 (hukuk altyapisi; kamu kaynaklari erisim olcumu; +<iletisim-adresi>)",
+      "iletisim_adresi": "deploy sırasında `--var` ile verildi (ortam değişkeni HUKUK_TR_UA_ILETISIM); depoya, rapora ve loga yazılmadı, container çıktısında `<iletisim>` ile değiştirildi",
+      "yonlendirme": "izlenmedi (--max-redirs 0; her yönlendirme kaydedildi)",
+      "tls_dogrulama": "Her istekte AÇIK. Güven deposu: 1. istek yalnız sistem deposu (/etc/ssl/certs/ca-certificates.crt); 2.–5. istek aynı sistem deposu + sabitlenmiş ara sertifika (birleşik --cacert paketi).",
+      "sabitlenen_ara_sertifika": {
+        "dosya": "gateway/kaplar/tls-koprusu/ca/globalsign-gcc-r46-ov-tls-ca-2025.pem",
+        "konu": "C=BE, O=GlobalSign nv-sa, CN=GlobalSign GCC R46 OV TLS CA 2025",
+        "veren": "C=BE, O=GlobalSign nv-sa, CN=GlobalSign Root R46",
+        "spki_sha256": "9d9e10b16c62bc172eb85908f1d5e07dad0f6f6a35b2367c84ac7a87eef6f71c",
+        "sertifika_sha256": "d160e2de4e56cb10b66c1cb0adcb79cf93c78dcd9db30c2018220262c04063f9",
+        "kaynak_url": "http://secure.globalsign.com/cacert/gsgccr46ovtlsca2025.crt",
+        "dogrulama": "SPKI sha256 CT kaydındaki verenin pubkey_sha256 değeriyle birebir aynı; yaprak ön-sertifikanın imzası bu ara sertifikayla doğrulandı"
+      },
+      "istek_araligi_sn": "en az 5 (Worker bekçisi zorladı; fiilen 1→2 en az 5, 2→liste ~17, liste→karar ~32)",
+      "istek_ust_siniri": 5,
+      "kullanilan_istek": 4,
+      "yurutme_sirasi": "1, 2, 4, 5. Brief'teki 3. istek (kullanım koşulları) atlandı: koşullar sayfasının adresi liste sayfasının alt bilgisinde bulunamadı.",
+      "gecici_kaynak": "Worker, Container uygulaması ve Durable Object silindi (silme kanıtı rapor dosyasında): `wrangler containers list` → 'No containers found.'; `wrangler deployments list --name olcum-kvkk-kap` → 'This Worker does not exist on your account [code: 10007]'."
+    },
+    "hipotez_sonucu": {
+      "sonuc": "DOĞRULANDI: sunucu ara sertifikayı göndermiyor (eksik ara sertifika). Kök eksikliği değil.",
+      "kanit_1": "Yalnız sistem deposuyla: curl (60) 'SSL certificate problem: unable to get local issuer certificate', ssl_verify_result=20. Kök eksik olsaydı iletinin farklı olması beklenirdi (örn. 'self-signed certificate in certificate chain' / zincir kök yok).",
+      "kanit_2": "Aynı sistem deposu + yalnız ara sertifika eklenince 'SSL certificate verify ok' (ssl_verify_result=0): GlobalSign Root R46 sistem deposunda var, eksik olan yalnız ara sertifika.",
+      "kanit_3": "TLS 1.3 Certificate iletisi 1665 bayt; yaprak sertifika (ön-sertifika) 1287 bayt, ara sertifika 1408 bayt. 1665 bayt yalnız yaprağa uyar (yaprak + ara en az ~3000 bayt olurdu). Çıkarım: sunucu yalnız yaprağı gönderiyor.",
+      "isleyis": "Tarayıcı AIA 'CA Issuers' adresinden ara sertifikayı indirip zinciri tamamlıyor; Workers çalışma zamanı ve Cloudflare kenarı indirmiyor, bu yüzden Worker fetch'i 526 alıyor. Worker içinde belgelenmiş tek yol, bir bölgeye (zone) yüklenen Custom Origin Trust Store ve `cots_on_external_fetch` uyumluluk bayrağıdır; bu yol Advanced Certificate Manager (ücretli ek) ister ve varsayılan güven deposunu tamamen değiştirir. Denenmedi. Bu ölçümde çözüm Container köprüsüdür.",
+      "tls_ozeti": {
+        "protokol": "TLSv1.3 / TLS_AES_256_GCM_SHA384",
+        "alpn": "http/1.1",
+        "yaprak_konusu": "C=TR, ST=Ankara, L=Çankaya, O=Kişisel Verileri Koruma Kurumu Başkanlığı, CN=*.kvkk.gov.tr",
+        "yaprak_gecerlilik": "2026-11-17 – 2027-06-04",
+        "ip": "95.0.97.184"
+      }
+    },
+    "sonuclar": [
+      {
+        "sira": 1,
+        "kimlik": "kvkk_robots_sistem",
+        "url": "https://www.kvkk.gov.tr/robots.txt",
+        "guven_deposu": "sistem",
+        "http_kodu": 0,
+        "curl_cikis": 60,
+        "sure_ms": 380,
+        "tls_iletisi": "SSL certificate problem: unable to get local issuer certificate",
+        "ssl_verify_result": 20,
+        "bayt": 0
+      },
+      {
+        "sira": 2,
+        "kimlik": "kvkk_robots_sistem_ara",
+        "url": "https://www.kvkk.gov.tr/robots.txt",
+        "guven_deposu": "sistem + sabitlenmiş ara sertifika",
+        "http_kodu": 302,
+        "curl_cikis": 0,
+        "sure_ms": 903,
+        "tls_iletisi": "SSL certificate verify ok",
+        "ssl_verify_result": 0,
+        "bayt": 0,
+        "yonlendirme": "Location: https://www.kvkk.gov.tr/ (ana sayfa; izlenmedi)",
+        "icerik_turu": "text/html; charset=UTF-8"
+      },
+      {
+        "sira": 4,
+        "kimlik": "kvkk_kurul_karar_ozetleri_liste",
+        "url": "https://www.kvkk.gov.tr/Icerik/5406/kurul-karar-ozetleri",
+        "guven_deposu": "sistem + sabitlenmiş ara sertifika",
+        "http_kodu": 200,
+        "curl_cikis": 0,
+        "sure_ms": 1416,
+        "tls_iletisi": "SSL certificate verify ok",
+        "ssl_verify_result": 0,
+        "icerik_turu": "text/html; charset=UTF-8",
+        "icerik_kodlamasi": "gzip",
+        "bayt_aktarilan": 15146,
+        "bayt_acilmis": 117067
+      },
+      {
+        "sira": 5,
+        "kimlik": "kvkk_karar_sayfasi",
+        "url": "https://www.kvkk.gov.tr/Icerik/8870/2024-2196",
+        "guven_deposu": "sistem + sabitlenmiş ara sertifika",
+        "http_kodu": 200,
+        "curl_cikis": 0,
+        "sure_ms": 1480,
+        "tls_iletisi": "SSL certificate verify ok",
+        "ssl_verify_result": 0,
+        "icerik_turu": "text/html; charset=UTF-8",
+        "icerik_kodlamasi": "gzip",
+        "bayt_aktarilan": 19428,
+        "bayt_acilmis": 118573
+      }
+    ],
+    "atlanan_istek": {
+      "sira": 3,
+      "ne": "kullanım koşulları / yasal uyarı sayfası",
+      "neden": "Liste sayfasının alt bilgisinde (footer) bu adlı bir bağlantı yok. Alt bilgideki hukuki nitelikli iki bağlantı: 'Çerez Aydınlatma Metni' (PDF) ve 'Bilgi Güvenliği Politikası' (PDF); ikisi de kullanım koşulları değil, açılmadı."
+    },
+    "yanit_basliklari_ortak": {
+      "server": "XXXXXXXXXXXXXXXX (site başlığı maskeliyor)",
+      "cache-control": "no-store, no-cache, must-revalidate",
+      "x-frame-options": "SAMEORIGIN",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=15552000",
+      "cerez": "PHPSESSID, http_referer, cookiesession1 (çerezler saklanmadı, istekler çerezsiz)",
+      "oran_siniri_basliklari": "yok (Retry-After, X-RateLimit-* görülmedi)",
+      "waf_captcha_isaretleri": "yok"
+    },
+    "robots": {
+      "sonuc": "robots.txt YOK: 302 ile ana sayfaya yönlendiriyor (Location: https://www.kvkk.gov.tr/), gövde boş. Yönlendirme izlenmedi (istek bütçesi; hedef ana sayfa HTML'idir, kural içermez).",
+      "yorum": "Kural dosyası bulunmadığından robots açısından bir yasak okunmadı. Bu bir izin değildir; hukuki durum kullanım koşulları ve FSEK değerlendirmesine bağlıdır."
+    },
+    "kullanim_kosullari": "Bulunamadı (alt bilgide yok), okunamadı.",
+    "sayfa_yapisi": {
+      "liste": {
+        "bicim": "HTML (PHP, sunucu tarafı üretilmiş; JavaScript gerekmiyor)",
+        "url": "https://www.kvkk.gov.tr/Icerik/5406/kurul-karar-ozetleri",
+        "sayfalama": "`?page=N` sorgu parametresi; sayfa başına 10 karar; sayfa numaraları 1–36 (son bağlantı `?page=36`). İlk sayfa parametresiz de açılıyor.",
+        "karar_sayisi_tahmini": "yaklaşık 351–360 (36 sayfa × 10; son sayfa dolu olmayabilir; sayfa 36 ölçülmedi)",
+        "oge_bicimi":"`<div class=\"members__item\">` içinde `<h2>` başlık ('… hakkında Kişisel Verileri Koruma Kurulunun GG/AA/YYYY tarihli ve YYYY/NNNN sayılı Karar Özeti') ve `<a class=\"read-more\" href=\"https://www.kvkk.gov.tr/Icerik/<sayfa_no>/<yıl>-<karar_no>\">Devamını Gör</a>`",
+        "siralama": "karar tarihine göre sıralı değil (örn. 2024 kararları 2026 kararından önce, sayfa kimlikleri 8868–8887 karışık)",
+        "arama": "form: GET https://www.kvkk.gov.tr/search-decision?parent=5406&q=… (kullanılmadı)",
+        "baslik_tarih_bicimi": "tarih biçimi tutarsız: 26/12/2024, 07.11.2024, 'tarih'/'tarihli', 'Tarihli ve … Sayılı' büyük/küçük harf karışık; adaptör gevşek ayrıştırmalı"
+      },
+      "karar": {
+        "bicim": "HTML (PDF değil, ek PDF bağlantısı yok)",
+        "url_deseni": "https://www.kvkk.gov.tr/Icerik/<sayfa_no>/<yıl>-<karar_no>",
+        "yapi": "`.news__detail-head` (görsel, 'Yayınlanma Tarihi'), `.news__detail-article` içinde `h2.news__detail-article-title`, ardından Karar Tarihi / Karar No / Konu Özeti tablosu ve serbest HTML gövde (paragraf ve iç içe liste). Yan sütunda duyuru/etkinlik widget'ları (karar metni değil).",
+        "karar_metni_uzunlugu_karakter": "yaklaşık 10600 (örnek karar)",
+        "kisisel_veri": "Başlık ve gövdede kişi adı yok: ilgili kişiler 'ilgili kişi', veri sorumluları sektör olarak anonim ('Plastik ev gereçleri … üreten veri sorumlusu'). Taranan: e-posta, 11 haneli numara, telefon, ad-soyad kalıbı bulunamadı. Yalnız bir örnek karar ve 10 liste başlığı incelendi; diğer kararlar için garanti yok."
+      }
+    },
+    "fikstur": {
+      "klasor": "gateway/test/fixtures/kvkk/",
+      "dosyalar": [
+        "robots.txt.302.basliklar.txt (302 başlıkları; çerez değerleri <oturum> ile değiştirildi; gövde yok)",
+        "kurul-karar-ozetleri.liste.html (ham gövde, 117067 bayt)",
+        "karar-8870-2024-2196.html (ham gövde, 118573 bayt)"
+      ],
+      "not": "Koşullar sayfası okunmadığı için fikstürü yok."
+    },
+    "durum_onerisi": "olculecek kalır. Teknik engel (526) aşıldı: erişim yalnız Container köprüsünden ve sabitlenmiş ara sertifikayla mümkün. Hukuki sorular (koşullar sayfası bulunamadı, FSEK m.31, özet/derleme izni) hâlâ açık; karar kullanıcıya ait."
+  }
+}

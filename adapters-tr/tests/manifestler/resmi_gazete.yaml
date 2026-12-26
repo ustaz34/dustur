@@ -1,0 +1,35 @@
+# TEST KOPYASI: sources/resmi_gazete.yaml ile aynıdır; yalnız aktif olmak için gereken alanlar farklıdır
+# (durum: aktif, egress: tr, robots: izinli, kosullar: izinli, kanarya.elle_dogrulandi dolu).
+# Sonraki görevlerin testleri bunu HUKUK_TR_KAYNAKLAR ile enjekte eder. Gerçek manifest değişirse burayı da
+# aynı değişiklikle güncelleyin (test_test_manifestleri_gercekten_yalniz_politika_alanlarinda_ayrilir denetler).
+kimlik: resmi_gazete
+ad: Resmî Gazete
+katman: canli
+erisim: html
+egress: tr
+kova: cumhurbaskanligi
+hiz: { istek: 1, saniye: 3, eszamanli: 1 }
+devre_kesici_sn: 1800
+# Kaynağa giden isteklerin (yönlendirmeler dahil) gidebileceği tek hostlar; başkası reddedilir.
+izinli_hostlar: [www.resmigazete.gov.tr, resmigazete.gov.tr]
+robots: izinli
+kosullar: izinli
+kisisel_veri: dusuk
+ham_saklama: true
+durum: aktif
+islemler:
+  - fihrist
+  - kalem_getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: rg }
+kanarya:
+  islem: fihrist
+  govde: { gun: "2026-12-18" }
+  beklenen_en_az: 2
+  elle_dogrulandi: "2026-12-21"
+payda_notu: "Günlük fihrist ve kalemler; 2001 öncesi tek sayfa, eski PDF'ler OCR isteyebilir."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-21"
+  rapor: docs/olcum/2026-12-21-politika.json

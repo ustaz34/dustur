@@ -1,0 +1,30 @@
+[
+  {
+    "kimlik": "bedesten_ictihat_belge",
+    "url": "https://bedesten.adalet.gov.tr/emsal-karar/getDocumentContent",
+    "zaman_utc": "2026-12-21T22:17:34Z",
+    "zaman_kaynagi": "isteğin gönderildiği an (22 Aralık 01:17 İstanbul)",
+    "yanit": {
+      "http_kodu": 200,
+      "sure_ms": 369,
+      "icerik_turu": "application/json",
+      "captcha_isaretleri": [],
+      "hata": null
+    },
+    "ozet": "Karar metni ucu 200 döndü (belge kimliği 2026-12-20 arama yanıtındaki bir Yargıtay kararından). 2026-12-19'da aynı uç 404 `cm-service` dönüyordu."
+  },
+  {
+    "kimlik": "bedesten_mevzuat_metni",
+    "url": "https://bedesten.adalet.gov.tr/mevzuat/getDocumentContent",
+    "zaman_utc": "2026-12-21T22:17:41Z",
+    "zaman_kaynagi": "isteğin gönderildiği an (22 Aralık 01:17 İstanbul)",
+    "yanit": {
+      "http_kodu": 200,
+      "sure_ms": 665,
+      "icerik_turu": "application/json",
+      "captcha_isaretleri": [],
+      "hata": null
+    },
+    "ozet": "6698 sayılı Kanun'un tamamı (`documentType: MEVZUAT`) istendi, 200 döndü. Tek madde (`MADDE`) istenmedi. Cloudflare çıkışı, hedef başına tek istek. Ölçüm aracı yanıtın içeriğini döndürmez: zarfın içinde metin mi hata iletisi mi (`FMTE`) olduğu GÖRÜLMEDİ."
+  }
+]

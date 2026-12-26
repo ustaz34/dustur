@@ -1,0 +1,57 @@
+# Bedesten (Adalet Bakanlığı): içtihat ve mevzuat. Şema: contract/schemas/kaynak-manifest.schema.json.
+# Politika değerleri: docs/olcum/2026-12-21-politika.json (robots ve koşullar, Cloudflare çıkışı, 2026-12-21); API ölçümü: docs/olcum/2026-12-19-tr-f12-olcumu.md.
+# robots: bedesten.adalet.gov.tr/robots.txt 404 (dosya yok); mevzuat.adalet.gov.tr/robots.txt `User-agent: * / Disallow:` (her şey açık). Koşullar: Bedesten'e özel sayfa yok;
+# UYAP gizlilik sayfası içerik kullanım koşulu taşımıyor (kosullar: bilinmiyor). Kullanıcı onayı (aktif): docs/izinler/bedesten-2026-12-21.md.
+# durum: aktif (2026-12-21): kanarya KAYDEDİLMİŞ GERÇEK yanıtta geçti (aşağıda). İlk deneme (2026-12-21, aynı gün) 0 öğe döndürmüştü: gerçek `itemType` {name, description} NESNESİ,
+# adaptör düz metin bekliyordu; `bedesten.ts` `turOku` düzeltti (sentetik fixture'lar dizeydi: gerçek yapıyı taşıyan fixture `sentetik_arama_gercek_yapi.json`).
+kimlik: bedesten
+ad: Adalet Bakanlığı Bedesten
+katman: canli
+erisim: api
+egress: worker
+kova: bedesten
+# jeton: kaynak, içtihat aramasını ve karar metnini ORTAK bir jeton kovasıyla sınırlıyor (canlı kapıda ölçüldü, 2026-12-22; docs/olcum/2026-12-22-bedesten-hiz-ve-kapsam.md). 153 kayıtlı jetonlu gönderimle
+# (6'sı 429) bağdaşan aralık: kapasite 5,8–6,5 ve 17,4–21,1 sn'de bir dolum. Ayar bu aralığın yavaş ucunun da altındadır: aralığın neresi doğru olursa olsun kapının kovası kaynağınkinden önce boşalır.
+# Dolu kovada 5 `ara` + 2 `getir`den sonraki istek ve yalnız `getir`le 8. istek 429 aldı. Mevzuat işlemleri bu sınıra girmiyor (60 sn'de 13 istek, 429 yok). Sınıra giren işlem değişirse yalnız bu listeyi değiştirin.
+hiz: { istek: 1, saniye: 3.5, eszamanli: 1, jeton: { islemler: [ara, getir], kapasite: 5, dolum_sn: 22 } }
+devre_kesici_sn: 120
+# Kaynağa giden isteklerin (yönlendirmeler dahil) gidebileceği tek hostlar; başkası reddedilir.
+izinli_hostlar: [bedesten.adalet.gov.tr, mevzuat.adalet.gov.tr]
+robots: yok_404
+kosullar: bilinmiyor
+kisisel_veri: dusuk
+ham_saklama: true
+durum: aktif
+islemler:
+  - ara
+  - getir
+  - mevzuat_ara
+  - madde_agaci
+  - madde_getir
+  - mevzuat_metni
+  - gerekce_getir
+  - mevzuat_turleri
+kapsam:
+  # Kaynak hukuk ile ceza kararlarını aynı itemType altında verir (canlıda 10. ve 12. Ceza Dairesi kararları görüldü, 2026-12-22): ayrımı kapı sonuç künyesindeki daireden yapar (gateway/src/federasyon.ts `alanSuz`).
+  - { mahkeme_duzeyi: yuksek_yargi, alan: hukuk, bedesten_tur: [YARGITAYKARARI, KYB] }
+  - { mahkeme_duzeyi: yuksek_yargi, alan: ceza, bedesten_tur: [YARGITAYKARARI, KYB] }
+  - { mahkeme_duzeyi: yuksek_yargi, alan: idare, bedesten_tur: [DANISTAYKARAR] }
+  - { mahkeme_duzeyi: istinaf, alan: hukuk, bedesten_tur: [ISTINAFHUKUK] }
+  - { mahkeme_duzeyi: ilk_derece, alan: hukuk, bedesten_tur: [YERELHUKUK] }
+kanarya:
+  islem: ara
+  # boyut 3 (R-M1, 2026-12-21): tek kayıtlık örnekte meşru boş tek alan kaynağı bir cron boyunca `bozuk` gösterirdi; alan kaybı kayıtların yarısından fazlasında boşsa (n=3'te 2, KVKK n=10'da 6) sayılır (`src/kanarya-sonucu.ts`). Aynı tek istek.
+  govde: { phrase: kira, turler: [YARGITAYKARARI], tarih_bas: "2025-01-01", tarih_bit: "2025-12-31", boyut: 3 }
+  beklenen_en_az: 1
+  # Elle doğrulama KAYDEDİLMİŞ GERÇEK yanıt üzerinde yapıldı (kullanıcı kuralı: ev IP'sinden kaynak sitelere istek atılmaz, canlıda elle denenmez; ev IP'si bu kaynakta engelli DEĞİLDİR, 2026-12-20 kaydı 200; KVKK ve aym emsali): tools/olcum/probe.py ile 2026-12-20 06:47 UTC'de
+  # alınan gerçek `bedesten_ictihat_ara` yanıtı (HTTP 200, application/json, 659 bayt; docs/olcum/2026-12-20-sunucu.json), istek gövdesi bu kanaryayla aynı (YARGITAYKARARI, "kira", 2025; kayıt `pageSize` 1, kanarya 3 ister: öğe yapısı boyuta bağlı değildir;
+  # tools/olcum/hedefler.yaml). Kapının `kanarya` işlemiyle, sahte fetch ve kayıtlı gövdeyle çevrimdışı çalıştırıldı: 1 öğe (≥ beklenen_en_az), toplam 3470, uyarı yok, ayrıştırma hatasız,
+  # kanarya durumu saglikli. Ham yanıt git'te yok (.ornekler/ yok sayılır; kişi adı içerebilir). Kaydın çıkışı ev IP'sidir; canlı uçtan uca ilk kanarya, deploy sonrası Cloudflare
+  # çıkışından (Task 13/14). Yalnız `ara` kaydı vardı: `getir` ve mevzuat işlemleri bu doğrulamanın dışındadır (mevzuat_ara'nın gerçek kaydı ayrıca ayrıştırıldı: 20 öğe, uyarı yok).
+  elle_dogrulandi: "2026-12-21"
+payda_notu: "Yargıtay ~10,07M; Danıştay ~432 bin; istinaf hukuk ~256 bin; ilk derece hukuk ~633 bin (seçki, yıllık üretimin ~%21'i); KYB ~1.341. Payda: HSK / Adalet İstatistikleri (sayısal payda Aşama 2)."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-21"
+  rapor: docs/olcum/2026-12-21-politika.json

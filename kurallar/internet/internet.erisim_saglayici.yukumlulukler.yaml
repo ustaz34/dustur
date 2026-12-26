@@ -1,0 +1,68 @@
+kimlik: internet.erisim_saglayici.yukumlulukler
+surum: 4
+baslik: "Erişim sağlayıcının erişimi engelleme, trafik bilgisi saklama, faaliyet sonlandırma bildirimi ve alternatif erişim yolu tedbirleri"
+alan: internet
+tetik:
+  alan: internet_hizmet_rolleri
+  icinde: [erisim_saglayici]
+yukumluluk: >
+  Erişim sağlayıcı (kullanıcılarına internet ortamına erişim olanağı sağlayan kişi): (a) herhangi bir
+  kullanıcısının yayınladığı hukuka aykırı içerikten, Kanun hükümlerine uygun olarak haberdar edilmesi hâlinde
+  erişimi engeller; (b) sağladığı hizmetlere ilişkin, yönetmelikte belirtilen trafik bilgilerini altı aydan az ve
+  iki yıldan fazla olmamak üzere yönetmelikte belirlenecek süre kadar saklar ve bu bilgilerin doğruluğunu, bütünlüğünü
+  ve gizliliğini sağlar; (c) faaliyetine son vereceği tarihten en az üç ay önce durumu Siber Güvenlik Başkanlığına
+  (m.2/1-v), içerik sağlayıcılarına ve müşterilerine bildirir ve trafik bilgilerine ilişkin kayıtları yönetmelikte
+  belirtilen esas ve usûllere uygun olarak Başkanlığa teslim eder; (ç) erişimi engelleme kararı verilen yayınlarla
+  ilgili olarak alternatif erişim yollarını engelleyici tedbirleri alır. Erişim sağlayıcı, kendisi aracılığıyla
+  erişilen bilgilerin içeriklerinin hukuka aykırı olup olmadığını ve sorumluluğu gerektirip gerektirmediğini kontrol
+  etmekle yükümlü değildir. (b)'deki süre Yönetmelikte bir yıldır; kayıtların bütünlük değeri (hash) zaman damgasıyla
+  saklanır (tr://yonetmelik/11679/m15). Rolün projeye uyup uymadığını 5651 m.2 tanımlarına göre değerlendirin. (b),
+  (c) ya da (ç)'yi yerine getirmeyene Siber Güvenlik Başkanı idari para cezası verir (m.6/3; Kanunda yazan tutar
+  10.000–50.000 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7). Erişim Sağlayıcıları Birliğine üye olmayan
+  internet servis sağlayıcısı faaliyette bulunamaz (m.6/A-10). 8 ve 8/A dışındaki engelleme kararlarında Birliğe
+  yapılan tebligat erişim sağlayıcıya yapılmış sayılır (m.6/A-1, 7); kararların bildirimi ve uygulanması için gereken
+  altyapıyı erişim sağlayıcı kurar (m.6/A-6, 7).
+parametreler:
+  - { ad: trafik_bilgisi_saklama_alt_siniri, deger: 6, birim: ay, olcum_baslangici: null }
+  - { ad: trafik_bilgisi_saklama_ust_siniri, deger: 2, birim: yil, olcum_baslangici: null }
+  - { ad: faaliyet_sonlandirma_bildirim_suresi, deger: 3, birim: ay, olcum_baslangici: faaliyete_son_verilecek_tarihten_once }
+dayanaklar:
+  - tr_uri: "tr://kanun/5651/m6/f1"
+    tertip: "5"
+    alinti: "Herhangi bir kullanıcısının yayınladığı hukuka aykırı içerikten, bu Kanun hükümlerine uygun olarak haberdar edilmesi halinde"
+    metin_sha256: "1d0e431c407a3f3eb5f605100f86bc2f3cce90ad9d8f22337f2bbdaaafd5e985"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5651/m6/f1"
+    tertip: "5"
+    alinti: "Sağladığı hizmetlere ilişkin, yönetmelikte belirtilen trafik bilgilerini altı aydan az ve iki yıldan fazla olmamak üzere yönetmelikte belirlenecek süre kadar saklamakla ve bu bilgilerin doğruluğunu, bütünlüğünü ve gizliliğini sağlamakla,"
+    metin_sha256: "1d0e431c407a3f3eb5f605100f86bc2f3cce90ad9d8f22337f2bbdaaafd5e985"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5651/m6/f1"
+    tertip: "5"
+    alinti: "Faaliyetine son vereceği tarihten en az üç ay önce durumu Başkanlığa, içerik sağlayıcılarına ve müşterilerine bildirmek ve trafik bilgilerine ilişkin kayıtları yönetmelikte belirtilen esas ve usûllere uygun olarak Başkanlığa teslim etmekle,"
+    metin_sha256: "1d0e431c407a3f3eb5f605100f86bc2f3cce90ad9d8f22337f2bbdaaafd5e985"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5651/m6/f1"
+    tertip: "5"
+    alinti: "Erişimi engelleme kararı verilen yayınlarla ilgili olarak alternatif erişim yollarını engelleyici tedbirleri almakla,"
+    metin_sha256: "1d0e431c407a3f3eb5f605100f86bc2f3cce90ad9d8f22337f2bbdaaafd5e985"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5651/m6/f2"
+    tertip: "5"
+    alinti: "Erişim sağlayıcı, kendisi aracılığıyla erişilen bilgilerin içeriklerinin hukuka aykırı olup olmadıklarını ve sorumluluğu gerektirip gerektirmediğini kontrol etmekle yükümlü değildir."
+    metin_sha256: "1d0e431c407a3f3eb5f605100f86bc2f3cce90ad9d8f22337f2bbdaaafd5e985"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - internet.icerik_cikarma.karar_uygulama_suresi
+  - internet.yer_saglayici.trafik_bilgisi_saklama
+  - internet.saglayicilar.tanitici_bilgi
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

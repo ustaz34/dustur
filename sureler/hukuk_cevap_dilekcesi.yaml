@@ -1,0 +1,46 @@
+sure: hukuk_cevap_dilekcesi
+surum: 5
+durum: ajan_incelemeli
+ad: "Hukuk davasında cevap dilekçesi"
+baslangic_olayi: "Dava dilekçesinin davalıya tebliğ edildiği gün. Elektronik tebligatla geldiyse teblig: elektronik yazın ve iletinin elektronik adrese ulaştığı günü verin. İhbarname kapıya yapıştırıldıysa yapıştırıldığı gün yazılır, zarfın alındığı gün değil."
+uzunluk: { deger: 2, birim: hafta, tr_uri: "tr://kanun/6100/m127/f1" }
+rejim: hmk
+kosullar: [teblig, tatilde_gorulur]
+gecerli_baslangic: 2017-01-01
+gecerli_baslangic_notu: "Daha eski başlangıç hesaplanmaz: aracın sabit tatil listesi, 2429 m.2'nin 25/10/2016 tarihli 6752 sayılı Kanunla aldığı biçime göredir."
+nitelik: { soz: "kesin süre", tr_uri: "tr://kanun/6100/m94/f1" }
+kullanim: "Bu süre davalınındır. Davalı iseniz cevap dilekçesini mahkemeye en erken tarihe kadar verin. Davacı iseniz en geç tarih geçmeden davalının cevap vermediğini varsaymayın."
+varsayimlar:
+  - "Elektronik tebligatta verdiğiniz günün iletinin elektronik adrese ulaştığı gün, öbür tebliğlerde kanunun tebliğ saydığı gün olduğu kabul edildi. teblig: elektronik yazarsanız kanunun eklediği günleri araç ekler; tebliğ edilmiş sayıldığı günü verecekseniz fiziki yazın. İhbarname kapıya yapıştırıldıysa yapıştırıldığı günü yazın, zarfı aldığınız günü değil (7201 m.21). Adreste bulunanlar muhatabın geçici olarak başka yere gittiğini söylediyse tebliğ, yapıştırmadan on beş gün sonra yapılmış sayılır (7201 m.20): süresi olan buna güvenmemeli, kuşkuda yine yapıştırma gününü yazmalıdır; karşı tarafı bekleyen on beş günü hesaba katmalıdır. İlanla yapılan tebliğde son ilan gününü değil, ondan yedi gün sonrasını yazın; ilana karar veren merci daha uzun bir süre (en çok 15 gün) belirlediyse o süre geçerlidir (7201 m.31)."
+  - "Davanın 6100 sayılı Kanunun yazılı ya da basit yargılama usulüyle görüldüğü kabul edildi; cevap süresi ikisinde aynıdır (6100 m.127, m.317/2)."
+  - "Elektronik tebliğde 7201 m.7/a'nın bugünkü metni uygulandı. Maddeyi 28/2/2018 tarihli 7101 sayılı Kanun değiştirdi; önceki metni okunmadı, daha eski tebliğlerde kural farklı olabilir."
+kapsamaz:
+  - "Adli tatilde de görülen işlerde süre uzamaz: ör. işçinin açtığı dava, nafaka, velayet, çekişmesiz yargı, iflas ve konkordato, kanunda ivedi denen işler (6100 m.103/1) ve özel kanunlarda sayılanlar (ör. kadastro mahkemesi: 3402 m.29; çocuğun iadesi: 5717 m.16). Davanız bunlardansa tatilde_gorulur alanına evet yazın. Emin değilseniz hayir yazmayın; bilinmiyor yazarsanız araç iki tarihi de verir."
+  - "Mahkemenin verdiği ek süre hesaba katılmaz; ek süre ancak bu süre içinde istenebilir (6100 m.127, m.317/2)."
+  - "Cevaba cevap ve ikinci cevap dilekçelerinin süreleri hesaplanmaz."
+  - "İdari davada savunma süresi ayrıdır (2577 m.16/3)."
+  - "Özel kanunda ayrı yazılmış cevap süreleri hesaplanmaz."
+  - "Araç saat vermez: elden verilen dilekçede süre son günün çalışma saati sonunda biter (6100 m.92, m.93), elektronik ortamda yapılan işlemde gün sonunda biter (6100 m.445/4)."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar:
+  - tr_uri: "tr://kanun/6100/m127/f1"
+    tertip: "5"
+    alinti: "Cevap dilekçesini verme süresi, dava dilekçesinin davalıya tebliğinden itibaren iki haftadır."
+    metin_sha256: "28efcb068deb9a08c0b6aece9f6949835d367b4082b87d821bbd59d8bb47f9c0"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6100/m317/f2"
+    tertip: "5"
+    alinti: "Cevap süresi, dava dilekçesinin davalıya tebliğinden itibaren iki haftadır."
+    metin_sha256: "21085047fa5a73e3f311d3940ebb54b82dc4368a0747179e8f8f557a89b152cd"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6100/m94/f1"
+    tertip: "5"
+    alinti: "Kanunun belirlediği süreler kesindir."
+    metin_sha256: "e1aa7102be3c0f21f280efb627c125967c2dc931ade00c6f199cbc7563258e81"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum

@@ -1,0 +1,101 @@
+kimlik: e_ticaret.abonelik.fesih_ve_iade
+surum: 6
+baslik: "Tüketici abonelik sözleşmelerinde nüsha, otomatik uzatma yasağı, feshin kolaylığı ve ücret iadesi"
+alan: e_ticaret
+tetik:
+  tum:
+    - b2c_satis: true
+    - abonelik_modeli: true
+yukumluluk: >
+  Tüketiciyle yazılı veya mesafeli olarak kurulan abonelik sözleşmelerinin (tüketicinin belirli bir mal veya
+  hizmeti sürekli veya düzenli aralıklarla edinmesini sağlayan sözleşmeler) bir nüshası kâğıt üzerinde veya kalıcı
+  veri saklayıcısı ile tüketiciye verilir. Belirli süreli abonelik sözleşmelerine sözleşmenin belirlenen süre
+  kadar uzayacağına ilişkin hükümler konulamaz; uzatma ancak sözleşmenin kurulmasından sonra, sona ereceği tarihe
+  kadar tüketicinin talepte bulunması veya onay vermesi hâlinde mümkündür. Tüketici, belirsiz süreli veya süresi bir
+  yıl ya da daha uzun olan belirli süreli abonelik sözleşmesini herhangi bir gerekçe göstermeksizin ve cezai şart
+  ödemeksizin istediği zaman feshedebilir (tam bir yıllık sözleşmede dayanak Yönetmeliktir:
+  tr://yonetmelik/20480/m22); süresi bir yıldan az olan belirli süreli sözleşmede satıcı veya sağlayıcı koşulları
+  değiştirirse ya da hizmetten yararlanmaya engel olabilecek geçerli bir sebep varsa (Yönetmelik m.22/2) tüketici
+  sözleşmeyi feshedebilir. Fesih bildiriminin kâğıt üzerinde veya kalıcı veri saklayıcısı ile yöneltilmiş olması
+  yeterlidir; satıcı veya sağlayıcı, feshi için sözleşmenin tesis edilmesini sağlayan yöntemden daha ağır koşullar
+  içeren bir yöntem belirleyemez. Satıcı veya sağlayıcı, fesih bildiriminin hüküm ifade etmesinden itibaren on beş gün
+  içinde tüketici tarafından ödenmiş ücretin geri kalan kısmını kesinti yapmaksızın iade eder; fesih bildirim ve
+  taleplerini işlemek üzere gerekli tedbirleri alır ve gerektiğinde uygun bir sistemi kesintisiz açık tutar. Satıcı
+  veya sağlayıcı, tüketicinin aboneliğe son verme isteğini bildirimin ulaşmasından itibaren en geç yedi gün içinde
+  yerine getirir (Abonelik Sözleşmeleri Yönetmeliği m.24/1; diğer mevzuatta tüketici lehine olan süreler saklıdır,
+  süreli yayında süre daha uzundur: m.24/2) ve feshi tüketiciye yazılı olarak ya da kalıcı veri saklayıcısıyla
+  bildirir (Yönetmelik m.25/1); abonelik bu sürede sona erdirilmezse, sürenin bitiminden itibaren mal veya hizmetten
+  yararlanılmış olsa dahi tüketiciden herhangi bir bedel talep edilemez. Kural, tüketiciye satış yapan (b2c_satis) ve
+  satışını abonelik modeliyle yapan (abonelik_modeli) projeler içindir; abonelik sözleşmesi olmayan tek seferlik satış
+  bu kuralın kapsamında değildir.
+parametreler:
+  - { ad: ucret_iade_suresi, deger: 15, birim: gun, olcum_baslangici: fesih_bildiriminin_hukum_ifade_etmesi }
+  - { ad: fesih_hakki_sure_esigi, deger: 1, birim: yil, olcum_baslangici: null }
+dayanaklar:
+  - tr_uri: "tr://kanun/6502/m52/f2"
+    tertip: "5"
+    alinti: "Yazılı veya mesafeli olarak kurulan bu sözleşmelerin bir nüshasının kâğıt üzerinde veya kalıcı veri saklayıcısı ile tüketiciye verilmesi zorunludur."
+    metin_sha256: "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m52/f3"
+    tertip: "5"
+    alinti: "Belirli süreli abonelik sözleşmelerine sözleşmenin belirlenen süre kadar uzayacağına ilişkin hükümler konulamaz; ancak abonelik sözleşmesinin kurulmasından sonra, sözleşmenin sona ereceği tarihe kadar tüketicinin talepte bulunması veya onay vermesi hâlinde abonelik sözleşmesi uzatılabilir."
+    metin_sha256: "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m52/f4"
+    tertip: "5"
+    alinti: "Tüketici, belirsiz süreli veya süresi bir yıldan daha uzun olan belirli süreli abonelik sözleşmesini herhangi bir gerekçe göstermeksizin ve cezai şart ödemeksizin istediği zaman feshetme hakkına sahiptir."
+    metin_sha256: "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m52/f4"
+    tertip: "5"
+    alinti: "Süresi bir yıldan az olan belirli süreli abonelik sözleşmesinde satıcı veya sağlayıcı tarafından sözleşme koşullarında değişiklik yapılması hâlinde de tüketici sözleşmeyi feshedebilir."
+    metin_sha256: "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m52/f4"
+    tertip: "5"
+    alinti: "Fesih bildiriminin kâğıt üzerinde veya kalıcı veri saklayıcısı ile satıcı veya sağlayıcıya yöneltilmiş olması yeterlidir."
+    metin_sha256: "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m52/f4"
+    tertip: "5"
+    alinti: "Satıcı veya sağlayıcı, abonelik sözleşmesinin feshi için sözleşmenin tesis edilmesini sağlayan yöntemden daha ağır koşullar içeren bir yöntem belirleyemez."
+    metin_sha256: "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m52/f5"
+    tertip: "5"
+    alinti: "Satıcı veya sağlayıcı, fesih bildiriminin hüküm ifade etmesinden itibaren on beş gün içinde tüketici tarafından ödenmiş olan ücretin geri kalan kısmını kesinti yapmaksızın iade etmekle yükümlüdür."
+    metin_sha256: "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m52/f5"
+    tertip: "5"
+    alinti: "Satıcı veya sağlayıcı, tüketicinin aboneliğe son verme isteğini yönetmelikle belirlenen süreler içinde yerine getirmekle yükümlüdür."
+    metin_sha256: "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m52/f5"
+    tertip: "5"
+    alinti: "Aboneliğin belirlenen süreler içinde sona erdirilmediği durumlarda, bu sürelerin bitiminden itibaren mal veya hizmetten yararlanılmış olsa dahi, tüketiciden herhangi bir bedel talep edilemez."
+    metin_sha256: "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m52/f6"
+    tertip: "5"
+    alinti: "Satıcı veya sağlayıcı, abonelik sözleşmesinin feshedilmesi ile ilgili bildirim ve taleplere ilişkin işlemleri yerine getirmek üzere gerekli tedbirleri almak ve gerektiğinde uygun bir sistem kurup bu sistemi kesintisiz olarak açık tutmakla yükümlüdür."
+    metin_sha256: "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - e_ticaret.mesafeli_sozlesme.cayma_hakki
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

@@ -1,0 +1,36 @@
+kimlik: kvkk.veri_guvenligi.veri_isleyen_musterek_sorumluluk
+surum: 5
+baslik: "Verilerin başkası adına işlenmesinde müşterek sorumluluk ve gizlilik yükümlülüğü"
+alan: kvkk
+tetik:
+  kisisel_veri: true
+yukumluluk: >
+  Kişisel verileri veri sorumlusu adına başka bir gerçek veya tüzel kişi (veri işleyen) işliyorsa, veri sorumlusu
+  güvenlik tedbirlerinin alınmasından bu kişiyle müştereken sorumludur. Veri sorumluları ile veri işleyen kişiler,
+  öğrendikleri kişisel verileri Kanuna aykırı olarak başkasına açıklayamaz ve işleme amacı dışında kullanamaz; bu
+  yükümlülük görevden ayrıldıktan sonra da sürer. Aykırılıkta idari para cezası yalnız veri sorumlusuna verilir
+  (m.18/1-b, 18/2; kamu kurumu ve bu nitelikteki meslek kuruluşunda disiplin işlemi, m.18/4). Kişisel veriyi hukuka
+  aykırı olarak bir başkasına vermek, yaymak veya ele geçirmek ise rolden bağımsız olarak suçtur (m.17/1; 5237 m.136:
+  iki yıldan dört yıla kadar hapis).
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m12/f2
+    tertip: "5"
+    alinti: "Veri sorumlusu, kişisel verilerin kendi adına başka bir gerçek veya tüzel kişi tarafından işlenmesi hâlinde, birinci fıkrada belirtilen tedbirlerin alınması hususunda bu kişilerle birlikte müştereken sorumludur."
+    metin_sha256: "50e1c7c60685037c49555db38035c20d71e16783c80d8ec83f3a987f3f9e3457"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m12/f4
+    tertip: "5"
+    alinti: "Veri sorumluları ile veri işleyen kişiler, öğrendikleri kişisel verileri bu Kanun hükümlerine aykırı olarak başkasına açıklayamaz ve işleme amacı dışında kullanamazlar. Bu yükümlülük görevden ayrılmalarından sonra da devam eder."
+    metin_sha256: "50e1c7c60685037c49555db38035c20d71e16783c80d8ec83f3a987f3f9e3457"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.veri_guvenligi.teknik_idari_tedbirler
+  - kvkk.veri_sorumlusu.rol_ayrimi
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

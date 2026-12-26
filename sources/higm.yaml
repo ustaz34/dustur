@@ -1,0 +1,65 @@
+# Hukuk İşleri Genel Müdürlüğü genelgeleri (higm.adalet.gov.tr). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Tasarım: docs/superpowers/specs/2026-12-24-yeni-kaynaklar-design.md §6. Ölçüm: docs/olcum/2026-12-25-yeni-kaynaklar-2-denemesi.md.
+# İzin: docs/izinler/higm-2026-12-25.md (kullanıcı onayı, 24 ve 25 Aralık 2026). Toplu yükleme ve ham kopya bu onayın dışındadır.
+# Kapatmak için: `durum: olculecek`, `npm run manifest`, `npm run araclar-sozlesme`, yeniden yayın.
+#
+# robots.txt 404. Sitenin altındaki «Tüm Hakları Saklıdır» satırından başka koşul okunmadı.
+kimlik: higm
+ad: Hukuk İşleri Genel Müdürlüğü genelgeleri
+katman: canli
+erisim: html
+egress: worker
+kova: adalet_gm
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [higm.adalet.gov.tr]
+robots: yok_404
+kosullar: bilinmiyor
+kisisel_veri: dusuk
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  # 24 Aralık 2026'da kaydedilen gerçek listede ağsız okunan: 11 genelge.
+  beklenen_en_az: 9
+  # Doğrulama ağsızdır: kaydedilen o sayfada, kapının kendi koduyla (25 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-25"
+payda_notu: "Sayfadaki 11 genelge (24 Aralık 2026). Numara yalnız birinde yazar, tarih hiçbirinde; bakılan tek belge taramaydı, metni okunamadı."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-25"
+  rapor: docs/olcum/2026-12-25-yeni-kaynaklar-2-denemesi.md
+# Kalıplar `giu` ile derlenir (gateway/src/kaynak/adaptorler/liste-belge.ts); alanların anlamı gateway/src/kurumlar.ts `ListeBelgeAyari`ndadır.
+genel_adaptor:
+  tur: liste_belge
+  kurum: Hukuk İşleri Genel Müdürlüğü
+  tanim: Hukuk İşleri genelgeleri
+  belge_turu: HIGM_GENELGESI
+  tip: kurum_belgesi
+  sinif: genelge
+  baslik: "{metin}"
+  adres: https://higm.adalet.gov.tr/Home/SayfaDetay/genelge
+  sayfa_parametresi: null
+  sayfa_satiri: null
+  baglanti: '^https://higm\.adalet\.gov\.tr/Resimler/SayfaDokuman/[^?#]+\.pdf$'
+  alinan: '^(?!.*(?:l[iıİ]ste|s[iıİ]c[iıİ]l|kararname|atama|atanan).{0,80}$)|genelge(?:s[iıİ]|ler[iıİ]?)?$' # kişi listesi olabilecek belge girmez; adı «genelge» diye biten girer. 80: ilk belgenin önündeki menüye uzanmaz
+  benzeri: 'genelge' # adında liste ya da sicil geçen genelge girmez, ama uyarı verir
+  kimlik_kalibi: '/SayfaDokuman/([0-9]{10,24})'
+  numara_uzakligi: 120
+  alanlar:
+    sayi: '(?<![0-9/])([0-9]{1,4}(?:/[0-9]{1,3})?) (?:No[''’.]?lu$|(?:No[''’.]?lu|Say[ıI]l[ıI]|Numaral[ıI]) (?:Bakanl[ıI]k )?Genelge(?:s[iİ])?(?= ?(?:$|[-–—(:])))' # anılan genelgenin ve kanunun numarası belgenin numarası değildir
+    esas: null
+    tarih: null
+    konu: null
+  arama: null
+  metin: "tam"
+  izinli_basliklar: []
+  belge: null
+  sabit_not: null

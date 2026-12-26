@@ -1,0 +1,584 @@
+# Aşama 0 sunucu-tarafı ölçüm hedefleri (Task 3). İki yerde okunur:
+#
+#   1. tools/olcum/probe.py              (EMEKLİ yol; varsayılan KURU, canlı koşu yalnız --ev-ip-onayliyorum ile; kapalı kaynak hedefleri varsayılan kümede yok)
+#   2. gateway/src/olcum.ts              (Cloudflare Worker ucu; izin listesi buradan ÜRETİLİR)
+#      → gateway/src/uretilen/olcum-hedefleri.json   (`npm run olcum-hedefleri`, CI `--kontrol` ile denetler)
+#
+# Biçim: { kimlik, kova, method, url, govde?, basliklar? }
+#   - govde: JSON gider. `govde: { form: { ad: değer } }` form olarak (application/x-www-form-urlencoded) gider; bunu yalnız Worker yapar, probe.py yapmaz.
+#   - kova: hız kovası (manifestin `kova` alanıyla aynı; kova host değildir). `cumhurbaskanligi` kovası
+#     (RG + mevzuat.gov.tr + KAYSIS) IP engeli bulgusu yüzünden (ölçüm raporu, 4. tur) varsayılan
+#     olarak ATLANIR; yalnız `--kova cumhurbaskanligi` ile ve son ölçümden en az 24 saat sonra çalıştırılır.
+#   - Çerez ve `Origin` hiçbir hedefte yoktur (yükleyici `basliklar` içinde onları reddeder). User-Agent
+#     probe tarafından eklenir (kimliği belli, iletişim adresli).
+#   - `{{ad}}` yer tutucusu: başka bir yanıttan alınan kimlik (documentId, uuid, madde id…). Değer
+#     `--parametre ad=değer` ile verilir; verilmezse hedef ATLANIR (uydurma kimlikle istek atılmaz).
+#     Yer tutucu yalnız yolda ve gövde değerlerinde bulunabilir, host'ta bulunamaz.
+#
+# Gövdeler ölçüm raporundaki (docs/olcum/2026-12-19-tr-f12-olcumu.md) ve Task 5–9'daki biçimdedir. Alan
+# adı doğrulanmamış olanlar aşağıda "DOĞRULANACAK" ile işaretlidir: probe yalnız HTTP kodu, TLS, kodlama ve
+# captcha ölçer; alan adı doğrulaması Step 7'de sitenin kendi arayüzünden elle yapılır.
+
+hedefler:
+  # --- Bedesten (kova: bedesten) --------------------------------------------------------------
+  # Kanarya ile aynı sorgu (sources/bedesten.yaml): kira, YARGITAYKARARI, 2025, boyut 1. Gün sınırı
+  # Türkiye'ye göre: [D-1 21:00Z, D 20:59:59.999Z].
+  - kimlik: bedesten_ictihat_ara
+    kova: bedesten
+    method: POST
+    url: "https://bedesten.adalet.gov.tr/emsal-karar/searchDocuments"
+    govde: {"data": {"pageSize": 1, "pageNumber": 1, "itemTypeList": ["YARGITAYKARARI"], "phrase": "kira", "kararTarihiStart": "2024-12-31T21:00:00.000Z", "kararTarihiEnd": "2025-12-31T20:59:59.999Z", "sortFields": ["KARAR_TARIHI"], "sortDirection": "desc"}, "applicationName": "UyapMevzuat", "paging": true}
+
+  # Metin servisi: 2026-12-19'da `404 cm-service`, 2026-12-22'de Cloudflare çıkışından 200 döndü (docs/olcum/2026-12-22-bedesten-metin.json). documentId bir aramadan alınır (`--parametre belge_id=…`).
+  - kimlik: bedesten_ictihat_belge
+    kova: bedesten
+    method: POST
+    url: "https://bedesten.adalet.gov.tr/emsal-karar/getDocumentContent"
+    govde: {"data": {"documentId": "{{belge_id}}"}, "applicationName": "UyapMevzuat"}
+
+  # DOĞRULANACAK: arama gövdesinin alan adları (6698 → mevzuatId 104383 raporda ölçüldü).
+  - kimlik: bedesten_mevzuat_ara
+    kova: bedesten
+    method: POST
+    url: "https://bedesten.adalet.gov.tr/mevzuat/searchDocuments"
+    govde: {"data": {"pageSize": 20, "pageNumber": 1, "phrase": "6698", "sortFields": ["RESMI_GAZETE_TARIHI"], "sortDirection": "desc"}, "applicationName": "UyapMevzuat", "paging": true}
+
+  # DOĞRULANACAK: uç yolu spec §5.6'dan (`/mevzuatTypes`), gövde biçimi bilinmiyor. Çıktı `tur_esleme` için kullanılır.
+  - kimlik: bedesten_mevzuat_turleri
+    kova: bedesten
+    method: POST
+    url: "https://bedesten.adalet.gov.tr/mevzuat/mevzuatTypes"
+    govde: {"applicationName": "UyapMevzuat"}
+
+  # 6698 sayılı Kanun'un mevzuatId'si raporda ölçüldü (104383). DOĞRULANACAK: `mevzuatId` alan adı.
+  - kimlik: bedesten_mevzuat_madde_agaci
+    kova: bedesten
+    method: POST
+    url: "https://bedesten.adalet.gov.tr/mevzuat/mevzuatMaddeTree"
+    govde: {"data": {"mevzuatId": "104383"}, "applicationName": "UyapMevzuat"}
+
+  - kimlik: bedesten_mevzuat_metni
+    kova: bedesten
+    method: POST
+    url: "https://bedesten.adalet.gov.tr/mevzuat/getDocumentContent"
+    govde: {"data": {"documentType": "MEVZUAT", "id": "104383"}, "applicationName": "UyapMevzuat"}
+
+  # maddeId madde ağacı yanıtından alınır (`--parametre madde_id=…`). Raporda 404 `cm-service` döndü.
+  - kimlik: bedesten_mevzuat_madde
+    kova: bedesten
+    method: POST
+    url: "https://bedesten.adalet.gov.tr/mevzuat/getDocumentContent"
+    govde: {"data": {"documentType": "MADDE", "id": "{{madde_id}}"}, "applicationName": "UyapMevzuat"}
+
+  # gerekceId arama yanıtından alınır (6698'in gerekceId'si null). DOĞRULANACAK: gövde alan adı.
+  - kimlik: bedesten_mevzuat_gerekce
+    kova: bedesten
+    method: POST
+    url: "https://bedesten.adalet.gov.tr/mevzuat/getGerekceContent"
+    govde: {"data": {"id": "{{gerekce_id}}"}, "applicationName": "UyapMevzuat"}
+
+  # --- Yargıtay REST (kova: yargitay; kaynak kapali: Cloudflare çıkışından doğrudan erişilemiyor, TR işçisi emekli) ---
+  # Hedefler yalnız ölçüm içindir (probe.py ve Worker ölçüm ucu); kaynak manifestte egress: worker, durum: kapali.
+  - kimlik: yargitay_ara
+    kova: yargitay
+    method: GET
+    url: "https://karararama-services.yargitay.gov.tr/api/kararlar?searchText=kira&page=0&size=1&sortOrder=tarih_desc"
+
+  # uuid bir arama yanıtındaki `id` alanıdır (`--parametre karar_uuid=…`).
+  - kimlik: yargitay_karar
+    kova: yargitay
+    method: GET
+    url: "https://karararama-services.yargitay.gov.tr/api/kararlar/karar/{{karar_uuid}}"
+
+  - kimlik: yargitay_daireler
+    kova: yargitay
+    method: GET
+    url: "https://karararama-services.yargitay.gov.tr/api/daireler/all"
+
+  - kimlik: yargitay_mahkeme_turleri
+    kova: yargitay
+    method: GET
+    url: "https://karararama-services.yargitay.gov.tr/api/mahkeme-turleri/all"
+
+  # --- AYM (kova: aym) ------------------------------------------------------------------------
+  - kimlik: aym_ara
+    kova: aym
+    method: POST
+    url: "https://kararlarbilgibankasi.anayasa.gov.tr/api/core/public/search"
+    govde: {"kararTipi": "BireyselBasvuru", "query": "kira", "page": 1, "size": 1}
+
+  # DOĞRULANACAK: detay isteğinin biçimi ("aynı uç + id", Task 8) ve `page` tabanı. id bir arama yanıtındaki `id`'dir.
+  - kimlik: aym_detay
+    kova: aym
+    method: POST
+    url: "https://kararlarbilgibankasi.anayasa.gov.tr/api/core/public/search"
+    govde: {"kararTipi": "BireyselBasvuru", "id": "{{aym_id}}", "page": 1, "size": 1}
+
+  # --- Resmî Gazete (kova: cumhurbaskanligi → varsayılan atlanır) -----------------------------
+  # Ölçüm raporundaki gerçek yollar: fihrist windows-1254 (başlıkta charset yok), kalem `-N.htm`, günün PDF'i.
+  - kimlik: rg_fihrist
+    kova: cumhurbaskanligi
+    method: GET
+    url: "https://www.resmigazete.gov.tr/eskiler/2026/12/20261218.htm"
+
+  # Kalem sırası fihrist yanıtından seçilir (`--parametre rg_sira=…`): kişi adı taşımayan bir yönetmelik ya da tebliğ.
+  - kimlik: rg_kalem_htm
+    kova: cumhurbaskanligi
+    method: GET
+    url: "https://www.resmigazete.gov.tr/eskiler/2026/12/20261218-{{rg_sira}}.htm"
+
+  - kimlik: rg_kalem_pdf
+    kova: cumhurbaskanligi
+    method: GET
+    url: "https://www.resmigazete.gov.tr/eskiler/2026/12/20261218.pdf"
+
+  # --- mevzuat.gov.tr (kova: cumhurbaskanligi → varsayılan atlanır) ---------------------------
+  # AranacakIfade Base64(UTF-8) olmalı (düz metin sessizce yok sayılıyor). Ifade: "Türk Borçlar Kanunu"
+  # (kanarya ile aynı); `length: 10`, kanaryanın `boyut`u gerçek kayıtla seçilsin diye. DOĞRULANACAK: DataTables gövdesinin kesin biçimi; çerezsiz çalışıyor mu, UA'sız bekletiyor mu?
+  - kimlik: mevzuat_gov_ara
+    kova: cumhurbaskanligi
+    method: POST
+    url: "https://www.mevzuat.gov.tr/Anasayfa/MevzuatDatatable"
+    govde: {"draw": 1, "start": 0, "length": 10, "parameters": {"MevzuatTur": 1, "AranacakIfade": "VMO8cmsgQm9yw6dsYXIgS2FudW51", "AranacakYer": "Baslik", "GenelArama": true}}
+
+  # Metin yolu (iframe): bayt UTF-8, meta Windows-1254 diyor.
+  - kimlik: mevzuat_gov_metin
+    kova: cumhurbaskanligi
+    method: GET
+    url: "https://www.mevzuat.gov.tr/anasayfa/MevzuatFihristDetayIframe?MevzuatTur=1&MevzuatNo=6698&MevzuatTertip=5"
+
+  # --- KAYSIS (SGK/ÇSGB genelgeleri) ----------------------------------------------------------
+  # RG ve mevzuat.gov.tr ile aynı anda RST verdi: aynı Cumhurbaşkanlığı WAF katmanı varsayımıyla ortak kova.
+  # Engel kalkmadan (≥24 saat) denenmez.
+  - kimlik: kaysis_ana
+    kova: cumhurbaskanligi
+    method: GET
+    url: "https://kms.kaysis.gov.tr/Home/Kurum/22620739"
+
+  # --- SEDDK ----------------------------------------------------------------------------------
+  # Chrome'da ERR_SSL_PROTOCOL_ERROR, Schannel'da SEC_E_ILLEGAL_MESSAGE: TLS yapılandırması sorunu (IP
+  # engeli değil). TLS doğrulaması kapatılmaz; yalnız hata sınıfı ve el sıkışma aşaması kaydedilir.
+  - kimlik: seddk_ana
+    kova: seddk
+    method: GET
+    url: "https://www.seddk.gov.tr/"
+
+  # --- Kurul siteleri: erişim denemesi (Tur 7 KD) ---------------------------------------------
+  # Kullanıcı onayı (2026-12-23): Cloudflare çıkışından site başına BİR GET («açılıyor mu, liste okunuyor mu»); kaynak eklemek onayda yok.
+  # `kurul_` önekli hedefleri probe.py hiçbir seçimle çalıştırmaz (ev IP'sinden istek yok). Koşucu: tools/olcum/deneme-kaynak-acma.mjs --kume kurul.
+  - kimlik: kurul_reklam
+    kova: reklam_kurulu
+    method: GET
+    url: "https://ticaret.gov.tr/tuketici/ticari-reklamlar/reklam-kurulu-kararlari"
+
+  - kimlik: kurul_rekabet
+    kova: rekabet
+    method: GET
+    url: "https://www.rekabet.gov.tr/tr/Kararlar?sayfaAdi=&YayinlanmaTarihi=&PdfText=&KararTuruID=&KararSayisi=&KararTarihi=&page=1"
+
+  # Yalnız bülten listesi. `ws.spk.gov.tr` ceza ve işlem yasağı uçları kişi adı taşır: hedef yapılmaz.
+  - kimlik: kurul_spk
+    kova: spk
+    method: GET
+    url: "https://spk.gov.tr/spk-bultenleri/2026-yili-spk-bultenleri"
+
+  # --- Yeni kaynak adayları: robots.txt + tek liste sayfası (Tur 13) ---------------------------
+  # Kullanıcı kararı (2026-12-24): haritadaki uygun kaynaklar dilim dilim eklenir; önce Cloudflare çıkışından site başına EN ÇOK iki GET. Koşucu: deneme-kaynak-acma.mjs --kume yeni-kaynaklar-2 | yeni-kaynaklar-3.
+  # Liste hedefi, sitenin robots.txt'i o yolu yasaklıyorsa gönderilmez (denetim koşucudadır). `kurul_` öneki burada «yalnız Cloudflare çıkışı, ham kip» demektir; sitelerin hepsi kurul değildir.
+  # Adresler kaynak haritasından (2026-12-21) ve ölçüm raporundandır; bilinmeyen liste adresi UYDURULMAZ, o sitede yalnız robots okunur. `cumhurbaskanligi` kovasından site yoktur.
+
+  # 2. dilim adayları ve ilk üç kurulun robots'u
+  # Reklam Kurulu, gümrük genelgeleri ve tüketici mevzuatı aynı sitededir; Reklam Kurulu listesi 23 Aralık'ta okundu.
+  - { kimlik: kurul_ticaret_robots, kova: reklam_kurulu, method: GET, url: "https://ticaret.gov.tr/robots.txt" }
+  - { kimlik: kurul_ticaret_liste, kova: reklam_kurulu, method: GET, url: "https://ticaret.gov.tr/tuketici/mevzuat/teblig-ve-kilavuzlar" }
+  # Liste 23 Aralık'ta okundu: yalnız robots.
+  - { kimlik: kurul_rekabet_robots, kova: rekabet, method: GET, url: "https://www.rekabet.gov.tr/robots.txt" }
+  # Liste 23 Aralık'ta okundu: yalnız robots.
+  - { kimlik: kurul_spk_robots, kova: spk, method: GET, url: "https://spk.gov.tr/robots.txt" }
+  - { kimlik: kurul_rtuk_robots, kova: rtuk, method: GET, url: "https://www.rtuk.gov.tr/robots.txt" }
+  - { kimlik: kurul_rtuk_liste, kova: rtuk, method: GET, url: "https://www.rtuk.gov.tr/ust-kurul-kararlari" }
+  # Kategori sayfası; sitenin reCAPTCHA'lı araması kullanılmaz.
+  - { kimlik: kurul_epdk_robots, kova: epdk, method: GET, url: "https://epdk.gov.tr/robots.txt" }
+  - { kimlik: kurul_epdk_liste, kova: epdk, method: GET, url: "https://epdk.gov.tr/Detay/Icerik/3-0-39/kurul-kararlari-" }
+  - { kimlik: kurul_kdk_robots, kova: kdk, method: GET, url: "https://kararlar.ombudsman.gov.tr/robots.txt" }
+  - { kimlik: kurul_kdk_liste, kova: kdk, method: GET, url: "https://kararlar.ombudsman.gov.tr/" }
+  - { kimlik: kurul_tihek_robots, kova: tihek, method: GET, url: "https://tihek.gov.tr/robots.txt" }
+  - { kimlik: kurul_tihek_liste, kova: tihek, method: GET, url: "https://tihek.gov.tr/kategori/pages/kararlar" }
+  - { kimlik: kurul_tbb_robots, kova: tbb, method: GET, url: "https://www.barobirlik.org.tr/robots.txt" }
+  - { kimlik: kurul_tbb_liste, kova: tbb, method: GET, url: "https://www.barobirlik.org.tr/disiplin-kararlari" }
+  # Yalnız ilke kararları; kararnameler kişi adı taşır, hedef yapılmaz.
+  - { kimlik: kurul_hsk_robots, kova: hsk, method: GET, url: "https://www.hsk.gov.tr/robots.txt" }
+  - { kimlik: kurul_hsk_liste, kova: hsk, method: GET, url: "https://www.hsk.gov.tr/ilke-kararlari" }
+  # Karar listesinin adresi bilinmiyor: ana sayfadan bulunacak.
+  - { kimlik: kurul_bedk_robots, kova: bedk, method: GET, url: "https://bedk.adalet.gov.tr/robots.txt" }
+  - { kimlik: kurul_bedk_liste, kova: bedk, method: GET, url: "https://bedk.adalet.gov.tr/" }
+  # 20 Aralık'ta 504 (TLS); 21 Aralık'ta Türkiye'den açıldı: yeniden bakılır.
+  - { kimlik: kurul_seddk_robots, kova: seddk, method: GET, url: "https://www.seddk.gov.tr/robots.txt" }
+  - { kimlik: kurul_seddk_liste, kova: seddk, method: GET, url: "https://www.seddk.gov.tr/tr/mevzuat/kurul-kararlari" }
+  - { kimlik: kurul_ysk_robots, kova: ysk, method: GET, url: "https://www.ysk.gov.tr/robots.txt" }
+  - { kimlik: kurul_ysk_liste, kova: ysk, method: GET, url: "https://www.ysk.gov.tr/tr/karar/listesi" }
+  - { kimlik: kurul_uyusmazlik_robots, kova: uyusmazlik, method: GET, url: "https://kararlar.uyusmazlik.gov.tr/robots.txt" }
+  - { kimlik: kurul_uyusmazlik_liste, kova: uyusmazlik, method: GET, url: "https://kararlar.uyusmazlik.gov.tr/" }
+  # Dergi listesinin adresi bilinmiyor: ana sayfadan bulunacak.
+  - { kimlik: kurul_sigorta_tahkim_robots, kova: sigorta_tahkim, method: GET, url: "https://www.sigortatahkim.org/robots.txt" }
+  - { kimlik: kurul_sigorta_tahkim_liste, kova: sigorta_tahkim, method: GET, url: "https://www.sigortatahkim.org/" }
+  - { kimlik: kurul_csgb_robots, kova: csgb, method: GET, url: "https://www.csgb.gov.tr/robots.txt" }
+  - { kimlik: kurul_csgb_liste, kova: csgb, method: GET, url: "https://www.csgb.gov.tr/cgm/tr/mevzuat/" }
+  - { kimlik: kurul_cigm_robots, kova: cigm, method: GET, url: "https://cigm.adalet.gov.tr/robots.txt" }
+  - { kimlik: kurul_cigm_liste, kova: cigm, method: GET, url: "https://cigm.adalet.gov.tr/Home/SayfaDetay/genelgeler17022020044512" }
+  - { kimlik: kurul_higm_robots, kova: higm, method: GET, url: "https://higm.adalet.gov.tr/robots.txt" }
+  - { kimlik: kurul_higm_liste, kova: higm, method: GET, url: "https://higm.adalet.gov.tr/Home/SayfaDetay/genelge" }
+  # Arabulucu sicili kişi listesidir, hedef yapılmaz.
+  - { kimlik: kurul_adb_robots, kova: adb, method: GET, url: "https://adb.adalet.gov.tr/robots.txt" }
+  - { kimlik: kurul_adb_liste, kova: adb, method: GET, url: "https://adb.adalet.gov.tr/Home/SayfaDetay/ucret-tarifeleri30092020013011" }
+  # Bilirkişi listeleri kişi listesidir, hedef yapılmaz.
+  - { kimlik: kurul_bilirkisilik_robots, kova: bilirkisilik, method: GET, url: "https://bilirkisilik.adalet.gov.tr/robots.txt" }
+  - { kimlik: kurul_bilirkisilik_liste, kova: bilirkisilik, method: GET, url: "https://bilirkisilik.adalet.gov.tr/Home/SayfaDetay/genelgeler02072020034247" }
+  - { kimlik: kurul_tnb_robots, kova: tnb, method: GET, url: "https://portal.tnb.org.tr/robots.txt" }
+  - { kimlik: kurul_tnb_liste, kova: tnb, method: GET, url: "https://portal.tnb.org.tr/Sayfalar/Genelgeler.aspx" }
+  - { kimlik: kurul_masak_robots, kova: masak, method: GET, url: "https://masak.hmb.gov.tr/robots.txt" }
+  - { kimlik: kurul_masak_liste, kova: masak, method: GET, url: "https://masak.hmb.gov.tr/mevzuat-tamami" }
+  - { kimlik: kurul_kgk_robots, kova: kgk, method: GET, url: "https://www.kgk.gov.tr/robots.txt" }
+  - { kimlik: kurul_kgk_liste, kova: kgk, method: GET, url: "https://www.kgk.gov.tr/Assignments/1/0/Duyurular-" }
+  - { kimlik: kurul_yok_robots, kova: yok, method: GET, url: "https://www.yok.gov.tr/robots.txt" }
+  - { kimlik: kurul_yok_liste, kova: yok, method: GET, url: "https://www.yok.gov.tr/tr/page/mevzuat-aYrMB" }
+  - { kimlik: kurul_meb_robots, kova: meb, method: GET, url: "https://www.meb.gov.tr/robots.txt" }
+  - { kimlik: kurul_meb_liste, kova: meb, method: GET, url: "https://www.meb.gov.tr/mevzuat/liste.php?ara=1" }
+
+  # 3. dilim adayları
+  - { kimlik: kurul_tbmm_robots, kova: tbmm, method: GET, url: "https://www.tbmm.gov.tr/robots.txt" }
+  - { kimlik: kurul_tbmm_liste, kova: tbmm, method: GET, url: "https://www.tbmm.gov.tr/Yasama/Kanun-Teklifleri" }
+  # EUR-Lex'in resmî ucu; ABAD kararları da buradan.
+  - { kimlik: kurul_cellar_robots, kova: cellar, method: GET, url: "https://publications.europa.eu/robots.txt" }
+  - { kimlik: kurul_cellar_liste, kova: cellar, method: GET, url: "https://publications.europa.eu/webapi/rdf/sparql" }
+  # Antlaşma Ofisi; CEPEJ sayfaları da bu sitededir.
+  - { kimlik: kurul_coe_robots, kova: coe, method: GET, url: "https://www.coe.int/robots.txt" }
+  - { kimlik: kurul_coe_liste, kova: coe, method: GET, url: "https://www.coe.int/en/web/conventions/by-member-states-of-the-council-of-europe" }
+  - { kimlik: kurul_hudoc_exec_robots, kova: hudoc_exec, method: GET, url: "https://hudoc.exec.coe.int/robots.txt" }
+  - { kimlik: kurul_hudoc_exec_liste, kova: hudoc_exec, method: GET, url: "https://hudoc.exec.coe.int/" }
+  - { kimlik: kurul_untc_robots, kova: untc, method: GET, url: "https://treaties.un.org/robots.txt" }
+  - { kimlik: kurul_untc_liste, kova: untc, method: GET, url: "https://treaties.un.org/Pages/TreatyParticipantSearch.aspx?clang=_en" }
+  - { kimlik: kurul_ohchr_juris_robots, kova: ohchr_juris, method: GET, url: "https://juris.ohchr.org/robots.txt" }
+  - { kimlik: kurul_ohchr_juris_liste, kova: ohchr_juris, method: GET, url: "https://juris.ohchr.org/" }
+  # Liste adresi bilinmiyor: yalnız robots.
+  - { kimlik: kurul_tbinternet_robots, kova: tbinternet, method: GET, url: "https://tbinternet.ohchr.org/robots.txt" }
+  - { kimlik: kurul_ilo_robots, kova: ilo, method: GET, url: "https://www.ilo.org/robots.txt" }
+  - { kimlik: kurul_ilo_liste, kova: ilo, method: GET, url: "https://www.ilo.org/dyn/normlex/en/f?p=1000:11110:0::NO:11110:P11110_COUNTRY_ID:102893" }
+  - { kimlik: kurul_dagm_robots, kova: dagm, method: GET, url: "https://dagm.mfa.gov.tr/robots.txt" }
+  - { kimlik: kurul_dagm_liste, kova: dagm, method: GET, url: "https://dagm.mfa.gov.tr/" }
+  - { kimlik: kurul_ab_baskanligi_robots, kova: ab_baskanligi, method: GET, url: "https://www.ab.gov.tr/robots.txt" }
+  - { kimlik: kurul_ab_baskanligi_liste, kova: ab_baskanligi, method: GET, url: "https://www.ab.gov.tr/files/ardb/elektronik_veri_arsivi.html" }
+  - { kimlik: kurul_unctad_robots, kova: unctad, method: GET, url: "https://investmentpolicy.unctad.org/robots.txt" }
+  - { kimlik: kurul_unctad_liste, kova: unctad, method: GET, url: "https://investmentpolicy.unctad.org/investment-dispute-settlement/country/214/t-rkiye/respondent" }
+  # Liste adresi bilinmiyor: yalnız robots.
+  - { kimlik: kurul_wto_robots, kova: wto, method: GET, url: "https://www.wto.org/robots.txt" }
+  - { kimlik: kurul_clout_robots, kova: clout, method: GET, url: "https://uncitral.un.org/robots.txt" }
+  - { kimlik: kurul_clout_liste, kova: clout, method: GET, url: "https://uncitral.un.org/en/search-CLOUT-abstracts" }
+  - { kimlik: kurul_hcch_robots, kova: hcch, method: GET, url: "https://www.hcch.net/robots.txt" }
+  - { kimlik: kurul_hcch_liste, kova: hcch, method: GET, url: "https://www.hcch.net/en/instruments/conventions/status-table/print/?cid=29" }
+  - { kimlik: kurul_oecd_robots, kova: oecd, method: GET, url: "https://legalinstruments.oecd.org/robots.txt" }
+  - { kimlik: kurul_oecd_liste, kova: oecd, method: GET, url: "https://legalinstruments.oecd.org/" }
+  # CKAN'ın standart arama ucu.
+  - { kimlik: kurul_ibb_robots, kova: ibb, method: GET, url: "https://data.ibb.gov.tr/robots.txt" }
+  - { kimlik: kurul_ibb_liste, kova: ibb, method: GET, url: "https://data.ibb.gov.tr/api/3/action/package_search?q=meclis&rows=5" }
+  # Portalın CKAN olduğu varsayımdır: 404 «değil» demektir.
+  - { kimlik: kurul_izmir_robots, kova: izmir, method: GET, url: "https://acikveri.bizizmir.com/robots.txt" }
+  - { kimlik: kurul_izmir_liste, kova: izmir, method: GET, url: "https://acikveri.bizizmir.com/api/3/action/package_search?q=meclis&rows=5" }
+  # Portalın CKAN olduğu varsayımdır: 404 «değil» demektir.
+  - { kimlik: kurul_konya_robots, kova: konya, method: GET, url: "https://acikveri.konya.bel.tr/robots.txt" }
+  - { kimlik: kurul_konya_liste, kova: konya, method: GET, url: "https://acikveri.konya.bel.tr/api/3/action/package_search?q=meclis&rows=5" }
+  - { kimlik: kurul_seffaf_ankara_robots, kova: seffaf_ankara, method: GET, url: "https://seffaf.ankara.bel.tr/robots.txt" }
+  - { kimlik: kurul_seffaf_ankara_liste, kova: seffaf_ankara, method: GET, url: "https://seffaf.ankara.bel.tr/" }
+  # BAM/BİM faaliyet raporları ve adliye dergileri.
+  - { kimlik: kurul_rayp_robots, kova: rayp, method: GET, url: "https://rayp.adalet.gov.tr/robots.txt" }
+  - { kimlik: kurul_rayp_liste, kova: rayp, method: GET, url: "https://rayp.adalet.gov.tr/" }
+  - { kimlik: kurul_cte_robots, kova: cte, method: GET, url: "https://cte.adalet.gov.tr/robots.txt" }
+  - { kimlik: kurul_cte_liste, kova: cte, method: GET, url: "https://cte.adalet.gov.tr/" }
+  # İstatistik sayfasının adresi bilinmiyor: yalnız robots.
+  - { kimlik: kurul_aym_istatistik_robots, kova: aym, method: GET, url: "https://anayasa.gov.tr/robots.txt" }
+  - { kimlik: kurul_tuik_robots, kova: tuik, method: GET, url: "https://veriportali.tuik.gov.tr/robots.txt" }
+  - { kimlik: kurul_tuik_liste, kova: tuik, method: GET, url: "https://veriportali.tuik.gov.tr/" }
+  # Yalnız arama sayfası (captcha var mı); hiçbir firma sorgulanmaz.
+  - { kimlik: kurul_etbis_robots, kova: etbis, method: GET, url: "https://www.eticaret.gov.tr/robots.txt" }
+  - { kimlik: kurul_etbis_liste, kova: etbis, method: GET, url: "https://www.eticaret.gov.tr/App/Site/CompanySearch" }
+  - { kimlik: kurul_vgm_robots, kova: vgm, method: GET, url: "https://www.vgm.gov.tr/robots.txt" }
+  - { kimlik: kurul_vgm_liste, kova: vgm, method: GET, url: "https://www.vgm.gov.tr/vakif-sorgulama/vakif-sorgulama?Page=1&FoundationCategoryId=5" }
+  - { kimlik: kurul_tr_dizin_robots, kova: tr_dizin, method: GET, url: "https://search.trdizin.gov.tr/robots.txt" }
+  - { kimlik: kurul_tr_dizin_liste, kova: tr_dizin, method: GET, url: "https://search.trdizin.gov.tr/" }
+  # InvenioRDM'in standart ucu: varsayımdır.
+  - { kimlik: kurul_aperta_robots, kova: aperta, method: GET, url: "https://aperta.ulakbim.gov.tr/robots.txt" }
+  - { kimlik: kurul_aperta_liste, kova: aperta, method: GET, url: "https://aperta.ulakbim.gov.tr/api/records?q=hukuk&size=1" }
+  # Üniversite arşivlerine örnek (DSpace).
+  - { kimlik: kurul_bilgi_arsiv_robots, kova: bilgi_arsiv, method: GET, url: "https://openaccess.bilgi.edu.tr/robots.txt" }
+  - { kimlik: kurul_bilgi_arsiv_liste, kova: bilgi_arsiv, method: GET, url: "https://openaccess.bilgi.edu.tr/" }
+  - { kimlik: kurul_taad_robots, kova: taad, method: GET, url: "https://taad.taa.gov.tr/robots.txt" }
+  - { kimlik: kurul_taad_liste, kova: taad, method: GET, url: "https://taad.taa.gov.tr/" }
+
+  # --- Yeni kaynak adayları, devam (Tur 13, --kume yeni-kaynaklar-2b) ---------------------------
+  # Üç kurulun birer örnek belgesi (adresler 23 Aralık'taki liste sayfalarından; belge kişi adı taşıyabilir: ham yanıt git dışında kalır).
+  - { kimlik: kurul_reklam_belge_liste, kova: reklam_kurulu, method: GET, url: "https://ticaret.gov.tr/data/5d1c9edd13b87615344cd4c8/_374_Reklam_Kurulu_Basin_Bulteni.pdf.pdf" }
+  # 227–336 sayılı bültenler DOCX: en yenisi. PDF'ten 24 saat sonra gider (aynı site).
+  - { kimlik: kurul_reklam_docx_liste, kova: reklam_kurulu, method: GET, url: "https://ticaret.gov.tr/data/5d1c9edd13b87615344cd4c8/_336_Reklam_Kurulu_Basin_Bulteni..docx" }
+  - { kimlik: kurul_rekabet_belge_liste, kova: rekabet, method: GET, url: "https://www.rekabet.gov.tr/Karar?kararId=124d2ce7-3e0f-481c-880c-d9511a19c769" }
+  - { kimlik: kurul_spk_belge_liste, kova: spk, method: GET, url: "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf" }
+  # 24 Aralık'ta başka adrese yönlendirenler: yeni adresin kendi robots.txt'si okunur. cellar: publications.europa.eu/robots.txt op.europa.eu'ya yönlendiriyor, kural oradakidir.
+  - { kimlik: kurul_tihek_www_robots, kova: tihek, method: GET, url: "https://www.tihek.gov.tr/robots.txt" }
+  - { kimlik: kurul_tihek_www_liste, kova: tihek, method: GET, url: "https://www.tihek.gov.tr/kategori/pages/kararlar" }
+  - { kimlik: kurul_ilo_normlex_robots, kova: ilo, method: GET, url: "https://normlex.ilo.org/robots.txt" }
+  - { kimlik: kurul_ilo_normlex_liste, kova: ilo, method: GET, url: "https://normlex.ilo.org/dyn/normlex/en/f?p=1000:11110:0::NO:11110:P11110_COUNTRY_ID:102893" }
+  - { kimlik: kurul_cellar_op_robots, kova: cellar, method: GET, url: "https://op.europa.eu/robots.txt" }
+  - { kimlik: kurul_cellar_op_liste, kova: cellar, method: GET, url: "https://publications.europa.eu/webapi/rdf/sparql?query=SELECT%20%3Feser%20WHERE%20%7B%20%3Feser%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23resource_legal_id_celex%3E%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20%7D%20LIMIT%205&format=application%2Fsparql-results%2Bjson" }
+  # Sayfası açılan ama kayıtları başka sayfada, betikte ya da veri ucunda duranlar.
+  - { kimlik: kurul_epdk_betik_liste, kova: epdk, method: GET, url: "https://epdk.gov.tr/Scripts/Parameter/Icerik.js?v=5" }
+  - { kimlik: kurul_epdk_veri_liste, kova: epdk, method: POST, url: "https://epdk.gov.tr/Detay/GetFastAccessList", govde: { fId: 33874 } }
+  - { kimlik: kurul_bedk_2_liste, kova: bedk, method: GET, url: "https://bedk.adalet.gov.tr/SayfaDetay/kararlar13072021121109" }
+  - { kimlik: kurul_sigorta_tahkim_2_liste, kova: sigorta_tahkim, method: GET, url: "https://www.sigortatahkim.org/page/Layout.js" }
+  - { kimlik: kurul_tbmm_oai_robots, kova: tbmm, method: GET, url: "https://acikerisim.tbmm.gov.tr/robots.txt" }
+  - { kimlik: kurul_tbmm_oai_liste, kova: tbmm, method: GET, url: "https://acikerisim.tbmm.gov.tr/server/oai/request?verb=ListSets" }
+  - { kimlik: kurul_untc_2_liste, kova: untc, method: GET, url: "https://treaties.un.org/PAGES/Treaties.aspx?id=4&subid=A&clang=_en" }
+  - { kimlik: kurul_dagm_2_liste, kova: dagm, method: GET, url: "https://dagm.mfa.gov.tr/kurucu-antlasmalar" }
+  - { kimlik: kurul_clout_2_liste, kova: clout, method: GET, url: "https://uncitral.un.org/en/clout-abstracts-cisg" }
+  - { kimlik: kurul_oecd_2_liste, kova: oecd, method: GET, url: "https://legalinstruments.oecd.org/static/js/main.6fd842a6.js" }
+  - { kimlik: kurul_cepej_liste, kova: coe, method: GET, url: "https://www.coe.int/web/cepej/cepej-work/evaluation-of-judicial-systems-2026" }
+  - { kimlik: kurul_izmir_2_liste, kova: izmir, method: GET, url: "https://acikveri.bizizmir.com/sitemap.xml" }
+  - { kimlik: kurul_konya_2_liste, kova: konya, method: GET, url: "https://acikveri.konya.bel.tr/sitemap.xml" }
+  - { kimlik: kurul_cte_2_liste, kova: cte, method: GET, url: "https://cte.adalet.gov.tr/Home/BilgiDetay/22" }
+  - { kimlik: kurul_tuik_2_liste, kova: tuik, method: GET, url: "https://veriportali.tuik.gov.tr/assets/index-SETwwOjD.js" }
+  - { kimlik: kurul_tr_dizin_2_liste, kova: tr_dizin, method: GET, url: "https://search.trdizin.gov.tr/main.c1a3a3267d2bfc7f.js" }
+  - { kimlik: kurul_ibb_2_liste, kova: ibb, method: GET, url: "https://data.ibb.gov.tr/tr/dataset?q=meclis" }
+
+  # --- İkinci dilimin örnek belgeleri (Tur 17, --kume yeni-kaynaklar-4) -------------------------
+  # Kaynak başına BİR belge; adresler 24 Aralık'ta okunan liste sayfalarından, hepsi listeyle aynı ana makinede. En yeni belge; listenin çoğu eski bir yüklemeyse o yüklemeden biri.
+  # Atama, sicil ve liste belgesi seçilmez; yine de kişi adı geçebilir: ham yanıt git dışında kalır.
+  # Yaptırım kararı (28.10.2026): listedeki öbür tür olan lisans ve logo talepleri yalnız şirket adı taşır, kişi adı sorusunu yanıtlamaz.
+  - { kimlik: kurul_rtuk_belge_liste, kova: rtuk, method: GET, url: "https://www.rtuk.gov.tr/UstKurulKarar/Detay/20816" }
+  - { kimlik: kurul_hsk_belge_liste, kova: hsk, method: GET, url: "https://www.hsk.gov.tr/Eklentiler/231020261458cumhuriyet-bassavci-vekillerinin-adli-islere-katilimina-iliskin-ilke-karari-14944165645-pdf.pdf" }
+  - { kimlik: kurul_tbb_belge_liste, kova: tbb, method: GET, url: "https://www.barobirlik.org.tr/disiplin-kararlari/2148" }
+  # 2026–2027 yıllarının toplu sözleşmesi.
+  - { kimlik: kurul_csgb_belge_liste, kova: csgb, method: GET, url: "https://www.csgb.gov.tr/Media/ee2fssa0/hizmet-kollar%C4%B1na-y%C3%B6nelik-mali-ve-sosyal-haklara-ili%C5%9Fkin-2026-ve-2027-y%C4%B1llar%C4%B1n%C4%B1-kapsayan-8-d%C3%B6nem-toplu-s%C3%B6zle%C5%9Fme.pdf" }
+  - { kimlik: kurul_uyusmazlik_belge_liste, kova: uyusmazlik, method: GET, url: "https://kararlar.uyusmazlik.gov.tr/Uploads/2026-510.pdf" }
+  # 31 genelgenin en yenisi (2026/2). 27'si Şubat 2020 yüklemesidir: onların okunup okunmadığını bu örnek göstermez.
+  - { kimlik: kurul_cigm_belge_liste, kova: cigm, method: GET, url: "https://cigm.adalet.gov.tr/Resimler/SayfaDokuman/202611061604389242026-2%20Soru%C5%9Fturma%20%C4%B0%C5%9Flemlerinin%20Gizlili%C4%9Finin%20Korunmas%C4%B1%20ve%20Soru%C5%9Fturma%20Dosyas%C4%B1%20Kapsam%C4%B1ndaki%20Bilgi%20ve%20Belgelerin%20Bas%C4%B1n%20ve%20Yay%C4%B1n%20Organlar%C4%B1nda%20Yay%C4%B1mlanmas%C4%B1n%C4%B1n%20%C3%96nlenmesi.pdf" }
+  # 109 sayılı genelge: 11 genelgenin 7'si Eylül 2019 yüklemesi, örnek onlardan. En yenisi (2025/1) Bilirkişilik listesinde de var, oradan okunur.
+  - { kimlik: kurul_higm_belge_liste, kova: higm, method: GET, url: "https://higm.adalet.gov.tr/Resimler/SayfaDokuman/1692019142048109.pdf" }
+  - { kimlik: kurul_adb_belge_liste, kova: adb, method: GET, url: "https://adb.adalet.gov.tr/Resimler/SayfaDokuman/202512261346231902026%20Y%C4%B1l%C4%B1%20Arabuluculuk%20Asgari%20%C3%9Ccret%20Tarifesi.pdf" }
+  - { kimlik: kurul_bilirkisilik_belge_liste, kova: bilirkisilik, method: GET, url: "https://bilirkisilik.adalet.gov.tr/Resimler/SayfaDokuman/11032025093531%C4%B0fl%C3%A2s%20%C4%B0dare%20Memurlu%C4%9Fu%20Temel%20ve%20Yenileme%20E%C4%9Fitiminin%20Usul%20ve%20Esaslar%C4%B1na%20%C4%B0li%C5%9Fkin%202025-1%20Nolu%20Bakanl%C4%B1k%20Genelgesi.pdf" }
+  # Doktoralı araştırmacıların çalıştırılmasına ilişkin usul ve esaslar.
+  - { kimlik: kurul_yok_belge_liste, kova: yok, method: GET, url: "https://www.yok.gov.tr/documents/documents/6b212ad5b4f32.pdf" }
+
+  # --- İkinci dilimin kalanı ve 3. dilimden veri uçları (Tur 17, --kume yeni-kaynaklar-5) ---------
+  # Adresler kayıtlı sayfalardan (24–25 Aralık) ve kaynak haritasındandır; hiçbiri tahmin değildir. robots.txt hedefi yazılmayan sitede eski hedef kullanılır.
+  # TİHEK: karar tablosunun ucu (sayfanın kendi betiğinden). Gövde ve başlık sayfanın (jQuery) gönderdiğidir: `govde` yalnız `form` taşırsa JSON değil form gider.
+  - kimlik: kurul_tihek_veri_liste
+    kova: tihek
+    method: POST
+    url: "https://www.tihek.gov.tr/dinamik/ajax_kararlar.php?lang=0"
+    basliklar: { X-Requested-With: XMLHttpRequest }
+    govde:
+      form:
+        "draw": "1"
+        "columns[0][data]": ""
+        "columns[0][name]": ""
+        "columns[0][searchable]": "true"
+        "columns[0][orderable]": "false"
+        "columns[0][search][value]": ""
+        "columns[0][search][regex]": "false"
+        "columns[1][data]": "karar"
+        "columns[1][name]": ""
+        "columns[1][searchable]": "true"
+        "columns[1][orderable]": "false"
+        "columns[1][search][value]": ""
+        "columns[1][search][regex]": "false"
+        "start": "0"
+        "length": "10"
+        "search[value]": ""
+        "search[regex]": "false"
+        "kelime": ""
+        "yil1": ""
+        "yil2": ""
+        "konu": ""
+  # Aynı uç, sayfadaki dört süzgeçle: uç sözcük, yıl ve karar türüne göre gerçekten eliyor mu?
+  - kimlik: kurul_tihek_suz_liste
+    kova: tihek
+    method: POST
+    url: "https://www.tihek.gov.tr/dinamik/ajax_kararlar.php?lang=0"
+    basliklar: { X-Requested-With: XMLHttpRequest }
+    govde:
+      form:
+        "draw": "1"
+        "columns[0][data]": ""
+        "columns[0][name]": ""
+        "columns[0][searchable]": "true"
+        "columns[0][orderable]": "false"
+        "columns[0][search][value]": ""
+        "columns[0][search][regex]": "false"
+        "columns[1][data]": "karar"
+        "columns[1][name]": ""
+        "columns[1][searchable]": "true"
+        "columns[1][orderable]": "false"
+        "columns[1][search][value]": ""
+        "columns[1][search][regex]": "false"
+        "start": "0"
+        "length": "10"
+        "search[value]": ""
+        "search[regex]": "false"
+        "kelime": "engelli"
+        "yil1": "2022"
+        "yil2": "2024"
+        "konu": "İhlal Yapıldığına"
+  # Bir karar (adres kaynak haritasında); kişi adı taşıyabilir: ham yanıt git dışında kalır.
+  - { kimlik: kurul_tihek_belge_liste, kova: tihek, method: GET, url: "https://www.tihek.gov.tr/public/images/kararlar/qnpvlp.pdf" }
+  # KGK: biri PDF, biri HTML iki duyuru. Sınav, aday, ilan ve personel duyurusu seçilmez.
+  - { kimlik: kurul_kgk_pdf_liste, kova: kgk, method: GET, url: "https://www.kgk.gov.tr/Portalv2Uploads/files/Duyurular/v2/Surdurulebilirlik/Duyuru/Duyuru%20-%2041.pdf" }
+  - { kimlik: kurul_kgk_html_liste, kova: kgk, method: GET, url: "https://www.kgk.gov.tr/ContentAssignmentDetail/5164/S%C3%BCrd%C3%BCr%C3%BClebilirlik-Denetim-Ekiplerine-Y%C3%B6nelik-Muafiyet" }
+  # 25 Aralık'ta 301 ile bildirilen yeni adres (Türkiye'nin onayladığı sözleşmeler).
+  - { kimlik: kurul_ilo_yeni_liste, kova: ilo, method: GET, url: "https://normlex.ilo.org/dyn/nrmlx_en/f?p=1000:11110:0::NO:11110:P11110_COUNTRY_ID:102893" }
+  # `ListSets`te görülen «Türkiye Büyük Millet Meclisi Yayınları Açık Erişim Koleksiyonu».
+  - { kimlik: kurul_tbmm_kayit_liste, kova: tbmm, method: GET, url: "https://acikerisim.tbmm.gov.tr/server/oai/request?verb=ListRecords&metadataPrefix=oai_dc&set=col_11543_85" }
+  # robots.txt'nin gösterdiği site haritası (Konya'nınki: kurul_konya_2_liste).
+  - { kimlik: kurul_tuik_harita_liste, kova: tuik, method: GET, url: "https://veriportali.tuik.gov.tr/sitemap.xml" }
+  # TR Dizin: veri ucu ve koşul sayfası ayrı ana makinelerdedir, her birinin kendi robots.txt'si okunur.
+  - { kimlik: kurul_tr_dizin_uc_robots, kova: tr_dizin, method: GET, url: "https://yonetim.trdizin.gov.tr/robots.txt" }
+  - { kimlik: kurul_tr_dizin_uc_liste, kova: tr_dizin, method: GET, url: "https://yonetim.trdizin.gov.tr/api/v1/api/defaultSearch/publication/?q=hukuk&order=relevance-DESC&page=1&limit=5" }
+  - { kimlik: kurul_tr_dizin_kosul_robots, kova: tr_dizin, method: GET, url: "https://trdizin.gov.tr/robots.txt" }
+  - { kimlik: kurul_tr_dizin_kosul_liste, kova: tr_dizin, method: GET, url: "https://trdizin.gov.tr/kullanim-sartlari/" }
+  # BM: yalnız genel kullanım koşulu; antlaşma ve CLOUT sayfalarına bu kümede gidilmez.
+  - { kimlik: kurul_bm_kosul_robots, kova: bm, method: GET, url: "https://www.un.org/robots.txt" }
+  - { kimlik: kurul_bm_kosul_liste, kova: bm, method: GET, url: "https://www.un.org/en/about-us/terms-of-use" }
+  # Gümrük genelgeleri: yıl sayfası ve bir genelge (2025/2, adresi kaynak haritasında). Reklam Kurulu ile aynı site, aynı kova.
+  - { kimlik: kurul_gumruk_yil_liste, kova: reklam_kurulu, method: GET, url: "https://ticaret.gov.tr/gumruk-islemleri/mevzuat/genelge/2026" }
+  - { kimlik: kurul_gumruk_belge_liste, kova: reklam_kurulu, method: GET, url: "https://ticaret.gov.tr/data/67a49d0313b87622acec6888/2025-2.pdf" }
+
+  # --- 3. dilimin örnekleri (Tur 17, --kume yeni-kaynaklar-6) --------------------------------------
+  # Vakıflar (vgm) yok: listenin satırı ayrı bir kayıt sayfasına bağlanmıyor, telefon ve e-posta taşıyor.
+  # 1/80 sayılı Ortaklık Konseyi Kararı, Türkçe. Sayfadaki bağlantı (`files/ardb/evt/…`) site kökünden okunur: sayfa kök dizinde açılmak üzere yazılmış.
+  - { kimlik: kurul_ab_baskanligi_belge_liste, kova: ab_baskanligi, method: GET, url: "https://www.ab.gov.tr/files/ardb/evt/2_turkiye_ab_iliskileri/2_1_ortaklik_iliskileri/2_1_3_ortaklik_konseyi_kararlari_2000e_kadar/1980_1_80_okk_tr.pdf" }
+  # Listede doğrudan bağlı tek sözleşme sayfası: durum tablosu (tam metne bağlantı yok).
+  - { kimlik: kurul_hcch_belge_liste, kova: hcch, method: GET, url: "https://www.hcch.net/en/instruments/conventions/status-table/?cid=29" }
+  # Resmî API, anahtarsız; süzgeçler 23 Aralık'taki sayımda çalıştı (docs/olcum/2026-12-23-doktrin-sayimi.md). Yazar adı döner: ham yanıt git dışında kalır.
+  - { kimlik: kurul_openaire_robots, kova: openaire, method: GET, url: "https://api.openaire.eu/robots.txt" }
+  - { kimlik: kurul_openaire_liste, kova: openaire, method: GET, url: "https://api.openaire.eu/graph/v2/researchProducts?type=publication&countryCode=TR&search=hukuk&pageSize=5" }
+
+  # --- TBB disiplin kararlarında kişi adı denetimi (Tur 17, --kume ad-denetimi-tbb) ----------------
+  # 24 Aralık'ta okunan listenin on kararından dokuzu; onuncusu (2148) kurul_tbb_belge_liste. Ad geçebilir: ham yanıt git dışında kalır, koşucu yalnız sayı yazar.
+  - { kimlik: kurul_tbb_2149_liste, kova: tbb, method: GET, url: "https://www.barobirlik.org.tr/disiplin-kararlari/2149" }
+  - { kimlik: kurul_tbb_2147_liste, kova: tbb, method: GET, url: "https://www.barobirlik.org.tr/disiplin-kararlari/2147" }
+  - { kimlik: kurul_tbb_2115_liste, kova: tbb, method: GET, url: "https://www.barobirlik.org.tr/disiplin-kararlari/2115" }
+  - { kimlik: kurul_tbb_2118_liste, kova: tbb, method: GET, url: "https://www.barobirlik.org.tr/disiplin-kararlari/2118" }
+  - { kimlik: kurul_tbb_2123_liste, kova: tbb, method: GET, url: "https://www.barobirlik.org.tr/disiplin-kararlari/2123" }
+  - { kimlik: kurul_tbb_2124_liste, kova: tbb, method: GET, url: "https://www.barobirlik.org.tr/disiplin-kararlari/2124" }
+  - { kimlik: kurul_tbb_2125_liste, kova: tbb, method: GET, url: "https://www.barobirlik.org.tr/disiplin-kararlari/2125" }
+  - { kimlik: kurul_tbb_2126_liste, kova: tbb, method: GET, url: "https://www.barobirlik.org.tr/disiplin-kararlari/2126" }
+  - { kimlik: kurul_tbb_2127_liste, kova: tbb, method: GET, url: "https://www.barobirlik.org.tr/disiplin-kararlari/2127" }
+
+  # --- Diyanet dini günler takvimi (Tur 11) ----------------------------------------------------
+  # Kullanıcı onayı (2026-12-23): 2017–2028 bayram günleri yılda bir kez, elle, Cloudflare çıkışından alınır; sürekli bağlanan kaynak DEĞİLDİR.
+  # `diyanet_` önekli hedefleri probe.py hiçbir seçimle çalıştırmaz. Koşucu: tools/olcum/deneme-kaynak-acma.mjs --kume diyanet.
+  - kimlik: diyanet_robots
+    kova: diyanet
+    method: GET
+    url: "https://vakithesaplama.diyanet.gov.tr/robots.txt"
+
+  # Yıl sayfaları: adresler sitenin kendi menüsünden (kayıtlı ana sayfa, 2026-12-24); numara tahmin edilmez, yalnız koşucudaki yıllar istenir.
+  - kimlik: diyanet_yil
+    kova: diyanet
+    method: GET
+    url: "https://vakithesaplama.diyanet.gov.tr/dinigunler.php?yil={{yil}}"
+
+  - kimlik: diyanet_gunler
+    kova: diyanet
+    method: GET
+    url: "https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik={{icerik}}"
+
+  # Menüde «1900-2027 Dini Günler»: 2017–2021'in kendi sayfası yok, varsa buradadır.
+  - kimlik: diyanet_aralik
+    kova: diyanet
+    method: GET
+    url: "https://vakithesaplama.diyanet.gov.tr/dini_gunler.php"
+
+  # === Kaynak politikası: robots.txt ve koşullar/gizlilik sayfaları (Task 12) ====================
+  # Amaç: her aday kaynağın (bedesten, aym, mevzuat_gov, resmi_gazete) `robots` ve `kosullar` manifest alanlarını,
+  # Cloudflare çıkışından HER URL İÇİN TEK GET ile okumak. Kimlik öneki `politika_`; kova kaynağın manifest kovasıdır.
+  # Bu hedeflerin hiçbiri kaynak API'sine istek değildir; yalnız statik robots.txt ve kurum sayfalarıdır.
+  # Sıra, aralık ve sonucun nereye yazılacağı: docs/olcum/2026-12-21-politika-runbook.md.
+  #
+  # Koşullar/gizlilik URL'leri bu makineden kaynak sitelere gidilmeden, arama motoru sonuçlarından bulundu (2026-12-21);
+  # sayfaların içeriği ve kapsamı HENÜZ OKUNMADI. Bulunamayanlar için hedef YOKTUR (uydurma adres denenmez):
+  #   - aym, bedesten, mevzuat_gov, resmi_gazete için ayrı bir "kullanım koşulları" sayfası bulunamadı (runbook §URL tablosu).
+  #   - `*_gizlilik_www` hedefleri yalnız birincil hedef 3xx/404 verirse kullanılır (www'lu/www'suz kök adres farkı); aksi halde ATLANIR.
+  # `uyap.gov.tr` ve `anayasa.gov.tr` kaynak manifestlerinin `izinli_hostlar` listesinde DEĞİLDİR: bu iki adres yalnız belge okumak içindir,
+  # adaptör trafiği oraya gitmez (izinli_hostlar değiştirilmez).
+
+  # --- Bedesten (kova: bedesten) -------------------------------------------------------------
+  # 2026-12-19 (TR makinesi): bedesten.adalet.gov.tr/robots.txt → 404; mevzuat.adalet.gov.tr/robots.txt → `User-agent: * / Disallow:`.
+  - kimlik: politika_bedesten_robots
+    kova: bedesten
+    method: GET
+    url: "https://bedesten.adalet.gov.tr/robots.txt"
+
+  - kimlik: politika_bedesten_mevzuat_adalet_robots
+    kova: bedesten
+    method: GET
+    url: "https://mevzuat.adalet.gov.tr/robots.txt"
+
+  # UYAP Bilişim Sistemi Gizlilik Politikası: Bedesten'e ÖZEL bir koşullar sayfası bulunamadı; bu, UYAP'ın genel gizlilik sayfasıdır
+  # (kapsamının Bedesten'i içerdiği doğrulanmadı).
+  - kimlik: politika_bedesten_uyap_gizlilik
+    kova: bedesten
+    method: GET
+    url: "https://uyap.gov.tr/gizlilik-politikasi"
+
+  # --- AYM (kova: aym) -----------------------------------------------------------------------
+  # 2026-12-19 (TR makinesi): kararlarbilgibankasi.anayasa.gov.tr/robots.txt → 404 (nginx). Norm hostu ölçülmedi.
+  - kimlik: politika_aym_robots
+    kova: aym
+    method: GET
+    url: "https://kararlarbilgibankasi.anayasa.gov.tr/robots.txt"
+
+  - kimlik: politika_aym_norm_robots
+    kova: aym
+    method: GET
+    url: "https://normkararlarbilgibankasi.anayasa.gov.tr/robots.txt"
+
+  # AYM KVKK sayfası (kişisel verilerin işlenmesine ilişkin aydınlatma metnine bağlanır; PDF: /media/9205/aym-aydinlatma-metni.pdf).
+  # Kullanım koşulları sayfası bulunamadı. Worker yalnız HTML/metin okur: PDF'in kendisi hedef değildir.
+  - kimlik: politika_aym_kvkk
+    kova: aym
+    method: GET
+    url: "https://anayasa.gov.tr/tr/iletisim/kvkk"
+
+  # --- mevzuat.gov.tr (kova: cumhurbaskanligi → varsayılan atlanır; son ölçümden ≥24 saat sonra) ---
+  # 2026-12-19: robots.txt IP engeli yüzünden okunamadı. Gizlilik sayfası arama motorunda `mevzuat.gov.tr/privacy` (www'suz) olarak çıktı.
+  - kimlik: politika_mevzuat_gov_robots
+    kova: cumhurbaskanligi
+    method: GET
+    url: "https://www.mevzuat.gov.tr/robots.txt"
+
+  - kimlik: politika_mevzuat_gov_gizlilik
+    kova: cumhurbaskanligi
+    method: GET
+    url: "https://mevzuat.gov.tr/privacy"
+
+  # Yedek: yalnız politika_mevzuat_gov_gizlilik 3xx/404 verirse.
+  - kimlik: politika_mevzuat_gov_gizlilik_www
+    kova: cumhurbaskanligi
+    method: GET
+    url: "https://www.mevzuat.gov.tr/privacy"
+
+  # --- Resmî Gazete (kova: cumhurbaskanligi → varsayılan atlanır; son ölçümden ≥24 saat sonra) ---
+  # 2026-12-19: robots.txt yalnız `User-agent: Googlebot` + `Noindex:` satırları (manifest: izinli). Gizlilik sayfası `resmigazete.gov.tr/privacy` (www'suz).
+  - kimlik: politika_resmi_gazete_robots
+    kova: cumhurbaskanligi
+    method: GET
+    url: "https://www.resmigazete.gov.tr/robots.txt"
+
+  - kimlik: politika_resmi_gazete_gizlilik
+    kova: cumhurbaskanligi
+    method: GET
+    url: "https://resmigazete.gov.tr/privacy"
+
+  # Yedek: yalnız politika_resmi_gazete_gizlilik 3xx/404 verirse.
+  - kimlik: politika_resmi_gazete_gizlilik_www
+    kova: cumhurbaskanligi
+    method: GET
+    url: "https://www.resmigazete.gov.tr/privacy"

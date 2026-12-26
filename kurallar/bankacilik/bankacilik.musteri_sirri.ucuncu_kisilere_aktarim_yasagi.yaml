@@ -1,0 +1,131 @@
+kimlik: bankacilik.musteri_sirri.ucuncu_kisilere_aktarim_yasagi
+surum: 9
+baslik: "Bankacılıkta müşteri sırrı: talep ya da talimat olmaksızın yurt içi ve yurt dışı üçüncü kişilere paylaşım ve aktarım yasağı (açık rıza yetmez)"
+alan: bankacilik
+tetik:
+  herhangi:
+    - sektor: bankacilik
+    - banka_hizmet_saglayicisi: true
+yukumluluk: >
+  Yükümlüler: bankalar ile sıfat ve görevleri dolayısıyla bankalara veya müşterilerine ait sırları öğrenen herkes
+  (ör. bankaya yazılım, bilgi sistemi ya da destek hizmeti veren kuruluşlar ve çalışanları). Bankaya hizmet veren
+  proje, bankanın sırlarına ya da müşteri verisine erişiyor ya da bunları işliyorsa bu yükümlüler arasında olabilir;
+  bunların hiçbirine erişmeyen bir proje için kural, dönse de, uygulanmaz.
+  Bankacılık faaliyetlerine özgü olarak bankalarla müşteri ilişkisi kurulduktan sonra oluşan gerçek ve tüzel kişilere
+  ait veriler müşteri sırrı hâline gelir. Kişinin banka müşterisi olduğunu gösteren her bilgi de sırdır; önceden var
+  olan ad ya da telefon da bunu gösterecek biçimde işlenince sır olur ("Sır Niteliğindeki Bilgilerin Paylaşılması
+  Hakkında Yönetmelik", tr://yonetmelik/39171/m4). Diğer kanunların emredici hükümleri saklı kalmak ve sır saklama
+  yükümlülüğünden istisna tutulan hâller haricinde, müşteri sırrı niteliğindeki bilgiler, 6698 sayılı Kanun uyarınca
+  müşterinin açık rızası alınsa dahi, müşteriden gelen bir talep ya da talimat olmaksızın yurt içindeki ve yurt
+  dışındaki üçüncü kişilerle paylaşılamaz ve bunlara aktarılamaz. Rıza, talep ya da talimat hizmetin ön şartı
+  yapılamaz; talep ve talimat yazılı ya da kanıtlanabilir kalıcı veri saklayıcısıyla alınır, elektronik bankacılıkta
+  görüntülenebilir, süreklisi aynı yolla iptal edilebilir; fon transferi gibi, başka banka ya da ödeme sistemiyle
+  bilgi paylaşılmadan tamamlanamayan işlemde müşterinin emri bu paylaşım için talimat yerine geçer (Yönetmelik
+  m.6/3–4, 6/6). Sır saklama yükümlülüğünden istisna tutulan hâllerde yapılacak paylaşımlar da dâhil olmak üzere
+  müşteri sırrı ve banka sırrı niteliğindeki bilgiler, sadece belirtilen amaçlarla sınırlı olmak ve ölçülülük ilkesine
+  uygun olarak bu amaçların gerektirdiği kadar veriyi içermek kaydıyla paylaşılabilir. Bu sırları sıfat ve görevleri
+  dolayısıyla öğrenenler, onları kanunen açıkça yetkili kılınan mercilerden başkasına açıklayamaz; bu yükümlülük
+  görevden ayrıldıktan sonra da devam eder. Uymayanlara ve bu sırları açıklayan üçüncü kişilere bir yıldan üç yıla
+  kadar hapis ve bin günden ikibin güne kadar adlî para cezası verilir (m.159/1). Yarar sağlamak amacıyla açıklamada
+  ceza altıda bir artırılır; fiilin önemine göre 5411'e tabi kuruluşlarda en az iki yıl ya da sürekli görev yasağı da
+  verilir (m.159/2). Kanuni istisnalara (aşağıda; her biri kendi koşullarıyla) giren hâller sır saklama yükümlülüğünün
+  dışındadır (m.73/4), ama yukarıdaki amaç ve ölçülülük sınırı onlarda da geçerlidir (m.73/3); koşulların bulunduğunu
+  projenin olguları göstermelidir. Sağlık ve cinsel hayata ilişkin veriler bu istisnalarla paylaşılamaz (Yönetmelik
+  m.6/2). Ücret hesabı, sosyal güvenlik ve sosyal yardım bilgilerinin m.73/3'teki koşullarla orada sayılan kurumlara
+  verilmesi sırrın ifşası sayılmaz.
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/5411/m73/f3
+    tertip: "5"
+    alinti: "Bankacılık faaliyetlerine özgü olarak bankalarla müşteri ilişkisi kurulduktan sonra oluşan gerçek ve tüzel kişilere ait veriler, müşteri sırrı hâline gelir."
+    metin_sha256: "1a63fa84e88d8608ff54948a121a782561a32c70b7401257e302bd27d5ee284d"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m73/f3
+    tertip: "5"
+    alinti: "Diğer kanunların emredici hükümleri saklı kalmak kaydıyla, müşteri sırrı niteliğindeki bilgiler, bu maddede belirtilen sır saklama yükümlülüğünden istisna tutulan hâller haricinde,"
+    metin_sha256: "1a63fa84e88d8608ff54948a121a782561a32c70b7401257e302bd27d5ee284d"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m73/f3
+    tertip: "5"
+    alinti: "6698 sayılı Kişisel Verilerin Korunması Kanunu uyarınca müşterinin açık rızası alınsa dahi, müşteriden gelen bir talep ya da talimat olmaksızın yurt içindeki ve yurt dışındaki üçüncü kişilerle paylaşılamaz ve bunlara aktarılamaz."
+    metin_sha256: "1a63fa84e88d8608ff54948a121a782561a32c70b7401257e302bd27d5ee284d"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m73/f3
+    tertip: "5"
+    alinti: "sadece belirtilen amaçlarla sınırlı olmak ve ölçülülük ilkesine uygun olarak bu amaçların gerektirdiği kadar veriyi içermek kaydıyla paylaşılabilir."
+    metin_sha256: "1a63fa84e88d8608ff54948a121a782561a32c70b7401257e302bd27d5ee284d"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m73/f3
+    tertip: "5"
+    alinti: "Sıfat ve görevleri dolayısıyla bankalara veya müşterilerine ait sırları öğrenenler, söz konusu sırları bu konuda kanunen açıkça yetkili kılınan mercilerden başkasına açıklayamazlar."
+    metin_sha256: "1a63fa84e88d8608ff54948a121a782561a32c70b7401257e302bd27d5ee284d"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m159/f1
+    tertip: "5"
+    alinti: "Bu Kanunun 73 üncü maddesinin birinci ve üçüncü fıkralarında belirtilen yükümlülüğe uymayanlar için bir yıldan üç yıla kadar hapis ve bin günden ikibin güne kadar adlî para cezası hükmolunur."
+    metin_sha256: "c712c319c3dae48a28e4951d059bee4bf7e4cc58b68b10ab82d212902e4b936a"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m159/f1
+    tertip: "5"
+    alinti: "Banka ve müşterilere ait sırları açıklayan üçüncü kişiler hakkında da aynı cezalar uygulanır."
+    metin_sha256: "c712c319c3dae48a28e4951d059bee4bf7e4cc58b68b10ab82d212902e4b936a"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m73/f4
+    tertip: "5"
+    alinti: "gizlilik sözleşmesi yapılması ve sadece belirtilen amaçlar ile sınırlı kılınması koşuluyla bankaların ve finansal kuruluşların, kendi aralarında"
+    metin_sha256: "1a63fa84e88d8608ff54948a121a782561a32c70b7401257e302bd27d5ee284d"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - bankacilik.bilgi_sistemleri.yurt_ici_kurul_yetkisi
+  - bankacilik.destek_hizmeti.risk_raporu_ve_kurul_sinirlari
+  - kvkk.riza.acik_riza_nitelikleri
+  - kvkk.yurt_disi_aktarim.genel_sistem
+veri_yeri_etkisi: kosullu
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null
+istisnalar:
+  - dayanak:
+      tr_uri: tr://kanun/5411/m73/f4
+      tertip: "5"
+      alinti: "bilgi ve belge taleplerinin karşılanması sırasında banka ya da müşteri sırrı niteliğindeki bilgilerin öğrenilmesi sır saklama yükümlülüğü dışındadır."
+      metin_sha256: "1a63fa84e88d8608ff54948a121a782561a32c70b7401257e302bd27d5ee284d"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: >
+      Şu hâllerde bilgi ve belge talebi karşılanırken banka ya da müşteri sırrının öğrenilmesi sır saklama yükümlülüğü
+      dışındadır (m.73/4): (1) yabancı ülke kanunlarına göre denetime yetkili ve Kurum muadili mercilerin taleplerinin
+      Kurumca (BDDK) karşılanması; banka, müşteri sırrında ancak Kurul izniyle, yalnız kendisine ait banka sırrında
+      yönetim kurulu kararı ve Kuruma önceden yazılı bildirimle yanıt verebilir (m.98/3; Yönetmelik m.5/5, 6/9);
+      hizmet sağlayıcının yanıtı buna girmez. (2) Gizlilik sözleşmesi yapılması ve yalnız belirtilen amaçlarla sınırlı
+      kılınması koşuluyla: bankaların ve finansal kuruluşların kendi aralarında doğrudan ya da Risk Merkezi veya en az
+      beşinin kurduğu şirket aracılığıyla yaptığı bilgi ve belge alışverişi; sermayelerinin en az yüzde onunu temsil
+      eden payların satışı için muhtemel alıcıların değerlemesi; en az yüzde on paylı, yurt içi ya da yurt dışı ana
+      ortaklıkların konsolide finansal tablo, risk yönetimi ve iç denetim çalışmaları (müşterinin kimliği, ortak
+      müşteri değilse kural olarak, iç denetimde ise her zaman gizlenir: Yönetmelik m.6); varlıklarının (krediler
+      dâhil) ya da bunlara dayalı menkul kıymetlerin satışı için değerleme; hizmet alımı ve bağımsız denetim (ikinci
+      istisna).
+  - dayanak:
+      tr_uri: tr://kanun/5411/m73/f4
+      tertip: "5"
+      alinti: "ya da değerleme, derecelendirme veya destek hizmeti alınması ile bağımsız denetim faaliyetlerinde ve gerekli tedbirlerin alınması kaydıyla hizmet alımlarına yönelik işlemlerde kullanılmak üzere bilgi ve belge taleplerinin karşılanması sırasında"
+      metin_sha256: "1a63fa84e88d8608ff54948a121a782561a32c70b7401257e302bd27d5ee284d"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: >
+      Gizlilik sözleşmesi yapılması ve yalnız belirtilen amaçlarla sınırlı kılınması koşuluyla, değerleme,
+      derecelendirme ya da destek hizmeti alınması, bağımsız denetim ve gerekli tedbirlerin alınması kaydıyla hizmet
+      alımına yönelik işlemlerde kullanılmak üzere bilgi ve belge taleplerinin karşılanması sırasında banka ya da
+      müşteri sırrı niteliğindeki bilgilerin öğrenilmesi sır saklama yükümlülüğü dışındadır (m.73/4). Birincil sistem
+      dışındaki destek ya da hizmet alımında müşterinin talep ya da talimatı da gerekir; değerleme, derecelendirme ve
+      bağımsız denetim ayrıktır. Bankanın taraf olduğu uyuşmazlıkta, uyuşmazlığın taraflarına ait ve ispat için
+      zorunlu bilgiyi vekiline vermesi de ayrıktır (Yönetmelik m.5/7, 6/5).

@@ -1,0 +1,208 @@
+# Şema tarayıcısı (sema_tara) sütun adı sözlüğü. Kural DEĞİLDİR: `kurallar/**` kural taramasından hariçtir; derleyici (gateway/scripts/kurallar.mjs) bu dosyayı
+# paketler.yaml ile birleştirip `contract/schemas/siniflandirma.schema.json` ile doğrular ve gateway/src/uretilen/kurallar.json içine `siniflandirma` olarak gömer.
+# Biçim: contract/schemas/siniflandirma.schema.json. Tarayıcı: gateway/src/uyum/sema.ts. Tasarım: docs/superpowers/specs/2026-12-20-uyum-katmani-design.md §5.4.
+#
+# Bir eşleşme yükümlülük değil bir İŞARETtir (sinif + guven). Sütun adı önce KATLANIR (sutunAdiKatla):
+#   camelCase sınırlarına `_`  →  Türkçe küçük harf (İ→i, I→ı)  →  ASCII katlama (ç→c ğ→g ı→i ö→o ş→s ü→u)  →  harf/rakam dışı her dizi tek `_`.
+#   Örnek: `İletişim_Telefonu` → `iletisim_telefonu`, `TCKimlikNo` → `tc_kimlik_no`, `Doğum Tarihi` → `dogum_tarihi`.
+# `desen` bu katlanmış ada uygulanan bir JS düzenli ifadesidir (`u` bayrağı, `i` bayrağı YOK): yalnız küçük ASCII harf, rakam ve `_` yazılır; sözcük sınırı
+# `(^|_)` ve `(_|$)` ile verilir (`urun_adi` içindeki `adi`, `zip` içindeki `ip` böylece eşleşmez). Gruba sınırsız tekrar (`(a+)+`) yasaktır; derleyici reddeder.
+#
+# Bir sütun birden çok SINIFA girebilir (`cocuk_saglik_raporu` → saglik + cocuk); aynı sınıf için en iyi eşleşme seçilir: özel nitelikli olan, sonra `yuksek` olan,
+# sonra bu dosyada önce gelen. Bu yüzden belirli desenleri genel desenlerden ÖNCE yazın.
+#
+# `guven`: yuksek = ad başlı başına kişisel veriyi gösterir (tckn, iban, eposta, dogum_tarihi). orta = olası ama belirsiz (konum, adres, cinsiyet, rolle birleşen ad).
+# `ozel_nitelikli`: KVKK m.6 (ırk/etnik köken, siyasi düşünce, felsefi/dini inanç, kılık-kıyafet, dernek/vakıf/sendika üyeliği, sağlık, cinsel hayat,
+# ceza mahkûmiyeti ve güvenlik tedbirleri, biyometrik ve genetik veri). `sinif` kümesi kapalıdır; din/ırk/sendika gibi özel nitelikliler `kimlik` sınıfında
+# `ozel_nitelikli: true` ile işaretlenir.
+#
+# EŞLEŞTİRME SÜRÜMLERİ (gateway/src/uyum/sema.ts `sutunAdiSurumleri`): desen adın üç sürümünden herhangi birine uyarsa sütun eşleşir. (1) katlanmış ad; (2) rakamsız sürüm: harf/rakam
+# sınırlarına `_` konur, yalnız rakamdan oluşan sözcükler atılır (`phone2` → `phone`, `address_line1` → `address_line`); (3) onun tekil sürümü: sözcüklerin sonundaki `s`, `es`
+# (`addresses`), `ler/lar`, `leri/lari` atılır (`emails` → `email`, `adresler` → `adres`, `epostalar` → `eposta`). Rakamı anlamlı adlar (`ipv4`, `icd10`, `cvv2`) 1. sürümle eşleşir; bu
+# yüzden desenlerde rakam yazılabilir. Çoğul ve rakam için ayrıca desen yazmayın.
+#
+# NİTELEYEN DIŞLAMASI (aynı dosya, `dislayanEk` ve `sutunSiniflari`): Türkçede de İngilizcede de tamlamanın asıl sözcüğü sondadır. Kişisel sözcük yalnız niteleyense, yani ondan SONRA bir nesne, ayar,
+# görünüm, sayaç, tür ya da dış anahtar sözcüğü geliyorsa (`email_subject`, `password_policy`, `phone_label`, `email_count`, `address_type`, `address_id`) eşleşme şu kurala göre atılır:
+#   - ÖZEL OLMAYAN eşleşme atılır; sözcük sonda da ortada da olabilir (`email_template_name`). Sondaki rakamlar sayılmaz (`email_count2`).
+#   - ÖZEL NİTELİKLİ eşleşme atılmaz (`ethnic_group`, `hasta_id`, `patient_type`, `disability_category`). Tek istisna: ad SAYAÇ ekiyle (`_count`, `_sayisi`, `_adedi`, `_ratio`) bitiyorsa ve `guven: orta` ise
+#     (`patient_count`, `hasta_sayisi`); `yuksek` özel eşleşme sayaç ekiyle de korunur (`diagnosis_count`, `sabika_sayisi`: kişi başına tanı/mahkûmiyet sayısı da özel veridir).
+#   - `cocuk` eşleşmesi yalnız SAYAÇ ekiyle atılır (`cocuk_sayisi`): sınıf kişinin çocuk olduğunu söyler, satırın anahtarı da bunu söyler (`ogrenci_id`, `veli_id`, `cocuk_id`).
+#   - Değeri seçim listesinden gelen bilgilerin ve adres bölümlerinin dış anahtarı ya da türü, değerin kendisidir; atılmaz (`cinsiyet_id`, `uyruk_id`, `adres_ilce_id`, `gender_type`).
+#   - `_list` ve `_listesi` HİÇBİR eşleşmeyi atmaz: `email_list`, `adres_listesi` (kişisel) ve `ilac_listesi`, `religion_list`, `criminal_record_list` (özel nitelikli) işaretlenir.
+# Sözcük listeleri `sema.ts`tedir; oraya yazılmayanların (durum, saklanma biçimi, parça, geçmiş) gerekçesi de oradadır.
+# Desenin kendisi son sözcüğü tüketiyorsa eşleşme zaten geçerlidir (`blood_group`, `kan_grubu`). `guven` değeri bu dışlamayı da belirler: bir sözcüğün başka anlamı olabiliyorsa
+# (`retina_display`, `denomination`) özel nitelikli deseni `orta` yazın (işaretlenir, ama sayaç ekiyle düşebilir); kesin özel veri adları `yuksek` yazılır ve hiçbir ekle düşmez.
+# Kapı testi: sema-sozluk.test.ts `ozel_nitelikli_ek_ile_dusmez`.
+#
+# KVKK m.6 KAPSAMI: on iki başlığın hepsi için en az bir Türkçe ve bir İngilizce ad vardır ve test tablosuyla (sema-sozluk.test.ts `kvkk_m6_basliklari`) korunur:
+# ırk, etnik köken, siyasi düşünce, felsefi inanç, din/mezhep/diğer inanç, kılık-kıyafet, dernek/vakıf/sendika üyeliği, sağlık, cinsel hayat, ceza mahkûmiyeti ve güvenlik tedbirleri,
+# biyometrik, genetik. Yeni bir başlık eklenirse ya da bir desen silinirse o test düşer. Özel nitelikli bir eşleşme aynı sınıftaki özel olmayan eşleşmeden HER ZAMAN önce gelir
+# (`sex_life` genel `sex` desenine de uyar ama özel nitelikli sonuç kazanır).
+#
+# BİLİNÇLİ OLARAK EŞLEŞMEYENLER (yanlış pozitif maliyeti kazançtan büyük): çıplak `ad`/`adi`/`isim`/`name` (ürün ve kategori adları), `id`/`user_id`/`customer_id`
+# (dış anahtarlar), `child_id`/`parent_id` (ağaç yapıları), `mobile`/`disabled`/`login`/`health_check` (bayrak ve durum sütunları), çıplak `ceza` (gecikme cezası),
+# çıplak `zip`/`card`/`photo`/`location_id`, çıplak `cv`/`resume` (`resume_token`, katsayı), `signature`/`imza` (HMAC/dijital imza alanları), `pan` (kart no mu, panel mi), `son_kullanma_tarihi` (ürün SKT'si
+# olabilir). Son inceleme (R2 M-5) bu adların yanlış negatifini ölçtü; yanlış pozitif maliyeti kazançtan büyük olduğundan KORUNDU (`ozgecmis`/`curriculum_vitae` ve `medeni_hali` eklendi). Bu adlar yalnız yukarıdaki
+# gibi kişiye özgü bir ek taşıyorsa (`musteri_adi`, `card_number`) işaretlenir.
+# `tur` (sütun türü) şu an eşleştirmeye katılmaz.
+
+sutunlar:
+  # ===== ÖZEL NİTELİKLİ (KVKK m.6) ==========================================================================================================
+  # --- sağlık
+  - { desen: '(^|_)(saglik|sagligi)(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(teshis|tani_?kodu|diagnosis|diagnoses|icd_?10|icd_?11)(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(hastalik|kronik_?hastalik|disease|illness|alerji|allergy|allergies|gebelik|hamilelik|pregnancy)(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(kan_?grubu|blood_?(type|group))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(engelli|engellilik|engel_?(durumu|orani|derecesi|raporu)|disability|disabled_?(person|worker|employee))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(nabiz|heart_?rate|tansiyon|blood_?pressure|kan_?sekeri|blood_?sugar|glikoz|glucose)(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(tibbi|medical|clinical|klinik)_?(kayit|gecmis|rapor|history|record|data|report|notes?|condition|info|information|status|bilgi|bilgisi|durum|durumu)(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(hiv|diabetes|diyabet|seker_?hastaligi|cancer|kanser|depression|depresyon|epilepsy|epilepsi|asthma|astim)(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(aids|covid|covid_?19|coronavirus)(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }   # `teaching_aids`, `covid_rules`/`coronavirus_banner` (duyuru metni) olabilir
+  - { desen: '(^|_)(mental_?health|ruh_?sagligi|psikolojik|psychological|psikiyatrik|psychiatric|psikiyatri|psychiatry)(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(therapy|terapi)(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }   # `therapy_area` (ürün/ilaç kategorisi), fizik/saç terapisi olabilir
+  - { desen: '(^|_)(belirti|tahlil|tahlili|lab_?(result|results|sonuc|sonucu|sonuclari)|doktor_?notu|doctor_?notes?|kan_?degeri|kan_?tahlili|blood_?test|sick_?leave|medical_?leave|hastalik_?izni|istirahat_?raporu)(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(semptom|symptoms?|laboratuvar)(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }   # `symptom_checker` (özellik adı), `laboratuvar_id` (kurum) olabilir
+  - { desen: '(^|_)(hamile|pregnant|gebe)(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(vaccination|vaccine|immunization|asi_?(durumu|kaydi|karti|tarihi))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }   # aşı/ilaç stoku da olabilir
+  - { desen: '(^|_)(ilac|medication|prescription|recete|tedavi|ameliyat|surgery|muayene|epikriz|anamnez)(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }
+  - { desen: '(^|_)(hasta|patient)(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }
+  - { desen: '(^|_)health_?(status|condition|record|history|data|info|insurance|card)(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }
+  - { desen: '(^|_)(bmi|vki|vucut_?kitle_?indeksi|body_?mass_?index)(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }
+  # sağlık eş anlamlıları (2026-12-24)
+  - { desen: '(^|_)((on_?)?(tani|tanisi|tanilari?))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }   # `tani` başka alanlarda da «teşhis» olabilir (`ariza_tani`)
+  - { desen: '(^|_)(icd(_?(9|kodu|code|kod))?)(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)((tibbi|medikal|medical|clinical|klinik|hospital|hastane)_?(gecmisi|kaydi|raporu|belge|belgesi|dosya|dosyasi|file|bulgu|bulgusu|findings?|notu|issues?|problems?|needs?|certificate|exam|examination|summary|treatment|diagnosis))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)((rahatsizlik|rahatsizligi|enfeksiyon|infection|bulasici_?hastalik|komorbidite|comorbidity|comorbidities))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }
+  - { desen: '(^|_)((hipertansiyon|hypertension|hepatit|hepatitis|tuberkuloz|tuberculosis|migren|migraine|obezite|obesity|alzheimer|parkinson|tumor|tumour|insulin|hemoglobin))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)((anksiyete|anxiety|bipolar|sizofreni|schizophrenia|otizm|autism|adhd|dehb|psikolog|psychologist|psikoterapi|psychotherapy|terapist|therapist))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }
+  - { desen: '(^|_)((alerjisi|alerjik|allergic|intolerans|intoleransi|intolerance))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)((maluliyet|maluliyeti|is_?goremezlik|ozur_?(durumu|orani|grubu)|handicap|(visual|hearing|mobility)_?impairment|wheelchair|tekerlekli_?sandalye|(special|accessibility)_?needs?|ozel_?gereksinim[a-z]*))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }   # `handicap` spor puanı olabilir; çıplak `impairment` (muhasebe) bilinçli yok
+  - { desen: '(^|_)(((madde|sigara|alkol|ilac)_?(kullanimi|bagimliligi)|(substance|alcohol|drug|tobacco)_?(use|abuse|addiction|consumption)|smoker|smoking_?status|sigara_?iciyor_?mu))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)((regl|adet_?dongusu|menstrual|menstruation|ovulation|yumurtlama|menopoz|menopause|dogum_?kontrol|contracepti(ve|on)|kurtaj|abortion|miscarriage|tup_?bebek|ivf|infertility|kisirlik|emzirme|breastfeeding))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)((rontgen|mri|tomografi|ultrason|ultrasound|ekg|ecg|biyopsi|biopsy|patoloji|pathology|radyoloji|radiology|goruntuleme_?sonucu))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }   # `x_ray` bilinçli yok: izleme aracı adı olabilir
+  - { desen: '(^|_)(fertility|kolesterol|cholesterol|(oksijen|oxygen)_?(seviyesi|level))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }   # toprağın verimi (`soil_fertility`), besinin kolesterolü, sensörün oksijeni olabilir
+  - { desen: '(^|_)((spo2|(oksijen|oxygen)_?(saturasyonu|saturation)|vital_?signs?|hayati_?bulgular|yasamsal_?bulgular|(vucut|body)_?(isisi|sicakligi|temperature|fat|yagi?_?orani)))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)((yatis_?(nedeni|tanisi)|taburcu(luk)?|discharge_?(summary|diagnosis)|hospitali[sz](ed|ation)|triyaj|protez|prosthe(sis|tic)|organ_?(bagisi|nakli|donor|donation)))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }
+  - { desen: '(^|_)((aile_?hekimi|family_?(doctor|physician)|primary_?care_?(doctor|physician|provider)|attending_?physician|tedavi_?eden_?(doktor|hekim)))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }   # kişinin hekimi; `doctor_name` tek başına hekimin kendi verisidir
+  - { desen: '(^|_)((asi_?(adi|dozu|turu)|vaccinated|immuni[sz]ed|drug|drugs|medicine|medicines|dozaj|dosage|e_?recete|treatment_?(plan|notes?|history|start|end|date)))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }   # çıplak `treatment` bilinçli yok: deney kolu olabilir
+  - { desen: '(^|_)((dietary_?(restrictions?|requirements?|needs?)|(beslenme|diyet|gida)_?(kisiti|kisitlamasi|kisitlamalari)))(_|$)', sinif: saglik, ozel_nitelikli: true, guven: orta }   # sağlık ya da inanç gösterebilir
+  # --- din, ırk/etnik köken, siyasi düşünce, sendika/dernek üyeliği, cinsel hayat
+  - { desen: '(^|_)(religion|religious|mezhep|dini_?inanc)(_|$)', sinif: kimlik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(tarikat|cemaat|dini_?(aidiyet|gorus))(_|$)', sinif: kimlik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(faith|denomination)(_|$)', sinif: kimlik, ozel_nitelikli: true, guven: orta }   # `denomination` para birimi/madde değeri, `good_faith` hukuki terim olabilir
+  - { desen: '(^|_)(felsefi|philosophical)_?(inanc|gorus|gorusu|belief|beliefs|view|views|opinion|opinions|dusunce|dusuncesi)(_|$)', sinif: kimlik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(belief|beliefs|inanclar|inanc_?sistemi|world_?view|worldview|dunya_?gorusu|ideology|ideoloji|ideolojik)(_|$)', sinif: kimlik, ozel_nitelikli: true, guven: orta }
+  - { desen: '(^|_)(din|dini|inanc)(_|$)', sinif: kimlik, ozel_nitelikli: true, guven: orta }   # `din` Alman sanayi standardı DIN ile karışabilir
+  - { desen: '(^|_)(irk|irki|irksal|etnik|etnik_?(koken|kimlik|grup)|ethnicity|ethnic|ethnic_?origin|racial|racial_?origin|ten_?rengi|skin_?(color|colour|tone))(_|$)', sinif: kimlik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)race(_|$)', sinif: kimlik, ozel_nitelikli: true, guven: orta }   # oyun karakter ırkı da olabilir
+  - { desen: '(^|_)(siyasi|siyasal|political|parti_?uyeligi|party_?affiliation)(_|$)', sinif: kimlik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)((parti|party)_?(uye|membership|tercihi)|oy_?(tercihi|verdigi)|voting_?(preference|record|history)|vote_?(choice|preference))(_|$)', sinif: kimlik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(sendika|sendikal|trade_?union|labou?r_?union|union_?member(ship)?)(_|$)', sinif: kimlik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(dernek|vakif|association|foundation|cooperative|kooperatif)_?(uye|uyesi|uyeligi|uyelik|member|members|membership)(_|$)', sinif: kimlik, ozel_nitelikli: true, guven: orta }
+  - { desen: '(^|_)(kilik_?kiyafet|kiyafet_?(tercihi|secimi|bilgisi)|giyim_?tarzi|headscarf|bas_?ortusu|hijab|burka|burqa|religious_?(dress|attire|clothing)|dini_?(kiyafet|giyim)|clothing_?(style|preference|choice))(_|$)', sinif: kimlik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(dress_?code|attire|kiyafet)(_|$)', sinif: kimlik, ozel_nitelikli: true, guven: orta }   # işyeri/mekân kıyafet kuralı da olabilir
+  # cinsel hayat: genel `sex/cinsiyet/gender` deseninden (aşağıda, özel olmayan) ÖNCE yazıldı; özel nitelikli eşleşme yine de her zaman kazanır.
+  - { desen: '(^|_)(cinsel_?(yonelim|hayat|tercih|kimlik|iliski|gecmis|yasam|egilim|davranis)|sexual_?(orientation|life|preference|history|behavio(u)?r|identity|activity)|sex_?(life|orientation|preference|history)|seks_?(hayati|yasami))(_|$)', sinif: kimlik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(escinsel|homoseksuel|heteroseksuel|biseksuel|homosexual|heterosexual|bisexual|transgender|trans_?status)(_|$)', sinif: kimlik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(gender_?identity|cinsiyet_?kimligi|lgbt[a-z]*)(_|$)', sinif: kimlik, ozel_nitelikli: true, guven: orta }
+  # --- biyometrik ve genetik
+  - { desen: '(^|_)(biyometrik|biyometri|biometric|biometrics|biometry)(_|$)', sinif: biyometrik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(parmak_?izi|el_?izi|avuc_?izi|palm_?print|voice_?print|ses_?izi|iris_?tarama|iris_?scan|retina_?scan|retina_?tarama)(_|$)', sinif: biyometrik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(yuz|face|facial)_?(tanima|tanimlama|verisi|sablonu|template|embedding|encoding|vector|print|recognition|landmarks|data|scan|features)(_|$)', sinif: biyometrik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(face|facial|yuz)_?(image|images|photo|foto|fotograf|resmi|goruntusu|picture)(_|$)', sinif: biyometrik, ozel_nitelikli: true, guven: orta }
+  - { desen: '(^|_)(iris_?(code|scan|template|tarama|kodu|data)|palm_?vein|vein_?pattern|damar_?izi|yuruyus_?analizi|keystroke_?dynamics)(_|$)', sinif: biyometrik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(retina|retinal|gait)(_|$)', sinif: biyometrik, ozel_nitelikli: true, guven: orta }   # `retina_display` (ekran), `gait_speed` (robotik/spor) olabilir
+  - { desen: '(^|_)(voice|ses)_?(sample|recording|biometric|kaydi|ornegi|verisi)(_|$)', sinif: biyometrik, ozel_nitelikli: true, guven: orta }   # çağrı kaydı da olabilir
+  - { desen: '(^|_)(face_?id|faceid)(_|$)', sinif: biyometrik, ozel_nitelikli: true, guven: orta }
+  - { desen: '(^|_)(fingerprint|finger_?print)(_|$)', sinif: biyometrik, ozel_nitelikli: true, guven: orta }   # cihaz/dosya parmak izi de olabilir
+  - { desen: '(^|_)(genetik|genetic|genetics|dna|genom|genome|genotype|genotip|alel|allele|gen_?(testi|verisi))(_|$)', sinif: biyometrik, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(kromozom|chromosome)(_|$)', sinif: biyometrik, ozel_nitelikli: true, guven: orta }   # `chromosome_id` biyoinformatik/genetik algoritma sütunu olabilir
+  # --- ceza mahkûmiyeti ve güvenlik tedbirleri
+  - { desen: '(^|_)(sabika|sabikasi|sabikali|mahkumiyet|mahkumiyeti|adli_?sicil|criminal|conviction|convictions|guvenlik_?tedbiri)(_|$)', sinif: ceza, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)ceza_?(kaydi|gecmisi|durumu|infaz|sicili)(_|$)', sinif: ceza, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(suc_?(kaydi|gecmisi|dosyasi)|adli_?(kayit|dosya)|police_?record|arrest|arrested|tutuklama|tutuklu|tutukluluk|gozalti|hapis|hapis_?cezasi)(_|$)', sinif: ceza, ozel_nitelikli: true, guven: yuksek }
+  - { desen: '(^|_)(prisoner|jail|parole|denetimli_?serbestlik|convicted|felony|misdemeanou?r|hukumlu|mahkum|inmate|ceza_?evi|criminal_?probation|probation_?officer)(_|$)', sinif: ceza, ozel_nitelikli: true, guven: yuksek }   # `probation` tek başına İK deneme süresi olabilir; bilinçli yok
+  - { desen: '(^|_)(prison|infaz)(_|$)', sinif: ceza, ozel_nitelikli: true, guven: orta }   # `prison_capacity` (kurum), `infaz_tarihi` (icra/mevzuat tarihi) olabilir
+
+  # ===== KİMLİK ============================================================================================================================
+  - { desen: '(^|_)(tckn|tc_?kimlik(_?(no|numarasi))?|t_c_kimlik|tc_?kn|vatandaslik_?(no|numarasi)|vatandas_?no)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)tc_?no(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)(kimlik_?(no|numarasi|numara)|identity_?(no|number)|identification_?(no|number)|national_?(id|identity)(_?(no|number))?|ulusal_?kimlik|ssn|social_?security_?(no|number))(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)(pasaport|passport)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)(ehliyet|drivers?_?licen[cs]e|driving_?licen[cs]e)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)(sgk|ssk|bagkur)_?(sicil_?)?(no|numarasi)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)(ad_?soyad|adi_?soyadi|ad_?soyadi|isim_?soyisim|isim_?soyad|full_?name|first_?name|last_?name|given_?name|family_?name|middle_?name|surname|soyad|soyadi|soyisim)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)(anne|baba|ana|mother|father|maiden)_?(adi|ad|name|isim|soyadi|kizlik_?soyadi)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)(kizlik_?soyadi|maiden_?name)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)(medeni_?(hal|hali|durum|durumu)|marital_?status|civil_?status)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)(uyruk|uyrugu|vatandaslik|nationality|citizenship)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)(musteri|hasta|ogrenci|calisan|personel|uye|abone|kisi|sahip|alici|gonderen|yetkili|veli|customer|patient|student|employee|member|subscriber|owner|recipient|sender|contact|applicant|candidate|aday|basvuran)_?(adi|ad|isim|name)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)(cinsiyet|gender|sex)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)(dogum_?yeri|birth_?place|place_?of_?birth|nufus_?cuzdani|askerlik_?durumu?|meslek|occupation|ozgecmis|curriculum_?vitae)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)(sicil_?no|sicil_?numarasi|personel_?(no|numarasi)|employee_?(no|number)|calisan_?no)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)(vergi_?(no|numarasi|kimlik_?no)|tax_?(id|number|no)|vkn)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: orta }   # tüzel kişi vergi numarası kişisel veri değildir
+  - { desen: '(^|_)(plaka|arac_?plaka|license_?plate|number_?plate|vehicle_?plate)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)(selfie|vesikalik|profil_?(foto|fotograf|resmi)|profile_?(pic|picture|image|photo)|kimlik_?foto|id_?photo)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: orta }
+  # kimlik belgesi eş anlamlıları (2026-12-24)
+  - { desen: '(^|_)(kimlik_?(kart[a-z]*|belge[a-z]*|seri[a-z]*|fotokopi[a-z]*|goruntu[a-z]*|on_?yuz[a-z]*|arka_?yuz[a-z]*))(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: yuksek }   # `kimlik_bilgileri` bilinçli yok: oturum bilgisi (credentials) anlamında da kullanılır
+  - { desen: '(^|_)((nufus_?(cuzdan[a-z]*|kayit[a-z]*|kaydi|ornegi)|cuzdan_?seri[a-z]*|aile_?sira_?no|birey_?sira_?no|kutuk_?(sira_?)?no))(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: orta }   # `cilt_no` bilinçli yok: kitap ve dergi cildi
+  - { desen: '(^|_)((identity|id|identification|national)_?(card|document|doc|paper|papers))(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: orta }   # `id_document` ön ekli dış anahtar da olabilir
+  - { desen: '(^|_)(((government|gov)_?(issued_?)?|state_?issued_?)id)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: yuksek }   # `state_id` bilinçli yok: eyalet tablosunun dış anahtarı
+  - { desen: '(^|_)(tc)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: orta }   # Türkiye'deki şemalarda kimlik numarası; `tc_id` (deneme kaydı) dış anahtar sayılıp düşer
+  - { desen: '(^|_)((yabanci_?kimlik[a-z]*|ykn|alien_?(no|number|registration)|(foreigner|resident)_?(id_?)?(no|number)|resident_?card))(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: yuksek }   # `resident_id` ve `foreign_id` bilinçli yok: dış anahtar
+  - { desen: '(^|_)((ikamet|oturma|calisma)_?(izni|tezkeresi)|(residence|residency|work)_?permit)(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)((visa_?(no|number|type|status|expiry)|vize_?(no|numarasi|turu|bitis)|travel_?document|seyahat_?belgesi|green_?card|immigration_?status|multeci|refugee|asylum))(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: orta }   # çıplak `visa` kart markası, `vize` ara sınav olabilir
+  - { desen: '(^|_)((surucu_?belge[a-z]*|drivers?_?permit|driver_?lic|military_?(status|service)|askerlik|terhis_?(tarihi|belgesi)|dogum_?belgesi|birth_?certificate|evlilik_?cuzdani|marriage_?certificate))(_|$)', sinif: kimlik, ozel_nitelikli: false, guven: orta }
+
+  # ===== İLETİŞİM ==========================================================================================================================
+  - { desen: '(^|_)(telefon[a-z]*|telephone|(cell|home|work|office)_?phone|phone|phone_?(no|num|number)|gsm|gsm_?no|msisdn|cep_?(no|tel|telefon[a-z]*|numarasi)|mobile_?(no|num|number|phone|tel))(_|$)', sinif: iletisim, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)mobile[0-9]+(_|$)', sinif: iletisim, ozel_nitelikli: false, guven: orta }   # `mobile` tek başına bayrak olabilir (is_mobile); `mobile1/mobile2` ikinci telefondur
+  - { desen: '(^|_)(tel|faks|fax|cep)(_?(no|numarasi|number))?(_|$)', sinif: iletisim, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)(e_?posta|e_?mail|email)(_?(adres|adresi|address|addr))?(_|$)', sinif: iletisim, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)mail(_?(adres|adresi|address))?$', sinif: iletisim, ozel_nitelikli: false, guven: orta }
+  # `adres` ip/mac/cüzdan/web adresi değildir: bunlar ayrı sınıflarda (ya da hiçbirinde); önceki sözcük dışlanır.
+  - { desen: '(?<![a-z0-9])(?<!(^|_)(ip|mac|web|url|wallet|cuzdan|bellek|memory|contract|host|server|sunucu|network|ag|blockchain|eth|btc|remote|src|dst|peer|bind|listen)_)(adres|adresi|address|addr)(_|$)', sinif: iletisim, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)(posta_?kodu|zip_?code|zipcode|postal_?code|postcode|mahalle|sokak|cadde|street|kapi_?no|bina_?no|daire_?no)(_|$)', sinif: iletisim, ozel_nitelikli: false, guven: orta }
+  # ikamet eş anlamlıları (2026-12-24)
+  - { desen: '(^|_)(ikamet(gah)?(_?(adresi|yeri|ili|ilcesi|sehri|il|ilce|sehir|belgesi))?)(_|$)', sinif: iletisim, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)((residence|residency|domicile|yerlesim_?yeri|hometown|home_?(town|city|district)|city_?of_?residence|memleket|memleketi))(_|$)', sinif: iletisim, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)((oturdugu|yasadigi|dogdugu)_?(il|ilce|yer|adres|sehir|semt|ulke))(_|$)', sinif: iletisim, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)((apartman|apartment|apt|flat|house|building)_?(no|num|number|numarasi))(_|$)', sinif: iletisim, ozel_nitelikli: false, guven: orta }   # `kat_no`, `blok_no` ve çıplak `daire` bilinçli yok: bina katı, veri bloğu, kurum dairesi
+  - { desen: '(^|_)((avenue|boulevard|bulvar|semt|semti|uavt(_?(kodu|no))?|street_?(name|number)))(_|$)', sinif: iletisim, ozel_nitelikli: false, guven: orta }   # `uavt`: ulusal adres veri tabanı kodu
+
+  # ===== KONUM =============================================================================================================================
+  - { desen: '(^|_)(latitude|longitude|enlem|boylam|latlng|latlon|lat|lng|lon)(_|$)', sinif: konum, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)(konum|konumu|location|geolocation|geo_?location|geo_?loc|gps|koordinat|koordinatlar|coordinates?|geo_?point|geo_?coords?)(?!_(id|kodu|tipi|type)(_|$))(_|$)', sinif: konum, ozel_nitelikli: false, guven: orta }
+
+  # ===== FİNANS ============================================================================================================================
+  - { desen: '(^|_)iban', sinif: finans, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)(kredi_?kart[a-z]*|banka_?kart[a-z]*|credit_?card[a-z]*|debit_?card[a-z]*|kart_?(no|numarasi|sahibi|skt)|card_?(no|num|number|holder|expiry)|cc_?(no|num|number)|cardnumber|ccnumber|cvv2?|cvc2?|ccv)(_|$)', sinif: finans, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)(hesap_?(no|numarasi)|account_?(no|number|num)|bank_?account|banka_?hesab[a-z]*|swift|swift_?kodu)(_|$)', sinif: finans, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)((beklenen|istenen|expected|desired)_?(maas|salary|income)_?(min|max|minimum|maximum)|maas_?ucreti)(_|$)', sinif: finans, ozel_nitelikli: false, guven: orta }   # `salary_range` gibi kişinin beyanıdır; çıplak `salary_max` (ilanın sınırı) bilinçli yok
+  - { desen: '(^|_)(maas|net_?maas|brut_?maas|salary|wage|aylik_?gelir|monthly_?income|income|gelir_?duzeyi)(_|$)', sinif: finans, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)(kredi_?(skoru|notu|puani|limiti)|credit_?(score|limit|rating)|findeks|risk_?skoru)(_|$)', sinif: finans, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)(sigorta_?(no|numarasi|police|police_?no)|insurance_?(no|number|policy|policy_?no)|police_?no)(_|$)', sinif: finans, ozel_nitelikli: false, guven: orta }
+
+  # ===== ÇEVRİMİÇİ KİMLİK ==================================================================================================================
+  - { desen: '(^|_)(ip_?adres[a-z]*|ip_?address|ip_?addr|ipv4|ipv6|remote_?addr|remote_?ip|client_?ip|user_?ip|kullanici_?ip|istemci_?ip|source_?ip|src_?ip|last_?ip|login_?ip|son_?ip|giris_?ip|x_?forwarded_?for)(_|$)', sinif: cevrimici_kimlik, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)ip(_|$)', sinif: cevrimici_kimlik, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)(mac_?adres[a-z]*|mac_?address|mac_?addr|bssid)(_|$)', sinif: cevrimici_kimlik, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)((cihaz|device|aygit)_?(id|no|kimlik|kodu|uuid|guid|token|identifier|fingerprint|serial|imei)|imei|imsi|idfa|idfv|gaid|aaid|udid|android_?id|advertising_?id|reklam_?(id|kimligi))(_|$)', sinif: cevrimici_kimlik, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)(cookie|cerez)_?(id|kimlik|token|uuid)(_|$)', sinif: cevrimici_kimlik, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)((fcm|push|apns|notification|bildirim)_?token|user_?agent|useragent|browser_?fingerprint|canvas_?fingerprint)(_|$)', sinif: cevrimici_kimlik, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)(session|oturum)_?(id|token|kimlik)(_|$)', sinif: cevrimici_kimlik, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)(kullanici_?adi|username|user_?name|login_?(name|id|adi|kodu)|nickname|nick_?name|nick|takma_?ad|screen_?name)(_|$)', sinif: cevrimici_kimlik, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)(sifre|parola|password|passwd|pwd|pass_?hash|sifre_?hash|parola_?hash|password_?hash|hashed_?password)(_|$)', sinif: cevrimici_kimlik, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)(twitter|instagram|facebook|linkedin|tiktok|telegram|whatsapp|skype|discord|snapchat|youtube)(_?(id|hesap|hesabi|handle|username|user|url|link|no))?$', sinif: cevrimici_kimlik, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)(google|apple|github|facebook|twitter|microsoft|linkedin|oauth)_?(id|uid|sub|user_?id)$', sinif: cevrimici_kimlik, ozel_nitelikli: false, guven: orta }
+
+  # ===== DOĞUM TARİHİ ======================================================================================================================
+  - { desen: '(^|_)(dogum_?(tarihi|tarih|gunu|yili|tar)|birth_?(date|day|year)|date_?of_?birth|dob|born_?(on|at))(_|$)', sinif: dogum_tarihi, ozel_nitelikli: false, guven: yuksek }
+  # `max_age`, `cache_age`, `file_age` gibi kişi yaşı olmayan kullanımlar önceki sözcükle dışlanır
+  - { desen: '(?<![a-z0-9])(?<!(^|_)(max|min|cache|file|item|record|data|token|session|stale|account|page|doc|document|post|image|key|ttl)_)(yas|yasi|age)(_|$)', sinif: dogum_tarihi, ozel_nitelikli: false, guven: orta }
+
+  # ===== ÇOCUK =============================================================================================================================
+  # Çocuğa ait veri profilde `cocuk_kullanici: bilinmiyor` üretir (reşit olmayan kullanıcı olup olmadığı şemadan bilinemez).
+  - { desen: '(^|_)(cocuk[a-z]*|children|child_?(age|name|dob|birth|info|data)|adolescent|is_?minor|resit_?degil|under_?age)(_|$)', sinif: cocuk, ozel_nitelikli: false, guven: yuksek }
+  - { desen: '(^|_)(veli|vasi|ebeveyn|guardian|parental_?consent|parent_?(email|phone|contact|consent))(_|$)', sinif: cocuk, ozel_nitelikli: false, guven: orta }
+  - { desen: '(^|_)(ogrenci|student)(_|$)', sinif: cocuk, ozel_nitelikli: false, guven: orta }

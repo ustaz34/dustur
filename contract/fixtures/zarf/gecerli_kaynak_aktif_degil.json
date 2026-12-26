@@ -1,0 +1,32 @@
+{
+  "durum": "kaynak_erisilemedi",
+  "sebep": "kaynak_aktif_degil",
+  "uyari": [],
+  "kaynak": "kvkk",
+  "kaynaklar_durumu": [
+    {
+      "kaynak": "kvkk",
+      "durum": "erisilemedi",
+      "sebep": "kaynak_aktif_degil",
+      "toplam": null
+    }
+  ],
+  "sorgu": {
+    "kurum": "kvkk",
+    "sorgu": "açık rıza"
+  },
+  "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": []
+  },
+  "toplam": null,
+  "kapsam_notu": null,
+  "sonuclar": [],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-19T10:00:00.123+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+}

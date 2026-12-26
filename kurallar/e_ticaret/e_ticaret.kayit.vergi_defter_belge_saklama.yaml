@@ -1,0 +1,98 @@
+# Onay: metni kullanıcı onayladı, 2026-12-24 (surum 6). Hukukçu onayı yok; bağımsız ajan incelemesi yandaki .inceleme.md dosyasındadır.
+# Kaynak: 213 sayılı Kanunun yerel mevzuat görüntüsündeki metni. Kanunun maddelerinde numaralı fıkra yoktur; adresler bu yüzden madde düzeyindedir.
+# Tetik `isletme_turu`na bakar (değerlerin tanımı: docs/uyum-kapsam.md §6): işletmesi olan herkese döner, `yok` diyene dönmez, alan yazılmazsa koşulludur. Alan, defter tutma
+# mecburiyetini söylemez: esnafın bir bölümü defter tutmaz (m.173), belgesini yine saklar (m.254; 193 m.9, 46); kimin neyi saklayacağını metin ayırır.
+# İkinci kitabın üçüncü kısmı «Vesikalar»dır (m.227–242; fatura m.229), ikinci kısmı «Defter Tutma» (m.171–226). Yerel metinde kısım başlığı yoktur; başlıklar 24 Aralık 2026'da canlı metinden okundu.
+# Elektronik defter ve belge hükmü mükerrer m.242'dedir; kural-dogrula mükerrer maddeyi sınayamadığı için dayanak değildir, metinde anılır.
+kimlik: e_ticaret.kayit.vergi_defter_belge_saklama
+surum: 6
+baslik: "Fatura, defter ve öbür vergi belgelerinin beş yıl saklanması ve istenince ibrazı (213 sayılı Vergi Usul Kanunu)"
+alan: e_ticaret
+tetik: { alan: isletme_turu, icinde: [sirket, tacir_sahis, esnaf_serbest_meslek] }
+yukumluluk: >
+  Defter tutmak zorunda olan işletme (213 sayılı Kanun m.172; ör. ticaret şirketi, ticaret ve sanat erbabı, serbest
+  meslek erbabı), defterlerini ve vergi belgelerini (m.227-242; ör. fatura, ücret bordrosu, tüccarın ticari
+  yazışması), ilgili oldukları yılı izleyen takvim yılından başlayarak beş yıl saklar (m.253). Yalnız 2026'yı
+  ilgilendiren faturada süre 1 Ocak 2027'de başlar, 31 Aralık 2031'de dolar. Belge sonraki yılların vergisini de
+  ilgilendiriyorsa (ör. amortismanı süren malın faturası) ya da işletmenin özel hesap dönemi varsa (m.174) sürenin
+  hangi yıldan sayılacağını Kanun açıkça yazmaz; silmeden önce mali müşavire ya da hukukçuya sorulur. Defter tutmak
+  zorunda olmayan da almaya mecbur olduğu fatura, gider pusulası ve müstahsil makbuzunu, düzenlendiği tarihi izleyen
+  takvim yılından başlayarak beş yıl, tarih sırasıyla saklar (m.254). Kazancı basit usulde tespit edilen, mal alışını,
+  giderini ve hasılatını gösteren belgelerin hepsini saklar (ör. kestiği fatura, aldığı serbest meslek makbuzu; 193
+  sayılı Kanun m.46). Vergiden muaf esnaf, gelir ve kurumlar vergisi mükelleflerinden aldığı mal ve gider belgelerini
+  saklar (193 m.9). Bu iki madde süre yazmaz, silmeden önce sorulur; m.46, 213 sayılı Kanunun belge ve muhafaza
+  hükümlerine gönderir (sözleşme, vergi makbuzu dâhil; m.242). Belge, ona uygulanan sürelerin hepsi dolmadan silinmez:
+  tacirde 6102 m.82, e-ticaret kaydında 6563 m.11/3 daha uzun süre öngörür. Vergi incelemesi, tarh zamanaşımının
+  sonuna kadar yapılabilir (m.138); bu süre durabilir ya da geç başlayabilir (m.114). Bu yüzden silmeden önce süren
+  inceleme, dava ya da dolmamış zamanaşımı olup olmadığına bakılır. Süreler dolmuş ve işlemeyi gerektiren başka sebep
+  kalmamışsa belgedeki kişisel veri silinir, yok edilir ya da anonim hâle getirilir (6698 m.7/1). Bu kural öbür
+  müşteri verisini saklamaya dayanak olmaz. Saklama süresi içinde yetkili makam ve memur isterse defter, belge ve
+  elektronik kayıtlar, bunlara erişip okumak için gereken bütün bilgi ve şifrelerle birlikte gösterilir (ibraz;
+  m.256). Bu hükümler elektronik defter ve belge için de geçerlidir, ama saklama ve ibraz usulünü Hazine ve Maliye
+  Bakanlığı belirler (mükerrer m.242/2, mükerrer m.257/1-3). O düzenlemeler bu kuralda yoktur, ayrıca bakılır;
+  bakılmadan kâğıt belge taranıp aslı yok edilmez. Başka işletmelerin defterini ya da faturasını onlar adına tutan
+  yazılımda (ör. muhasebe programı) süre o işletmelerin yükümlülüğüdür; kaydı onlara vermeden silmek onları bu
+  yükümlülüğe aykırı duruma düşürebilir. İşletmenin kendi müşterisine kestiği fatura ise işletmenin belgesidir, onu
+  işletme saklar. Sağlayıcı kendi belgelerini ayrıca saklar. Saklanması ve ibrazı zorunlu defter, kayıt ve belgeyi yok
+  edenler (Kanun kişi ayırmaz) üç yıldan sekiz yıla (m.359/b), gizleyenler on sekiz aydan beş yıla kadar (m.359/a)
+  hapis cezasıyla cezalandırılır; varlığı sabit defter ve belgeyi vergi incelemesinde göstermemek gizleme sayılır.
+  İşletmenin defter tutmak zorunda olup olmadığını profil söylemez; kullanıcıya sorulur.
+parametreler:
+  - { ad: defter_tutanin_vergi_saklama_suresi, deger: 5, birim: yil, olcum_baslangici: ilgili_olunan_yili_izleyen_takvim_yilinin_basi }
+  - { ad: defter_tutmayanin_vergi_saklama_suresi, deger: 5, birim: yil, olcum_baslangici: duzenlenme_tarihini_izleyen_takvim_yilinin_basi }
+dayanaklar:
+  - tr_uri: "tr://kanun/213/m253"
+    tertip: "4"
+    alinti: "Bu Kanuna göre defter tutmak mecburiyetinde olanlar, tuttukları defterlerle üçüncü kısımda yazılı vesikaları, ilgili bulundukları yılı takibeden takvim yılından başlıyarak beş yıl süre ile muhafaza etmeye mecburdurlar."
+    metin_sha256: "677fc6f39a125a88a54807c1aad8b597679a7909abde7319d665cb003b25e11a"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/213/m254"
+    tertip: "4"
+    alinti: "Bu kanuna göre defter tutmak mecburiyetinde olmıyanlar, 232, 234 ve 235 inci maddeler mucibince almaya mecbur oldukları fatura ve gider pusulası ve müstahsil makbuzlarını tarih sırası ile tanzim tarihlerini takip eden takvim yılından başlıyarak beş yıl süre ile muhafaza etmeye mecburdurlar."
+    metin_sha256: "14b72700292490f133786c3a00ed83b2e06a290469fb1eab61cdb7feb18fedb7"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/193/m46"
+    tertip: "4"
+    alinti: "Kazançları bu usulde tespit edilen mükellefler, faaliyetlerine ilişkin mal alış ve giderleri ile hasılatlarını gösteren belgeleri ayrı ayrı dosyalarda saklamak zorundadırlar."
+    metin_sha256: "95a35d266e8c68b57ba19be418fdb347867d6236acc3823fd95885498c9c2e68"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/193/m9" # fıkraları numarasız: adres madde düzeyinde, alıntı 4369 sayılı Kanunla eklenen fıkradan
+    tertip: "4"
+    alinti: "Esnaf muaflığından faydalananlar faaliyetleri ile ilgili olarak satın aldıkları mallara ve giderlerine ilişkin, gelir ve kurumlar vergisi mükelleflerinden aldıkları belgeleri saklamak zorundadırlar."
+    metin_sha256: "9950e416263fa96ecb43a4b5b5dc90b80bdbcc6d0c6a00c26f4e33e4d6da4b38"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/213/m256"
+    tertip: "4"
+    alinti: "mikro fiş, mikro film, manyetik teyp, disket ve benzeri ortamlardaki kayıtlarını ve bu kayıtlara erişim veya kayıtları okunabilir hale getirmek için gerekli tüm bilgi ve şifreleri muhafaza süresi içerisinde yetkili makam ve memurların talebi üzerine ibraz ve inceleme için arz etmek zorundadırlar."
+    metin_sha256: "9ba5d694f9157559a29622bb0de4055976df51aa738384d6743c3bd78c8d536f"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - e_ticaret.kayit.ticari_defter_belge_saklama
+  - e_ticaret.kayit.bilgi_belge_saklama
+  - kvkk.imha.sebeplerin_ortadan_kalkmasi
+  - kvkk.isleme.genel_ilkeler
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null
+istisnalar:
+  - dayanak:
+      tr_uri: "tr://kanun/213/m173"
+      tertip: "4"
+      alinti: "Defter tutma mecburiyeti aşağıda yazılı gerçek ve tüzel kişiler hakkında uygulanmaz"
+      metin_sha256: "fac745bb3e55ee3f9618f7dd37cd49f4497a787f6293426f1f04313cadabde8e"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Defter tutma mecburiyeti m.173'te sayılanlara uygulanmaz; almaya mecbur oldukları fatura, gider pusulası ve müstahsil makbuzunu yine saklarlar (m.254). Bunlardan kazancı basit usulde tespit edilen, mal alış, gider ve hasılat belgelerinin hepsini (193 m.46); vergiden muaf esnaf, gelir ve kurumlar vergisi mükelleflerinden aldığı mal ve gider belgelerini saklar (193 m.9). Gelir ya da kurumlar vergisinden muaf olan, götürü usulde belirlenmeyen başka vergisi için defter tutar (m.173 son fıkra)."
+kart:
+  isler: [saklama, silme, talep_yanitlama]
+  adim: "Fatura, defter ve öbür vergi belgesini alıntıdaki süre dolmadan silmeyin (tacirde ve e-ticarette süre daha uzundur); yetkili memur isterse kaydı, açıp okumaya yarayan şifre ve bilgilerle birlikte gösterin."
+  dayanak: "ilgili bulundukları yılı takibeden takvim yılından başlıyarak beş yıl süre ile muhafaza etmeye mecburdurlar"
+  sinama: "Silme işi belgenin ilgili olduğu son yıla mı bakıyor? Şifreli kaydın anahtarı, kayıt silinene kadar duruyor mu?"
+  acik: "Defter tutmak zorunda olup olmadığınız profilde yok. Taranmış görüntünün kâğıt aslın yerine geçip geçmediği ve e-belge usulü bu kuralda yok."

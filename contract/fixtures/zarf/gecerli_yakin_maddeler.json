@@ -1,0 +1,45 @@
+{
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [],
+  "kaynak": "bedesten",
+  "kaynaklar_durumu": [
+    { "kaynak": "bedesten", "durum": "tamam", "toplam": 1 }
+  ],
+  "sorgu": { "ifade": "kira tespit davası", "kanun_dili": "kira bedelinin belirlenmesi" },
+  "sorgu_yorumu": { "notlar": ["Konuya yakın olabilecek maddeler; mevzuat_getir ile açmadan dayanak göstermeyin."] },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "mevzuat",
+      "kaynak": "bedesten",
+      "kimlik": "bedesten_mevzuat:100001",
+      "mevzuat_no": "6098",
+      "ad": "Türk Borçlar Kanunu",
+      "tur": "KANUN",
+      "tertip": "5",
+      "rg_tarihi": "2011-02-04",
+      "rg_sayisi": "27836",
+      "gerekce_id": null,
+      "resmi_link": "https://mevzuat.adalet.gov.tr/mevzuat/100001",
+      "tr_uri": "tr://kanun/6098",
+      "validity_signal": null,
+      "bayatlik": null,
+      "consensus_signal": null
+    }
+  ],
+  "yakin_maddeler": [
+    { "neden": "sozluk", "soz": "kira tespit", "tr_uri": "tr://kanun/6098/m344", "baslik": "Kira bedeli / Belirlenmesi" },
+    { "neden": "sozluk", "soz": "ödeme emrine itiraz", "kanun": "2004", "madde": "62", "baslik": "Süresi ve şekli" },
+    { "neden": "kanun_dili", "tr_uri": "tr://kanun/4721/m236", "baslik": "Artık değere katılma / Kanuna göre" },
+    {
+      "neden": "kanun_ici",
+      "kanun": "6098",
+      "maddeler": "345 Kira bedeli / Dava açma süresi ve kararın etkisi; 352 Dava yoluyla / Kiracıdan kaynaklanan sebeplerle"
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "auto_proceed",
+  "olcum_zamani": "2026-12-24T10:00:00+03:00"
+}

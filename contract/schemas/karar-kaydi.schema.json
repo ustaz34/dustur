@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loop-hukuk.example/contract/schemas/karar-kaydi.schema.json",
+  "title": "KararKaydi",
+  "description": "Projedeki karar kaydının üst bölümü (docs/karar-kaydi.md). Dosyada her alan tek satırda `anahtar: <JSON değeri>` biçiminde durur; bu şema satırlardan kurulan nesneyi tanımlar.",
+  "$comment": "Okuyucu tools/uyum-proje/kayit.mjs aynı nesneleri kabul ve reddeder (gateway/test/uyum-proje/kayit.test.ts `sema_ve_okuyucu_ayni_karari_verir`). `no`nun dosya adıyla uyuşmasını yalnız okuyucu denetler. varsayim'in alan adları proje-profili.schema.json'a bağlanmaz: profile alan eklenince projedeki eski betik kaydı reddetmesin.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["no", "tarih", "varsayim", "kurallar", "katalog"],
+  "properties": {
+    "no": { "type": "string", "pattern": "^[0-9]{4}$", "description": "Dosya adının başındaki numara." },
+    "tarih": { "type": "string", "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$", "format": "date", "description": "Kararın günü (YYYY-AA-GG)." },
+    "varsayim": {
+      "description": "Kararın dayandığı profil alanları ve o günkü değerleri; yoksa boş nesne.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+      "additionalProperties": {
+        "anyOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }, { "type": "array", "items": { "type": "string" }, "uniqueItems": true }]
+      }
+    },
+    "kurallar": {
+      "description": "Kararın dayandığı kurallar, o günkü sürümleriyle. Karar katalogdaki bir kurala dayanmıyorsa boş dizi.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kimlik", "surum"],
+        "properties": {
+          "kimlik": { "type": "string", "maxLength": 200, "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$" },
+          "surum": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "katalog": { "type": "string", "pattern": "^[0-9a-f]{12}$", "description": "Yanıttaki katalog_surumu." }
+  }
+}

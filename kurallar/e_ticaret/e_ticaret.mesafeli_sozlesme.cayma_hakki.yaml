@@ -1,0 +1,74 @@
+kimlik: e_ticaret.mesafeli_sozlesme.cayma_hakki
+surum: 7
+baslik: "Mesafeli sözleşmede on dört günlük cayma hakkı ve cayma hakkı konusunda bilgilendirme"
+alan: e_ticaret
+tetik:
+  tum:
+    - b2c_satis: true
+    - herhangi:
+        - elektronik_ticaret: true
+        - aracilik_hizmeti: true
+yukumluluk: >
+  Tüketici, mesafeli sözleşmeden on dört gün içinde herhangi bir gerekçe göstermeksizin ve cezai şart ödemeksizin
+  cayma hakkına sahiptir; cayma hakkının kullanıldığına dair bildirimin bu süre içinde satıcı veya sağlayıcıya
+  yöneltilmiş olması yeterlidir. Satıcı veya sağlayıcı, cayma hakkı konusunda tüketicinin bilgilendirildiğini
+  ispat etmekle yükümlüdür. Tüketici cayma hakkı konusunda gerektiği şekilde bilgilendirilmezse cayma hakkını
+  kullanmak için on dört günlük süreyle bağlı değildir; her hâlükârda bu süre cayma süresinin bittiği tarihten
+  itibaren bir yıl sonra sona erer. Tüketici, cayma hakkı süresi içinde malın mutat kullanımı sebebiyle meydana gelen
+  değişiklik ve bozulmalardan sorumlu değildir. Mesafeli sözleşme, tarafların eş zamanlı fiziksel varlığı olmaksızın,
+  uzaktan pazarlama için kurulmuş bir sistem içinde, kurulduğu an da dâhil uzaktan iletişim araçlarıyla (ör. internet,
+  telefon) kurulan sözleşmedir (m.48/1). Kapsam dışı sözleşmeleri (m.48/7) Mesafeli Sözleşmeler Yönetmeliği m.2/2
+  sayar: ör. finansal hizmetler (6502 m.49 uygulanır), konut kiralama, paket tur, yolcu taşıma (bazı yükümlülükler
+  sürer); bu kuralı uygulamadan önce listeye bakın (tr://yonetmelik/20237/m2). Bu adresteki metin 10/8/2024
+  tarihlidir; 1/1/2026'da yürürlüğe giren değişiklik (RG 24/5/2025-32909, ikincil kaynak) orada yoktur. Taraflarca
+  aksi kararlaştırılmadıkça, Yönetmelik m.15/1'de sayılan sözleşmelerde cayma hakkı kullanılamaz; dijital içerik ve
+  hizmette (profil: dijital_icerik) ör. (ğ) elektronik ortamda anında ifa edilen hizmet ya da tüketiciye anında teslim
+  edilen gayrimaddi mal, (h) cayma süresi dolmadan tüketicinin onayıyla ifasına başlanan hizmet. O değişiklikle cep
+  telefonu, akıllı saat, tablet ve bilgisayar istisnası (m.15/1-i) kaldırıldı (ikincil kaynak). Cayma süresinin
+  başlangıcı, bildirim ve iade usulü gibi ayrıntılar da bu Yönetmeliktedir (m.9, 11–13; 10/8/2024 metni: m.12/4–5 o
+  değişiklikle değişti, m.13/3 kalktı). Finansal hizmetlere (banka, kredi, sigorta, bireysel emeklilik, yatırım,
+  ödeme) ilişkin mesafeli sözleşmelerde cayma m.49/5'te ayrıca düzenlenir: süre yine on dört gündür, sigorta ve
+  bireysel emeklilikte cayma süresi için diğer mevzuatın tüketici lehine hükümleri uygulanır; usul ve esasları ayrı
+  yönetmeliktedir (m.49/7; tr://yonetmelik/20495); onun m.13'te saydığı sözleşmelerde (ör. döviz, menkul kıymet, konut
+  finansmanı) cayma yoktur. Yükümlü, satıcı veya sağlayıcıdır. Sözleşmeye aracılık eden aracı hizmet sağlayıcı
+  (aracilik_hizmeti) bedeli onun adına tahsil ediyorsa cayma hakkına ilişkin yükümlülüklerden onunla birlikte
+  müteselsilen sorumludur; bedelin teslim veya ifadan sonra aktarıldığı durumlar bunun dışındadır (m.48/6-d; öbür
+  sorumlulukları e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk kuralındadır). Aykırılıkta idari para
+  cezası verilir (m.77/1-a; Kanunda yazan tutar her işlem ya da sözleşme için 2.200 TL, her yıl yeniden değerleme
+  oranında artar: 5326 m.17/7; yıllık toplamın sınırı m.77/19'dadır).
+parametreler:
+  - { ad: cayma_suresi, deger: 14, birim: gun, olcum_baslangici: null }
+  - { ad: bilgilendirme_eksikliginde_mutlak_sure, deger: 1, birim: yil, olcum_baslangici: cayma_suresinin_bittigi_tarih }
+dayanaklar:
+  - tr_uri: "tr://kanun/6502/m48/f4"
+    tertip: "5"
+    alinti: "Tüketici, on dört gün içinde herhangi bir gerekçe göstermeksizin ve cezai şart ödemeksizin sözleşmeden cayma hakkına sahiptir. Cayma hakkının kullanıldığına dair bildirimin bu süre içinde satıcı veya sağlayıcıya yöneltilmiş olması yeterlidir."
+    metin_sha256: "9ee0bb89f51306bb9a51c2363d522ea3d9d514e44e64fddc98e77af61f6d0fcf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m48/f4"
+    tertip: "5"
+    alinti: "Satıcı veya sağlayıcı, cayma hakkı konusunda tüketicinin bilgilendirildiğini ispat etmekle yükümlüdür. Tüketici, cayma hakkı konusunda gerektiği şekilde bilgilendirilmezse, cayma hakkını kullanmak için on dört günlük süreyle bağlı değildir."
+    metin_sha256: "9ee0bb89f51306bb9a51c2363d522ea3d9d514e44e64fddc98e77af61f6d0fcf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m48/f4"
+    tertip: "5"
+    alinti: "Her hâlükârda bu süre cayma süresinin bittiği tarihten itibaren bir yıl sonra sona erer. Tüketici, cayma hakkı süresi içinde malın mutat kullanımı sebebiyle meydana gelen değişiklik ve bozulmalardan sorumlu değildir."
+    metin_sha256: "9ee0bb89f51306bb9a51c2363d522ea3d9d514e44e64fddc98e77af61f6d0fcf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m48/f7"
+    tertip: "5"
+    alinti: "Mesafeli sözleşmelerde, kapsam dışı sözleşmeler, tüketici, satıcı ve sağlayıcı ile mesafeli sözleşme kurulmasına aracılık eden aracı hizmet sağlayıcının hak ve yükümlülükleri, cayma hakkı, bilgilendirme yükümlülüğü, teslimat ile diğer uygulama usul ve esasları yönetmelikle belirlenir."
+    metin_sha256: "9ee0bb89f51306bb9a51c2363d522ea3d9d514e44e64fddc98e77af61f6d0fcf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - e_ticaret.mesafeli_sozlesme.on_bilgilendirme
+  - e_ticaret.mesafeli_sozlesme.ifa_suresi
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

@@ -1,0 +1,41 @@
+# TASLAK — KAYNAK BEKLENİYOR. `dayanak_kaynagi_bekleniyor` parametresi bilerek doğrulanamaz bırakıldı: kural-dogrula bu dosyayı taslak olmaktan çıkarmaz.
+# Bağımlılık: BDDK'nın bankaların bilgi sistemlerine ilişkin yönetmeliği (kanun tohumunda yok). Kaynak gelince: yönetmelik metni kapıdan (`mevzuat_getir`, yönetmelik çözücüsü) alınır;
+# birebir alıntı yönetmelik adresiyle (tr://yonetmelik/<mevzuat_no>/m25 ve /m29; mevzuat numarası kapıdan öğrenilir) dayanağa eklenir; bu bekleyen-dayanak parametresi silinir; surum artırılır; kural-dogrula (--kapi) + bağımsız inceleme.
+# Yönetmelik (ikincil kaynaklardan bilinir; kapıdan birebir doğrulanmadı): Bankaların Bilgi Sistemleri ve Elektronik Bankacılık Hizmetleri Hakkında Yönetmelik (RG 15/3/2020-31069), ilgili maddeler m.25 (birincil ve
+# ikincil sistemlerin yurt içinde bulundurulması; dış hizmet/bulut sağlayıcısının sistemleri ve yedekleri dâhil), m.29/10-11 (dış hizmet, bulut), m.10 (verilerin paylaşılması). Aynı hüküm İç Sistemler Yönetmeliği m.11/4'te de
+# bulunur (çakışma kontrolü gerekir). Yönetmeliğin kendi dayanağı ikincil özete göre 5411 m.93'tür, m.73 değil: dayanak maddeleri doğrulanmadan "m.73'e dayanır" denmemeli.
+# Terfi sırasında kapsam yukumluluk metnine yazılmalıdır: m.25/1 yalnız birincil ve ikincil sistemler için emirdir; bankacılık faaliyeti taşımayan sistemler (banka içi mesajlaşma, piyasa izleme) iş süreci yürütmemek ve sır/hassas veri işlememek, iletmemek, saklamamak koşuluyla
+# kapsam dışıdır (m.25/3; 22/12/2026'da kapıdan alınan metin, tr://yonetmelik/34360); `sektor: bankacilik` tetiği hiçbir sınırlama yazılmadan yayına alınırsa aşırı kapsama olur. `veri_yeri_etkisi: yurt_ici_zorunlu` kapsam metniyle birlikte korunur.
+# Tetik notu: yönetmelik bankalara yöneliktir; bankaya dış hizmet/bulut veren satıcı m.25 uyarınca dolaylı etkilenir. Satıcıyı yakalayan profil alanı `banka_hizmet_saglayicisi`dir (Ş4); tetik bankanın kendisini (sektor: bankacilik) ya da banka hizmet sağlayıcısını kapsar.
+kimlik: bankacilik.bilgi_sistemleri.yonetmelik_yurt_ici_saklama
+surum: 3
+baslik: "Bankaların bilgi sistemleri ve yedeklerinin yurt içinde bulundurulması: Kurul düzenlemesi (yönetmelik metni doğrulanmadı)"
+alan: bankacilik
+tetik:
+  herhangi:
+    - sektor: bankacilik
+    - banka_hizmet_saglayicisi: true
+yukumluluk: >
+  [TASLAK — DOĞRULANMADI] Bankaların faaliyetlerini yürütmede kullandıkları bilgi sistemleri ve bunların
+  yedekleri hakkında Kurulun yurt içinde bulundurmaya ilişkin düzenlemesi (Kurul düzenlemesi; Bankacılık Kanunu
+  m.73/3 yetkisi ve yönetmelik dayanak maddeleri doğrulanmamıştır) uygulanır. Düzenlemenin metni doğrulanmadığı
+  için yükümlülüğün kapsamı (hangi sistemler, hangi veri, yedek, istisna ve izin koşulları) bu kuralda
+  belirtilmemiştir; doğrulanana kadar bu kural yanıtlarda görünmez.
+parametreler:
+  - { ad: dayanak_kaynagi_bekleniyor, deger: "BDDK bilgi sistemleri yönetmeliği metni (kaynak bekleniyor)", birim: null, olcum_baslangici: null }
+dayanaklar:
+  - tr_uri: tr://kanun/5411/m73/f3
+    tertip: "5"
+    alinti: "ayrıca bankaların faaliyetlerini yürütmede kullandıkları bilgi sistemleri ve bunların yedeklerinin yurt içinde bulundurulması hususunda karar almaya yetkilidir."
+    metin_sha256: null
+    dogrulama_tarihi: null
+    dogrulama_kaynagi: null
+durum: taslak
+# Terfi kilidi: kural-dogrula bu kuralı doğrulasa bile taslaktan çıkarmaz; derleyici taslak olmayan kuralda bu alanı reddeder. Kilidi yalnız bir insan, kaynağı karşılaştırıp inceleme yaptıktan sonra (alanı silerek) kaldırır.
+terfi_kilidi: true
+ilgili:
+  - bankacilik.bilgi_sistemleri.yurt_ici_kurul_yetkisi
+veri_yeri_etkisi: yurt_ici_zorunlu
+lisans_gerektirir: false
+celiski_taramasi: yapilmadi
+celiski_notu: null

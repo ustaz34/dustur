@@ -1,0 +1,39 @@
+# Resmî Gazete (statik fihrist sayfaları). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Politika değerleri: docs/olcum/2026-12-21-politika.json (robots ve koşullar, Cloudflare çıkışı, 2026-12-21); API ölçümü: docs/olcum/2026-12-19-tr-f12-olcumu.md.
+# robots.txt (2026-12-21, Cloudflare çıkışı) 200: yalnız Googlebot/Bingbot/Slurp/Yandex grupları ve 32 `Noindex:` satırı (arama dizinlemesi; erişim kısıtı değil);
+# `User-agent: *` ve `Disallow` yok → izinli. Koşullar: `/privacy` TCCB mobil uygulama gizlilik bildirisi, otomatik erişim/yeniden kullanım hükmü yok → bilinmiyor.
+# mevzuat_gov ile aynı kova (cumhurbaskanligi): ortak WAF grubu. Kullanıcı onayı (aktif): docs/izinler/resmi_gazete-2026-12-21.md.
+# durum: aktif (2026-12-23): kanarya gününün gerçek fihristi ve bir kalemi Cloudflare çıkışından birer istekle alındı, adaptör üzerinde çevrimdışı doğrulandı (docs/olcum/2026-12-23-kaynak-acma.md).
+# Kapatmak için tek satır: `durum: olculecek` (ardından gateway/ içinde `npm run manifest` ve yayın).
+kimlik: resmi_gazete
+ad: Resmî Gazete
+katman: canli
+erisim: html
+egress: worker
+kova: cumhurbaskanligi
+hiz: { istek: 1, saniye: 3, eszamanli: 1 }
+devre_kesici_sn: 1800 # engelden sonra yarım saat istek yok (kova iki kaynakta ortak)
+# Kaynağa giden isteklerin (yönlendirmeler dahil) gidebileceği tek hostlar; başkası reddedilir.
+izinli_hostlar: [www.resmigazete.gov.tr, resmigazete.gov.tr]
+robots: izinli
+kosullar: bilinmiyor
+kisisel_veri: dusuk
+ham_saklama: true
+durum: aktif
+islemler:
+  - fihrist
+  - kalem_getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: rg }
+kanarya:
+  islem: fihrist
+  # Beklenen künye alanları (`resmi-gazete.ts` `kanaryaAlanlari`: tarih, baslik, url, tr_uri) bu günün gerçek yanıtındaki 14 ögenin hepsinde dolu (ölçüm belgesi; küçültülmüş kayıt: `gercek-yanit.test.ts`).
+  govde: { gun: "2026-12-18" }
+  beklenen_en_az: 2
+  elle_dogrulandi: "2026-12-23"
+payda_notu: "Günlük fihrist ve kalemler; 2001 öncesi tek sayfa, eski PDF'ler OCR isteyebilir."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-21"
+  rapor: docs/olcum/2026-12-21-politika.json

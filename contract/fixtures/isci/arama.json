@@ -1,0 +1,24 @@
+{
+  "sonuc": {
+    "ogeler": [
+      {
+        "tip": "karar",
+        "kaynak": "bedesten",
+        "kimlik": "bedesten:1234567890",
+        "tur": "YARGITAYKARARI",
+        "mahkeme": "Yargıtay",
+        "daire": "4. Hukuk Dairesi",
+        "esas_no": "2024/512",
+        "karar_no": "2025/880",
+        "karar_tarihi": "2025-06-03",
+        "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/1234567890",
+        "tr_uri": "tr://yargitay/4-hukuk-dairesi/2024-512/2025-880",
+        "ilk_derece_kaynagi": null,
+        "alt_mahkeme": null,
+        "es_kimlikler": []
+      }
+    ],
+    "toplam": 1,
+    "uyarilar": ["filtre_yok_sayildi"]
+  }
+}

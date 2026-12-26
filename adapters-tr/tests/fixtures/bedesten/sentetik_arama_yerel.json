@@ -1,0 +1,33 @@
+{
+  "data": {
+    "emsalKararList": [
+      {
+        "documentId": "sentetik-yerel-1",
+        "itemType": "YERELHUKUK",
+        "birimAdi": "Örnekşehir 5. Asliye Hukuk Mahkemesi",
+        "esasNoYil": 2023,
+        "esasNoSira": 77,
+        "kararNoYil": 2024,
+        "kararNoSira": 101,
+        "kararTarihi": "2024-03-14T21:00:00.000Z",
+        "kesinlesmeDurumu": "KESİNLEŞTİ"
+      },
+      {
+        "documentId": "sentetik-istinaf-1",
+        "itemType": "ISTINAFHUKUK",
+        "birimAdi": "Örnekşehir Bölge Adliye Mahkemesi 2. Hukuk Dairesi",
+        "esasNoYil": 2024,
+        "esasNoSira": 9,
+        "kararNoYil": 2024,
+        "kararNoSira": 15,
+        "kararTarihi": "2024-09-30T21:00:00.000Z",
+        "kesinlesmeDurumu": "KESİNLEŞMEDİ"
+      }
+    ],
+    "total": 2
+  },
+  "metadata": {
+    "FMTY": "SUCCESS",
+    "FMTE": ""
+  }
+}

@@ -1,0 +1,246 @@
+// `karar_ara` ve `karar_getir` (Task 15): Task 14'ün `federasyonAra` ve `kararGetir` zincirinin MCP yüzü.
+//
+// - `karar_ara`: girdi `KararAraGirdisi`; çıktı federasyon zarfıdır (parçalar, durumlar, uyarılar `federasyon.ts`/`zarf.ts`'te).
+// - `karar_getir`: `kimlik` ya da `tr_uri` ile metin; `depth` yazılmadıysa `sorgu` varsa `extract`, yoksa `skeleton` (`derinlikSec`). `kararGetir` TAM metni döner (`zarf.belgeler[0]`, `belge` ayrı);
+//   burada `derinlikUygula` ile istenen derinliğe/bütçeye indirilir: `metin`, `token_tahmini` ve `devam_imleci` o çıktıdan gelir; derinliğin
+//   uyarıları (`extract_eslesme_yok` …) zarf uyarılarına eklenir ve `agent_action_hint` yeniden hesaplanır. `kanun`/`rg` adresleri bir karar değildir:
+//   `GirdiHatasi` (araç hatası) olur ve ileti mevzuat/Resmî Gazete araçlarına yönlendirir. Bağlı olmayan kurumun `tr://kurul/` adresi zarf (`kaynak_aktif_degil`) olur.
+//   `sorgu` alanı aracın girdisidir (kullanılan `depth` dahil).
+// - `dayanak_durumu` (tasarım 2026-12-23 §5.2): ilk sayfada (`devam_imleci` yokken) kararın andığı maddelerin karardan sonraki değişikliği; işi `dayanak/durum.ts` yapar.
+// - Skeleton atıfları (birleştirme B): `skeleton` (ve skeleton'a düşen `extract`) özetinin "Atıflar" satırı belge metninden `atiflariAyiklaDetay` ile ayıklanır;
+//   belgenin KENDİ künyesi süzülür (daire biliniyorsa `atifAnahtari` eşit; bilinmiyorsa mahkeme + esas + karar numarası eşit), kalanlar `atifMetni` ile yazılır.
+//   Ayıklama belge metninin saf ve belirli bir işlevidir: aynı belge aynı atıf listesini verir, böylece `devam_imleci` (istek bağı atıfları da içerir)
+//   çağrılar arasında kararlı kalır.
+//   Düzeltme turu 1: (a) ayıklama TEMBELDİR: yalnız atıflar çıktıya girecekse çalışır (`full` ve eşleşen `extract` maliyeti ödemez); (b) ayıklayıcının
+//   istisnası `karar_getir`i düşürmez: atıflar boş kalır ve `sorgu_yorumu.notlar`a sabit "atıflar çıkarılamadı" notu düşer (uyarı değil; istisnanın
+//   ayrıntısı ve metin ne yanıta ne günlüğe girer); (c) listenin eksik olabileceği durumlar (200 000 karakter tarama sınırı, 100 farklı atıf ayıklama tavanı,
+//   özette en çok 5 atıf) yine sabit notlarla bildirilir. Bunlar için yeni uyarı kodu YOKTUR: not, ajan ipucunu değiştirmez.
+
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
+
+import { ATIF_METIN_AZAMI, atifAnahtari, atifMetni, atiflariAyiklaDetay, AYIKLANAN_ATIF_AZAMI, daireyiNormallestir, numaraAyir, type Atif } from "../atif-ayikla";
+import { dayanakEkleri } from "../dayanak/durum";
+import { ATIF_AZAMI, DerinlikHatasi, imlecShasi } from "../derinlik";
+import { arsivAl, federasyonAra, girdiDogrula, GirdiHatasi, kararGetir, KararAraGirdisi, KararKimligi, type FederasyonBaglami } from "../federasyon";
+import { duzeyMetni, VARSAYILAN_ALANLAR, VARSAYILAN_DUZEYLER } from "../karar-sabitleri";
+import type { Belge } from "../tipler";
+import { ayristir, slug } from "../tr-uri";
+import { ajanIpucu, Zarf } from "../zarf";
+import type { AracBaglami } from "./baglam";
+import { bultenGetirZarfi, bultenHedefi } from "./bulten-getir";
+import { aracKaydet, belgeGorunumu, benzersiz, derinlikSec, DerinlikAlanlari, guvenli, TAM_METIN_IPUCU, zarfSonucu, type AracTanimi } from "./ortak";
+
+// --- girdi şemaları ---------------------------------------------------------------------------------------------------
+
+/** `karar_getir` girdisi: `kimlik` ya da `tr_uri` (en az biri) + kademeli okuma alanları. */
+export const KararGetirGirdisi = z
+  .strictObject({
+    kimlik: KararKimligi.shape.kimlik,
+    tr_uri: KararKimligi.shape.tr_uri,
+    ...DerinlikAlanlari,
+  })
+  .superRefine((g, ctx) => {
+    if (g.kimlik === undefined && g.tr_uri === undefined) {
+      ctx.addIssue({ code: "custom", message: "kimlik ya da tr_uri verilmeli", path: ["kimlik"] });
+    }
+  });
+export type KararGetirGirdisi = z.infer<typeof KararGetirGirdisi>;
+
+export const KARAR_ARA_ACIKLAMALARI: Readonly<Record<string, string>> = {
+  metin:
+    'Aranacak sözcükler; hepsi zorunludur. Konu sözünü 2–4 sözcükle, tırnak içinde yazın ("kira tespit davası"; "kıdem tazminatı" zamanaşımı): "…" tam ifade arar; ayrı aranan sözcükler kararın ayrı yerlerinde geçebilir, sıra da tarihtir. ' +
+    'Tırnaklı arama boş gelirse tırnaksız yeniden arayın: 2–5 sözcükte önce tam ifade aranır, sayfa dolmazsa sözcükler de. - dışlar (örn. "işe iade" fesih -sendika); AYM dışlamayı uygulamaz. OR, NOT, parantez ve * işleç değildir; tek harf aranmaz (4/B → 4). ' +
+    "«emsal karar» gibi sözler ve bir daire adı yazılabilir, daire süzgece geçer. En çok 250 karakter. metin ya da esas_no zorunludur.",
+  bedesten_turler: "Yalnız Bedesten ve yalnız bu itemType değerleriyle ara (örn. YARGITAYKARARI, KYB, DANISTAYKARAR, ISTINAFHUKUK, YERELHUKUK). Verilirse mahkeme_duzeyi/alan/mahkeme_turu yok sayılır (filtre_yok_sayildi).",
+  mahkeme_duzeyi:
+    `Mahkeme düzeyleri. Varsayılan: ${VARSAYILAN_DUZEYLER.join(", ")} (Yargıtay, Danıştay); istinaf, ilk_derece ve anayasa istenirse aranır, uyusmazlik (Uyuşmazlık Mahkemesi) de. ` +
+    "mahkeme_turu ya da yerel/istinaf mahkemesinin adı (daire) verilirse istinaf ve ilk_derece de aranır.",
+  alan:
+    `Hukuk alanları; Danıştay için idare. Varsayılan: hepsi (${VARSAYILAN_ALANLAR.join(", ")}); daire verilirse onun alanı. ` +
+    "Konu belliyse verin: sonuçlar tarihe göre sıralıdır, öbür alanların kararları araya girer.",
+  mahkeme_turu: "İlk derece mahkeme türü adları (örn. Asliye Ticaret); yalnız ilk derece için.",
+  daire: "Daire ya da kurul (örn. 9. Hukuk Dairesi, 12. CD, HGK, Danıştay 6. Daire); yerel ve istinafta mahkemenin tam adı.",
+  esas_no: 'Esas numarası, "YYYY/N" biçiminde (örn. 2026/6327). metin ya da esas_no zorunludur.',
+  karar_no: 'Karar numarası, "YYYY/N" biçiminde.',
+  tarih_bas: "Karar tarihi alt sınırı (YYYY-AA-GG). tarih_bit ile birlikte verilmelidir.",
+  tarih_bit: "Karar tarihi üst sınırı (YYYY-AA-GG). tarih_bas ile birlikte verilmelidir.",
+  sayfa: "Sayfa numarası (1 tabanlı, en çok 100).",
+  boyut: "Sayfa başına sonuç (1–100; varsayılan 10). 1. sayfa daha uzun olabilir: tam ifadeyi taşıyanlar ve arşiv kararları eklenir.",
+};
+
+export const KARAR_GETIR_ACIKLAMALARI: Readonly<Record<string, string>> = {
+  kimlik: "Karar kimliği: yargitay:<uuid>, bedesten:<id>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, uyusmazlik:<esas yılı>-<esas no>[:<karar yılı>-<karar no>] ya da korpus:<kaynak>:<belge_kimligi> (arşivdeki karar; kaynak: yargitay, danistay, emsal, aym_norm, aym_bb) (karar_ara sonucundan). kimlik ya da tr_uri zorunludur.",
+  tr_uri: "Karar adresi, örn. tr://yargitay/9-hukuk-dairesi/2024-512/2025-880. kanun ve rg adresleri için mevzuat_getir / resmi_gazete_ara kullanılır.",
+};
+
+// --- skeleton atıfları -------------------------------------------------------------------------------------------------
+
+/** `"2024/0512"` → `"2024/512"`: `atifAnahtari`yla aynı numara kimliği (biçim tutmazsa ham değer). */
+function numaraKimligi(no: string): string {
+  const n = numaraAyir(no);
+  return n === null ? no : `${n.yil}/${n.sira}`;
+}
+
+/**
+ * Belgenin kendi künyesine ait atfı tanıyan işlev; Yargıtay/Danıştay karar künyesi değilse ya da karar numarası yoksa `null` (süzülecek bir şey yok).
+ *   - Daire biliniyorsa kimlik daireyi de içerir (`atifAnahtari`): daire adı ayıklayıcıdakiyle aynı kanonik biçime çevrilir ("Yargıtay 9. Hukuk Dairesi",
+ *     "9. HD" → "9. Hukuk Dairesi"); aynı numaralı başka dairenin kararı süzülmez.
+ *   - Daire yoksa (KYB, `bilinmeyen_tur` …) kimlik mahkeme + esas + karar numarasıdır; daire adı bilinmediğinden bu üçü aynıysa karar kendisidir.
+ * Şema doğrulaması YOKTUR: yalnız kimlik karşılaştırılır; biçimi bozuk bir künye numarası süzmeyi bozmaz (ham değer kullanılır).
+ */
+function kendiAtifMi(belge: Belge): ((a: Atif) => boolean) | null {
+  const k = belge.kunye;
+  if (k === null || k.tip !== "karar" || k.karar_no === null) return null;
+  const kurum = slug(k.mahkeme);
+  const mahkeme = kurum === "yargitay" ? "Yargıtay" : kurum === "danistay" ? "Danıştay" : null;
+  if (mahkeme === null) return null;
+  if (k.daire !== null) {
+    const kendi = atifAnahtari({ tur: "karar", mahkeme, daire: daireyiNormallestir(mahkeme, k.daire), esas_no: k.esas_no, karar_no: k.karar_no });
+    return (a) => atifAnahtari(a) === kendi;
+  }
+  const esas = numaraKimligi(k.esas_no);
+  const karar = numaraKimligi(k.karar_no);
+  return (a) => a.tur === "karar" && a.mahkeme === mahkeme && numaraKimligi(a.esas_no) === esas && numaraKimligi(a.karar_no) === karar;
+}
+
+/** Atıf listesi çıkarılamadıysa `sorgu_yorumu.notlar`a düşen sabit not (içerik ve istisna ayrıntısı içermez). */
+export const ATIF_CIKARILAMADI_NOTU = "atıflar çıkarılamadı";
+const ATIF_TARAMA_NOTU = `atıflar: belge metninin yalnız ilk ${ATIF_METIN_AZAMI} karakteri tarandı; sonrasındaki atıflar özette yoktur`;
+const ATIF_TAVAN_NOTU = `atıflar: ilk ${AYIKLANAN_ATIF_AZAMI} farklı atıftan sonrası ayıklanmadı`;
+const ATIF_GOSTERIM_NOTU = `atıflar: özette en çok ${ATIF_AZAMI} atıf (yer elverdiği kadarı) gösterilir; belgede daha fazlası var`;
+
+/**
+ * Belge metnindeki atıflar, belgenin kendi künyesi süzülmüş ve `atifMetni` ile yazılmış olarak (metin sırasıyla; boş olabilir) ve listenin eksik olabileceği
+ * durumların sabit notları. İstisna fırlatabilir (çağıran `atifSaglayici` yakalar).
+ */
+export function iskeletAtiflari(belge: Belge): { atiflar: string[]; notlar: string[] } {
+  const kendi = kendiAtifMi(belge);
+  const ayiklanan = atiflariAyiklaDetay(belge.metin);
+  const atiflar = ayiklanan.atiflar.filter((a) => kendi === null || !kendi(a)).map(atifMetni);
+  const notlar: string[] = [];
+  if (ayiklanan.metinKesildi) notlar.push(ATIF_TARAMA_NOTU);
+  if (ayiklanan.atifTavaniAsildi) notlar.push(ATIF_TAVAN_NOTU);
+  if (atiflar.length > ATIF_AZAMI) notlar.push(ATIF_GOSTERIM_NOTU);
+  return { atiflar, notlar };
+}
+
+/**
+ * `derinlikUygula`ya verilecek TEMBEL atıf sağlayıcısı ve onun notları. `notlar` sağlayıcı çalıştıktan sonra dolar (çalışmadıysa boş kalır). Ayıklayıcı
+ * istisna fırlatırsa atıflar boş döner ve yalnız sabit `ATIF_CIKARILAMADI_NOTU` düşer: istisna iletisi, yığın ve belge metni hiçbir yere yazılmaz.
+ */
+export function atifSaglayici(belge: Belge): { saglayici: () => string[]; notlar: string[] } {
+  const notlar: string[] = [];
+  const saglayici = (): string[] => {
+    try {
+      const ozet = iskeletAtiflari(belge);
+      notlar.push(...ozet.notlar);
+      return ozet.atiflar;
+    } catch {
+      notlar.push(ATIF_CIKARILAMADI_NOTU);
+      return [];
+    }
+  };
+  return { saglayici, notlar };
+}
+
+// --- işlevler ---------------------------------------------------------------------------------------------------------
+
+export async function kararAraZarfi(ctx: FederasyonBaglami, girdi: unknown): Promise<Zarf> {
+  return federasyonAra(ctx, girdi as KararAraGirdisi); // girdiyi kendisi doğrular (GirdiHatasi)
+}
+
+/** Null `dayanak_durumu`nun notu: sessiz kalsaydı «madde aynı» diye okunurdu. */
+const dayanakYokNotu = (neden: string): string => `dayanak maddeleri denetlenemedi: ${neden}; değişiklik yok demek değildir`;
+
+/**
+ * `kararGetir` zincirini yürütür ve metni istenen derinliğe indirir. Kaynak sorunları (`kaynak_erisilemedi`) olduğu gibi döner; geçersiz girdi ve
+ * `devam_imleci` hataları `GirdiHatasi`/`DerinlikHatasi` olarak fırlar.
+ */
+export async function kararGetirZarfi(ctx: FederasyonBaglami, girdi: unknown): Promise<Zarf> {
+  const g = girdiDogrula(KararGetirGirdisi, girdi);
+  const hedef = g.tr_uri === undefined ? null : ayristir(g.tr_uri.trim());
+  if (hedef?.tur === "kanun") throw new GirdiHatasi(["tr_uri: kanun adresi bir karar değildir; mevzuat_getir aracını kullanın"]);
+  if (hedef?.tur === "rg") throw new GirdiHatasi(["tr_uri: rg adresi bir karar değildir; fihrist için resmi_gazete_ara aracını, kalem metni için tr://rg/... kaynağını kullanın"]);
+  // Reklam Kurulu ve SPK bülteni onlarca karar taşır, tek kararın iskeleti ona uymaz. Bozuk `tr_uri`yi aşağıdaki yol geri çevirir.
+  const bulten = g.tr_uri !== undefined && hedef === null ? null : bultenHedefi(g.kimlik ?? g.tr_uri ?? "");
+  if (bulten !== null) return bultenGetirZarfi(ctx, bulten, g);
+  // İmleç belgenin özetini taşır: arşiv-önce okuma yalnız o özetli kopyayı sunar (aynı belge arşivden ya da canlıdan gelse imleç başka metne uygulanmaz).
+  const { zarf, belge, imlecUyusmadi } = await kararGetir(ctx, { ...(g.kimlik === undefined ? {} : { kimlik: g.kimlik }), ...(g.tr_uri === undefined ? {} : { tr_uri: g.tr_uri }) }, { imlecSha: imlecShasi(g.devam_imleci) });
+  const depth = derinlikSec(g);
+  const sorgu: Record<string, unknown> = { ...g, depth };
+  // Arşivdeki kopya imlece uymadı ve başka kopya da gelmedi (canlı kapalı/erişilemez, `korpus:` kimliği): "kaynak erişilemedi/bulunamadı" demek yanıltıcıdır; imleç bu kopyaya ait değildir.
+  if (imlecUyusmadi === true && zarf.durum !== "sonuc_var") throw new DerinlikHatasi("devam_imleci_baska_belge", "imleç bu kopyaya ait değil (başka bir kaynak kopyasından üretilmiş): devam_imleci olmadan yeniden okuyun");
+  if (zarf.durum !== "sonuc_var" || belge === undefined) return Zarf.parse({ ...zarf, sorgu });
+
+  // Atıflar yalnız skeleton'da (ve skeleton'a düşen extract'ta) görünür; full ve eşleşen extract metni olduğu gibi döner. Sağlayıcı tembeldir: derinlik katmanı
+  // yalnız atıflar çıktıya girecekse çağırır (ayıklama maliyeti ve olası hatası da yalnız o zaman); notlar ancak çağrıldıysa dolar.
+  const atif = depth === "full" ? undefined : atifSaglayici(belge);
+  // Devam sayfası aynı kararındır: dayanak yalnız ilk sayfada hesaplanır. Alan `null` kalırsa (arşiv kapalı ya da bakılamadı) not bunu söyler; ipucunu düşürmez (her karar kuşkulu görünürdü).
+  const ilkSayfa = g.devam_imleci === undefined;
+  const ab = ilkSayfa ? arsivAl(ctx) : null;
+  const [dayanak] = ab === null ? [] : await dayanakEkleri(ab, [{ metin: belge.metin, karar_tarihi: belge.kunye?.tip === "karar" ? belge.kunye.karar_tarihi : null }]);
+  const dayanakDurumu = dayanak?.dayanak_durumu ?? null;
+  const dayanakAlani = ilkSayfa ? { dayanak_durumu: dayanakDurumu } : {};
+  // Boyu sınırlı görünümde (toplu iş) metin bu alana yer bırakır; alan kısalmaz.
+  const metinAzami = ctx.gorunumAzami === undefined ? undefined : ctx.gorunumAzami - JSON.stringify(dayanakAlani).length;
+  const { gorunum, uyarilar, iskelet } = belgeGorunumu(belge, "ana", { depth, sorgu: g.sorgu, max_tokens: g.max_tokens, devam_imleci: g.devam_imleci, atiflar: atif?.saglayici, json_azami: metinAzami });
+  const dayanakNotu = ilkSayfa && dayanakDurumu === null ? [dayanakYokNotu(ab === null ? "arşiv kapalı" : "madde metinlerine bakılamadı")] : [];
+  const uyari = benzersiz([...zarf.uyari, ...uyarilar, ...(dayanak?.uyarilar ?? [])]);
+  const notlar = benzersiz([...zarf.sorgu_yorumu.notlar, ...(iskelet ? [TAM_METIN_IPUCU] : []), ...(atif?.notlar ?? []), ...(dayanak?.notlar ?? []), ...dayanakNotu]);
+  return Zarf.parse({
+    ...zarf,
+    sorgu,
+    uyari,
+    sorgu_yorumu: { ...zarf.sorgu_yorumu, notlar },
+    belgeler: [{ ...gorunum, ...dayanakAlani }],
+    agent_action_hint: ajanIpucu({ durum: zarf.durum, uyari, kaynaklar_durumu: zarf.kaynaklar_durumu, kapsam_notu: zarf.kapsam_notu }),
+  });
+}
+
+export const kararAra = guvenli("karar_ara", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => zarfSonucu(await kararAraZarfi(ctx, girdi)));
+export const kararGetirAraci = guvenli("karar_getir", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => zarfSonucu(await kararGetirZarfi(ctx, girdi)));
+
+export const KARAR_ARA_TANIMI = {
+  title: "Karar ara",
+  description:
+    "Türk mahkeme kararlarını (Yargıtay, Danıştay, istinaf, ilk derece, Anayasa Mahkemesi) Bedesten, Yargıtay ve AYM kaynaklarında birlikte arar. " +
+    "Düzey verilmezse yalnız Yargıtay ve Danıştay aranır; istinaf, ilk derece, AYM ve Uyuşmazlık Mahkemesi mahkeme_duzeyi ile istenir. " +
+    "Boş sonuç, uyari boş olsa da 'karar yok' demek değildir: kaynak bütün kararları taşımaz; tek kararı kunye_dogrula ile sorun. " +
+    "metin ya da esas_no zorunludur; tarih_bas ve tarih_bit birlikte verilir. " +
+    "Yanıt zarfı durum, kaynaklar_durumu, uyari ve agent_action_hint taşır: erişilemeyen kaynak, uygulanamayan süzgeç ve değiştirilen sorgu burada ve sorgu_yorumu.notlar'da görünür. " +
+    "Bedesten sonuçları karar tarihine göre sıralıdır (yeni önce), ilgi sırası yoktur; tırnaksız konuda tam ifadeyi taşıyan az sayıda karar 1. sayfanın başına alınır. AYM sonuçları tarihe göre sıralı değildir. toplam kaynağın sayısıdır, alan süzgecinden öncedir. " +
+    "Konu sözünü tırnak içinde yazın. " +
+    "Alan verilmezse hukuk, ceza ve idare kararları tarih sırasında karışık gelir; konu belliyse alan verin. " +
+    "1. sayfada arşive de bakar, yalnız orada bulunanları sona ekler (kunye.kaynak_kolu: arsiv_sicak | arsiv_soguk; alinma_zamani): bunlar ilgiye göre gelir ve sözcüklerin hepsini taşımayabilir. " +
+    "Arşivin büyük bölümünde metin aranmaz: karar orada esas_no ya da karar_no ile, yanında daire ya da en çok 366 günlük tarih aralığı verilirse bulunur. Numara tek başına yetmez. " +
+    "Arşivde bulunmamak kararın olmadığı anlamına gelmez. Metin için sonuçtaki kimlik/tr_uri ile karar_getir çağrılır.",
+  sema: KararAraGirdisi,
+  alanAciklamalari: KARAR_ARA_ACIKLAMALARI,
+} as const;
+
+export const KARAR_GETIR_TANIMI = {
+  title: "Karar metnini getir",
+  description:
+    "Bir mahkeme kararının metnini kademeli getirir. kimlik ya da tr_uri zorunludur. depth yazılmazsa sorgu varsa extract (sorgu terimlerini içeren paragraflar), " +
+    'yoksa skeleton (künye + hüküm özeti + içindekiler, ~150 token) döner; tam metin için full. Hüküm özeti metinden otomatik çıkarılır (sonundaki "; …" eksik olduğunu gösterir); atıf yapmadan ya da ' +
+    "sonuca dayanmadan önce extract ya da full ile doğrulanır. max_tokens ile yanıt bütçelenir; metin kesilirse yanıttaki devam_imleci aynı kimlik, depth ve sorgu ile " +
+    "verilerek kalan okunur. Önce arşive (sıcak, soğuk), bulunamazsa canlı kaynağa gider; arşivden gelen metinde kunye.kaynak_kolu arsiv_sicak ya da arsiv_soguk olur. " +
+    "Kararın andığı maddelerin karardan sonraki değişikliği belgenin dayanak_durumu alanındadır (underlying_norm_amended uyarısı); null ise bakılamamıştır, değişiklik yok demek değildir. " +
+    "Yanıt zarfı durum, kaynaklar_durumu ve uyari taşır; kaynak sorunları zarf olarak döner, geçersiz girdi araç hatasıdır.",
+  sema: KararGetirGirdisi,
+  alanAciklamalari: { ...KARAR_GETIR_ACIKLAMALARI },
+} as const;
+
+/** Tanımın manifeste uyan hâli: kapalı Uyuşmazlık Mahkemesi açıklamada ve alanlarda anılmaz (`duzeyMetni`). */
+export function manifesteGore({ manifestler }: AracBaglami, t: AracTanimi): AracTanimi {
+  const yaz = (metin: string): string => duzeyMetni(manifestler, metin);
+  return { ...t, description: yaz(t.description), alanAciklamalari: Object.fromEntries(Object.entries(t.alanAciklamalari ?? {}).map(([alan, a]) => [alan, yaz(a)])) };
+}
+
+export function kararAraclariniKaydet(server: McpServer, ctx: AracBaglami): void {
+  aracKaydet(server, "karar_ara", manifesteGore(ctx, KARAR_ARA_TANIMI), (girdi) => kararAra(girdi, ctx));
+  aracKaydet(server, "karar_getir", manifesteGore(ctx, KARAR_GETIR_TANIMI), (girdi) => kararGetirAraci(girdi, ctx));
+}
+

@@ -1,0 +1,79 @@
+kimlik: kvkk.yurt_disi_aktarim.genel_sistem
+surum: 6
+baslik: "Yurt dışına aktarımda yollar: yeterlilik kararı, uygun güvenceler, arızi aktarım"
+alan: kvkk
+tetik:
+  tum:
+    - kisisel_veri: true
+    - yurt_disi_aktarim: true
+yukumluluk: >
+  Veri sorumlusu ve veri işleyen, kişisel verileri yurt dışına yalnız şu yollarla aktarabilir. (1) 5 inci ve 6 ncı
+  maddelerde belirtilen şartlardan birinin varlığı ve aktarımın yapılacağı ülke, ülke içerisindeki sektörler veya
+  uluslararası kuruluşlar hakkında yeterlilik kararı bulunması. (2) Yeterlilik kararı yoksa: 5 inci ve 6 ncı
+  maddelerdeki şartlardan birinin varlığı, ilgili kişinin aktarımın yapılacağı ülkede de haklarını kullanma ve etkili
+  kanun yollarına başvurma imkânının bulunması kaydıyla, 9 uncu maddenin dördüncü fıkrasındaki uygun güvencelerden
+  birinin taraflarca sağlanması. (3) Yeterlilik kararı yoksa ve uygun güvencelerden hiçbiri sağlanamıyorsa: arızi
+  olmak kaydıyla yalnız 9 uncu maddenin altıncı fıkrasındaki hâllerden birinin varlığı. Aktarımın dayanağı olarak açık
+  rıza (muhtemel riskler hakkında bilgilendirilme kaydıyla) bu düzenlemede yalnız altıncı fıkradaki arızi hâller
+  arasında sayılmıştır. 5 inci ve 6 ncı maddelerdeki şartlar ise birinci ve dördüncü fıkradaki yollarda da ayrıca
+  aranır. Ayrıca, uluslararası sözleşme hükümleri saklı kalmak üzere, Türkiye'nin veya ilgili kişinin menfaatinin
+  ciddi bir şekilde zarar göreceği durumlarda aktarım ancak ilgili kamu kurum veya kuruluşunun görüşü alınarak Kurulun
+  izniyle yapılabilir. Kişisel verilerin yurt dışına aktarılmasına ilişkin diğer kanunlardaki hükümler saklıdır.
+  Telafisi güç veya imkânsız zararların doğması ve açıkça hukuka aykırılık olması hâlinde Kurul, aktarımın
+  durdurulmasına karar verebilir (m.15/7); karara uymayan veri sorumlusuna idari para cezası verilir (m.18/1-c, 18/2;
+  kamu kurumu ve bu nitelikteki meslek kuruluşunda disiplin işlemi, m.18/4). Kişisel veriyi hukuka aykırı olarak bir
+  başkasına vermek suçtur (m.17/1; 5237 m.136: iki yıldan dört yıla kadar hapis). Aktarım, kişisel verinin yurt
+  dışındaki veri sorumlusuna ya da veri işleyene iletilmesi veya başka bir yolla erişilebilir kılınmasıdır:
+  Türkiye'deki sunucuda duran veriyi yurt dışındaki hizmet sağlayıcının erişimine açmak da aktarımdır (m.9/11;
+  tr://yonetmelik/40863/m4). Aktarımı yapan veri işleyen, veri sorumlusunun talimatlarına da uymak zorundadır
+  (Yönetmelik m.5).
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m9/f1
+    tertip: "5"
+    alinti: "Kişisel veriler, 5 inci ve 6 ncı maddelerde belirtilen şartlardan birinin varlığı ve aktarımın yapılacağı ülke, ülke içerisindeki sektörler veya uluslararası kuruluşlar hakkında yeterlilik kararı bulunması halinde, veri sorumluları ve veri işleyenler tarafından yurt dışına aktarılabilir."
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m9/f4
+    tertip: "5"
+    alinti: "Kişisel veriler, yeterlilik kararının bulunmaması durumunda, 5 inci ve 6 ncı maddelerde belirtilen şartlardan birinin varlığı,"
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m9/f4
+    tertip: "5"
+    alinti: "ilgili kişinin aktarımın yapılacağı ülkede de haklarını kullanma ve etkili kanun yollarına başvurma imkânının bulunması kaydıyla, aşağıda belirtilen uygun güvencelerden birinin taraflarca sağlanması halinde veri sorumluları ve veri işleyenler tarafından yurt dışına aktarılabilir:"
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m9/f6
+    tertip: "5"
+    alinti: "Veri sorumluları ve veri işleyenler, yeterlilik kararının bulunmaması ve dördüncü fıkrada öngörülen uygun güvencelerden herhangi birinin sağlanamaması durumunda, arızi olmak kaydıyla sadece aşağıdaki hallerden birinin varlığı halinde yurt dışına kişisel veri aktarabilir:"
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m9/f9
+    tertip: "5"
+    alinti: "Kişisel veriler, uluslararası sözleşme hükümleri saklı kalmak üzere, Türkiye’nin veya ilgili kişinin menfaatinin ciddi bir şekilde zarar göreceği durumlarda, ancak ilgili kamu kurum veya kuruluşunun görüşü alınarak Kurulun izniyle yurt dışına aktarılabilir."
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m9/f10
+    tertip: "5"
+    alinti: "Kişisel verilerin yurt dışına aktarılmasına ilişkin diğer kanunlarda yer alan hükümler saklıdır."
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.yurt_disi_aktarim.yeterlilik_karari
+  - kvkk.yurt_disi_aktarim.standart_sozlesme
+  - kvkk.yurt_disi_aktarim.baglayici_sirket_kurallari
+  - kvkk.yurt_disi_aktarim.taahhutname
+  - kvkk.yurt_disi_aktarim.arizi_aktarim
+  - kvkk.yurt_disi_aktarim.sonraki_aktarimlar
+veri_yeri_etkisi: kosullu
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

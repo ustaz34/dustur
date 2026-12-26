@@ -1,0 +1,160 @@
+[
+ {
+  "kimlik": "aym_ara",
+  "yanit": {
+   "http_kodu": 200,
+   "sure_ms": 292,
+   "icerik_turu": "application/json",
+   "captcha_isaretleri": [],
+   "hata": null
+  }
+ },
+ {
+  "kimlik": "yargitay_ara",
+  "yanit": {
+   "http_kodu": null,
+   "sure_ms": 20000,
+   "icerik_turu": null,
+   "captcha_isaretleri": [],
+   "hata": "TimeoutError: The operation was aborted due to timeout"
+  }
+ },
+ {
+  "kimlik": "bedesten_ictihat_ara",
+  "yanit": {
+   "http_kodu": 200,
+   "sure_ms": 172,
+   "icerik_turu": "application/json",
+   "captcha_isaretleri": [],
+   "hata": null
+  }
+ },
+ {
+  "kimlik": "yargitay_daireler",
+  "yanit": {
+   "http_kodu": 522,
+   "sure_ms": 19393,
+   "icerik_turu": "text/plain",
+   "captcha_isaretleri": [],
+   "hata": null
+  }
+ },
+ {
+  "kimlik": "bedesten_mevzuat_ara",
+  "yanit": {
+   "http_kodu": 200,
+   "sure_ms": 75,
+   "icerik_turu": "application/json",
+   "captcha_isaretleri": [],
+   "hata": null
+  }
+ },
+ {
+  "kimlik": "seddk_ana",
+  "yanit": {
+   "http_kodu": 504,
+   "sure_ms": 6733,
+   "icerik_turu": "text/plain",
+   "captcha_isaretleri": [],
+   "hata": null
+  }
+ },
+ {
+  "kimlik": "bedesten_mevzuat_turleri",
+  "yanit": {
+   "http_kodu": 200,
+   "sure_ms": 62,
+   "icerik_turu": "application/json",
+   "captcha_isaretleri": [],
+   "hata": null
+  }
+ },
+ {
+  "kimlik": "rg_fihrist",
+  "zaman_utc": "2026-12-20T10:2xZ",
+  "yanit": {
+   "http_kodu": 200,
+   "sure_ms": 227,
+   "icerik_turu": "text/html",
+   "captcha_isaretleri": [],
+   "hata": null
+  }
+ },
+ {
+  "kimlik": "mevzuat_gov_ara",
+  "zaman_utc": "2026-12-20T10:2xZ",
+  "yanit": {
+   "http_kodu": 200,
+   "sure_ms": 978,
+   "icerik_turu": "application/json",
+   "captcha_isaretleri": [],
+   "hata": null
+  }
+ },
+ {
+  "kimlik": "kaysis_ana",
+  "zaman_utc": "2026-12-20T10:2xZ",
+  "yanit": {
+   "http_kodu": 522,
+   "sure_ms": 19997,
+   "icerik_turu": "text/plain",
+   "captcha_isaretleri": [],
+   "hata": null
+  }
+ },
+ {
+  "kimlik": "rg_kalem_htm",
+  "zaman_utc": "2026-12-20T10:2xZ",
+  "yanit": {
+   "http_kodu": 200,
+   "sure_ms": 454,
+   "icerik_turu": "text/html",
+   "captcha_isaretleri": [],
+   "hata": null
+  }
+ },
+ {
+  "kimlik": "rg_kalem_pdf",
+  "zaman_utc": "2026-12-20T10:2xZ",
+  "yanit": {
+   "http_kodu": 200,
+   "sure_ms": 698,
+   "icerik_turu": "application/pdf",
+   "captcha_isaretleri": [],
+   "hata": null
+  }
+ },
+ {
+  "kimlik": "mevzuat_gov_metin",
+  "zaman_utc": "2026-12-20T10:2xZ",
+  "yanit": {
+   "http_kodu": 200,
+   "sure_ms": 723,
+   "icerik_turu": "text/html",
+   "captcha_isaretleri": [],
+   "hata": null
+  }
+ },
+ {
+  "kimlik": "yargitay_mahkeme_turleri",
+  "zaman_utc": "2026-12-20T10:2xZ",
+  "yanit": {
+   "http_kodu": 522,
+   "sure_ms": 19799,
+   "icerik_turu": "text/plain",
+   "captcha_isaretleri": [],
+   "hata": null
+  }
+ },
+ {
+  "kimlik": "seddk_ana",
+  "zaman_utc": "2026-12-20T10:2xZ",
+  "yanit": {
+   "http_kodu": 504,
+   "sure_ms": 7108,
+   "icerik_turu": "text/plain",
+   "captcha_isaretleri": [],
+   "hata": null
+  }
+ }
+]

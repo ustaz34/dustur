@@ -1,0 +1,46 @@
+# Viyana Satım Sözleşmesi (CISG) kararlarının listesi: UNCITRAL'ın CLOUT derlemesi (uncitral.un.org). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Plan: docs/superpowers/plans/2026-12-25-yeni-kaynaklar-3-plan.md, Görev 19. İzin: docs/izinler/clout-2026-12-25.md.
+# `resmi_veri` aracı okur; uyarlayıcısı gateway/src/kaynak/adaptorler/clout.ts.
+#
+# DAVA ADI VERİLMEZ: listenin ad sütunu taraf adı taşır. Özetler ayrı bir sitededir (docs.un.org): yalnız bağlantısı yazılır, oraya istek gitmez.
+# Kullanım koşulu: yalnız kişisel, ticari olmayan kullanım; yeniden dağıtım, satış ve derleme yasak (`kosullar: kisitli`). Ürün olarak sunulmadan önce kapatılır ya da BM'den izin istenir.
+kimlik: clout
+ad: Viyana Satım Sözleşmesi kararlarının listesi (UNCITRAL CLOUT)
+katman: canli
+erisim: html
+egress: worker
+kova: clout
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [uncitral.un.org]
+robots: izinli
+kosullar: kisitli
+kisisel_veri: yuksek
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  # Liste 20'şer verilir, eşik dönen öge sayısına da bakar. Uyarlayıcı 900 satırdan kısa listeyi zaten reddeder.
+  beklenen_en_az: 20
+  # Doğrulama ağsızdır: 25 Aralık 2026'da kaydedilen gerçek sayfa kapının kendi koduyla okundu (1.075 karar, uyarı yok). Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-25"
+payda_notu: "Listede CLOUT numarası verilmiş 1.075 karar (25 Aralık 2026); Türkiye yazan karar yok. Madde (CISG 35, m. 39(1)), ülke, yıl ya da CLOUT numarasıyla aranır; birden çok maddede hepsini, «veya» ile ya da aralıkta (35-44) herhangi birini anan kararlar verilir. Sözleşme 101 maddedir. Konu ve dosya numarası aranmaz. Fıkra yazılırsa yalnız o fıkrayı ayrıca yazan kararlar gelir. Listede tarih sütunu yok: gün yalnız 74 kararda yazıyor, yıl yalnız onlarda aranır. Dava adı kişi adı taşıyabildiği için verilmez; özet resmî bağlantıdadır. Sıra CLOUT numarasınadır, büyüğü önde."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-25"
+  rapor: docs/olcum/2026-12-25-clout.md
+genel_adaptor: null
+veri:
+  tur: uluslararasi_belge
+  tanim: "Viyana Satım Sözleşmesi (CISG) hakkında yabancı mahkeme ve hakem kararları: maddesi, ülkesi, özetinin bağlantısı; sorguya madde ya da ülke yazın"
+  kimlik: '^clout:[1-9][0-9]{0,4}$'
+  ornek: "clout:1128"
+  sorgu: istege_bagli
+  atif: "Kaynak: UNCITRAL CLOUT, uncitral.un.org; ticari amaçla kullanılamaz, yeniden dağıtılamaz"

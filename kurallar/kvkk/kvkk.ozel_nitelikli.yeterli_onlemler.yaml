@@ -1,0 +1,32 @@
+kimlik: kvkk.ozel_nitelikli.yeterli_onlemler
+surum: 3
+baslik: "Özel nitelikli verilerin işlenmesinde Kurulca belirlenen yeterli önlemler"
+alan: kvkk
+tetik:
+  ozel_nitelikli_veri: true
+yukumluluk: >
+  Özel nitelikli kişisel verilerin işlenmesinde, işleme şartının yanında ayrıca Kurul tarafından belirlenen
+  yeterli önlemlerin alınması şarttır. Bu önlemler Kurulun 31/1/2018 tarihli ve 2018/10 sayılı kararıyla
+  belirlenmiştir; başlıca: özel nitelikli veri güvenliği için ayrı politika ve prosedür; çalışanlara düzenli
+  eğitim, gizlilik taahhüdü, kapsam ve süresi tanımlı yetkilendirme ve periyodik yetki kontrolü; elektronik
+  ortamda kriptografik muhafaza, anahtarların ayrı ve güvenli ortamda tutulması, işlem kayıtlarının güvenli
+  loglanması, güvenlik güncellemelerinin izlenmesi ve düzenli test, uzaktan erişimde en az iki kademeli kimlik
+  doğrulama; fiziksel ortamda yeterli güvenlik; aktarımda şifreli kurumsal e-posta/KEP, taşınabilir ortamda
+  şifreleme, sunucular arası VPN veya sFTP. (Kurul kararının metni bu katalogda kaynaktan doğrulanmamıştır;
+  ikincil özete dayanır.)
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m6/f4
+    tertip: "5"
+    alinti: "Özel nitelikli kişisel verilerin işlenmesinde, ayrıca Kurul tarafından belirlenen yeterli önlemlerin alınması şarttır."
+    metin_sha256: "c35557a695ce14520d07342bd370f55b2efff38438bccca49053b602a07c5fe0"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.ozel_nitelikli.isleme_yasagi_ve_sartlar
+  - kvkk.veri_guvenligi.teknik_idari_tedbirler
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

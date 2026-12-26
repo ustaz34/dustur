@@ -1,0 +1,55 @@
+{
+  // Arşiv içe aktarma Worker'ı: `KorpusIceAktarma` (HF korpusu → soğuk katman + AYM sıcak kopyası) ve `MevzuatTohum` (açık lisanslı mevzuat → sıcak katman) ile `KararSayimi` (soğuk arşivin sayımı) Workflow'larını barındırır.
+  // Ana kapı Worker'ı DEĞİLDİR (kapı: wrangler.jsonc). Giriş modülü src/ice-aktarma-giris.ts yalnız bu üç sınıfı dışa aktarır; kapı paketi hyparquet/fzstd/içe aktarma modüllerini taşımaz.
+  //
+  // ── Neden ayrı Worker ───────────────────────────────────────────────────────────────────────────
+  //   `limits` (cpu_ms, subrequests) Worker'ın TÜM çağrılarına uygulanır. Workflow adımları büyük Parquet satır gruplarını işler (≤ 111 bin satır, ≤ 167 MB açılmış metin) ve AYM sıcak kopyası
+  //   adım başına çok sayıda D1 çağrısı yapar: varsayılan 30 sn CPU ve 10 bin alt istek yetmez. Bu sınırları kapıya koymak, kimlik doğrulamalı MCP yüzeyini de 5 dk CPU'ya açardı.
+  //   Burada yüzey sıfırdır: workers.dev ve önizleme adresleri kapalı, rota/tetikleyici/Durable Object yok, `fetch` yalnız 404 döner. İş bitince Worker silinebilir.
+  //
+  // ── Dağıtım ve tetikleme (docs/kurulum.md §D.4) ─────────────────────────────────────────────────
+  //   Gerçek D1 `database_id`'leri git dışı yerel kopyaya yazılır: `cp wrangler.ice-aktarma.jsonc wrangler.yerel-ice-aktarma.jsonc` (`gateway/wrangler.yerel*.jsonc` .gitignore'dadır).
+  //   Deploy (yalnız kurulum sahibi, kullanıcı onayıyla; ana kurulumda 2026-12-22'de yapıldı):
+  //     npx wrangler deploy -c wrangler.yerel-ice-aktarma.jsonc [--var UA_ILETISIM:<adres>]
+  //   Tetikleme: `npx wrangler workflows trigger korpus-aktar '<JSON>' --id korpus-<commit ilk 8>-<n> -c wrangler.yerel-ice-aktarma.jsonc` (ve `mevzuat-tohum`).
+  //   Kuru koşu (hesaba dokunmaz; kimliksiz izlenen dosyayla da çalışır): `npx wrangler deploy --dry-run -c wrangler.ice-aktarma.jsonc`.
+  //
+  // ── Bağlamalar ──────────────────────────────────────────────────────────────────────────────────
+  //   Yalnız Workflow'ların kullandıkları: ARSIV_SOGUK, ARSIV_SICAK (D1), ARSIV_PAKET (R2) ve `UA_ILETISIM` (Hugging Face isteklerinin User-Agent iletişim adresi; boşken HF'ye hiç istek çıkmaz).
+  //   D1 ve R2 adları kapıdakilerle AYNI olmalıdır (aynı veritabanları/kova). Workers AI ve Vectorize YOKTUR: içe aktarma gömme yapmaz (`belgeYaz` `vektorle` bayrağıyla yalnız `vektor_bekliyor`
+  //   işaretler; vektör yazımı sonraki iştir). Bir Workflow ileride gömme çağırırsa `ai` ve `vectorize` bağlamaları (kapıdaki gibi) buraya da eklenmelidir.
+  //   Gerçek kimlikler (D1 `database_id` vb.) bu izlenen dosyaya YAZILMAZ (docs/kurulum.md §A.4); `UA_ILETISIM` kişisel olabilir: değer deploy'da `--var` ile verilir.
+  "name": "ustaz-hukuk-ice-aktarma",
+  "main": "src/ice-aktarma-giris.ts",
+  "compatibility_date": "2026-12-01",
+  // Kapıyla aynı bayrak (testler kapı yapılandırmasında koşar; paylaşılan modüller aynı koşulda sınanır).
+  "compatibility_flags": ["nodejs_compat"],
+  // Sıfır genel yüzey: alt alan ve önizleme adresleri kapalı, `routes`/`triggers`/`durable_objects` TANIMLI DEĞİL.
+  "workers_dev": false,
+  "preview_urls": false,
+
+  "d1_databases": [
+    { "binding": "ARSIV_SICAK", "database_name": "arsiv-sicak", "migrations_dir": "migrations/arsiv_sicak" },
+    { "binding": "ARSIV_SOGUK", "database_name": "arsiv-soguk", "migrations_dir": "migrations/arsiv_soguk" }
+  ],
+  "r2_buckets": [{ "binding": "ARSIV_PAKET", "bucket_name": "loop-hukuk-arsiv" }],
+
+  // Tek seferlik içe aktarmalar (sınıflar src/arsiv/ice-aktarma/ altında; giriş src/ice-aktarma-giris.ts). Mevzuat tohumu varsayılan olarak yalnız Deniz1923'ü alır;
+  // `mvdelibas` açıkça istenmedikçe ve sabitlenmedikçe (commit, dosyalar) çalışmaz. Açılmadan önce Kanun seri kuralına bağlanması ŞARTTIR (kullanıcı kararı; spec §5.5c).
+  "workflows": [
+    { "name": "korpus-aktar", "binding": "KORPUS_AKTAR", "class_name": "KorpusIceAktarma" },
+    { "name": "mevzuat-tohum", "binding": "MEVZUAT_TOHUM", "class_name": "MevzuatTohum" },
+    { "name": "karar-sayimi", "binding": "KARAR_SAYIMI", "class_name": "KararSayimi" }
+  ],
+
+  // Workflow adımı bir Parquet satır grubunu işler (≤ 111 bin satır, ≤ 167 MB açılmış metin: maskeleme + gzip + künye yazımı); AYM sıcak kopyası adım başına çok sayıda D1 çağrısı yapar.
+  // Varsayılan 30 sn CPU ve 10 bin alt istek yetmez; üst sınırlar: CPU 5 dk (docs/olcum/arsiv-gorev0-2026-12.md §7 b). DEĞERLER BİLEREK GENİŞTİR. İlk kanaryada (2026-12-22, 5.563 satırlık AYM dosyası)
+  // en büyük adım 32 sn sürdü; en büyük satır grupları (Yargıtay) ölçülmeden DÜŞÜRÜLMEZ. Karar kuralı: en büyük satır grubu CPU tavanının ~%70'ini aşarsa dilim adımlarına geçilir (Workers metrikleri).
+  "limits": { "cpu_ms": 300000, "subrequests": 1000000 },
+
+  "vars": {
+    // Hugging Face isteklerinin User-Agent iletişim adresi: `loop-hukuk-altyapi/<sürüm> (+<adres>)` (e-posta ya da site adresi; parantez ve satır sonu içeremez).
+    // BOŞ yer tutucu: kapalı başarısız (boşken HF'ye HİÇ istek çıkmaz). Gerçek değer depoya YAZILMAZ: deploy'da `--var UA_ILETISIM:<adres>` ile verilir (docs/kurulum.md §A.3).
+    "UA_ILETISIM": ""
+  }
+}

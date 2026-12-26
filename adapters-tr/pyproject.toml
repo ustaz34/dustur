@@ -1,0 +1,62 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hukuk-tr"
+version = "0.1.0"
+description = "Türk hukuku TR işçisi: sözleşme tipleri ve kaynak adaptörleri"
+# `html.parser` yalnız yamalı CPython'larda doğrusaldır ve işlev kümesi (RCDATA, `_set_support_cdata`) tamdır. ÖLÇÜLEN: 3.12.12 doğrusal ve özellikler tam; 3.13.5
+# (yamasız) 90 KB'lık kapanmayan `<!--` yığınında 6,9 sn (ikinci dereceden) ve özellikler yok; 3.11.9 aynı + `<![` yığınında AssertionError. ÖLÇÜLEMEYEN
+# (makinede yok): 3.13.6 (`_set_support_cdata` 3.13'e sonradan girdi; yayın sürümü doğrulanamadı: temkinle dışlandı), 3.13.7+ ve 3.14. `hukuk_tr/kodlama.py` içe
+# aktarmada özellik denetimi yapar (yamasız yorumlayıcıda ImportError) ve `tests/test_html_dogrusal.py` her CI koşusunda süreyi/belleği ölçer; yani ölçülmemiş
+# bir sürüm sessizce geçemez. CI en düşük desteklenen sürümde (3.12.12) koşar (`.github/workflows/ci.yml`).
+requires-python = ">=3.12.12,!=3.13.0,!=3.13.1,!=3.13.2,!=3.13.3,!=3.13.4,!=3.13.5,!=3.13.6"
+dependencies = [
+  "pydantic>=2.7",
+  "jsonschema>=4.21",
+  "pyyaml>=6",
+  "httpx>=0.28",
+  "idna>=3.7",  # httpx'in yönlendirme isteğinde attığı `idna.IDNAError`'u yakalamak için doğrudan içe aktarılır
+  "certifi>=2024.7.4",
+  "pypdf>=7.4.1",
+  "tzdata>=2026.6",
+  "starlette>=1.11.1",
+  "uvicorn>=0.58.0",
+]
+
+[project.scripts]
+hukuk-tr = "hukuk_tr.servis:main"
+
+# Adaptörler çekirdek koda dokunmadan kaydolur (spec §5.9); `hukuk_tr.kayit.entry_pointleri_yukle` bu grubu okur.
+[project.entry-points."hukuk_tr.adaptorler"]
+bedesten = "hukuk_tr.adaptorler.bedesten"
+yargitay = "hukuk_tr.adaptorler.yargitay"
+aym = "hukuk_tr.adaptorler.aym"
+resmi_gazete = "hukuk_tr.adaptorler.resmi_gazete"
+mevzuat_gov = "hukuk_tr.adaptorler.mevzuat_gov"
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "pytest-asyncio>=0.24",
+  "respx>=0.22",
+  "httpx2>=2.18",  # starlette.testclient'in tercih ettiği HTTP istemcisi (httpx ile kullanımı kullanımdan kaldırılmıştır)
+  "selectolax>=1.0.2",  # YALNIZ farksal test kâhini (tests/lexbor_orakul.py); üretim kodu lexbor kullanmaz
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["hukuk_tr"]
+
+# Kaynak manifestleri paket verisidir: TR işçisi onları hukuk_tr/kaynaklar/ altından okur (spec §5.9).
+# Gövde şemaları (contract/schemas) ve kullanıcı onaylı politika istisnaları (docs/izinler) de paket verisidir:
+# işçi kurulu halde isteği şemaya karşı doğrular ve başlangıçta manifest politikasını denetler.
+[tool.hatch.build.targets.wheel.force-include]
+"../sources" = "hukuk_tr/kaynaklar"
+"../contract/schemas" = "hukuk_tr/sema"
+"../docs/izinler" = "hukuk_tr/izinler"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

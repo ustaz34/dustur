@@ -1,0 +1,70 @@
+# Kayseri Büyükşehir Belediyesi yönetmelikleri (kayseri.bel.tr). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Plan: docs/superpowers/plans/2026-12-25-yeni-kaynaklar-3-plan.md, Görev 25. Ölçüm: docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md.
+# İzin: docs/izinler/kayseribelediye-2026-12-25.md (kullanıcı onayı, 25 Aralık 2026). Toplu yükleme, ham kopya ve ürün olarak sunma bu onayın dışındadır.
+# Kapatmak için: `durum: olculecek`, `npm run manifest`, `npm run araclar-sozlesme`, yeniden yayın.
+#
+# robots.txt 200: `User-agent: *`, `Disallow:` (yasak yok). Sayfanın altında «Tüm Hakları Saklıdır.» yazıyor.
+kimlik: kayseribelediye
+ad: Kayseri Büyükşehir Belediyesi yönetmelikleri
+katman: canli
+erisim: html
+egress: worker
+kova: kayseribelediye
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [kayseri.bel.tr]
+robots: izinli
+kosullar: bilinmiyor
+kisisel_veri: dusuk
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  # 25 Aralık 2026'da kaydedilen gerçek listede ağsız okunan: 85 belge.
+  beklenen_en_az: 75
+  # Doğrulama ağsızdır: kaydedilen o listede, kapının kendi koduyla (25 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-25"
+payda_notu: "Sayfadaki 85 belge (25 Aralık 2026): belediyenin yönetmelikleri ve merkezî yönetmeliklerin kopyaları. Numara ve tarih yazmaz."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-25"
+  rapor: docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md
+# Kalıplar `giu` ile derlenir (gateway/src/kaynak/adaptorler/liste-belge.ts); alanların anlamı gateway/src/kurumlar.ts `ListeBelgeAyari`ndadır.
+genel_adaptor:
+  tur: liste_belge
+  kurum: Kayseri Büyükşehir Belediyesi
+  tanim: belediye yönetmelikleri
+  belge_turu: KAYSERI_BELEDIYE_YONETMELIGI
+  tip: kurum_belgesi
+  sinif: yonetmelik
+  baslik: "{konu}"
+  adres: https://kayseri.bel.tr/yonetmelikler
+  sayfa_parametresi: null
+  sayfa_satiri: null
+  baglanti: '^https://kayseri\.bel\.tr/[^?#]+\.pdf$'
+  # Menüde de PDF var; tablodaki bağlantıların sözü «Dosyayı İndir»dir.
+  alinan: '[iİ]nd[iİ]r\s*$'
+  benzeri: 'y[öÖ]netmel' # bağlantının sözü değişirse satır sessiz düşmesin
+  # Tablonun iki satırı mevzuat.gov.tr'ye gider, belgesi bu sitede değildir: sayılmaz, `sabit_not` söyler.
+  satir_sayaci: { bas: '<div class="table-column column-action">', son: "</td>", iceren: null, icermeyen: mevzuat.gov.tr }
+  kimlik_kalibi: null
+  kimlik_dosya_adindan: true
+  numara_uzakligi: 40
+  alanlar:
+    sayi: null
+    esas: null
+    tarih: null
+    konu: '^(.+)$' # tablo satırında bağlantının önünde yazan ad
+  arama: null
+  # On belgelik denetim temiz (25 Aralık 2026; izin belgesi §6). Kapatmak için "yok" yeter.
+  metin: "tam"
+  izinli_basliklar: []
+  belge: null
+  sabit_not: "kayseribelediye: belediyenin sitesindeki hâlidir; değişikliği ve yürürlüğü belediyeden doğrulayın. Merkezî yönetmeliklerin kopyaları eski olabilir: güncel metin ve sitede mevzuat.gov.tr'ye giden satırlar (ör. Sığınak Yönetmeliği) için mevzuat_ara. Taranmış belgede yalnız künye ve bağlantı gelir"

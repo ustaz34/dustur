@@ -1,0 +1,719 @@
+[
+  {
+    "kaynak": "danistay",
+    "document_id": "1094461900",
+    "mahkeme": "İdare Dava Daireleri Kurulu",
+    "esas_no": "2023/690",
+    "karar_no": "2023/3325",
+    "karar_tarihi": "2023-12-27",
+    "girdi": {
+      "sure": "idari_dava",
+      "baslangic": "2017-04-19",
+      "teblig": "fiziki",
+      "mahkeme": "idare"
+    },
+    "mahkemenin_gunu": "2017-06-19",
+    "sayim_notu": "düzenleyici işlem; başlangıç yayım günü; ham gün pazar, pazartesiye uzadı; 2017 bayram listesi yok"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "557832300",
+    "mahkeme": "19. Hukuk Dairesi",
+    "esas_no": "2018/220",
+    "karar_no": "2019/5345",
+    "karar_tarihi": "2019-11-28",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2017-11-08",
+      "teblig": "fiziki"
+    },
+    "mahkemenin_gunu": "2017-11-22",
+    "sayim_notu": "yalnız sayım; günü bölge adliye mahkemesi saydı, Yargıtay onadı; 2017 bayram listesi yok"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "922482700",
+    "mahkeme": "6. Daire",
+    "esas_no": "2021/7871",
+    "karar_no": "2022/11768",
+    "karar_tarihi": "2022-12-21",
+    "girdi": {
+      "sure": "idari_dava",
+      "baslangic": "2018-07-31",
+      "teblig": "fiziki",
+      "mahkeme": "idare"
+    },
+    "mahkemenin_gunu": "2018-10-01",
+    "sayim_notu": "altmış gün; başlangıç ara vermede, bitiş değil; ham gün cumartesi; 2018 bayram listesi yok"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "929629700",
+    "mahkeme": "2. Daire",
+    "esas_no": "2022/2183",
+    "karar_no": "2022/6375",
+    "karar_tarihi": "2022-12-13",
+    "girdi": {
+      "sure": "idari_istinaf_temyiz",
+      "baslangic": "2019-01-28",
+      "teblig": "fiziki"
+    },
+    "mahkemenin_gunu": "2019-02-27",
+    "sayim_notu": "istinaf; düz sayım; 2019 bayram listesi yok"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "548737900",
+    "mahkeme": "12. Hukuk Dairesi",
+    "esas_no": "2019/9991",
+    "karar_no": "2019/13266",
+    "karar_tarihi": "2019-10-07",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2019-04-17",
+      "teblig": "fiziki"
+    },
+    "mahkemenin_gunu": "2019-05-02",
+    "sayim_notu": "yalnız sayım; ham gün 1 Mayıs tatili, izleyen iş günü; icra mahkemesi işi; 2019 bayram listesi yok"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1196897100",
+    "mahkeme": "9. Hukuk Dairesi",
+    "esas_no": "2025/8507",
+    "karar_no": "2025/10421",
+    "karar_tarihi": "2025-12-25",
+    "girdi": {
+      "sure": "hukuk_cevap_dilekcesi",
+      "baslangic": "2019-05-27",
+      "teblig": "fiziki"
+    },
+    "mahkemenin_gunu": "2019-06-10",
+    "sayim_notu": "basit yargılama (6100 m.317/2); düz sayım; araya bayram girdi; 2019 bayram listesi yok"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "872433300",
+    "mahkeme": "İdare Dava Daireleri Kurulu",
+    "esas_no": "2022/3292",
+    "karar_no": "2022/3888",
+    "karar_tarihi": "2022-12-21",
+    "girdi": {
+      "sure": "idari_dava",
+      "baslangic": "2019-08-20",
+      "teblig": "fiziki",
+      "mahkeme": "idare"
+    },
+    "mahkemenin_gunu": "2019-10-21",
+    "sayim_notu": "başlangıç istemin reddedilmiş sayıldığı gün; ham gün cumartesi; 2019 bayram listesi yok"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "872432700",
+    "mahkeme": "İdare Dava Daireleri Kurulu",
+    "esas_no": "2022/2197",
+    "karar_no": "2022/3887",
+    "karar_tarihi": "2022-12-21",
+    "girdi": {
+      "sure": "idari_dava",
+      "baslangic": "2019-12-24",
+      "teblig": "fiziki",
+      "mahkeme": "idare"
+    },
+    "mahkemenin_gunu": "2020-02-24",
+    "sayim_notu": "altmış gün, yıl geçişi; ham gün cumartesi, pazartesiye uzadı; 2020 bayram listesi yok"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "991764600",
+    "mahkeme": "İdare Dava Daireleri Kurulu",
+    "esas_no": "2021/1644",
+    "karar_no": "2022/3604",
+    "karar_tarihi": "2022-12-14",
+    "girdi": {
+      "sure": "idari_istinaf_temyiz",
+      "baslangic": "2020-07-17",
+      "teblig": "fiziki",
+      "tatilde_gorulur": "hayir"
+    },
+    "mahkemenin_gunu": "2020-09-07",
+    "sayim_notu": "temyiz; ham gün ara vermede, 7 Eylül'e uzadı; 2020 bayram listesi yok"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "943363600",
+    "mahkeme": "4. Daire",
+    "esas_no": "2022/1977",
+    "karar_no": "2022/9583",
+    "karar_tarihi": "2022-12-29",
+    "girdi": {
+      "sure": "idari_dava",
+      "baslangic": "2020-08-18",
+      "teblig": "fiziki",
+      "mahkeme": "vergi"
+    },
+    "mahkemenin_gunu": "2020-09-17",
+    "sayim_notu": "vergide otuz gün; e-tebliğin sayıldığı gün verildi; düz sayım; 2020 bayram listesi yok"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "917152600",
+    "mahkeme": "8. Daire",
+    "esas_no": "2022/651",
+    "karar_no": "2022/7765",
+    "karar_tarihi": "2022-12-16",
+    "girdi": {
+      "sure": "idari_dava",
+      "baslangic": "2021-02-24",
+      "teblig": "fiziki",
+      "mahkeme": "idare"
+    },
+    "mahkemenin_gunu": "2021-04-26",
+    "sayim_notu": "altmış gün; ham gün pazar, pazartesiye uzadı; 2021 bayram listesi yok"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1156013900",
+    "mahkeme": "3. Hukuk Dairesi",
+    "esas_no": "2024/3694",
+    "karar_no": "2025/3166",
+    "karar_tarihi": "2025-05-29",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2021-03-13",
+      "teblig": "fiziki"
+    },
+    "mahkemenin_gunu": "2021-03-29",
+    "sayim_notu": "yalnız sayım; ham gün cumartesi, pazartesiye uzadı; 2021 bayram listesi yok"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "947512300",
+    "mahkeme": "3. Daire",
+    "esas_no": "2022/3464",
+    "karar_no": "2022/5200",
+    "karar_tarihi": "2022-12-06",
+    "girdi": {
+      "sure": "idari_dava",
+      "baslangic": "2021-05-25",
+      "teblig": "fiziki",
+      "mahkeme": "vergi"
+    },
+    "mahkemenin_gunu": "2021-06-24",
+    "sayim_notu": "vergide otuz gün; e-tebliğin sayıldığı gün verildi; düz sayım; 2021 bayram listesi yok"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "1147414400",
+    "mahkeme": "6. Daire",
+    "esas_no": "2024/573",
+    "karar_no": "2024/7543",
+    "karar_tarihi": "2024-12-11",
+    "girdi": {
+      "sure": "idari_dava",
+      "baslangic": "2021-09-26",
+      "teblig": "fiziki",
+      "mahkeme": "idare"
+    },
+    "mahkemenin_gunu": "2021-11-25",
+    "sayim_notu": "başlangıç zımni ret günü; düz sayım; aynı günlü beş karar daha var; 2021 bayram listesi yok"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "939081300",
+    "mahkeme": "4. Daire",
+    "esas_no": "2022/7403",
+    "karar_no": "2022/8959",
+    "karar_tarihi": "2022-12-22",
+    "girdi": {
+      "sure": "idari_dava",
+      "baslangic": "2021-12-06",
+      "teblig": "fiziki",
+      "mahkeme": "vergi"
+    },
+    "mahkemenin_gunu": "2022-01-05",
+    "sayim_notu": "vergide otuz gün; düz sayım, yıl geçişi"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "906457900",
+    "mahkeme": "İdare Dava Daireleri Kurulu",
+    "esas_no": "2022/3547",
+    "karar_no": "2022/3795",
+    "karar_tarihi": "2022-12-21",
+    "girdi": {
+      "sure": "idari_istinaf_temyiz",
+      "baslangic": "2021-12-27",
+      "teblig": "fiziki"
+    },
+    "mahkemenin_gunu": "2022-01-26",
+    "sayim_notu": "temyiz; düz sayım, yıl geçişi"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1135404900",
+    "mahkeme": "7. Ceza Dairesi",
+    "esas_no": "2023/19935",
+    "karar_no": "2025/2866",
+    "karar_tarihi": "2025-02-24",
+    "girdi": {
+      "sure": "kabahat_cezasina_basvuru",
+      "baslangic": "2022-04-19",
+      "teblig": "fiziki",
+      "kanun_no": "1567"
+    },
+    "mahkemenin_gunu": "2022-05-05",
+    "sayim_notu": "ham gün bayramın son günü, ertesi güne uzadı; mahkeme 5271 m.39/4'e dayandı"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "1157245500",
+    "mahkeme": "10. Daire",
+    "esas_no": "2023/4251",
+    "karar_no": "2024/6024",
+    "karar_tarihi": "2024-12-09",
+    "girdi": {
+      "sure": "idari_dava",
+      "baslangic": "2022-05-20",
+      "teblig": "fiziki",
+      "mahkeme": "idare"
+    },
+    "mahkemenin_gunu": "2022-07-19",
+    "sayim_notu": "ham gün ara vermeden bir gün önce, uzama yok; Danıştay süreyi başka işlemden sayıp bozdu"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1043373100",
+    "mahkeme": "7. Hukuk Dairesi",
+    "esas_no": "2023/5758",
+    "karar_no": "2024/950",
+    "karar_tarihi": "2024-02-20",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2022-06-04",
+      "teblig": "fiziki"
+    },
+    "mahkemenin_gunu": "2022-06-20",
+    "sayim_notu": "yalnız sayım; ham gün cumartesi, pazartesiye uzadı; Yargıtay sonradan tebliği geçersiz saydı"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "879599700",
+    "mahkeme": "5. Daire",
+    "esas_no": "2022/15247",
+    "karar_no": "2022/10473",
+    "karar_tarihi": "2022-12-21",
+    "girdi": {
+      "sure": "idari_istinaf_temyiz",
+      "baslangic": "2022-06-15",
+      "teblig": "fiziki"
+    },
+    "mahkemenin_gunu": "2022-07-18",
+    "sayim_notu": "temyiz; ham gün 15 Temmuz tatili, ardından hafta sonu; e-tebliğin sayıldığı gün verildi"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "918783100",
+    "mahkeme": "6. Daire",
+    "esas_no": "2022/8101",
+    "karar_no": "2022/10722",
+    "karar_tarihi": "2022-12-07",
+    "girdi": {
+      "sure": "idari_istinaf_temyiz",
+      "baslangic": "2022-06-22",
+      "teblig": "fiziki",
+      "tatilde_gorulur": "hayir"
+    },
+    "mahkemenin_gunu": "2022-09-07",
+    "sayim_notu": "temyiz; ham gün ara vermede (22 Temmuz), 7 Eylül'e uzadı"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "1097343500",
+    "mahkeme": "İdare Dava Daireleri Kurulu",
+    "esas_no": "2023/2110",
+    "karar_no": "2023/2688",
+    "karar_tarihi": "2023-11-21",
+    "girdi": {
+      "sure": "idari_dava",
+      "baslangic": "2022-07-06",
+      "teblig": "fiziki",
+      "mahkeme": "idare"
+    },
+    "mahkemenin_gunu": "2022-09-05",
+    "sayim_notu": "ham gün 4 Eylül pazar; ara verme bitmiş, yalnız hafta sonu uzaması var"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "1061253300",
+    "mahkeme": "5. Daire",
+    "esas_no": "2023/19801",
+    "karar_no": "2023/15244",
+    "karar_tarihi": "2023-11-06",
+    "girdi": {
+      "sure": "idari_istinaf_temyiz",
+      "baslangic": "2022-09-28",
+      "teblig": "fiziki"
+    },
+    "mahkemenin_gunu": "2022-10-28",
+    "sayim_notu": "temyiz; ham gün 28 Ekim cuma (yarım gün); mahkeme süreyi uzatmadı"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "893485100",
+    "mahkeme": "10. Daire",
+    "esas_no": "2022/8299",
+    "karar_no": "2022/6171",
+    "karar_tarihi": "2022-12-19",
+    "girdi": {
+      "sure": "idari_dava",
+      "baslangic": "2022-10-06",
+      "teblig": "fiziki",
+      "mahkeme": "idare"
+    },
+    "mahkemenin_gunu": "2022-12-05",
+    "sayim_notu": "düzenleyici işlem; başlangıç yayım günü; günü ilk derece olarak Danıştay saydı; düz sayım"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "942768300",
+    "mahkeme": "10. Daire",
+    "esas_no": "2022/7585",
+    "karar_no": "2022/6216",
+    "karar_tarihi": "2022-12-20",
+    "girdi": {
+      "sure": "idari_istinaf_temyiz",
+      "baslangic": "2022-10-11",
+      "teblig": "elektronik"
+    },
+    "mahkemenin_gunu": "2022-11-15",
+    "sayim_notu": "temyiz; elektronik adrese ulaşma günü yazılı, beş gün eklendi (16 Ekim)"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "1182820200",
+    "mahkeme": "9. Daire",
+    "esas_no": "2024/6441",
+    "karar_no": "2024/6965",
+    "karar_tarihi": "2024-12-02",
+    "girdi": {
+      "sure": "idari_dava",
+      "baslangic": "2023-03-10",
+      "teblig": "fiziki",
+      "mahkeme": "vergi"
+    },
+    "mahkemenin_gunu": "2023-04-10",
+    "sayim_notu": "vergide otuz gün; ham gün pazar, pazartesiye uzadı"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1119314400",
+    "mahkeme": "9. Hukuk Dairesi",
+    "esas_no": "2023/18589",
+    "karar_no": "2023/20291",
+    "karar_tarihi": "2023-12-21",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2023-05-20",
+      "teblig": "fiziki",
+      "tatilde_gorulur": "evet"
+    },
+    "mahkemenin_gunu": "2023-06-05",
+    "sayim_notu": "yalnız sayım; elektronik tebliğin sayıldığı gün verildi; ham gün cumartesi, pazartesiye uzadı"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "1116925700",
+    "mahkeme": "6. Daire",
+    "esas_no": "2024/5506",
+    "karar_no": "2024/8093",
+    "karar_tarihi": "2024-12-25",
+    "girdi": {
+      "sure": "idari_dava",
+      "baslangic": "2023-06-09",
+      "teblig": "fiziki",
+      "mahkeme": "idare",
+      "tatilde_gorulur": "hayir"
+    },
+    "mahkemenin_gunu": "2023-09-07",
+    "sayim_notu": "imar planı; başlangıç zımni ret günü; ham gün ara vermede, 7 Eylül'e uzadı"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "1188470100",
+    "mahkeme": "6. Daire",
+    "esas_no": "2024/6031",
+    "karar_no": "2024/7386",
+    "karar_tarihi": "2024-12-09",
+    "girdi": {
+      "sure": "idari_dava",
+      "baslangic": "2023-07-01",
+      "teblig": "fiziki",
+      "mahkeme": "idare",
+      "tatilde_gorulur": "hayir"
+    },
+    "mahkemenin_gunu": "2023-09-07",
+    "sayim_notu": "başlangıç zımni ret günü; ham gün 30 Ağustos, ara vermede; 7 Eylül'e uzadı"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "1095960000",
+    "mahkeme": "12. Daire",
+    "esas_no": "2023/4977",
+    "karar_no": "2023/6089",
+    "karar_tarihi": "2023-11-27",
+    "girdi": {
+      "sure": "idari_istinaf_temyiz",
+      "baslangic": "2023-07-11",
+      "teblig": "fiziki",
+      "tatilde_gorulur": "hayir"
+    },
+    "mahkemenin_gunu": "2023-09-07",
+    "sayim_notu": "temyiz; ham gün ara vermede, 7 Eylül'e uzadı; bir gün sonraki başvuru geç sayıldı"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "1070625900",
+    "mahkeme": "13. Daire",
+    "esas_no": "2023/3258",
+    "karar_no": "2023/4727",
+    "karar_tarihi": "2023-11-13",
+    "girdi": {
+      "sure": "idari_istinaf_temyiz",
+      "baslangic": "2023-07-28",
+      "teblig": "elektronik"
+    },
+    "mahkemenin_gunu": "2023-09-01",
+    "sayim_notu": "temyiz; beş gün eklendi (2 Ağustos); ham gün ara vermenin ertesi günü, uzama yok"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1011632800",
+    "mahkeme": "1. Hukuk Dairesi",
+    "esas_no": "2024/203",
+    "karar_no": "2024/1020",
+    "karar_tarihi": "2024-02-12",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2023-08-14",
+      "teblig": "elektronik"
+    },
+    "mahkemenin_gunu": "2023-09-04",
+    "sayim_notu": "yalnız sayım; beş gün eklendi (19 Ağustos); ham gün cumartesi, adli tatil bitmiş, 104 uygulanmadı"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "1187775600",
+    "mahkeme": "6. Daire",
+    "esas_no": "2024/7280",
+    "karar_no": "2024/7294",
+    "karar_tarihi": "2024-12-04",
+    "girdi": {
+      "sure": "idari_istinaf_temyiz",
+      "baslangic": "2024-03-13",
+      "teblig": "elektronik"
+    },
+    "mahkemenin_gunu": "2024-04-17",
+    "sayim_notu": "temyiz; elektronik adrese ulaşma günü yazılı, beş gün eklendi (18 Mart)"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "1187682900",
+    "mahkeme": "12. Daire",
+    "esas_no": "2024/5347",
+    "karar_no": "2024/5203",
+    "karar_tarihi": "2024-12-03",
+    "girdi": {
+      "sure": "idari_istinaf_temyiz",
+      "baslangic": "2024-03-20",
+      "teblig": "fiziki"
+    },
+    "mahkemenin_gunu": "2024-04-19",
+    "sayim_notu": "istinaf; düz sayım"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "1136850100",
+    "mahkeme": "6. Daire",
+    "esas_no": "2024/7971",
+    "karar_no": "2024/8094",
+    "karar_tarihi": "2024-12-25",
+    "girdi": {
+      "sure": "idari_dava",
+      "baslangic": "2024-03-21",
+      "teblig": "fiziki",
+      "mahkeme": "idare"
+    },
+    "mahkemenin_gunu": "2024-05-20",
+    "sayim_notu": "başlangıç öğrenme günü; altmış günlük genel süre; düz sayım"
+  },
+  {
+    "kaynak": "emsal",
+    "document_id": "1097586200",
+    "mahkeme": "İstanbul Bölge Adliye Mahkemesi 40. Hukuk Dairesi",
+    "esas_no": "2024/1207",
+    "karar_no": "2024/1837",
+    "karar_tarihi": "2024-12-19",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2024-03-25",
+      "teblig": "fiziki"
+    },
+    "mahkemenin_gunu": "2024-04-08",
+    "sayim_notu": "yalnız sayım; idari izin süreyi uzatmaz: son gün idari izne rastladı, mahkeme iş günü saydı"
+  },
+  {
+    "kaynak": "danistay",
+    "document_id": "1191947000",
+    "mahkeme": "8. Daire",
+    "esas_no": "2024/6440",
+    "karar_no": "2024/7006",
+    "karar_tarihi": "2024-12-18",
+    "girdi": {
+      "sure": "idari_istinaf_temyiz",
+      "baslangic": "2024-07-17",
+      "teblig": "fiziki",
+      "tatilde_gorulur": "hayir"
+    },
+    "mahkemenin_gunu": "2024-09-09",
+    "sayim_notu": "temyiz; ham gün ara vermede; 7 Eylül cumartesi, pazartesiye uzadı"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1140588900",
+    "mahkeme": "7. Hukuk Dairesi",
+    "esas_no": "2025/754",
+    "karar_no": "2025/1158",
+    "karar_tarihi": "2025-02-27",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2024-08-12",
+      "teblig": "fiziki",
+      "tatilde_gorulur": "hayir"
+    },
+    "mahkemenin_gunu": "2024-09-09",
+    "sayim_notu": "ham gün adli tatilde, bir hafta uzadı (6100 m.104); 7 Eylül cumartesi, pazartesiye uzadı"
+  },
+  {
+    "kaynak": "emsal",
+    "document_id": "1103344700",
+    "mahkeme": "İstanbul Bölge Adliye Mahkemesi 14. Hukuk Dairesi",
+    "esas_no": "2024/1605",
+    "karar_no": "2024/1913",
+    "karar_tarihi": "2024-12-19",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2024-08-14",
+      "teblig": "elektronik"
+    },
+    "mahkemenin_gunu": "2024-09-02",
+    "sayim_notu": "beş gün eklendi (19 Ağustos); ham gün adli tatilden sonra, uzama yok; ilk karar 1/6/2024'ten önce"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1125804900",
+    "mahkeme": "1. Hukuk Dairesi",
+    "esas_no": "2025/459",
+    "karar_no": "2025/550",
+    "karar_tarihi": "2025-02-12",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2024-08-19",
+      "teblig": "fiziki"
+    },
+    "mahkemenin_gunu": "2024-09-02",
+    "sayim_notu": "başlangıç adli tatilde, bitiş değil; mahkeme 104 uzaması olmadığını açıkça yazdı"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1173325900",
+    "mahkeme": "3. Hukuk Dairesi",
+    "esas_no": "2025/976",
+    "karar_no": "2025/4279",
+    "karar_tarihi": "2025-09-24",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2024-12-29",
+      "teblig": "fiziki"
+    },
+    "mahkemenin_gunu": "2025-01-13",
+    "sayim_notu": "temyiz; ham gün pazar, pazartesiye uzadı; yıl geçişi"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1171424300",
+    "mahkeme": "2. Hukuk Dairesi",
+    "esas_no": "2025/5127",
+    "karar_no": "2025/6916",
+    "karar_tarihi": "2025-09-09",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2025-05-04",
+      "teblig": "fiziki"
+    },
+    "mahkemenin_gunu": "2025-05-20",
+    "sayim_notu": "temyiz; ham gün pazar, ertesi gün 19 Mayıs tatili, salıya uzadı"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1190188700",
+    "mahkeme": "4. Hukuk Dairesi",
+    "esas_no": "2025/9872",
+    "karar_no": "2025/17115",
+    "karar_tarihi": "2025-12-22",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2025-05-05",
+      "teblig": "elektronik"
+    },
+    "mahkemenin_gunu": "2025-05-26",
+    "sayim_notu": "temyiz; beş gün eklendi (10 Mayıs); ham gün cumartesi, pazartesiye uzadı"
+  },
+  {
+    "kaynak": "emsal",
+    "document_id": "1168377600",
+    "mahkeme": "İstanbul Bölge Adliye Mahkemesi 3. Hukuk Dairesi",
+    "esas_no": "2025/2374",
+    "karar_no": "2025/2332",
+    "karar_tarihi": "2025-09-25",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2025-06-17",
+      "teblig": "fiziki"
+    },
+    "mahkemenin_gunu": "2025-07-01",
+    "sayim_notu": "istinaf; düz sayım; ilk derece 2 Temmuz demişti, bölge adliye mahkemesi düzeltti"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1198472800",
+    "mahkeme": "11. Hukuk Dairesi",
+    "esas_no": "2025/6672",
+    "karar_no": "2025/7341",
+    "karar_tarihi": "2025-12-08",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2025-07-08",
+      "teblig": "fiziki",
+      "tatilde_gorulur": "hayir"
+    },
+    "mahkemenin_gunu": "2025-09-08",
+    "sayim_notu": "temyiz; ham gün adli tatilde (6100 m.104); 7 Eylül pazar, pazartesiye uzadı"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1188803900",
+    "mahkeme": "2. Hukuk Dairesi",
+    "esas_no": "2025/8719",
+    "karar_no": "2025/11247",
+    "karar_tarihi": "2025-12-15",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2025-08-04",
+      "teblig": "fiziki",
+      "tatilde_gorulur": "evet"
+    },
+    "mahkemenin_gunu": "2025-08-18",
+    "sayim_notu": "temyiz; soybağı davası adli tatilde görülür (6100 m.103/1-b), süre uzamadı"
+  }
+]
