@@ -213,21 +213,29 @@ async def test_html_metne_asenkron_cagiran_iptal_edilince_calisan_ayristirma_erk
 async def test_zaman_asimina_ugrayan_cok_sayida_cagrida_ayristirma_sayisi_sinirda_kalir(monkeypatch):
     olcer = Olcer()
     gercek = kodlama._metne
+    birak = threading.Event()  # son çağıran da vazgeçene dek iki iş parçacığı dolu kalır: kaç işin başladığı makinenin hızına bağlı olmasın
 
     def gozcu(html, iptal=None):
         olcer.gir()
         try:
+            birak.wait(30)
             return gercek(html, iptal)
         finally:
             olcer.cik()
 
     monkeypatch.setattr(kodlama, "_metne", gozcu)
     belge = "<p>x</p>" * 400_000
-    sonuclar = await asyncio.gather(*(asyncio.wait_for(kodlama.html_metne_asenkron(belge), 0.05) for _ in range(40)), return_exceptions=True)
+    try:
+        sonuclar = await asyncio.gather(*(asyncio.wait_for(kodlama.html_metne_asenkron(belge), 0.05) for _ in range(40)), return_exceptions=True)
+    finally:
+        birak.set()
     assert all(isinstance(s, TimeoutError) for s in sonuclar)
-    await asyncio.sleep(0.5)
+    son = time.perf_counter() + 10
+    while olcer.calisan > 0 and time.perf_counter() < son:
+        await asyncio.sleep(0.02)
+    await asyncio.sleep(0.2)  # vazgeçilmiş iş kuyruktan başlayacaksa şimdi başlar
     assert olcer.en_cok <= kodlama.HTML_AYRISTIRMA_IS_PARCACIGI  # eşzamanlı ayrıştırma hiçbir an sınırı aşmaz
-    assert olcer.baslayan <= 6 and olcer.calisan == 0  # 40 çağıran 40 iş başlatmaz; çalışanlar iptali görüp bitti
+    assert olcer.baslayan == kodlama.HTML_AYRISTIRMA_IS_PARCACIGI and olcer.calisan == 0  # kuyruktaki 38 iş hiç başlamaz; çalışanlar iptali görüp bitti
 
 
 async def test_buyuk_girdide_olay_dongusu_ilerler():
