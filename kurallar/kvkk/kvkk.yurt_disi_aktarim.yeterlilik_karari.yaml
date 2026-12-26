@@ -1,0 +1,43 @@
+kimlik: kvkk.yurt_disi_aktarim.yeterlilik_karari
+surum: 4
+baslik: "Yeterlilik kararına dayanan yurt dışı aktarım"
+alan: kvkk
+tetik:
+  tum:
+    - kisisel_veri: true
+    - yurt_disi_aktarim: true
+    - aktarim_dayanagi: yeterlilik_karari
+yukumluluk: >
+  Yeterlilik kararına dayanarak aktarım için, 5 inci ve 6 ncı maddelerde belirtilen şartlardan birinin varlığı
+  ve aktarımın yapılacağı ülke, ülke içerisindeki sektörler veya uluslararası kuruluşlar hakkında yeterlilik kararı
+  bulunması gerekir. Yeterlilik kararı Kurulca verilir ve Resmî Gazete'de yayımlanır; karar en geç dört yılda bir
+  değerlendirilir. Kurul, değerlendirme sonucunda veya gerekli gördüğü diğer hâllerde kararı ileriye etkili olmak
+  üzere değiştirebilir, askıya alabilir veya kaldırabilir (m.9/2).
+parametreler:
+  - { ad: yeterlilik_karari_azami_degerlendirme_suresi, deger: 4, birim: yil, olcum_baslangici: null }
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m9/f1
+    tertip: "5"
+    alinti: "Kişisel veriler, 5 inci ve 6 ncı maddelerde belirtilen şartlardan birinin varlığı ve aktarımın yapılacağı ülke, ülke içerisindeki sektörler veya uluslararası kuruluşlar hakkında yeterlilik kararı bulunması halinde, veri sorumluları ve veri işleyenler tarafından yurt dışına aktarılabilir."
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m9/f2
+    tertip: "5"
+    alinti: "Yeterlilik kararı, Kurul tarafından verilir ve Resmî Gazete’de yayımlanır."
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m9/f2
+    tertip: "5"
+    alinti: "Yeterlilik kararı, en geç dört yılda bir değerlendirilir. Kurul, değerlendirme sonucunda veya gerekli gördüğü diğer hallerde, yeterlilik kararını ileriye etkili olmak üzere değiştirebilir, askıya alabilir veya kaldırabilir."
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.yurt_disi_aktarim.genel_sistem
+veri_yeri_etkisi: kosullu
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

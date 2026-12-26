@@ -1,0 +1,123 @@
+{
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [],
+  "kaynak": "arsiv",
+  "kaynaklar_durumu": [
+    {
+      "kaynak": "arsiv",
+      "durum": "tamam",
+      "toplam": 1
+    }
+  ],
+  "sorgu": {
+    "mevzuat_no": "9999",
+    "madde": "5"
+  },
+  "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+      "SENTETİK TEST KAYDI"
+    ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "tarihce",
+      "mevzuat_no": "9999",
+      "ad": "ÖRNEK KANUNU",
+      "tr_uri": "tr://kanun/9999/m5",
+      "madde": "5",
+      "metin_gunu": "2026-12-15",
+      "sayim": {
+        "toplam": 3,
+        "ilk": "2010-02-01",
+        "son": "2012-03-04",
+        "suzulen": 3
+      },
+      "kayitlar": [
+        {
+          "tarih": "2012-03-04",
+          "tarih_turu": "karar",
+          "degistiren": {
+            "tur": "aym",
+            "no": "E. 2011/1, K. 2012/2",
+            "ad": null,
+            "tr_uri": "tr://aym/norm/2011-1"
+          },
+          "degisiklikler": [
+            {
+              "madde": null,
+              "tur": "iptal",
+              "yer": "(1) SAYILI TARİFE"
+            }
+          ],
+          "yururluk": []
+        },
+        {
+          "tarih": "2010-02-01",
+          "tarih_turu": "kabul",
+          "degistiren": {
+            "tur": "kanun",
+            "no": "6000",
+            "ad": "ÖRNEK KANUN",
+            "tr_uri": "tr://kanun/6000"
+          },
+          "degisiklikler": [
+            {
+              "madde": "5",
+              "tur": "degisik",
+              "yer": "(1)",
+              "not_metni": "1/2/2010 tarihli ve 6000 sayılı Kanunla …",
+              "eski_metin": "altı ay",
+              "yeni_metin": "üç yıl"
+            }
+          ],
+          "yururluk": [
+            {
+              "gun": "2010-02-08",
+              "metin": "8/2/2010",
+              "maddeler": "5"
+            }
+          ]
+        },
+        {
+          "tarih": null,
+          "tarih_turu": null,
+          "degistiren": {
+            "tur": "khk",
+            "no": "700",
+            "ad": null,
+            "tr_uri": "tr://khk/700"
+          },
+          "degisiklikler": [],
+          "yururluk": [
+            {
+              "gun": null,
+              "metin": "Bölge idare mahkemelerinin göreve başladıkları tarihte",
+              "maddeler": null
+            }
+          ]
+        }
+      ],
+      "onceki_surumler": [
+        {
+          "okunma_gunu": "2026-12-20",
+          "metin": "Madde 5 – Eski metin."
+        }
+      ],
+      "eksikler": {
+        "okunamayan_not": 1,
+        "tanimsiz_dipnot": 0,
+        "yalniz_cizelgede": 1,
+        "cizelge": "okundu"
+      },
+      "devam_imleci": null
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "auto_proceed",
+  "olcum_zamani": "2026-12-26T14:00:00+03:00"
+}

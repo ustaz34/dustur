@@ -1,0 +1,52 @@
+// Kaynağa hiç gitmeden geri çevrilen çağrı (C5): kovada yer yoksa `bekci.ts`, toplu çağrının istek payı dolduysa `toplu/pay.ts` `hiz_siniri` döner. Kaynağın 429'u ve açık devre de `hiz_siniri`dir; ayrım yalnız
+// ayrıntı kodundadır. Saf modüldür (düz Node'da yüklenir): kanarya, zarf ve federasyon `cloudflare:workers`a bağlanmadan aynı kodları okur.
+
+import type { BekciManifestleri } from "./bekci";
+import { manifestler } from "./manifestler";
+import type { Sebep } from "./tipler";
+
+/**
+ * `jeton_yok`: kaynağın işlem kovasında (`hiz.jeton`) 45 sn içinde yer yok. `kuyruk_dolu`: kovada bekleyen çağrı sayısı tavanda. `istek_payi`: istek bekçiye de gitmedi, toplu çağrının kendi payı doldu; bekçi bu kodu
+ * üretmez, yalnız `toplu_sorgu`nun bağlamında görülür.
+ */
+export const BEKCI_RETLERI = ["jeton_yok", "kuyruk_dolu", "istek_payi"] as const;
+export type BekciReddi = (typeof BEKCI_RETLERI)[number];
+/** Jeton isteyen iş bundan geç başlayacaksa sırada bekletilmez: aracın bütçesi 50 sn'dir (`ARAC_BUTCESI_MS`), çağıran sonucu beklemeden giderdi ve istek jetonu boşa harcardı. */
+export const BEKLEME_AZAMI_MS = 45_000;
+
+/** Çağrı sonucunun (`CagriSonucu`, `KaynakSonucu`, `TekSonuc`) baktığımız alanları. */
+export type CagriDurumu = { readonly tamam: boolean; readonly sebep?: Sebep; readonly ayrinti?: string };
+
+/** Çağrı kaynağa gitmeden geri çevrildiyse kodu; kaynağın 429'unda, açık devrede ve öbür bütün sonuçlarda `null`. */
+export function bekciReddi(sonuc: CagriDurumu): BekciReddi | null {
+  return sonuc.sebep === "hiz_siniri" ? (BEKCI_RETLERI.find((kod) => kod === sonuc.ayrinti) ?? null) : null;
+}
+
+/** Bekçinin kendi hatası: kaynak katmanı yüklenemedi, bekçinin içinde istisna oldu ya da yanıtı biçimsiz geldi. Kaynağın çözülemeyen yanıtıyla aynı sebebi (`ayristirma`) taşır; ayrım yalnız ayrıntı kodundadır (kodları `bekci.ts` ve `federasyon.ts` yazar). */
+const KAPI_HATALARI = ["bekci_katman_yuklenemedi", "bekci_ic_hata", "bekci_cevap_semasi"] as const;
+export const kapiHatasiMi = (sonuc: CagriDurumu): boolean => sonuc.sebep === "ayristirma" && KAPI_HATALARI.some((kod) => kod === sonuc.ayrinti);
+
+/** Kapının kendi ürettiği `http_400`: istenen sayfa toplamın ötesinde. Kaynak yanıt vermiştir. */
+const SAYFA_OTESI = "sayfa_toplamin_otesinde";
+/** Kaynağın aynı isteğe iki kez verdiği 400'ün ayrıntısı. Yalnız toplu çağrı yazar (`toplu/pay.ts`): tekli araç 400'ü yeniden sormaz. */
+export const IKI_KEZ_400 = "kaynak aynı isteği iki kez geri çevirdi (HTTP 400)";
+/** Toplu çağrıda bir bültenin 400'ünün ayrıntısı (`toplu/pay.ts`): bir kez sorulur, belgenin kendi sorunu sayılır. */
+export const BULTEN_400 = "kaynak bülten isteğini geri çevirdi (HTTP 400)";
+/** Kaynağın geçici olabilecek 400'ü mü? Sayfa ötesi, iki kez alınan 400 ve bültenin 400'ü kesin sayılır. */
+export const gecici400 = (sonuc: CagriDurumu): boolean => !sonuc.tamam && sonuc.sebep === "http_400" && sonuc.ayrinti !== SAYFA_OTESI && sonuc.ayrinti !== IKI_KEZ_400 && sonuc.ayrinti !== BULTEN_400;
+
+const kaynaklar: BekciManifestleri["kaynaklar"] = manifestler.kaynaklar;
+
+/**
+ * Bekçinin reddinde zarfa yazılan tek cümle: ne doldu ve ne zaman yeniden denenmeli; ret yoksa `null`. Süre bekletme sınırıdır (`BEKLEME_AZAMI_MS`): `jeton_yok`, önde en az o kadarlık iş var
+ * demektir (dolu sıra da 3,5 sn aralıkla ona yakın sürer); erken dönen istek ya yine reddedilir ya da o işlerin arkasında bekler. Jeton kovası olmayan kaynakta bu sınır uygulanmaz: sayı uydurulmaz.
+ * `istek_payi`nde beklenecek bir şey yoktur: pay çağrınındır, sonraki çağrı yeni payla başlar.
+ */
+export function bekciReddiNotu(kaynak: string, sonuc: CagriDurumu): string | null {
+  const kod = bekciReddi(sonuc);
+  if (kod === null) return null;
+  if (kod === "istek_payi") return `${kaynak}: bu toplu çağrının istek payı doldu; iş kalanlar alanında, hemen yeniden gönderilebilir`;
+  const dolan = kod === "jeton_yok" ? "arama ve karar okuma sınırı" : "istek sırası";
+  const sure = kaynaklar[kaynak]?.hiz.jeton ? `yaklaşık ${BEKLEME_AZAMI_MS / 1000} sn` : "kısa süre";
+  return `${kaynak}: ${dolan} bütün kullanıcılar için ortaktır, şu an doludur; ${sure} sonra yeniden deneyin`;
+}

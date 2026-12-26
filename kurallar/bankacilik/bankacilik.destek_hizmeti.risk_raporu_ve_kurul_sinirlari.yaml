@@ -1,0 +1,128 @@
+kimlik: bankacilik.destek_hizmeti.risk_raporu_ve_kurul_sinirlari
+surum: 8
+baslik: "Bankaların destek hizmeti alması: önceden yazılı risk raporu, devredilemeyen faaliyetler ve Kurulun sınırlama yetkisi; hizmeti verenin BDDK'ya bilgi verme yükümlülüğü"
+alan: bankacilik
+tetik:
+  herhangi:
+    - sektor: bankacilik
+    - banka_hizmet_saglayicisi: true
+yukumluluk: >
+  Risk raporu hazırlamak ve alım sınırlarına uymak bankanın yükümlülüğüdür; destek hizmeti kuruluşu (tanımı aşağıda)
+  bunların karşı tarafıdır: risk raporu ve sözleşme koşulları bankadan ona yansıyabilir. Hizmet veren kural olarak
+  sermaye şirketi olur ("Bankaların Destek Hizmeti Almalarına İlişkin Yönetmelik", tr://yonetmelik/15481/m6); işi,
+  aynı nitelikleri taşıyan alt yükleniciye ancak bankanın izniyle, onun için de risk ve yeterlilik raporu hazırlanınca
+  devreder (Yönetmelik m.5/5). Yönetmelik, m.1/2'de sayılan hizmetlere (ör. avukatlık, danışmanlık, eğitim, bankanın
+  teknik ekipmanının bakımı) uygulanmaz. Proje bankanın kendisi değilse aşağıdaki "Bankalar …" cümleleri müşterisi
+  olan bankanın yükümlülüğünü anlatır. Kuralın tetiği sektörü (bankacılık) ya da banka hizmet sağlayıcısı alanını
+  (banka_hizmet_saglayicisi) kapsar: bankanın fiilen destek hizmeti alıp almadığı profilde yoktur; rapor yükümlülüğü
+  "destek hizmeti almadan önce" doğar. Destek hizmeti kuruluşunun doğrudan yükümlülükleri de vardır: Kurumun (BDDK)
+  5411 sayılı Kanunla ilgili istediği bilgi ve belgeleri, gizli olsa da, onun belirlediği sürede verir; defter, kayıt
+  ve belgelerini (erişim için gereken sistem ve şifrelerle birlikte) incelemeye hazır tutar; bilgi işlem sistemini,
+  denetim amacına uygun olarak, yerinde denetim yapan Kurum personeline açar ve verilerin güvenliğini sağlar (m.95,
+  m.96). İstenen bilgi ya da belgeyi vermemek de denetim görevlisini engellemek de hapis cezası gerektirir (m.153).
+  Kurum, destek hizmeti kuruluşu sayılmayan kişilerden de bilgi ve belge isteyebilir (m.95; ayrıkları m.96/2'dedir).
+  Bankanın denetim komitesi de anlaşmalı destek hizmeti kuruluşundan bilgi ve belge alabilir (m.24). Destek hizmeti
+  kuruluşu, hizmet verdiği bankalarca talep edilmesi ya da Kurulca gerekli görülmesi hâlinde sorumluluk sigortası da
+  yaptırır (m.36; aykırılığa idari para cezası verilir, m.147/1-b). Destek hizmeti kuruluşu iki türlüdür (Kanun m.3):
+  bankanın mevduat veya katılım fonu kabulü ile kredi işlemleri dışında kalan faaliyetlerini banka adına
+  gerçekleştiren kuruluş; ya da bankanın mevduat veya katılım fonu kabulü dışındaki herhangi bir faaliyetinin (kredi
+  işlemleri ve pazarlama dâhil, reklam hariç) gerçekleştirilmesinde bankaya yardımcı nitelikte hizmet veren kuruluş.
+  Merkez Bankası tarafından kurulmuş ya da Merkez Bankası bünyesinde faaliyet gösterenler ile SPK denetimindeki takas,
+  saklama ve merkezi kayıt hizmeti kuruluşları destek hizmeti kuruluşu sayılmaz (m.35 son fıkra). Bankalar destek
+  hizmeti almadan önce, alacakları destek hizmetinden doğabilecek riskler ile bunların yönetilmesine, beklenen fayda
+  ve maliyetin değerlendirilmesine ilişkin, gerektiğinde Kuruma ibraz edilmek üzere, yazılı bir rapor hazırlar.
+  Münhasıran bankaların yönetim kurullarınca veya iç sistemlerinde yer alan birimlerce icra edilmesi gereken
+  faaliyetler ile işlemlerinin muhasebeleştirilmesi ve finansal raporlarının düzenlenmesi faaliyetleri destek
+  hizmetine konu edilemez. Yönetmelik m.4 şunları da kapatır: kredi talebini değerlendirme, kredi teklifi ve kararı,
+  kredi riskini izleme (istihbarat toplama hariç), mevduat ya da katılım fonu kabulü ve pazarlaması, kiralık kasa,
+  emanet ve saklama. Bilgi sistemi, karar gücü ve sorumluluk bankada kalırsa destek hizmeti olarak alınabilir
+  (Yönetmelik m.4/8). Alınacak destek hizmeti, bankaların yasal yükümlülüklerini yerine getirmelerini, ilgili
+  düzenlemelere uymalarını ve etkin biçimde denetlenmelerini engelleyici nitelikte olamaz. Kurul, destek hizmeti
+  alınabilecek konuları belirlemeye, sınırlandırmaya ya da yasaklamaya, sorumluluk sigortası yaptırılmasını zorunlu
+  tutmaya, hizmeti sunacak destek hizmeti kuruluşları ile diğer hizmet sağlayıcılarının bu hizmetleri sunarken
+  uymaları gereken usul ve esasları belirlemeye, bunları yetkilendirmeye veya hizmetin alınmasını izin koşuluna
+  bağlamaya yetkilidir; bu karar ve düzenlemelere uymayan bankaya ve ilgili gerçek ya da tüzel kişiye idari para
+  cezası verilir (m.148/1-b). Kurul, bilgi sistemlerinde dış hizmeti ve bulutu ayrıca düzenlemiştir
+  (tr://yonetmelik/34360/m29).
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/5411/m35
+    tertip: "5"
+    alinti: "Bankalar destek hizmeti almadan önce, alacakları destek hizmetinden doğabilecek riskler ile bunların yönetilmesine, beklenen fayda ve maliyetin değerlendirilmesine ilişkin, gerektiğinde Kuruma ibraz edilmek üzere, yazılı bir rapor hazırlar."
+    metin_sha256: "e46d6815121f2b3614acf712ebcf0f35e0234740313421095c7f5ed88aa0594c"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m35
+    tertip: "5"
+    alinti: "Münhasıran bankaların yönetim kurullarınca veya iç sistemlerinde yer alan birimlerce icra edilmesi gereken faaliyetler ile işlemlerinin muhasebeleştirilmesi ve finansal raporlarının düzenlenmesi faaliyetleri destek hizmetine konu edilemez."
+    metin_sha256: "e46d6815121f2b3614acf712ebcf0f35e0234740313421095c7f5ed88aa0594c"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m35
+    tertip: "5"
+    alinti: "Alınacak destek hizmeti, bankaların yasal yükümlülüklerini yerine getirmelerini, ilgili düzenlemelere uymalarını ve etkin biçimde denetlenmelerini engelleyici nitelikte olamaz."
+    metin_sha256: "e46d6815121f2b3614acf712ebcf0f35e0234740313421095c7f5ed88aa0594c"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m35
+    tertip: "5"
+    alinti: "Kurul, gerektiğinde bankaların destek hizmeti alabilecekleri konuları belirlemeye veya banka ya da banka grupları itibarıyla destek hizmeti alınabilecek konuları sınırlandırmaya, yasaklamaya ya da sorumluluk sigortası yaptırılmasını zorunlu tutmaya"
+    metin_sha256: "e46d6815121f2b3614acf712ebcf0f35e0234740313421095c7f5ed88aa0594c"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m35
+    tertip: "5"
+    alinti: "veya alınacak hizmetin niteliğine göre bu hizmeti sunacak destek hizmeti kuruluşları ile diğer hizmet sağlayıcılarının bu hizmetleri sunarken uymaları gereken usul ve esasları belirlemeye, bunları yetkilendirmeye veya bu hizmetlerin alınmasını izin koşuluna bağlamaya yetkilidir."
+    metin_sha256: "e46d6815121f2b3614acf712ebcf0f35e0234740313421095c7f5ed88aa0594c"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m35
+    tertip: "5"
+    alinti: "Merkez Bankası tarafından kurulmuş ya da Merkez Bankası bünyesinde faaliyet gösterenler ile Sermaye Piyasası Kurulunun denetiminde bulunan takas, saklama ve merkezi kayıt hizmeti kuruluşları bu Kanunun uygulamasında destek hizmeti kuruluşu olarak değerlendirilmez."
+    metin_sha256: "e46d6815121f2b3614acf712ebcf0f35e0234740313421095c7f5ed88aa0594c"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m3
+    tertip: "5"
+    alinti: "Destek hizmeti kuruluşu: Bankaların, mevduat veya katılım fonu kabulü, nakdî, gayrinakdî her cins ve surette kredi verme ve bu Kanunun uygulamasında kredi olarak sayılan işlemler dışında kalan faaliyetlerini banka adına gerçekleştiren"
+    metin_sha256: "d42a326ee5941528686d18175aa4f8dee51230e0ccfefe27b8414fcfb5fa4202"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m3
+    tertip: "5"
+    alinti: "ya da reklamının yapılması hariç olmak üzere mevduat veya katılım fonu kabulü dışındaki faaliyetlerinden herhangi birinin pazarlanması da dâhil gerçekleştirilmesinde bankaya yardımcı nitelikte hizmet veren kuruluşları,"
+    metin_sha256: "d42a326ee5941528686d18175aa4f8dee51230e0ccfefe27b8414fcfb5fa4202"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m36
+    tertip: "5"
+    alinti: "Değerleme, derecelendirme ve destek hizmeti kuruluşları, hizmet verdikleri bankalarca talep edilmesi ya da Kurulca gerekli görülmesi halinde sorumluluk sigortası yaptırırlar."
+    metin_sha256: "891161dd246a49de0d08c03ca4eb47c6e9221963d5d779c253f13f02580c8e97"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m95
+    tertip: "5"
+    alinti: "destek hizmeti kuruluşlarından ve diğer gerçek ve tüzel kişilerden bu Kanun hükümleri ile ilgili görecekleri bütün bilgileri gizli dahi olsa istemeye, bunların vergiyle ilgili kayıtları dahil olmak üzere tüm defter, kayıt ve belgelerini incelemeye yetkili olup,"
+    metin_sha256: "be6db5c8f77c82c77d40b5d27fbb48daae0aeb56d21919d090ca9056fe164bca"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m95
+    tertip: "5"
+    alinti: "bilgi istenenler de istenilen bilgileri vermekle, defter, kayıt ve belgeleri incelemeye hazır bulundurmakla, tüm bilgi işlem sistemini denetim amaçlarına uygun olarak Kurumun yerinde denetim yapan meslek personeline açmakla, verilerin güvenliğini sağlamakla"
+    metin_sha256: "be6db5c8f77c82c77d40b5d27fbb48daae0aeb56d21919d090ca9056fe164bca"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m96
+    tertip: "5"
+    alinti: "bağımsız denetim, değerleme ve destek hizmeti kuruluşları gizli dahi olsa bu Kanunun uygulanması ile ilgili olarak her türlü bilgi ve belgeyi Kurumun talebi üzerine Kuruma tevdi etmekle yükümlüdür."
+    metin_sha256: "857a1255ed5f810dfdd1f7865b0d91d82f74b80913730532f7d5d5a2d6665ae2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - bankacilik.bilgi_sistemleri.yurt_ici_kurul_yetkisi
+  - bankacilik.musteri_sirri.ucuncu_kisilere_aktarim_yasagi
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

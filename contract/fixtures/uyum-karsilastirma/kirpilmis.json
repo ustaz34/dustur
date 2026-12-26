@@ -1,0 +1,101 @@
+{
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [
+    "hukuki_gorus_degildir",
+    "yanit_kirpildi"
+  ],
+  "kaynak": "uyum",
+  "kaynaklar_durumu": [
+    {
+      "kaynak": "uyum",
+      "durum": "tamam",
+      "toplam": 1
+    }
+  ],
+  "sorgu": {
+    "kimlikler": [
+      "e_ticaret.test.islem_kaydi",
+      "kvkk.test.gizli_bir",
+      "kvkk.test.gizli_iki",
+      "kvkk.test.grupta"
+    ]
+  },
+  "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+      "Bu yanıt hukuki görüş ya da uygunluk değerlendirmesi değildir."
+    ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "uyum",
+      "katalog_surumu": "0123456789ab",
+      "katalog_kapsami": {
+        "donebilir_kural": 9,
+        "degerlendirilen_kural": 9,
+        "veri_yeri_degerlendirilen_kural": null
+      },
+      "profil": {
+        "kisisel_veri": true,
+        "elektronik_ticaret": true,
+        "yurt_disi_aktarim": true,
+        "calisan_sayisi": 14
+      },
+      "yukumlulukler": [],
+      "kosullu": [],
+      "yukumlulukler_ozeti": [
+        {
+          "kimlik": "e_ticaret.test.islem_kaydi",
+          "surum": 4,
+          "baslik": "Örnek: işlem kaydının saklanması (SENTETİK TEST KAYDI)",
+          "alan": "e_ticaret",
+          "durum": "ajan_incelemeli",
+          "bayat": false,
+          "lisans_gerektirir": false,
+          "celiski_taramasi": "yapildi",
+          "dayanak_tr_uri": [
+            "tr://kanun/6563/m11"
+          ],
+          "netlestiren_alanlar": [],
+          "celiski_notu_var": false,
+          "istisna_sayisi": 0,
+          "parametre_sayisi": 0
+        }
+      ],
+      "kosullu_ozeti": [],
+      "kosullu_gruplari": [
+        {
+          "alan": "kvkk",
+          "sayi": 5,
+          "netlestiren_alanlar": [
+            "veri_isleme_rolu"
+          ],
+          "kimlikler": [
+            "kvkk.test.grupta"
+          ]
+        }
+      ],
+      "yukumlulukler_gruplari": [],
+      "kapsam_disi": [],
+      "isaretciler": [],
+      "validity_signal": null,
+      "bayatlik": null,
+      "consensus_signal": null,
+      "kaynak_nobeti": {
+        "durum": "guncel",
+        "son_denetim": "2027-01-17",
+        "degisen": []
+      }
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2027-01-20T12:00:00+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+}

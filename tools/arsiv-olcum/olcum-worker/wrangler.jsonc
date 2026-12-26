@@ -1,0 +1,28 @@
+{
+  // Arşiv Görev 0 ÖLÇÜM Worker'ı: GEÇİCİ ve atılabilir (docs/olcum/arsiv-gorev0-2026-12.md). Ölçüm bitince `kosu.mjs temizle` Worker'ı ve
+  // bütün arsiv-olcum* kaynaklarını siler. Depodaki bu dosya YER TUTUCULUDUR; gerçek kaynak kimlikleri `wrangler.yerel.jsonc` içindedir
+  // (git dışı; `kosu.mjs kaynak-kur` üretir). Hesap kimliği, alt alan adı ve e-posta depoya yazılmaz.
+  "name": "arsiv-olcum",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Ölçüm süresince yalnız taşıyıcı (Bearer) anahtarla erişilir; alt alan adresi depoya yazılmaz (kosu.mjs yerel dosyada tutar).
+  "workers_dev": true,
+  "preview_urls": false,
+  // Parquet satır grubu ve toplu parçalama denemeleri uzun CPU ister.
+  "limits": { "cpu_ms": 300000 },
+  "ai": { "binding": "AI" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "arsiv-olcum", "database_id": "<D1_ARSIV_OLCUM_KIMLIGI>" },
+    { "binding": "DB_YAZMA", "database_name": "arsiv-olcum-yazma", "database_id": "<D1_ARSIV_OLCUM_YAZMA_KIMLIGI>" }
+  ],
+  "vectorize": [
+    { "binding": "V256", "index_name": "arsiv-olcum-256" },
+    { "binding": "V768", "index_name": "arsiv-olcum-768" },
+    { "binding": "V1024", "index_name": "arsiv-olcum-1024" }
+  ],
+  "vars": {
+    // Boş: bağlantı yoklaması (Bedesten/AYM) iletişim adresi verilmeden hiçbir istek atmaz (kapalı başarısız). Değer deploy'da `--var` ile verilir.
+    "OLCUM_UA_ILETISIM": "",
+    "OLCUM_LINK_ACIK": "0"
+  }
+}

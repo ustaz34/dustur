@@ -1,0 +1,2 @@
+# PDF altın dosyaları bayt bayt aynı kalmalı: CRLF dönüşümü xref ofsetlerini bozar (core.autocrlf=true olan Windows).
+*.pdf binary

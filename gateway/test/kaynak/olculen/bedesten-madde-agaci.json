@@ -1,0 +1,284 @@
+{
+ "aciklama": "Ölçüm 2026-12-22 (docs/olcum/2026-12-22-bedesten-madde-agaci.md): 213 sayılı Kanunun madde ağacından kesit, on bir alanın tamamıyla. m.116 ve m.344 düğümlerinin kimliği, başlığı, tarihi ve sırası ölçülenle aynıdır; bölüm düğümlerinin kimliği ve tarihi, kökün başlığı ve üst düğüm kimlikleri uydurmadır (bölümler tek düzeye indirildi).",
+ "guncel": {
+  "116": "1705184",
+  "344": "2798711"
+ },
+ "yanit": {
+  "data": {
+   "children": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [],
+         "maddeId": "1279338",
+         "maddeNo": 116,
+         "title": "Vergi hatası:",
+         "description": null,
+         "maddeBaslik": "Madde No: 116 - Vergi hatası:",
+         "gerekceId": null,
+         "guncellemeTarihi": "2024-04-19T15:57:11.000+00:00",
+         "parentMaddeId": "bolum-116-1",
+         "mevzuatId": "103006",
+         "content": null
+        }
+       ],
+       "maddeId": "bolum-116-1",
+       "maddeNo": null,
+       "title": "ÜÇÜNCÜ BÖLÜM - Vergi Hatalarını Düzeltme",
+       "description": null,
+       "maddeBaslik": "ÜÇÜNCÜ BÖLÜM - Vergi Hatalarını Düzeltme",
+       "gerekceId": null,
+       "guncellemeTarihi": "2024-04-19T15:57:11.000+00:00",
+       "parentMaddeId": "bolum-kitap-1",
+       "mevzuatId": "103006",
+       "content": null
+      },
+      {
+       "children": [
+        {
+         "children": [],
+         "maddeId": "1705184",
+         "maddeNo": 116,
+         "title": "Vergi hatası:",
+         "description": null,
+         "maddeBaslik": "Madde No: 116 - Vergi hatası:",
+         "gerekceId": null,
+         "guncellemeTarihi": "2026-07-01T06:30:32.000+00:00",
+         "parentMaddeId": "bolum-116-2",
+         "mevzuatId": "103006",
+         "content": null
+        }
+       ],
+       "maddeId": "bolum-116-2",
+       "maddeNo": null,
+       "title": "ÜÇÜNCÜ BÖLÜM - Vergi Hatalarını Düzeltme",
+       "description": null,
+       "maddeBaslik": "ÜÇÜNCÜ BÖLÜM - Vergi Hatalarını Düzeltme",
+       "gerekceId": null,
+       "guncellemeTarihi": "2026-07-01T06:30:32.000+00:00",
+       "parentMaddeId": "bolum-kitap-1",
+       "mevzuatId": "103006",
+       "content": null
+      },
+      {
+       "children": [
+        {
+         "children": [],
+         "maddeId": "2798699",
+         "maddeNo": 116,
+         "title": "Vergi hatası:",
+         "description": null,
+         "maddeBaslik": "Madde No: 116 - Vergi hatası:",
+         "gerekceId": null,
+         "guncellemeTarihi": "2026-05-07T08:02:37.000+00:00",
+         "parentMaddeId": "bolum-116-3",
+         "mevzuatId": "103006",
+         "content": null
+        }
+       ],
+       "maddeId": "bolum-116-3",
+       "maddeNo": null,
+       "title": "ÜÇÜNCÜ BÖLÜM - Vergi Hatalarını Düzeltme",
+       "description": null,
+       "maddeBaslik": "ÜÇÜNCÜ BÖLÜM - Vergi Hatalarını Düzeltme",
+       "gerekceId": null,
+       "guncellemeTarihi": "2026-05-07T08:02:37.000+00:00",
+       "parentMaddeId": "bolum-kitap-1",
+       "mevzuatId": "103006",
+       "content": null
+      }
+     ],
+     "maddeId": "bolum-kitap-1",
+     "maddeNo": null,
+     "title": "BİRİNCİ KİTAP - Vergilendirme",
+     "description": null,
+     "maddeBaslik": "BİRİNCİ KİTAP - Vergilendirme",
+     "gerekceId": null,
+     "guncellemeTarihi": "2026-07-01T06:30:31.000+00:00",
+     "parentMaddeId": "1277987",
+     "mevzuatId": "103006",
+     "content": null
+    },
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [],
+         "maddeId": "1282052",
+         "maddeNo": 344,
+         "title": "Vergi ziyaı cezası(1)",
+         "description": null,
+         "maddeBaslik": "Madde No: 344 - Vergi ziyaı cezası(1)",
+         "gerekceId": null,
+         "guncellemeTarihi": "2024-04-19T15:57:38.000+00:00",
+         "parentMaddeId": "bolum-344-1",
+         "mevzuatId": "103006",
+         "content": null
+        }
+       ],
+       "maddeId": "bolum-344-1",
+       "maddeNo": null,
+       "title": "BİRİNCİ BÖLÜM - Vergi Ziyaı Cezası",
+       "description": null,
+       "maddeBaslik": "BİRİNCİ BÖLÜM - Vergi Ziyaı Cezası",
+       "gerekceId": null,
+       "guncellemeTarihi": "2024-04-19T15:57:38.000+00:00",
+       "parentMaddeId": "bolum-kitap-4",
+       "mevzuatId": "103006",
+       "content": null
+      },
+      {
+       "children": [
+        {
+         "children": [],
+         "maddeId": "1704825",
+         "maddeNo": 344,
+         "title": "Vergi ziyaı cezası",
+         "description": null,
+         "maddeBaslik": "Madde No: 344 - Vergi ziyaı cezası",
+         "gerekceId": null,
+         "guncellemeTarihi": "2024-07-18T20:20:07.000+00:00",
+         "parentMaddeId": "bolum-344-2",
+         "mevzuatId": "103006",
+         "content": null
+        }
+       ],
+       "maddeId": "bolum-344-2",
+       "maddeNo": null,
+       "title": "BİRİNCİ BÖLÜM - Vergi Ziyaı Cezası",
+       "description": null,
+       "maddeBaslik": "BİRİNCİ BÖLÜM - Vergi Ziyaı Cezası",
+       "gerekceId": null,
+       "guncellemeTarihi": "2024-07-18T20:20:07.000+00:00",
+       "parentMaddeId": "bolum-kitap-4",
+       "mevzuatId": "103006",
+       "content": null
+      },
+      {
+       "children": [
+        {
+         "children": [],
+         "maddeId": "1705774",
+         "maddeNo": 344,
+         "title": "Vergi ziyaı cezası",
+         "description": null,
+         "maddeBaslik": "Madde No: 344 - Vergi ziyaı cezası",
+         "gerekceId": null,
+         "guncellemeTarihi": "2024-11-14T14:41:08.000+00:00",
+         "parentMaddeId": "bolum-344-3",
+         "mevzuatId": "103006",
+         "content": null
+        }
+       ],
+       "maddeId": "bolum-344-3",
+       "maddeNo": null,
+       "title": "BİRİNCİ BÖLÜM - Vergi Ziyaı Cezası",
+       "description": null,
+       "maddeBaslik": "BİRİNCİ BÖLÜM - Vergi Ziyaı Cezası",
+       "gerekceId": null,
+       "guncellemeTarihi": "2024-11-14T14:41:08.000+00:00",
+       "parentMaddeId": "bolum-kitap-4",
+       "mevzuatId": "103006",
+       "content": null
+      },
+      {
+       "children": [
+        {
+         "children": [],
+         "maddeId": "1725270",
+         "maddeNo": 344,
+         "title": "Vergi ziyaı cezası",
+         "description": null,
+         "maddeBaslik": "Madde No: 344 - Vergi ziyaı cezası",
+         "gerekceId": null,
+         "guncellemeTarihi": "2025-08-01T13:55:04.000+00:00",
+         "parentMaddeId": "bolum-344-4",
+         "mevzuatId": "103006",
+         "content": null
+        }
+       ],
+       "maddeId": "bolum-344-4",
+       "maddeNo": null,
+       "title": "BİRİNCİ BÖLÜM - Vergi Ziyaı Cezası",
+       "description": null,
+       "maddeBaslik": "BİRİNCİ BÖLÜM - Vergi Ziyaı Cezası",
+       "gerekceId": null,
+       "guncellemeTarihi": "2025-08-01T13:55:04.000+00:00",
+       "parentMaddeId": "bolum-kitap-4",
+       "mevzuatId": "103006",
+       "content": null
+      },
+      {
+       "children": [
+        {
+         "children": [],
+         "maddeId": "2798711",
+         "maddeNo": 344,
+         "title": "Vergi ziyaı cezası",
+         "description": null,
+         "maddeBaslik": "Madde No: 344 - Vergi ziyaı cezası",
+         "gerekceId": null,
+         "guncellemeTarihi": "2026-07-01T06:30:37.000+00:00",
+         "parentMaddeId": "bolum-344-5",
+         "mevzuatId": "103006",
+         "content": null
+        }
+       ],
+       "maddeId": "bolum-344-5",
+       "maddeNo": null,
+       "title": "BİRİNCİ BÖLÜM - Vergi Ziyaı Cezası",
+       "description": null,
+       "maddeBaslik": "BİRİNCİ BÖLÜM - Vergi Ziyaı Cezası",
+       "gerekceId": null,
+       "guncellemeTarihi": "2026-07-01T06:30:37.000+00:00",
+       "parentMaddeId": "bolum-kitap-4",
+       "mevzuatId": "103006",
+       "content": null
+      }
+     ],
+     "maddeId": "bolum-kitap-4",
+     "maddeNo": null,
+     "title": "DÖRDÜNCÜ KİTAP - Ceza Hükümleri",
+     "description": null,
+     "maddeBaslik": "DÖRDÜNCÜ KİTAP - Ceza Hükümleri",
+     "gerekceId": null,
+     "guncellemeTarihi": "2026-07-01T06:30:31.000+00:00",
+     "parentMaddeId": "1277987",
+     "mevzuatId": "103006",
+     "content": null
+    },
+    {
+     "children": [],
+     "maddeId": "bolum-diger",
+     "maddeNo": null,
+     "title": "Diğer Bilgiler",
+     "description": null,
+     "maddeBaslik": "Diğer Bilgiler",
+     "gerekceId": null,
+     "guncellemeTarihi": "2026-07-01T06:30:31.000+00:00",
+     "parentMaddeId": "1277987",
+     "mevzuatId": "103006",
+     "content": null
+    }
+   ],
+   "maddeId": "1277987",
+   "maddeNo": null,
+   "title": "Vergi Usul Kanunu",
+   "description": null,
+   "maddeBaslik": "Vergi Usul Kanunu",
+   "gerekceId": null,
+   "guncellemeTarihi": "2026-07-01T06:30:31.000+00:00",
+   "parentMaddeId": null,
+   "mevzuatId": "103006",
+   "content": null
+  },
+  "metadata": {
+   "FMTY": "SUCCESS",
+   "FMTE": ""
+  }
+ }
+}

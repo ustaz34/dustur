@@ -1,0 +1,35 @@
+kimlik: kvkk.veri_sorumlusu.rol_ayrimi
+surum: 5
+baslik: "Veri sorumlusu ile veri işleyen ayrımı (her işleme için ayrı belirlenir)"
+alan: kvkk
+tetik:
+  kisisel_veri: true
+yukumluluk: >
+  Kanun, yükümlülükleri role göre veri sorumlusuna ve/veya veri işleyene yükler. Veri sorumlusu, kişisel verilerin
+  işleme amaçlarını ve vasıtalarını belirleyen, veri kayıt sisteminin kurulmasından ve yönetilmesinden sorumlu olan
+  gerçek veya tüzel kişidir. Veri işleyen, veri sorumlusunun verdiği yetkiye dayanarak onun adına kişisel verileri
+  işleyen gerçek veya tüzel kişidir. Rol, projedeki her aktör (ürün sahibi, bulut/SaaS sağlayıcı, alt yüklenici vb.)
+  ve her işleme için bu tanımlara göre ayrı belirlenir: başkası adına veri işleyen şirket, amacını ve vasıtasını
+  kendisinin belirlediği, kayıt sisteminden de sorumlu olduğu işlemede (ör. kendi üye ve çalışan kayıtları) veri
+  sorumlusudur.
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m3/f1
+    tertip: "5"
+    alinti: "ğ) Veri işleyen: Veri sorumlusunun verdiği yetkiye dayanarak onun adına kişisel verileri işleyen gerçek veya tüzel kişiyi,"
+    metin_sha256: "95c6b41d1622c7006b0958b357f566c15632f8f1a111606e2deb0d65b0942634"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m3/f1
+    tertip: "5"
+    alinti: "ı) Veri sorumlusu: Kişisel verilerin işleme amaçlarını ve vasıtalarını belirleyen, veri kayıt sisteminin kurulmasından ve yönetilmesinden sorumlu olan gerçek veya tüzel kişiyi,"
+    metin_sha256: "95c6b41d1622c7006b0958b357f566c15632f8f1a111606e2deb0d65b0942634"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.veri_guvenligi.veri_isleyen_musterek_sorumluluk
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

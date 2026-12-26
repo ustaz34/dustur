@@ -1,0 +1,32 @@
+sure: ceza_indirimli_odeme
+surum: 5
+durum: ajan_incelemeli
+ad: "İdari para cezasını indirimli ödeme"
+baslangic_olayi: "İdari para cezası kararının ceza verilene tebliğ edildiği gün. Elektronik tebligatla geldiyse teblig: elektronik yazın ve iletinin elektronik adrese ulaştığı günü verin. İhbarname kapıya yapıştırıldıysa yapıştırıldığı gün yazılır, zarfın alındığı gün değil."
+uzunluk: { deger: 1, birim: ay, tr_uri: "tr://kanun/5326/m17/f6" }
+rejim: kanun_susuyor
+kosullar: [teblig, kanun_no]
+gecerli_baslangic: 2022-08-01
+gecerli_baslangic_notu: "İhtiyatlı gündür. Ödeme süresini ve indirimi yazan cümleleri 1/7/2022 tarihli 7417 sayılı Kanunun 46 ncı maddesi değiştirdi; o madde Kanunun yayımı tarihinde, 5/7/2022'de yürürlüğe girdi (7417 m.65/1-f; gün, 6643 sayılı Kanunun sonundaki yürürlük listesindendir)."
+nitelik: null
+kullanim: "Bu süre, kendisine idari para cezası verilen kişinin ya da şirketindir. Cezayı siz ödeyecekseniz indirim için en erken tarihe kadar ödeyin. Cezayı tahsil eden idare iseniz en geç tarihe kadar yapılan ödemede indirimi geri çevirmeyin."
+varsayimlar:
+  - "Elektronik tebligatta verdiğiniz günün iletinin elektronik adrese ulaştığı gün, öbür tebliğlerde kanunun tebliğ saydığı gün olduğu kabul edildi. teblig: elektronik yazarsanız kanunun eklediği günleri araç ekler; tebliğ edilmiş sayıldığı günü verecekseniz fiziki yazın. İhbarname kapıya yapıştırıldıysa yapıştırıldığı günü yazın, zarfı aldığınız günü değil (7201 m.21). Adreste bulunanlar muhatabın geçici olarak başka yere gittiğini söylediyse tebliğ, yapıştırmadan on beş gün sonra yapılmış sayılır (7201 m.20): süresi olan buna güvenmemeli, kuşkuda yine yapıştırma gününü yazmalıdır; karşı tarafı bekleyen on beş günü hesaba katmalıdır. İlanla yapılan tebliğde son ilan gününü değil, ondan yedi gün sonrasını yazın; ilana karar veren merci daha uzun bir süre (en çok 15 gün) belirlediyse o süre geçerlidir (7201 m.31)."
+  - "Cezayı düzenleyen kanunda ayrı bir ödeme süresi bulunmadığı, taranan kanunlar listesine göre kabul edildi (5326 m.17/6)."
+kapsamaz:
+  - "Kendi kanununda ödeme süresi yazan ceza bu hesabın dışındadır (ör. 6502 m.78/3)."
+  - "Cezaya karşı dava ya da başvuru süresi ayrıdır ve ödemeden bağımsız işler; ödeme, kanun yoluna başvurma hakkını etkilemez (5326 m.17/6)."
+  - "Cezanın taksitle ödenmesi bu hesabın dışındadır (5326 m.17/3)."
+  - "Ödenecek tutar ve indirim tutarı hesaplanmaz."
+  - "Araç saat vermez: süreyi yazan kanun son günün hangi saatte bittiğini yazmıyor; işi çalışma saati bitmeden yapın."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar:
+  - tr_uri: "tr://kanun/5326/m17/f6"
+    tertip: "5"
+    alinti: "Kanunlarında ödeme süresi düzenlenmemiş olan idari para cezaları, tebliğinden itibaren bir ay içinde ödenir. İdari para cezasının ödeme süresi içinde ödenmesi halinde, cezadan %25 oranında indirim yapılır."
+    metin_sha256: "4eb2e5db2dd63f4af43f223392c59f812f6b7924bc5130ce17c020bca7ec21f6"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum

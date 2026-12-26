@@ -1,0 +1,62 @@
+{
+  "data": {
+    "mevzuatId": "104383",
+    "children": [
+      {
+        "maddeId": "sentetik-bolum-1",
+        "maddeNo": null,
+        "maddeBaslik": "BİRİNCİ BÖLÜM - Amaç ve Kapsam",
+        "children": [
+          {
+            "maddeId": "sentetik-madde-1",
+            "maddeNo": "1",
+            "maddeBaslik": "Amaç",
+            "children": []
+          },
+          {
+            "maddeId": "sentetik-madde-2",
+            "maddeNo": "2",
+            "maddeBaslik": "Kapsam",
+            "children": []
+          }
+        ]
+      },
+      {
+        "maddeId": "sentetik-bolum-2",
+        "maddeNo": null,
+        "maddeBaslik": "İKİNCİ BÖLÜM - Genel Kurallar",
+        "children": [
+          {
+            "maddeId": "sentetik-ayirim-1",
+            "maddeNo": null,
+            "maddeBaslik": "Birinci Ayırım",
+            "children": [
+              {
+                "maddeId": "sentetik-madde-3",
+                "maddeNo": "3",
+                "maddeBaslik": "Genel ilkeler",
+                "children": []
+              },
+              {
+                "maddeId": "sentetik-madde-3a",
+                "maddeNo": "3/A",
+                "maddeBaslik": "Ek ilke",
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "maddeId": "sentetik-madde-9",
+        "maddeNo": "9",
+        "maddeBaslik": "Yürürlük",
+        "children": []
+      }
+    ]
+  },
+  "metadata": {
+    "FMTY": "SUCCESS",
+    "FMTE": ""
+  }
+}

@@ -1,0 +1,69 @@
+# Bursa Büyükşehir Belediyesi yönetmelikleri (www.bursa.bel.tr). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Plan: docs/superpowers/plans/2026-12-25-yeni-kaynaklar-3-plan.md, Görev 25. Ölçüm: docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md.
+# İzin: docs/izinler/bursabelediye-2026-12-25.md (kullanıcı onayı, 25 Aralık 2026). Toplu yükleme, ham kopya ve ürün olarak sunma bu onayın dışındadır.
+# Kapatmak için: `durum: olculecek`, `npm run manifest`, `npm run araclar-sozlesme`, yeniden yayın.
+#
+# robots.txt 200: `User-agent: *`, `Disallow:` (yasak yok). Sayfanın altında «Tüm hakkı saklıdır» yazıyor.
+kimlik: bursabelediye
+ad: Bursa Büyükşehir Belediyesi yönetmelikleri
+katman: canli
+erisim: html
+egress: worker
+kova: bursabelediye
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [www.bursa.bel.tr]
+robots: izinli
+kosullar: bilinmiyor
+kisisel_veri: dusuk
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  # 25 Aralık 2026'da kaydedilen gerçek listede ağsız okunan: 50 yönetmelik.
+  beklenen_en_az: 45
+  # Doğrulama ağsızdır: kaydedilen o listede, kapının kendi koduyla (25 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-25"
+payda_notu: "Sayfadaki 50 yönetmelik (25 Aralık 2026), hepsinde belge kodu ve tarih yazar. Tarihin kabul tarihi olduğu yazmıyor."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-25"
+  rapor: docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md
+# Kalıplar `giu` ile derlenir (gateway/src/kaynak/adaptorler/liste-belge.ts); alanların anlamı gateway/src/kurumlar.ts `ListeBelgeAyari`ndadır.
+genel_adaptor:
+  tur: liste_belge
+  kurum: Bursa Büyükşehir Belediyesi
+  tanim: belediye yönetmelikleri
+  belge_turu: BURSA_BELEDIYE_YONETMELIGI
+  tip: kurum_belgesi
+  sinif: yonetmelik
+  baslik: "{metin}" # sonundaki kod ve tarih atılır (adaptorler/belediyeler.ts)
+  adres: https://www.bursa.bel.tr/yonetmelikler
+  sayfa_parametresi: null
+  sayfa_satiri: null
+  baglanti: '^https://www\.bursa\.bel\.tr/yonetmelikler/dosya/[A-Z0-9%]{2,30}\.Y\.[0-9]{3}$'
+  alinan: null
+  benzeri: null
+  satir_sayaci: { bas: '<li data-hizmet-oge', son: null, iceren: null, icermeyen: null }
+  kimlik_kalibi: null
+  numara_uzakligi: 40
+  alanlar:
+    # Belge kodu ve tarih bağlantının içindedir: «A002.Y.001 · 11.03.2010». Beş kod `İ` ya da `Ö` ile başlar.
+    sayi: '([A-ZÇĞİÖŞÜ0-9]{2,6}\.Y\.[0-9]{3}) · [0-9]{2}\.[0-9]{2}\.[0-9]{4}'
+    esas: null
+    tarih: '([0-9]{2}\.[0-9]{2}\.[0-9]{4})'
+    konu: null
+  arama: null
+  # 26 Aralık 2026'da kullanıcının isteğiyle açıldı. On belgelik denetimde bir belge «Hizmete Özel» damgalıydı: damga her belgede aranır, damgalının metni verilmez (gateway/src/kaynak/gizlilik.ts; izin belgesi §6).
+  # Kapatmak için "yok" yeter.
+  metin: "tam"
+  izinli_basliklar: []
+  belge: null
+  sabit_not: "bursabelediye: belediyenin sitesindeki hâlidir; değişikliği ve yürürlüğü belediyeden doğrulayın. Tarih listede belge kodunun yanında yazan gündür; kabul ya da yürürlük tarihi olmayabilir. Listede taslak ve yönerge de olabilir; merkezî yönetmelik için mevzuat_ara"

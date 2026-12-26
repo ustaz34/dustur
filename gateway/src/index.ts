@@ -1,0 +1,233 @@
+// Kapı Worker'ı (Task 11): OAuth 2.1 sağlayıcı + MCP sunucusu (McpAgent) + sahip doğrulaması.
+//
+// Akış:
+//   /mcp           → OAuthProvider Bearer'ı doğrular (KV'deki belirteç ya da geliştirme anahtarı) → HukukMCP (Durable Object);
+//                    MCP 2026-07-28 ve sonrası (`yeniSurumMu`) → durumsuz yol (yeni-protokol.ts): aynı araçlar, ek olarak yetenekler (yetenekler.ts)
+//   /authorize     → varsayılan işleyici: Cloudflare Access JWT'si + sahip e-postası + onay ekranı (bkz. authorize.ts)
+//   /oauth/*       → OAuthProvider (belirteç, istemci kaydı), /.well-known/* → keşif bilgileri
+//                    `/oauth/register` ve `/oauth/token` önce IP başına hız sınırından geçer (R3 I-1; bağlama `OAUTH_HIZ_SINIRI`, aşımda 429);
+//                    Access yapılandırılmamışken `/oauth/register` kapalıdır (403, KV'ye yazılmaz: `kayitKapaliYaniti`)
+//
+// Ölçüm Worker'ı (olcum-giris.ts) ayrıdır ve bu girişe bağlanmaz.
+//
+// AÇILIŞ: Cloudflare paketi 1 saniyede derleyip üst düzeyini çalıştıramazsa yayını reddeder (10021; docs/kurulum.md "Açılış süresi"). Araçların, kuyruğun ve cron'un kodu bu yüzden ilk kullanımda
+// (`await import`), kaynak katmanı (`kaynak/`, adaptörler) bekçinin ilk gönderiminden önce (`bekci.ts`) çalıştırılır. Onların üst düzeyi isteğin içinde koşar: orada söz, akış, zamanlayıcı gibi isteğe bağlı bir nesne
+// kurulmaz, kurulursa sonraki istekte hata verir.
+// Ertelenen, yüklemenin kendisi değil çalıştırmadır: paketlenmiş betikte bu modüller ayrı dosya değildir, kodları `index.js`in içinde kalır ve onunla birlikte derlenir (ayrı dosya olan yalnız PDF.js ile gömülü JSON'lardır).
+// Kaynak katmanını ertelemek açılış süresini ölçülebilir biçimde kısaltmadı (yerel ölçüm, 25 Aralık 2026); kazancı açılıştaki bellektir. Betiğin boyunu ancak koddan çıkarmak küçültür (`wrangler.jsonc` `alias`).
+
+import { OAuthProvider } from "@cloudflare/workers-oauth-provider";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpAgent } from "agents/mcp";
+import { env } from "cloudflare:workers";
+
+import type { ArsivMesaji } from "./arsiv/tipler";
+import { varsayilanIsleyici } from "./authorize";
+import type { Env } from "./env";
+import { erisimAyari, gelistirmeAnahtariGecerliMi } from "./erisim";
+import { manifestler } from "./manifestler";
+import { SUNUCU_YONERGESI } from "./yonerge";
+
+export { KovaBekcisi } from "./bekci";
+export type { Env } from "./env";
+
+/** Her belirteç bu adrese bağlanır (RFC 9728/8707). Modül yüklenirken okunur. */
+const MCP_KAYNAGI = env.MCP_RESOURCE;
+
+/**
+ * Dinamik olarak kaydolan istemcilerin ömrü (saniye): 90 gün. Kayıt kimlik doğrulamasızdır; süresi dolan kayıtlar KV'den
+ * silinir, böylece sahipsiz istemciler birikmez. Kütüphanenin varsayılanı da 90 gündür; değer burada bilerek açık yazılır.
+ * `/oauth/register` ve `/oauth/token` ayrıca IP başına hız sınırına tabidir (`oauthHizSiniri`; WAF kuralı workers.dev'de tanımlanamadığından kod düzeyinde).
+ * Access yapılandırılmamışken kayıt hiç açılmaz (`kayitKapaliYaniti`).
+ */
+export const ISTEMCI_KAYIT_OMRU_SN = 90 * 24 * 60 * 60;
+
+/** Dinamik istemci kaydı (DCR) ucu. */
+const KAYIT_YOLU = "/oauth/register";
+
+/** Sürüm: package.json ile elle senkron tutulur. */
+const SUNUCU = { name: "loop-hukuk", version: "0.1.0" };
+
+/**
+ * MCP sunucusu. Her MCP oturumu için bir Durable Object örneği.
+ * `McpAgent` agents 0.37'de "feature-frozen" işaretlidir; sözleşme (Task 11) bunu seçtiği için kullanılır ve
+ * geçiş (createMcpHandler) ayrı bir karardır.
+ */
+export class HukukMCP extends McpAgent<Env> {
+  server = new McpServer(SUNUCU, { instructions: SUNUCU_YONERGESI });
+
+  async init(): Promise<void> {
+    const { araclariKaydet } = await import("./araclar");
+    // Künye önbelleği ve ham arşiv yazımları yanıtı geciktirmesin: isolate yanıttan sonra da canlı kalır (`ctx.waitUntil`).
+    araclariKaydet(this.server, { env: this.env, manifestler, arkaPlan: (is) => this.ctx.waitUntil(is) });
+  }
+}
+
+const eskiYol = HukukMCP.serve("/mcp");
+
+/**
+ * İstek MCP 2026-07-28 ya da sonrasını mı konuşuyor? O sürümden beri her istek sürümünü başlıkta taşır; eski sürümlerin değerleri tarih olarak daha küçüktür, 2025-06-18 öncesi başlığı hiç göndermez.
+ * Yalnız başlığa bakılır, gövde okunmaz: eski sürümle bağlanan istemcinin isteği `McpAgent`e el değmeden gider. `YENI_PROTOKOL=kapali` yeni yolu kapatır; o zaman `McpAgent` sürümü reddeder ve istemci `initialize`a döner.
+ */
+export const yeniSurumMu = (istek: Request, ortam: Pick<Env, "YENI_PROTOKOL">): boolean => {
+  const surum = istek.headers.get("mcp-protocol-version") ?? "";
+  return /^\d{4}-\d\d-\d\d$/.test(surum) && surum >= "2026-07-28" && ortam.YENI_PROTOKOL !== "kapali";
+};
+
+async function yeniYol(istek: Request, ortam: Env, ctx: ExecutionContext): Promise<Response> {
+  const { yeniProtokolYaniti } = await import("./yeni-protokol");
+  const { araclariKaydet, YETENEKLER } = await import("./araclar");
+  return yeniProtokolYaniti(istek, {
+    sunucu: SUNUCU,
+    yonerge: SUNUCU_YONERGESI,
+    yetenekler: YETENEKLER,
+    sunucuKur: () => {
+      const server = new McpServer(SUNUCU);
+      araclariKaydet(server, { env: ortam, manifestler, arkaPlan: (is) => ctx.waitUntil(is) });
+      return server;
+    },
+  });
+}
+
+const saglayici = new OAuthProvider<Env>({
+  apiRoute: "/mcp",
+  apiHandler: { fetch: async (istek, ortam, ctx) => (yeniSurumMu(istek, ortam) ? yeniYol(istek, ortam, ctx) : eskiYol.fetch(istek, ortam, ctx)) },
+  defaultHandler: varsayilanIsleyici,
+  authorizeEndpoint: "/authorize",
+  tokenEndpoint: "/oauth/token",
+  clientRegistrationEndpoint: KAYIT_YOLU,
+  clientRegistrationTTL: ISTEMCI_KAYIT_OMRU_SN,
+  resourceMetadata: { resource: MCP_KAYNAGI },
+  // KV'de bulunmayan Bearer değerleri buraya düşer: yalnız ORTAM="gelistirme" iken geliştirme anahtarı kabul edilir;
+  // başka her durumda null (401 invalid_token).
+  async resolveExternalToken({ token, env: ortam }) {
+    if (await gelistirmeAnahtariGecerliMi(ortam, token)) {
+      return { props: { rol: "gelistirme" }, audience: MCP_KAYNAGI };
+    }
+    return null;
+  },
+});
+
+/** Hız sınırlı (kimlik doğrulamasız) OAuth yolları; yalnız POST sayılır (CORS ön kontrolü `OPTIONS` ve keşif `GET`'leri sayılmaz). */
+const HIZ_SINIRLI_YOLLAR: ReadonlySet<string> = new Set([KAYIT_YOLU, "/oauth/token"]);
+
+/** Isolate başına durum: "bağlama yok" günlüğü her istekte değil, isolate başına BİR kez yazılır (istek başına günlük sele döner). Testler kendi nesnesini verir. */
+export type HizSiniriDurumu = { baglamaYokBildirildi: boolean };
+const ISOLATE_DURUMU: HizSiniriDurumu = { baglamaYokBildirildi: false };
+
+const HEKSTET = /^[0-9a-f]{1,4}$/;
+
+/**
+ * Hız sınırı sayacı için istemci adresi anahtarı (N-5). IPv4 olduğu gibi; IPv6 `/64` ÖNEKİNE indirilir (`2001:db8:1:2::/64`): bir son kullanıcıya genellikle bir /64 verilir ve adres
+ * döndürerek (aynı /64'ten 2^64 adres) sınır aşılırdı. `::ffff:a.b.c.d` (IPv4'ün IPv6 gösterimi) IPv4 anahtarıyla aynı sayaca düşer; bölge kimliği (`%eth0`) atılır. Çözülemeyen biçim
+ * (bozuk adres) OLDUĞU GİBİ döner: kendi sayacını alır, başkasının sayacını paylaşmaz.
+ */
+export function hizSiniriAnahtari(ip: string): string {
+  if (!ip.includes(":")) return ip;
+  let adres = ip.toLowerCase();
+  const bolge = adres.indexOf("%");
+  if (bolge !== -1) adres = adres.slice(0, bolge);
+  const eslenik = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(adres);
+  if (eslenik !== null) return eslenik[1]!;
+  if (adres.includes(".")) return ip; // başka gömülü IPv4 biçimleri çözülmez
+  const bolumler = adres.split("::");
+  if (bolumler.length > 2) return ip;
+  const hekstetler = (m: string): string[] => (m === "" ? [] : m.split(":"));
+  const bas = hekstetler(bolumler[0]!);
+  const son = bolumler.length === 2 ? hekstetler(bolumler[1]!) : [];
+  const eksik = 8 - bas.length - son.length;
+  if (bolumler.length === 2 ? eksik < 1 : eksik !== 0) return ip;
+  const tam = [...bas, ...Array<string>(bolumler.length === 2 ? eksik : 0).fill("0"), ...son];
+  if (tam.length !== 8 || !tam.every((h) => HEKSTET.test(h))) return ip;
+  return `${tam
+    .slice(0, 4)
+    .map((h) => parseInt(h, 16).toString(16))
+    .join(":")}::/64`;
+}
+
+/**
+ * `/oauth/register` ve `/oauth/token` için IP başına hız sınırı (R3 I-1): kayıt ucu kimlik doğrulamasızdır (DCR) ve her çağrı 90 gün TTL'li bir KV yazımıdır; kod düzeyinde sınır olmadan
+ * döngüyle KV kirletilir/maliyet doğar. Workers `ratelimit` bağlaması (`OAUTH_HIZ_SINIRI`) kullanılır: WAF hız kuralı `workers.dev` ana bilgisayar adında tanımlanamaz, bağlama ek ücret getirmez.
+ *
+ *   - Anahtar `<yol>|<ip>` (IPv6'da `/64` öneki: `hizSiniriAnahtari`): iki uç ayrı sayaçtır; yalnız yol ve Cloudflare'in eklediği `cf-connecting-ip` girer (sorgu, gövde, başlık değeri girmez).
+ *   - IP başlığı yoksa (yerel `wrangler dev`, testler) sınırlanmaz: atfedilecek istemci yoktur; Cloudflare her isteğe başlığı koyar.
+ *   - Bağlama yoksa ya da çağrısı hata verirse istek GEÇER (fail-open): sınırlayıcı arızası sahibin girişini kilitlememeli; günlüğe yalnız sabit `{olay:"hiz_siniri_hatasi"}` yazılır.
+ *   - Bağlamanın YOKLUĞU ise yayımlanan kapıda bir YAPILANDIRMA HATASIDIR (sınır gerçek bir bağlamadır; bayat/eksik `wrangler.yerel.jsonc` onu hatasız düşürür: `npm run yapilandirma-esitligi`
+ *     bunu yakalar): isolate başına BİR kez sabit `{olay:"hiz_siniri_baglamasi_yok"}` yazılır (`console.error`; ayrıntı, IP ve yol yok). Ölçüt `ORTAM` DEĞİL `cf-connecting-ip` varlığıdır:
+ *     Zero Trust öncesi geçici kurulum da herkese açık adreste `ORTAM=gelistirme` ile yayımlanır (docs/kurulum.md §A.10) ve orada da sınır gerekir. Başlıksız (yerel/test) istekte sessizdir.
+ *   - 429 yanıtı, istek `Origin` taşıyorsa CORS başlıklarını da verir (OAuth sağlayıcısının kendi yanıtlarıyla aynı yansıtma politikası): tarayıcı tabanlı bir DCR istemcisi 429'u ve `Retry-After`'ı okuyabilir.
+ *
+ * @returns Aşımda 429 yanıtı; sınırlanmayacak/geçecek istekte `null`.
+ */
+export async function oauthHizSiniri(istek: Request, ortam: Pick<Env, "OAUTH_HIZ_SINIRI">, durum: HizSiniriDurumu = ISOLATE_DURUMU): Promise<Response | null> {
+  if (istek.method !== "POST") return null;
+  const yol = new URL(istek.url).pathname;
+  if (!HIZ_SINIRLI_YOLLAR.has(yol)) return null;
+  const ip = istek.headers.get("cf-connecting-ip");
+  if (ip === null || ip === "") return null;
+  const sinirlayici = ortam.OAUTH_HIZ_SINIRI;
+  if (sinirlayici === undefined || sinirlayici === null) {
+    if (!durum.baglamaYokBildirildi) {
+      durum.baglamaYokBildirildi = true;
+      sabitHataGunlugu("hiz_siniri_baglamasi_yok");
+    }
+    return null;
+  }
+  try {
+    const { success } = await sinirlayici.limit({ key: `${yol}|${hizSiniriAnahtari(ip)}` });
+    if (success) return null;
+  } catch {
+    sabitHataGunlugu("hiz_siniri_hatasi");
+    return null;
+  }
+  return oauthRetYaniti(istek, 429, "rate_limited", "Çok fazla istek: bir dakika sonra yeniden deneyin", { "retry-after": "60" });
+}
+
+const KAYIT_KAPALI_METNI =
+  "İstemci kaydı kapalı: bu kapıda Cloudflare Access (Zero Trust) yapılandırılmamış. Kapı sahibi docs/kurulum.md §A.7'yi tamamlayıp kapıyı yeniden yayımlamalıdır; geçici kurulumda (§A.10) kayıt gerekmez, istemci anahtarla bağlanır.";
+
+/**
+ * Access yapılandırılmamışken istemci kaydını kapatır: `/authorize` bu durumda herkese 403 verir (`sahibiDogrula`, aynı ölçüt: `erisimAyari`), yani kaydolan istemci hiçbir zaman belirteç alamaz; kayıt yalnız
+ * kimlik doğrulamasız bir KV yazımı olurdu. İstek kütüphaneye hiç ulaşmaz, KV'ye dokunulmaz.
+ *
+ *   - Yalnız kaydın kendisi (`POST`) kapanır: CORS ön kontrolü, keşif belgeleri, `/oauth/token` ve `/mcp` (geliştirme anahtarı) değişmez.
+ *   - `ORTAM` ölçüte girmez: Zero Trust öncesi geçici kurulum da herkese açık adreste `gelistirme` ile yayımlanır.
+ *   - Hız sınırından SONRA çağrılır: reddedilen kayıtlar da sayılır. Günlüğe yazılmaz (kimlik doğrulamasız uç: istek başına satır günlüğü sele çevirir).
+ *   - Yanıt hangi ayarın eksik olduğunu söylemez.
+ *
+ * @returns Kayıt kapalıysa 403 yanıtı; başka her istekte `null`.
+ */
+function kayitKapaliYaniti(istek: Request, ortam: Env): Response | null {
+  if (istek.method !== "POST" || new URL(istek.url).pathname !== KAYIT_YOLU) return null;
+  if (erisimAyari(ortam).tamam) return null;
+  return oauthRetYaniti(istek, 403, "access_denied", KAYIT_KAPALI_METNI);
+}
+
+/** Kapının kendi verdiği OAuth ret yanıtı (RFC 6749/7591 hata biçimi). İstek `Origin` taşıyorsa CORS başlıkları eklenir (yansıtma politikası `oauthHizSiniri`nda anlatılır). */
+function oauthRetYaniti(istek: Request, durum: 403 | 429, hata: string, aciklama: string, ek: Record<string, string> = {}): Response {
+  const basliklar = new Headers({ "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...ek });
+  const origin = istek.headers.get("origin");
+  if (origin !== null && origin !== "") {
+    basliklar.set("access-control-allow-origin", origin);
+    basliklar.set("vary", "Origin");
+    basliklar.set("access-control-expose-headers", "Retry-After");
+  }
+  return new Response(JSON.stringify({ error: hata, error_description: aciklama }), { status: durum, headers: basliklar });
+}
+
+/** Yalnız sabit olay adı yazılır (ayrıntı, hata iletisi, IP ve yol yok). */
+function sabitHataGunlugu(olay: "hiz_siniri_hatasi" | "hiz_siniri_baglamasi_yok"): void {
+  try {
+    console.error(JSON.stringify({ olay }));
+  } catch {
+    // günlük yazılamadı: yapılacak bir şey yok
+  }
+}
+
+// Varsayılan dışa aktarım: HTTP isteklerini OAuth sağlayıcısı karşılar (kayıt ve belirteç uçları önce `oauthHizSiniri`'ndan, kayıt sonra `kayitKapaliYaniti`'ndan geçer); Cron Trigger'lar kanaryaları, gece arşiv bakımını ve vektör kuyruğunu doldurmayı çalıştırır (zamanlanmis.ts); `queue` canlıdan okunan belgeleri
+// arşive alır (read-through kuyruğu: arsiv/kuyruk.ts; `ustaz-arsiv-ici`, ölü mektup kuyruğu `ustaz-arsiv-ici-olu`).
+export default {
+  fetch: async (istek: Request, ortam: Env, ctx: ExecutionContext) => (await oauthHizSiniri(istek, ortam)) ?? kayitKapaliYaniti(istek, ortam) ?? saglayici.fetch(istek, ortam, ctx),
+  scheduled: async (denetleyici, ortam, ctx) => (await import("./zamanlanmis")).zamanlanmis(denetleyici, ortam, ctx),
+  queue: async (parti: MessageBatch<ArsivMesaji>, ortam: Env) => (await import("./arsiv/kuyruk")).arsivKuyruguIsle(parti, ortam),
+} satisfies ExportedHandler<Env, ArsivMesaji>;

@@ -1,0 +1,65 @@
+# İnsan hakları sözleşmelerinin taraf durumu: Birleşmiş Milletler Antlaşmalar Koleksiyonu (UNTC). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Plan: docs/superpowers/plans/2026-12-25-yeni-kaynaklar-3-plan.md, Görev 7. İzin: docs/izinler/untc-2026-12-25.md.
+# `resmi_veri` aracı okur; uyarlayıcısı gateway/src/kaynak/adaptorler/untc.ts.
+#
+# Kullanım koşulu: yalnız kişisel, ticari olmayan kullanım; satmak, yeniden dağıtmak ve derlemek yasak (`kosullar: kisitli`). Bu yüzden bütün tablo değil, sorulan devletin satırı verilir. Ürün olarak sunulmadan önce kapatılır ya da BM'den izin istenir.
+# robots.txt 2 saniyede bir istek ister, yasak yol yazmaz; sayfa 3,4 MB olduğu için kova daha yavaştır.
+kimlik: untc
+ad: İnsan hakları sözleşmelerinin taraf durumu (UNTC)
+katman: canli
+erisim: html
+egress: worker
+kova: untc
+hiz: { istek: 1, saniye: 10, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [treaties.un.org]
+robots: izinli
+kosullar: kisitli
+kisisel_veri: dusuk
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: { kimlik: "untc:IV-4" }
+  # Tablo eksikse ya da sayfa başka sözleşmeninse kayıt yerine hata döner.
+  beklenen_en_az: 1
+  # Doğrulama ağsızdır: 25 Aralık 2026'da kaydedilen sayfada, kapının kendi koduyla. Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-25"
+payda_notu: "16 BM insan hakları sözleşmesi ve protokolünde sorulan devletin (yazılmazsa Türkiye) imza ve onay günü, çekince ya da beyan kaydı olup olmadığı; sözleşmenin ve çekincenin metni yok. Bağlı olanlar, ek protokolleriyle (ayraçtaki kimliktir): ırk ayrımcılığı (IV-2), ekonomik ve sosyal haklar (IV-3), medeni ve siyasi haklar (IV-4), kadınlara karşı ayrımcılık (IV-8), işkence (IV-9), çocuk hakları (IV-11), engelli hakları (IV-15). Başka BM sözleşmesi aranmaz; Türkiye onlara da taraf olabilir: treaties.un.org. Türkçe adlar tanıtım içindir, resmî adı Resmî Gazete'den doğrulayın."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-25"
+  rapor: docs/olcum/2026-12-25-yeni-kaynaklar-2-denemesi.md
+genel_adaptor: null
+veri:
+  tur: uluslararasi_belge
+  tanim: "16 BM insan hakları sözleşmesinde (CEDAW, çocuk hakları, işkence…) Türkiye'nin ya da sorulan devletin taraf ve çekince durumu"
+  kimlik: '^untc:IV-[1-9][0-9]?(?:-[a-d])?(?::[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ\u0300-\u036f ,.''’()-]{1,78})?$'
+  # Devlet adı boşluk ve harf taşır; işçi gövdesinin kendi şeması vardır (contract/schemas/isci.schema.json `untc`).
+  ornek: "untc:IV-8"
+  sorgu: istege_bagli
+  atif: "Kaynak: Birleşmiş Milletler Antlaşmalar Koleksiyonu, treaties.un.org; ticari amaçla kullanılamaz, yeniden dağıtılamaz"
+  # `cid` koleksiyondaki numara (`mtdsg_no`), `resmi_ad` sayfanın İngilizce başlığı: açılan sayfa başka ad yazıyorsa satır verilmez. Hepsi kaydedilen bölüm listesinden (25 Aralık 2026).
+  sozlesmeler:
+    - { cid: IV-2, no: 2, ad: "Her Türlü Irk Ayrımcılığının Ortadan Kaldırılmasına İlişkin Uluslararası Sözleşme", tarih: "1966-03-07", sozler: "CERD ICERD ırkçılık", resmi_ad: "International Convention on the Elimination of All Forms of Racial Discrimination" }
+    - { cid: IV-3, no: 3, ad: "Ekonomik, Sosyal ve Kültürel Haklara İlişkin Uluslararası Sözleşme", tarih: "1966-12-16", sozler: "ICESCR ESKHS ikiz", resmi_ad: "International Covenant on Economic, Social and Cultural Rights" }
+    - { cid: IV-3-a, no: 3, ad: "Ekonomik, Sosyal ve Kültürel Haklar Sözleşmesine Ek İhtiyari Protokol", tarih: "2008-12-10", sozler: "ICESCR bireysel başvuru", resmi_ad: "Optional Protocol to the International Covenant on Economic, Social and Cultural Rights" }
+    - { cid: IV-4, no: 4, ad: "Medeni ve Siyasi Haklara İlişkin Uluslararası Sözleşme", tarih: "1966-12-16", sozler: "ICCPR MSHS ikiz", resmi_ad: "International Covenant on Civil and Political Rights" }
+    - { cid: IV-5, no: 5, ad: "Medeni ve Siyasi Haklar Sözleşmesine Ek İhtiyari Protokol", tarih: "1966-12-16", sozler: "ICCPR MSHS birinci bireysel başvuru", resmi_ad: "Optional Protocol to the International Covenant on Civil and Political Rights" }
+    - { cid: IV-12, no: 12, ad: "Medeni ve Siyasi Haklar Sözleşmesine Ek, Ölüm Cezasının Kaldırılmasını Amaçlayan İkinci İhtiyari Protokol", tarih: "1989-12-15", sozler: "ICCPR MSHS idam", resmi_ad: "Second Optional Protocol to the International Covenant on Civil and Political Rights, aiming at the abolition of the death penalty" }
+    - { cid: IV-8, no: 8, ad: "Kadınlara Karşı Her Türlü Ayrımcılığın Önlenmesi Sözleşmesi", tarih: "1979-12-18", sozler: "CEDAW", resmi_ad: "Convention on the Elimination of All Forms of Discrimination against Women" }
+    - { cid: IV-8-b, no: 8, ad: "Kadınlara Karşı Her Türlü Ayrımcılığın Önlenmesi Sözleşmesine Ek İhtiyari Protokol", tarih: "1999-10-06", sozler: "CEDAW bireysel başvuru", resmi_ad: "Optional Protocol to the Convention on the Elimination of All Forms of Discrimination against Women" }
+    - { cid: IV-9, no: 9, ad: "İşkenceye ve Diğer Zalimane, Gayriinsani veya Küçültücü Muamele veya Cezaya Karşı Sözleşme", tarih: "1984-12-10", sozler: "CAT kötü muamele", resmi_ad: "Convention against Torture and Other Cruel, Inhuman or Degrading Treatment or Punishment" }
+    - { cid: IV-9-b, no: 9, ad: "İşkenceye Karşı Sözleşmeye Ek İhtiyari Protokol", tarih: "2002-12-18", sozler: "OPCAT CAT kötü muamele ulusal önleme mekanizması", resmi_ad: "Optional Protocol to the Convention against Torture and Other Cruel, Inhuman or Degrading Treatment or Punishment" }
+    - { cid: IV-11, no: 11, ad: "Çocuk Haklarına Dair Sözleşme", tarih: "1989-11-20", sozler: "CRC ÇHS", resmi_ad: "Convention on the Rights of the Child" }
+    - { cid: IV-11-b, no: 11, ad: "Çocuk Haklarına Dair Sözleşmeye Ek, Çocukların Silahlı Çatışmalara Dahil Olmaları Konusundaki İhtiyari Protokol", tarih: "2000-05-25", sozler: "CRC ÇHS", resmi_ad: "Optional Protocol to the Convention on the Rights of the Child on the involvement of children in armed conflict" }
+    - { cid: IV-11-c, no: 11, ad: "Çocuk Haklarına Dair Sözleşmeye Ek, Çocuk Satışı, Çocuk Fahişeliği ve Çocuk Pornografisi ile İlgili İhtiyari Protokol", tarih: "2000-05-25", sozler: "CRC ÇHS", resmi_ad: "Optional Protocol to the Convention on the Rights of the Child on the sale of children, child prostitution and child pornography" }
+    - { cid: IV-11-d, no: 11, ad: "Çocuk Haklarına Dair Sözleşmeye Ek, Başvuru Usulüne Dair İhtiyari Protokol", tarih: "2011-12-19", sozler: "CRC ÇHS bireysel", resmi_ad: "Optional Protocol to the Convention on the Rights of the Child on a communications procedure" }
+    - { cid: IV-15, no: 15, ad: "Engellilerin Haklarına İlişkin Sözleşme", tarih: "2006-12-13", sozler: "CRPD EHS", resmi_ad: "Convention on the Rights of Persons with Disabilities" }
+    - { cid: IV-15-a, no: 15, ad: "Engellilerin Haklarına İlişkin Sözleşmeye Ek İhtiyari Protokol", tarih: "2006-12-13", sozler: "CRPD EHS bireysel başvuru", resmi_ad: "Optional Protocol to the Convention on the Rights of Persons with Disabilities" }

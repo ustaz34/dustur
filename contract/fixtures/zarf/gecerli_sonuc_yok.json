@@ -1,0 +1,16 @@
+{
+  "durum": "sonuc_yok",
+  "uyari": [],
+  "kaynak": "bedesten",
+  "kaynaklar_durumu": [
+    { "kaynak": "bedesten", "durum": "tamam", "toplam": 0 }
+  ],
+  "sorgu": { "metin": "bulunmayan-bir-terim-xyz" },
+  "sorgu_yorumu": { "terimler": ["bulunmayan-bir-terim-xyz"], "notlar": [] },
+  "toplam": 0,
+  "kapsam_notu": null,
+  "sonuclar": [],
+  "belgeler": [],
+  "agent_action_hint": "auto_proceed",
+  "olcum_zamani": "2026-12-19T10:00:00+03:00"
+}

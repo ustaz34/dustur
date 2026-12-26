@@ -1,0 +1,58 @@
+kimlik: ticari_ileti.sistem.onay_ve_ret_sistemi
+surum: 7
+baslik: "Bakanlığın onay ve ret sistemi (uygulamada İYS): onayların sisteme aktarılması"
+alan: ticari_ileti
+tetik:
+  alan: ticari_ileti
+  icinde: [sms, eposta, arama, push, mesajlasma_uygulamasi]
+yukumluluk: >
+  Ticaret Bakanlığı, ticari elektronik ileti onaylarının alınmasına ve reddetme hakkının kullanılmasına imkân tanıyan
+  bir elektronik sistem kurmaya veya kurdurmaya yetkilidir. Bu Kanun çerçevesinde alınan onaylar Bakanlıkça belirlenen
+  süre içinde sisteme aktarılır; sisteme aktarılmayan onaylar geçersiz kabul edilir, bunlara dayanan ileti onaysız
+  gönderilmiş olur (m.6/1). Alıcılar sisteme kaydedilen onayları Bakanlıkça belirlenen süre içinde kontrol eder; bu
+  sürenin bitiminden sonra gönderilen ticari elektronik iletiler onaylı kabul edilir. Alıcılar tarafından reddetme
+  hakkı bu sistem üzerinden kullanılır. Sistemin kurulması, onayların aktarılması ve saklanması, reddetme hakkının
+  sistem üzerinden kullanılması ve işleyişe ilişkin usul ve esaslar (aktarım süresi dâhil) yönetmelikle belirlenir. Bu
+  sistemin uygulamadaki adı İleti Yönetim Sistemidir (İYS). İleti gönderen İYS'ye kaydolur ve İYS'de onayı olmayana
+  ileti göndermez (tr://yonetmelik/20914/m5); özel okulun öğrenci ve velisine iletisi gibi Yönetmelik m.2/2'de
+  sayılanlara Yönetmelik uygulanmaz, Kanunda ise böyle bir ayrık yoktur. İYS dışında alınan onay üç iş günü içinde
+  İYS'ye kaydedilir, hizmet sağlayıcıya gelen ret de üç iş günü içinde İYS'ye bildirilir (Yönetmelik m.7/11, 9/6).
+  Onay gerektirmeyen iletide İYS denetimi yapılmaz; tacir ve esnafın adresi ise önce İYS'ye kaydedilir, ret durumu
+  oradan denetlenir (Yönetmelik m.6/5–6). Başkası adına gönderen aracı, gönderenin kaydını ve alıcının onayını önce
+  İYS'den denetler; aracının bu görevi e-postada uygulanmaz (Yönetmelik m.11/6–7, 17/A). Kanundaki ileti tanımı
+  (m.2/1-c) açık uçludur ("gibi vasıtalar"): push bildirimi ve mesajlaşma uygulaması iletilerinin kapsama girip
+  girmediği hukuki değerlendirmedir.
+parametreler: []
+dayanaklar:
+  - tr_uri: "tr://kanun/6563/m11/f5"
+    tertip: "5"
+    alinti: "Bakanlık, ticari elektronik ileti onaylarının alınmasına ve reddetme hakkının kullanılmasına imkân tanıyan bir elektronik sistem kurmaya veya kurdurmaya yetkilidir."
+    metin_sha256: "b42b8cea464cfd39c1010bd8e1d9247744ac351883efccad765f4d959671bcc9"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m11/f5"
+    tertip: "5"
+    alinti: "Bu Kanun çerçevesinde alınan onaylar Bakanlıkça belirlenen süre içinde sisteme aktarılır. Sisteme aktarılmayan onaylar geçersiz kabul edilir."
+    metin_sha256: "b42b8cea464cfd39c1010bd8e1d9247744ac351883efccad765f4d959671bcc9"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m11/f5"
+    tertip: "5"
+    alinti: "Alıcılar, sisteme kaydedilen onayları Bakanlıkça belirlenen süre içinde kontrol eder. Bu sürenin bitiminden sonra gönderilen ticari elektronik iletiler onaylı kabul edilir. Alıcılar tarafından reddetme hakkı bu sistem üzerinden kullanılır."
+    metin_sha256: "b42b8cea464cfd39c1010bd8e1d9247744ac351883efccad765f4d959671bcc9"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m11/f5"
+    tertip: "5"
+    alinti: "Sistemin kurulması, onayların sisteme aktarılması, saklanması, reddetme hakkının sistem üzerinden kullanılması ve sistemin işleyişine ilişkin diğer usul ve esaslar yönetmelikle belirlenir."
+    metin_sha256: "b42b8cea464cfd39c1010bd8e1d9247744ac351883efccad765f4d959671bcc9"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - ticari_ileti.onay.onceden_onay
+  - ticari_ileti.ret.ret_hakki_ve_durdurma
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

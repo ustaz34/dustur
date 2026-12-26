@@ -1,0 +1,58 @@
+kimlik: bankacilik.bilgi_sistemleri.yurt_ici_kurul_yetkisi
+surum: 8
+baslik: "Bankaların bilgi sistemleri ve yedeklerinin yurt içinde bulundurulması ve sır niteliğindeki verinin yurt dışına aktarımı: Kurul yetkisi"
+alan: bankacilik
+tetik:
+  herhangi:
+    - sektor: bankacilik
+    - banka_hizmet_saglayicisi: true
+yukumluluk: >
+  Bankacılık Düzenleme ve Denetleme Kurulu, ekonomik güvenliğe ilişkin yapacağı değerlendirme neticesinde müşteri
+  sırrı ya da banka sırrı niteliğinde olan her türlü verinin yurt dışındaki üçüncü kişilerle paylaşılmasını ya da
+  bunlara aktarılmasını yasaklamaya, ayrıca bankaların faaliyetlerini yürütmede kullandıkları bilgi sistemleri ve
+  bunların yedeklerinin yurt içinde bulundurulması hususunda karar almaya yetkilidir; sır niteliğindeki bilgilerin
+  paylaşım ve aktarımlarına ilişkin kapsam, şekil, usul ve esasları belirlemeye veya bunlara ilişkin sınırlamalar
+  getirmeye de yetkilidir. Bu karar ve düzenlemelere uymayan bankaya ve ilgili gerçek ya da tüzel kişiye idari para
+  cezası verilir (m.148/1-b). Bilgi sistemlerine ilişkin yetkinin muhatabı bankalardır; bankaya yazılım, bilgi
+  sistemi, barındırma ya da bulut hizmeti veren proje, bankanın dış hizmet/bulut hizmeti alımına ilişkin
+  yükümlülükleri yoluyla etkilenir (aşağıdaki yönetmelik). Paylaşım ve aktarımı yasaklama yetkisi ise bankayı değil
+  veriyi esas alır (m.73/3): böyle bir yasak, sırrı elinde tutan hizmet sağlayıcıyı da kapsayabilir. Kanun bilgi
+  sistemlerinin yurt içinde bulundurulmasını kendisi doğrudan emretmez; bunu Kurulun karar ve düzenlemesine bırakır.
+  Bu nedenle bu kural tek başına "yurt dışında barındırma serbest" sonucuna dayanak olamaz. Kurulun düzenlemesi ayrıca
+  vardır: Bankaların Bilgi Sistemleri ve Elektronik Bankacılık Hizmetleri Hakkında Yönetmelik (tr://yonetmelik/34360)
+  bankaların birincil ve ikincil sistemleri ile yedeklerini, bu kapsamdaki bir faaliyet için alınan dış hizmet ya da
+  bulutta sağlayıcının sistem ve yedeklerini de yurt içinde tutmayı zorunlu kılar (Yönetmelik m.25); bu sistemler için
+  bulut tek bankaya ayrılmış özel bulut olur, topluluk bulutu Kurul iznine bağlıdır (Yönetmelik m.29/11). İş süreci
+  yürütmeyen, hassas ya da sır olabilecek veri işlemeyen, iletmeyen ve saklamayan sistem bunun dışında kalabilir
+  (Yönetmelik m.25/3). Sır niteliğindeki bilgilerin paylaşım ve aktarımına ilişkin usul ve esaslar "Sır Niteliğindeki
+  Bilgilerin Paylaşılması Hakkında Yönetmelik"tedir (tr://yonetmelik/39171).
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/5411/m73/f3
+    tertip: "5"
+    alinti: "Kurul ekonomik güvenliğe ilişkin yapacağı değerlendirme neticesinde, müşteri sırrı ya da banka sırrı niteliğinde olan her türlü verinin, yurt dışındaki üçüncü kişilerle paylaşılmasını ya da bunlara aktarılmasını yasaklamaya,"
+    metin_sha256: "1a63fa84e88d8608ff54948a121a782561a32c70b7401257e302bd27d5ee284d"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m73/f3
+    tertip: "5"
+    alinti: "ayrıca bankaların faaliyetlerini yürütmede kullandıkları bilgi sistemleri ve bunların yedeklerinin yurt içinde bulundurulması hususunda karar almaya yetkilidir."
+    metin_sha256: "1a63fa84e88d8608ff54948a121a782561a32c70b7401257e302bd27d5ee284d"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/5411/m73/f5
+    tertip: "5"
+    alinti: "Sır niteliğindeki bilgilerin, üçüncü ve dördüncü fıkralar uyarınca yapılacak paylaşım ve aktarımlarına ilişkin kapsam, şekil, usul ve esasları belirlemeye veya bunlara ilişkin sınırlamalar getirmeye Kurul yetkilidir."
+    metin_sha256: "1a63fa84e88d8608ff54948a121a782561a32c70b7401257e302bd27d5ee284d"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - bankacilik.bilgi_sistemleri.yonetmelik_yurt_ici_saklama
+  - bankacilik.destek_hizmeti.risk_raporu_ve_kurul_sinirlari
+  - bankacilik.musteri_sirri.ucuncu_kisilere_aktarim_yasagi
+  - kvkk.yurt_disi_aktarim.genel_sistem
+veri_yeri_etkisi: kosullu
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

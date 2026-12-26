@@ -1,0 +1,22 @@
+{
+  // Aşama 0 sunucu-tarafı ölçüm Worker'ı (Task 3). Ana kapı Worker'ı DEĞİLDİR ve deploy edilmez.
+  // Cloudflare çıkışından ölçüm için (Step 7; önce bir kez `npx wrangler login`):
+  //
+  //   cd gateway
+  //   npx wrangler dev --remote -c wrangler.olcum.jsonc --var OLCUM_ACIK:1 --var OLCUM_UA_ILETISIM:<e-posta ya da URL>
+  //
+  // Sonra: POST /__olcum  gövde {"hedef_kimligi": "<tools/olcum/hedefler.yaml içindeki kimlik>"}.
+  // Yer tutuculu hedefler için {"hedef_kimligi": "...", "parametreler": {"belge_id": "..."}}.
+  // cumhurbaskanligi kovasının hedefleri (RG, mevzuat.gov.tr, KAYSIS) ayrıca --var OLCUM_CUMHURBASKANLIGI:1
+  // ister; yalnız son ölçümden en az 24 saat sonra (ölçüm raporu, 4. tur) ve hedef hedef, tek istekle denenir.
+  // Hedefler arası en az 3,5 sn bekleyin (cumhurbaskanligi: 3 sn). Worker aynı host'a 3,5 sn'den sık gelen istekleri
+  // en iyi çabayla 429 {hata: "hiz_siniri", bekle_ms} ile reddeder.
+  "name": "hukuk-olcum",
+  "main": "src/olcum-giris.ts",
+  "compatibility_date": "2026-12-01",
+  // Ölçüm Worker'ı hiçbir yerde yayımlanmaz: workers.dev alt alanı ve önizleme adresleri kapalı.
+  "workers_dev": false,
+  "preview_urls": false,
+  // Varsayılan KAPALI: bayrak yalnız komut satırından (--var) açılır.
+  "vars": { "OLCUM_ACIK": "0" }
+}

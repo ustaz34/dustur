@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loop-hukuk.example/contract/schemas/proje-profili.schema.json",
+  "title": "ProjeProfili",
+  "description": "Proje profili (uyum katmanı spec §5.2): ajanın doldurduğu kapalı sözlük. Serbest metin yoktur; bilinmeyen alan reddedilir, eksik alan 'bilinmiyor' sayılır. Her alan ayrıca 'bilinmiyor' değerini alabilir (kural tetiği bu durumda koşullu döner).",
+  "$comment": "TypeScript karşılığı gateway/src/uyum/tipler.ts (zod `ProjeProfili`); ikisi aynı belgeleri kabul eder ve reddeder, gateway/test/uyum/ altındaki eşdeğerlik testleri bunu sınar. $defs, kural.schema.json içindeki tetik dilinin değer kümeleri olarak da kullanılır (tetik 'bilinmiyor' ile eşleşmez; bu yüzden somut değer kümeleri ayrı tanımlıdır).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "sektor": { "anyOf": [{ "$ref": "#/$defs/Sektor" }, { "$ref": "#/$defs/Bilinmiyor" }] },
+    "kisisel_veri": {
+      "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }],
+      "description": "Kimliği belirli ya da belirlenebilir gerçek kişiye ilişkin her bilgi (6698 m.3/1-d); saklamak ve aktarmak da işlemedir."
+    },
+    "veri_isleme_rolu": {
+      "anyOf": [{ "$ref": "#/$defs/VeriIslemeRolu" }, { "$ref": "#/$defs/Bilinmiyor" }],
+      "description": "sorumlu = amacı ve vasıtayı belirler; isleyen = yalnız başkası adına işler; her_ikisi = başkası adına işler, kendi üye ya da çalışan verisi de vardır (6698 m.3/1-ğ, ı)."
+    },
+    "ozel_nitelikli_veri": {
+      "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }],
+      "description": "6698 m.6/1: ırk, etnik köken, siyasi düşünce, felsefi inanç, din, mezhep veya diğer inançlar, kılık ve kıyafet, dernek, vakıf ya da sendika üyeliği, sağlık, cinsel hayat, ceza mahkûmiyeti ve güvenlik tedbirleri, biyometrik ve genetik veri."
+    },
+    "cocuk_kullanici": { "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }] },
+    "kullanici_ulkeleri": { "anyOf": [{ "$ref": "#/$defs/UlkeDizisi" }, { "$ref": "#/$defs/Bilinmiyor" }] },
+    "sunucu_ulkeleri": { "anyOf": [{ "$ref": "#/$defs/UlkeDizisi" }, { "$ref": "#/$defs/Bilinmiyor" }] },
+    "yurt_disi_aktarim": {
+      "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }],
+      "description": "Kişisel veriyi yurt dışındaki alıcıya iletmek ya da erişimine açmak."
+    },
+    "aktarim_dayanagi": { "anyOf": [{ "$ref": "#/$defs/AktarimDayanagi" }, { "$ref": "#/$defs/Bilinmiyor" }] },
+    "odeme_alma": { "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }] },
+    "elektronik_ticaret": {
+      "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }],
+      "description": "Çevrim içi iktisadi ve ticari her türlü faaliyet (6563 m.2/1-a); pazaryeri ve ilan platformu işletmek de girer."
+    },
+    "ticari_ileti": { "anyOf": [{ "$ref": "#/$defs/TicariIletiDizisi" }, { "$ref": "#/$defs/Bilinmiyor" }] },
+    "calisan_sayisi": { "anyOf": [{ "$ref": "#/$defs/NegatifOlmayanTamsayi" }, { "$ref": "#/$defs/Bilinmiyor" }] },
+    "yillik_bilanco_tl": { "anyOf": [{ "$ref": "#/$defs/NegatifOlmayanSayi" }, { "$ref": "#/$defs/Bilinmiyor" }] },
+    "kamu_kurumu_musterisi": { "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }] },
+    "log_tutma": { "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }] },
+    "b2c_satis": {
+      "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }],
+      "description": "Proje, kendisi ya da üzerindeki satıcılar aracılığıyla, tüketiciye (ticari ya da mesleki olmayan amaçla hareket eden gerçek ya da tüzel kişi; 6502 m.3/1-k) mal ya da hizmet satıyor mu? false yazılırsa, aracilik_hizmeti true olsa da, 6502 m.48 ve 52 kuralları dönmez. Emin değilseniz \"bilinmiyor\" yazın."
+    },
+    "aracilik_hizmeti": {
+      "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }],
+      "description": "Proje, başkalarının e-ticaretine ortam sağlıyor mu (pazaryeri, ilan platformu; 6563 m.2/1-d)? 6502 m.48 kuralları ayrıca b2c_satis true ister: satıcılar tüketiciye satıyorsa onu da true yazın. Emin değilseniz \"bilinmiyor\" yazın."
+    },
+    "internet_hizmet_rolleri": {
+      "anyOf": [{ "$ref": "#/$defs/InternetHizmetRolleri" }, { "$ref": "#/$defs/Bilinmiyor" }],
+      "description": "Birden çok rol yazılabilir; kullanıcı içeriğini barındıran sosyal ağ yer_saglayici'yı da yazar (5651 ek m.4/17)."
+    },
+    "dijital_icerik": { "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }] },
+    "aktarim_kurul_izni": { "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }] },
+    "odeme_hizmeti_sunma": {
+      "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }],
+      "description": "Proje, 6493 sayılı Kanun m.12/1'deki ödeme hizmetlerinden en az birini (ödeme hesabı işletme, para yatırma/çekme, para transferi, ödeme aracı ihracı veya kabulü, para havalesi, aracı ödeme hizmeti, fatura ödemesine aracılık, ödeme emri başlatma, hesap bilgisi hizmeti) başkalarına KENDİSİ sunuyor ve fonları kendi nam/hesabına alıp tutuyor ya da aktarıyor mu (ör. pazaryerinin satıcılar adına tahsilatı)? Ödeme emri başlatma ve hesap bilgisi hizmetinde fon tutulması aranmaz (m.12/1-f, g). Başka sağlayıcının kartını ya da hesabını tanımlatan dijital cüzdanda da aranmaz (Yönetmelik m.4/A; ayrıkları 1, 6 ve 7. fıkrada: tr://yonetmelik/39080/m4-a). true = sunuyor. false = yalnız lisanslı bir sağlayıcıyı (banka, ödeme/elektronik para kuruluşu, PTT) kendi satışlarının tahsilatı ya da alt üye işyeri/pazaryeri ürünü için entegre ediyor. Başlıca istisnalar (m.12/2): (b) ticari temsilci, (ğ) yalnız teknik destek veren, fonun hiçbir anda sahibi olmayan sağlayıcı, (h) sınırlı ağ/sınırlı mal-hizmet çeşidi, (ı) bilişim/haberleşme işletmecisinin yalnız aracı olmadığı durum; (b) ve (h) işlemlerini eşik üstünde Türkiye Cumhuriyet Merkez Bankası kapsama alabilir (m.12/5; 6493'teki \"Banka\" odur: m.3/1-b, 5411'deki banka değil). Emin değilseniz \"bilinmiyor\" yazın: izin kuralı koşullu döner."
+    },
+    "elektronik_para_ihraci": {
+      "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }],
+      "description": "Proje, 6493 sayılı Kanun m.3/ç anlamında elektronik para ihraç ediyor mu? true = ihraç ediyor. false = ihraç etmiyor; kapalı devre ön ödemeli araç (m.18/5: yalnız ihraç edenin kendi mağaza/hizmet ağında kullanılabilen araç; Banka büyüklük ve etki alanı eşiğinde kapsama alabilir) kapsam dışıdır, false yazın; birden çok bağımsız işyerinde geçerli bakiye bu istisnaya girmeyebilir (emin değilseniz \"bilinmiyor\"). Elektronik para ihracı ayrı bir izin rejimidir (m.18/1-2: banka, PTT ve izinli elektronik para kuruluşu dışındakilere yasaktır; izin \"Banka\" = Türkiye Cumhuriyet Merkez Bankasından alınır, m.3/1-b); odeme_hizmeti_sunma'dan ayrı yanıtlanır. Emin değilseniz \"bilinmiyor\" yazın."
+    },
+    "banka_hizmet_saglayicisi": {
+      "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }],
+      "description": "Proje bir bankanın müşteri verisine ya da bilgi sistemlerine erişiyor/işletiyor, ya da bankanın faaliyetlerini banka adına yürütüyor veya yardımcı hizmet veriyor mu (destek hizmeti, dış hizmet, bulut, yazılım; 5411 sayılı Bankacılık Kanunu m.3'teki destek hizmeti kuruluşu çizgisi)? true = evet. Bankanın KENDİSİ bu alanla değil sektor: bankacilik ile bildirilir. Bankanın müşteri verisine hiç erişmeyen bir tedarikçi için ilgili kuralın kendi metnindeki kapsam notuna (uygulanmaz cümlesi) bakın. Emin değilseniz \"bilinmiyor\" yazın."
+    },
+    "kritik_altyapi": {
+      "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }],
+      "description": "Proje, 7545 sayılı Siber Güvenlik Kanunu m.3/d anlamında kritik altyapı niteliğindeki bilişim sistemlerini işletiyor ya da işletene hizmet veriyor mu? Hangi altyapıların kritik olduğunu Siber Güvenlik Başkanlığı ve Siber Güvenlik Kurulu belirler (m.5/1-c, m.9/4-ç): değeri Başkanlık/Kurul belirlemesine ya da müşterinin bildirimine dayandırın; bilinmiyorsa \"bilinmiyor\" yazın (tahmin etmeyin). Bankacılık, enerji gibi sektörler kendiliğinden kritik sayılmaz; bu yüzden alan çoğu zaman \"bilinmiyor\" kalır ve ona bağlı kural koşullu döner (doğru davranış budur)."
+    },
+    "siber_guvenlik_urun_hizmeti_sunma": {
+      "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }],
+      "description": "Proje, 7545 sayılı Siber Güvenlik Kanunu bakımından başkalarına siber güvenlik ürünü, sistemi ya da hizmeti sunuyor mu (kendi sistemini korumak bu alanı true yapmaz)? Sunma durumu müşteri türüne bağlı değildir: yalnız özel müşterilere hizmet veren siber güvenlik şirketleri de dâhildir. Emin değilseniz \"bilinmiyor\" yazın."
+    },
+    "abonelik_modeli": {
+      "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }],
+      "description": "Proje, tüketicilerle (B2C) abonelik sözleşmesi kuruyor mu (6502 sayılı Kanun m.52; ör. aylık/yıllık üyelik ya da otomatik yenilenen plan)? true = kuruyor. false = kurmuyor (tek seferlik satış ya da yalnız işletmelere abonelik). Bir sözleşmenin abonelik sayılıp sayılmadığı hukuki değerlendirmedir (ölçüt m.52); emin değilseniz \"bilinmiyor\" yazın."
+    },
+    "isleme_sartlari": {
+      "anyOf": [{ "$ref": "#/$defs/IslemeSartlari" }, { "$ref": "#/$defs/Bilinmiyor" }],
+      "description": "Proje kişisel veriyi hangi işleme şartlarına dayanarak işliyor (6698 sayılı Kanun m.5/1–2; özel nitelikli kişisel veride şartlar m.6 ile ayrıca sınırlıdır)? Dizi; her öğe bir şart: acik_riza (m.5/1), kanun (m.5/2-a: kanunlarda açıkça öngörülme), hayati_menfaat ve fiili_imkansizlik (m.5/2-b: fiili imkânsızlık nedeniyle rıza açıklanamıyor ve hayat/beden bütünlüğünün korunması zorunlu), sozlesme (m.5/2-c), hukuki_yukumluluk (m.5/2-ç), alenilestirme (m.5/2-d), hak_tesisi (m.5/2-e: hakkın tesisi, kullanılması ya da korunması), mesru_menfaat (m.5/2-f). Dayandığınız TÜM şartları yazın (birden çok olabilir): listede olmayan bir şarta bağlı kural dönmez; boş dizi hiçbir şarta dayanılmadığı anlamına gelir (\"bilmiyorum\" değildir). Şartın gerçekten sağlanıp sağlanmadığı hukuki değerlendirmedir; emin değilseniz \"bilinmiyor\" yazın (bağlı kural koşullu döner)."
+    },
+    "yurt_ici_aktarim": {
+      "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/Bilinmiyor" }],
+      "description": "Proje, kişisel veriyi yurt içinde üçüncü kişilere aktarıyor mu (6698 sayılı Kanun m.8; yurt dışı için yurt_disi_aktarim)? true = aktarıyor. false = yurt içinde üçüncü kişiye aktarım yok. Bir paylaşımın m.8 anlamında aktarım sayılıp sayılmadığı hukuki değerlendirmedir; emin değilseniz \"bilinmiyor\" yazın."
+    },
+    "isletme_turu": {
+      "anyOf": [{ "$ref": "#/$defs/IsletmeTuru" }, { "$ref": "#/$defs/Bilinmiyor" }],
+      "description": "Projenin sahibi. sirket: ticari işletmeli dernek/vakıf dâhil; yok: küçük, kapanmış ya da kurulacak işletmesi de olmayan."
+    }
+  },
+  "$defs": {
+    "ProfilAlani": {
+      "enum": [
+        "sektor",
+        "kisisel_veri",
+        "veri_isleme_rolu",
+        "ozel_nitelikli_veri",
+        "cocuk_kullanici",
+        "kullanici_ulkeleri",
+        "sunucu_ulkeleri",
+        "yurt_disi_aktarim",
+        "aktarim_dayanagi",
+        "odeme_alma",
+        "elektronik_ticaret",
+        "ticari_ileti",
+        "calisan_sayisi",
+        "yillik_bilanco_tl",
+        "kamu_kurumu_musterisi",
+        "log_tutma",
+        "b2c_satis",
+        "aracilik_hizmeti",
+        "internet_hizmet_rolleri",
+        "dijital_icerik",
+        "aktarim_kurul_izni",
+        "odeme_hizmeti_sunma",
+        "elektronik_para_ihraci",
+        "banka_hizmet_saglayicisi",
+        "kritik_altyapi",
+        "siber_guvenlik_urun_hizmeti_sunma",
+        "abonelik_modeli",
+        "isleme_sartlari",
+        "yurt_ici_aktarim",
+        "isletme_turu"
+      ],
+      "description": "Profilin bütün anahtarları (kapalı sözlük). `properties` ile aynı kümedir."
+    },
+    "Bilinmiyor": { "const": "bilinmiyor" },
+    "Sektor": {
+      "enum": ["e_ticaret", "fintech_odeme", "bankacilik", "saglik", "kamu", "egitim", "oyun", "saas", "diger"],
+      "description": "Projenin sektörü. bankacilik = projenin KENDİSİ bir banka (5411 sayılı Bankacılık Kanunu m.2 kapsamındaki banka). Bir bankaya hizmet veren proje (destek hizmeti, dış hizmet, bulut, yazılım) için sektor: bankacilik DEĞİL, banka_hizmet_saglayicisi: true kullanılır; sektör projenin kendi sektörü olarak kalır (ör. saas, e_ticaret)."
+    },
+    "VeriIslemeRolu": {
+      "enum": ["sorumlu", "isleyen", "her_ikisi"],
+      "description": "Projenin kişisel veriyi işlemedeki rolü (6698 m.3/1 ı ve ğ bentleri): sorumlu = veri sorumlusu (işleme amaçlarını ve vasıtalarını belirler), isleyen = veri işleyen (veri sorumlusu adına işler), her_ikisi = proje farklı akışlarda ikisi birden. Rol bu tanımlara göre belirlenir; alan ajanın beyanıdır, doğrulanmaz. Profilde 'bilinmiyor' da yazılabilir (Bilinmiyor); tetik dilinde yazılamaz."
+    },
+    "AktarimDayanagi": {
+      "enum": [
+        "yeterlilik_karari",
+        "standart_sozlesme",
+        "baglayici_sirket_kurallari",
+        "taahhutname",
+        "acik_riza",
+        "arizi",
+        "kamu_kurumlari_anlasmasi"
+      ],
+      "description": "Somut aktarım dayanakları (6698 m.9, 7499 sayılı Kanunla değişik metin): yeterlilik_karari = m.9/1-2; baglayici_sirket_kurallari = m.9/4-b; standart_sozlesme = m.9/4-c; taahhutname = m.9/4-ç; kamu_kurumlari_anlasmasi = m.9/4-a (kamu kurumları arasında uluslararası sözleşme niteliğinde olmayan anlaşma, Kurul izni); acik_riza = m.9/6-a; arizi = m.9/6 diğer bentler (b-f, arızi aktarım). m.9/9 (Türkiye'nin ya da ilgili kişinin menfaatinin ciddi zarar göreceği hâlde ilgili kamu kurumunun görüşü alınarak verilen Kurul izni) bir dayanak DEĞİL, m.9/1-4'teki yollardan bağımsız EK izindir: ayrı `aktarim_kurul_izni` alanıdır. Profilde 'bilinmiyor' da yazılabilir (Bilinmiyor); tetik dilinde yazılamaz."
+    },
+    "UlkeKodu": {
+      "description": "ISO 3166-1 alpha-2 (resmî atanmış 249 kod, büyük harf). Kullanıcı atamalı kodlar (XK vb.) ve ZZ gibi var olmayan kodlar reddedilir. gateway/src/uyum/tipler.ts ULKE_KODLARI ile aynı liste; eşdeğerlik testi karşılaştırır.",
+      "enum": [
+        "AD", "AE", "AF", "AG", "AI", "AL", "AM", "AO", "AQ", "AR", "AS", "AT", "AU", "AW", "AX", "AZ",
+        "BA", "BB", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BL", "BM", "BN", "BO", "BQ", "BR", "BS",
+        "BT", "BV", "BW", "BY", "BZ", "CA", "CC", "CD", "CF", "CG", "CH", "CI", "CK", "CL", "CM", "CN",
+        "CO", "CR", "CU", "CV", "CW", "CX", "CY", "CZ", "DE", "DJ", "DK", "DM", "DO", "DZ", "EC", "EE",
+        "EG", "EH", "ER", "ES", "ET", "FI", "FJ", "FK", "FM", "FO", "FR", "GA", "GB", "GD", "GE", "GF",
+        "GG", "GH", "GI", "GL", "GM", "GN", "GP", "GQ", "GR", "GS", "GT", "GU", "GW", "GY", "HK", "HM",
+        "HN", "HR", "HT", "HU", "ID", "IE", "IL", "IM", "IN", "IO", "IQ", "IR", "IS", "IT", "JE", "JM",
+        "JO", "JP", "KE", "KG", "KH", "KI", "KM", "KN", "KP", "KR", "KW", "KY", "KZ", "LA", "LB", "LC",
+        "LI", "LK", "LR", "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME", "MF", "MG", "MH", "MK",
+        "ML", "MM", "MN", "MO", "MP", "MQ", "MR", "MS", "MT", "MU", "MV", "MW", "MX", "MY", "MZ", "NA",
+        "NC", "NE", "NF", "NG", "NI", "NL", "NO", "NP", "NR", "NU", "NZ", "OM", "PA", "PE", "PF", "PG",
+        "PH", "PK", "PL", "PM", "PN", "PR", "PS", "PT", "PW", "PY", "QA", "RE", "RO", "RS", "RU", "RW",
+        "SA", "SB", "SC", "SD", "SE", "SG", "SH", "SI", "SJ", "SK", "SL", "SM", "SN", "SO", "SR", "SS",
+        "ST", "SV", "SX", "SY", "SZ", "TC", "TD", "TF", "TG", "TH", "TJ", "TK", "TL", "TM", "TN", "TO",
+        "TR", "TT", "TV", "TW", "TZ", "UA", "UG", "UM", "US", "UY", "UZ", "VA", "VC", "VE", "VG", "VI",
+        "VN", "VU", "WF", "WS", "YE", "YT", "ZA", "ZM", "ZW"
+      ]
+    },
+    "UlkeDizisi": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/UlkeKodu" } },
+    "TicariIletiKanali": {
+      "enum": ["sms", "eposta", "arama", "push", "mesajlasma_uygulamasi"],
+      "description": "Ticari elektronik ileti kanalları (6563 m.6): sms, eposta, arama (sesli/otomatik arama), push (mobil/web anlık bildirim), mesajlasma_uygulamasi (WhatsApp, Telegram vb. uygulama içi mesaj). Kanal listesi ajanın beyanıdır; hangi kanalın 6563 kapsamına girdiği hukuki değerlendirmedir ve kuralın metninde ele alınır."
+    },
+    "TicariIletiDizisi": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/TicariIletiKanali" } },
+    "InternetHizmetRolu": {
+      "enum": ["icerik_saglayici", "yer_saglayici", "erisim_saglayici", "toplu_kullanim_saglayici", "sosyal_ag_saglayici"],
+      "description": "Projenin 5651 sayılı Kanun m.2 anlamındaki internet hizmet rolleri (kanundaki tanımlardır, rolün projeye uyup uymadığı hukuki değerlendirmedir): icerik_saglayici = internet ortamında kullanıcılara sunulan her türlü bilgi veya veriyi üreten, değiştiren ve sağlayan; yer_saglayici = hizmet ve içerikleri barındıran sistemleri sağlayan ve işleten (barındırma/hosting, kullanıcı içeriği tutan platform); erisim_saglayici = kullanıcılarına internet ortamına erişim olanağı sağlayan; toplu_kullanim_saglayici = kullanıcılara belli bir yerde ve belli bir süre internet ortamı kullanım olanağı sağlayan (kafe, otel gibi); sosyal_ag_saglayici = kullanıcıların sosyal ağ ortamında metin, görüntü, ses, konum gibi verileri oluşturmasına, görüntülemesine veya paylaşmasına olanak sağlayan gerçek ya da tüzel kişi. Bir proje birden fazla rol taşıyabilir."
+    },
+    "InternetHizmetRolleri": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/InternetHizmetRolu" } },
+    "IslemeSarti": {
+      "enum": ["acik_riza", "sozlesme", "kanun", "hukuki_yukumluluk", "alenilestirme", "hak_tesisi", "mesru_menfaat", "hayati_menfaat", "fiili_imkansizlik"],
+      "description": "Kişisel verinin işlenme şartları (6698 m.5/1–2; özel nitelikli veride m.6 ayrıca sınırlar): acik_riza = m.5/1; kanun = m.5/2-a; hayati_menfaat ve fiili_imkansizlik = m.5/2-b; sozlesme = m.5/2-c; hukuki_yukumluluk = m.5/2-ç; alenilestirme = m.5/2-d; hak_tesisi = m.5/2-e; mesru_menfaat = m.5/2-f. Şartın gerçekten sağlanıp sağlanmadığı hukuki değerlendirmedir. gateway/src/uyum/tipler.ts ISLEME_SARTLARI ile aynı liste."
+    },
+    "IsletmeTuru": {
+      "enum": ["sirket", "tacir_sahis", "esnaf_serbest_meslek", "yok"],
+      "description": "Projenin sahibinin işletme türü: sirket = şirket ve kooperatif (6102 m.124/1), ticari işletme işleten dernek ve vakıf ile ticari şekilde işletilmek üzere kurulmuş kamu kuruluşu dâhil (m.16/1); tacir_sahis = ticari işletmesi olan, yani esnaf sınırını aşan gelir hedefleyen gerçek kişi (6102 m.11/1, 12); esnaf_serbest_meslek = esnaf (6102 m.15), serbest meslek sahibi ve çiftçi, bunlardan ticari işletme işleten tacir_sahis yazar; yok = işletmesi olmayan, geçmişte de olmamış ve kurmayacak olan kişi ya da proje. Kapanan işletme önceki, kurulacak işletme kurulacak türü yazar: ticareti bırakan da saklamaya devam eder (6102 m.82/8). Kamu kurumu, 6102 m.16/2'deki dernek ve vakıflar, Türkiye'de şubesi ve iş yeri olmayan yabancı şirket ve emin olunmayan durum için 'bilinmiyor' yazılır (docs/uyum-kapsam.md §6). gateway/src/uyum/tipler.ts ISLETME_TURLERI ile aynı değerler."
+    },
+    "IslemeSartlari": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/IslemeSarti" } },
+    "NegatifOlmayanSayi": { "type": "number", "minimum": 0, "maximum": 9007199254740991, "description": "Sonlu, negatif olmayan ve en çok 2^53-1 (JS güvenli tamsayı sınırı; 1e21 gibi gerçek dışı değerler reddedilir)." },
+    "NegatifOlmayanTamsayi": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "Negatif olmayan TAM sayı (kişi sayısı kesirli olamaz; 12.5 reddedilir), en çok 2^53-1." }
+  }
+}

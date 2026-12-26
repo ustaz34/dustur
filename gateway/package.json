@@ -1,0 +1,51 @@
+{
+  "name": "loop-hukuk-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.15.0"
+  },
+  "scripts": {
+    "test": "tsc --noEmit && vitest run",
+    "typecheck": "tsc --noEmit",
+    "manifest": "node scripts/manifest.mjs",
+    "kurallar": "node scripts/kurallar.mjs",
+    "kural-dogrula": "node scripts/kural-dogrula.mjs",
+    "sureler": "node scripts/sureler.mjs",
+    "sureler-dogrula": "node scripts/sureler-dogrula.mjs",
+    "isci-sema": "node scripts/isci-sema.mjs",
+    "araclar-sozlesme": "node scripts/araclar-sozlesme.mjs",
+    "olcum-hedefleri": "node scripts/olcum-hedefleri.mjs",
+    "sapka-sozlugu": "node scripts/sapka-sozlugu.mjs",
+    "uyum-proje": "node scripts/uyum-proje.mjs",
+    "kenar-basliklari": "node scripts/kenar-basliklari.mjs",
+    "konu-sozlugu": "node scripts/konu-sozlugu.mjs",
+    "yapilandirma-esitligi": "node scripts/yapilandirma-esitligi.mjs",
+    "kisa-yapilandirma": "node scripts/kisa-yapilandirma.mjs",
+    "paket-denetimi": "node scripts/paket-denetimi.mjs"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "^1.5.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "^0.37.1",
+    "fzstd": "^0.1.1",
+    "hyparquet": "^1.35.2",
+    "jose": "^6.3.1",
+    "unpdf": "^3.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.0",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "^26.6.12",
+    "ajv": "^8.20.0",
+    "esbuild": "0.28.2",
+    "hyparquet-compressors": "^1.1.5",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0",
+    "yaml": "^2.9.1"
+  }
+}

@@ -1,0 +1,129 @@
+{
+ "status": "ok",
+ "message-type": "work-list",
+ "message-version": "1.0.0",
+ "message": {
+  "facets": {},
+  "next-cursor": "MTU4MjA5MTU5NjAwMCwxMC4yNjY1MCUyRm1lY211YS4yMDE4Ljc2LjIuMDAxOA==",
+  "total-results": 359,
+  "items": [
+   {
+    "DOI": "10.26650/mecmua.2018.76.2.0026",
+    "title": [
+     "Danıştay Kararlarına Göre İmar Planının Yargı Yerince İptal Edilmesinin Yapının Hukuki Durumuna Etkisi – Eleştirel Bir Bakış"
+    ],
+    "author": [
+     {
+      "given": "Deneme1",
+      "family": "Yazar1",
+      "sequence": "first",
+      "affiliation": []
+     }
+    ],
+    "container-title": [
+     "İstanbul Hukuk Mecmuası"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2020,
+       2,
+       19
+      ]
+     ]
+    },
+    "volume": "76",
+    "issue": "2"
+   },
+   {
+    "DOI": "10.26650/mecmua.2018.76.2.0014",
+    "title": [
+     "Sınai Mülkiyet Kanunu Madde 85/3 Hükmü Kapsamında Bolar İstisnasının Uygulanması"
+    ],
+    "author": [
+     {
+      "given": "Deneme2",
+      "family": "Yazar2",
+      "sequence": "first",
+      "affiliation": []
+     }
+    ],
+    "container-title": [
+     "İstanbul Hukuk Mecmuası"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2020,
+       2,
+       19
+      ]
+     ]
+    },
+    "volume": "76",
+    "issue": "2"
+   },
+   {
+    "DOI": "10.26650/mecmua.2018.76.2.0015",
+    "title": [
+     "Eşlerden Birinin Üçüncü Kişiyle Yaptığı Muvazaalı İşlemlerin Edinilmiş Mallara Katılma Rejimine İlişkin TMK Md.229 Hükmü Çerçevesinde Değerlendirilmesi"
+    ],
+    "author": [
+     {
+      "given": "Deneme3",
+      "family": "Yazar3",
+      "sequence": "first",
+      "affiliation": []
+     }
+    ],
+    "container-title": [
+     "İstanbul Hukuk Mecmuası"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2020,
+       2,
+       19
+      ]
+     ]
+    },
+    "volume": "76",
+    "issue": "2"
+   },
+   {
+    "DOI": "10.26650/mecmua.2018.76.2.0018",
+    "title": [
+     "Soybağı Davalarındaki Hak Düşürücü Sürelere İlişkin Anayasa Mahkemesi Kararlarının Değerlendirilmesi"
+    ],
+    "author": [
+     {
+      "given": "Deneme4",
+      "family": "Yazar4",
+      "sequence": "first",
+      "affiliation": []
+     }
+    ],
+    "container-title": [
+     "İstanbul Hukuk Mecmuası"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2020,
+       2,
+       19
+      ]
+     ]
+    },
+    "volume": "76",
+    "issue": "2"
+   }
+  ],
+  "items-per-page": 4,
+  "query": {
+   "start-index": 0,
+   "search-terms": null
+  }
+ }
+}

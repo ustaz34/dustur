@@ -1,0 +1,26 @@
+{
+  "durum": "kaynak_erisilemedi",
+  "sebep": "zaman_asimi",
+  "uyari": [],
+  "kaynak": "yargitay",
+  "kaynaklar_durumu": [
+    { "kaynak": "yargitay", "durum": "erisilemedi", "sebep": "zaman_asimi" }
+  ],
+  "sorgu": { "esas_yil": 2026, "esas_sira": 6327 },
+  "sorgu_yorumu": { "notlar": [] },
+  "toplam": null,
+  "kapsam_notu": null,
+  "sonuclar": [],
+  "belgeler": [
+    {
+      "kunye": null,
+      "mime": "text/plain",
+      "metin": "HTTPSConnectionPool(host='karararama-services.yargitay.gov.tr', port=443): Read timed out. (read timeout=20)",
+      "token_tahmini": 30,
+      "devam_imleci": null,
+      "rol": "ana"
+    }
+  ],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-19T10:00:00+03:00"
+}

@@ -1,0 +1,25 @@
+# Bağımlılık ve eylem güncellemeleri (haftalık). Eylemler commit SHA'sına sabitlendiğinde (.github/workflows/ci.yml notu) dependabot SHA'yı ve etiket yorumunu birlikte günceller.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "npm"
+    directory: "/gateway"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "uv"
+    directory: "/adapters-tr"
+    schedule:
+      interval: "weekly"
+  # TLS köprüsünün taban görüntüsü tam sürüm etiketi ve özetle sabittir. Node 22'nin yeni yama ve ara sürümleri etiket değişikliği olarak önerilir. Ana sürüm önerileri yok sayılır:
+  # yoksa Dependabot en yüksek etiketi (bugün Node 26) önerir ve Node 22'nin yamaları hiç önerilmez; ana sürüm geçişi ayrı bir karardır. Öneri açtığı bu depoda henüz CANLI
+  # GÖRÜLMEDİ: ilk hafta öneri gelmezse elle güncelleyin (gateway/kaplar/tls-koprusu/README.md "Taban görüntüyü güncelleme").
+  - package-ecosystem: "docker"
+    directory: "/gateway/kaplar/tls-koprusu"
+    schedule:
+      interval: "weekly"
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]

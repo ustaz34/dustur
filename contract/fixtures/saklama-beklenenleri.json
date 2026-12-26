@@ -1,0 +1,3494 @@
+{
+  "surum": 1,
+  "yazim_tarihi": "2026-12-24",
+  "bagimsizlik": "İlk liste (ec485d91) kod yazılmadan ve görülmeden, yalnız tasarım 2026-12-23 §4, planın Görev 2 metni ve kural dosyalarından çıkarıldı; sonraki değişiklikler koordinatörün 24 Aralık 2026 kararlarını işler. 2040ebbb'deki 29 adres ve 28 parametre bağını tasarımın «Kod incelemesinden sonra» kararlarına göre KODU YAZAN ajan yazdı; kodu yazmayan bir ajan bunları kural dosyalarından ve yerel kanun metninden yeniden türetip karşılaştırdı (24 Aralık 2026: 20 profil, 28 bağ, fark yok; yönetmelik maddeleri kaynaktan okunmadı). Fatura ve defter satırlarını ve e-ticaret satırının 6102 m.82 bağını, kuralları ve kodu yazmayan denetçi 213 m.253-254, 6102 m.82/5-6 ve 6563 m.11/3'ün yerel metninden yazdı; parametre ve başlangıç adları kural dosyasından, satırın kuralları `kayitlar.yaml`ın bekleyen satırlarından gelir (24 Aralık 2026). Bu satırlar üç saklama kuralının terfisini bekler. Kod bu dosyaya uydurulur; dosya koda uydurulmaz.",
+  "okuma_kilavuzu": {
+    "profiller": "Anahtar uyum-profilleri.json'daki kimliktir. `kayitlar` ve `donmeyen` sözlük sırasındadır (sıra: e-ticaret, fatura ve vergi belgesi, defter, yer sağlayıcı, erişim sağlayıcı, ödeme, ileti onayı, kimlik tespiti, temsilci, öbür kişisel veri, imha işlemi); `donmeyen` yalnız kayıt kimlikleridir.",
+    "yazilmayan_alanlar": "Kaydın `ad` ve `aciklama`sı ile sürenin `dayanak_tr_uri`si burada yoktur: karşılaştırmadan önce yanıttan çıkarılır.",
+    "cakismalar": "`ornek.*` kuralları ve 99999 numaralı adresler uydurmadır. `sonuc` ve `netlestiren_alanlar`, `tetik` ile `profil`in vermesi gereken sonucu söyler. Satırdaki `suresiz` (metinde | yok) yalnız `parametreler` boşken yazılır."
+  },
+  "profiller": [
+    {
+      "profil": "p01-yerel-magaza-tr",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ileti_onayi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/6563/m11/f3", "tr://yonetmelik/20914/m13"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "obur_kisisel_veri",
+          "durum": "sure_yok",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://kanun/6698/m7/f1", "tr://yonetmelik/24038", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "imha_islemi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://yonetmelik/24038/m7", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        }
+      ],
+      "donmeyen": ["yer_saglayici_trafik_bilgisi", "erisim_saglayici_trafik_bilgisi", "odeme_kaydi", "kimlik_tespiti_belgesi", "temsilci_belgesi"]
+    },
+    {
+      "profil": "p02-magaza-yurtdisi-standart-sozlesme",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ileti_onayi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/6563/m11/f3", "tr://yonetmelik/20914/m13"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "obur_kisisel_veri",
+          "durum": "sure_yok",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://kanun/6698/m7/f1", "tr://yonetmelik/24038", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "imha_islemi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://yonetmelik/24038/m7", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        }
+      ],
+      "donmeyen": ["yer_saglayici_trafik_bilgisi", "erisim_saglayici_trafik_bilgisi", "odeme_kaydi", "kimlik_tespiti_belgesi", "temsilci_belgesi"]
+    },
+    {
+      "profil": "p03-b2c-pazaryeri",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "yer_saglayici_trafik_bilgisi",
+          "durum": "aralik",
+          "en_az": { "deger": 1, "birim": "yil" },
+          "en_cok": { "deger": 2, "birim": "yil" },
+          "sureler": [
+            {
+              "kimlik": "internet.yer_saglayici.trafik_bilgisi_saklama",
+              "parametre": "saklama_suresi_alt_siniri",
+              "rol": "en_az",
+              "deger": 1,
+              "birim": "yil",
+              "baslangic": null,
+              "bekliyor": false
+            },
+            {
+              "kimlik": "internet.yer_saglayici.trafik_bilgisi_saklama",
+              "parametre": "saklama_suresi_ust_siniri",
+              "rol": "en_cok",
+              "deger": 2,
+              "birim": "yil",
+              "baslangic": null,
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["internet.yer_saglayici.trafik_bilgisi_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "ileti_onayi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/6563/m11/f3", "tr://yonetmelik/20914/m13"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "obur_kisisel_veri",
+          "durum": "sure_yok",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://kanun/6698/m7/f1", "tr://yonetmelik/24038", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "imha_islemi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://yonetmelik/24038/m7", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        }
+      ],
+      "donmeyen": ["erisim_saglayici_trafik_bilgisi", "odeme_kaydi", "kimlik_tespiti_belgesi", "temsilci_belgesi"]
+    },
+    {
+      "profil": "p04-b2b-tedarik-platformu",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "yer_saglayici_trafik_bilgisi",
+          "durum": "aralik",
+          "en_az": { "deger": 1, "birim": "yil" },
+          "en_cok": { "deger": 2, "birim": "yil" },
+          "sureler": [
+            {
+              "kimlik": "internet.yer_saglayici.trafik_bilgisi_saklama",
+              "parametre": "saklama_suresi_alt_siniri",
+              "rol": "en_az",
+              "deger": 1,
+              "birim": "yil",
+              "baslangic": null,
+              "bekliyor": false
+            },
+            {
+              "kimlik": "internet.yer_saglayici.trafik_bilgisi_saklama",
+              "parametre": "saklama_suresi_ust_siniri",
+              "rol": "en_cok",
+              "deger": 2,
+              "birim": "yil",
+              "baslangic": null,
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["internet.yer_saglayici.trafik_bilgisi_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "ileti_onayi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/6563/m11/f3", "tr://yonetmelik/20914/m13"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "obur_kisisel_veri",
+          "durum": "sure_yok",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://kanun/6698/m7/f1", "tr://yonetmelik/24038", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "imha_islemi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://yonetmelik/24038/m7", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        }
+      ],
+      "donmeyen": ["erisim_saglayici_trafik_bilgisi", "odeme_kaydi", "kimlik_tespiti_belgesi", "temsilci_belgesi"]
+    },
+    {
+      "profil": "p05-saglik-randevu-yurtdisi-acik-riza",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "obur_kisisel_veri",
+          "durum": "sure_yok",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://kanun/6698/m7/f1", "tr://yonetmelik/24038", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "imha_islemi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://yonetmelik/24038/m7", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        }
+      ],
+      "donmeyen": [
+        "yer_saglayici_trafik_bilgisi",
+        "erisim_saglayici_trafik_bilgisi",
+        "odeme_kaydi",
+        "ileti_onayi_kaydi",
+        "kimlik_tespiti_belgesi",
+        "temsilci_belgesi"
+      ]
+    },
+    {
+      "profil": "p06-grup-ik-platformu-bcr",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "obur_kisisel_veri",
+          "durum": "sure_yok",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://kanun/6698/m7/f1", "tr://yonetmelik/24038", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "imha_islemi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://yonetmelik/24038/m7", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        }
+      ],
+      "donmeyen": [
+        "yer_saglayici_trafik_bilgisi",
+        "erisim_saglayici_trafik_bilgisi",
+        "odeme_kaydi",
+        "ileti_onayi_kaydi",
+        "kimlik_tespiti_belgesi",
+        "temsilci_belgesi"
+      ]
+    },
+    {
+      "profil": "p07-mobil-oyun-taahhutname",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ileti_onayi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/6563/m11/f3", "tr://yonetmelik/20914/m13"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "obur_kisisel_veri",
+          "durum": "sure_yok",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://kanun/6698/m7/f1", "tr://yonetmelik/24038", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "imha_islemi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://yonetmelik/24038/m7", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        }
+      ],
+      "donmeyen": ["yer_saglayici_trafik_bilgisi", "erisim_saglayici_trafik_bilgisi", "odeme_kaydi", "kimlik_tespiti_belgesi", "temsilci_belgesi"]
+    },
+    {
+      "profil": "p08-sosyal-forum-push-log-yok",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "yer_saglayici_trafik_bilgisi",
+          "durum": "aralik",
+          "en_az": { "deger": 1, "birim": "yil" },
+          "en_cok": { "deger": 2, "birim": "yil" },
+          "sureler": [
+            {
+              "kimlik": "internet.yer_saglayici.trafik_bilgisi_saklama",
+              "parametre": "saklama_suresi_alt_siniri",
+              "rol": "en_az",
+              "deger": 1,
+              "birim": "yil",
+              "baslangic": null,
+              "bekliyor": false
+            },
+            {
+              "kimlik": "internet.yer_saglayici.trafik_bilgisi_saklama",
+              "parametre": "saklama_suresi_ust_siniri",
+              "rol": "en_cok",
+              "deger": 2,
+              "birim": "yil",
+              "baslangic": null,
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["internet.yer_saglayici.trafik_bilgisi_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "obur_kisisel_veri",
+          "durum": "sure_yok",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://kanun/6698/m7/f1", "tr://yonetmelik/24038", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "imha_islemi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://yonetmelik/24038/m7", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        }
+      ],
+      "donmeyen": ["erisim_saglayici_trafik_bilgisi", "odeme_kaydi", "ileti_onayi_kaydi", "kimlik_tespiti_belgesi", "temsilci_belgesi"]
+    },
+    {
+      "profil": "p09-wifi-hotspot-operatoru",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "erisim_saglayici_trafik_bilgisi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["internet.erisim_saglayici.yukumlulukler"],
+          "adresler": ["tr://yonetmelik/11679/m15"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "obur_kisisel_veri",
+          "durum": "sure_yok",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://kanun/6698/m7/f1", "tr://yonetmelik/24038", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "imha_islemi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://yonetmelik/24038/m7", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        }
+      ],
+      "donmeyen": ["yer_saglayici_trafik_bilgisi", "odeme_kaydi", "ileti_onayi_kaydi", "kimlik_tespiti_belgesi", "temsilci_belgesi"]
+    },
+    {
+      "profil": "p10-prototip-kisisel-veri-bilinmiyor",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "obur_kisisel_veri",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://kanun/6698/m7/f1", "tr://yonetmelik/24038", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": ["kisisel_veri"]
+        },
+        {
+          "kayit": "imha_islemi_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://yonetmelik/24038/m7", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": ["kisisel_veri"]
+        }
+      ],
+      "donmeyen": [
+        "yer_saglayici_trafik_bilgisi",
+        "erisim_saglayici_trafik_bilgisi",
+        "odeme_kaydi",
+        "ileti_onayi_kaydi",
+        "kimlik_tespiti_belgesi",
+        "temsilci_belgesi"
+      ]
+    },
+    {
+      "profil": "p11-kurumsal-saas-yurtdisi-bilinmiyor",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ileti_onayi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/6563/m11/f3", "tr://yonetmelik/20914/m13"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "obur_kisisel_veri",
+          "durum": "sure_yok",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://kanun/6698/m7/f1", "tr://yonetmelik/24038", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "imha_islemi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://yonetmelik/24038/m7", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        }
+      ],
+      "donmeyen": ["yer_saglayici_trafik_bilgisi", "erisim_saglayici_trafik_bilgisi", "odeme_kaydi", "kimlik_tespiti_belgesi", "temsilci_belgesi"]
+    },
+    {
+      "profil": "p12-yazilim-ajansi-rol-ozel-kamu-bilinmiyor",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "obur_kisisel_veri",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://kanun/6698/m7/f1", "tr://yonetmelik/24038", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": ["veri_isleme_rolu"]
+        },
+        {
+          "kayit": "imha_islemi_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://yonetmelik/24038/m7", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": ["veri_isleme_rolu"]
+        }
+      ],
+      "donmeyen": [
+        "yer_saglayici_trafik_bilgisi",
+        "erisim_saglayici_trafik_bilgisi",
+        "odeme_kaydi",
+        "ileti_onayi_kaydi",
+        "kimlik_tespiti_belgesi",
+        "temsilci_belgesi"
+      ]
+    },
+    {
+      "profil": "p13-kamu-yazilim-tedarikcisi-isleyen",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "yer_saglayici_trafik_bilgisi",
+          "durum": "aralik",
+          "en_az": { "deger": 1, "birim": "yil" },
+          "en_cok": { "deger": 2, "birim": "yil" },
+          "sureler": [
+            {
+              "kimlik": "internet.yer_saglayici.trafik_bilgisi_saklama",
+              "parametre": "saklama_suresi_alt_siniri",
+              "rol": "en_az",
+              "deger": 1,
+              "birim": "yil",
+              "baslangic": null,
+              "bekliyor": false
+            },
+            {
+              "kimlik": "internet.yer_saglayici.trafik_bilgisi_saklama",
+              "parametre": "saklama_suresi_ust_siniri",
+              "rol": "en_cok",
+              "deger": 2,
+              "birim": "yil",
+              "baslangic": null,
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["internet.yer_saglayici.trafik_bilgisi_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "ileti_onayi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/6563/m11/f3", "tr://yonetmelik/20914/m13"],
+          "netlestiren_alanlar": []
+        }
+      ],
+      "donmeyen": ["erisim_saglayici_trafik_bilgisi", "odeme_kaydi", "kimlik_tespiti_belgesi", "temsilci_belgesi", "obur_kisisel_veri", "imha_islemi_kaydi"]
+    },
+    {
+      "profil": "p14-kamu-vatandas-portali-sorumlu",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "obur_kisisel_veri",
+          "durum": "sure_yok",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://kanun/6698/m7/f1", "tr://yonetmelik/24038", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "imha_islemi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://yonetmelik/24038/m7", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        }
+      ],
+      "donmeyen": [
+        "yer_saglayici_trafik_bilgisi",
+        "erisim_saglayici_trafik_bilgisi",
+        "odeme_kaydi",
+        "ileti_onayi_kaydi",
+        "kimlik_tespiti_belgesi",
+        "temsilci_belgesi"
+      ]
+    },
+    {
+      "profil": "p15-anonim-acik-veri-api",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        }
+      ],
+      "donmeyen": [
+        "yer_saglayici_trafik_bilgisi",
+        "erisim_saglayici_trafik_bilgisi",
+        "odeme_kaydi",
+        "ileti_onayi_kaydi",
+        "kimlik_tespiti_belgesi",
+        "temsilci_belgesi",
+        "obur_kisisel_veri",
+        "imha_islemi_kaydi"
+      ]
+    },
+    {
+      "profil": "p16-banka-mobil-sube",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ileti_onayi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/6563/m11/f3", "tr://yonetmelik/20914/m13"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "obur_kisisel_veri",
+          "durum": "sure_yok",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://kanun/6698/m7/f1", "tr://yonetmelik/24038", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "imha_islemi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://yonetmelik/24038/m7", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        }
+      ],
+      "donmeyen": ["yer_saglayici_trafik_bilgisi", "erisim_saglayici_trafik_bilgisi", "odeme_kaydi", "kimlik_tespiti_belgesi", "temsilci_belgesi"]
+    },
+    {
+      "profil": "p17-banka-hizmet-saglayicisi-isleyen",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        }
+      ],
+      "donmeyen": [
+        "yer_saglayici_trafik_bilgisi",
+        "erisim_saglayici_trafik_bilgisi",
+        "odeme_kaydi",
+        "ileti_onayi_kaydi",
+        "kimlik_tespiti_belgesi",
+        "temsilci_belgesi",
+        "obur_kisisel_veri",
+        "imha_islemi_kaydi"
+      ]
+    },
+    {
+      "profil": "p18-odeme-ve-e-para-kurulusu",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "odeme_kaydi",
+          "durum": "tek_sure",
+          "en_az": { "deger": 10, "birim": "yil" },
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "odeme.kayit.yurt_ici_saklama",
+              "parametre": "kayit_saklama_suresi_en_az",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": null,
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["odeme.kayit.yurt_ici_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "ileti_onayi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/6563/m11/f3", "tr://yonetmelik/20914/m13"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "kimlik_tespiti_belgesi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["odeme.kayit.yurt_ici_saklama"],
+          "adresler": ["tr://kanun/6493/m23/f1", "tr://yonetmelik/200713012/m46"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "temsilci_belgesi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["odeme.kayit.yurt_ici_saklama"],
+          "adresler": ["tr://kanun/6493/m23/f1", "tr://yonetmelik/39080/m18"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "obur_kisisel_veri",
+          "durum": "sure_yok",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://kanun/6698/m7/f1", "tr://yonetmelik/24038", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "imha_islemi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://yonetmelik/24038/m7", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        }
+      ],
+      "donmeyen": ["yer_saglayici_trafik_bilgisi", "erisim_saglayici_trafik_bilgisi"]
+    },
+    {
+      "profil": "p19-psp-kullanan-fintech",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.bilgi_belge_saklama",
+              "parametre": "saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "is_veya_islemin_gerceklestigi_tarih",
+              "bekliyor": false
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama", "e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ileti_onayi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["e_ticaret.kayit.bilgi_belge_saklama"],
+          "adresler": ["tr://kanun/6563/m11/f3", "tr://yonetmelik/20914/m13"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "obur_kisisel_veri",
+          "durum": "sure_yok",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://kanun/6698/m7/f1", "tr://yonetmelik/24038", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        },
+        {
+          "kayit": "imha_islemi_kaydi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["kvkk.imha.sebeplerin_ortadan_kalkmasi"],
+          "adresler": ["tr://yonetmelik/24038/m7", "tr://kanun/6698/m7/f2"],
+          "netlestiren_alanlar": []
+        }
+      ],
+      "donmeyen": ["yer_saglayici_trafik_bilgisi", "erisim_saglayici_trafik_bilgisi", "odeme_kaydi", "kimlik_tespiti_belgesi", "temsilci_belgesi"]
+    },
+    {
+      "profil": "p20-kritik-altyapi-yazilim-tedarikcisi",
+      "kayitlar": [
+        {
+          "kayit": "eticaret_islem_kaydi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": [],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "fatura_ve_vergi_belgesi",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutmayanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "duzenlenme_tarihini_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        },
+        {
+          "kayit": "ticari_defter",
+          "durum": "kosullu",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [
+            {
+              "kimlik": "e_ticaret.kayit.vergi_defter_belge_saklama",
+              "parametre": "defter_tutanin_vergi_saklama_suresi",
+              "rol": "en_az",
+              "deger": 5,
+              "birim": "yil",
+              "baslangic": "ilgili_olunan_yili_izleyen_takvim_yilinin_basi",
+              "bekliyor": true
+            },
+            {
+              "kimlik": "e_ticaret.kayit.ticari_defter_belge_saklama",
+              "parametre": "ticari_saklama_suresi",
+              "rol": "en_az",
+              "deger": 10,
+              "birim": "yil",
+              "baslangic": "son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi",
+              "bekliyor": true
+            }
+          ],
+          "kurallar": ["e_ticaret.kayit.vergi_defter_belge_saklama", "e_ticaret.kayit.ticari_defter_belge_saklama"],
+          "adresler": ["tr://kanun/213/m173"],
+          "netlestiren_alanlar": ["isletme_turu"]
+        }
+      ],
+      "donmeyen": [
+        "yer_saglayici_trafik_bilgisi",
+        "erisim_saglayici_trafik_bilgisi",
+        "odeme_kaydi",
+        "ileti_onayi_kaydi",
+        "kimlik_tespiti_belgesi",
+        "temsilci_belgesi",
+        "obur_kisisel_veri",
+        "imha_islemi_kaydi"
+      ]
+    }
+  ],
+  "cakismalar": [
+    {
+      "kimlik": "c01-ayni-baslangic-yil-ay",
+      "girdi": {
+        "profil": { "elektronik_ticaret": true, "aracilik_hizmeti": "bilinmiyor", "odeme_hizmeti_sunma": false },
+        "satir": {
+          "kayit": "ornek_kaydi",
+          "ad": "Örnek kayıt",
+          "kurallar": [
+            { "kimlik": "ornek.a", "parametreler": [{ "ad": "sure_a", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m1"] }], "adresler": [] },
+            { "kimlik": "ornek.b", "parametreler": [{ "ad": "sure_b", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m2"] }], "adresler": [] }
+          ]
+        },
+        "kurallar": [
+          {
+            "kimlik": "ornek.a",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_a", "deger": 35, "birim": "ay", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m1"]
+          },
+          {
+            "kimlik": "ornek.b",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_b", "deger": 3, "birim": "yil", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m2"]
+          }
+        ]
+      },
+      "beklenen": {
+        "kayitlar": [
+          {
+            "kayit": "ornek_kaydi",
+            "durum": "tek_sure",
+            "en_az": { "deger": 3, "birim": "yil" },
+            "en_cok": null,
+            "sureler": [
+              { "kimlik": "ornek.a", "parametre": "sure_a", "rol": "en_az", "deger": 35, "birim": "ay", "baslangic": "islem_tarihi", "bekliyor": false },
+              { "kimlik": "ornek.b", "parametre": "sure_b", "rol": "en_az", "deger": 3, "birim": "yil", "baslangic": "islem_tarihi", "bekliyor": false }
+            ],
+            "kurallar": ["ornek.a", "ornek.b"],
+            "adresler": [],
+            "netlestiren_alanlar": []
+          }
+        ],
+        "donmeyen": []
+      }
+    },
+    {
+      "kimlik": "c02-baslangic-farkli",
+      "girdi": {
+        "profil": { "elektronik_ticaret": true, "aracilik_hizmeti": "bilinmiyor", "odeme_hizmeti_sunma": false },
+        "satir": {
+          "kayit": "ornek_kaydi",
+          "ad": "Örnek kayıt",
+          "kurallar": [
+            { "kimlik": "ornek.a", "parametreler": [{ "ad": "sure_a", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m1"] }], "adresler": [] },
+            { "kimlik": "ornek.b", "parametreler": [{ "ad": "sure_b", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m2"] }], "adresler": [] }
+          ]
+        },
+        "kurallar": [
+          {
+            "kimlik": "ornek.a",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_a", "deger": 5, "birim": "yil", "olcum_baslangici": "izleyen_yilin_basi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m1"]
+          },
+          {
+            "kimlik": "ornek.b",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_b", "deger": 10, "birim": "yil", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m2"]
+          }
+        ]
+      },
+      "beklenen": {
+        "kayitlar": [
+          {
+            "kayit": "ornek_kaydi",
+            "durum": "birden_cok_baslangic",
+            "en_az": null,
+            "en_cok": null,
+            "sureler": [
+              { "kimlik": "ornek.a", "parametre": "sure_a", "rol": "en_az", "deger": 5, "birim": "yil", "baslangic": "izleyen_yilin_basi", "bekliyor": false },
+              { "kimlik": "ornek.b", "parametre": "sure_b", "rol": "en_az", "deger": 10, "birim": "yil", "baslangic": "islem_tarihi", "bekliyor": false }
+            ],
+            "kurallar": ["ornek.a", "ornek.b"],
+            "adresler": [],
+            "netlestiren_alanlar": []
+          }
+        ],
+        "donmeyen": []
+      }
+    },
+    {
+      "kimlik": "c03-baslangic-bilinmiyor-iki-null",
+      "girdi": {
+        "profil": { "elektronik_ticaret": true, "aracilik_hizmeti": "bilinmiyor", "odeme_hizmeti_sunma": false },
+        "satir": {
+          "kayit": "ornek_kaydi",
+          "ad": "Örnek kayıt",
+          "kurallar": [
+            { "kimlik": "ornek.a", "parametreler": [{ "ad": "sure_a", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m1"] }], "adresler": [] },
+            { "kimlik": "ornek.b", "parametreler": [{ "ad": "sure_b", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m2"] }], "adresler": [] }
+          ]
+        },
+        "kurallar": [
+          {
+            "kimlik": "ornek.a",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_a", "deger": 5, "birim": "yil", "olcum_baslangici": null }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m1"]
+          },
+          {
+            "kimlik": "ornek.b",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_b", "deger": 10, "birim": "yil", "olcum_baslangici": null }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m2"]
+          }
+        ]
+      },
+      "beklenen": {
+        "kayitlar": [
+          {
+            "kayit": "ornek_kaydi",
+            "durum": "birden_cok_baslangic",
+            "en_az": null,
+            "en_cok": null,
+            "sureler": [
+              { "kimlik": "ornek.a", "parametre": "sure_a", "rol": "en_az", "deger": 5, "birim": "yil", "baslangic": null, "bekliyor": false },
+              { "kimlik": "ornek.b", "parametre": "sure_b", "rol": "en_az", "deger": 10, "birim": "yil", "baslangic": null, "bekliyor": false }
+            ],
+            "kurallar": ["ornek.a", "ornek.b"],
+            "adresler": [],
+            "netlestiren_alanlar": []
+          }
+        ],
+        "donmeyen": []
+      }
+    },
+    {
+      "kimlik": "c04-gun-ile-yil",
+      "girdi": {
+        "profil": { "elektronik_ticaret": true, "aracilik_hizmeti": "bilinmiyor", "odeme_hizmeti_sunma": false },
+        "satir": {
+          "kayit": "ornek_kaydi",
+          "ad": "Örnek kayıt",
+          "kurallar": [
+            { "kimlik": "ornek.a", "parametreler": [{ "ad": "sure_a", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m1"] }], "adresler": [] },
+            { "kimlik": "ornek.b", "parametreler": [{ "ad": "sure_b", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m2"] }], "adresler": [] }
+          ]
+        },
+        "kurallar": [
+          {
+            "kimlik": "ornek.a",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_a", "deger": 400, "birim": "gun", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m1"]
+          },
+          {
+            "kimlik": "ornek.b",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_b", "deger": 1, "birim": "yil", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m2"]
+          }
+        ]
+      },
+      "beklenen": {
+        "kayitlar": [
+          {
+            "kayit": "ornek_kaydi",
+            "durum": "birden_cok_baslangic",
+            "en_az": null,
+            "en_cok": null,
+            "sureler": [
+              { "kimlik": "ornek.a", "parametre": "sure_a", "rol": "en_az", "deger": 400, "birim": "gun", "baslangic": "islem_tarihi", "bekliyor": false },
+              { "kimlik": "ornek.b", "parametre": "sure_b", "rol": "en_az", "deger": 1, "birim": "yil", "baslangic": "islem_tarihi", "bekliyor": false }
+            ],
+            "kurallar": ["ornek.a", "ornek.b"],
+            "adresler": [],
+            "netlestiren_alanlar": []
+          }
+        ],
+        "donmeyen": []
+      }
+    },
+    {
+      "kimlik": "c05-aralik",
+      "girdi": {
+        "profil": { "elektronik_ticaret": true, "aracilik_hizmeti": "bilinmiyor", "odeme_hizmeti_sunma": false },
+        "satir": {
+          "kayit": "ornek_kaydi",
+          "ad": "Örnek kayıt",
+          "kurallar": [{ "kimlik": "ornek.a", "parametreler": [{ "ad": "alt_sinir", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m1"] }, { "ad": "ust_sinir", "rol": "en_cok", "dayanaklar": ["tr://kanun/99999/m1"] }], "adresler": [] }]
+        },
+        "kurallar": [
+          {
+            "kimlik": "ornek.a",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [
+              { "ad": "alt_sinir", "deger": 18, "birim": "ay", "olcum_baslangici": "islem_tarihi" },
+              { "ad": "ust_sinir", "deger": 2, "birim": "yil", "olcum_baslangici": "islem_tarihi" }
+            ],
+            "dayanak_tr_uri": ["tr://kanun/99999/m1"]
+          }
+        ]
+      },
+      "beklenen": {
+        "kayitlar": [
+          {
+            "kayit": "ornek_kaydi",
+            "durum": "aralik",
+            "en_az": { "deger": 18, "birim": "ay" },
+            "en_cok": { "deger": 2, "birim": "yil" },
+            "sureler": [
+              { "kimlik": "ornek.a", "parametre": "alt_sinir", "rol": "en_az", "deger": 18, "birim": "ay", "baslangic": "islem_tarihi", "bekliyor": false },
+              { "kimlik": "ornek.a", "parametre": "ust_sinir", "rol": "en_cok", "deger": 2, "birim": "yil", "baslangic": "islem_tarihi", "bekliyor": false }
+            ],
+            "kurallar": ["ornek.a"],
+            "adresler": [],
+            "netlestiren_alanlar": []
+          }
+        ],
+        "donmeyen": []
+      }
+    },
+    {
+      "kimlik": "c06-en-az-en-coktan-uzun",
+      "girdi": {
+        "profil": { "elektronik_ticaret": true, "aracilik_hizmeti": "bilinmiyor", "odeme_hizmeti_sunma": false },
+        "satir": {
+          "kayit": "ornek_kaydi",
+          "ad": "Örnek kayıt",
+          "kurallar": [
+            { "kimlik": "ornek.a", "parametreler": [{ "ad": "sure_a", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m1"] }], "adresler": [] },
+            { "kimlik": "ornek.b", "parametreler": [{ "ad": "sure_b", "rol": "en_cok", "dayanaklar": ["tr://kanun/99999/m2"] }], "adresler": [] }
+          ]
+        },
+        "kurallar": [
+          {
+            "kimlik": "ornek.a",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_a", "deger": 2, "birim": "yil", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m1"]
+          },
+          {
+            "kimlik": "ornek.b",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_b", "deger": 18, "birim": "ay", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m2"]
+          }
+        ]
+      },
+      "beklenen": {
+        "kayitlar": [
+          {
+            "kayit": "ornek_kaydi",
+            "durum": "sure_celiskisi",
+            "en_az": null,
+            "en_cok": null,
+            "sureler": [
+              { "kimlik": "ornek.a", "parametre": "sure_a", "rol": "en_az", "deger": 2, "birim": "yil", "baslangic": "islem_tarihi", "bekliyor": false },
+              { "kimlik": "ornek.b", "parametre": "sure_b", "rol": "en_cok", "deger": 18, "birim": "ay", "baslangic": "islem_tarihi", "bekliyor": false }
+            ],
+            "kurallar": ["ornek.a", "ornek.b"],
+            "adresler": [],
+            "netlestiren_alanlar": []
+          }
+        ],
+        "donmeyen": []
+      }
+    },
+    {
+      "kimlik": "c07-kosullu",
+      "girdi": {
+        "profil": { "elektronik_ticaret": true, "aracilik_hizmeti": "bilinmiyor", "odeme_hizmeti_sunma": false },
+        "satir": { "kayit": "ornek_kaydi", "ad": "Örnek kayıt", "kurallar": [{ "kimlik": "ornek.a", "parametreler": [{ "ad": "sure_a", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m1"] }], "adresler": [] }] },
+        "kurallar": [
+          {
+            "kimlik": "ornek.a",
+            "sonuc": "kosullu",
+            "netlestiren_alanlar": ["aracilik_hizmeti"],
+            "tetik": { "aracilik_hizmeti": true },
+            "parametreler": [{ "ad": "sure_a", "deger": 10, "birim": "yil", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m1"]
+          }
+        ]
+      },
+      "beklenen": {
+        "kayitlar": [
+          {
+            "kayit": "ornek_kaydi",
+            "durum": "kosullu",
+            "en_az": null,
+            "en_cok": null,
+            "sureler": [{ "kimlik": "ornek.a", "parametre": "sure_a", "rol": "en_az", "deger": 10, "birim": "yil", "baslangic": "islem_tarihi", "bekliyor": true }],
+            "kurallar": ["ornek.a"],
+            "adresler": [],
+            "netlestiren_alanlar": ["aracilik_hizmeti"]
+          }
+        ],
+        "donmeyen": []
+      }
+    },
+    {
+      "kimlik": "c08-kesin-ve-kosullu",
+      "girdi": {
+        "profil": { "elektronik_ticaret": true, "aracilik_hizmeti": "bilinmiyor", "odeme_hizmeti_sunma": false },
+        "satir": {
+          "kayit": "ornek_kaydi",
+          "ad": "Örnek kayıt",
+          "kurallar": [
+            { "kimlik": "ornek.a", "parametreler": [{ "ad": "sure_a", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m1"] }], "adresler": [] },
+            { "kimlik": "ornek.b", "parametreler": [{ "ad": "sure_b", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m2"] }], "adresler": [] }
+          ]
+        },
+        "kurallar": [
+          {
+            "kimlik": "ornek.a",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_a", "deger": 5, "birim": "yil", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m1"]
+          },
+          {
+            "kimlik": "ornek.b",
+            "sonuc": "kosullu",
+            "netlestiren_alanlar": ["aracilik_hizmeti"],
+            "tetik": { "aracilik_hizmeti": true },
+            "parametreler": [{ "ad": "sure_b", "deger": 10, "birim": "yil", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m2"]
+          }
+        ]
+      },
+      "beklenen": {
+        "kayitlar": [
+          {
+            "kayit": "ornek_kaydi",
+            "durum": "kosullu",
+            "en_az": null,
+            "en_cok": null,
+            "sureler": [
+              { "kimlik": "ornek.a", "parametre": "sure_a", "rol": "en_az", "deger": 5, "birim": "yil", "baslangic": "islem_tarihi", "bekliyor": false },
+              { "kimlik": "ornek.b", "parametre": "sure_b", "rol": "en_az", "deger": 10, "birim": "yil", "baslangic": "islem_tarihi", "bekliyor": true }
+            ],
+            "kurallar": ["ornek.a", "ornek.b"],
+            "adresler": [],
+            "netlestiren_alanlar": ["aracilik_hizmeti"]
+          }
+        ],
+        "donmeyen": []
+      }
+    },
+    {
+      "kimlik": "c09-metinde",
+      "girdi": {
+        "profil": { "elektronik_ticaret": true, "aracilik_hizmeti": "bilinmiyor", "odeme_hizmeti_sunma": false },
+        "satir": {
+          "kayit": "ornek_kaydi",
+          "ad": "Örnek kayıt",
+          "suresiz": "metinde",
+          "kanun_suresi_de_isler": false,
+          "kurallar": [{ "kimlik": "ornek.a", "parametreler": [], "adresler": ["tr://yonetmelik/99999/m1"] }]
+        },
+        "kurallar": [
+          {
+            "kimlik": "ornek.a",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "baska_kaydin_suresi", "deger": 10, "birim": "yil", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m1"]
+          }
+        ]
+      },
+      "beklenen": {
+        "kayitlar": [
+          {
+            "kayit": "ornek_kaydi",
+            "durum": "metinde",
+            "en_az": null,
+            "en_cok": null,
+            "sureler": [],
+            "kurallar": ["ornek.a"],
+            "adresler": ["tr://yonetmelik/99999/m1"],
+            "netlestiren_alanlar": []
+          }
+        ],
+        "donmeyen": []
+      }
+    },
+    {
+      "kimlik": "c10-hicbir-kural-donmuyor",
+      "girdi": {
+        "profil": { "elektronik_ticaret": true, "aracilik_hizmeti": "bilinmiyor", "odeme_hizmeti_sunma": false },
+        "satir": {
+          "kayit": "ornek_kaydi",
+          "ad": "Örnek kayıt",
+          "kurallar": [
+            { "kimlik": "ornek.a", "parametreler": [{ "ad": "sure_a", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m1"] }], "adresler": [] },
+            { "kimlik": "ornek.b", "parametreler": [{ "ad": "sure_b", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m2"] }], "adresler": [] }
+          ]
+        },
+        "kurallar": [
+          {
+            "kimlik": "ornek.a",
+            "sonuc": "donmuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "odeme_hizmeti_sunma": true },
+            "parametreler": [{ "ad": "sure_a", "deger": 5, "birim": "yil", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m1"]
+          },
+          {
+            "kimlik": "ornek.b",
+            "sonuc": "donmuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "odeme_hizmeti_sunma": true },
+            "parametreler": [{ "ad": "sure_b", "deger": 10, "birim": "yil", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m2"]
+          }
+        ]
+      },
+      "beklenen": { "kayitlar": [], "donmeyen": ["ornek_kaydi"] }
+    },
+    {
+      "kimlik": "c11-celiski-ve-kosullu",
+      "girdi": {
+        "profil": { "elektronik_ticaret": true, "aracilik_hizmeti": "bilinmiyor", "odeme_hizmeti_sunma": false },
+        "satir": {
+          "kayit": "ornek_kaydi",
+          "ad": "Örnek kayıt",
+          "kurallar": [
+            { "kimlik": "ornek.a", "parametreler": [{ "ad": "sure_a", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m1"] }], "adresler": [] },
+            { "kimlik": "ornek.b", "parametreler": [{ "ad": "sure_b", "rol": "en_cok", "dayanaklar": ["tr://kanun/99999/m2"] }], "adresler": [] },
+            { "kimlik": "ornek.c", "parametreler": [{ "ad": "sure_c", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m3"] }], "adresler": [] }
+          ]
+        },
+        "kurallar": [
+          {
+            "kimlik": "ornek.a",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_a", "deger": 2, "birim": "yil", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m1"]
+          },
+          {
+            "kimlik": "ornek.b",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_b", "deger": 18, "birim": "ay", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m2"]
+          },
+          {
+            "kimlik": "ornek.c",
+            "sonuc": "kosullu",
+            "netlestiren_alanlar": ["aracilik_hizmeti"],
+            "tetik": { "aracilik_hizmeti": true },
+            "parametreler": [{ "ad": "sure_c", "deger": 10, "birim": "yil", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m3"]
+          }
+        ]
+      },
+      "beklenen": {
+        "kayitlar": [
+          {
+            "kayit": "ornek_kaydi",
+            "durum": "sure_celiskisi",
+            "en_az": null,
+            "en_cok": null,
+            "sureler": [
+              { "kimlik": "ornek.a", "parametre": "sure_a", "rol": "en_az", "deger": 2, "birim": "yil", "baslangic": "islem_tarihi", "bekliyor": false },
+              { "kimlik": "ornek.b", "parametre": "sure_b", "rol": "en_cok", "deger": 18, "birim": "ay", "baslangic": "islem_tarihi", "bekliyor": false },
+              { "kimlik": "ornek.c", "parametre": "sure_c", "rol": "en_az", "deger": 10, "birim": "yil", "baslangic": "islem_tarihi", "bekliyor": true }
+            ],
+            "kurallar": ["ornek.a", "ornek.b", "ornek.c"],
+            "adresler": [],
+            "netlestiren_alanlar": ["aracilik_hizmeti"]
+          }
+        ],
+        "donmeyen": []
+      }
+    },
+    {
+      "kimlik": "c12-ayri-kurallarin-siniri-baslangic-null",
+      "girdi": {
+        "profil": { "elektronik_ticaret": true, "aracilik_hizmeti": "bilinmiyor", "odeme_hizmeti_sunma": false },
+        "satir": {
+          "kayit": "ornek_kaydi",
+          "ad": "Örnek kayıt",
+          "kurallar": [
+            { "kimlik": "ornek.a", "parametreler": [{ "ad": "sure_a", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m1"] }], "adresler": [] },
+            { "kimlik": "ornek.b", "parametreler": [{ "ad": "sure_b", "rol": "en_cok", "dayanaklar": ["tr://kanun/99999/m2"] }], "adresler": [] }
+          ]
+        },
+        "kurallar": [
+          {
+            "kimlik": "ornek.a",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_a", "deger": 1, "birim": "yil", "olcum_baslangici": null }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m1"]
+          },
+          {
+            "kimlik": "ornek.b",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_b", "deger": 2, "birim": "yil", "olcum_baslangici": null }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m2"]
+          }
+        ]
+      },
+      "beklenen": {
+        "kayitlar": [
+          {
+            "kayit": "ornek_kaydi",
+            "durum": "birden_cok_baslangic",
+            "en_az": null,
+            "en_cok": null,
+            "sureler": [
+              { "kimlik": "ornek.a", "parametre": "sure_a", "rol": "en_az", "deger": 1, "birim": "yil", "baslangic": null, "bekliyor": false },
+              { "kimlik": "ornek.b", "parametre": "sure_b", "rol": "en_cok", "deger": 2, "birim": "yil", "baslangic": null, "bekliyor": false }
+            ],
+            "kurallar": ["ornek.a", "ornek.b"],
+            "adresler": [],
+            "netlestiren_alanlar": []
+          }
+        ],
+        "donmeyen": []
+      }
+    },
+    {
+      "kimlik": "c13-esit-sureler",
+      "girdi": {
+        "profil": { "elektronik_ticaret": true, "aracilik_hizmeti": "bilinmiyor", "odeme_hizmeti_sunma": false },
+        "satir": {
+          "kayit": "ornek_kaydi",
+          "ad": "Örnek kayıt",
+          "kurallar": [
+            { "kimlik": "ornek.a", "parametreler": [{ "ad": "sure_a", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m1"] }], "adresler": [] },
+            { "kimlik": "ornek.b", "parametreler": [{ "ad": "sure_b", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m2"] }], "adresler": [] }
+          ]
+        },
+        "kurallar": [
+          {
+            "kimlik": "ornek.a",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_a", "deger": 1, "birim": "yil", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m1"]
+          },
+          {
+            "kimlik": "ornek.b",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_b", "deger": 12, "birim": "ay", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m2"]
+          }
+        ]
+      },
+      "beklenen": {
+        "kayitlar": [
+          {
+            "kayit": "ornek_kaydi",
+            "durum": "tek_sure",
+            "en_az": { "deger": 1, "birim": "yil" },
+            "en_cok": null,
+            "sureler": [
+              { "kimlik": "ornek.a", "parametre": "sure_a", "rol": "en_az", "deger": 1, "birim": "yil", "baslangic": "islem_tarihi", "bekliyor": false },
+              { "kimlik": "ornek.b", "parametre": "sure_b", "rol": "en_az", "deger": 12, "birim": "ay", "baslangic": "islem_tarihi", "bekliyor": false }
+            ],
+            "kurallar": ["ornek.a", "ornek.b"],
+            "adresler": [],
+            "netlestiren_alanlar": []
+          }
+        ],
+        "donmeyen": []
+      }
+    },
+    {
+      "kimlik": "c14-kurallardan-biri-donmuyor",
+      "girdi": {
+        "profil": { "elektronik_ticaret": true, "aracilik_hizmeti": "bilinmiyor", "odeme_hizmeti_sunma": false },
+        "satir": {
+          "kayit": "ornek_kaydi",
+          "ad": "Örnek kayıt",
+          "kurallar": [
+            { "kimlik": "ornek.a", "parametreler": [{ "ad": "sure_a", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m1"] }], "adresler": [] },
+            { "kimlik": "ornek.b", "parametreler": [{ "ad": "sure_b", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m2"] }], "adresler": [] }
+          ]
+        },
+        "kurallar": [
+          {
+            "kimlik": "ornek.a",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_a", "deger": 5, "birim": "yil", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m1"]
+          },
+          {
+            "kimlik": "ornek.b",
+            "sonuc": "donmuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "odeme_hizmeti_sunma": true },
+            "parametreler": [{ "ad": "sure_b", "deger": 10, "birim": "yil", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m2"]
+          }
+        ]
+      },
+      "beklenen": {
+        "kayitlar": [
+          {
+            "kayit": "ornek_kaydi",
+            "durum": "tek_sure",
+            "en_az": { "deger": 5, "birim": "yil" },
+            "en_cok": null,
+            "sureler": [{ "kimlik": "ornek.a", "parametre": "sure_a", "rol": "en_az", "deger": 5, "birim": "yil", "baslangic": "islem_tarihi", "bekliyor": false }],
+            "kurallar": ["ornek.a"],
+            "adresler": [],
+            "netlestiren_alanlar": []
+          }
+        ],
+        "donmeyen": []
+      }
+    },
+    {
+      "kimlik": "c15-celiski-yalniz-kosullu-kuralla",
+      "girdi": {
+        "profil": { "elektronik_ticaret": true, "aracilik_hizmeti": "bilinmiyor", "odeme_hizmeti_sunma": false },
+        "satir": {
+          "kayit": "ornek_kaydi",
+          "ad": "Örnek kayıt",
+          "kurallar": [
+            { "kimlik": "ornek.a", "parametreler": [{ "ad": "sure_a", "rol": "en_az", "dayanaklar": ["tr://kanun/99999/m1"] }], "adresler": [] },
+            { "kimlik": "ornek.b", "parametreler": [{ "ad": "sure_b", "rol": "en_cok", "dayanaklar": ["tr://kanun/99999/m2"] }], "adresler": [] }
+          ]
+        },
+        "kurallar": [
+          {
+            "kimlik": "ornek.a",
+            "sonuc": "donuyor",
+            "netlestiren_alanlar": [],
+            "tetik": { "elektronik_ticaret": true },
+            "parametreler": [{ "ad": "sure_a", "deger": 2, "birim": "yil", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m1"]
+          },
+          {
+            "kimlik": "ornek.b",
+            "sonuc": "kosullu",
+            "netlestiren_alanlar": ["aracilik_hizmeti"],
+            "tetik": { "aracilik_hizmeti": true },
+            "parametreler": [{ "ad": "sure_b", "deger": 18, "birim": "ay", "olcum_baslangici": "islem_tarihi" }],
+            "dayanak_tr_uri": ["tr://kanun/99999/m2"]
+          }
+        ]
+      },
+      "beklenen": {
+        "kayitlar": [
+          {
+            "kayit": "ornek_kaydi",
+            "durum": "kosullu",
+            "en_az": null,
+            "en_cok": null,
+            "sureler": [
+              { "kimlik": "ornek.a", "parametre": "sure_a", "rol": "en_az", "deger": 2, "birim": "yil", "baslangic": "islem_tarihi", "bekliyor": false },
+              { "kimlik": "ornek.b", "parametre": "sure_b", "rol": "en_cok", "deger": 18, "birim": "ay", "baslangic": "islem_tarihi", "bekliyor": true }
+            ],
+            "kurallar": ["ornek.a", "ornek.b"],
+            "adresler": [],
+            "netlestiren_alanlar": ["aracilik_hizmeti"]
+          }
+        ],
+        "donmeyen": []
+      }
+    }
+  ]
+}

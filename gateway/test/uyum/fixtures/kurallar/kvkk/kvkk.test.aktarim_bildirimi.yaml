@@ -1,0 +1,33 @@
+# TEST KURALI: gerçek katalogda kullanılmaz; içeriği hukuki doğruluk iddia etmez (yalnız derleyici ve eşdeğerlik testleri için).
+kimlik: kvkk.test.aktarim_bildirimi
+surum: 2
+baslik: "[TEST] Yurt dışına aktarımda bildirim"
+alan: kvkk
+tetik:
+  tum:
+    - kisisel_veri: true
+    - yurt_disi_aktarim: true
+    - herhangi:
+        - aktarim_dayanagi: standart_sozlesme
+        - { alan: sunucu_ulkeleri, icinde: [US, CN] }
+    - degil:
+        sektor: kamu
+yukumluluk: >
+  TEST: Aktarım dayanağı yazılı olarak kayda geçirilir ve Kuruma bildirilir.
+parametreler:
+  - { ad: bildirim_suresi, deger: 5, birim: is_gunu, olcum_baslangici: sozlesme_imza_tarihi }
+  - { ad: kayit_zorunlu, deger: true, birim: null, olcum_baslangici: null }
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m9/f4
+    alinti: "TEST ALINTISI: bildirim beş iş günü içinde yapılır."
+    metin_sha256: a8f24c10c2b613eef5a5aa1687d40a3fe1408161174e023c9bdf1833ea497fc0
+    dogrulama_tarihi: 2026-12-01
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili: [kvkk.test.yeterlilik_karari]
+veri_yeri_etkisi: kosullu
+lisans_gerektirir: false
+celiski_taramasi: yapildi
+celiski_notu:
+  not: "TEST: çelişen bir karar bulunmadı."
+  tr_uri: [tr://kurul/2024-1]

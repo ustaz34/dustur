@@ -1,0 +1,2258 @@
+{
+  "araclar": [
+    {
+      "name": "aym_ara",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "boyut": {
+            "description": "Sayfa başına sonuç (1–100; varsayılan 10). 1. sayfa daha uzun olabilir: tam ifadeyi taşıyanlar ve arşiv kararları eklenir.",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "esas_no": {
+            "description": "Esas numarası, \"YYYY/N\" biçiminde (örn. 2026/6327).",
+            "pattern": "^[0-9]{4}\\/[0-9]{1,9}$",
+            "type": "string"
+          },
+          "metin": {
+            "description": "Aranacak sözcükler; hepsi zorunludur. Konu sözünü 2–4 sözcükle, tırnak içinde yazın (\"kira tespit davası\"; \"kıdem tazminatı\" zamanaşımı): \"…\" tam ifade arar; ayrı aranan sözcükler kararın ayrı yerlerinde geçebilir, sıra da tarihtir. Tırnaklı arama boş gelirse tırnaksız yeniden arayın: 2–5 sözcükte önce tam ifade aranır, sayfa dolmazsa sözcükler de. - dışlar (örn. \"işe iade\" fesih -sendika); AYM dışlamayı uygulamaz. OR, NOT, parantez ve * işleç değildir; tek harf aranmaz (4/B → 4). «emsal karar» gibi sözler ve bir daire adı yazılabilir, daire süzgece geçer. En çok 250 karakter. metin ya da esas_no zorunludur.",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "sayfa": {
+            "description": "Sayfa numarası (1 tabanlı, en çok 100).",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "tarih_bas": {
+            "description": "Karar tarihi alt sınırı (YYYY-AA-GG). tarih_bit ile birlikte verilmelidir.",
+            "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+            "type": "string"
+          },
+          "tarih_bit": {
+            "description": "Karar tarihi üst sınırı (YYYY-AA-GG). tarih_bas ile birlikte verilmelidir.",
+            "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "aym_getir",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "depth": {
+            "description": "Okuma derinliği; genellikle yazmaya gerek yoktur. Yazılmazsa: tek madde istendiyse full, sorgu varsa extract, ikisi de yoksa skeleton. skeleton: künye, kararda hüküm özeti, içindekiler (~150 token). extract: sorguyla ilgili bölümler (kanunda maddeler, kararda paragraflar; en çok 2.100 karakter). full: metnin tamamı.",
+            "enum": [
+              "skeleton",
+              "extract",
+              "full"
+            ],
+            "type": "string"
+          },
+          "devam_imleci": {
+            "description": "Önceki yanıttaki devam_imleci değeri (aynı kimlik/tr_uri, depth ve sorgu ile verilmeli).",
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kimlik": {
+            "description": "Karar kimliği: yargitay:<uuid>, bedesten:<id>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, uyusmazlik:<esas yılı>-<esas no>[:<karar yılı>-<karar no>] ya da korpus:<kaynak>:<belge_kimligi> (arşivdeki karar; kaynak: yargitay, danistay, emsal, aym_norm, aym_bb) (karar_ara sonucundan). kimlik ya da tr_uri zorunludur.",
+            "maxLength": 256,
+            "type": "string"
+          },
+          "max_tokens": {
+            "description": "Yanıtın en çok kaç token olacağı (1–20000). Metin kesilirse yanıttaki devam_imleci ile devam edilir.",
+            "maximum": 20000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "nereden": {
+            "description": "Yazılmazsa araç seçer. arsiv: siteye sorulmaz, yeni kayıt eksik olabilir. canli: arşive bakılmaz (mevzuat konusunda madde gelmez), hız sınırı dardır.",
+            "enum": [
+              "otomatik",
+              "arsiv",
+              "canli"
+            ],
+            "type": "string"
+          },
+          "sorgu": {
+            "description": "Belgenin içinde aranacak konu, örn. \"kira bedelinin tespiti\" (en çok 250 karakter). depth yazılmadıysa yalnız ilgili bölümler döner (extract); full ve skeleton sorguyu kullanmaz.",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "tr_uri": {
+            "description": "Karar adresi, örn. tr://yargitay/9-hukuk-dairesi/2024-512/2025-880. kanun ve rg adresleri için mevzuat_getir / resmi_gazete_ara kullanılır.",
+            "maxLength": 512,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "hesapla",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "baslangic": {
+            "description": "Süreyi başlatan olayın günü (YYYY-AA-GG); hangi olay olduğu sure alanında yazar. Elektronik tebligatta iletinin elektronik adrese ulaştığı gün yazılır, tebliğ edilmiş sayıldığı gün değil; yalnız sayıldığı günü biliyorsanız teblig alanına bakın. Bilmiyorsanız kullanıcıya sorun, tahmin etmeyin.",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "kanun_no": {
+            "description": "Para cezasını düzenleyen kanunun numarası, yalnız rakam (ör. 5326). Soru para cezasıysa cezanın hangi kanundan verildiğini önce kullanıcıya sorun (ceza kararında yazar): başvuru yolu ve süre kanuna göre değişir. Bilinmiyorsa sure: idari_para_cezasi yazın ve bu alanı boş bırakın; araç ne yapılacağını söyler. kabahat_cezasina_basvuru ve ceza_indirimli_odeme bu alan olmadan hesaplanmaz. kvkk_cezasina_dava ve tuketici_cezasina_dava bu alan boşken de hesaplanır: kanunu sormadan seçmeyin. Para cezasını idari_dava ile sormayın: kanun_no yazılırsa araç tarih vermez, cezanın yolunu söyler; yazılmazsa ceza olduğunu göremez, cezaya uymayan bir tarih verebilir. Ayrığı Vergi Usul Kanunundaki vergi cezasıdır: sure: idari_dava, mahkeme: vergi yazın, bu alanı boş bırakın. Gümrük cezası bu ayrığa girmez. Soru para cezası değilse yazmayın.",
+            "pattern": "^[1-9][0-9]{0,8}$",
+            "type": "string"
+          },
+          "mahkeme": {
+            "description": "Yalnız idari_dava için, orada zorunlu: dava süresi iki mahkemede farklıdır. Danıştayda ilk derecede açılacak davada idare yazın. Bilmiyorsanız kullanıcıya sorun.",
+            "enum": [
+              "idare",
+              "vergi"
+            ],
+            "type": "string"
+          },
+          "sure": {
+            "description": "Hesaplanacak süre; aranan süre listede yoksa en yakınını seçmeyin, listede_yok yazın. Süreye göre baslangic alanına yazılacak gün:\nkvkk_basvuru_yaniti: başvurunun veri sorumlusuna ulaştığı gün.\nkvkk_kurula_sikayet: veri sorumlusuna başvurulan gün (yanıtın günü yanit_tarihi alanına yazılır).\nkvkk_kurula_belge: Kurulun belge isteyen yazısının ulaştığı gün.\nkvkk_kurul_karari_uygulama: Kurul kararının tebliğ edildiği gün.\nkvkk_standart_sozlesme_bildirimi: standart sözleşmenin imzalandığı gün.\ncayma: sürenin başladığı gün; yönetmelik belirler, araç seçmez, kullanıcıya sorun. Şunlar için değil, onlarda listede_yok yazın: taksitle satış sözleşmesinde cayma (6502 m.17, m.18).\nmal_teslimi: siparişin satıcıya ulaştığı gün.\nkvkk_cezasina_dava: Kurulun 6698 sayılı Kanuna göre verdiği para cezasının tebliğ edildiği gün.\ntuketici_cezasina_dava: 6502 sayılı Kanuna göre verilen para cezasının ya da başka idari yaptırımın tebliğ edildiği gün.\nkabahat_cezasina_basvuru: cezanın tebliğ edildiği ya da yüze karşı bildirildiği gün.\nceza_indirimli_odeme: cezanın tebliğ edildiği gün.\nhukuk_cevap_dilekcesi: dava dilekçesinin davalıya tebliğ edildiği gün.\nhukuk_istinaf_temyiz: gerekçeli kararın istinafa ya da temyize başvuracak tarafa tebliğ edildiği gün; dava vekille izleniyorsa vekile yapılan tebliğin günü.\nidari_dava: idari işlemin yazılı olarak tebliğ edildiği gün, vergi davasında tebliğ yoksa 2577 m.7/2-b'de sayılan olayın günü. Vergi Usul Kanunundaki vergi cezasına dava da buradadır: mahkeme: vergi yazın, kanun_no alanını boş bırakın; gümrük cezası buraya girmez. Şunlar için değil: öbür idari para cezaları (idari_para_cezasi yazın); 6502 sayılı Kanuna göre verilen yaptırım (tuketici_cezasina_dava yazın); 6183 sayılı Kanuna göre gönderilen ödeme emri (vergi borcu gibi), ivedi yargılamaya giren işlem (yasaklama kararı dışında ihale, acele kamulaştırma gibi; 2577 m.20/A), merkezî ve ortak sınav (2577 m.20/B), gümrük vergisine, cezasına ve kararına karşı dava açmadan önce yapılacak itiraz (4458 m.242), sınır dışı etme (6458 m.53/3), kamulaştırma (2942 m.14) ve kanununda ayrı dava süresi yazan öbür işlemler (listede_yok yazın).\nidari_istinaf_temyiz: mahkeme kararının istinafa ya da temyize başvuracak tarafa tebliğ edildiği gün; dava vekille izleniyorsa vekile yapılan tebliğin günü. Şunlar için değil, onlarda listede_yok yazın: ivedi yargılamadaki (2577 m.20/A) ve merkezî ve ortak sınav davalarındaki (2577 m.20/B) kararın temyizi; istinaf ya da temyiz isteminin esasa girilmeden reddi ya da yapılmamış sayılması kararına karşı başvuru (2577 m.45/2, m.48/6).\nodeme_emrine_itiraz: ilamsız genel takipte icra dairesinin ödeme emrinin borçluya tebliğ edildiği gün; yalnız kira alacağı için gelen olağan ödeme emri de buradadır. Şunlar için değil, onlarda listede_yok yazın: kambiyo takibi (çek, bono, poliçe), tahliye ihtarı da taşıyan kira takibi (2004 m.269), 6183 sayılı Kanuna göre gönderilen ödeme emri (vergi borcu gibi).\nidari_para_cezasi: cezanın tebliğ edildiği gün; süreyi araç kanun_no alanından bulur.\nlistede_yok: aranan sürenin başladığı gün; hesap yapılmaz, araç ne yapılacağını söyler.",
+            "enum": [
+              "kvkk_basvuru_yaniti",
+              "kvkk_kurula_sikayet",
+              "kvkk_kurula_belge",
+              "kvkk_kurul_karari_uygulama",
+              "kvkk_standart_sozlesme_bildirimi",
+              "cayma",
+              "mal_teslimi",
+              "kvkk_cezasina_dava",
+              "tuketici_cezasina_dava",
+              "kabahat_cezasina_basvuru",
+              "ceza_indirimli_odeme",
+              "hukuk_cevap_dilekcesi",
+              "hukuk_istinaf_temyiz",
+              "idari_dava",
+              "idari_istinaf_temyiz",
+              "odeme_emrine_itiraz",
+              "idari_para_cezasi",
+              "listede_yok"
+            ],
+            "type": "string"
+          },
+          "tatilde_gorulur": {
+            "description": "Dava ya da iş 20 Temmuz–31 Ağustos arasında da görülüyor mu? evet: 6100 m.103'teki işler (ör. işçinin açtığı dava, nafaka, velayet, çekişmesiz yargı) ya da çalışmaya ara vermeyen idare ya da vergi mahkemesi (2577 m.61/1: bölge idare mahkemesinin bulunduğu il merkezi dışında, yalnız bir idare ya da bir vergi mahkemesi olan yer). hayir: yalnız böyle olmadığını biliyorsanız; icra mahkemesi, iflas ve konkordato kararlarına karşı istinaf ve temyizde hayir yazmayın. Emin değilseniz bu alanı boş bırakın: bilinmiyor sayılır, iki durum da hesaplanır.",
+            "enum": [
+              "evet",
+              "hayir",
+              "bilinmiyor"
+            ],
+            "type": "string"
+          },
+          "teblig": {
+            "description": "Tebliğin yolu. elektronik: baslangic iletinin elektronik adrese ulaştığı gündür, beş günü araç ekler. fiziki: baslangic tebliğin yapıldığı gündür; ihbarname kapıya yapıştırıldıysa yapıştırıldığı gün yazılır, zarfın alındığı gün değil. Elektronik tebligatın yalnız tebliğ edilmiş sayıldığı günü biliyorsanız o gün için fiziki yazın, yoksa beş gün iki kez eklenir. Yazılmazsa bilinmiyor sayılır, iki durum da hesaplanır.",
+            "enum": [
+              "elektronik",
+              "fiziki",
+              "bilinmiyor"
+            ],
+            "type": "string"
+          },
+          "yanit_tarihi": {
+            "description": "Yalnız kvkk_kurula_sikayet için, orada zorunlu: veri sorumlusunun yanıtının öğrenildiği gün (YYYY-AA-GG); yanıt gelmediyse yok yazın. Başvuru gününden (baslangic) önce olamaz.",
+            "pattern": "^(?:[0-9]{4}-[0-9]{2}-[0-9]{2}|yok)$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sure",
+          "baslangic"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "ictihat_ara",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "boyut": {
+            "description": "Sayfa başına sonuç (1–100; varsayılan 10). 1. sayfa daha uzun olabilir: tam ifadeyi taşıyanlar ve arşiv kararları eklenir.",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "daire": {
+            "description": "Daire ya da kurul (örn. 9. Hukuk Dairesi, 12. CD, HGK, Danıştay 6. Daire); yerel ve istinafta mahkemenin tam adı.",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "esas_no": {
+            "description": "Esas numarası, \"YYYY/N\" biçiminde (örn. 2026/6327).",
+            "pattern": "^[0-9]{4}\\/[0-9]{1,9}$",
+            "type": "string"
+          },
+          "karar_no": {
+            "description": "Karar numarası, \"YYYY/N\" biçiminde.",
+            "pattern": "^[0-9]{4}\\/[0-9]{1,9}$",
+            "type": "string"
+          },
+          "mahkeme": {
+            "description": "Mahkeme: yargitay (hukuk+ceza), danistay (idare), yerel (ilk derece), istinaf, kyb (kanun yararına bozma), emsal (Bedesten'in bütün türleri), uyusmazlik (Uyuşmazlık Mahkemesi; kaynak kapalıysa kaynak_aktif_degil döner).",
+            "enum": [
+              "yargitay",
+              "danistay",
+              "yerel",
+              "istinaf",
+              "kyb",
+              "emsal",
+              "uyusmazlik"
+            ],
+            "type": "string"
+          },
+          "metin": {
+            "description": "Aranacak sözcükler; hepsi zorunludur. Konu sözünü 2–4 sözcükle, tırnak içinde yazın (\"kira tespit davası\"; \"kıdem tazminatı\" zamanaşımı): \"…\" tam ifade arar; ayrı aranan sözcükler kararın ayrı yerlerinde geçebilir, sıra da tarihtir. Tırnaklı arama boş gelirse tırnaksız yeniden arayın: 2–5 sözcükte önce tam ifade aranır, sayfa dolmazsa sözcükler de. - dışlar (örn. \"işe iade\" fesih -sendika); AYM dışlamayı uygulamaz. OR, NOT, parantez ve * işleç değildir; tek harf aranmaz (4/B → 4). «emsal karar» gibi sözler ve bir daire adı yazılabilir, daire süzgece geçer. En çok 250 karakter. metin ya da esas_no zorunludur.",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "nereden": {
+            "description": "Yazılmazsa araç seçer. arsiv: siteye sorulmaz, yeni kayıt eksik olabilir. canli: arşive bakılmaz (mevzuat konusunda madde gelmez), hız sınırı dardır.",
+            "enum": [
+              "otomatik",
+              "arsiv",
+              "canli"
+            ],
+            "type": "string"
+          },
+          "sayfa": {
+            "description": "Sayfa numarası (1 tabanlı, en çok 100).",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "tarih_bas": {
+            "description": "Karar tarihi alt sınırı (YYYY-AA-GG). tarih_bit ile birlikte verilmelidir.",
+            "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+            "type": "string"
+          },
+          "tarih_bit": {
+            "description": "Karar tarihi üst sınırı (YYYY-AA-GG). tarih_bas ile birlikte verilmelidir.",
+            "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mahkeme"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "ictihat_getir",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "depth": {
+            "description": "Okuma derinliği; genellikle yazmaya gerek yoktur. Yazılmazsa: tek madde istendiyse full, sorgu varsa extract, ikisi de yoksa skeleton. skeleton: künye, kararda hüküm özeti, içindekiler (~150 token). extract: sorguyla ilgili bölümler (kanunda maddeler, kararda paragraflar; en çok 2.100 karakter). full: metnin tamamı.",
+            "enum": [
+              "skeleton",
+              "extract",
+              "full"
+            ],
+            "type": "string"
+          },
+          "devam_imleci": {
+            "description": "Önceki yanıttaki devam_imleci değeri (aynı kimlik/tr_uri, depth ve sorgu ile verilmeli).",
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kimlik": {
+            "description": "Karar kimliği: yargitay:<uuid>, bedesten:<id>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, uyusmazlik:<esas yılı>-<esas no>[:<karar yılı>-<karar no>] ya da korpus:<kaynak>:<belge_kimligi> (arşivdeki karar; kaynak: yargitay, danistay, emsal, aym_norm, aym_bb) (karar_ara sonucundan). kimlik ya da tr_uri zorunludur.",
+            "maxLength": 256,
+            "type": "string"
+          },
+          "max_tokens": {
+            "description": "Yanıtın en çok kaç token olacağı (1–20000). Metin kesilirse yanıttaki devam_imleci ile devam edilir.",
+            "maximum": 20000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "nereden": {
+            "description": "Yazılmazsa araç seçer. arsiv: siteye sorulmaz, yeni kayıt eksik olabilir. canli: arşive bakılmaz (mevzuat konusunda madde gelmez), hız sınırı dardır.",
+            "enum": [
+              "otomatik",
+              "arsiv",
+              "canli"
+            ],
+            "type": "string"
+          },
+          "sorgu": {
+            "description": "Belgenin içinde aranacak konu, örn. \"kira bedelinin tespiti\" (en çok 250 karakter). depth yazılmadıysa yalnız ilgili bölümler döner (extract); full ve skeleton sorguyu kullanmaz.",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "tr_uri": {
+            "description": "Karar adresi, örn. tr://yargitay/9-hukuk-dairesi/2024-512/2025-880. kanun ve rg adresleri için mevzuat_getir / resmi_gazete_ara kullanılır.",
+            "maxLength": 512,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "karar_ara",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "alan": {
+            "description": "Hukuk alanları; Danıştay için idare. Varsayılan: hepsi (hukuk, ceza, idare); daire verilirse onun alanı. Konu belliyse verin: sonuçlar tarihe göre sıralıdır, öbür alanların kararları araya girer.",
+            "items": {
+              "enum": [
+                "hukuk",
+                "ceza",
+                "idare"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "type": "array"
+          },
+          "bedesten_turler": {
+            "description": "Yalnız Bedesten ve yalnız bu itemType değerleriyle ara (örn. YARGITAYKARARI, KYB, DANISTAYKARAR, ISTINAFHUKUK, YERELHUKUK). Verilirse mahkeme_duzeyi/alan/mahkeme_turu yok sayılır (filtre_yok_sayildi).",
+            "items": {
+              "pattern": "^[A-Za-z0-9_]{1,40}$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          },
+          "boyut": {
+            "description": "Sayfa başına sonuç (1–100; varsayılan 10). 1. sayfa daha uzun olabilir: tam ifadeyi taşıyanlar ve arşiv kararları eklenir.",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "daire": {
+            "description": "Daire ya da kurul (örn. 9. Hukuk Dairesi, 12. CD, HGK, Danıştay 6. Daire); yerel ve istinafta mahkemenin tam adı.",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "esas_no": {
+            "description": "Esas numarası, \"YYYY/N\" biçiminde (örn. 2026/6327).",
+            "pattern": "^[0-9]{4}\\/[0-9]{1,9}$",
+            "type": "string"
+          },
+          "karar_no": {
+            "description": "Karar numarası, \"YYYY/N\" biçiminde.",
+            "pattern": "^[0-9]{4}\\/[0-9]{1,9}$",
+            "type": "string"
+          },
+          "mahkeme_duzeyi": {
+            "description": "Mahkeme düzeyleri. Varsayılan: yuksek_yargi (Yargıtay, Danıştay); istinaf, ilk_derece ve anayasa istenirse aranır, uyusmazlik (Uyuşmazlık Mahkemesi) de. mahkeme_turu ya da yerel/istinaf mahkemesinin adı (daire) verilirse istinaf ve ilk_derece de aranır.",
+            "items": {
+              "enum": [
+                "ilk_derece",
+                "istinaf",
+                "yuksek_yargi",
+                "anayasa",
+                "uyusmazlik"
+              ],
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "type": "array"
+          },
+          "mahkeme_turu": {
+            "description": "İlk derece mahkeme türü adları (örn. Asliye Ticaret); yalnız ilk derece için.",
+            "items": {
+              "maxLength": 100,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          },
+          "metin": {
+            "description": "Aranacak sözcükler; hepsi zorunludur. Konu sözünü 2–4 sözcükle, tırnak içinde yazın (\"kira tespit davası\"; \"kıdem tazminatı\" zamanaşımı): \"…\" tam ifade arar; ayrı aranan sözcükler kararın ayrı yerlerinde geçebilir, sıra da tarihtir. Tırnaklı arama boş gelirse tırnaksız yeniden arayın: 2–5 sözcükte önce tam ifade aranır, sayfa dolmazsa sözcükler de. - dışlar (örn. \"işe iade\" fesih -sendika); AYM dışlamayı uygulamaz. OR, NOT, parantez ve * işleç değildir; tek harf aranmaz (4/B → 4). «emsal karar» gibi sözler ve bir daire adı yazılabilir, daire süzgece geçer. En çok 250 karakter. metin ya da esas_no zorunludur.",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "nereden": {
+            "description": "Yazılmazsa araç seçer. arsiv: siteye sorulmaz, yeni kayıt eksik olabilir. canli: arşive bakılmaz (mevzuat konusunda madde gelmez), hız sınırı dardır.",
+            "enum": [
+              "otomatik",
+              "arsiv",
+              "canli"
+            ],
+            "type": "string"
+          },
+          "sayfa": {
+            "description": "Sayfa numarası (1 tabanlı, en çok 100).",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "tarih_bas": {
+            "description": "Karar tarihi alt sınırı (YYYY-AA-GG). tarih_bit ile birlikte verilmelidir.",
+            "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+            "type": "string"
+          },
+          "tarih_bit": {
+            "description": "Karar tarihi üst sınırı (YYYY-AA-GG). tarih_bas ile birlikte verilmelidir.",
+            "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "karar_getir",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "depth": {
+            "description": "Okuma derinliği; genellikle yazmaya gerek yoktur. Yazılmazsa: tek madde istendiyse full, sorgu varsa extract, ikisi de yoksa skeleton. skeleton: künye, kararda hüküm özeti, içindekiler (~150 token). extract: sorguyla ilgili bölümler (kanunda maddeler, kararda paragraflar; en çok 2.100 karakter). full: metnin tamamı.",
+            "enum": [
+              "skeleton",
+              "extract",
+              "full"
+            ],
+            "type": "string"
+          },
+          "devam_imleci": {
+            "description": "Önceki yanıttaki devam_imleci değeri (aynı kimlik/tr_uri, depth ve sorgu ile verilmeli).",
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kimlik": {
+            "description": "Karar kimliği: yargitay:<uuid>, bedesten:<id>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, uyusmazlik:<esas yılı>-<esas no>[:<karar yılı>-<karar no>] ya da korpus:<kaynak>:<belge_kimligi> (arşivdeki karar; kaynak: yargitay, danistay, emsal, aym_norm, aym_bb) (karar_ara sonucundan). kimlik ya da tr_uri zorunludur.",
+            "maxLength": 256,
+            "type": "string"
+          },
+          "max_tokens": {
+            "description": "Yanıtın en çok kaç token olacağı (1–20000). Metin kesilirse yanıttaki devam_imleci ile devam edilir.",
+            "maximum": 20000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "nereden": {
+            "description": "Yazılmazsa araç seçer. arsiv: siteye sorulmaz, yeni kayıt eksik olabilir. canli: arşive bakılmaz (mevzuat konusunda madde gelmez), hız sınırı dardır.",
+            "enum": [
+              "otomatik",
+              "arsiv",
+              "canli"
+            ],
+            "type": "string"
+          },
+          "sorgu": {
+            "description": "Belgenin içinde aranacak konu, örn. \"kira bedelinin tespiti\" (en çok 250 karakter). depth yazılmadıysa yalnız ilgili bölümler döner (extract); full ve skeleton sorguyu kullanmaz.",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "tr_uri": {
+            "description": "Karar adresi, örn. tr://yargitay/9-hukuk-dairesi/2024-512/2025-880. kanun ve rg adresleri için mevzuat_getir / resmi_gazete_ara kullanılır.",
+            "maxLength": 512,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "karsi_tez_tara",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "bolumler": {
+            "description": "İstenen bölümler: kararlar (farklı sonuçlar, üst kararlar, canlı künyeler), dagilim (madde sayıları), istisna (maddenin kendi istisnaları), doktrin (makaleler). Varsayılan: hepsi.",
+            "items": {
+              "enum": [
+                "kararlar",
+                "dagilim",
+                "istisna",
+                "doktrin"
+              ],
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "type": "array"
+          },
+          "boyut": {
+            "default": 3,
+            "description": "Sonuç türü başına karar (1–5; varsayılan 3).",
+            "maximum": 5,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "daire": {
+            "description": "Daire ya da kurul (örn. 3. Hukuk Dairesi, HGK, Danıştay 6. Daire) ya da yalnız Yargıtay / Danıştay.",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "konu": {
+            "description": "Hukuki konu, 2–5 sözcükle (örn. \"tahliye taahhüdü\"). İddia cümlesi yazmayın: bütün sözcükler zorunlu aranır, uzun ifade çoğu kez boş döner. Tırnak içindeki söz tam ifade olarak aranır; makaleler yalnız konu ile aranır. En çok 250 karakter. konu ya da maddeler zorunludur.",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "maddeler": {
+            "description": "Dayanılan kanun maddeleri (1–3), örn. [{kanun_no: \"6098\", madde: \"352\"}]. İstisna cümleleri ve dağılım bunlar için gelir. konu ya da maddeler zorunludur.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "kanun_no": {
+                  "pattern": "^[0-9]{1,12}$",
+                  "type": "string"
+                },
+                "madde": {
+                  "description": "Madde numarası, örn. \"352\", \"53/Ç\", \"ek 4\", \"geçici 3\"; fıkra yazılmaz.",
+                  "maxLength": 32,
+                  "pattern": "^(?:[A-Za-zÇĞİÖŞÜçğıöşü][A-Za-zÇĞİÖŞÜçğıöşü.\\s]*)?[0-9]{1,6}(?:[ \\t]*[/-][ \\t]*[A-Za-zÇĞİÖŞÜçğıöşü]{1,3})?(?:\\s+[A-Za-zÇĞİÖŞÜçğıöşü]+\\.?)?$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kanun_no",
+                "madde"
+              ],
+              "type": "object"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "type": "array"
+          },
+          "yil_bas": {
+            "description": "Karar yılı alt sınırı (1900–2100).",
+            "maximum": 2100,
+            "minimum": 1900,
+            "type": "integer"
+          },
+          "yil_bit": {
+            "description": "Karar yılı üst sınırı (1900–2100).",
+            "maximum": 2100,
+            "minimum": 1900,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "kaynak_saglik",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "kaynak": {
+            "description": "Yazılmazsa yalnız sorunlu ya da kanıtsız kaynaklar ve arşiv döner. \"hepsi\": bütün kaynaklar. Bir kaynağın adı (örn. \"aym\", \"arsiv\"): yalnız o.",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "kunye_dogrula",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "atiflar": {
+            "description": "Doğrulanacak atıflar (en çok 100). Daire adı yazım farkına duyarsızdır ('6. Dairesi', 'Altıncı Daire', '9. HD'); tanınmayan adla (BAM, İBK) \"yok\" denmez. Karar atıfına alinti eklenirse karar metninde aranır. metin ile birlikte verilirse açık atıflar önce gelir; aynı atıf bir kez doğrulanır.",
+            "items": {
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "alinti": {
+                      "description": "Karar metninden yapıldığı iddia edilen alıntı (en çok 2000 karakter). \"...\" / \"[...]\" ile bölünmüş parçalar sırayla aranır; büyük-küçük harf, Türkçe harf (İ/ı, ş/s, ğ/g …) yazımı, noktalama, boşluk ve tırnak biçimi yok sayılır. En az bir parçasında art arda üç sözcük olmalı; yoksa denetlenmez. Tamamı aranır; yanıtta en çok 120 karakteri yazılır. Sonuç alıntının metinde geçtiğini gösterir, bağlamını göstermez. Alıntı verilmezse karar metni okunmaz.",
+                      "maxLength": 2000,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "daire": {
+                      "description": "Daire ya da kurul adı: Yargıtay için \"9. Hukuk Dairesi\", \"12. Ceza Dairesi\", \"Hukuk Genel Kurulu\"; Danıştay için \"6. Daire\", \"İDDK\".",
+                      "maxLength": 100,
+                      "type": "string"
+                    },
+                    "esas_no": {
+                      "description": "Esas numarası, \"YYYY/N\" biçiminde (örn. 2026/6327). Genel Kurul yazımı \"2017/11-10\" da olur.",
+                      "pattern": "^[0-9]{4}\\/(?:(?:\\([0-9]{1,2}\\) ?[0-9]{0,2}|[0-9]{1,2})(?:\\.?(?:MD|HD|CD|H\\.D|C\\.D)\\.?)?-)?[0-9]{1,9}$",
+                      "type": "string"
+                    },
+                    "karar_no": {
+                      "description": "Karar numarası, \"YYYY/N\" biçiminde (örn. 2026/10989).",
+                      "pattern": "^[0-9]{4}\\/(?:(?:\\([0-9]{1,2}\\) ?[0-9]{0,2}|[0-9]{1,2})(?:\\.?(?:MD|HD|CD|H\\.D|C\\.D)\\.?)?-)?[0-9]{1,9}$",
+                      "type": "string"
+                    },
+                    "mahkeme": {
+                      "description": "Karar veren yüksek mahkeme.",
+                      "enum": [
+                        "Yargıtay",
+                        "Danıştay"
+                      ],
+                      "type": "string"
+                    },
+                    "tarih": {
+                      "description": "Karar tarihi (YYYY-AA-GG); verilirse künyenin karar tarihiyle de eşleşmelidir.",
+                      "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+                      "type": "string"
+                    },
+                    "tur": {
+                      "const": "karar",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tur",
+                    "mahkeme",
+                    "daire",
+                    "esas_no",
+                    "karar_no"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "fikra": {
+                      "description": "Fıkra numarası. Fıkra düzeyi doğrulanmaz (madde düzeyinde doğrulanır ve not düşülür).",
+                      "maximum": 99,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "madde": {
+                      "description": "Madde numarası: \"5\", \"5/A\", \"53/Ç\"; ek, geçici, muvakkat ve mükerrer madde önekiyle: \"ek 4\", \"geçici 3\", \"mükerrer 257\". Önekli maddeyi düz numarayla sormayın, o başka bir maddedir.",
+                      "maxLength": 32,
+                      "pattern": "^(?:[A-Za-zÇĞİÖŞÜçğıöşü][A-Za-zÇĞİÖŞÜçğıöşü.\\s]*)?[0-9]{1,6}(?:[ \\t]*[/-][ \\t]*[A-Za-zÇĞİÖŞÜçğıöşü]{1,3})?(?:\\s+[A-Za-zÇĞİÖŞÜçğıöşü]+\\.?)?$",
+                      "type": "string"
+                    },
+                    "no": {
+                      "description": "Kanun numarası, örn. 6698.",
+                      "pattern": "^[0-9]{1,12}$",
+                      "type": "string"
+                    },
+                    "tur": {
+                      "const": "kanun",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tur",
+                    "no",
+                    "madde"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "metin": {
+            "description": "Doğrulanacak atıfları içeren metin (en çok 50000 karakter). Karar atıfları (daire + esas ve karar no) ve kanun atıfları (kanun no, adı ya da kısaltması + madde) ayıklanır ve doğrulanır. Öbür yazım örnekleri: \"12. CD, E. 2021/6946, K. 2025/8666\", \"YHGK 2017/11-10 E., 2021/1 K.\", \"Danıştay 6. D. 2024/1 E., 2025/2 K.\", \"İDDK 2024/1 E., 2025/2 K.\", \"6698 sayılı Kanun'un 5. maddesinin 2. fıkrası\", \"4857 sayılı Kanun'un 53/1. maddesi\" (madde 53, fıkra 1), \"TBK'nın 17, 18 ve 21. maddeleri\" (üç atıf), \"5510 sayılı Kanun'un geçici 20. maddesi\". '2024/512 sayılı karar' kanun numarası sanılmaz ('/' boşluklu yazılsa da). 'fıkra' sözcüğü madde atfından sonra aynı cümlede en çok 25 karakter içinde aranır; geçersiz fıkra (0, 100+), sözcükle yazılmış fıkra ('ikinci', 'son') ve çoklu fıkra ('1. ve 2.') atıfa yazılmaz, kunye_eslesir \"bilinmiyor\" olur. metin ya da atiflar zorunludur.",
+            "maxLength": 50000,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "kurum_karari_ara",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "kurum": {
+            "description": "Kurum: kvkk, reklam (Reklam Kurulu), rekabet (Rekabet Kurulu), spk (Sermaye Piyasası Kurulu), rtuk (RTÜK), tbb (Barolar Birliği disiplin kararları), hsk (HSK ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (Ceza İşleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (duyurular), bedk (karar kitabı), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Küçük harfle.",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "sayfa": {
+            "description": "Sayfa numarası (1'den başlar).",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "sayfa_boyutu": {
+            "description": "Sayfa başına sonuç (en çok 50); yalnız reklam'ın sorgusuz listesinde uygulanır.",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "sorgu": {
+            "description": "Aranacak söz: kararda bitişik geçen 1–3 sözcük (örn. kamera kaydı, açık rıza); birkaç konuyu yan yana yazmayın. kvkk dışında belge numarası da olur (örn. 374, 26-32/939-397, 2026/92). En çok 500 karakter.",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "tarih_baslangic": {
+            "description": "Karar tarihi alt sınırı, YYYY-AA-GG.",
+            "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+            "type": "string"
+          },
+          "tarih_bitis": {
+            "description": "Karar tarihi üst sınırı, YYYY-AA-GG.",
+            "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+            "type": "string"
+          },
+          "tur": {
+            "description": "Belgenin türü; her kurum tek tür taşır, başkası istenirse süzgeç uygulanmaz ve notlar kurumun ne taşıdığını yazar.",
+            "enum": [
+              "karar",
+              "genelge",
+              "tarife",
+              "rehber",
+              "duyuru",
+              "yonetmelik",
+              "genel_emir"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kurum"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "kurum_karari_getir",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "depth": {
+            "description": "Okuma derinliği; genellikle yazmaya gerek yoktur. skeleton: künye ve özet, reklam bülteninde içindekiler. extract: sorguyla ilgili bölümler, reklam bülteninde eşleşen kararların gerekçesi. full: metnin tamamı.",
+            "enum": [
+              "skeleton",
+              "extract",
+              "full"
+            ],
+            "type": "string"
+          },
+          "devam_imleci": {
+            "description": "Önceki yanıttaki devam_imleci değeri (aynı karar_id, depth ve sorgu ile verilmeli).",
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "karar_id": {
+            "description": "Kararın ya da bültenin kimliği, numarası ya da tr:// adresi (en çok 256 karakter); kurum_karari_ara sonucundaki kimliği aynen yazın.",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kurum": {
+            "description": "Kurum: kvkk, reklam (Reklam Kurulu), rekabet (Rekabet Kurulu), spk (Sermaye Piyasası Kurulu), rtuk (RTÜK), tbb (Barolar Birliği disiplin kararları), hsk (HSK ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (Ceza İşleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (duyurular), bedk (karar kitabı), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Küçük harfle.",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "max_tokens": {
+            "description": "Yanıtın en çok kaç token olacağı (1–20000). Metin kesilirse yanıttaki devam_imleci ile devam edilir.",
+            "maximum": 20000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "sorgu": {
+            "description": "Belgenin içinde aranacak konu ya da dosya numarası, örn. \"gıda takviyesi\" (en çok 250 karakter).",
+            "maxLength": 250,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kurum"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "mevzuat_ara",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "boyut": {
+            "description": "Sayfa başına sonuç (1–20; varsayılan 10).",
+            "maximum": 20,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "icerik": {
+            "description": "true ise ifade, mevzuat adlarına ek olarak belge metinlerinde (mevzuat_no verildiyse yalnız o belgede) ve arşivin madde (içerik) aramasında da aranır; eşleşen maddeler sonuçlara eslesen_maddeler olarak eklenir (madde araması yalnız 1. sayfa; ifade zorunlu). Verilmezse madde araması yalnız ifadede bir konu varsa ya da canlı arama hiç sonuç vermediyse çalışır; konuda canlı sonuç da varsa arşivden en çok 5 kanun gelir, daha çoğu için icerik: true ya da boyut yazın.",
+            "type": "boolean"
+          },
+          "ifade": {
+            "description": "Aranacak mevzuatın numarası, adı ya da yaygın kısaltması (2–250 karakter; örn. 6098 sayılı Türk Borçlar Kanunu, İş Kanunu, KVKK, TCK 141/2) ya da bir konu (örn. kıdem tazminatı, mesafeli sözleşmede cayma hakkı): konuda eşleşen kanun maddeleri de gelir; kanunla konu birlikte (örn. TBK kira bedelinin tespiti, İş Kanunu kıdem tazminatı) yazılırsa o kanun ve maddeleri önce gelir. Adın ardındaki madde atfı aranmaz, maddeyi getirecek çağrı notta verilir. Önce numara, sonra mevzuat adları aranır: adın bir parçası yeter, sözcükler addaki sırayla ve yan yana olmalıdır. Ad bulunamazsa belge metinleri aranır: her sözcük zorunludur, sonuçlar ifadeyi yalnız anan belgeler olabilir. İşleçli ya da tırnaklı ifade ad ve metinde birlikte aranır; -sözcük dışlar (örn. İskan Kanunu -yönetmelik).",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "kanun_dili": {
+            "description": "Aynı konunun kanundaki adı (ör. boşanmada mal paylaşımı için: mal rejiminin tasfiyesi). Bilmiyorsanız yazmayın.",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "mevzuat_no": {
+            "description": "Mevzuat (kanun) numarası, örn. 6098; aynı numaralı bütün türler gelir. ifade de verilirse yine numara aranır ve bulunan ad ifadeyle karşılaştırılır (uymuyorsa ad ayrıca aranır, uyari=eslesme_belirsiz). Yalnız mevzuat_no verilirse yalnız Bedesten sorgulanır.",
+            "pattern": "^[0-9]{1,12}$",
+            "type": "string"
+          },
+          "nereden": {
+            "description": "Yazılmazsa araç seçer. arsiv: siteye sorulmaz, yeni kayıt eksik olabilir. canli: arşive bakılmaz (mevzuat konusunda madde gelmez), hız sınırı dardır.",
+            "enum": [
+              "otomatik",
+              "arsiv",
+              "canli"
+            ],
+            "type": "string"
+          },
+          "sayfa": {
+            "description": "Sayfa numarası (1 tabanlı).",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "tur": {
+            "description": "Mevzuat türü (örn. Kanun). Verilmezse mevzuat.gov.tr yalnız Kanun (tur=1) için sorgulanır; diğer türler yalnız Bedesten'den gelir.",
+            "maxLength": 40,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "mevzuat_getir",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "depth": {
+            "description": "Okuma derinliği; genellikle yazmaya gerek yoktur. Yazılmazsa: tek madde istendiyse full, sorgu varsa extract, ikisi de yoksa skeleton. skeleton: künye, kararda hüküm özeti, içindekiler (~150 token). extract: sorguyla ilgili bölümler (kanunda maddeler, kararda paragraflar; en çok 2.100 karakter). full: metnin tamamı.",
+            "enum": [
+              "skeleton",
+              "extract",
+              "full"
+            ],
+            "type": "string"
+          },
+          "devam_imleci": {
+            "description": "Önceki yanıttaki devam_imleci değeri (aynı kimlik/tr_uri, depth ve sorgu ile verilmeli).",
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "fikra": {
+            "description": "Fıkra numarası. Fıkra düzeyi desteklenmez: madde metninin tamamı döner (fikra_duzeyi_desteklenmiyor uyarısı).",
+            "maximum": 99,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "gerekce": {
+            "description": "true ise (ve gerekçe kaydı varsa) gerekçe ayrı belge olarak eklenir. devam_imleci ile birlikte verilirse imleç gerekçeye uygulanır.",
+            "type": "boolean"
+          },
+          "madde": {
+            "description": "Madde numarası, örn. \"5\", \"5/A\" ya da \"53/Ç\" (53/C başka maddedir). Ek, geçici ve mükerrer madde adıyla yazılır: \"ek 4\", \"geçici 3\", \"mükerrer 20/B\"; yalnız \"3\" yazılırsa Madde 3 döner. Verilirse maddenin tamamı döner; verilmezse sorguyla ilgili maddeler ya da içindekiler (bkz. depth).",
+            "maxLength": 32,
+            "pattern": "^(?:[A-Za-zÇĞİÖŞÜçğıöşü][A-Za-zÇĞİÖŞÜçğıöşü.\\s]*)?[0-9]{1,6}(?:[ \\t]*[/-][ \\t]*[A-Za-zÇĞİÖŞÜçğıöşü]{1,3})?(?:\\s+[A-Za-zÇĞİÖŞÜçğıöşü]+\\.?)?$",
+            "type": "string"
+          },
+          "max_tokens": {
+            "description": "Yanıtın en çok kaç token olacağı (1–20000). Metin kesilirse yanıttaki devam_imleci ile devam edilir.",
+            "maximum": 20000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "mevzuat_no": {
+            "description": "Kanun numarası, örn. 6698; tek bir kanunun kısaltması da olur: TBK, KVKK (yalnız Kanun; yönetmelik, tebliğ, cbk ve khk için tr_uri kullanın: tr://yonetmelik|teblig|cbk|khk/<mevzuat_no>). Yürürlükte kaydı yoksa kanunun yürürlükten kaldırılmış metni döner (mulga_mevzuat uyarısı).",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "nereden": {
+            "description": "Yazılmazsa araç seçer. arsiv: siteye sorulmaz, yeni kayıt eksik olabilir. canli: arşive bakılmaz (mevzuat konusunda madde gelmez), hız sınırı dardır.",
+            "enum": [
+              "otomatik",
+              "arsiv",
+              "canli"
+            ],
+            "type": "string"
+          },
+          "sorgu": {
+            "description": "Belgenin içinde aranacak konu, örn. \"kira bedelinin tespiti\" (en çok 250 karakter). depth yazılmadıysa yalnız ilgili bölümler döner (extract); full ve skeleton sorguyu kullanmaz.",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "tr_uri": {
+            "description": "Mevzuat adresi, örn. tr://kanun/6698, tr://kanun/6698/m5 ya da tr://kanun/6100/gecici-m3 (ek-m4, mukerrer-m20-b). Yönetmelik, tebliğ, Cumhurbaşkanlığı kararnamesi ve KHK için tr://yonetmelik|teblig|cbk|khk/<mevzuat_no>[/m<madde>], örn. tr://yonetmelik/46293/m3 (mevzuat_no mevzuat_ara sonucundaki mevzuat_no'dur; yönetmelik Bakanlar Kurulu, Cumhurbaşkanlığı, kurum ve üniversiteninkileri kapsar). Yürürlükten kaldırılmış mevzuat için tr://mulga/<mevzuat_no>[/m<madde>], örn. tr://mulga/818/m125.",
+            "maxLength": 512,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "mevzuat_takip",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "islem": {
+            "description": "degisenler: son bakıştan beri değişenler.",
+            "enum": [
+              "ekle",
+              "listele",
+              "cikar",
+              "degisenler"
+            ],
+            "type": "string"
+          },
+          "madde": {
+            "description": "Yalnız bu madde: \"18\", \"5/A\", \"ek 4\", \"geçici 3\". Verilmezse bütün kanun.",
+            "maxLength": 32,
+            "pattern": "^(?:[A-Za-zÇĞİÖŞÜçğıöşü][A-Za-zÇĞİÖŞÜçğıöşü.\\s]*)?[0-9]{1,6}(?:[ \\t]*[/-][ \\t]*[A-Za-zÇĞİÖŞÜçğıöşü]{1,3})?(?:\\s+[A-Za-zÇĞİÖŞÜçğıöşü]+\\.?)?$",
+            "type": "string"
+          },
+          "mevzuat_no": {
+            "description": "Kanun numarası (4857) ya da kısaltması (TBK). ekle ve cikar için mevzuat_no ya da tr_uri zorunludur; öbürlerini bu kanunla sınırlar.",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "okundu": {
+            "default": false,
+            "description": "Yalnız degisenler: true ise bu yanıttakiler görülmüş sayılır, bir daha gelmez.",
+            "type": "boolean"
+          },
+          "tr_uri": {
+            "description": "tr://kanun/4857 ya da tr://kanun/4857/m18.",
+            "maxLength": 512,
+            "type": "string"
+          }
+        },
+        "required": [
+          "islem"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "mevzuat_tarihce",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "bas": {
+            "description": "Bu gün ve sonrası, YYYY-AA-GG. Kabul günü yoksa yürürlük gününe bakılır.",
+            "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+            "type": "string"
+          },
+          "bit": {
+            "description": "Bu gün ve öncesi, YYYY-AA-GG.",
+            "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+            "type": "string"
+          },
+          "devam_imleci": {
+            "description": "Önceki yanıttaki devam_imleci; öbür alanlar aynı kalmalı.",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "madde": {
+            "description": "Yalnız bu madde: \"18\", \"5/A\", \"ek 4\", \"geçici 3\". Verilmezse bütün kanun.",
+            "maxLength": 32,
+            "pattern": "^(?:[A-Za-zÇĞİÖŞÜçğıöşü][A-Za-zÇĞİÖŞÜçğıöşü.\\s]*)?[0-9]{1,6}(?:[ \\t]*[/-][ \\t]*[A-Za-zÇĞİÖŞÜçğıöşü]{1,3})?(?:\\s+[A-Za-zÇĞİÖŞÜçğıöşü]+\\.?)?$",
+            "type": "string"
+          },
+          "mevzuat_no": {
+            "description": "Kanun numarası (4857) ya da kısaltması (TBK). mevzuat_no ya da tr_uri zorunludur.",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "sira": {
+            "default": "yeni_once",
+            "enum": [
+              "yeni_once",
+              "eski_once"
+            ],
+            "type": "string"
+          },
+          "tr_uri": {
+            "description": "tr://kanun/4857 ya da tr://kanun/4857/m18.",
+            "maxLength": 512,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "resmi_gazete_ara",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "mukerrer": {
+            "description": "Yalnız tarih ile: o günün n. mükerrer sayısının fihristi (mukerrer_sayi_var:<n> uyarısı gelirse).",
+            "maximum": 999999,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "tarih": {
+            "description": "Tek gün, YYYY-AA-GG. tarih ya da (tarih_bas ve tarih_bit) verilmelidir.",
+            "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+            "type": "string"
+          },
+          "tarih_bas": {
+            "description": "Aralığın ilk günü (dahil), YYYY-AA-GG. tarih_bit ile birlikte verilmelidir.",
+            "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+            "type": "string"
+          },
+          "tarih_bit": {
+            "description": "Aralığın son günü (dahil), YYYY-AA-GG. Aralık en çok 14 gündür.",
+            "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "resmi_veri",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "devam_imleci": {
+            "description": "Önceki yanıttaki devam_imleci değeri (aynı kimlik ve sorgu ile).",
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kaynak": {
+            "description": "Kaynağın adı, aynen: ab_baskanligi (Türkiye–AB ortaklık belgeleri: Ankara Anlaşması, Katma Protokol, Ortaklık Konseyi kararları, ilerleme raporları); adana_bam (Adana Bölge Adliye Mahkemesi yıllık faaliyet raporları; yalnız künye ve bağlantı); ankara_bam (Ankara Bölge Adliye Mahkemesi yıllık faaliyet raporları; yalnız künye ve bağlantı); ankara_bim (Ankara Bölge İdare Mahkemesi yıllık faaliyet raporları; yalnız künye ve bağlantı); ankara_meclis (Ankara Büyükşehir Belediye Meclisi kararları: yalnız gün, numara ve belgenin bağlantısı; özet verilmez, konuyla aranmaz; yalnız künye ve bağlantı); cellar (AB mevzuatı ve ABAD kararlarının künyesi, metin yok; sorguya CELEX, işlem ya da dava numarası (2016/679, C-311/18) ya da İngilizce başlık sözü yazın; sorgu zorunlu); clout (Viyana Satım Sözleşmesi (CISG) hakkında yabancı mahkeme ve hakem kararları: maddesi, ülkesi, özetinin bağlantısı; sorguya madde ya da ülke yazın); cte_istatistik (Ceza infaz kurumu ve denetimli serbestlik istatistikleri (Adalet Bakanlığı); yalnız künye ve bağlantı); disisleri_arsiv (Türkiye'nin kurucu antlaşmaları (Lozan, Montrö, Ankara …), Dışişleri Diplomatik Arşivi; yalnız künye ve bağlantı); erzurum_bam (Erzurum Bölge Adliye Mahkemesi yıllık faaliyet raporları; yalnız künye ve bağlantı); hcch (dokuz Lahey sözleşmesinin (apostil, tebligat, delil, çocuk kaçırma, nafaka…) taraf tablosu, Türkiye'nin durumuyla; devlet adları İngilizce); izmir_acik_veri (İzmir Büyükşehir Belediyesi'nin veri kümeleri; listede yalnız kısa ad yazar, başlık, açıklama ve dosya bağlantıları kimlikle açılır); tbmm (TBMM Kütüphanesi'nin açık arşivi: faaliyet ve komisyon raporu, parti programı, kitap; yalnız künye. Kanun teklifi ve gerekçe yok; sorgu zorunlu); untc (16 BM insan hakları sözleşmesinde (CEDAW, çocuk hakları, işkence…) Türkiye'nin ya da sorulan devletin taraf ve çekince durumu).",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "kimlik": {
+            "description": "Ögenin kimliği, önceki yanıttaki gibi (örn. ab_baskanligi:1980-1-80-okk-tr): belgeyi açar.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "max_tokens": {
+            "description": "Metnin en çok kaç token olacağı (200–20000, yazılmazsa 5000). Kesilirse yanıttaki devam_imleci ile sürer.",
+            "maximum": 20000,
+            "minimum": 200,
+            "type": "integer"
+          },
+          "sayfa": {
+            "description": "Listenin sayfası (1'den başlar, sayfada 20 öge). ankara_meclis kaynağında kimlik ile birlikte de verilir: ögenin bulunduğu sayfa; başkasında verilmez.",
+            "maximum": 2000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "sorgu": {
+            "description": "kimlik yoksa öge adında ya da kimliğinde aranacak 1–3 söz (hepsi geçmeli); kimlik varsa belgenin metninde aranacak konu ya da madde (madde 6), yalnız ilgili bölümler döner. En çok 250 karakter. tbmm aramasını sitenin kendisi yapar: söz ögenin adında geçmeyebilir.",
+            "maxLength": 250,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kaynak"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "sema_tara",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "not": {
+          "properties": {
+            "paketler": {
+              "not": {}
+            },
+            "sema": {
+              "not": {}
+            }
+          }
+        },
+        "properties": {
+          "isaretci": {
+            "description": "Katalogda karşılığı olmayan konular için doğrulanmamış işaretçi araması. VARSAYILAN false (isteğe bağlı, canlıda ÖLÇÜLMEDİ): ağ çağrısı yok. true: en çok 3 arama (mevzuat.gov.tr + Bedesten); tahmini ek gecikme ≈ 5–15 sn, kaynak yavaşsa 50 sn'ye kadar. Yükümlülükler iki durumda da aynıdır.",
+            "type": "boolean"
+          },
+          "paketler": {
+            "description": "npm, PyPI ya da SDK paket adları (en çok 10000 ad, her biri en çok 300 karakter; name@1.2, name==1.2, name[ekstra] biçimleri ada indirilir; npm:takma-ad, git+https://… ve file: biçimleri ÇÖZÜLMEZ ve sessizce eşleşmez). sema ya da paketler zorunludur.",
+            "items": {
+              "maxLength": 300,
+              "type": "string"
+            },
+            "maxItems": 10000,
+            "type": "array"
+          },
+          "profil": {
+            "additionalProperties": false,
+            "description": "Verilen proje profili (isteğe bağlı). Taramanın profil katkısı buna yazılır; verilen (ve bilinmiyor olmayan) alan önceliklidir, çelişki uyarı olarak bildirilir.",
+            "properties": {
+              "abonelik_modeli": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje, tüketicilerle (B2C) abonelik sözleşmesi kuruyor mu (6502 sayılı Kanun m.52; ör. aylık/yıllık üyelik ya da otomatik yenilenen plan)? true = kuruyor. false = kurmuyor (tek seferlik satış ya da yalnız işletmelere abonelik). Bir sözleşmenin abonelik sayılıp sayılmadığı hukuki değerlendirmedir (ölçüt m.52); emin değilseniz \"bilinmiyor\" yazın."
+              },
+              "aktarim_dayanagi": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "yeterlilik_karari",
+                      "standart_sozlesme",
+                      "baglayici_sirket_kurallari",
+                      "taahhutname",
+                      "acik_riza",
+                      "arizi",
+                      "kamu_kurumlari_anlasmasi"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "aktarim_kurul_izni": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "aracilik_hizmeti": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje, başkalarının e-ticaretine ortam sağlıyor mu (pazaryeri, ilan platformu; 6563 m.2/1-d)? 6502 m.48 kuralları ayrıca b2c_satis true ister: satıcılar tüketiciye satıyorsa onu da true yazın. Emin değilseniz \"bilinmiyor\" yazın."
+              },
+              "b2c_satis": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje, kendisi ya da üzerindeki satıcılar aracılığıyla, tüketiciye (ticari ya da mesleki olmayan amaçla hareket eden gerçek ya da tüzel kişi; 6502 m.3/1-k) mal ya da hizmet satıyor mu? false yazılırsa, aracilik_hizmeti true olsa da, 6502 m.48 ve 52 kuralları dönmez. Emin değilseniz \"bilinmiyor\" yazın."
+              },
+              "banka_hizmet_saglayicisi": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje bir bankanın müşteri verisine ya da bilgi sistemlerine erişiyor/işletiyor, ya da bankanın faaliyetlerini banka adına yürütüyor veya yardımcı hizmet veriyor mu (destek hizmeti, dış hizmet, bulut, yazılım; 5411 sayılı Bankacılık Kanunu m.3'teki destek hizmeti kuruluşu çizgisi)? true = evet. Bankanın KENDİSİ bu alanla değil sektor: bankacilik ile bildirilir. Bankanın müşteri verisine hiç erişmeyen bir tedarikçi için ilgili kuralın kendi metnindeki kapsam notuna (uygulanmaz cümlesi) bakın. Emin değilseniz \"bilinmiyor\" yazın."
+              },
+              "calisan_sayisi": {
+                "anyOf": [
+                  {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "cocuk_kullanici": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "dijital_icerik": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "elektronik_para_ihraci": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje, 6493 sayılı Kanun m.3/ç anlamında elektronik para ihraç ediyor mu? true = ihraç ediyor. false = ihraç etmiyor; kapalı devre ön ödemeli araç (m.18/5: yalnız ihraç edenin kendi mağaza/hizmet ağında kullanılabilen araç; Banka büyüklük ve etki alanı eşiğinde kapsama alabilir) kapsam dışıdır, false yazın; birden çok bağımsız işyerinde geçerli bakiye bu istisnaya girmeyebilir (emin değilseniz \"bilinmiyor\"). Elektronik para ihracı ayrı bir izin rejimidir (m.18/1-2: banka, PTT ve izinli elektronik para kuruluşu dışındakilere yasaktır; izin \"Banka\" = Türkiye Cumhuriyet Merkez Bankasından alınır, m.3/1-b); odeme_hizmeti_sunma'dan ayrı yanıtlanır. Emin değilseniz \"bilinmiyor\" yazın."
+              },
+              "elektronik_ticaret": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Çevrim içi iktisadi ve ticari her türlü faaliyet (6563 m.2/1-a); pazaryeri ve ilan platformu işletmek de girer."
+              },
+              "internet_hizmet_rolleri": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "enum": [
+                        "icerik_saglayici",
+                        "yer_saglayici",
+                        "erisim_saglayici",
+                        "toplu_kullanim_saglayici",
+                        "sosyal_ag_saglayici"
+                      ],
+                      "type": "string"
+                    },
+                    "maxItems": 5,
+                    "type": "array"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Birden çok rol yazılabilir; kullanıcı içeriğini barındıran sosyal ağ yer_saglayici'yı da yazar (5651 ek m.4/17)."
+              },
+              "isleme_sartlari": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "enum": [
+                        "acik_riza",
+                        "sozlesme",
+                        "kanun",
+                        "hukuki_yukumluluk",
+                        "alenilestirme",
+                        "hak_tesisi",
+                        "mesru_menfaat",
+                        "hayati_menfaat",
+                        "fiili_imkansizlik"
+                      ],
+                      "type": "string"
+                    },
+                    "maxItems": 9,
+                    "type": "array"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje kişisel veriyi hangi işleme şartlarına dayanarak işliyor (6698 sayılı Kanun m.5/1–2; özel nitelikli kişisel veride şartlar m.6 ile ayrıca sınırlıdır)? Dizi; her öğe bir şart: acik_riza (m.5/1), kanun (m.5/2-a: kanunlarda açıkça öngörülme), hayati_menfaat ve fiili_imkansizlik (m.5/2-b: fiili imkânsızlık nedeniyle rıza açıklanamıyor ve hayat/beden bütünlüğünün korunması zorunlu), sozlesme (m.5/2-c), hukuki_yukumluluk (m.5/2-ç), alenilestirme (m.5/2-d), hak_tesisi (m.5/2-e: hakkın tesisi, kullanılması ya da korunması), mesru_menfaat (m.5/2-f). Dayandığınız TÜM şartları yazın (birden çok olabilir): listede olmayan bir şarta bağlı kural dönmez; boş dizi hiçbir şarta dayanılmadığı anlamına gelir (\"bilmiyorum\" değildir). Şartın gerçekten sağlanıp sağlanmadığı hukuki değerlendirmedir; emin değilseniz \"bilinmiyor\" yazın (bağlı kural koşullu döner)."
+              },
+              "isletme_turu": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "sirket",
+                      "tacir_sahis",
+                      "esnaf_serbest_meslek",
+                      "yok"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Projenin sahibi. sirket: ticari işletmeli dernek/vakıf dâhil; yok: küçük, kapanmış ya da kurulacak işletmesi de olmayan."
+              },
+              "kamu_kurumu_musterisi": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "kisisel_veri": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Kimliği belirli ya da belirlenebilir gerçek kişiye ilişkin her bilgi (6698 m.3/1-d); saklamak ve aktarmak da işlemedir."
+              },
+              "kritik_altyapi": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje, 7545 sayılı Siber Güvenlik Kanunu m.3/d anlamında kritik altyapı niteliğindeki bilişim sistemlerini işletiyor ya da işletene hizmet veriyor mu? Hangi altyapıların kritik olduğunu Siber Güvenlik Başkanlığı ve Siber Güvenlik Kurulu belirler (m.5/1-c, m.9/4-ç): değeri Başkanlık/Kurul belirlemesine ya da müşterinin bildirimine dayandırın; bilinmiyorsa \"bilinmiyor\" yazın (tahmin etmeyin). Bankacılık, enerji gibi sektörler kendiliğinden kritik sayılmaz; bu yüzden alan çoğu zaman \"bilinmiyor\" kalır ve ona bağlı kural koşullu döner (doğru davranış budur)."
+              },
+              "kullanici_ulkeleri": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "pattern": "^[A-Z]{2}$",
+                      "type": "string"
+                    },
+                    "maxItems": 249,
+                    "type": "array"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "ISO 3166-1 alpha-2 ülke kodları (büyük harf, örn. [\"TR\",\"DE\",\"US\"]; Birleşik Krallık için UK değil GB) ya da \"bilinmiyor\"; resmî listede olmayan kod (\"UK\", \"XK\", \"ZZ\" gibi) \"Geçersiz girdi\" ile reddedilir ve hata iletisi geçersiz kodu söyler."
+              },
+              "log_tutma": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "odeme_alma": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "odeme_hizmeti_sunma": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje, 6493 sayılı Kanun m.12/1'deki ödeme hizmetlerinden en az birini (ödeme hesabı işletme, para yatırma/çekme, para transferi, ödeme aracı ihracı veya kabulü, para havalesi, aracı ödeme hizmeti, fatura ödemesine aracılık, ödeme emri başlatma, hesap bilgisi hizmeti) başkalarına KENDİSİ sunuyor ve fonları kendi nam/hesabına alıp tutuyor ya da aktarıyor mu (ör. pazaryerinin satıcılar adına tahsilatı)? Ödeme emri başlatma ve hesap bilgisi hizmetinde fon tutulması aranmaz (m.12/1-f, g). Başka sağlayıcının kartını ya da hesabını tanımlatan dijital cüzdanda da aranmaz (Yönetmelik m.4/A; ayrıkları 1, 6 ve 7. fıkrada: tr://yonetmelik/39080/m4-a). true = sunuyor. false = yalnız lisanslı bir sağlayıcıyı (banka, ödeme/elektronik para kuruluşu, PTT) kendi satışlarının tahsilatı ya da alt üye işyeri/pazaryeri ürünü için entegre ediyor. Başlıca istisnalar (m.12/2): (b) ticari temsilci, (ğ) yalnız teknik destek veren, fonun hiçbir anda sahibi olmayan sağlayıcı, (h) sınırlı ağ/sınırlı mal-hizmet çeşidi, (ı) bilişim/haberleşme işletmecisinin yalnız aracı olmadığı durum; (b) ve (h) işlemlerini eşik üstünde Türkiye Cumhuriyet Merkez Bankası kapsama alabilir (m.12/5; 6493'teki \"Banka\" odur: m.3/1-b, 5411'deki banka değil). Emin değilseniz \"bilinmiyor\" yazın: izin kuralı koşullu döner."
+              },
+              "ozel_nitelikli_veri": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "6698 m.6/1: ırk, etnik köken, siyasi düşünce, felsefi inanç, din, mezhep veya diğer inançlar, kılık ve kıyafet, dernek, vakıf ya da sendika üyeliği, sağlık, cinsel hayat, ceza mahkûmiyeti ve güvenlik tedbirleri, biyometrik ve genetik veri."
+              },
+              "sektor": {
+                "anyOf": [
+                  {
+                    "description": "Projenin sektörü. bankacilik = projenin KENDİSİ bir banka (5411 sayılı Bankacılık Kanunu m.2 kapsamındaki banka). Bir bankaya hizmet veren proje (destek hizmeti, dış hizmet, bulut, yazılım) için sektor: bankacilik DEĞİL, banka_hizmet_saglayicisi: true kullanılır; sektör projenin kendi sektörü olarak kalır (ör. saas, e_ticaret).",
+                    "enum": [
+                      "e_ticaret",
+                      "fintech_odeme",
+                      "bankacilik",
+                      "saglik",
+                      "kamu",
+                      "egitim",
+                      "oyun",
+                      "saas",
+                      "diger"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "siber_guvenlik_urun_hizmeti_sunma": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje, 7545 sayılı Siber Güvenlik Kanunu bakımından başkalarına siber güvenlik ürünü, sistemi ya da hizmeti sunuyor mu (kendi sistemini korumak bu alanı true yapmaz)? Sunma durumu müşteri türüne bağlı değildir: yalnız özel müşterilere hizmet veren siber güvenlik şirketleri de dâhildir. Emin değilseniz \"bilinmiyor\" yazın."
+              },
+              "sunucu_ulkeleri": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "pattern": "^[A-Z]{2}$",
+                      "type": "string"
+                    },
+                    "maxItems": 249,
+                    "type": "array"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Biçim kullanici_ulkeleri ile aynı."
+              },
+              "ticari_ileti": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "enum": [
+                        "sms",
+                        "eposta",
+                        "arama",
+                        "push",
+                        "mesajlasma_uygulamasi"
+                      ],
+                      "type": "string"
+                    },
+                    "maxItems": 5,
+                    "type": "array"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "veri_isleme_rolu": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "sorumlu",
+                      "isleyen",
+                      "her_ikisi"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "sorumlu = amacı ve vasıtayı belirler; isleyen = yalnız başkası adına işler; her_ikisi = başkası adına işler, kendi üye ya da çalışan verisi de vardır (6698 m.3/1-ğ, ı)."
+              },
+              "yillik_bilanco_tl": {
+                "anyOf": [
+                  {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "yurt_disi_aktarim": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Kişisel veriyi yurt dışındaki alıcıya iletmek ya da erişimine açmak."
+              },
+              "yurt_ici_aktarim": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje, kişisel veriyi yurt içinde üçüncü kişilere aktarıyor mu (6698 sayılı Kanun m.8; yurt dışı için yurt_disi_aktarim)? true = aktarıyor. false = yurt içinde üçüncü kişiye aktarım yok. Bir paylaşımın m.8 anlamında aktarım sayılıp sayılmadığı hukuki değerlendirmedir; emin değilseniz \"bilinmiyor\" yazın."
+              }
+            },
+            "type": "object"
+          },
+          "sema": {
+            "anyOf": [
+              {
+                "maxLength": 4194304,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "sutunlar": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "ad": {
+                            "maxLength": 256,
+                            "type": "string"
+                          },
+                          "tur": {
+                            "maxLength": 256,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "ad"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 20000,
+                      "type": "array"
+                    },
+                    "tablo": {
+                      "maxLength": 256,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tablo",
+                    "sutunlar"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 5000,
+                "type": "array"
+              }
+            ],
+            "description": "Veritabanı şeması: DDL metni (yalnız basit CREATE TABLE ve ALTER TABLE … ADD COLUMN; en çok 4194304 karakter, ilk 2 MB okunur) ya da tablo/sütun listesi [{tablo, sutunlar:[{ad, tur?}]}] (en çok 5000 tablo, toplam 20000 sütun; ad ve tur en çok 256 karakter). sema ya da paketler zorunludur. Yalnız sütun ADLARI sınıflanır; tur KULLANILMAZ."
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "toplu_sorgu",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "aramalar": {
+            "description": "Koşturulacak aramalar (en çok 10).",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "ad": {
+                  "description": "İşin adı; yanıtta iş bu adla anılır. Üç listenin tamamında benzersiz olmalı.",
+                  "pattern": "^[a-z0-9_-]{1,16}$",
+                  "type": "string"
+                },
+                "arac": {
+                  "enum": [
+                    "karar_ara",
+                    "mevzuat_ara",
+                    "kurum_karari_ara"
+                  ],
+                  "type": "string"
+                },
+                "girdi": {
+                  "additionalProperties": {},
+                  "description": "O aracın kendi girdisi, aynen; örn. karar_ara için {\"metin\": \"\\\"kira tespit davası\\\"\"}.",
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "required": [
+                "ad",
+                "arac",
+                "girdi"
+              ],
+              "type": "object"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "atiflar": {
+            "description": "Doğrulanacak atıflar (en çok 20). atiflar, aramalar ve belgeler listelerinden en az biri dolu olmalı; üçünde toplam en çok 35 iş, bütün girdi en çok 8.000 karakterdir.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "ad": {
+                  "description": "İşin adı; yanıtta iş bu adla anılır. Üç listenin tamamında benzersiz olmalı.",
+                  "pattern": "^[a-z0-9_-]{1,16}$",
+                  "type": "string"
+                },
+                "atif": {
+                  "description": "Tek atıf, örn. \"TBK m. 344\" ya da \"3. HD 2020/1234 E. 2021/567 K.\".",
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "konu": {
+                  "description": "Atıf tutmazsa aday aranacak konu, 2–5 sözcük; atıfla karşılaştırılmaz. Yazılmazsa aday aranmaz.",
+                  "maxLength": 120,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ad",
+                "atif"
+              ],
+              "type": "object"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "belgeler": {
+            "description": "Metni istenen maddeler ve kararlar (en çok 10).",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "ad": {
+                  "description": "İşin adı; yanıtta iş bu adla anılır. Üç listenin tamamında benzersiz olmalı.",
+                  "pattern": "^[a-z0-9_-]{1,16}$",
+                  "type": "string"
+                },
+                "kimlik": {
+                  "description": "Arama sonucundaki karar kimliği, örn. bedesten:<id>.",
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                "nereden": {
+                  "description": "Yazılmazsa araç seçer. arsiv: siteye sorulmaz, yeni kayıt eksik olabilir. canli: arşive bakılmaz (mevzuat konusunda madde gelmez), hız sınırı dardır.",
+                  "enum": [
+                    "otomatik",
+                    "arsiv",
+                    "canli"
+                  ],
+                  "type": "string"
+                },
+                "sorgu": {
+                  "description": "Yazılırsa metnin yalnız bu konuyu anan bölümü gelir.",
+                  "maxLength": 250,
+                  "type": "string"
+                },
+                "tr_uri": {
+                  "description": "Mevzuat ya da karar adresi, örn. tr://kanun/6098/m344. tr_uri ve kimlik alanlarından tam biri yazılır.",
+                  "maxLength": 512,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ad"
+              ],
+              "type": "object"
+            },
+            "maxItems": 10,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "uyum_kontrol",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "alanlar": {
+            "description": "Kural alanı süzgeci. Verilmezse bütün alanlar. veri_yeri ve saklama süzgeçten bağımsız, bütün kurallar üzerinden hesaplanır.",
+            "items": {
+              "enum": [
+                "kvkk",
+                "e_ticaret",
+                "ticari_ileti",
+                "internet",
+                "odeme",
+                "bankacilik",
+                "saglik",
+                "kamu"
+              ],
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "type": "array"
+          },
+          "isaretci": {
+            "description": "Katalogda karşılığı olmayan konular için doğrulanmamış işaretçi araması. VARSAYILAN false (isteğe bağlı, canlıda ÖLÇÜLMEDİ): ağ çağrısı yok. true: en çok 3 arama (mevzuat.gov.tr + Bedesten); tahmini ek gecikme ≈ 5–15 sn, kaynak yavaşsa 50 sn'ye kadar. Yükümlülükler iki durumda da aynıdır.",
+            "type": "boolean"
+          },
+          "kimlikler": {
+            "description": "Tam kaydı istenen kural kimlikleri (en çok 12; önceki yanıttaki özet/grup kimlikleri). Verilirse YALNIZ bu kurallar tam kayıt olur (sığdığı kadar; çelişki notu/istisnası olanlar önce), diğerleri özet/grup kalır; bu yanıtta olmayan kimlik yok sayılır (filtre_yok_sayildi).",
+            "items": {
+              "maxLength": 200,
+              "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "type": "array"
+          },
+          "profil": {
+            "additionalProperties": false,
+            "description": "Proje profili (kapalı sözlük; bilinmeyen alan reddedilir). Her alan isteğe bağlıdır ve \"bilinmiyor\" olabilir: tetiği o alana bağlı kural koşullu döner (kosullu[]), sessizce atlanmaz.",
+            "properties": {
+              "abonelik_modeli": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje, tüketicilerle (B2C) abonelik sözleşmesi kuruyor mu (6502 sayılı Kanun m.52; ör. aylık/yıllık üyelik ya da otomatik yenilenen plan)? true = kuruyor. false = kurmuyor (tek seferlik satış ya da yalnız işletmelere abonelik). Bir sözleşmenin abonelik sayılıp sayılmadığı hukuki değerlendirmedir (ölçüt m.52); emin değilseniz \"bilinmiyor\" yazın."
+              },
+              "aktarim_dayanagi": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "yeterlilik_karari",
+                      "standart_sozlesme",
+                      "baglayici_sirket_kurallari",
+                      "taahhutname",
+                      "acik_riza",
+                      "arizi",
+                      "kamu_kurumlari_anlasmasi"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "aktarim_kurul_izni": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "aracilik_hizmeti": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje, başkalarının e-ticaretine ortam sağlıyor mu (pazaryeri, ilan platformu; 6563 m.2/1-d)? 6502 m.48 kuralları ayrıca b2c_satis true ister: satıcılar tüketiciye satıyorsa onu da true yazın. Emin değilseniz \"bilinmiyor\" yazın."
+              },
+              "b2c_satis": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje, kendisi ya da üzerindeki satıcılar aracılığıyla, tüketiciye (ticari ya da mesleki olmayan amaçla hareket eden gerçek ya da tüzel kişi; 6502 m.3/1-k) mal ya da hizmet satıyor mu? false yazılırsa, aracilik_hizmeti true olsa da, 6502 m.48 ve 52 kuralları dönmez. Emin değilseniz \"bilinmiyor\" yazın."
+              },
+              "banka_hizmet_saglayicisi": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje bir bankanın müşteri verisine ya da bilgi sistemlerine erişiyor/işletiyor, ya da bankanın faaliyetlerini banka adına yürütüyor veya yardımcı hizmet veriyor mu (destek hizmeti, dış hizmet, bulut, yazılım; 5411 sayılı Bankacılık Kanunu m.3'teki destek hizmeti kuruluşu çizgisi)? true = evet. Bankanın KENDİSİ bu alanla değil sektor: bankacilik ile bildirilir. Bankanın müşteri verisine hiç erişmeyen bir tedarikçi için ilgili kuralın kendi metnindeki kapsam notuna (uygulanmaz cümlesi) bakın. Emin değilseniz \"bilinmiyor\" yazın."
+              },
+              "calisan_sayisi": {
+                "anyOf": [
+                  {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "cocuk_kullanici": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "dijital_icerik": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "elektronik_para_ihraci": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje, 6493 sayılı Kanun m.3/ç anlamında elektronik para ihraç ediyor mu? true = ihraç ediyor. false = ihraç etmiyor; kapalı devre ön ödemeli araç (m.18/5: yalnız ihraç edenin kendi mağaza/hizmet ağında kullanılabilen araç; Banka büyüklük ve etki alanı eşiğinde kapsama alabilir) kapsam dışıdır, false yazın; birden çok bağımsız işyerinde geçerli bakiye bu istisnaya girmeyebilir (emin değilseniz \"bilinmiyor\"). Elektronik para ihracı ayrı bir izin rejimidir (m.18/1-2: banka, PTT ve izinli elektronik para kuruluşu dışındakilere yasaktır; izin \"Banka\" = Türkiye Cumhuriyet Merkez Bankasından alınır, m.3/1-b); odeme_hizmeti_sunma'dan ayrı yanıtlanır. Emin değilseniz \"bilinmiyor\" yazın."
+              },
+              "elektronik_ticaret": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Çevrim içi iktisadi ve ticari her türlü faaliyet (6563 m.2/1-a); pazaryeri ve ilan platformu işletmek de girer."
+              },
+              "internet_hizmet_rolleri": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "enum": [
+                        "icerik_saglayici",
+                        "yer_saglayici",
+                        "erisim_saglayici",
+                        "toplu_kullanim_saglayici",
+                        "sosyal_ag_saglayici"
+                      ],
+                      "type": "string"
+                    },
+                    "maxItems": 5,
+                    "type": "array"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Birden çok rol yazılabilir; kullanıcı içeriğini barındıran sosyal ağ yer_saglayici'yı da yazar (5651 ek m.4/17)."
+              },
+              "isleme_sartlari": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "enum": [
+                        "acik_riza",
+                        "sozlesme",
+                        "kanun",
+                        "hukuki_yukumluluk",
+                        "alenilestirme",
+                        "hak_tesisi",
+                        "mesru_menfaat",
+                        "hayati_menfaat",
+                        "fiili_imkansizlik"
+                      ],
+                      "type": "string"
+                    },
+                    "maxItems": 9,
+                    "type": "array"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje kişisel veriyi hangi işleme şartlarına dayanarak işliyor (6698 sayılı Kanun m.5/1–2; özel nitelikli kişisel veride şartlar m.6 ile ayrıca sınırlıdır)? Dizi; her öğe bir şart: acik_riza (m.5/1), kanun (m.5/2-a: kanunlarda açıkça öngörülme), hayati_menfaat ve fiili_imkansizlik (m.5/2-b: fiili imkânsızlık nedeniyle rıza açıklanamıyor ve hayat/beden bütünlüğünün korunması zorunlu), sozlesme (m.5/2-c), hukuki_yukumluluk (m.5/2-ç), alenilestirme (m.5/2-d), hak_tesisi (m.5/2-e: hakkın tesisi, kullanılması ya da korunması), mesru_menfaat (m.5/2-f). Dayandığınız TÜM şartları yazın (birden çok olabilir): listede olmayan bir şarta bağlı kural dönmez; boş dizi hiçbir şarta dayanılmadığı anlamına gelir (\"bilmiyorum\" değildir). Şartın gerçekten sağlanıp sağlanmadığı hukuki değerlendirmedir; emin değilseniz \"bilinmiyor\" yazın (bağlı kural koşullu döner)."
+              },
+              "isletme_turu": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "sirket",
+                      "tacir_sahis",
+                      "esnaf_serbest_meslek",
+                      "yok"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Projenin sahibi. sirket: ticari işletmeli dernek/vakıf dâhil; yok: küçük, kapanmış ya da kurulacak işletmesi de olmayan."
+              },
+              "kamu_kurumu_musterisi": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "kisisel_veri": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Kimliği belirli ya da belirlenebilir gerçek kişiye ilişkin her bilgi (6698 m.3/1-d); saklamak ve aktarmak da işlemedir."
+              },
+              "kritik_altyapi": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje, 7545 sayılı Siber Güvenlik Kanunu m.3/d anlamında kritik altyapı niteliğindeki bilişim sistemlerini işletiyor ya da işletene hizmet veriyor mu? Hangi altyapıların kritik olduğunu Siber Güvenlik Başkanlığı ve Siber Güvenlik Kurulu belirler (m.5/1-c, m.9/4-ç): değeri Başkanlık/Kurul belirlemesine ya da müşterinin bildirimine dayandırın; bilinmiyorsa \"bilinmiyor\" yazın (tahmin etmeyin). Bankacılık, enerji gibi sektörler kendiliğinden kritik sayılmaz; bu yüzden alan çoğu zaman \"bilinmiyor\" kalır ve ona bağlı kural koşullu döner (doğru davranış budur)."
+              },
+              "kullanici_ulkeleri": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "pattern": "^[A-Z]{2}$",
+                      "type": "string"
+                    },
+                    "maxItems": 249,
+                    "type": "array"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "ISO 3166-1 alpha-2 ülke kodları (büyük harf, örn. [\"TR\",\"DE\",\"US\"]; Birleşik Krallık için UK değil GB) ya da \"bilinmiyor\"; resmî listede olmayan kod (\"UK\", \"XK\", \"ZZ\" gibi) \"Geçersiz girdi\" ile reddedilir ve hata iletisi geçersiz kodu söyler."
+              },
+              "log_tutma": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "odeme_alma": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "odeme_hizmeti_sunma": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje, 6493 sayılı Kanun m.12/1'deki ödeme hizmetlerinden en az birini (ödeme hesabı işletme, para yatırma/çekme, para transferi, ödeme aracı ihracı veya kabulü, para havalesi, aracı ödeme hizmeti, fatura ödemesine aracılık, ödeme emri başlatma, hesap bilgisi hizmeti) başkalarına KENDİSİ sunuyor ve fonları kendi nam/hesabına alıp tutuyor ya da aktarıyor mu (ör. pazaryerinin satıcılar adına tahsilatı)? Ödeme emri başlatma ve hesap bilgisi hizmetinde fon tutulması aranmaz (m.12/1-f, g). Başka sağlayıcının kartını ya da hesabını tanımlatan dijital cüzdanda da aranmaz (Yönetmelik m.4/A; ayrıkları 1, 6 ve 7. fıkrada: tr://yonetmelik/39080/m4-a). true = sunuyor. false = yalnız lisanslı bir sağlayıcıyı (banka, ödeme/elektronik para kuruluşu, PTT) kendi satışlarının tahsilatı ya da alt üye işyeri/pazaryeri ürünü için entegre ediyor. Başlıca istisnalar (m.12/2): (b) ticari temsilci, (ğ) yalnız teknik destek veren, fonun hiçbir anda sahibi olmayan sağlayıcı, (h) sınırlı ağ/sınırlı mal-hizmet çeşidi, (ı) bilişim/haberleşme işletmecisinin yalnız aracı olmadığı durum; (b) ve (h) işlemlerini eşik üstünde Türkiye Cumhuriyet Merkez Bankası kapsama alabilir (m.12/5; 6493'teki \"Banka\" odur: m.3/1-b, 5411'deki banka değil). Emin değilseniz \"bilinmiyor\" yazın: izin kuralı koşullu döner."
+              },
+              "ozel_nitelikli_veri": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "6698 m.6/1: ırk, etnik köken, siyasi düşünce, felsefi inanç, din, mezhep veya diğer inançlar, kılık ve kıyafet, dernek, vakıf ya da sendika üyeliği, sağlık, cinsel hayat, ceza mahkûmiyeti ve güvenlik tedbirleri, biyometrik ve genetik veri."
+              },
+              "sektor": {
+                "anyOf": [
+                  {
+                    "description": "Projenin sektörü. bankacilik = projenin KENDİSİ bir banka (5411 sayılı Bankacılık Kanunu m.2 kapsamındaki banka). Bir bankaya hizmet veren proje (destek hizmeti, dış hizmet, bulut, yazılım) için sektor: bankacilik DEĞİL, banka_hizmet_saglayicisi: true kullanılır; sektör projenin kendi sektörü olarak kalır (ör. saas, e_ticaret).",
+                    "enum": [
+                      "e_ticaret",
+                      "fintech_odeme",
+                      "bankacilik",
+                      "saglik",
+                      "kamu",
+                      "egitim",
+                      "oyun",
+                      "saas",
+                      "diger"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "siber_guvenlik_urun_hizmeti_sunma": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje, 7545 sayılı Siber Güvenlik Kanunu bakımından başkalarına siber güvenlik ürünü, sistemi ya da hizmeti sunuyor mu (kendi sistemini korumak bu alanı true yapmaz)? Sunma durumu müşteri türüne bağlı değildir: yalnız özel müşterilere hizmet veren siber güvenlik şirketleri de dâhildir. Emin değilseniz \"bilinmiyor\" yazın."
+              },
+              "sunucu_ulkeleri": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "pattern": "^[A-Z]{2}$",
+                      "type": "string"
+                    },
+                    "maxItems": 249,
+                    "type": "array"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Biçim kullanici_ulkeleri ile aynı."
+              },
+              "ticari_ileti": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "enum": [
+                        "sms",
+                        "eposta",
+                        "arama",
+                        "push",
+                        "mesajlasma_uygulamasi"
+                      ],
+                      "type": "string"
+                    },
+                    "maxItems": 5,
+                    "type": "array"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "veri_isleme_rolu": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "sorumlu",
+                      "isleyen",
+                      "her_ikisi"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "sorumlu = amacı ve vasıtayı belirler; isleyen = yalnız başkası adına işler; her_ikisi = başkası adına işler, kendi üye ya da çalışan verisi de vardır (6698 m.3/1-ğ, ı)."
+              },
+              "yillik_bilanco_tl": {
+                "anyOf": [
+                  {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ]
+              },
+              "yurt_disi_aktarim": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Kişisel veriyi yurt dışındaki alıcıya iletmek ya da erişimine açmak."
+              },
+              "yurt_ici_aktarim": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "bilinmiyor",
+                    "type": "string"
+                  }
+                ],
+                "description": "Proje, kişisel veriyi yurt içinde üçüncü kişilere aktarıyor mu (6698 sayılı Kanun m.8; yurt dışı için yurt_disi_aktarim)? true = aktarıyor. false = yurt içinde üçüncü kişiye aktarım yok. Bir paylaşımın m.8 anlamında aktarım sayılıp sayılmadığı hukuki değerlendirmedir; emin değilseniz \"bilinmiyor\" yazın."
+              }
+            },
+            "type": "object"
+          },
+          "sorular": {
+            "description": "Kapalı sözlük. veri_nerede_durabilir → veri_yeri (belirlenemedi = ÇÖZÜLMEDİ). ne_kadar_saklanir → saklama: kayıt türüne göre en az ve en çok süre.",
+            "items": {
+              "enum": [
+                "veri_nerede_durabilir",
+                "ne_kadar_saklanir"
+              ],
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "profil"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "yetenek_getir",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "ad": {
+            "description": "Planın adı. Yazılmazsa liste döner.",
+            "enum": [
+              "hukukcu-gibi-dusun",
+              "hukuk-arastirma",
+              "emsal-karar",
+              "atif-denetimi",
+              "karsi-gorus",
+              "sure-hesabi",
+              "yazilim-uyumu",
+              "kvkk-incelemesi",
+              "sozlesme-inceleme",
+              "mevzuat-degisikligi",
+              "idari-ceza-itiraz",
+              "son-kontrol"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    }
+  ]
+}

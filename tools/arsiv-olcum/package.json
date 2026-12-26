@@ -1,0 +1,12 @@
+{
+  "name": "arsiv-olcum",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Arşiv Görev 0 ölçüm araçları (atılabilir). Parquet yerel okuma: hyparquet. Ölçüm Worker'ı olcum-worker/ altındadır.",
+  "dependencies": {
+    "fzstd": "^0.1.1",
+    "hyparquet": "^1.0.0",
+    "hyparquet-compressors": "^1.0.0"
+  }
+}

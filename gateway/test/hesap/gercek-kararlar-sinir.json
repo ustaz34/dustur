@@ -1,0 +1,211 @@
+[
+  {
+    "kaynak": "yargitay",
+    "document_id": "1202164900",
+    "mahkeme": "9. Hukuk Dairesi",
+    "esas_no": "2025/5363",
+    "karar_no": "2025/6636",
+    "karar_tarihi": "2025-09-18",
+    "girdi": {
+      "sure": "hukuk_cevap_dilekcesi",
+      "baslangic": "2018-01-11",
+      "teblig": "fiziki"
+    },
+    "yapilan_gun": "2018-01-25",
+    "suresinde": true,
+    "sayim_notu": "süre uzatım istemi cevap süresi içinde sayıldı; bitiş günü yazılmamış; 2018 bayram listesi yok"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "541942000",
+    "mahkeme": "12. Hukuk Dairesi",
+    "esas_no": "2018/11094",
+    "karar_no": "2019/15120",
+    "karar_tarihi": "2019-10-17",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2018-03-19",
+      "teblig": "fiziki"
+    },
+    "yapilan_gun": "2018-04-03",
+    "suresinde": false,
+    "sayim_notu": "yalnız sayım; temyiz, icra mahkemesi işi; bitiş günü yazılmamış; 2018 bayram listesi yok"
+  },
+  {
+    "kaynak": "emsal",
+    "document_id": "1117648800",
+    "mahkeme": "İstanbul Bölge Adliye Mahkemesi 14. Hukuk Dairesi",
+    "esas_no": "2021/1686",
+    "karar_no": "2025/96",
+    "karar_tarihi": "2025-01-29",
+    "girdi": {
+      "sure": "odeme_emrine_itiraz",
+      "baslangic": "2018-05-21",
+      "teblig": "fiziki"
+    },
+    "yapilan_gun": "2018-05-28",
+    "suresinde": true,
+    "sayim_notu": "ilamsız takip; bitiş günü yazılmamış; 2018 bayram listesi yok"
+  },
+  {
+    "kaynak": "emsal",
+    "document_id": "1171805200",
+    "mahkeme": "İstanbul Bölge Adliye Mahkemesi 17. Hukuk Dairesi",
+    "esas_no": "2022/48",
+    "karar_no": "2025/1235",
+    "karar_tarihi": "2025-10-02",
+    "girdi": {
+      "sure": "odeme_emrine_itiraz",
+      "baslangic": "2018-12-24",
+      "teblig": "fiziki"
+    },
+    "yapilan_gun": "2019-01-03",
+    "suresinde": false,
+    "sayim_notu": "ilamsız takip; bitiş günü yazılmamış; 2018 bayram listesi yok"
+  },
+  {
+    "kaynak": "emsal",
+    "document_id": "1187725700",
+    "mahkeme": "Ankara Bölge Adliye Mahkemesi 26. Hukuk Dairesi",
+    "esas_no": "2024/315",
+    "karar_no": "2025/1641",
+    "karar_tarihi": "2025-12-18",
+    "girdi": {
+      "sure": "hukuk_cevap_dilekcesi",
+      "baslangic": "2021-11-28",
+      "teblig": "fiziki"
+    },
+    "yapilan_gun": "2021-12-14",
+    "suresinde": false,
+    "sayim_notu": "cevap dilekçesi süresinden sonra; bitiş günü yazılmamış; 2021 bayram listesi yok"
+  },
+  {
+    "kaynak": "emsal",
+    "document_id": "1170044700",
+    "mahkeme": "Ankara Bölge Adliye Mahkemesi 35. Hukuk Dairesi",
+    "esas_no": "2024/920",
+    "karar_no": "2025/1191",
+    "karar_tarihi": "2025-10-02",
+    "girdi": {
+      "sure": "hukuk_cevap_dilekcesi",
+      "baslangic": "2021-12-20",
+      "teblig": "fiziki"
+    },
+    "yapilan_gun": "2022-01-04",
+    "suresinde": false,
+    "sayim_notu": "cevap dilekçesi süresinden sonra; bitiş günü yazılmamış"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1010322000",
+    "mahkeme": "12. Hukuk Dairesi",
+    "esas_no": "2024/16",
+    "karar_no": "2024/1999",
+    "karar_tarihi": "2024-03-01",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2023-11-13",
+      "teblig": "fiziki"
+    },
+    "yapilan_gun": "2023-11-28",
+    "suresinde": false,
+    "sayim_notu": "yalnız sayım; temyiz, icra mahkemesi işi; bitiş günü yazılmamış"
+  },
+  {
+    "kaynak": "emsal",
+    "document_id": "1182883600",
+    "mahkeme": "Bursa Bölge Adliye Mahkemesi 5. Hukuk Dairesi",
+    "esas_no": "2024/1874",
+    "karar_no": "2025/93",
+    "karar_tarihi": "2025-01-21",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2024-08-01",
+      "teblig": "fiziki",
+      "tatilde_gorulur": "evet"
+    },
+    "yapilan_gun": "2024-08-20",
+    "suresinde": false,
+    "sayim_notu": "istinaf; mahkeme işi adli tatilde görülen işlerden saydı; bitiş günü yazılmamış"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1144349100",
+    "mahkeme": "1. Hukuk Dairesi",
+    "esas_no": "2025/171",
+    "karar_no": "2025/1113",
+    "karar_tarihi": "2025-03-05",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2024-09-14",
+      "teblig": "fiziki"
+    },
+    "yapilan_gun": "2024-09-30",
+    "suresinde": true,
+    "sayim_notu": "istinaf; bitiş günü yazılmamış"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1131993800",
+    "mahkeme": "11. Hukuk Dairesi",
+    "esas_no": "2025/1353",
+    "karar_no": "2025/1823",
+    "karar_tarihi": "2025-03-17",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2024-10-29",
+      "teblig": "fiziki"
+    },
+    "yapilan_gun": "2024-11-13",
+    "suresinde": false,
+    "sayim_notu": "istinaf; bitiş günü yazılmamış"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1114302800",
+    "mahkeme": "12. Hukuk Dairesi",
+    "esas_no": "2025/124",
+    "karar_no": "2025/86",
+    "karar_tarihi": "2025-01-13",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2024-11-10",
+      "teblig": "fiziki"
+    },
+    "yapilan_gun": "2024-11-26",
+    "suresinde": false,
+    "sayim_notu": "temyiz, icra işi (2004 m.364); bitiş günü yazılmamış"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1149873700",
+    "mahkeme": "2. Hukuk Dairesi",
+    "esas_no": "2025/1058",
+    "karar_no": "2025/1781",
+    "karar_tarihi": "2025-02-20",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2024-11-13",
+      "teblig": "fiziki"
+    },
+    "yapilan_gun": "2024-11-28",
+    "suresinde": false,
+    "sayim_notu": "temyiz; e-tebliğin sayıldığı gün verildi; karşı oy aynı temyizi süresinde saydı"
+  },
+  {
+    "kaynak": "yargitay",
+    "document_id": "1151610300",
+    "mahkeme": "10. Hukuk Dairesi",
+    "esas_no": "2025/4474",
+    "karar_no": "2025/7561",
+    "karar_tarihi": "2025-05-07",
+    "girdi": {
+      "sure": "hukuk_istinaf_temyiz",
+      "baslangic": "2024-11-16",
+      "teblig": "fiziki"
+    },
+    "yapilan_gun": "2024-12-05",
+    "suresinde": false,
+    "sayim_notu": "temyiz; bitiş günü yazılmamış"
+  }
+]

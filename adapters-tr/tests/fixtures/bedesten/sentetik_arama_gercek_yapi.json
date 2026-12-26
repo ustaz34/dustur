@@ -1,0 +1,37 @@
+{
+  "_kaynak_notu": "yapı 2026-12-20 gerçek yanıttan, içerik sentetik",
+  "data": {
+    "emsalKararList": [
+      {
+        "documentId": "0000000001",
+        "itemType": {
+          "name": "YARGITAYKARARI",
+          "description": "Yargıtay Kararı"
+        },
+        "birimId": null,
+        "birimAdi": "9. Hukuk Dairesi",
+        "esasNoYil": 2020,
+        "esasNoSira": 1,
+        "kararNoYil": 2021,
+        "kararNoSira": 2,
+        "kararTuru": null,
+        "kararTarihi": "2021-03-14T21:00:00.000+00:00",
+        "kararTarihiStr": "15.03.2021",
+        "kesinlesmeDurumu": null,
+        "kararNo": "2021/2",
+        "esasNo": "2020/1"
+      }
+    ],
+    "total": 7,
+    "start": 0
+  },
+  "metadata": {
+    "FMTY": "SUCCESS",
+    "FMC": "ADALET_SUCCESS",
+    "FMTE": "İşlem başarıyla gerçekleştirildi!",
+    "FMU": "İşlem başarıyla gerçekleştirildi!",
+    "PTID": null,
+    "TID": "00000000000000000000000000000001",
+    "SID": "0000000000000001"
+  }
+}

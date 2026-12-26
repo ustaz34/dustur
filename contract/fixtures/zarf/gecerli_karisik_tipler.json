@@ -1,0 +1,192 @@
+{
+  "durum": "sonuc_var",
+  "uyari": ["sonuc_tavani_kesildi"],
+  "kaynak": "bedesten,resmi_gazete,mevzuat_gov,aym",
+  "kaynaklar_durumu": [
+    { "kaynak": "bedesten", "durum": "tamam", "toplam": 2 },
+    { "kaynak": "resmi_gazete", "durum": "tamam", "toplam": 2 },
+    { "kaynak": "mevzuat_gov", "durum": "erisilemedi", "sebep": "hiz_siniri" },
+    { "kaynak": "aym", "durum": "tamam", "toplam": 1 }
+  ],
+  "sorgu": { "metin": "kişisel verilerin korunması", "turler": ["KANUN"] },
+  "sorgu_yorumu": {
+    "terimler": ["kişisel", "veri"],
+    "maddeler": ["tr://kanun/6698/m5"],
+    "notlar": ["Sözleşme kapsama fixture'ı: bütün Sonuc tipleri bir arada."]
+  },
+  "toplam": 9,
+  "kapsam_notu": "secki",
+  "sonuclar": [
+    {
+      "tip": "karar",
+      "kaynak": "bedesten",
+      "kimlik": "bedesten:1234567890",
+      "tur": "YERELHUKUK",
+      "mahkeme": "İstanbul 23. Asliye Ticaret Mahkemesi",
+      "daire": null,
+      "esas_no": "2024/512",
+      "karar_no": "2025/880",
+      "karar_tarihi": "2025-06-03",
+      "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/1234567890",
+      "tr_uri": "tr://yerel/istanbul-23-asliye-ticaret-mahkemesi/2024-512/2025-880",
+      "ilk_derece_kaynagi": "dogrudan_metin",
+      "alt_mahkeme": null,
+      "es_kimlikler": []
+    },
+    {
+      "tip": "karar",
+      "kaynak": "bedesten",
+      "kimlik": "bedesten:9876543210",
+      "tur": "YARGITAYKARARI",
+      "mahkeme": "Yargıtay",
+      "daire": "(Kapatılan) 15. Ceza Dairesi",
+      "esas_no": "2019/1022",
+      "karar_no": "2020/3345",
+      "karar_tarihi": null,
+      "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/9876543210",
+      "tr_uri": "tr://yargitay/15-ceza-dairesi/2019-1022/2020-3345",
+      "ilk_derece_kaynagi": "ust_karar_kunyesi",
+      "alt_mahkeme": {
+        "ad": "İzmir 5. Asliye Hukuk Mahkemesi",
+        "tur": "YERELHUKUK",
+        "esas_no": "2018/101",
+        "karar_no": "2019/55"
+      },
+      "es_kimlikler": ["yargitay:5f0c7a3e-2b4d-4c1e-9a6f-0d8e1b2c3a4f"]
+    },
+    {
+      "tip": "mevzuat",
+      "kaynak": "bedesten",
+      "kimlik": "bedesten_mevzuat:104383",
+      "mevzuat_no": "6698",
+      "ad": "Kişisel Verilerin Korunması Kanunu",
+      "tur": "KANUN",
+      "tertip": "5",
+      "rg_tarihi": "2016-04-07",
+      "rg_sayisi": "29677",
+      "gerekce_id": null,
+      "resmi_link": "https://mevzuat.adalet.gov.tr/mevzuat/104383",
+      "tr_uri": "tr://kanun/6698",
+      "validity_signal": null,
+      "bayatlik": null,
+      "consensus_signal": null
+    },
+    {
+      "tip": "rg",
+      "kaynak": "resmi_gazete",
+      "kimlik": "resmi_gazete:2023-05-08/M1/1",
+      "tarih": "2023-05-08",
+      "mukerrer": 1,
+      "sira": 1,
+      "baslik": "Sentetik başlık: Cumhurbaşkanı Kararı",
+      "url": "https://www.resmigazete.gov.tr/eskiler/2023/05/20230508M1-1.htm",
+      "bicim": "htm",
+      "resmi_link": "https://www.resmigazete.gov.tr/eskiler/2023/05/20230508M1-1.htm",
+      "tr_uri": "tr://rg/2023-05-08/M1/1"
+    },
+    {
+      "tip": "rg",
+      "kaynak": "resmi_gazete",
+      "kimlik": "resmi_gazete:2026-12-18/0",
+      "tarih": "2026-12-18",
+      "mukerrer": null,
+      "sira": 0,
+      "baslik": "Sentetik pdf kalemi",
+      "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261218.pdf",
+      "bicim": "pdf",
+      "resmi_link": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261218.pdf",
+      "tr_uri": "tr://rg/2026-12-18/0"
+    },
+    {
+      "tip": "madde_dugumu",
+      "madde_id": "b-1000",
+      "madde_no": null,
+      "baslik": "İKİNCİ BÖLÜM",
+      "cocuklar": [
+        {
+          "tip": "madde_dugumu",
+          "madde_id": "b-1005",
+          "madde_no": "5",
+          "baslik": "Kişisel verilerin işlenme şartları",
+          "cocuklar": []
+        }
+      ]
+    },
+    {
+      "tip": "dogrulama",
+      "atif": { "mahkeme": "Yargıtay", "daire": "9. Hukuk Dairesi", "esas_no": "2026/6327" },
+      "var": true,
+      "kunye_eslesir": "bilinmiyor",
+      "alinti_eslesir": "bilinmiyor",
+      "yururlukte": "bilinmiyor"
+    },
+    {
+      "tip": "dogrulama",
+      "atif": { "tur": "kanun", "no": "6698", "madde": "5", "metindeki": "KVKK m. 5" },
+      "var": false,
+      "kunye_eslesir": false,
+      "alinti_eslesir": "bilinmiyor",
+      "yururlukte": "mulga",
+      "hata_kodu": "bulunamadi",
+      "resmi_link": "https://mevzuat.adalet.gov.tr/mevzuat/104383"
+    },
+    {
+      "tip": "saglik",
+      "kaynak": "bedesten",
+      "saglik": "saglikli",
+      "son_kanarya": { "zaman": "2026-12-19T09:00:00+03:00", "tamam": true },
+      "canli_toplam": 1234,
+      "payda_notu": null
+    },
+    {
+      "tip": "karar",
+      "kaynak": "aym",
+      "kimlik": "aym:BireyselBasvuru:3f2b9c1e-7d4a-4e8b-9c0d-5a6b7c8d9e0f",
+      "tur": "AYM_BIREYSEL",
+      "mahkeme": "Anayasa Mahkemesi",
+      "daire": "Birinci Bölüm",
+      "esas_no": "2019/12345",
+      "karar_no": null,
+      "karar_tarihi": "2024-03-14",
+      "resmi_link": "https://kararlarbilgibankasi.anayasa.gov.tr/",
+      "tr_uri": "tr://aym/bireysel/2019-12345",
+      "ilk_derece_kaynagi": null,
+      "alt_mahkeme": null
+    },
+    {
+      "tip": "saglik",
+      "kaynak": "arsiv",
+      "saglik": "saglikli",
+      "son_kanarya": null,
+      "canli_toplam": null,
+      "payda_notu": "Arşivin iç durumu (sentetik örnek).",
+      "arsiv": {
+        "sicak_parca": 215000,
+        "soguk_kunye": 11000000,
+        "vektor_bekleyen": 12,
+        "dlq": 0,
+        "gece_vektor": { "imlec": 42, "hata_sayaci": 3, "atlanan": 1 },
+        "ice_aktarma": { "durum": "tamam", "dosya": 30, "satir": 1000, "kunye": 900, "guncelleme": "2026-12-21T04:00:00.000+03:00" },
+        "tohum": null,
+        "takip": {
+          "son_gun": "2026-12-20",
+          "son_ozet": { "zaman": "2026-12-21T01:00:00.000Z", "gun_ilk": "2026-12-20", "gun_son": "2026-12-20", "istek": 12, "guncellenen": 3, "bekleyen": 2, "uyarilar": { "takip_ogen_atlandi": 1 } },
+          "bekleyen": 2,
+          "hatalar": { "sayac": 2, "atlanan": 1, "bulunamayan": 0, "kesilen": 0 },
+          "gunler_yok": ["2026-12-18"]
+        },
+        "kota": {
+          "vektor_saklanan": { "kullanilan": 1000, "tavan": 290000 },
+          "d1_yazilan_satir": { "kullanilan": 5000, "tavan": 45000000 },
+          "vektor_sorgu_gunluk": { "kullanilan": 0, "tavan": 9600 },
+          "r2_bayt": { "kullanilan": 1048576, "tavan": 12884901888 },
+          "d1_okunan_satir": { "kullanilan": 120000, "tavan": 20000000000 },
+          "gomme_parca_aylik": { "kullanilan": 3000, "tavan": 1000000 }
+        }
+      }
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-19T10:00:00+03:00"
+}

@@ -1,0 +1,13 @@
+-- Görev 10: gece yeniden kuyruklamanın sorgusu için KISMİ dizin (Görev 5 incelemesi M8).
+-- Sorgular: `vektorBekleyenler` (src/arsiv/vektor.ts): SELECT kimlik FROM belge WHERE indeks_durumu = 'vektor_bekliyor' ORDER BY rowid LIMIT ?
+-- ve gece taraması (src/arsiv/kuyruk.ts `GECE_TARAMA_SQL`): ... WHERE indeks_durumu = 'vektor_bekliyor' AND rowid > ? ORDER BY rowid LIMIT ? (rowid imleci: `rowid > ?` dizin aramasının parçasıdır).
+-- Dizin olmadan az sayıda bekleyen belgede her gece bütün `belge` tablosu (≈ 215 bin satır) taranır. Kısmi dizin yalnız `vektor_bekliyor` satırlarını tutar (tablo `tamam`/`yalniz_fts` belgelerle dolu olsa da küçüktür)
+-- ve girdileri (indeks_durumu, rowid) sırasındadır: sorgu ek sıralama olmadan ve yalnız bekleyen satırları okuyarak çalışır. Sorgunun `indeks_durumu = 'vektor_bekliyor'` koşulu sabit metin olmalıdır (kısmi dizin
+-- yalnız koşulu birebir aynı olan sorguda kullanılır).
+-- Yazma maliyeti (yerel D1'de ÖLÇÜLDÜ, `meta.rows_written`; üretim D1 faturalaması farklı olabilir: Görev 14 mutabakatında doğrulanır): D1 her dizin girdisini ayrı yazılmış satır sayar.
+--   * `vektor_bekliyor` belge eklemek, dedupe anahtarı yoksa 3 satır yazar (belge satırı + birincil anahtarın otomatik dizini `sqlite_autoindex_belge_1` + bu dizin); dedupe anahtarı varsa 4 (+ `belge_dedupe`
+--     kısmi dizini: `WHERE dedupe_anahtari IS NOT NULL`). `tamam`/`yalniz_fts` belge eklemek 2 (dedupe anahtarlıysa 3; bu dizinin girdisi yok): her durumda bekleyen belge başına +1.
+--   * `belgeYaz`ın güncellemesi belgeyi `vektor_bekliyor` bırakırsa 2 satır (satır + dizin girdisinin yeniden yazımı).
+--   * `vektorle`'nin `UPDATE ... indeks_durumu = 'tamam'` deyimi 1 satır yazar: belge dizinden çıkarken ek satır GÖRÜNMEZ (çıkışta +1 yoktur).
+-- `belgeYaz`ın yazma tahmini (`VEKTOR_DIZINI_SATIRI`, sicak-depo.ts) bekleyen belge başına bu +1'i içerir; sayaç (`d1_yazilan_satir`) gerçek `rows_written` ile mutabıktır.
+CREATE INDEX belge_vektor_bekliyor ON belge(indeks_durumu) WHERE indeks_durumu = 'vektor_bekliyor';

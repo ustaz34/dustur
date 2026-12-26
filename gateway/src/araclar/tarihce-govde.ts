@@ -1,0 +1,181 @@
+// `mevzuat_tarihce`nin gövdesi (girdi ve tanım: `tarihce.ts`). Ayrı modülde derlenir: kapının zod'lu ya da ortak işlevleri içe aktarılmaz, `kapi`dan gelir (`dayanak/tarihce-kopru.ts`).
+
+import type { z } from "zod";
+
+import type { ArsivBaglami } from "../arsiv/baglam";
+import { maddeyeDokunur, yeniOnce, type TarihceKaydi as Kayit } from "../dayanak/tarihce";
+import { kapi } from "../dayanak/tarihce-kopru";
+import { kanunuOku, kayitGunu, kayitlariYaz, oncekiSurumler, type OkunanKanun } from "../dayanak/tarihce-oku";
+import type { FederasyonBaglami } from "../federasyon";
+import { sha256Hex } from "../ozet";
+import type { Sebep, TarihceSonucu } from "../tipler";
+import { kanunUri } from "../tr-uri";
+import type { Zarf } from "../zarf";
+import { maddeNoYaz, type MaddeNo } from "./madde-ayikla";
+import type { KanunHedefi, MevzuatTarihceGirdisi } from "./tarihce";
+
+export const TARIHCE_BUTCESI_MS = 12_000;
+/** Zarfın sabit alanlarına (notlar, sorgu) ayrılan pay ve bir önceki sürüm metninin en çok karakteri. */
+const ZARF_PAYI = 3_500;
+const SURUM_METNI_AZAMI = 3_000;
+
+/** Arşivden okunamamanın zarftaki sebebi. */
+export type Okuma<T> = { deger: T } | { sebep: Sebep; not: string };
+export async function arsivdenOku<T>(ab: ArsivBaglami, is: () => Promise<T>, ms: number): Promise<Okuma<T>> {
+  try {
+    return await kapi.butceyle<Okuma<T>>(ab, async () => ({ deger: await is() }), ms, () => ({ sebep: "zaman_asimi", not: "arşiv süresinde yanıt vermedi; biraz sonra yeniden deneyin" }));
+  } catch {
+    return { sebep: "baglanti_kesildi", not: "arşiv okunamadı; biraz sonra yeniden deneyin" };
+  }
+}
+export const ARSIV_KAPALI: { sebep: Sebep; not: string } = { sebep: "kaynak_aktif_degil", not: "bu kurulumda arşiv yok" };
+
+export const arsivsizZarf = (sorgu: Record<string, unknown>, { sebep, not }: { sebep: Sebep; not: string }, simdi: number): Zarf =>
+  kapi.zarfKur({ durum: "kaynak_erisilemedi", sebep, kaynaklarDurumu: [{ kaynak: "arsiv", durum: "erisilemedi", sebep }], sorgu, notlar: [not], toplam: null, simdi });
+
+export const ARSIVDE_YOK = (no: string): { sebep: Sebep; not: string } => ({
+  sebep: "indeks_yok",
+  not: `${no} sayılı kanunun metni arşivde yok: değişmediğini göstermez. mevzuat_getir(mevzuat_no:"${no}") ile okunan kanun arşive alınır; birkaç dakika sonra yeniden sorun`,
+});
+
+/** Tek maddeye dokunan kayıtlar; her kayıtta yalnız o maddenin değişiklikleri. */
+export const maddeninKayitlari = (kayitlar: readonly Kayit[], hedef: MaddeNo | null): Kayit[] =>
+  hedef === null
+    ? [...kayitlar]
+    : kayitlar.flatMap((k) => {
+        const degisiklikler = k.degisiklikler.filter((d) => maddeyeDokunur(d, hedef));
+        return degisiklikler.length === 0 ? [] : [{ ...k, degisiklikler }];
+      });
+
+/** Kaynakta iki ayrı günle yazılmış kanunlar: biri yazım hatasıdır, hangisi olduğu bilinmez. */
+function ikiGunluler(kayitlar: readonly Kayit[]): string[] {
+  const gunler = new Map<string, Set<string>>();
+  for (const { tarih, gunTuru, degistiren: d } of kayitlar) if (tarih !== null && d.no !== null && d.tur !== "aym" && gunTuru !== "resmi_gazete") gunler.set(`${d.tur} ${d.no}`, (gunler.get(`${d.tur} ${d.no}`) ?? new Set()).add(tarih));
+  return [...gunler].flatMap(([ad, g]) => (g.size > 1 ? [`${ad.replace("kanun ", "").replace("khk ", "KHK/")} (${[...g].join(", ")})`] : []));
+}
+
+/** Sorulan maddenin (madde sorulmadıysa herhangi birinin) okunmamış ikinci metni var. */
+const ikinciMetin = (k: OkunanKanun, hedef: MaddeNo | null): boolean => (hedef === null ? k.tarihce.ikiMetinli.length > 0 : k.tarihce.ikiMetinli.includes(maddeNoYaz(hedef)));
+
+function notlariKur(k: OkunanKanun, hedef: MaddeNo | null, kayitlar: readonly Kayit[], eksik: TarihceSonucu["eksikler"], gunsuz: number): string[] {
+  const iki = ikiGunluler(kayitlar);
+  return [
+    "tarih, değiştiren kanunun kabul günüdür (iptalde kararın günü); yürürlük günü yururluk alanındadır; orada yoksa burada okunamadı, dipnotta yazıyor olabilir: maddeyi mevzuat_getir ile okuyun",
+    k.metinGunu === null ? "arşivdeki metnin günü bilinmiyor: son değişiklikler eksik olabilir" : `liste, kanunun ${k.metinGunu} günlü metnindeki notlardan kuruldu; sonraki değişiklik görünmez`,
+    ...(kayitlar.length === 0 ? ["değişiklik notu bulunamadı: bu, hiç değişmediğini göstermez"] : []),
+    ...(k.kismi ? ["arşivdeki kanun metni kısmi: bazı değişiklikler eksik olabilir"] : []),
+    ...(eksik.okunamayan_not > 0 ? [`${hedef === null ? "" : "bu maddede "}okunamayan ${eksik.okunamayan_not} değişiklik notu var, listede değiller: ${hedef === null ? "ilgili maddenin resmî metnine" : "resmî metne"} bakın`] : []),
+    ...(eksik.tanimsiz_dipnot > 0 ? [`${eksik.tanimsiz_dipnot} dipnotun metni arşivde yok; orada yazan değişiklikler listede değil`] : []),
+    ...(eksik.yalniz_cizelgede > 0 ? [`${eksik.yalniz_cizelgede} kayıt yalnız kanunun sonundaki yürürlük çizelgesinde var: kabul günü ve dokunduğu fıkralar bilinmiyor`] : []),
+    ...(eksik.cizelge === "okunamadi" ? ["kanunun sonundaki yürürlük çizelgesi okunamadı"] : []),
+    ...(iki.length > 0 ? [`kaynak şu düzenlemeleri iki ayrı günle yazmış, biri yazım hatası olabilir: ${iki.join("; ")}`] : []),
+    ...(gunsuz > 0 ? [`${gunsuz} kaydın günü bilinmiyor; bas/bit süzgecine girmediler`] : []),
+    ...(hedef !== null && kayitlar.some((x) => x.degisiklikler.some((d) => d.eski === null))
+      ? ["eski_metin null ise eski metin bu kaynakta yok: tahmin etmeyin. Değişikliği yapan kanunun kendi metni degistiren.tr_uri ile mevzuat_getir'den okunur"]
+      : []),
+    ...(ikinciMetin(k, hedef) ? [`aynı numarayla birden çok metni olan maddelerde yalnız ilk metnin notları okundu: ${hedef === null ? k.tarihce.ikiMetinli.slice(0, 8).join(", ") : maddeNoYaz(hedef)}`] : []),
+  ];
+}
+
+export async function mevzuatTarihceZarfi(ctx: FederasyonBaglami, g: z.infer<typeof MevzuatTarihceGirdisi>, { no, madde: hedef }: KanunHedefi): Promise<Zarf> {
+  const simdi = kapi.saatAl(ctx).simdi();
+  const sorgu = { ...g };
+  const ab = kapi.arsivAl(ctx);
+  if (ab === null) return arsivsizZarf(sorgu, ARSIV_KAPALI, simdi);
+  const okunan = await arsivdenOku(ab, () => kanunuOku(ab, no), TARIHCE_BUTCESI_MS);
+  if ("sebep" in okunan) return arsivsizZarf(sorgu, okunan, simdi);
+  const k = okunan.deger;
+  if (k === null) return arsivsizZarf(sorgu, ARSIVDE_YOK(no), simdi);
+
+  const { tarihce } = k;
+  const maddeAdi = hedef === null ? null : maddeNoYaz(hedef);
+  const maddeMetni = hedef === null ? null : tarihce.maddeler.filter((m) => maddeyeDokunur(m, hedef)).map((m) => m.metin).join("\n");
+  if (maddeMetni === "") {
+    return kapi.zarfKur({ durum: "sonuc_yok", kaynaklarDurumu: [{ kaynak: "arsiv", durum: "tamam", toplam: 0 }], sorgu, notlar: [`madde ${maddeAdi}, ${no} sayılı kanunun arşivdeki metninde bulunamadı; numarayı mevzuat_getir(mevzuat_no:"${no}") ile denetleyin`], toplam: 0, simdi, ihtiyat: true });
+  }
+
+  const hepsi = maddeninKayitlari(tarihce.kayitlar, hedef);
+  const suzgecVar = g.bas !== undefined || g.bit !== undefined;
+  const suzulen = hepsi.filter((x) => {
+    const gun = kayitGunu(x);
+    return !suzgecVar || (gun !== null && gun >= (g.bas ?? "") && gun <= (g.bit ?? "9999"));
+  });
+  const sirali = g.sira === "eski_once" ? suzulen : yeniOnce(suzulen);
+  const imza = (await sha256Hex(JSON.stringify([k.kimlik, k.sha, maddeAdi, g.bas, g.bit, g.sira]))).slice(0, 10);
+  let ilk = 0;
+  if (g.devam_imleci !== undefined) {
+    const m = /^t(\d{1,5})-([0-9a-f]{10})$/.exec(g.devam_imleci);
+    if (m === null || m[2] !== imza || Number(m[1]) >= sirali.length) throw new kapi.GirdiHatasi(["devam_imleci: bu sorguya ait değil ya da kanunun metni bu arada değişti; imleçsiz yeniden isteyin"]);
+    ilk = Number(m[1]);
+  }
+
+  const maddeninMi = (x: Parameters<typeof maddeyeDokunur>[0]): boolean => hedef === null || maddeyeDokunur(x, hedef);
+  const eksikler: TarihceSonucu["eksikler"] = {
+    okunamayan_not: tarihce.okunamayan.filter(maddeninMi).length,
+    tanimsiz_dipnot: tarihce.eksikDipnot.filter(maddeninMi).length,
+    yalniz_cizelgede: hedef === null ? hepsi.filter((x) => x.tarih === null).length : 0,
+    cizelge: tarihce.cizelge,
+  };
+  const notlar = notlariKur(k, hedef, hepsi, eksikler, hepsi.filter((x) => suzgecVar && kayitGunu(x) === null).length);
+
+  let onceki_surumler: TarihceSonucu["onceki_surumler"] = [];
+  let yeniMetin: string | null = null;
+  if (maddeAdi !== null && ilk === 0 && ctx.env.HAM !== undefined) {
+    const s = await arsivdenOku(ab, () => oncekiSurumler(ctx.env.HAM, k, maddeAdi, maddeMetni!), TARIHCE_BUTCESI_MS);
+    if ("deger" in s) {
+      onceki_surumler = s.deger.surumler.map(({ okunma_gunu, metin }) => ({ okunma_gunu, metin: metin.length <= SURUM_METNI_AZAMI ? metin : `${metin.slice(0, SURUM_METNI_AZAMI)}…` }));
+      yeniMetin = s.deger.yeni;
+      if (yeniMetin !== null) notlar.push(`arşivde ${yeniMetin} günü okunmuş daha yeni bir metin var, bu yanıt ona bakmıyor: maddeyi mevzuat_getir ile okuyun`);
+      if (s.deger.surumler.some((x) => x.metin.length > SURUM_METNI_AZAMI)) notlar.push(`onceki_surumler metinleri ${SURUM_METNI_AZAMI} karakterde kesildi`);
+      if (s.deger.okunamayan > 0) notlar.push(`arşivdeki ${s.deger.okunamayan} eski sürüme bakılmadı ya da madde orada bulunamadı`);
+    } else notlar.push(`önceki sürümlere bakılamadı: ${s.not}`);
+  }
+
+  const adlar = await arsivdenOku(ab, () => kayitlariYaz(ab, sirali.slice(ilk), hedef !== null), TARIHCE_BUTCESI_MS);
+  if ("sebep" in adlar) return arsivsizZarf(sorgu, adlar, simdi);
+  const gunler = hepsi.flatMap((x) => kayitGunu(x) ?? []).sort();
+  const sonuc: TarihceSonucu = {
+    tip: "tarihce",
+    mevzuat_no: no,
+    ad: k.ad,
+    tr_uri: k.guncelSeri ? kanunUri(no, maddeAdi) : null,
+    madde: maddeAdi,
+    metin_gunu: k.metinGunu,
+    sayim: { toplam: hepsi.length, ilk: gunler[0] ?? null, son: gunler.at(-1) ?? null, suzulen: suzulen.length },
+    kayitlar: [],
+    onceki_surumler,
+    eksikler,
+    devam_imleci: null,
+    validity_signal: null,
+    bayatlik: null,
+    consensus_signal: null,
+  };
+  const { jsonBayt } = kapi;
+  let kalan = kapi.YANIT_BAYT_HEDEFI - ZARF_PAYI - jsonBayt(sonuc);
+  for (const kayit of adlar.deger) {
+    if (jsonBayt(kayit) + 1 > kalan) {
+      if (sonuc.kayitlar.length > 0) break;
+      // Tek başına sığmayan kayıt kısaltılıp verilir, yoksa imleç yerinde sayardı (tohumda en büyüğü 9 KB'tır).
+      const n = kayit.degisiklikler.length;
+      while (kayit.degisiklikler.length > 1 && jsonBayt(kayit) + 1 > kalan) kayit.degisiklikler.length = Math.ceil(kayit.degisiklikler.length / 2);
+      notlar.push(`${kayit.tarih ?? ""} günlü kaydın ${n} değişikliğinden ilk ${kayit.degisiklikler.length} tanesi verildi; kalanı için maddeyi tek tek sorun`);
+    }
+    kalan -= jsonBayt(kayit) + 1;
+    sonuc.kayitlar.push(kayit);
+  }
+  const verilen = ilk + sonuc.kayitlar.length;
+  if (verilen < sirali.length) {
+    sonuc.devam_imleci = `t${verilen}-${imza}`;
+    notlar.push(`${sirali.length} kaydın ${ilk + 1}–${verilen} arası verildi; kalanı devam_imleci ile isteyin`);
+  }
+  return kapi.zarfKur({
+    durum: "sonuc_var",
+    kaynaklarDurumu: [{ kaynak: "arsiv", durum: "tamam", toplam: suzulen.length }],
+    sorgu,
+    notlar,
+    toplam: suzulen.length,
+    sonuclar: [sonuc],
+    ihtiyat: k.kismi || yeniMetin !== null || ikinciMetin(k, hedef) || eksikler.okunamayan_not + eksikler.tanimsiz_dipnot + eksikler.yalniz_cizelgede > 0 || eksikler.cizelge === "okunamadi" || hepsi.length === 0,
+    simdi,
+  });
+}

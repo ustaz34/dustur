@@ -1,0 +1,87 @@
+{
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [],
+  "kaynak": "arsiv",
+  "kaynaklar_durumu": [
+    {
+      "kaynak": "arsiv",
+      "durum": "tamam",
+      "toplam": 1
+    }
+  ],
+  "sorgu": {
+    "islem": "degisenler"
+  },
+  "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+      "SENTETİK TEST KAYDI"
+    ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "takip",
+      "islem": "degisenler",
+      "toplam": 1,
+      "takipler": [
+        {
+          "mevzuat_no": "9999",
+          "madde": "5",
+          "ad": "ÖRNEK KANUNU",
+          "tr_uri": "tr://kanun/9999/m5",
+          "eklenme": "2026-12-26",
+          "son_bakis": "2026-12-26",
+          "metin_gunu": null
+        }
+      ],
+      "degisenler": [
+        {
+          "mevzuat_no": "9999",
+          "madde": "5",
+          "ad": "ÖRNEK KANUNU",
+          "tr_uri": "tr://kanun/9999/m5",
+          "toplam": 1,
+          "kayitlar": [
+            {
+              "tarih": "2012-03-04",
+              "tarih_turu": "karar",
+              "degistiren": {
+                "tur": "aym",
+                "no": "E. 2011/1, K. 2012/2",
+                "ad": null,
+                "tr_uri": "tr://aym/norm/2011-1"
+              },
+              "degisiklikler": [
+                {
+                  "madde": null,
+                  "tur": "iptal",
+                  "yer": "(1) SAYILI TARİFE"
+                }
+              ],
+              "yururluk": []
+            }
+          ],
+          "notsuz_degisim": false
+        }
+      ],
+      "bekleyenler": [
+        {
+          "mevzuat_no": "9999",
+          "rg_gunu": "2026-12-25",
+          "rg_kimlik": "rg:20261225-3"
+        }
+      ],
+      "bakilamayan": [
+        "8888"
+      ],
+      "bakilan_son_gun": "2026-12-25"
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "auto_proceed",
+  "olcum_zamani": "2026-12-26T14:00:00+03:00"
+}

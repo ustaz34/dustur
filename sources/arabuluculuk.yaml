@@ -1,0 +1,65 @@
+# Arabuluculuk Asgari Ücret Tarifesi (adb.adalet.gov.tr). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Tasarım: docs/superpowers/specs/2026-12-24-yeni-kaynaklar-design.md §6. Ölçüm: docs/olcum/2026-12-25-yeni-kaynaklar-2-denemesi.md.
+# İzin: docs/izinler/arabuluculuk-2026-12-25.md (kullanıcı onayı, 24 ve 25 Aralık 2026). Toplu yükleme ve ham kopya bu onayın dışındadır.
+# Kapatmak için: `durum: olculecek`, `npm run manifest`, `npm run araclar-sozlesme`, yeniden yayın.
+#
+# robots.txt ana sayfaya yönlendiriyor (302), kural satırı yok. Sitenin altındaki «Tüm Hakları Saklıdır» satırından başka koşul okunmadı.
+kimlik: arabuluculuk
+ad: Arabuluculuk Asgari Ücret Tarifesi
+katman: canli
+erisim: html
+egress: worker
+kova: adalet_gm
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [adb.adalet.gov.tr]
+robots: yok_404
+kosullar: bilinmiyor
+kisisel_veri: dusuk
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  # 24 Aralık 2026'da kaydedilen gerçek listede ağsız okunan: 7 tarife.
+  beklenen_en_az: 6
+  # Doğrulama ağsızdır: kaydedilen o sayfada, kapının kendi koduyla (25 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-25"
+payda_notu: "2020–2026 yıllarının 7 tarifesi (24 Aralık 2026)."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-25"
+  rapor: docs/olcum/2026-12-25-yeni-kaynaklar-2-denemesi.md
+# Kalıplar `giu` ile derlenir (gateway/src/kaynak/adaptorler/liste-belge.ts); alanların anlamı gateway/src/kurumlar.ts `ListeBelgeAyari`ndadır.
+genel_adaptor:
+  tur: liste_belge
+  kurum: Arabuluculuk Daire Başkanlığı
+  tanim: arabuluculuk ücret tarifesi
+  belge_turu: ARABULUCULUK_UCRET_TARIFESI
+  tip: kurum_belgesi
+  sinif: tarife
+  baslik: "{metin}"
+  adres: https://adb.adalet.gov.tr/Home/SayfaDetay/ucret-tarifeleri30092020013011
+  sayfa_parametresi: null
+  sayfa_satiri: null
+  baglanti: '^https://adb\.adalet\.gov\.tr/Resimler/SayfaDokuman/[^?#]+\.pdf$'
+  alinan: '[0-9]{4} Y[ıI]l[ıI] Arabuluculuk Asgar[iİ] Ücret Tar[iİ]fes[iİ]$'
+  benzeri: 'tar[iİ]fe'
+  kimlik_kalibi: null
+  numara_uzakligi: 120
+  alanlar:
+    sayi: '([0-9]{4}) Y[ıI]l[ıI] Arabuluculuk Asgar[iİ] Ücret Tar[iİ]fes[iİ](?![''’]?\p{L})'
+    esas: null
+    tarih: null
+    konu: null
+  arama: null
+  metin: "tam"
+  izinli_basliklar: []
+  belge: null
+  sabit_not: "arabuluculuk: saatlik ücretler ve yüzdeler belgede resim olarak durabilir ve metinde görünmez; metindeki tutarlar yalnız asgari ücrettir. Ücreti resmi_link'teki cetvelden okuyun"

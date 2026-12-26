@@ -1,0 +1,29 @@
+{
+  "durum": "sonuc_var",
+  "uyari": [],
+  "kaynak": "bedesten",
+  "kaynaklar_durumu": [
+    { "kaynak": "bedesten", "durum": "tamam", "toplam": 1 }
+  ],
+  "sorgu": { "metin": "haksız fiil" },
+  "sorgu_yorumu": { "notlar": [] },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "karar",
+      "kaynak": "bedesten",
+      "kimlik": "bedesten:1234567890",
+      "tur": "YARGITAYKARARI",
+      "mahkeme": "Yargıtay",
+      "daire": "4. Hukuk Dairesi",
+      "esas_no": "2024/512",
+      "karar_no": "2025/880",
+      "karar_tarihi": "2025-06-03",
+      "tr_uri": "tr://yargitay/4-hukuk-dairesi/2024-512/2025-880"
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "auto_proceed",
+  "olcum_zamani": "2026-12-19T10:00:00+03:00"
+}

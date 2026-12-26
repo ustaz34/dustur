@@ -1,0 +1,82 @@
+kimlik: e_ticaret.mesafeli_sozlesme.ifa_suresi
+surum: 7
+baslik: "Mesafeli sözleşmede edimin taahhüt edilen sürede ve mal satışlarında en geç otuz gün içinde yerine getirilmesi"
+alan: e_ticaret
+tetik:
+  tum:
+    - b2c_satis: true
+    - herhangi:
+        - elektronik_ticaret: true
+        - aracilik_hizmeti: true
+yukumluluk: >
+  Satıcı veya sağlayıcı, tüketicinin siparişinin kendisine ulaştığı andan itibaren taahhüt edilen süre içinde edimini
+  yerine getirir. Mal satışlarında bu süre her hâlükârda otuz günü geçemez. Satıcı veya sağlayıcı edimini bu süre
+  içinde yerine getirmezse tüketici, mal için de hizmet için de sözleşmeyi feshedebilir (iadenin süresi ve faizi:
+  Yönetmelik m.16/3). Tüketicinin isteği veya kişisel ihtiyaçları doğrultusunda hazırlanan mallar otuz günlük üst
+  sınırın dışındadır (`istisnalar`; bu istisna yükümlülüğü kaldırmaz, taahhüt edilen süre içinde ifa yine gerekir).
+  Mesafeli sözleşme, tarafların eş zamanlı fiziksel varlığı olmaksızın, uzaktan pazarlama için kurulmuş bir sistem
+  içinde, kurulduğu an da dâhil uzaktan iletişim araçlarıyla (ör. internet, telefon) kurulan sözleşmedir (m.48/1).
+  Kapsam dışı sözleşmeleri (m.48/7) Mesafeli Sözleşmeler Yönetmeliği m.2/2 sayar: ör. finansal hizmetler (6502 m.49
+  uygulanır), konut kiralama, paket tur, yolcu taşıma (bazı yükümlülükler sürer); bu kuralı uygulamadan önce listeye
+  bakın (tr://yonetmelik/20237/m2). Bu adresteki metin 10/8/2024 tarihlidir; 1/1/2026'da yürürlüğe giren değişiklik
+  (RG 24/5/2025-32909, ikincil kaynak) orada yoktur. Yükümlü, satıcı veya sağlayıcıdır. Sözleşmeye aracılık eden aracı
+  hizmet sağlayıcı (aracilik_hizmeti) bedeli onun adına tahsil ediyorsa teslim veya ifadan onunla birlikte
+  müteselsilen sorumludur; bedelin teslim veya ifadan sonra aktarıldığı durumlar bunun dışındadır (m.48/6-d; ayıplı
+  mal ve hizmetten doğan haklara ilişkin ikinci ayrık ile öbür sorumlulukları
+  e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk kuralındadır). 6502 m.3/1-h uyarınca elektronik ortamda
+  kullanılmak üzere hazırlanan yazılım, ses, görüntü ve benzeri gayri maddi mallar 'mal'dır; otuz günlük üst sınır
+  bunların satışına da uygulanır. Mal sağlama dışındaki her türlü tüketici işlemi (m.3/1-d; ör. dijital hizmete
+  erişim) 'hizmet'tir ve yalnız taahhüt edilen süre içinde ifa gerekir. Abonelik mal için de kurulabilir (m.52/1); mal
+  aboneliği hizmet sayılmaz. Yazılım satışı ile hizmet sunumunun ayrımı olguya bağlıdır. Aykırılıkta idari para cezası
+  verilir (m.77/1-a; Kanunda yazan tutar her işlem ya da sözleşme için 2.200 TL, her yıl yeniden değerleme oranında
+  artar: 5326 m.17/7; yıllık toplamın sınırı m.77/19'dadır).
+parametreler:
+  - { ad: mal_satisinda_ifa_suresi_ust_siniri, deger: 30, birim: gun, olcum_baslangici: siparisin_saticiya_ulastigi_an }
+dayanaklar:
+  - tr_uri: "tr://kanun/6502/m48/f3"
+    tertip: "5"
+    alinti: "Satıcı veya sağlayıcı, tüketicinin siparişinin kendisine ulaştığı andan itibaren taahhüt edilen süre içinde edimini yerine getirir."
+    metin_sha256: "9ee0bb89f51306bb9a51c2363d522ea3d9d514e44e64fddc98e77af61f6d0fcf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m48/f3"
+    tertip: "5"
+    alinti: "Tüketicinin isteği veya kişisel ihtiyaçları doğrultusunda hazırlanan mallara ilişkin sözleşmeler haricinde mal satışlarında bu süre her hâlükârda otuz günü geçemez."
+    metin_sha256: "9ee0bb89f51306bb9a51c2363d522ea3d9d514e44e64fddc98e77af61f6d0fcf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m48/f3"
+    tertip: "5"
+    alinti: "Satıcı veya sağlayıcının bu süre içinde edimini yerine getirmemesi durumunda tüketici sözleşmeyi feshedebilir."
+    metin_sha256: "9ee0bb89f51306bb9a51c2363d522ea3d9d514e44e64fddc98e77af61f6d0fcf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m3/f1/b-h"
+    tertip: "5"
+    alinti: "Mal: Alışverişe konu olan; taşınır eşya, konut veya tatil amaçlı taşınmaz mallar ile elektronik ortamda kullanılmak üzere hazırlanan yazılım, ses, görüntü ve benzeri her türlü gayri maddi malları,"
+    metin_sha256: "fcc122e7cb930c494cf400f58560bf81efb6476119d98cc124fadc1c4cd69955"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m3/f1/b-d"
+    tertip: "5"
+    alinti: "Hizmet: Bir ücret veya menfaat karşılığında yapılan ya da yapılması taahhüt edilen mal sağlama dışındaki her türlü tüketici işleminin konusunu,"
+    metin_sha256: "fcc122e7cb930c494cf400f58560bf81efb6476119d98cc124fadc1c4cd69955"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - e_ticaret.mesafeli_sozlesme.on_bilgilendirme
+  - e_ticaret.mesafeli_sozlesme.cayma_hakki
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null
+istisnalar:
+  - dayanak:
+      tr_uri: "tr://kanun/6502/m48/f3"
+      tertip: "5"
+      alinti: "Tüketicinin isteği veya kişisel ihtiyaçları doğrultusunda hazırlanan mallara ilişkin sözleşmeler haricinde"
+      metin_sha256: "9ee0bb89f51306bb9a51c2363d522ea3d9d514e44e64fddc98e77af61f6d0fcf"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Tüketicinin isteği veya kişisel ihtiyaçları doğrultusunda hazırlanan mallara ilişkin sözleşmelerde otuz günlük üst sınır uygulanmaz (taahhüt edilen süre içinde ifa yükümlülüğü sürer)."

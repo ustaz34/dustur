@@ -1,0 +1,40 @@
+.venv/
+node_modules/
+.wrangler/
+__pycache__/
+.dev.vars
+# Kurulum sahibinin YEREL wrangler yapılandırmaları (hesaba/kişiye özel değerler içerir: UA_ILETISIM, KV kimlikleri; izlenen wrangler.jsonc yer tutucuda kalır): docs/kurulum.md §A.4
+gateway/wrangler.yerel*.jsonc
+.superpowers/
+.ornekler/
+.claude/worktrees/
+# Görev 0 ölçüm araçları: ara dosyalar ve yerel (hesaba özel) Worker yapılandırması
+tools/arsiv-olcum/.durum/
+tools/arsiv-olcum/**/wrangler.yerel*.jsonc
+# kural-dogrula: CC0 mevzuat tohumunun (Deniz1923, sabit commit) yerel önbelleği; elle indirilir, repoya girmez
+gateway/.tohum-onbellek/
+# Sır ve makine-yerel dosyalar (önleyici: bugün hiçbiri izlenmiyor; `git add` kazara eklemesin)
+.env
+.env.*
+!.env.example
+# `.dev.vars` ortamlı biçimleri (ör. `.dev.vars.uretim`); sır taşır
+.dev.vars.*
+# TLS köprüsü, ice-aktarma ve ölçüm Worker'larının yerel kopyaları dahil, her dizindeki yerel wrangler yapılandırması
+**/wrangler.yerel*.jsonc
+# Claude Code makine-yerel dosyaları
+.claude/settings.local.json
+.claude/hooks/
+# wrangler'ın paketlemeden önce ayırdığı modüller: PDF.js, konu yeri etiketleyicisi, MCP 2026-07-28 yolu ve kanun geçmişi (gateway/scripts/pdfjs-ayir.mjs)
+gateway/src/uretilen/pdfjs.mjs
+gateway/src/uretilen/konu-yeri.mjs
+gateway/src/uretilen/govde-semasi.mjs
+gateway/src/uretilen/yeni-protokol.mjs
+gateway/src/uretilen/yetenekler.mjs
+gateway/src/uretilen/tarihce.mjs
+# vitest'in varsayılan çıktı dizini (json/blob raporları, ekler)
+gateway/.vitest/
+# git'in CRLF uyarılarından kalan artık çıktı
+err.txt
+# Kabul denetimi çıktıları (docs/kurulum.md §A.10): kapı günlüğü istek ayrıntısı ve IP taşır, rapor `--host-yaz` ile kapının gerçek adını
+gateway/tail*.txt
+kabul-raporu*.md

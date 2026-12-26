@@ -1,0 +1,41 @@
+kimlik: kvkk.kurul_inceleme.karar_yerine_getirme
+surum: 2
+baslik: "Kurulun hukuka aykırılıkların giderilmesine ilişkin kararının tebliğden itibaren en geç otuz gün içinde yerine getirilmesi"
+alan: kvkk
+# Rol: yalnız veri sorumlusuna özgü yükümlülük; saf işleyen (veri_isleme_rolu: isleyen) için dönmez, rol bilinmiyorsa koşullu döner.
+tetik:
+  tum:
+    - kisisel_veri: true
+    - degil:
+        veri_isleme_rolu: isleyen
+yukumluluk: >
+  Şikâyet üzerine veya resen yapılan inceleme sonucunda ihlalin varlığının anlaşılması hâlinde Kurul, tespit
+  ettiği hukuka aykırılıkların veri sorumlusu tarafından giderilmesine karar vererek ilgililere tebliğ eder. Bu
+  karar, tebliğden itibaren gecikmeksizin ve en geç otuz gün içinde yerine getirilir. Telafisi güç veya imkânsız
+  zararların doğması ve açıkça hukuka aykırılık olması hâlinde Kurul, veri işlenmesinin veya verinin yurt dışına
+  aktarılmasının durdurulmasına da karar verebilir (m.15/7); otuz günlük süre giderme kararı içindir, Kanun durdurma
+  kararı için süre yazmaz. Kurulun bu kararlarını yerine getirmeyen veri sorumlusuna idari para cezası verilir
+  (m.18/1-c; Kanunda yazan tutar 25.000–1.000.000 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7); kamu
+  kurumu ve bu nitelikteki meslek kuruluşunda disiplin işlemi yapılır (m.18/4).
+parametreler:
+  - { ad: karar_uygulama_suresi, deger: 30, birim: gun, olcum_baslangici: kurul_kararinin_teblig_tarihi }
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m15/f5
+    tertip: "5"
+    alinti: "Şikâyet üzerine veya resen yapılan inceleme sonucunda, ihlalin varlığının anlaşılması hâlinde Kurul, tespit ettiği hukuka aykırılıkların veri sorumlusu tarafından giderilmesine karar vererek ilgililere tebliğ eder."
+    metin_sha256: "3773fffa5fde41ab4b76f8c3d71b024bbccb98b1b2dbf37ee7e0744fee0bf378"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m15/f5
+    tertip: "5"
+    alinti: "Bu karar, tebliğden itibaren gecikmeksizin ve en geç otuz gün içinde yerine getirilir."
+    metin_sha256: "3773fffa5fde41ab4b76f8c3d71b024bbccb98b1b2dbf37ee7e0744fee0bf378"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.kurul_inceleme.bilgi_belge_gonderme
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

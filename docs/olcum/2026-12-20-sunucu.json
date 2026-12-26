@@ -1,0 +1,174 @@
+{
+  "surum": "0.1.0",
+  "zaman_utc": "2026-12-20T06:47:10Z",
+  "kovalar": [],
+  "sonuclar": [
+    {
+      "kimlik": "bedesten_ictihat_ara",
+      "host": "bedesten.adalet.gov.tr",
+      "url": "https://bedesten.adalet.gov.tr/emsal-karar/searchDocuments",
+      "http_kodu": 200,
+      "sure_ms": 203,
+      "icerik_turu": "application/json",
+      "hata": null,
+      "tls_dogrulama": "tamam",
+      "tls_hata_sinifi": null,
+      "el_sikisma_asamasi": null,
+      "beyan_charset": null,
+      "olculen_charset": "utf-8",
+      "captcha_isaretleri": []
+    },
+    {
+      "kimlik": "bedesten_mevzuat_ara",
+      "host": "bedesten.adalet.gov.tr",
+      "url": "https://bedesten.adalet.gov.tr/mevzuat/searchDocuments",
+      "http_kodu": 200,
+      "sure_ms": 1281,
+      "icerik_turu": "application/json",
+      "hata": null,
+      "tls_dogrulama": "tamam",
+      "tls_hata_sinifi": null,
+      "el_sikisma_asamasi": null,
+      "beyan_charset": null,
+      "olculen_charset": "utf-8",
+      "captcha_isaretleri": []
+    },
+    {
+      "kimlik": "bedesten_mevzuat_turleri",
+      "host": "bedesten.adalet.gov.tr",
+      "url": "https://bedesten.adalet.gov.tr/mevzuat/mevzuatTypes",
+      "http_kodu": null,
+      "sure_ms": 78,
+      "icerik_turu": null,
+      "hata": "ConnectError: [WinError 10054] Varolan bir bağlantı uzaktaki bir ana bilgisayar tarafından zorla kapatıldı (neden: ConnectionResetError)",
+      "tls_dogrulama": "hata",
+      "tls_hata_sinifi": "ConnectionResetError",
+      "el_sikisma_asamasi": "tls",
+      "beyan_charset": null,
+      "olculen_charset": null,
+      "captcha_isaretleri": []
+    },
+    {
+      "kimlik": "yargitay_ara",
+      "host": "karararama-services.yargitay.gov.tr",
+      "url": "https://karararama-services.yargitay.gov.tr/api/kararlar?searchText=kira&page=0&size=1&sortOrder=tarih_desc",
+      "http_kodu": 403,
+      "sure_ms": 94,
+      "icerik_turu": "text/html",
+      "hata": null,
+      "tls_dogrulama": "tamam",
+      "tls_hata_sinifi": null,
+      "el_sikisma_asamasi": null,
+      "beyan_charset": null,
+      "olculen_charset": "ascii",
+      "captcha_isaretleri": []
+    },
+    {
+      "kimlik": "aym_ara",
+      "host": "kararlarbilgibankasi.anayasa.gov.tr",
+      "url": "https://kararlarbilgibankasi.anayasa.gov.tr/api/core/public/search",
+      "http_kodu": 200,
+      "sure_ms": 234,
+      "icerik_turu": "application/json",
+      "hata": null,
+      "tls_dogrulama": "tamam",
+      "tls_hata_sinifi": null,
+      "el_sikisma_asamasi": null,
+      "beyan_charset": null,
+      "olculen_charset": "utf-8",
+      "captcha_isaretleri": []
+    },
+    {
+      "kimlik": "seddk_ana",
+      "host": "www.seddk.gov.tr",
+      "url": "https://www.seddk.gov.tr/",
+      "http_kodu": null,
+      "sure_ms": 63,
+      "icerik_turu": null,
+      "hata": "ConnectError: [SSL: UNEXPECTED_MESSAGE] unexpected message (_ssl.c:1010) (neden: SSLError)",
+      "tls_dogrulama": "hata",
+      "tls_hata_sinifi": "SSLError",
+      "el_sikisma_asamasi": "tls",
+      "beyan_charset": null,
+      "olculen_charset": null,
+      "captcha_isaretleri": []
+    }
+  ],
+  "atlananlar": [
+    {
+      "kimlik": "bedesten_ictihat_belge",
+      "kova": "bedesten",
+      "neden": "parametre_eksik:belge_id"
+    },
+    {
+      "kimlik": "bedesten_mevzuat_madde",
+      "kova": "bedesten",
+      "neden": "parametre_eksik:madde_id"
+    },
+    {
+      "kimlik": "bedesten_mevzuat_gerekce",
+      "kova": "bedesten",
+      "neden": "parametre_eksik:gerekce_id"
+    },
+    {
+      "kimlik": "yargitay_karar",
+      "kova": "yargitay",
+      "neden": "parametre_eksik:karar_uuid"
+    },
+    {
+      "kimlik": "aym_detay",
+      "kova": "aym",
+      "neden": "parametre_eksik:aym_id"
+    },
+    {
+      "kimlik": "rg_fihrist",
+      "kova": "cumhurbaskanligi",
+      "neden": "cumhurbaskanligi_varsayilan_atlanir"
+    },
+    {
+      "kimlik": "rg_kalem_htm",
+      "kova": "cumhurbaskanligi",
+      "neden": "cumhurbaskanligi_varsayilan_atlanir"
+    },
+    {
+      "kimlik": "rg_kalem_pdf",
+      "kova": "cumhurbaskanligi",
+      "neden": "cumhurbaskanligi_varsayilan_atlanir"
+    },
+    {
+      "kimlik": "mevzuat_gov_ara",
+      "kova": "cumhurbaskanligi",
+      "neden": "cumhurbaskanligi_varsayilan_atlanir"
+    },
+    {
+      "kimlik": "mevzuat_gov_metin",
+      "kova": "cumhurbaskanligi",
+      "neden": "cumhurbaskanligi_varsayilan_atlanir"
+    },
+    {
+      "kimlik": "kaysis_ana",
+      "kova": "cumhurbaskanligi",
+      "neden": "cumhurbaskanligi_varsayilan_atlanir"
+    },
+    {
+      "kimlik": "bedesten_mevzuat_madde_agaci",
+      "kova": "bedesten",
+      "neden": "devre_acik:yanit_alinamadi"
+    },
+    {
+      "kimlik": "bedesten_mevzuat_metni",
+      "kova": "bedesten",
+      "neden": "devre_acik:yanit_alinamadi"
+    },
+    {
+      "kimlik": "yargitay_daireler",
+      "kova": "yargitay",
+      "neden": "devre_acik:http_403"
+    },
+    {
+      "kimlik": "yargitay_mahkeme_turleri",
+      "kova": "yargitay",
+      "neden": "devre_acik:http_403"
+    }
+  ]
+}

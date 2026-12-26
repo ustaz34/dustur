@@ -1,0 +1,61 @@
+kimlik: kvkk.imha.sebeplerin_ortadan_kalkmasi
+surum: 4
+baslik: "İşlenmesini gerektiren sebeplerin ortadan kalkması hâlinde kişisel verinin silinmesi, yok edilmesi veya anonim hâle getirilmesi"
+alan: kvkk
+# Rol: yalnız veri sorumlusuna özgü yükümlülük; saf işleyen (veri_isleme_rolu: isleyen) için dönmez, rol bilinmiyorsa koşullu döner.
+tetik:
+  tum:
+    - kisisel_veri: true
+    - degil:
+        veri_isleme_rolu: isleyen
+yukumluluk: >
+  Kişisel veriler, Kanuna ve ilgili diğer kanun hükümlerine uygun olarak işlenmiş olsa bile, işlenmesini
+  gerektiren sebeplerin ortadan kalkması hâlinde veri sorumlusu tarafından resen veya ilgili kişinin talebi üzerine
+  silinir, yok edilir veya anonim hâle getirilir. Buna aykırı olarak veriyi silmeyen veya anonim hâle getirmeyenler
+  5237 m.138'e göre cezalandırılır (m.17/2; bir yıldan iki yıla kadar hapis). Silme, verinin ilgili kullanıcılar
+  (teknik depolama, koruma ve yedekleme sorumluları dışında veriyi işleyenler) için hiçbir şekilde erişilemez ve
+  yeniden kullanılamaz kılınmasıdır (tr://yonetmelik/24038/m8). Anonim hâle getirme, kişisel verilerin başka verilerle
+  eşleştirilerek dahi hiçbir surette kimliği belirli veya belirlenebilir bir gerçek kişiyle ilişkilendirilemeyecek
+  hâle getirilmesidir. Resen imha, yükümlülük doğduktan sonra, saklama ve imha politikası hazırlamış olanda ilk
+  periyodik imhada (aralığı en çok altı ay), politika hazırlamakla, yani VERBİS'e kayıtla yükümlü olmayanda üç ay
+  içinde yapılır; işlemler kaydedilir, kayıtlar en az üç yıl saklanır (Kanun m.7/3; Yönetmelik m.5, 7/3, 11).
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m7/f1
+    tertip: "5"
+    alinti: "Bu Kanun ve ilgili diğer kanun hükümlerine uygun olarak işlenmiş olmasına rağmen, işlenmesini gerektiren sebeplerin ortadan kalkması hâlinde kişisel veriler resen veya ilgili kişinin talebi üzerine veri sorumlusu tarafından silinir, yok edilir veya anonim hâle getirilir."
+    metin_sha256: "1578ee2f8b6c1f76b07cbd254c0802ec7c0dfb65ac97ac413dc86d3545736af8"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m3/f1/b-b
+    tertip: "5"
+    alinti: "Anonim hâle getirme: Kişisel verilerin, başka verilerle eşleştirilerek dahi hiçbir surette kimliği belirli veya belirlenebilir bir gerçek kişiyle ilişkilendirilemeyecek hâle getirilmesini,"
+    metin_sha256: "95c6b41d1622c7006b0958b357f566c15632f8f1a111606e2deb0d65b0942634"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m7/f3
+    tertip: "5"
+    alinti: "Kişisel verilerin silinmesine, yok edilmesine veya anonim hâle getirilmesine ilişkin usul ve esaslar yönetmelikle düzenlenir."
+    metin_sha256: "1578ee2f8b6c1f76b07cbd254c0802ec7c0dfb65ac97ac413dc86d3545736af8"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.ilgili_kisi.haklar
+  - kvkk.ilgili_kisi.basvuru_sonuclandirma
+  - kvkk.isleme.genel_ilkeler
+  - kvkk.imha.saklama_ve_imha_politikasi
+  - kvkk.imha.periyodik_imha
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null
+istisnalar:
+  - dayanak:
+      tr_uri: tr://kanun/6698/m7/f2
+      tertip: "5"
+      alinti: "Kişisel verilerin silinmesi, yok edilmesi veya anonim hâle getirilmesine ilişkin diğer kanunlarda yer alan hükümler saklıdır."
+      metin_sha256: "1578ee2f8b6c1f76b07cbd254c0802ec7c0dfb65ac97ac413dc86d3545736af8"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Silme, yok etme ve anonim hâle getirmeye ilişkin diğer kanunlardaki hükümler saklıdır (m.7/2): özel silme kuralı varsa o uygulanır; mevzuatta öngörülen saklama süresi dolmadan veri silinmez (m.4/2-d)."

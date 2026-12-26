@@ -1,0 +1,174 @@
+{
+  // Ana kapı Worker'ı: OAuth 2.1 sağlayıcı + MCP sunucusu (McpAgent) + sahip doğrulaması (Cloudflare Access).
+  // Ölçüm Worker'ı (Aşama 0) ayrıdır: wrangler.olcum.jsonc; arşiv içe aktarma Worker'ı da ayrıdır: wrangler.ice-aktarma.jsonc. Testler yalnız yerelde (Miniflare) koşar; deploy kurulumu yapan kişinindir
+  // (docs/kurulum.md): bu dosya depoda yer tutucularla durur, gerçek değerler depoya YAZILMAZ.
+  //
+  // ── Alan adısız (ücretsiz) dağıtım ───────────────────────────────────────────────────────────────
+  //   * Kapı workers.dev'de yayımlanır: https://ustaz-hukuk.<alt-alan>.workers.dev (`workers_dev: true`; önizleme adresleri kapalı).
+  //     `MCP_RESOURCE` bu adresin `/mcp` yoludur: https://ustaz-hukuk.<alt-alan>.workers.dev/mcp. Gerçek alt alan depoya yazılmaz;
+  //     deploy sırasında `npx wrangler deploy --var MCP_RESOURCE:<adres>` ile verilir (docs/kurulum.md §A.5).
+  //   * Kaynak çağrıları kapı Worker'ının İÇİNDE yapılır (src/kaynak/): Türkiye'deki Python işçisi, Cloudflare Tunnel ve Workers VPC bağlaması
+  //     2026-12-20'de emekli edildi; bağlama, servis kimliği, işçi anahtarı ya da Access servis belirteci YOKTUR. Kaynaklara giden isteklerin
+  //     User-Agent'ına yazılan iletişim adresi `UA_ILETISIM`'dir (aşağıdaki `vars`; docs/kurulum.md §A.3).
+  //   * /authorize için Access: workers.dev ana bilgisayar adında YOL BAZLI self-hosted uygulama (`<host>/authorize`). Bütün Worker'ı
+  //     koruyan Worker düzeyinde Access KULLANILMAZ (MCP istemcileri OAuth ile gelir; Worker düzeyinde Access ayrıca WebSocket'i bozar).
+  //   * Alan adlı kurulum isteğe bağlıdır: `workers_dev`'i kapatıp `routes` ile özel alan ekleyin (docs/kurulum.md §A.11).
+  //
+  // ── Sırlar (secret). Bu dosyaya YAZILMAZ ────────────────────────────────────────────────────────
+  //   Yerelde gateway/.dev.vars (gitignore'da), üretimde `npx wrangler secret put <AD>` (değer komut satırına yazılmaz; istemde girilir):
+  //     GELISTIRME_API_ANAHTARI yalnız ORTAM="gelistirme" iken geçerli geliştirme Bearer anahtarı (uzun, rastgele; en az 32 karakter, kısası reddedilir)
+  //     SAHIP_EPOSTA            kurulum sahibinin e-postası (kişisel veri: açık depoya konmaz)
+  //   Aynı adlı bir sırrı `vars` içine de yazmayın; deploy çakışır.
+  //
+  // ── Yerelde `wrangler dev` ile geliştirme anahtarı ──────────────────────────────────────────────
+  //   gateway/.dev.vars içinde ORTAM=gelistirme, GELISTIRME_API_ANAHTARI=<uzun rastgele, en az 32 karakter> ve MCP_RESOURCE'u
+  //   YEREL adrese ayarlayın: MCP_RESOURCE=http://localhost:8787/mcp. Her belirteç MCP_RESOURCE'a bağlıdır;
+  //   değer istemcinin bağlandığı adresle uyuşmazsa (aşağıdaki yer tutucu dahil) istekler 401 alır. Kaynaklara istek çıkması için UA_ILETISIM=<adres> de
+  //   .dev.vars'a yazılır (boşken kaynaklar `ayristirma/yapilandirma` verir).
+  //
+  // ── Hız sınırı ───────────────────────────────────────────────────────────────────────────────────
+  //   /oauth/register (dinamik istemci kaydı) ve /oauth/token kimlik doğrulamasızdır. WAF hız kuralı `workers.dev` ana bilgisayar adında tanımlanamadığından sınır KOD DÜZEYİNDEdir:
+  //   aşağıdaki `ratelimits` bağlaması (`OAUTH_HIZ_SINIRI`, IP başına 10 istek / 60 sn; src/index.ts `oauthHizSiniri`) aşımda 429 verir. Ek ücret yoktur; bağlama konum başına sayar
+  //   (`scope: "global"` eklenmedi: sayaç her Cloudflare konumunda ayrıdır, saldırgan tek bir konuma düştüğünde sınırlanır). `namespace_id` hesap içinde benzersiz bir tamsayı dizesidir
+  //   (sır değil); hesapta başka bir hız sınırlayıcıyla çakışırsa değiştirin. Kayıtlar yine 90 günde silinir (src/index.ts ISTEMCI_KAYIT_OMRU_SN).
+  //
+  // ── Sır olmayan, kuruluma özel değişkenler ──────────────────────────────────────────────────────
+  //   Aşağıdaki `vars` yer tutuculardır; kurulumda kendi değerlerinizle değiştirin (ya da .dev.vars ile ezin).
+  //   ACCESS_TAKIM_ALANI, ACCESS_AUD ya da SAHIP_EPOSTA boşsa /authorize ve istemci kaydı (POST /oauth/register) herkese 403 verir (kapalı başarısız).
+  //   UA_ILETISIM boşsa kaynaklara hiç istek çıkmaz.
+  "name": "ustaz-hukuk",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // `agents` paketi Node uyumluluğunu ister.
+  "compatibility_flags": ["nodejs_compat"],
+  // `?raw` ile içe aktarılan gömülü JSON'lar metin modülü olur: açılışta derlenmez (src/gomulu-json.ts; docs/kurulum.md "Açılış süresi").
+  "rules": [
+    { "type": "Text", "globs": ["**/*.json?raw"], "fallthrough": true },
+    { "type": "ESModule", "globs": ["**/uretilen/pdfjs.mjs", "**/uretilen/konu-yeri.mjs", "**/uretilen/govde-semasi.mjs", "**/uretilen/tarihce.mjs", "**/uretilen/yeni-protokol.mjs", "**/uretilen/yetenekler.mjs"], "fallthrough": true }
+  ],
+  // PDF.js betiğin üçte biridir ve yalnız PDF okurken gerekir: ayrı modül olarak yüklenir, ilk PDF'e kadar derlenmez (scripts/pdfjs-ayir.mjs; aşağıdaki `alias`).
+  // Konu yeri etiketleyicisi (karsi-tez/bolum.ts; yalnız konulu `karsi_tez_tara` kullanır) ve gövde şemaları (kaynak/sema.ts; yalnız kaynağa gidilirken gerekir) de böyledir. Kanun geçmişinin gövdeleri (araclar/tarihce-modulu.ts; yalnız `mevzuat_tarihce` ve `mevzuat_takip`), MCP 2026-07-28 yolu (yeni-protokol.ts) ve yetenek metinleri (yetenekler.ts) de betiği büyütmesin diye ayrıdır.
+  "build": { "command": "node scripts/pdfjs-ayir.mjs" },
+  "find_additional_modules": true,
+  // `agents` paketinin çektiği ama kapının hiç çalıştırmadığı MCP SDK v2 ve e-posta modülü (`mimetext`), zod'un İngilizce dışındaki dilleri (`../locales/index.js`): yerlerine boş modüller girer (gerekçe dosyaların başında; `npm run paket-denetimi` paketi bunlarla çalıştırıp sınar).
+  "alias": {
+    "@modelcontextprotocol/client": "./src/bos-moduller/mcp-v2-istemci.ts",
+    "@modelcontextprotocol/client/validators/cf-worker": "./src/bos-moduller/mcp-v2-istemci.ts",
+    "@modelcontextprotocol/server": "./src/bos-moduller/mcp-v2-sunucu.ts",
+    "mimetext": "./src/bos-moduller/mimetext.ts",
+    "../locales/index.js": "./src/bos-moduller/zod-dilleri.ts",
+    "unpdf/pdfjs": "./src/pdfjs-ayri.mjs",
+    "./konu-yeri": "./src/konu-yeri-ayri.mjs",
+    "./govde-semasi": "./src/govde-semasi-ayri.mjs",
+    "./tarihce-yukle": "./src/tarihce-ayri.mjs",
+    "./yeni-protokol": "./src/yeni-protokol-ayri.mjs",
+    "../yetenekler": "./src/yetenekler-ayri.mjs"
+  },
+  // Küçültülmüş betik daha hızlı derlenir. `keep_names` hata ve sınıf adlarını korur: günlük ve hata zarfı onları yazar.
+  "minify": true,
+  "keep_names": true,
+  // Alan adısız dağıtım: kapı workers.dev alt alanından sunulur. Önizleme adresleri (sürüm başına ayrı alt alan) kapalı kalır.
+  "workers_dev": true,
+  "preview_urls": false,
+
+  // Günlük kararı (R3 M-12): `observability` bloğu BİLEREK yoktur; Workers Logs (kalıcı günlük) AÇIK DEĞİLDİR. Kodun kendi günlükleri sorgu metni/PII/belirteç yazmaz, ama kütüphane ve SDK
+  // günlükleri (agents, OAuth sağlayıcısı, MCP SDK) bu yönden denetlenemez; kalıcı günlük açmak bu yüzden kullanıcı kararıdır (açmadan önce kütüphane çıktısı gözden geçirilir).
+  // Canlı tanı için `wrangler tail` kullanılır (ör. 06:17 UTC kanarya cron'u: `kanarya_turu_basladi` / `kanarya_turu_bitti` satırları); kalıcı kayıt yerine kanarya sonuçları bekçide
+  // saklanır ve `kaynak_saglik` aracında görünür. TLS köprüsü Worker'ında da `observability.enabled: false` açıkça yazılıdır (kaplar/tls-koprusu/wrangler.jsonc).
+
+  // Dört cron (src/zamanlanmis.ts `controller.cron`a göre ayırır):
+  //   "17 6 * * *"  06:17 UTC = 09:17 İstanbul. Günlük kanarya: her aktif kaynağın kanaryası kova kuyruğundan geçer; sonuç bekçide saklanır.
+  //   "30 0 * * *"  00:30 UTC = 03:30 İstanbul. Gece arşiv bakımı: vektörü yarım kalan belgeler arşiv kuyruğuna yeniden atılır (src/arsiv/kuyruk.ts geceYenidenKuyrukla).
+  //   "3,13,23,33,43,53 * * * *"  On dakikada bir: vektörü bekleyen belge varken arşiv kuyruğunu 1000 iletiye tamamlar, bekleyen yoksa tek satır okuyup döner (vektorKuyrugunuDoldur). Dakikaları gece işiyle çakışmaz.
+  //   "50 2 * * *"  02:50 UTC = 05:50 İstanbul. Doktrin künyeleri (Crossref, DOAJ) ayda bir toplanır: her gece uyanır, bu ayın deposu varsa hemen döner (src/doktrin/topla.ts doktrinDeposunuTazele).
+  "triggers": { "crons": ["17 6 * * *", "30 0 * * *", "3,13,23,33,43,53 * * * *", "50 2 * * *"] },
+
+  // Kimlik doğrulamasız OAuth uçları için IP başına hız sınırı (yukarıdaki "Hız sınırı"): `period` yalnız 10 ya da 60 olabilir (wrangler 4.176 şeması).
+  "ratelimits": [{ "name": "OAUTH_HIZ_SINIRI", "namespace_id": "421001", "simple": { "limit": 10, "period": 60 } }],
+
+  "durable_objects": {
+    "bindings": [
+      // McpAgent.serve("/mcp") varsayılan olarak MCP_OBJECT bağlamasını arar.
+      { "name": "MCP_OBJECT", "class_name": "HukukMCP" },
+      // Kova bekçisi (tek uçuş, hız sınırı, kuyruk, devre kesici): src/bekci.ts. Kimlik `idFromName(manifest.kova)`.
+      { "name": "BEKCI", "class_name": "KovaBekcisi" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HukukMCP", "KovaBekcisi"] }],
+
+  // `id` verilmez: wrangler deploy sırasında ad kadar kaynağı kendisi açar (otomatik sağlama).
+  "kv_namespaces": [
+    { "binding": "OAUTH_KV" }, // OAuth istemcileri, yetkilendirme kodları ve belirteçler
+    { "binding": "KUNYE_KV" } // künye önbelleği
+  ],
+  "r2_buckets": [
+    // Ham belge arşivi. Kova adı yer tutucudur.
+    { "binding": "HAM", "bucket_name": "loop-hukuk-ham" },
+    // Arşiv soğuk katmanı: gzip metin paketleri (src/arsiv/paket.ts). Tavan: R2_BAYT_TAVANI (src/arsiv/tipler.ts).
+    { "binding": "ARSIV_PAKET", "bucket_name": "loop-hukuk-arsiv" }
+  ],
+
+  // ── Arşiv temeli (Aşama 2 / Alt proje 1): spec docs/superpowers/specs/2026-12-20-arsiv-temeli-design.md ─────────────────────
+  //   Bağlamalar burada kimliksizdir: ana kurulumda kaynaklar 2026-12-22'den beri açık, başka kurulumda önce açılmalıdır (docs/kurulum.md §D). Gerçek kimlikler (D1 `database_id` gibi) bu izlenen dosyaya YAZILMAZ;
+  //   yalnız git dışı `wrangler.yerel.jsonc` kopyasına eklenir (docs/kurulum.md §A.4). Testler yalnız yerelde koşar (Miniflare).
+  //   D1 göçleri: `migrations/<ad>/` altındaki SQL dosyaları (`wrangler d1 migrations apply <ad> --remote`; testte vitest.config.ts uygular).
+  "d1_databases": [
+    // Sıcak katman: belge, parça, FTS5, kota sayaçları, iş durumu.
+    { "binding": "ARSIV_SICAK", "database_name": "arsiv-sicak", "migrations_dir": "migrations/arsiv_sicak" },
+    // Soğuk katman: 11M karar künyesi ve içe aktarma ilerlemesi.
+    { "binding": "ARSIV_SOGUK", "database_name": "arsiv-soguk", "migrations_dir": "migrations/arsiv_soguk" }
+  ],
+  // Anlam araması: 256 boyut, kosinüs (src/arsiv/tipler.ts VEKTOR_BOYUTU). Metadata dizinleri: tur, mahkeme_duzeyi, yil (docs/kurulum.md §D).
+  "vectorize": [{ "binding": "ARSIV_VEKTOR", "index_name": "arsiv-vektor" }],
+  // Workers AI (gömme): çağrılar AI Gateway `AI_GATEWAY_KIMLIGI` üzerinden gider (aşağıdaki `vars`).
+  "ai": { "binding": "AI" },
+  "queues": {
+    // Canlıdan okunan belgelerin arşive alınması (read-through) ve gece yeniden kuyruklama: src/arsiv/kuyruk.ts. Kuyruk adları hesapta benzersizdir: `ustaz-` öneki bu projeye aittir (docs/kurulum.md §D.2).
+    // `ARSIV_KUYRUK_OLU`: DLQ'nun ÜRETİCİ bağlaması, yalnız `metrics()` (bekleyen ileti sayısı) için: `kaynak_saglik` arşiv bölümü `dlq` alanını buradan okur (src/arsiv/saglik.ts). Hiçbir kod DLQ'ya ileti göndermez.
+    // DLQ (`ustaz-arsiv-ici-olu`) tüketici yapılandırması için zaten hesapta olmak zorundadır (docs/kurulum.md: `wrangler queues create`); yeni kuyruk ya da maliyet kalemi doğmaz.
+    "producers": [
+      { "binding": "ARSIV_KUYRUK", "queue": "ustaz-arsiv-ici" },
+      { "binding": "ARSIV_KUYRUK_OLU", "queue": "ustaz-arsiv-ici-olu" }
+    ],
+    // Tüketici bu Worker'ın `queue` işleyicisidir (src/index.ts). Başarısız ileti en çok 3 kez yeniden denenir (`max_retries`; src/arsiv/kuyruk.ts `KUYRUK_MAX_RETRIES` ile aynı olmalı: 1 ilk + 3 yeniden = 4
+    // teslimat), sonra ölü mektup kuyruğuna (DLQ) düşer: kalıcı hata sessizce yutulmaz. DLQ'nun tüketicisi YOKTUR: iletiler orada beklemede kalır (inceleme ve yeniden oynatma Cloudflare panosundan).
+    // PARTİ VE EŞZAMANLILIK AÇIKÇA SABİTLENİR (Cloudflare varsayılanları: `max_batch_size` 10, `max_concurrency` otomatik). Kapıya `limits` KONMAZ (ayrı içe aktarma Worker'ı; tüm çağrıları etkilerdi): `queue`
+    // çağrısı varsayılan 30 sn CPU sınırına tabidir ve tüketici bir partideki iletileri SIRAYLA işler. En kötü tek belge (2 MiB HTML ≈ 1,85 milyon karakter) ölçülen/ekstrapole CPU ≈ 2,5 sn (kök bulma, normalleştirme,
+    // maskeleme, parçalama); 10'luk parti ≈ 25 sn ile sınıra dayanırdı, 5'lik parti ≈ 12,5 sn ile 2 kattan fazla pay bırakır: `max_batch_size: 5`. Sınıra yine de takılan çağrı, ack edilmemiş bütün iletileri yeniden
+    // denemeye düşürür (`attempts` artar): küçük parti bunun bedelini de küçültür. `max_concurrency: 5`: 1000 vektör iletisi otomatik eşzamanlılıkla onlarca tüketiciye yayılıp aynı D1'e ve Workers AI'ya
+    // aynı anda yüklenirdi. Tüketici her partiyi sırayla işlediğinden aynı anda en çok 5 belge işlenir. Dayanak (canlı günlük, 23 Aralık 2026, 70 belge, hata yok): bir belgenin vektörü ≈ 2,6 sn + 16 parçalık gömme
+    // çağrısı başına ≈ 2 sn; 5 tüketici dakikada en çok ≈ 150 gömme çağrısı yapar, Workers AI sınırı 3.000'dir. 22.700 belge 3 tüketiciyle ≈ 8–12, 5 tüketiciyle ≈ 5–7 saat sürer. `retry_delay` konmaz: her yeniden deneme iletide gecikmeyle (`retry({delaySeconds})`, artan) istenir.
+    "consumers": [{ "queue": "ustaz-arsiv-ici", "max_batch_size": 5, "max_concurrency": 5, "max_retries": 3, "dead_letter_queue": "ustaz-arsiv-ici-olu" }]
+  },
+
+  // ── TLS köprüsü ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  //   kvkk.gov.tr TLS'te ara sertifikayı göndermez: Workers `fetch` bu sitede 526 alır. `egress: kap` kaynaklarının istekleri bu servis bağlamasıyla AYRI bir Worker + Cloudflare Container'a gider
+  //   (gateway/kaplar/tls-koprusu/, istemci src/kaynak/kopru.ts); Container TLS'i sabitlenmiş ara sertifikayla DOĞRULAYARAK getirir. Köprünün genel adresi YOKTUR: erişim yalnız bu bağlamadır.
+  //   Bağlama çalışma zamanında yoksa kapı AÇIK hata verir (`ayristirma/kopru_yok`); düz `fetch`'e düşmez.
+  //   SIRA: hedef Worker hesapta yoksa bu dosyayla `wrangler deploy` servis bağlamasını çözemez ve HATA verir (kuru koşu etkilenmez): önce köprü (`cd kaplar/tls-koprusu; npx wrangler deploy`),
+  //   sonra kapı (kaplar/tls-koprusu/README.md "Deploy öncesi"). Ana kurulumda köprü 2026-12-22'den beri canlıdadır. Testlerde (Miniflare) hedef Worker yoktur; kapı testleri köprüyü sahte verir.
+  "services": [{ "binding": "TLS_KOPRUSU", "service": "ustaz-hukuk-tls-koprusu" }],
+  // Tek seferlik içe aktarmalar (`KorpusIceAktarma`, `MevzuatTohum`) bu Worker'da DEĞİLDİR: ayrı, dışa kapalı bir Worker'da barınır (wrangler.ice-aktarma.jsonc, giriş src/ice-aktarma-giris.ts).
+  // Sebep: Workflow adımları 5 dk CPU ve çok sayıda alt istek ister; `limits` Worker'ın TÜM çağrılarına uygulandığından kapıya konsaydı kimlik doğrulamalı MCP yüzeyi de açılırdı. Bu yüzden
+  // kapıda `workflows` bağlaması ve `limits` YOKTUR (kapı hiçbir Workflow'u tetiklemez); tetikleme `wrangler workflows trigger -c wrangler.yerel-ice-aktarma.jsonc` ile yapılır (docs/kurulum.md §D.4).
+
+  "vars": {
+    // Güvenli varsayılan: üretim. "gelistirme" iki yoldan açılır: (a) yerelde `.dev.vars` ile; (b) Zero Trust'sız GEÇİCİ canlı yayında her deploy'da
+    // `--var ORTAM:gelistirme` ile (docs/kurulum.md §A.10; ek olarak en az 32 karakterlik GELISTIRME_API_ANAHTARI secret'ı gerekir).
+    // `--var` verilmeyen deploy bu varsayılana (uretim) döner ve geliştirme anahtarını anında geçersiz kılar. Ürünleştirmede (b) kaldırılır.
+    "ORTAM": "uretim",
+    // MCP istemcilerinin bağlandığı adres; her belirteç buna bağlanır. Yer tutucu bilerek geçersizdir (.invalid): gerçek değer
+    // https://ustaz-hukuk.<alt-alan>.workers.dev/mcp biçimindedir ve deploy'da `--var MCP_RESOURCE:<adres>` ile verilir.
+    "MCP_RESOURCE": "https://ustaz-hukuk.alt-alan.invalid/mcp",
+    // Cloudflare Zero Trust takım alan adı, örn. "takim.cloudflareaccess.com" (şemasız, yolsuz).
+    "ACCESS_TAKIM_ALANI": "",
+    // /authorize için Access uygulamasının AUD etiketi.
+    "ACCESS_AUD": "",
+    // Kaynaklara giden isteklerin User-Agent iletişim adresi: `loop-hukuk-altyapi/<sürüm> (+<adres>)` (e-posta ya da site adresi; parantez ve satır sonu içeremez; TLS köprüsüne giden kaynaklar için yalnız yazdırılabilir ASCII: ğ/ç/ş gibi karakterler köprüde `kopru_ua_ascii_degil` verir).
+    // BOŞ yer tutucu: kapalı başarısız (boşken kaynağa HİÇ istek çıkmaz). Kişisel olabilir: gerçek değer depoya YAZILMAZ; git dışı `wrangler.yerel.jsonc` içindeki
+    // `vars`'a ya da her deploy'da `--var UA_ILETISIM:<adres>` ile verilir (docs/kurulum.md §A.3).
+    "UA_ILETISIM": "",
+    // Arşivin Workers AI çağrılarının geçtiği AI Gateway'in kimliği (pano; aylık 1 $ harcama sınırı: docs/kurulum.md §D). Sır değildir.
+    "AI_GATEWAY_KIMLIGI": "hukuk-arsiv"
+  }
+}

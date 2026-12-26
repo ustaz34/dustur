@@ -1,0 +1,18 @@
+{
+  "durum": "sonuc_yok",
+  "sebep": null,
+  "uyari": [],
+  "kaynak": "bedesten",
+  "kaynaklar_durumu": [
+    { "kaynak": "bedesten", "durum": "tamam", "toplam": 0 }
+  ],
+  "sorgu": { "ifade": "ödeme emrine karşı çıkma", "kanun_dili": "ödeme emrine itiraz" },
+  "sorgu_yorumu": { "notlar": [] },
+  "toplam": 0,
+  "kapsam_notu": null,
+  "sonuclar": [],
+  "yakin_maddeler": [{ "neden": "kanun_dili", "kanun": "2004", "madde": "" }],
+  "belgeler": [],
+  "agent_action_hint": "auto_proceed",
+  "olcum_zamani": "2026-12-24T10:00:00+03:00"
+}

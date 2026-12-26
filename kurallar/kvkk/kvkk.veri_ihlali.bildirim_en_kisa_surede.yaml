@@ -1,0 +1,41 @@
+kimlik: kvkk.veri_ihlali.bildirim_en_kisa_surede
+surum: 6
+baslik: "Verilerin kanuni olmayan yollarla elde edilmesi (veri ihlali) hâlinde ilgilisine ve Kurula en kısa sürede bildirim"
+alan: kvkk
+# Rol: yalnız veri sorumlusuna özgü yükümlülük; saf işleyen (veri_isleme_rolu: isleyen) için dönmez, rol bilinmiyorsa koşullu döner.
+tetik:
+  tum:
+    - kisisel_veri: true
+    - degil:
+        veri_isleme_rolu: isleyen
+yukumluluk: >
+  İşlenen kişisel verilerin kanuni olmayan yollarla başkaları tarafından elde edilmesi hâlinde veri sorumlusu bu
+  durumu en kısa sürede ilgilisine ve Kurula bildirir. Kurul, gerekmesi hâlinde bu durumu kendi internet
+  sitesinde ya da uygun göreceği başka bir yöntemle ilan edebilir. Kanun metni süreyi sayıyla değil 'en kısa
+  sürede' ibaresiyle belirler; Kurul bu ibareyi Kurula bildirim için sayısal bir süreyle somutlaştırmıştır (Kurul
+  kararı; karar metni bu katalogda kaynaktan doğrulanmamıştır), bu nedenle bildirim süresi için yalnız Kanun lafzına
+  bakmak yeterli değildir.
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m12/f5
+    tertip: "5"
+    alinti: "İşlenen kişisel verilerin kanuni olmayan yollarla başkaları tarafından elde edilmesi hâlinde, veri sorumlusu bu durumu en kısa sürede ilgilisine ve Kurula bildirir."
+    metin_sha256: "50e1c7c60685037c49555db38035c20d71e16783c80d8ec83f3a987f3f9e3457"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m12/f5
+    tertip: "5"
+    alinti: "Kurul, gerekmesi hâlinde bu durumu, kendi internet sitesinde ya da uygun göreceği başka bir yöntemle ilan edebilir."
+    metin_sha256: "50e1c7c60685037c49555db38035c20d71e16783c80d8ec83f3a987f3f9e3457"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.veri_guvenligi.teknik_idari_tedbirler
+  - kvkk.veri_ihlali.kurul_72_saat
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu:
+  not: "Kanun 'en kısa sürede' der, sayı vermez. Kurul, 24/1/2019 tarihli ve 2019/10 sayılı kararıyla bu ibareyi somutlaştırmıştır: Kurula bildirim, ihlalin veri sorumlusu tarafından öğrenilmesinden itibaren gecikmeksizin ve en geç 72 saat içinde (bu sürede yapılamıyorsa gecikme gerekçeleriyle birlikte); ilgili kişilere bildirim, etkilenenlerin belirlenmesinden sonra makul olan en kısa sürede. Bu sayı Kanunda değil Kurul kararındadır; kararın metni resmî kaynaktan okunmamıştır (ikincil kaynak, doğrulanmadı)."
+  tr_uri: ["tr://kurul/kvkk/2019-10"]

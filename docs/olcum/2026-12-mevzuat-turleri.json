@@ -1,0 +1,622 @@
+{
+ "olcum_tarihi": "2026-12-20",
+ "gorev": "Uyum katmanı Task 6, Adım 1: Bedesten mevzuat tür kodları",
+ "kaynak": "https://bedesten.adalet.gov.tr (Adalet Bakanlığı Bedesten, mevzuat uçları)",
+ "yontem": {
+  "cikis": "Cloudflare Workers çıkışı: geçici ölçüm Worker'ı (olcum-mevzuat-tur) dağıtıldı, 8 istek atıldı, ardından silindi. Bu makinenin IP'sinden kaynağa istek atılmadı.",
+  "istek_sayisi": 8,
+  "istekler_arasi_en_az_sn": 4.5,
+  "istekler": [
+   "1 × POST /mevzuat/mevzuatTypes (tür listesi)",
+   "7 × POST /mevzuat/searchDocuments (CB_KARARNAME [mevzuatNo=1 ile birlikte], KHK, TEBLIGLER, KKY, UY, YONETMELIK, CB_YONETMELIK)"
+  ],
+  "user_agent": "loop-hukuk-altyapi/0.1.0 (+<proje iletişim adresi: yalnız dağıtım anında --var ile verildi, depoya yazılmadı>)",
+  "tarayici_taklidi": false,
+  "robots": "sources/bedesten.yaml: robots yok (404); yeni robots isteği atılmadı",
+  "captcha_veya_waf_atlatma": false,
+  "temizlik": "Worker ölçümden sonra silindi; `wrangler deployments list --name olcum-mevzuat-tur` 'Worker does not exist' (code 10007) döndü, workers.dev adresi 404 verdi.",
+  "govde_notu": "Kaynak gövdeleri depoya yazılmadı; aşağıda yalnız alan adları ve kısaltılmış örnek değerler vardır (kişisel veri yok: mevzuat başlıkları kamuya açık)."
+ },
+ "istek_bicimi": {
+  "tur_listesi": {
+   "yol": "POST /mevzuat/mevzuatTypes",
+   "govde": {
+    "applicationName": "UyapMevzuat"
+   }
+  },
+  "arama": {
+   "yol": "POST /mevzuat/searchDocuments",
+   "govde": {
+    "data": {
+     "pageSize": 3,
+     "pageNumber": 1,
+     "mevzuatTurList": [
+      "CB_KARARNAME"
+     ],
+     "mevzuatNo": "1"
+    },
+    "applicationName": "UyapMevzuat",
+    "paging": true
+   },
+   "dogrulanan": "mevzuatTurList tür KODLARIYLA (mevzuatTur) çalıştı: 7 kodun hepsinde süzgeç doğru uygulandı (görünen ad mevzuatTurAdi ile denenmedi). mevzuatNo (metin) ile birlikte verilince süzgeçler birleşir (CB_KARARNAME tek başına 56 kayıt, mevzuatNo=1 ile birlikte total 1). pageSize ve pageNumber bu ölçümde de çalıştı; phrase bu ölçümde kullanılmadı."
+  }
+ },
+ "tur_listesi": [
+  {
+   "mevzuatTurId": 1,
+   "mevzuatTur": "KANUN",
+   "mevzuatTurAdi": "Kanunlar",
+   "siraNo": 1,
+   "count": 917
+  },
+  {
+   "mevzuatTurId": 19,
+   "mevzuatTur": "CB_KARARNAME",
+   "mevzuatTurAdi": "Cumhurbaşkanı Kararnameleri",
+   "siraNo": 2,
+   "count": 56
+  },
+  {
+   "mevzuatTurId": 3,
+   "mevzuatTur": "YONETMELIK",
+   "mevzuatTurAdi": "Bakanlar Kurulu Yönetmelikleri",
+   "siraNo": 3,
+   "count": 172
+  },
+  {
+   "mevzuatTurId": 21,
+   "mevzuatTur": "CB_YONETMELIK",
+   "mevzuatTurAdi": "Cumhurbaşkanlığı Yönetmelikleri",
+   "siraNo": 4,
+   "count": 186
+  },
+  {
+   "mevzuatTurId": 20,
+   "mevzuatTur": "CB_KARAR",
+   "mevzuatTurAdi": "Cumhurbaşkanı Kararları",
+   "siraNo": 5,
+   "count": 4361
+  },
+  {
+   "mevzuatTurId": 22,
+   "mevzuatTur": "CB_GENELGE",
+   "mevzuatTurAdi": "Cumhurbaşkanlığı Genelgeleri",
+   "siraNo": 6,
+   "count": 29
+  },
+  {
+   "mevzuatTurId": 4,
+   "mevzuatTur": "KHK",
+   "mevzuatTurAdi": "Kanun Hükmünde Kararnameler",
+   "siraNo": 7,
+   "count": 63
+  },
+  {
+   "mevzuatTurId": 2,
+   "mevzuatTur": "TUZUK",
+   "mevzuatTurAdi": "Tüzükler",
+   "siraNo": 8,
+   "count": 110
+  },
+  {
+   "mevzuatTurId": 7,
+   "mevzuatTur": "KKY",
+   "mevzuatTurAdi": "Kurum ve Kuruluş Yönetmelikleri",
+   "siraNo": 9,
+   "count": 4047
+  },
+  {
+   "mevzuatTurId": 8,
+   "mevzuatTur": "UY",
+   "mevzuatTurAdi": "Üniversite Yönetmelikleri",
+   "siraNo": 10,
+   "count": 5740
+  },
+  {
+   "mevzuatTurId": 9,
+   "mevzuatTur": "TEBLIGLER",
+   "mevzuatTurAdi": "Tebliğler",
+   "siraNo": 11,
+   "count": 5011
+  },
+  {
+   "mevzuatTurId": 5,
+   "mevzuatTur": "MULGA",
+   "mevzuatTurAdi": "Mülga Mevzuat",
+   "siraNo": 12,
+   "count": 168
+  }
+ ],
+ "tur_listesi_notu": "`count` ölçüm tarihindeki kayıt sayısıdır. mevzuatTurId değerleri mevzuat.gov.tr MevzuatTur kodlarıyla aynıdır (resmi bağlantıdaki MevzuatTur=19 gibi).",
+ "tr_uri_esleme": {
+  "kanun": [
+   "KANUN"
+  ],
+  "yonetmelik": [
+   "YONETMELIK",
+   "CB_YONETMELIK",
+   "KKY",
+   "UY"
+  ],
+  "teblig": [
+   "TEBLIGLER"
+  ],
+  "cbk": [
+   "CB_KARARNAME"
+  ],
+  "khk": [
+   "KHK"
+  ],
+  "mulga": [
+   "MULGA"
+  ],
+  "kapsam_disi": [
+   "CB_KARAR",
+   "CB_GENELGE",
+   "TUZUK"
+  ]
+ },
+ "bulgular": [
+  "mevzuatTur bir NESNEDİR: {id, name, description, maddeSonuRegex}. name tür kodudur (tür listesindeki mevzuatTur ile aynı); id sayısal koddur (mevzuatTurId ile aynı).",
+  "mevzuatNo SAYIDIR (ör. 1, 375, 46293, 200915478), metin değil; 9 haneye kadar gözlendi (YONETMELIK 200915478).",
+  "mevzuatId METİNDİR (\"114832\"); mevzuatTertip sayıdır (5).",
+  "resmiGazeteTarihi ISO tarih-saat (saat dilimsiz, ör. 2026-09-06T23:35:00) ya da null; resmiGazeteSayisi metindir (\"30474\", \"20211 (Mükerrer)\"). CB_KARARNAME, KHK, YONETMELIK, CB_YONETMELIK ilk örneklerinde resmiGazeteTarihi null.",
+  "mukerrer metin (\"HAYIR\", \"EVET1\") ya da null; ekler bağlantı listesi ya da null; url mevzuat.gov.tr resmi bağlantısıdır; kayitTarihi/guncellemeTarihi ISO tarih-saat; gerekceId bu örneklerde hep null.",
+  "Yanıt gövdesi: data.mevzuatList, data.total, data.start; metadata.FMTY = SUCCESS.",
+  "Aynı mevzuat numarası farklı türlerde bulunabilir (KHK 375 ile Kanun 375; CB_YONETMELIK ile KKY numaraları); çözücü numarayı tür süzgeciyle birlikte sorgulamalıdır. TEBLIGLER, KKY ve UY örneklerinde numaralar ortak bir dizide (46265–46293) göründü.",
+  "YONETMELIK türünün tür listesindeki adı 'Bakanlar Kurulu Yönetmelikleri', arama sonucundaki description 'Yönetmelikler'dir."
+ ],
+ "dogrulanmadi": [
+  {
+   "konu": "Dört kodlu mevzuatTurList isteği",
+   "aciklama": "tr://yonetmelik için çözücü dört Bedesten kodunu (YONETMELIK, CB_YONETMELIK, KKY, UY) TEK searchDocuments isteğinde mevzuatTurList olarak gönderir. Ölçümde her istek yalnız TEK kod taşıdı (CB_KARARNAME, KHK, TEBLIGLER, KKY, UY, YONETMELIK, CB_YONETMELIK); birden çok kodlu liste hiç denenmedi.",
+   "risk": "Bedesten çoklu listeyi reddederse arama hatalı döner (kaynak_erisilemedi). Yalnız ilk kodu uygularsa ya da başka bir birleşim kuralı kullanırsa diğer türlerin numaraları yanlışlıkla sonuc_yok verir.",
+   "cozucu": "gateway/src/araclar/mevzuat.ts zincir adım 1 (turler listesi; yorum satırı DOĞRULANMADI).",
+   "kapatma": "Plan Task 10 Adım 2: canlıda dört yönetmelik kodunun HER BİRİNDEN bir numara (mevzuat_ara sonuçlarından seçilir) ile mevzuat_getir çağrılır. Biri bile sonuc_yok ya da hata verirse çözücü tür başına ayrı arama yapacak şekilde değiştirilir."
+  },
+  {
+   "konu": "Bedesten madde ağacı, metin ve gerekçe uçları",
+   "aciklama": "mevzuatMaddeTree, getDocumentContent ve gerekçe uçları bu ölçümde HİÇ çağrılmadı (yalnız tür listesi ve arama vardı): kanun dışı türlerin kayıtlarında ağaç düğümü ve metin yanıtının nasıl geldiği bilinmiyor. Adaptörün bu uçlardaki alan adları (maddeId, maddeBaslik, children, documentType ...) Kanun için de DOĞRULANMADI olarak işaretlidir (gateway/src/kaynak/adaptorler/bedesten-mevzuat.ts başlık notu).",
+   "kapatma": "Plan Task 10 Adım 2: mevzuat_getir bir yönetmelik maddesi için canlı çağrılır."
+  },
+  {
+   "konu": "mevzuat.gov.tr metin yedeği (kanun dışı türler)",
+   "aciklama": "Yedek, Bedesten künyesinin koordinatlarını (tür kodunun sayısal karşılığı, tertip, numara) doğrudan MevzuatFihristDetayIframe'e verir. Bu uç kanun dışı türler ve ölçülen tertip (5) dışındaki değerler için canlıda hiç denenmedi. Metin isteğinin no alanı en çok 9 hanedir (contract/schemas/isci.schema.json islemler.mevzuat_gov.metin.no; Task 6 düzeltme turu 2'de 6'dan genişletildi): 9 hane ölçülen en uzun numaradır (Bedesten'de 200915478; mevzuat.gov.tr bağlantılarında 8 haneli MevzuatNo=20112226) ve tr:// numara sınırıyla aynıdır. mevzuat.gov.tr'nin 8–9 haneli MevzuatNo'yu MevzuatFihristDetayIframe uçunda kabul edip etmediği ölçülmedi (kaynağın kendi bağlantıları 8 haneli numara taşır, yani kabul etmesi beklenir).",
+   "kapatma": "Plan Task 10 Adım 2: canlıda bir yönetmelik için Bedesten metin servisi kapalıyken (yedek devreye girer) ve mümkünse 8–9 haneli bir numara (ör. Bakanlar Kurulu yönetmeliği) için mevzuat_getir çağrılır."
+  }
+ ],
+ "arama_ornekleri": [
+  {
+   "tur_kodu": "CB_KARARNAME",
+   "istek_data": {
+    "pageNumber": 1,
+    "mevzuatNo": "1",
+    "mevzuatTurList": [
+     "CB_KARARNAME"
+    ],
+    "pageSize": 3
+   },
+   "http_kodu": 200,
+   "sure_ms": 415,
+   "icerik_turu": "application/json",
+   "total": 1,
+   "start": 0,
+   "donen_oge_sayisi": 1,
+   "metadata_alanlari": [
+    "FMTY",
+    "FMC",
+    "FMTE",
+    "FMU",
+    "PTID",
+    "TID",
+    "SID"
+   ],
+   "metadata_FMTY": "SUCCESS",
+   "ornek_oge_alan_adlari": [
+    "mevzuatId",
+    "mevzuatNo",
+    "mevzuatAdi",
+    "mevzuatTur",
+    "mevzuatTertip",
+    "kayitTarihi",
+    "guncellemeTarihi",
+    "resmiGazeteTarihi",
+    "resmiGazeteSayisi",
+    "url",
+    "mukerrer",
+    "ekler",
+    "gerekceId"
+   ],
+   "ornek_oge": {
+    "mevzuatId": "114832",
+    "mevzuatNo": 1,
+    "mevzuatAdi": "CUMHURBAŞKANLIĞI TEŞKİLATI HAKKINDA CUMHURBAŞKANLIĞI KARARNAMESİ (KARA…",
+    "mevzuatTur": {
+     "id": 19,
+     "name": "CB_KARARNAME",
+     "description": "Cumhurbaşkanı Kararnameleri",
+     "maddeSonuRegex": ".*Bu Cumhurbaşkanlığı Kararnamesi hükümlerini.*yürütür\\."
+    },
+    "mevzuatTertip": 5,
+    "kayitTarihi": "2026-07-28T17:08:38.083",
+    "guncellemeTarihi": null,
+    "resmiGazeteTarihi": null,
+    "resmiGazeteSayisi": "30474",
+    "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=1&MevzuatTur=19&MevzuatTertip=5",
+    "mukerrer": "HAYIR",
+    "ekler": null,
+    "gerekceId": null
+   }
+  },
+  {
+   "tur_kodu": "KHK",
+   "istek_data": {
+    "pageNumber": 1,
+    "mevzuatTurList": [
+     "KHK"
+    ],
+    "pageSize": 2
+   },
+   "http_kodu": 200,
+   "sure_ms": 269,
+   "icerik_turu": "application/json",
+   "total": 63,
+   "start": 0,
+   "donen_oge_sayisi": 2,
+   "metadata_alanlari": [
+    "FMTY",
+    "FMC",
+    "FMTE",
+    "FMU",
+    "PTID",
+    "TID",
+    "SID"
+   ],
+   "metadata_FMTY": "SUCCESS",
+   "ornek_oge_alan_adlari": [
+    "mevzuatId",
+    "mevzuatNo",
+    "mevzuatAdi",
+    "mevzuatTur",
+    "mevzuatTertip",
+    "kayitTarihi",
+    "guncellemeTarihi",
+    "resmiGazeteTarihi",
+    "resmiGazeteSayisi",
+    "url",
+    "mukerrer",
+    "ekler",
+    "gerekceId"
+   ],
+   "ornek_oge": {
+    "mevzuatId": "103277",
+    "mevzuatNo": 375,
+    "mevzuatAdi": "657 SAYILI DEVLET MEMURLARI KANUNU, 926 SAYILI TÜRK SİLAHLI KUVVETLERİ…",
+    "mevzuatTur": {
+     "id": 4,
+     "name": "KHK",
+     "description": "Kanun Hükmünde Kararnameler",
+     "maddeSonuRegex": ".*Bu Kanun Hükmünde Kararname hükümlerini.*yürütür\\."
+    },
+    "mevzuatTertip": 5,
+    "kayitTarihi": "2026-07-31T11:10:43.017",
+    "guncellemeTarihi": null,
+    "resmiGazeteTarihi": null,
+    "resmiGazeteSayisi": "20211 (Mükerrer)",
+    "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=375&MevzuatTur=4&MevzuatTertip=5",
+    "mukerrer": "EVET1",
+    "ekler": null,
+    "gerekceId": null
+   }
+  },
+  {
+   "tur_kodu": "TEBLIGLER",
+   "istek_data": {
+    "pageNumber": 1,
+    "mevzuatTurList": [
+     "TEBLIGLER"
+    ],
+    "pageSize": 2
+   },
+   "http_kodu": 200,
+   "sure_ms": 301,
+   "icerik_turu": "application/json",
+   "total": 5011,
+   "start": 0,
+   "donen_oge_sayisi": 2,
+   "metadata_alanlari": [
+    "FMTY",
+    "FMC",
+    "FMTE",
+    "FMU",
+    "PTID",
+    "TID",
+    "SID"
+   ],
+   "metadata_FMTY": "SUCCESS",
+   "ornek_oge_alan_adlari": [
+    "mevzuatId",
+    "mevzuatNo",
+    "mevzuatAdi",
+    "mevzuatTur",
+    "mevzuatTertip",
+    "kayitTarihi",
+    "guncellemeTarihi",
+    "resmiGazeteTarihi",
+    "resmiGazeteSayisi",
+    "url",
+    "mukerrer",
+    "ekler",
+    "gerekceId"
+   ],
+   "ornek_oge": {
+    "mevzuatId": "353343",
+    "mevzuatNo": 46269,
+    "mevzuatAdi": "ULUSAL MESLEK STANDARTLARINA DAİR TEBLİĞ (TEBLİĞ NO: 2026/10)",
+    "mevzuatTur": {
+     "id": 9,
+     "name": "TEBLIGLER",
+     "description": "Tebliğler ",
+     "maddeSonuRegex": ".*Bu Tebliğ hükümlerini.*yürütür\\."
+    },
+    "mevzuatTertip": 5,
+    "kayitTarihi": "2026-09-06T23:35:00",
+    "guncellemeTarihi": null,
+    "resmiGazeteTarihi": "2026-09-06T23:35:00",
+    "resmiGazeteSayisi": "33362",
+    "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=46269&MevzuatTur=9&MevzuatTertip=5",
+    "mukerrer": null,
+    "ekler": [
+     "https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/9.5.46269-Ek.docx"
+    ],
+    "gerekceId": null
+   }
+  },
+  {
+   "tur_kodu": "KKY",
+   "istek_data": {
+    "pageNumber": 1,
+    "mevzuatTurList": [
+     "KKY"
+    ],
+    "pageSize": 2
+   },
+   "http_kodu": 200,
+   "sure_ms": 251,
+   "icerik_turu": "application/json",
+   "total": 4048,
+   "start": 0,
+   "donen_oge_sayisi": 2,
+   "metadata_alanlari": [
+    "FMTY",
+    "FMC",
+    "FMTE",
+    "FMU",
+    "PTID",
+    "TID",
+    "SID"
+   ],
+   "metadata_FMTY": "SUCCESS",
+   "ornek_oge_alan_adlari": [
+    "mevzuatId",
+    "mevzuatNo",
+    "mevzuatAdi",
+    "mevzuatTur",
+    "mevzuatTertip",
+    "kayitTarihi",
+    "guncellemeTarihi",
+    "resmiGazeteTarihi",
+    "resmiGazeteSayisi",
+    "url",
+    "mukerrer",
+    "ekler",
+    "gerekceId"
+   ],
+   "ornek_oge": {
+    "mevzuatId": "353345",
+    "mevzuatNo": 46293,
+    "mevzuatAdi": "TÜRK OPTİSYEN-GÖZLÜKÇÜLER BİRLİĞİ YÖNETMELİĞİ",
+    "mevzuatTur": {
+     "id": 7,
+     "name": "KKY",
+     "description": "Kurum ve Kuruluş Yönetmelikleri",
+     "maddeSonuRegex": ".*Bu Yönetmelik hükümlerini.*yürütür\\."
+    },
+    "mevzuatTertip": 5,
+    "kayitTarihi": "2026-09-17T10:07:00",
+    "guncellemeTarihi": null,
+    "resmiGazeteTarihi": "2026-09-17T10:07:00",
+    "resmiGazeteSayisi": "33373",
+    "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=46293&MevzuatTur=7&MevzuatTertip=5",
+    "mukerrer": null,
+    "ekler": [
+     "https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/7.5.46293-EK.doc"
+    ],
+    "gerekceId": null
+   }
+  },
+  {
+   "tur_kodu": "UY",
+   "istek_data": {
+    "pageNumber": 1,
+    "mevzuatTurList": [
+     "UY"
+    ],
+    "pageSize": 2
+   },
+   "http_kodu": 200,
+   "sure_ms": 197,
+   "icerik_turu": "application/json",
+   "total": 5740,
+   "start": 0,
+   "donen_oge_sayisi": 2,
+   "metadata_alanlari": [
+    "FMTY",
+    "FMC",
+    "FMTE",
+    "FMU",
+    "PTID",
+    "TID",
+    "SID"
+   ],
+   "metadata_FMTY": "SUCCESS",
+   "ornek_oge_alan_adlari": [
+    "mevzuatId",
+    "mevzuatNo",
+    "mevzuatAdi",
+    "mevzuatTur",
+    "mevzuatTertip",
+    "kayitTarihi",
+    "guncellemeTarihi",
+    "resmiGazeteTarihi",
+    "resmiGazeteSayisi",
+    "url",
+    "mukerrer",
+    "ekler",
+    "gerekceId"
+   ],
+   "ornek_oge": {
+    "mevzuatId": "353344",
+    "mevzuatNo": 46278,
+    "mevzuatAdi": "KAFKAS ÜNİVERSİTESİ TIP FAKÜLTESİ EĞİTİM-ÖĞRETİM VE SINAV YÖNETMELİĞİ",
+    "mevzuatTur": {
+     "id": 8,
+     "name": "UY",
+     "description": "Üniversite Yönetmelikleri",
+     "maddeSonuRegex": ".*Bu Yönetmelik hükümlerini.*yürütür\\."
+    },
+    "mevzuatTertip": 5,
+    "kayitTarihi": "2026-09-11T09:23:00",
+    "guncellemeTarihi": null,
+    "resmiGazeteTarihi": "2026-09-11T09:23:00",
+    "resmiGazeteSayisi": "33367",
+    "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=46278&MevzuatTur=8&MevzuatTertip=5",
+    "mukerrer": null,
+    "ekler": null,
+    "gerekceId": null
+   }
+  },
+  {
+   "tur_kodu": "YONETMELIK",
+   "istek_data": {
+    "pageNumber": 1,
+    "mevzuatTurList": [
+     "YONETMELIK"
+    ],
+    "pageSize": 2
+   },
+   "http_kodu": 200,
+   "sure_ms": 203,
+   "icerik_turu": "application/json",
+   "total": 172,
+   "start": 0,
+   "donen_oge_sayisi": 2,
+   "metadata_alanlari": [
+    "FMTY",
+    "FMC",
+    "FMTE",
+    "FMU",
+    "PTID",
+    "TID",
+    "SID"
+   ],
+   "metadata_FMTY": "SUCCESS",
+   "ornek_oge_alan_adlari": [
+    "mevzuatId",
+    "mevzuatNo",
+    "mevzuatAdi",
+    "mevzuatTur",
+    "mevzuatTertip",
+    "kayitTarihi",
+    "guncellemeTarihi",
+    "resmiGazeteTarihi",
+    "resmiGazeteSayisi",
+    "url",
+    "mukerrer",
+    "ekler",
+    "gerekceId"
+   ],
+   "ornek_oge": {
+    "mevzuatId": "103021",
+    "mevzuatNo": 20112226,
+    "mevzuatAdi": "DEVLET MEMURLARINA VERİLECEK HASTALIK RAPORLARI iLE HASTALIK VE REFAKA…",
+    "mevzuatTur": {
+     "id": 3,
+     "name": "YONETMELIK",
+     "description": "Yönetmelikler",
+     "maddeSonuRegex": ".*Bu Yönetmelik hükümlerini.*yürütür\\."
+    },
+    "mevzuatTertip": 5,
+    "kayitTarihi": "2026-08-19T16:43:47.727",
+    "guncellemeTarihi": null,
+    "resmiGazeteTarihi": null,
+    "resmiGazeteSayisi": "28099",
+    "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=20112226&MevzuatTur=3&MevzuatTertip=5",
+    "mukerrer": "HAYIR",
+    "ekler": null,
+    "gerekceId": null
+   }
+  },
+  {
+   "tur_kodu": "CB_YONETMELIK",
+   "istek_data": {
+    "pageNumber": 1,
+    "mevzuatTurList": [
+     "CB_YONETMELIK"
+    ],
+    "pageSize": 2
+   },
+   "http_kodu": 200,
+   "sure_ms": 71,
+   "icerik_turu": "application/json",
+   "total": 186,
+   "start": 0,
+   "donen_oge_sayisi": 2,
+   "metadata_alanlari": [
+    "FMTY",
+    "FMC",
+    "FMTE",
+    "FMU",
+    "PTID",
+    "TID",
+    "SID"
+   ],
+   "metadata_FMTY": "SUCCESS",
+   "ornek_oge_alan_adlari": [
+    "mevzuatId",
+    "mevzuatNo",
+    "mevzuatAdi",
+    "mevzuatTur",
+    "mevzuatTertip",
+    "kayitTarihi",
+    "guncellemeTarihi",
+    "resmiGazeteTarihi",
+    "resmiGazeteSayisi",
+    "url",
+    "mukerrer",
+    "ekler",
+    "gerekceId"
+   ],
+   "ornek_oge": {
+    "mevzuatId": "116754",
+    "mevzuatNo": 1134,
+    "mevzuatAdi": "TURİZM TESİSLERİNİN NİTELİKLERİNE İLİŞKİN YÖNETMELİK ",
+    "mevzuatTur": {
+     "id": 21,
+     "name": "CB_YONETMELIK",
+     "description": "Cumhurbaşkanı Yönetmelikleri",
+     "maddeSonuRegex": ".*Bu Yönetmelik hükümlerini.*yürütür\\."
+    },
+    "mevzuatTertip": 5,
+    "kayitTarihi": "2026-08-31T12:09:53.143",
+    "guncellemeTarihi": null,
+    "resmiGazeteTarihi": null,
+    "resmiGazeteSayisi": "30791",
+    "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=1134&MevzuatTur=21&MevzuatTertip=5",
+    "mukerrer": "HAYIR",
+    "ekler": null,
+    "gerekceId": null
+   }
+  }
+ ]
+}

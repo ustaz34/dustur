@@ -1,0 +1,30 @@
+sure: kvkk_kurul_karari_uygulama
+surum: 5
+durum: ajan_incelemeli
+ad: "KVKK Kurulu kararını yerine getirme"
+baslangic_olayi: "Kurulun, hukuka aykırılığın giderilmesine ilişkin kararının veri sorumlusuna tebliğ edildiği gün. Elektronik tebligatla geldiyse teblig: elektronik yazın ve iletinin elektronik adrese ulaştığı günü verin. İhbarname kapıya yapıştırıldıysa yapıştırıldığı gün yazılır, zarfın alındığı gün değil."
+sayi_kaynagi:
+  kural: kvkk.kurul_inceleme.karar_yerine_getirme
+  parametre: karar_uygulama_suresi
+  tr_uri: "tr://kanun/6698/m15/f5"
+rejim: kanun_susuyor
+kosullar: [teblig]
+gecerli_baslangic: 2017-01-01
+gecerli_baslangic_notu: "Daha eski başlangıç hesaplanmaz: aracın sabit tatil listesi, 2429 m.2'nin 25/10/2016 tarihli 6752 sayılı Kanunla aldığı biçime göredir."
+nitelik: null
+kullanim: "Bu süre, hakkında karar verilen veri sorumlusunundur. Veri sorumlusu iseniz kararı en erken tarihe kadar yerine getirin. Kararın uygulanmasını bekleyen ilgili kişi iseniz en geç tarih geçmeden kararın yerine getirilmediğini varsaymayın."
+varsayimlar:
+  - "Elektronik tebligatta verdiğiniz günün iletinin elektronik adrese ulaştığı gün, öbür tebliğlerde kanunun tebliğ saydığı gün olduğu kabul edildi. teblig: elektronik yazarsanız kanunun eklediği günleri araç ekler; tebliğ edilmiş sayıldığı günü verecekseniz fiziki yazın. İhbarname kapıya yapıştırıldıysa yapıştırıldığı günü yazın, zarfı aldığınız günü değil (7201 m.21). Adreste bulunanlar muhatabın geçici olarak başka yere gittiğini söylediyse tebliğ, yapıştırma gününden daha geç yapılmış sayılır (7201 m.20): veri sorumlusu buna güvenmemeli, kuşkuda yine yapıştırma gününü yazmalıdır; kararın uygulanmasını bekleyen bunu hesaba katmalıdır. İlanla yapılan tebliğde son ilan gününü değil, kanunun ona eklediği günlerin sonunu yazın (7201 m.31)."
+  - "Kararın, hukuka aykırılığın giderilmesine ilişkin karar olduğu kabul edildi (6698 m.15/5)."
+  - "Elektronik tebliğde 7201 m.7/a'nın bugünkü metni uygulandı. Maddeyi 28/2/2018 tarihli 7101 sayılı Kanun değiştirdi; önceki metni okunmadı, daha eski tebliğlerde kural farklı olabilir."
+kapsamaz:
+  - "Kanun kararın gecikmeksizin yerine getirilmesini de ister; hesaplanan gün üst sınırdır (6698 m.15/5)."
+  - "Kararda daha kısa bir süre yazıyorsa onu esas alın; araç kararı okumaz."
+  - "Veri işlemenin ya da yurt dışına aktarmanın durdurulması kararı: kanun bu karar için süre yazmıyor, bu hesap ona uygulanmaz (6698 m.15/7)."
+  - "Kurul kararına karşı dava süresi ayrıdır (2577 m.7/1; sure: idari_dava). Dava açmak kararın yerine getirilmesini kendiliğinden durdurmaz (2577 m.27/1)."
+  - "Araç saat vermez: süreyi yazan kanun son günün hangi saatte bittiğini yazmıyor; işi çalışma saati bitmeden yapın."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar: []

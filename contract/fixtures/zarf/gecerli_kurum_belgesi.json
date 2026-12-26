@@ -1,0 +1,64 @@
+{
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": ["sorgu_dar_olabilir"],
+  "kaynak": "reklam,spk",
+  "kaynaklar_durumu": [
+    { "kaynak": "reklam", "durum": "tamam", "toplam": 2 },
+    { "kaynak": "spk", "durum": "tamam", "toplam": 1 }
+  ],
+  "sorgu": { "kurum": "reklam", "sorgu": "örnek konu" },
+  "sorgu_yorumu": { "terimler": null, "maddeler": null, "notlar": ["Örnek not: son üç bültene bakıldı (SENTETİK TEST KAYDI)."] },
+  "toplam": 3,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "kurum_belgesi",
+      "kaynak": "reklam",
+      "kimlik": "reklam:374",
+      "kurum": "Reklam Kurulu",
+      "tur": "REKLAM_KURULU_BULTENI",
+      "sayi": "374",
+      "tarih": "2026-10-08",
+      "baslik": "374 sayılı örnek bülten (sentetik)",
+      "metin_durumu": "acilabilir",
+      "resmi_link": "https://ticaret.gov.tr/data/sentetik/ornek-bulten.pdf",
+      "tr_uri": "tr://kurul/reklam/374",
+      "eslesen_bolumler": ["2026/1 — Örnek Ticaret A.Ş. — örnek konu", "2026/2 — [gerçek kişi] — örnek konu"],
+      "alinma_zamani": "2026-12-24T09:00:00+03:00",
+      "validity_signal": null,
+      "bayatlik": null,
+      "consensus_signal": null
+    },
+    {
+      "tip": "kurum_belgesi",
+      "kaynak": "reklam",
+      "kimlik": "reklam:151",
+      "kurum": "Reklam Kurulu",
+      "tur": "REKLAM_KURULU_BULTENI",
+      "sayi": "151",
+      "tarih": null,
+      "baslik": "151 sayılı örnek bülten (sentetik)",
+      "metin_durumu": "okunamadi",
+      "resmi_link": "https://ticaret.gov.tr/data/sentetik/ornek-eski.doc",
+      "tr_uri": "tr://kurul/reklam/151"
+    },
+    {
+      "tip": "kurum_belgesi",
+      "kaynak": "spk",
+      "kimlik": "spk:2026-92",
+      "kurum": "Sermaye Piyasası Kurulu",
+      "tur": "SPK_BULTENI",
+      "sayi": "2026/92",
+      "tarih": "2026-12-17",
+      "baslik": "2026/92 sayılı örnek bülten (sentetik)",
+      "metin_durumu": "verilmiyor",
+      "resmi_link": "https://spk.gov.tr/data/sentetik/ornek-bulten.pdf",
+      "tr_uri": "tr://kurul/spk/2026-92",
+      "eslesen_bolumler": null
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "auto_proceed",
+  "olcum_zamani": "2026-12-24T10:00:00+03:00"
+}

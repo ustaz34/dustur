@@ -1,0 +1,46 @@
+# TASLAK — KAYNAK BEKLENİYOR. Bağımlılık: 6698 m.7/3 uyarınca çıkarılan "Kişisel Verilerin Silinmesi, Yok Edilmesi veya Anonim Hale Getirilmesi Hakkında Yönetmelik" (saklama ve imha politikası hükümleri) ve VERBİS kayıt kapsamı.
+# surum 2 (22/12/2026): metin kapıdan alınan Yönetmelikle (tr://yonetmelik/24038) karşılaştırıldı: envanter ilişkisi ve Sicile kayıt yükümlüsü muhatabı m.5/1, politikanın asgari içeriği m.6/1, yöntemlerin açıklanması m.7/4. Kural yine taslaktır: yönetmelik alıntısı dayanağa eklenip kural-dogrula ile sınanmadı.
+# Doğrulanabilen dayanaklar kanun düzeyindedir (m.4/2-d muhafaza ilkesi, m.7/3 yönetmelik yetkisi). `dayanak_kaynagi_bekleniyor` parametresi kural-dogrula'nın bu dosyayı taslak olmaktan çıkarmasını bilerek engeller.
+kimlik: kvkk.imha.saklama_ve_imha_politikasi
+surum: 2
+baslik: "Kişisel veri saklama ve imha politikasının hazırlanması (silme, yok etme ve anonim hâle getirme yönetmeliği)"
+alan: kvkk
+# Rol: yalnız veri sorumlusuna özgü yükümlülük; saf işleyen (veri_isleme_rolu: isleyen) için dönmez, rol bilinmiyorsa koşullu döner.
+tetik:
+  tum:
+    - kisisel_veri: true
+    - degil:
+        veri_isleme_rolu: isleyen
+yukumluluk: >
+  Kişisel Verilerin Silinmesi, Yok Edilmesi veya Anonim Hale Getirilmesi Hakkında Yönetmeliğe göre veri
+  sorumlusu, kişisel veri işleme envanterine uygun olarak kişisel verilerin saklama ve imha politikasını hazırlar;
+  politika en az şunları içerir: amaç, kayıt ortamları, terim tanımları, saklama ve imha sebepleri, güvenli saklama ve
+  imha tedbirleri, görevlilerin unvan, birim ve görevleri, süre tablosu, periyodik imha süresi, güncellemeler
+  (tr://yonetmelik/24038/m6); uygulanan imha yöntemleri de politikada ve prosedürde açıklanır (Yönetmelik m.7/4).
+  Yönetmelikteki bu yükümlülük Veri Sorumluları Siciline kayıt yükümlülüğü bulunan veri sorumlularına yöneliktir.
+parametreler:
+  - { ad: dayanak_kaynagi_bekleniyor, deger: "Kişisel Verilerin Silinmesi, Yok Edilmesi veya Anonim Hale Getirilmesi Hakkında Yönetmelik (kaynak bekleniyor)", birim: null, olcum_baslangici: null }
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m4/f2/b-d
+    tertip: "5"
+    alinti: "d) İlgili mevzuatta öngörülen veya işlendikleri amaç için gerekli olan süre kadar muhafaza edilme."
+    metin_sha256: null
+    dogrulama_tarihi: null
+    dogrulama_kaynagi: null
+  - tr_uri: tr://kanun/6698/m7/f3
+    tertip: "5"
+    alinti: "Kişisel verilerin silinmesine, yok edilmesine veya anonim hâle getirilmesine ilişkin usul ve esaslar yönetmelikle düzenlenir."
+    metin_sha256: null
+    dogrulama_tarihi: null
+    dogrulama_kaynagi: null
+durum: taslak
+# Terfi kilidi: kural-dogrula bu kuralı doğrulasa bile taslaktan çıkarmaz; derleyici taslak olmayan kuralda bu alanı reddeder. Kilidi yalnız bir insan, kaynağı karşılaştırıp inceleme yaptıktan sonra (alanı silerek) kaldırır.
+terfi_kilidi: true
+ilgili:
+  - kvkk.imha.sebeplerin_ortadan_kalkmasi
+  - kvkk.imha.periyodik_imha
+  - kvkk.verbis.sicile_kayit
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: yapilmadi
+celiski_notu: null

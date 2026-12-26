@@ -1,0 +1,213 @@
+# Şema tarayıcısı (sema_tara) paket tablosu: paket adı → yurt dışına veri gönderen hizmet sınıfı. Kural DEĞİLDİR (bkz. sutunlar.yaml başlığı).
+# Biçim: contract/schemas/siniflandirma.schema.json. Tarayıcı: gateway/src/uyum/sema.ts. Tasarım: docs/superpowers/specs/2026-12-20-uyum-katmani-design.md §5.4.
+#
+# `ad`: tam paket adı (küçük harf; npm ve PyPI) ya da `@kapsam/*`. Karşılaştırmada `_` dizileri `-` sayılır (PyPI: `google_cloud_storage` = `google-cloud-storage`); `.` korunur (`mailgun.js` ≠ `mailgun-js`).
+# Tam ad eşleşmesi kapsam eşleşmesinden önce gelir ve `guven: yuksek` verir; `@kapsam/*` eşleşmesi `guven: orta` verir (aynı kapsamda ağ çağrısı yapmayan yardımcı paketler olabilir).
+# Girdideki sürüm/ekstra/alt yol atılır: `@sentry/node@7.1.0`, `stripe==7.0`, `requests[security]`, `firebase/app` → ad.
+#
+# `yurt_disi`: paketin hizmetinin kişisel veriyi Türkiye dışındaki bir sunucuya gönderme ihtimali. Bu bir HUKUKİ HÜKÜM DEĞİL, tarayıcı için bir işarettir.
+#   - true: hizmet sağlayıcı ve varsayılan bulut uç noktası yurt dışındadır (AB bölgesi de yurt dışıdır; KVKK m.9 bakımından Türkiye dışı her sunucu aynıdır).
+#     Kendi sunucusuna kurulabilen hizmetlerde (PostHog, Sentry, Plausible) kurulum yurt içindeyse sonuç false olabilir; tarayıcı bunu bilemez.
+#   - false: Türkiye'de kurulu sağlayıcı ya da varsayılan olarak yerel çalışan istemci. Bu DOĞRULANMADI olarak okunmalıdır (aşağıdaki yorumlara bakın);
+#     emin olmadığımız her durumda `true` yazmayı yeğledik, çünkü `false` aktarım yükümlülüğünün sessizce düşmesine yol açar.
+# `dogrulanmadi: true`: `yurt_disi` değeri doğrulanmadı (sağlayıcının sunucu konumu, alt işleyenleri ve destek erişimi incelenmedi). Tarayıcı bu alanı işarete taşır ve
+#   `yurt_disi: false` + `dogrulanmadi` için ayrıca `yurt_disi_dogrulanmadi:<paket>` uyarısı verir; yani `false` hiçbir yerde sessiz "aktarım yok" olarak çıkmaz.
+#   Alan yalnız `true` olabilir; doğrulama yapılınca alan SİLİNİR (testteki dondurulmuş liste de güncellenir).
+# Paket adlarının kayıt defterinde (npm / PyPI) var olduğu 2026-12-20'de elle denetlendi; kimin yayımladığı (resmî/gayriresmî) denetlenmedi.
+
+paketler:
+  # ===== analitik ==========================================================================================================================
+  - { ad: "posthog-js", hizmet: analitik, yurt_disi: true }   # kendi sunucuna kurulabilir (self-host); varsayılan bulut US/AB
+  - { ad: "posthog-node", hizmet: analitik, yurt_disi: true }
+  - { ad: "posthog", hizmet: analitik, yurt_disi: true }
+  - { ad: "mixpanel-browser", hizmet: analitik, yurt_disi: true }
+  - { ad: "mixpanel", hizmet: analitik, yurt_disi: true }
+  - { ad: "@segment/*", hizmet: analitik, yurt_disi: true }
+  - { ad: "analytics-node", hizmet: analitik, yurt_disi: true }   # Segment (eski paket adı)
+  - { ad: "analytics-python", hizmet: analitik, yurt_disi: true }
+  - { ad: "segment-analytics-python", hizmet: analitik, yurt_disi: true }
+  - { ad: "@amplitude/*", hizmet: analitik, yurt_disi: true }
+  - { ad: "amplitude-js", hizmet: analitik, yurt_disi: true }
+  - { ad: "amplitude-analytics", hizmet: analitik, yurt_disi: true }
+  - { ad: "react-ga", hizmet: analitik, yurt_disi: true }
+  - { ad: "react-ga4", hizmet: analitik, yurt_disi: true }
+  - { ad: "react-gtm-module", hizmet: analitik, yurt_disi: true }
+  - { ad: "universal-analytics", hizmet: analitik, yurt_disi: true }
+  - { ad: "@google-analytics/data", hizmet: analitik, yurt_disi: true }
+  - { ad: "google-analytics-data", hizmet: analitik, yurt_disi: true }
+  - { ad: "@next/third-parties", hizmet: analitik, yurt_disi: true }   # Google Tag Manager / Analytics / Maps gömmesi
+  - { ad: "@vercel/analytics", hizmet: analitik, yurt_disi: true }
+  - { ad: "@vercel/speed-insights", hizmet: analitik, yurt_disi: true }
+  - { ad: "@hotjar/browser", hizmet: analitik, yurt_disi: true }   # oturum kaydı
+  - { ad: "react-hotjar", hizmet: analitik, yurt_disi: true }
+  - { ad: "@fullstory/browser", hizmet: analitik, yurt_disi: true }   # oturum kaydı
+  - { ad: "logrocket", hizmet: analitik, yurt_disi: true }   # oturum kaydı
+  - { ad: "@microsoft/clarity", hizmet: analitik, yurt_disi: true }   # oturum kaydı
+  - { ad: "clarity-js", hizmet: analitik, yurt_disi: true }
+  - { ad: "@microsoft/applicationinsights-web", hizmet: analitik, yurt_disi: true }
+  - { ad: "applicationinsights", hizmet: analitik, yurt_disi: true }
+  - { ad: "@datadog/browser-rum", hizmet: analitik, yurt_disi: true }
+  - { ad: "plausible-tracker", hizmet: analitik, yurt_disi: true }   # varsayılan bulut AB; self-host edilebilir
+  # Firebase tek pakette Analytics, Auth, Firestore ve Storage barındırır; tek bir sınıf yanlış olur. En riskli bileşen olan analitiğe göre sınıflandırıldı.
+  - { ad: "firebase", hizmet: analitik, yurt_disi: true }
+  - { ad: "@firebase/*", hizmet: analitik, yurt_disi: true }
+  - { ad: "@react-native-firebase/*", hizmet: analitik, yurt_disi: true }
+
+  # ===== hata_izleme =======================================================================================================================
+  - { ad: "@sentry/*", hizmet: hata_izleme, yurt_disi: true }   # kendi sunucuna kurulabilir (self-hosted Sentry); varsayılan bulut US/AB
+  - { ad: "sentry-sdk", hizmet: hata_izleme, yurt_disi: true }
+  - { ad: "@bugsnag/*", hizmet: hata_izleme, yurt_disi: true }
+  - { ad: "bugsnag", hizmet: hata_izleme, yurt_disi: true }
+  - { ad: "rollbar", hizmet: hata_izleme, yurt_disi: true }
+  - { ad: "@rollbar/*", hizmet: hata_izleme, yurt_disi: true }
+  - { ad: "raygun4js", hizmet: hata_izleme, yurt_disi: true }
+  - { ad: "newrelic", hizmet: hata_izleme, yurt_disi: true }
+  - { ad: "@newrelic/*", hizmet: hata_izleme, yurt_disi: true }
+  - { ad: "dd-trace", hizmet: hata_izleme, yurt_disi: true }   # Datadog APM
+  - { ad: "ddtrace", hizmet: hata_izleme, yurt_disi: true }
+  - { ad: "datadog", hizmet: hata_izleme, yurt_disi: true }
+  - { ad: "@honeybadger-io/*", hizmet: hata_izleme, yurt_disi: true }
+  - { ad: "honeybadger", hizmet: hata_izleme, yurt_disi: true }
+  - { ad: "@airbrake/*", hizmet: hata_izleme, yurt_disi: true }
+  - { ad: "@react-native-firebase/crashlytics", hizmet: hata_izleme, yurt_disi: true }
+
+  # ===== harita ============================================================================================================================
+  # Konum ve arama sorguları sağlayıcıya gider. leaflet / @turf/* gibi yalnız istemcide çalışan kütüphaneler bilinçli olarak YOKTUR.
+  - { ad: "@googlemaps/*", hizmet: harita, yurt_disi: true }
+  - { ad: "@google/maps", hizmet: harita, yurt_disi: true }
+  - { ad: "googlemaps", hizmet: harita, yurt_disi: true }
+  - { ad: "@react-google-maps/api", hizmet: harita, yurt_disi: true }
+  - { ad: "@vis.gl/react-google-maps", hizmet: harita, yurt_disi: true }
+  - { ad: "mapbox-gl", hizmet: harita, yurt_disi: true }
+  - { ad: "@mapbox/mapbox-sdk", hizmet: harita, yurt_disi: true }
+  - { ad: "azure-maps-control", hizmet: harita, yurt_disi: true }
+
+  # ===== eposta ============================================================================================================================
+  # nodemailer ve smtplib bilinçli olarak YOKTUR: yalnız SMTP istemcisidir, gönderim yeri yapılandırmaya bağlıdır; tarayıcı bunu bilemez.
+  - { ad: "@sendgrid/*", hizmet: eposta, yurt_disi: true }
+  - { ad: "sendgrid", hizmet: eposta, yurt_disi: true }
+  - { ad: "mailgun.js", hizmet: eposta, yurt_disi: true }
+  - { ad: "mailgun-js", hizmet: eposta, yurt_disi: true }
+  - { ad: "@mailchimp/*", hizmet: eposta, yurt_disi: true }
+  - { ad: "mailchimp-marketing", hizmet: eposta, yurt_disi: true }
+  - { ad: "mailchimp3", hizmet: eposta, yurt_disi: true }
+  - { ad: "postmark", hizmet: eposta, yurt_disi: true }
+  - { ad: "resend", hizmet: eposta, yurt_disi: true }
+  - { ad: "sib-api-v3-sdk", hizmet: eposta, yurt_disi: true }   # Brevo (eski adı Sendinblue)
+  - { ad: "@getbrevo/*", hizmet: eposta, yurt_disi: true }
+  - { ad: "@emailjs/browser", hizmet: eposta, yurt_disi: true }
+  - { ad: "emailjs-com", hizmet: eposta, yurt_disi: true }
+  - { ad: "node-mailjet", hizmet: eposta, yurt_disi: true }
+  - { ad: "mailjet-rest", hizmet: eposta, yurt_disi: true }
+  - { ad: "sparkpost", hizmet: eposta, yurt_disi: true }
+  - { ad: "@aws-sdk/client-ses", hizmet: eposta, yurt_disi: true }
+
+  # ===== sms ===============================================================================================================================
+  - { ad: "twilio", hizmet: sms, yurt_disi: true }
+  - { ad: "@twilio/*", hizmet: sms, yurt_disi: true }
+  - { ad: "vonage", hizmet: sms, yurt_disi: true }
+  - { ad: "@vonage/*", hizmet: sms, yurt_disi: true }
+  - { ad: "nexmo", hizmet: sms, yurt_disi: true }   # Vonage'ın eski adı
+  - { ad: "messagebird", hizmet: sms, yurt_disi: true }
+  - { ad: "plivo", hizmet: sms, yurt_disi: true }
+  - { ad: "@aws-sdk/client-sns", hizmet: sms, yurt_disi: true }
+  # Türkiye'de kurulu sağlayıcılar: yurt_disi false, ancak DOĞRULANMADI. Paket adları kayıt defterinde var; hangisinin resmî olduğu, sağlayıcının
+  # sunucu konumu ve alt işleyenleri incelenmedi. Sağlayıcı yurt dışı bir altyapı kullanıyorsa değer true olmalıdır.
+  - { ad: "@netgsm/sms", hizmet: sms, yurt_disi: false, dogrulanmadi: true }   # Netgsm (TR)
+  - { ad: "netgsm", hizmet: sms, yurt_disi: false, dogrulanmadi: true }
+  - { ad: "iletimerkezi", hizmet: sms, yurt_disi: false, dogrulanmadi: true }   # İleti Merkezi (TR)
+
+  # ===== odeme =============================================================================================================================
+  - { ad: "stripe", hizmet: odeme, yurt_disi: true }
+  - { ad: "@stripe/*", hizmet: odeme, yurt_disi: true }
+  - { ad: "@paypal/*", hizmet: odeme, yurt_disi: true }
+  - { ad: "paypal-rest-sdk", hizmet: odeme, yurt_disi: true }
+  - { ad: "paypalrestsdk", hizmet: odeme, yurt_disi: true }
+  - { ad: "braintree", hizmet: odeme, yurt_disi: true }
+  - { ad: "braintree-web", hizmet: odeme, yurt_disi: true }
+  - { ad: "square", hizmet: odeme, yurt_disi: true }
+  - { ad: "squareup", hizmet: odeme, yurt_disi: true }
+  - { ad: "@adyen/*", hizmet: odeme, yurt_disi: true }
+  - { ad: "adyen", hizmet: odeme, yurt_disi: true }
+  - { ad: "razorpay", hizmet: odeme, yurt_disi: true }
+  - { ad: "@mollie/api-client", hizmet: odeme, yurt_disi: true }
+  - { ad: "@paddle/paddle-node-sdk", hizmet: odeme, yurt_disi: true }
+  - { ad: "@lemonsqueezy/lemonsqueezy.js", hizmet: odeme, yurt_disi: true }
+  - { ad: "checkout-sdk-node", hizmet: odeme, yurt_disi: true }
+  # Türkiye'de lisanslı ödeme kuruluşları: yurt_disi false, ancak DOĞRULANMADI (bkz. sms bölümündeki not). iyzico'nun sermayesi yurt dışı grup şirketine ait olabilir;
+  # bu sunucu konumunu belirlemez ama alt işleyen ve destek erişimi için ayrıca incelenmelidir. Ödeme verisinin yurt içinde tutulması ayrıca 6493 sayılı Kanun ve
+  # ilgili yönetmeliğin konusudur (uyum kuralları katalogunda, bu tabloda değil).
+  - { ad: "iyzipay", hizmet: odeme, yurt_disi: false, dogrulanmadi: true }   # iyzico (TR); npm ve PyPI
+  - { ad: "@craftgate/craftgate", hizmet: odeme, yurt_disi: false, dogrulanmadi: true }   # Craftgate (TR)
+  - { ad: "craftgate", hizmet: odeme, yurt_disi: false, dogrulanmadi: true }
+  - { ad: "paytr", hizmet: odeme, yurt_disi: false, dogrulanmadi: true }   # PayTR (TR)
+
+  # ===== reklam ============================================================================================================================
+  - { ad: "react-facebook-pixel", hizmet: reklam, yurt_disi: true }
+  - { ad: "react-tiktok-pixel", hizmet: reklam, yurt_disi: true }
+  - { ad: "facebook-nodejs-business-sdk", hizmet: reklam, yurt_disi: true }   # Meta Conversions API
+  - { ad: "facebook-business", hizmet: reklam, yurt_disi: true }
+  - { ad: "google-ads-api", hizmet: reklam, yurt_disi: true }
+  - { ad: "google-ads", hizmet: reklam, yurt_disi: true }
+  - { ad: "react-native-google-mobile-ads", hizmet: reklam, yurt_disi: true }
+  - { ad: "react-native-fbsdk-next", hizmet: reklam, yurt_disi: true }
+  - { ad: "react-native-appsflyer", hizmet: reklam, yurt_disi: true }   # atıf/ölçüm
+  - { ad: "react-native-adjust", hizmet: reklam, yurt_disi: true }   # atıf/ölçüm
+
+  # ===== depolama ==========================================================================================================================
+  - { ad: "aws-sdk", hizmet: depolama, yurt_disi: true }
+  - { ad: "@aws-sdk/*", hizmet: depolama, yurt_disi: true }   # AWS'nin genel istemcileri; tam ad kayıtları (client-ses, client-sns, …) önce eşleşir
+  - { ad: "@aws-sdk/client-s3", hizmet: depolama, yurt_disi: true }
+  - { ad: "boto3", hizmet: depolama, yurt_disi: true }
+  - { ad: "botocore", hizmet: depolama, yurt_disi: true }
+  - { ad: "@azure/storage-blob", hizmet: depolama, yurt_disi: true }
+  - { ad: "azure-storage-blob", hizmet: depolama, yurt_disi: true }
+  - { ad: "@google-cloud/storage", hizmet: depolama, yurt_disi: true }
+  - { ad: "google-cloud-storage", hizmet: depolama, yurt_disi: true }
+  - { ad: "firebase-admin", hizmet: depolama, yurt_disi: true }   # Auth, Firestore, Storage, FCM
+  - { ad: "@supabase/supabase-js", hizmet: depolama, yurt_disi: true }   # bölge proje ayarındadır; AB bölgesi de yurt dışıdır
+  - { ad: "supabase", hizmet: depolama, yurt_disi: true }
+  - { ad: "cloudinary", hizmet: depolama, yurt_disi: true }
+  - { ad: "dropbox", hizmet: depolama, yurt_disi: true }
+  - { ad: "@vercel/blob", hizmet: depolama, yurt_disi: true }
+  - { ad: "uploadthing", hizmet: depolama, yurt_disi: true }
+
+  # ===== yapay_zeka ========================================================================================================================
+  # İstemler ve girdiler sağlayıcının sunucusuna gider; kişisel veri içerebilir.
+  - { ad: "openai", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "@anthropic-ai/sdk", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "@anthropic-ai/bedrock-sdk", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "@anthropic-ai/vertex-sdk", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "anthropic", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "@google/generative-ai", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "@google/genai", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "google-generativeai", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "google-genai", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "@mistralai/mistralai", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "mistralai", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "cohere-ai", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "cohere", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "@huggingface/inference", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "replicate", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "groq-sdk", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "groq", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "together-ai", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "together", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "@ai-sdk/*", hizmet: yapay_zeka, yurt_disi: true }   # Vercel AI SDK sağlayıcı paketleri
+  - { ad: "@langchain/openai", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "@langchain/anthropic", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "@langchain/google-genai", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "langchain-openai", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "langchain-anthropic", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "@azure/openai", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "@google-cloud/vertexai", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "google-cloud-aiplatform", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "@aws-sdk/client-bedrock-runtime", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "@aws-sdk/client-rekognition", hizmet: yapay_zeka, yurt_disi: true }   # yüz/görüntü tanıma
+  - { ad: "@aws-sdk/client-textract", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "elevenlabs", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "assemblyai", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "@deepgram/sdk", hizmet: yapay_zeka, yurt_disi: true }
+  - { ad: "deepgram-sdk", hizmet: yapay_zeka, yurt_disi: true }
+  # Varsayılan olarak yerel (localhost) bir sunucuyla konuşur: veri kendi makinende kalır. Uzak bir `host` yapılandırılırsa bu değişir; tarayıcı bunu bilemez.
+  - { ad: "ollama", hizmet: yapay_zeka, yurt_disi: false }

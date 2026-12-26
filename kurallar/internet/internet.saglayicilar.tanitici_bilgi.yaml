@@ -1,0 +1,39 @@
+kimlik: internet.saglayicilar.tanitici_bilgi
+surum: 4
+baslik: "İçerik, yer ve erişim sağlayıcılarının tanıtıcı bilgilerini internet ortamında güncel olarak bulundurması"
+alan: internet
+tetik:
+  alan: internet_hizmet_rolleri
+  icinde: [icerik_saglayici, yer_saglayici, erisim_saglayici]
+yukumluluk: >
+  İçerik, yer ve erişim sağlayıcıları, yönetmelikle belirlenen esas ve usûller çerçevesinde tanıtıcı bilgilerini
+  kendilerine ait internet ortamında kullanıcıların ulaşabileceği şekilde ve güncel olarak bulundurmakla
+  yükümlüdür. Bu Kanun kapsamındaki faaliyetleri yurt içinden ya da yurt dışından yürütenlere, internet
+  sayfalarındaki iletişim araçları, alan adı, IP adresi ve benzeri kaynaklarla elde edilen bilgiler üzerinden
+  elektronik posta veya diğer iletişim araçları ile bildirim yapılabilir. Tanıtıcı bilgilerin kapsamı ve sunuluş usulü
+  Kanunda değil yönetmelikte belirlenir. Rolün projeye uyup uymadığını 5651 m.2 tanımlarına göre değerlendirin.
+  Yükümlülüğe uymayan sağlayıcıya Siber Güvenlik Başkanı idari para cezası verir (m.3/2; Kanunda yazan tutar
+  2.000–50.000 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7). Muhatap yurt dışındaysa bu Kanundaki idari
+  para cezaları da aynı yolla bildirilebilir ve bildirimi izleyen beşinci günün sonunda tebliğ edilmiş sayılır
+  (m.3/5).
+parametreler: []
+dayanaklar:
+  - tr_uri: "tr://kanun/5651/m3/f1"
+    tertip: "5"
+    alinti: "İçerik, yer ve erişim sağlayıcıları, yönetmelikle belirlenen esas ve usûller çerçevesinde tanıtıcı bilgilerini kendilerine ait internet ortamında kullanıcıların ulaşabileceği şekilde ve güncel olarak bulundurmakla yükümlüdür."
+    metin_sha256: "06b18e160077a6734202478b5b8ea5eb5b5fa705603b9775c770e4a3e0886c94"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5651/m3/f3"
+    tertip: "5"
+    alinti: "Bu Kanun kapsamındaki faaliyetleri yurt içinden ya da yurt dışından yürütenlere, internet sayfalarındaki iletişim araçları, alan adı, IP adresi ve benzeri kaynaklarla elde edilen bilgiler üzerinden elektronik posta veya diğer iletişim araçları ile bildirim yapılabilir."
+    metin_sha256: "06b18e160077a6734202478b5b8ea5eb5b5fa705603b9775c770e4a3e0886c94"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - internet.yer_saglayici.trafik_bilgisi_saklama
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

@@ -1,0 +1,24 @@
+verify *= *False
+CERT_NONE
+check_hostname *= *False
+rejectUnauthorized
+OP_LEGACY_SERVER_CONNECT
+NODE_TLS_REJECT_UNAUTHORIZED
+_create_unverified_context
+checkServerIdentity
+InsecureSkipVerify
+\bssl *= *False
+verify(_ssl|_certs?|_peer|_mode|_hostname)? *= *(False|0|None)\b
+verify(_ssl|_certs?|_peer|_mode|_hostname)?["']? *: *(false|False|0|null)\b
+_create_default_https_context
+disable_warnings
+InsecureRequestWarning
+curl[^|;&]*\s--insecure
+curl[^|;&]*\s-[A-Za-z]*k[A-Za-z]*(\s|$)
+wget[^|;&]*--no-check-certificate
+strict-ssl *[=:] *false
+strict-ssl +false
+NPM_CONFIG_STRICT_SSL
+GIT_SSL_NO_VERIFY
+PYTHONHTTPSVERIFY
+sslVerify

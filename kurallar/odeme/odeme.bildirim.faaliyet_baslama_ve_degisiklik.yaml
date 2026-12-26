@@ -1,0 +1,67 @@
+# İnceleme notu (6493 m.12/2; sema-istekleri Ş1/Ş2): kural yalnız m.12/1'deki ödeme hizmetini KENDİ sunan ya da elektronik para ihraç eden projeler içindir. m.12/2 istisnaları
+# (ticari temsilci; yalnız teknik destek veren, fonun hiçbir anda sahibi olmayan sağlayıcı; sınırlı ağ/mal-hizmet çeşidi vb.) ödeme hizmeti sayılmaz; lisanslı bir sağlayıcıyı (PSP) kendi
+# satışlarının tahsilatı için kullanan sıradan mağaza ödeme kuruluşu DEĞİLDİR ve kural onun için doğmaz. Profil alanı bilinmiyorsa kural koşullu döner. 6493'te "Banka" = TCMB (m.3/1-b).
+# Kaynak durumu: alıntılar kural-dogrula ile sınanır; bağımsız ajan incelemesi yanındaki .inceleme.md notundadır.
+# Banka dışlaması (p16 kabul beklentisi; 6493 m.13/1-a: banka zaten ödeme hizmeti sağlayıcısıdır, izin/bildirim/saklama yükümlülükleri ödeme ve elektronik para KURULUŞLARINA yöneliktir; m.21/3 ise m.21/1 yoluyla bankaları da kapsar, metin bunu söyler): `sektor: bankacilik` kapsam dışıdır.
+kimlik: odeme.bildirim.faaliyet_baslama_ve_degisiklik
+surum: 6
+baslik: "İzinli ödeme/elektronik para kuruluşu: faaliyete başlamanın on gün içinde, belge ve bilgileri etkileyen değişikliklerin derhâl Bankaya (TCMB) bildirilmesi"
+alan: odeme
+tetik:
+  tum:
+    - herhangi:
+        - odeme_hizmeti_sunma: true
+        - elektronik_para_ihraci: true
+    - degil:
+        sektor: bankacilik
+yukumluluk: >
+  Faaliyet izni verilen kuruluş, faaliyete başladığı tarihten itibaren on gün içinde bunu Bankaya (TCMB) bildirir
+  (6493 m.15/5; elektronik para kuruluşları için de uygulanır: m.19); izinden itibaren bir ay içinde de üyelik için
+  Türkiye Ödeme ve Elektronik Para Kuruluşları Birliğine başvurur (ek m.1/1). Bankanın istediği bilgi ve belgelerin
+  geçerliliğini etkileyecek herhangi bir değişiklik olursa sistem işleticisi, ödeme kuruluşu ve elektronik para
+  kuruluşu Bankayı derhâl bilgilendirir (m.23/3). Ödeme kuruluşu, elektronik para kuruluşu ve ilgili diğer kişiler,
+  Bankanın yerinde denetiminde istenen her bilgi ve belgeyi verir, defter ve belgelerini ibraz eder, incelemeye hazır
+  tutar (m.21/3). İzin almamış bir projenin faaliyete başlama bildirimi yoktur. Bankalar (5411 kapsamında, sektor:
+  bankacilik) bu kuralın kapsamı dışındadır: m.15/5 izin verilen kuruluşlar içindir, m.23/3 bankaları saymaz;
+  denetimde bilgi ve belge verme yükümlülüğü (m.21/3) ise bankalar için de geçerlidir (m.21/1). Banka, m.23/3'e
+  aykırılıkta ya da izinden sonra bir yıl içinde faaliyete başlanmamışsa izni iptal edebilir (m.16/1-a, d; m.19); ayrı
+  cezası olmayan aykırılıkta kuruluşa idari para cezası verir (m.27/1; Kanunda yazan tutar 40.000–900.000 TL, her yıl
+  yeniden değerleme oranında artar: 5326 m.17/7; menfaat ya da zarar varsa onun en az iki katı). Denetimi engellemek
+  bir yıldan üç yıla kadar hapis, istenen bilgi ve belgeyi vermemek üç aydan bir yıla kadar hapis ve adli para cezası
+  gerektirir (m.29).
+parametreler:
+  - { ad: faaliyete_baslama_bildirim_suresi, deger: 10, birim: gun, olcum_baslangici: faaliyete_baslama_tarihi }
+dayanaklar:
+  - tr_uri: tr://kanun/6493/m15/f5
+    tertip: "5"
+    alinti: "Faaliyet izni verilen kuruluş, faaliyete başladığı tarihten itibaren on gün içinde faaliyete başladığına dair Bankaya bildirimde bulunur."
+    metin_sha256: "497de9928b81b133e40719781e5e51505070e21edfc1a2fec46919353483ba46"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  # NOT (alıntıya DOKUNMA): bu alıntı tohum metnindeki yazım hatasını taşır ("16 ncıve 17 nci", boşluksuz); kural-dogrula tohumla birebir sınadığı için böyle tutulur. Canlı kaynakta (mevzuat.gov.tr / kapı) metin
+  # "ncı ve" biçimindeyse `--kapi` doğrulaması bu dayanakta `alinti_bulunamadi` ile KIRILABİLİR: o zaman alıntı yazım hatasız bölümle ("maddelerinde yer alan hükümler elektronik para kuruluşları için de uygulanır.") yeniden yazılmalıdır.
+  - tr_uri: tr://kanun/6493/m19
+    tertip: "5"
+    alinti: "Bu Kanunun 15 inci, 16 ncıve 17 nci maddelerinde yer alan hükümler elektronik para kuruluşları için de uygulanır."
+    metin_sha256: "16d05cfe6a3d253259a71d14ad573d959ffa48f9043f95c2249280301abca946"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6493/m23/f3
+    tertip: "5"
+    alinti: "Banka tarafından istenen bilgi ve belgelerin geçerliliğini etkileyecek herhangi bir değişikliğin olması durumunda sistem işleticisi, ödeme kuruluşu ve elektronik para kuruluşu Bankayı bu konuda derhâl bilgilendirir."
+    metin_sha256: "21b086fd8a145f285708438e989d11bac30104b8bccf91dc44a94bfc15d78362"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6493/m21/f3
+    tertip: "5"
+    alinti: "Birinci fıkrada belirtilen kuruluşlar ve ilgili diğer gerçek ve tüzel kişiler Bankanın yerinde denetim yapmaya yetkili personeli tarafından istenecek her türlü bilgi ve belgeyi vermek, defter ve belgelerini ibraz etmek ve incelemeye hazır tutmak zorundadır."
+    metin_sha256: "f85869774b95c2f139eebe5a13ba0e87f71a733677e6715df520f23cad3bb130"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - odeme.izin.odeme_hizmeti_tcmb_izni
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

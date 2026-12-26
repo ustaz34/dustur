@@ -1,0 +1,33 @@
+kimlik: kvkk.yurt_disi_aktarim.standart_sozlesme_bildirimi
+surum: 5
+baslik: "Standart sözleşmenin imzadan itibaren beş iş günü içinde Kuruma bildirilmesi"
+alan: kvkk
+tetik:
+  tum:
+    - kisisel_veri: true
+    - yurt_disi_aktarim: true
+    - aktarim_dayanagi: standart_sozlesme
+yukumluluk: >
+  Standart sözleşme, imzalanmasından itibaren beş iş günü içinde veri sorumlusu veya veri işleyen tarafından Kuruma
+  bildirilir. Bildirimi sözleşmede belirlenen taraf, belirlenmemişse veri aktaran yapar; taraflar ya da sözleşmedeki
+  bilgiler değişirse veya sözleşme sona ererse aynı usulle yeniden bildirilir (tr://yonetmelik/40863/m14). Bildirimle
+  yükümlü veri işleyen, talimat beklemeden bildirir (Yönetmelik m.7/3). İlk bildirimi (m.9/5) yapmayan veri
+  sorumlusuna ya da veri işleyene (gerçek kişi ya da özel hukuk tüzel kişisi) idari para cezası verilir (m.18/1-d,
+  18/2; Kanunda yazan tutar 50.000–1.000.000 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7); kamu kurumu
+  ve bu nitelikteki meslek kuruluşunda disiplin işlemi yapılır (m.18/4).
+parametreler:
+  - { ad: bildirim_suresi, deger: 5, birim: is_gunu, olcum_baslangici: sozlesme_imza_tarihi }
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m9/f5
+    tertip: "5"
+    alinti: "Standart sözleşme, imzalanmasından itibaren beş iş günü içinde veri sorumlusu veya veri işleyen tarafından Kuruma bildirilir."
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.yurt_disi_aktarim.standart_sozlesme
+veri_yeri_etkisi: kosullu
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

@@ -1,0 +1,37 @@
+{
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [],
+  "kaynak": "yargitay",
+  "kaynaklar_durumu": [
+    { "kaynak": "yargitay", "durum": "tamam", "toplam": 1 }
+  ],
+  "sorgu": { "metin": "kişisel verilerin korunması", "daire": "9. Hukuk Dairesi" },
+  "sorgu_yorumu": { "terimler": ["kişisel", "veri", "koruma"], "notlar": [] },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "karar",
+      "kaynak": "yargitay",
+      "kimlik": "yargitay:5f0c7a3e-2b4d-4c1e-9a6f-0d8e1b2c3a4f",
+      "tur": "YARGITAY",
+      "mahkeme": "Yargıtay",
+      "daire": "9. Hukuk Dairesi",
+      "esas_no": "2026/6327",
+      "karar_no": "2026/10989",
+      "karar_tarihi": "2026-11-12",
+      "resmi_link": "https://karararama.yargitay.gov.tr/",
+      "tr_uri": "tr://yargitay/9-hukuk-dairesi/2026-6327/2026-10989",
+      "ilk_derece_kaynagi": null,
+      "alt_mahkeme": null,
+      "es_kimlikler": [],
+      "validity_signal": null,
+      "bayatlik": null,
+      "consensus_signal": null
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "auto_proceed",
+  "olcum_zamani": "2026-12-19T10:00:00+03:00"
+}

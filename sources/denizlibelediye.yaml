@@ -1,0 +1,73 @@
+# Denizli Büyükşehir Belediyesi kurumsal mevzuatı (www.denizli.bel.tr; belgelerin çoğu www2.denizli.bel.tr). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Plan: docs/superpowers/plans/2026-12-25-yeni-kaynaklar-3-plan.md, Görev 27. Ölçüm: docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md.
+# İzin: docs/izinler/denizlibelediye-2026-12-25.md (kullanıcı onayı, 25 Aralık 2026). Toplu yükleme, ham kopya ve ürün olarak sunma bu onayın dışındadır.
+# Kapatmak için: `durum: olculecek`, `npm run manifest`, `npm run araclar-sozlesme`, yeniden yayın.
+#
+# robots.txt: www ve www2 404 (dosya yok). Sayfanın altında «Tüm hakları saklıdır.» yazıyor.
+kimlik: denizlibelediye
+ad: Denizli Büyükşehir Belediyesi yönetmelikleri ve yönergeleri
+katman: canli
+erisim: html
+egress: worker
+kova: denizlibelediye
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [www.denizli.bel.tr, www2.denizli.bel.tr]
+robots: yok_404
+kosullar: bilinmiyor
+kisisel_veri: dusuk
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  # 25 Aralık 2026'da kaydedilen gerçek listede ağsız okunan: 162 belge.
+  beklenen_en_az: 145
+  # Doğrulama ağsızdır: kaydedilen o listede, kapının kendi koduyla (25 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-25"
+payda_notu: "Kurumsal mevzuat sayfasındaki 162 belge (25 Aralık 2026); klasör adına göre 109'u yönerge, 53'ü yönetmelik. Numara ve tarih yazmaz."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-25"
+  rapor: docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md
+# Kalıplar `giu` ile derlenir (gateway/src/kaynak/adaptorler/liste-belge.ts); alanların anlamı gateway/src/kurumlar.ts `ListeBelgeAyari`ndadır.
+genel_adaptor:
+  tur: liste_belge
+  kurum: Denizli Büyükşehir Belediyesi
+  tanim: belediye yönetmelikleri
+  belge_turu: DENIZLI_BELEDIYE_MEVZUATI
+  tip: kurum_belgesi
+  sinif: yonetmelik
+  # 162 başlığın yalnız 24'ünde «yönetmelik» ya da «yönerge» yazar, öbürlerinin çoğu çıplak birim adıdır: tür klasörden, daire dosya adından eklenir (adaptorler/belediyeler.ts).
+  baslik: "{metin}"
+  adres: https://www.denizli.bel.tr/kurumsal/belgeler/kurumsal-mevzuat
+  sayfa_parametresi: null
+  sayfa_satiri: null
+  baglanti: '^https://www2?\.denizli\.bel\.tr/[^?#]+\.pdf(?:\?[^#]*)?$'
+  belge_ana_makineleri: [www2.denizli.bel.tr]
+  # 52 bağlantı `http://www.denizli.bel.tr/…` yazılmış. Çevrilir: aynı ana makine listeyi `https` ile 200 verdi (25 Aralık 2026) ve sayfanın göreli bağlantıları da oradadır; dosyaların kendisi denenmedi, sabit not bunu söyler.
+  http_duzelt: true
+  alinan: null
+  benzeri: null
+  # Grup başlıkları (`<li> <p><a … class="toggle">`) sayılmaz.
+  satir_sayaci: { bas: '<li><a target="_blank" rel="noopener noreferrer nofollow"', son: null, iceren: null, icermeyen: null }
+  kimlik_kalibi: null
+  kimlik_dosya_adindan: true
+  numara_uzakligi: 40
+  alanlar:
+    sayi: null
+    esas: null
+    tarih: null
+    konu: null
+  arama: null
+  # 26 Aralık 2026'da kullanıcının isteğiyle açıldı; bir yönerge okundu (izin belgesi §6). Damgalı ya da bir sayfası resim olan belgenin metni verilmez (gateway/src/kaynak/gizlilik.ts). Kapatmak için "yok" yeter.
+  metin: "tam"
+  izinli_basliklar: []
+  belge: null
+  sabit_not: "denizlibelediye: belediyenin sitesindeki hâlidir; değişikliği ve yürürlüğü belediyeden doğrulayın. Yönerge iç düzenlemedir. Merkezî yönetmelik için mevzuat_ara. Sitede http yazan bağlantı https verildi; açılmazsa resmî listeden açın: https://www.denizli.bel.tr/kurumsal/belgeler/kurumsal-mevzuat"

@@ -1,0 +1,78 @@
+# Ankara Büyükşehir Belediyesi meclis kararları (www.ankara.bel.tr/meclis/kararlar). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Plan: docs/superpowers/plans/2026-12-25-yeni-kaynaklar-3-plan.md, Görev 26. Ölçüm: docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md.
+# İzin: docs/izinler/ankara_meclis-2026-12-25.md (kullanıcı onayı, 24 ve 25 Aralık 2026). Toplu yükleme, ham kopya ve ürün olarak sunma bu onayın dışındadır.
+# Kapatmak için: `durum: olculecek`, `npm run manifest`, `npm run araclar-sozlesme`, yeniden yayın. `resmi_veri` aracı okur; `kurum_karari_ara` tanımaz.
+#
+# robots.txt 200, kuralsız `User-agent: *`. Belgeler `s.ankara.bel.tr`dedir (robots.txt 404). Hak sözü görülmedi. Metin açılmaz: karara istek gitmez.
+# Liste yeniden eskiye sıralıdır, 1.226 sayfadır; bir çağrı yalnız istenen sayfayı okur. Sitenin arama formu sayfadan alınan bir belirteç ister (CSRF), kullanılmaz.
+kimlik: ankara_meclis
+ad: Ankara Büyükşehir Belediyesi meclis kararları
+katman: canli
+erisim: html
+egress: worker
+kova: ankara_meclis
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [www.ankara.bel.tr, s.ankara.bel.tr]
+robots: izinli
+kosullar: bilinmiyor
+# Özetlerde kişi adı geçebilir, birinde sağlık bilgisiyle birlikteydi: hiçbir özet verilmez, sözle aranmaz (gateway/src/kaynak/adaptorler/ankara-meclis.ts, izin belgesi §6).
+kisisel_veri: yuksek
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  # 25 Aralık 2026'da kaydedilen gerçek ilk sayfada ağsız okunan: 20 karar. Pay, okunamayan birkaç satır içindir.
+  beklenen_en_az: 18
+  # Doğrulama ağsızdır: kaydedilen o sayfada, kapının kendi koduyla (25 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-25"
+payda_notu: "Liste 1.226 sayfa, sayfada 20 karar, yeniden eskiye (25 Aralık 2026). Bir çağrı yalnız istenen sayfayı okur. Konu araması yok: özetler kişi adı taşıyabildiği için verilmez. Karar numarası ya da gün yazılırsa o sayfada aranır; konusunu bilmek için resmî sayfaya bakın: www.ankara.bel.tr/meclis/kararlar"
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-25"
+  rapor: docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md
+veri:
+  tur: meclis_karari
+  tanim: "Ankara Büyükşehir Belediye Meclisi kararları: yalnız gün, numara ve belgenin bağlantısı; özet verilmez, konuyla aranmaz"
+  kimlik: '^ankara_meclis:[0-9]{4}-[1-9][0-9]{0,4}$'
+  ornek: "ankara_meclis:2026-1724"
+  sorgu: istege_bagli
+  atif: null
+# Kalıplar `giu` ile derlenir (gateway/src/kaynak/adaptorler/liste-belge.ts); alanların anlamı gateway/src/kurumlar.ts `ListeBelgeAyari`ndadır.
+genel_adaptor:
+  tur: liste_belge
+  kurum: Ankara Büyükşehir Belediyesi Meclisi
+  tanim: meclis kararları
+  tip: resmi_veri
+  sinif: null
+  baslik: "{konu}"
+  adres: https://www.ankara.bel.tr/meclis/kararlar
+  sayfa_parametresi: page
+  sayfa_satiri: 20
+  belge_ana_makineleri: [s.ankara.bel.tr]
+  # Yeni belgeler /s3/, eskiler /files/ yolundadır (400. sayfa: 2022, docx; 900. sayfa: 2016, doc). Menüdeki belgeler pdf'tir.
+  baglanti: '^https://s\.ankara\.bel\.tr/(?:s3|files)/[^?#]+\.docx?$'
+  alinan: null
+  # Satırın düzeni: gün, numara, özet, «İndir». Gün hücresi yalnız karar satırındadır.
+  satir_sayaci: { bas: '<td class="fw-bolder">', son: null, iceren: null, icermeyen: null }
+  kimlik_kalibi: null
+  # Özet uzun olabilir: numara bağlantıya bu kadar uzak yazılabilir.
+  numara_uzakligi: 3000
+  alanlar:
+    # Kimlikte yıl da vardır (2026-1724): iki yılın aynı numarası karışmasın. Ardındaki boşluk numaraya katılmaz: özeti boş satırda numara bağlantının içinde sayılırdı.
+    sayi: '[0-9]{2}\.[0-9]{2}\.([0-9]{4}) ([0-9]{1,5})(?= )'
+    esas: null
+    tarih: '([0-9]{2}\.[0-9]{2}\.[0-9]{4})'
+    konu: '[0-9]{2}\.[0-9]{2}\.[0-9]{4} [0-9]{1,5} (.+)$'
+  arama: null
+  metin: "yok"
+  izinli_basliklar: []
+  belge: null
+  sabit_not: "Kararın adı günü ve numarasıdır, özeti kişi adı geçebildiği için verilmez; kararın tam metni resmî belgededir."

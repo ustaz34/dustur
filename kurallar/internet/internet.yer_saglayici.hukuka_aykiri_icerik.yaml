@@ -1,0 +1,52 @@
+kimlik: internet.yer_saglayici.hukuka_aykiri_icerik
+surum: 6
+baslik: "Yer sağlayıcının denetim yükümlülüğü olmaması ve haberdar edilmesi hâlinde hukuka aykırı içeriği yayından çıkarması"
+alan: internet
+tetik:
+  alan: internet_hizmet_rolleri
+  icinde: [yer_saglayici]
+yukumluluk: >
+  Yer sağlayıcı, yer sağladığı içeriği kontrol etmek veya hukuka aykırı bir faaliyetin söz konusu olup olmadığını
+  araştırmakla yükümlü değildir (m.5/1). Yer sağladığı hukuka aykırı içeriği haberdar edilmesi hâlinde yayından
+  çıkarmakla yükümlüdür (m.5/2); Kanun metni burada 8 inci ve 9 uncu maddelere göre haberdar edilmeyi arar. 9 uncu
+  madde Anayasa Mahkemesinin 11/10/2023 tarihli ve E.2020/76, K.2023/172 sayılı Kararıyla iptal edilmiştir (RG
+  10/1/2024-32425; iptal yaklaşık 10/10/2024'te yürürlüğe girmiştir; Resmî Gazete tarihi ve yürürlük tarihi
+  ikincil kaynaklara göredir, iptal şerhi Kanun metninde yer alır): atıf bugün yalnız 8 inci madde kararları
+  bakımından işler; 8/A kararları yer sağlayıcıya doğrudan bildirilir ve dört saat kuralına tabidir
+  (internet.icerik_cikarma.karar_uygulama_suresi). Kişilik hakkı ihlali iddialarında kanuni 'uyarı yöntemi' yolu
+  kalkmıştır; bu iddialar genel hükümlere (TMK m.24–25, HMK ihtiyati tedbir, TBK) ve özel hayatın gizliliği için
+  m.9/A'ya göre yürür; sosyal ağ sağlayıcının ek m.4'teki yükümlülükleri saklıdır. Kural, profilde
+  internet_hizmet_rolleri içinde yer_saglayici bulunan projeler içindir; rol, 5651 m.2 tanımlarına göre hukuki
+  değerlendirmedir (ajan kendi olgularına göre değerlendirir). 5651'deki yükümlülüklerini yerine getirmeyen ya da yer
+  sağlayıcılık bildiriminde bulunmayan yer sağlayıcıya idari para cezası verilir (m.5/6; Kanunda yazan tutar
+  100.000–1.000.000 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7).
+parametreler: []
+dayanaklar:
+  - tr_uri: "tr://kanun/5651/m5/f1"
+    tertip: "5"
+    alinti: "Yer sağlayıcı, yer sağladığı içeriği kontrol etmek veya hukuka aykırı bir faaliyetin söz konusu olup olmadığını araştırmakla yükümlü değildir."
+    metin_sha256: "29a83fb014ad37bc7f1cfede678f095c5c149991fe8fb861c4a0311d7f4ddae2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5651/m5/f2"
+    tertip: "5"
+    alinti: "Yer sağlayıcı, yer sağladığı hukuka aykırı içeriği bu Kanunun 8 inci ve 9 uncu maddelerine göre haberdar edilmesi hâlinde yayından çıkarmakla yükümlüdür."
+    metin_sha256: "29a83fb014ad37bc7f1cfede678f095c5c149991fe8fb861c4a0311d7f4ddae2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5651/m9"
+    tertip: "5"
+    alinti: "(İptal:Anayasa Mahkemesinin 11/10/2023 tarihli ve E.: 2020/76; K.: 2023/172 sayılı Kararı ile)"
+    metin_sha256: "0bced5888a33c65449b6cd1590ba9164ea141c68ef560af17af94b08143ad9d4"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - internet.yer_saglayici.trafik_bilgisi_saklama
+  - internet.icerik_cikarma.karar_uygulama_suresi
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu:
+  not: "AYM E.2020/76, K.2023/172 (RG 10/1/2024; yürürlük ≈10/10/2024): 5651 m.9 iptal; m.5/2'nin '9 uncu madde' atfı konusuz, m.5/2 yalnız m.8'e göre haberdar edilme bakımından işler. Yargıtay HGK 2013/1138 E., 2014/16 K. ve 11. HD 2019/618 E., 2019/8167 K.: denetim yükümlülüğü yok, bildirim sonrası kaldırmama kusurlu sayılır; men/ref'î talepte kusur aranmaz. Yalnız ikincil kaynaklarla doğrulandı; Bedesten'de içtihat taraması yapılmadı; ikincil kaynaklarda iptal sonrası içtihat bulunamadı."
+  tr_uri: ["tr://aym/norm/2020-76", "tr://kanun/5651/m5/f2", "tr://yargitay/hukuk-genel-kurulu/2013-1138/2014-16", "tr://yargitay/11-hukuk-dairesi/2019-618/2019-8167"]

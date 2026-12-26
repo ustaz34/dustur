@@ -1,0 +1,7 @@
+{
+  "hata": {
+    "sebep": "hiz_siniri",
+    "ayrinti": "Retry-After: 120",
+    "retry_after_sn": 120
+  }
+}

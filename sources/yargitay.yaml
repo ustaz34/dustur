@@ -1,0 +1,47 @@
+# Yargıtay Karar Arama (REST). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Politika değerleri docs/olcum/2026-12-19-tr-f12-olcumu.md raporundandır.
+# 2026-12-20: doğrudan Yargıtay API'si Cloudflare çıkışından açılmadı (zaman aşımı/522; spec §5.3 plan değişikliği notu). Yargıtay kararları Bedesten'den gelir,
+# doğrudan adaptör kapı Worker'ına taşınmadı: durum kapali (egress: worker: bütün kaynaklar kapı Worker'ından çekilir).
+kimlik: yargitay
+ad: Yargıtay Karar Arama
+katman: canli
+erisim: api
+egress: worker
+kova: yargitay
+hiz: { istek: 1, saniye: 1, eszamanli: 1 }
+devre_kesici_sn: 120
+# Kaynağa giden isteklerin (yönlendirmeler dahil) gidebileceği tek hostlar; başkası reddedilir.
+izinli_hostlar: [karararama-services.yargitay.gov.tr]
+robots: yok_404
+kosullar: bilinmiyor
+kisisel_veri: dusuk
+ham_saklama: true
+durum: kapali
+islemler:
+  - ara
+  - getir
+  - sozluk
+kapsam:
+  - { mahkeme_duzeyi: yuksek_yargi, alan: hukuk }
+  - { mahkeme_duzeyi: yuksek_yargi, alan: ceza }
+  # ilk derece adları Task 3'te Yargıtay sözlüğüyle (mahkeme-turleri) doğrulanır
+  - mahkeme_duzeyi: ilk_derece
+    alan: ceza
+    mahkeme_turu_adlari: [Ağır Ceza, Asliye Ceza, Sulh Ceza, Çocuk, İnfaz Hakimliği]
+  - mahkeme_duzeyi: ilk_derece
+    alan: hukuk
+    mahkeme_turu_adlari: [İş, Aile, Tüketici, Asliye Hukuk, Asliye Ticaret, Sulh Hukuk, İcra]
+  - mahkeme_duzeyi: ilk_derece
+    alan: idare
+    mahkeme_turu_adlari: [İdare, Vergi]
+kanarya:
+  islem: ara
+  govde: { metin: kira, boyut: 1 }
+  beklenen_en_az: 1
+  elle_dogrulandi: null
+payda_notu: "Yargıtay ~10,07M. İlk derece ceza ve idare kararlarının metni kamuya açık değil; künyesi üst karar üzerinden görünür, yalnız kanun yoluna gelenler (seçim yanlılığı)."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-19"
+  rapor: docs/olcum/2026-12-19-tr-f12-olcumu.md

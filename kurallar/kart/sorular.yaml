@@ -1,0 +1,26 @@
+# Kartın soruları: profil alanının gündelik dildeki sorusu (kit spec §6.3). Tetiğinde bu alan geçen bir kural ya da boşluk satırı varken alan profilde yoksa kart soruyu yazar.
+# Soru, alanın tanımından (`gateway/src/uyum/tipler.ts` `PROFIL_ACIKLAMALARI`) dar olamaz: dar soruya «hayır» diyen kullanıcı kuralı sessizce düşürür. Geniş de olamaz: ilgisiz proje «evet» der, ona düşmeyen kural döner.
+# Dönebilir kuralların ve boşluk satırlarının tetiklerinde geçen her alanın sorusu vardır, fazlası yoktur (`gateway/test/uyum/kart-sozlugu.test.ts`). Biçim: contract/schemas/kart-sozlugu.schema.json.
+sorular:
+  sektor: "Projenin sahibi hangi sektörde: e-ticaret, ödeme, banka, sağlık, kamu, eğitim, oyun, SaaS ya da başka bir alan?"
+  kisisel_veri: "Kim olduğu belli ya da bulunabilecek kişilere ilişkin bilgi (ad, e-posta, IP, sipariş gibi) tutuyor, kullanıyor ya da aktarıyor musunuz?"
+  veri_isleme_rolu: "Kişisel veriyi kendi amacınız için mi, yalnız başkası adına mı işliyorsunuz? (İkincisinde kendi üye/çalışan veriniz de varsa: ikisi de.)"
+  ozel_nitelikli_veri: "Veride ırk/köken/siyasi görüş/din/inanç/kıyafet, dernek/vakıf/sendika üyesi, sağlık/cinsellik, mahkûmiyet/sabıka, biyometri/genetik var mı?"
+  isleme_sartlari: "Kişisel veriyi hangi şartlara dayanarak işliyorsunuz (hepsi): açık rıza, sözleşme, kanun, meşru menfaat ya da Kanundaki başka bir şart?"
+  yurt_ici_aktarim: "Kişisel veriyi Türkiye'deki başka bir kişi, şirket ya da kurumla paylaşıyor musunuz (kargo, SMS, barındırma, muhasebe firması gibi)?"
+  yurt_disi_aktarim: "Kişisel veri yurt dışına gidiyor, orada tutuluyor ya da oradan erişiliyor mu (yurt dışı sunucu, bulut, e-posta ya da destek hizmeti gibi)?"
+  aktarim_dayanagi: "Yurt dışına aktarım hangi yola dayanıyor (yeterlilik kararı, standart sözleşme, bağlayıcı şirket kuralları, taahhütname, açık rıza gibi)?"
+  cocuk_kullanici: "Hizmetiniz 18 yaşından küçüklere yönelik mi ya da (yaş sormasanız da) onların kullandığını biliyor veya kullanmasını bekliyor musunuz?"
+  elektronik_ticaret: "İnternet üzerinden ticari faaliyetiniz var mı (satış, ücretli hizmet, reklam geliri, pazaryeri, ilan sitesi gibi; alıcı işletme olabilir)?"
+  b2c_satis: "Sizden ya da platformunuzdaki satıcılardan mal ya da hizmet satın alanlar arasında tüketici var mı?"
+  aracilik_hizmeti: "Başkalarının mal ya da hizmet satmasına, ilan vermesine ortam sağlıyor musunuz (pazaryeri, ilan sitesi gibi)?"
+  abonelik_modeli: "Tüketiciye abonelik satıyor musunuz (aylık/yıllık plan, otomatik yenileme, düzenli gönderim, sürekli hizmet gibi)?"
+  ticari_ileti: "Ticari amaçla (tanıtım, kampanya, kutlama gibi) ileti gönderiyor musunuz? Hangi yolla: SMS, e-posta, arama, bildirim, mesajlaşma uygulaması?"
+  internet_hizmet_rolleri: "Ne sunuyorsunuz: kendi içeriğiniz, ilan/yorum/site gibi kullanıcı içeriği barındırma, internet erişimi, kafe gibi yerde internet, sosyal ağ?"
+  odeme_hizmeti_sunma: "Başkası adına parayı hesabınıza alıyor veya başka yerde geçen kart/cüzdan, ödeme emri başlatma, banka hesap bilgisi hizmeti veriyor musunuz?"
+  elektronik_para_ihraci: "Sizden başka kişi ya da işletmelerin de ödeme olarak kabul ettiği ön ödemeli bir bakiye, cüzdan ya da başka değer çıkarıyor musunuz?"
+  banka_hizmet_saglayicisi: "Bir bankaya hizmet veriyor ya da bankanın sistemlerine veya müşteri verisine erişiyor musunuz (yazılım, bulut, destek hizmeti gibi)?"
+  kamu_kurumu_musterisi: "Müşterileriniz arasında kamu kurumu ya da kuruluşu var mı?"
+  kritik_altyapi: "Siz ya da müşteriniz kritik altyapı olarak belirlendi mi? (Size bildirilmediyse «bilmiyorum» deyin.)"
+  siber_guvenlik_urun_hizmeti_sunma: "Başkalarına siber güvenlik ürünü, sistemi ya da hizmeti sunuyor musunuz? (Kendi sisteminizi korumak buna girmez.)"
+  isletme_turu: "Sahibi (kapanan/kurulacak işletme dâhil): şirket/kooperatif, işletmeli dernek/vakıf, tacir, esnaf, serbest meslek, çiftçi; işletme yok mu?"

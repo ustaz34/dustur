@@ -1,0 +1,179 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Aynı dal/PR için yeni koşu eskisini iptal eder; main'de iptal YOK (arka arkaya iki push'ta ilk commit'in sonucu kaybolmasın).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# Tedarik zinciri notu: her eylem tam commit SHA'sına sabitlidir (etiket yorumda; SHA'lar 2026-12-21'de `git ls-remote` ile etiketten okundu).
+# .github/dependabot.yml bu sabitlemeleri sonradan günceller. Araç sürümleri (uv, Node, Python) aşağıda açıkça sabittir.
+
+jobs:
+  adapters-tr:
+    name: Python araçları (manifest politikası, pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: "0.9.28"
+          python-version: "3.12.12"  # requires-python alt sınırı: html.parser doğrusallığı yamalı sürüme bağlı (adapters-tr/pyproject.toml)
+          enable-cache: true
+          cache-dependency-glob: adapters-tr/uv.lock
+
+      - name: Bağımlılıkları kur
+        working-directory: adapters-tr
+        run: uv sync --locked
+
+      # Şema + politika (robots, koşullar, egress, kanarya, kişisel veri, kova hızı, kapalı liste, izin belgesi başlıkları).
+      - name: Kaynak manifestleri (sources/validate.py)
+        run: uv run --locked --project adapters-tr python sources/validate.py
+
+      - name: pytest
+        working-directory: adapters-tr
+        run: uv run --locked pytest
+
+      # Aşama 1 kabul betiğinin testleri (tools/kabul): yerel sahte MCP sunucusu, ağa çıkmaz; adapters-tr ortamındaki pytest ile koşar.
+      - name: Kabul betiği testleri (tools/kabul)
+        working-directory: adapters-tr
+        run: uv run --locked pytest ../tools/kabul
+
+      # toplu_sorgu çağrı sayacının testleri (tools/toplu-olcum): sahte istemci, ağa çıkmaz. Sayacın kendisi CI'da koşmaz.
+      - name: Çağrı sayacı testleri (tools/toplu-olcum)
+        working-directory: adapters-tr
+        run: uv run --locked pytest ../tools/toplu-olcum
+
+  gateway:
+    name: Kapı (üretilen manifest, tip denetimi, vitest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: gateway
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # Node sürümü açıkça sabittir (yerelde sınanan sürüm). Bilinen fark: TLS köprüsünün Container'ı (gateway/kaplar/tls-koprusu/Dockerfile) Node 22 koşar,
+      # buradaki köprü testleri Node 24'te koşar; ikisi hizalanana kadar köprü davranışı Container sürümünde ayrıca doğrulanır (deploy öncesi, docs/kurulum.md).
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24.15.0"
+          cache: npm
+          cache-dependency-path: gateway/package-lock.json
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      # gateway/src/uretilen/manifestler.json, sources/*.yaml'dan üretilenle aynı olmalı.
+      - name: Üretilen manifest güncel mi (npm run manifest)
+        run: npm run manifest -- --kontrol
+
+      # gateway/src/uretilen/kurallar.json (uyum kural kataloğu), kurallar/**/*.yaml'dan üretilenle aynı olmalı; kural şeması, kimlik/ilgili tutarlılığı,
+      # kaynak doğrulama ve inceleme şartları da burada denetlenir. Kural değiştiyse `npm run kurallar` çalıştırıp sonucu commit edin.
+      - name: Uyum kural kataloğu güncel mi (npm run kurallar)
+        run: npm run kurallar -- --kontrol
+
+      # gateway/src/uretilen/sureler.json (`hesapla` aracının süre kataloğu), sureler/**/*.yaml'dan üretilenle aynı olmalı; dosya şeması, sayı ile alıntının eşliği, uyum kuralına
+      # bağ ve inceleme şartları da burada denetlenir. Süre dosyası değiştiyse `npm run sureler` çalıştırıp sonucu commit edin. Kanun metnini okuyan `sureler-dogrula` burada koşmaz.
+      - name: Süre kataloğu güncel mi (npm run sureler)
+        run: npm run sureler -- --kontrol
+
+      # gateway/src/uretilen/olcum-hedefleri.json (ölçüm Worker'ının izin listesi), tools/olcum/hedefler.yaml'dan üretilenle aynı olmalı.
+      - name: Ölçüm izin listesi güncel mi (npm run olcum-hedefleri)
+        run: npm run olcum-hedefleri -- --kontrol
+
+      # contract/araclar.json (K1 araç sözleşmesi: araçların adı + girdi şeması), kapının gerçek MCP `tools/list` çıktısından üretilenle aynı olmalı.
+      # Bir aracın adı ya da girdi şeması değiştiyse `node scripts/araclar-sozlesme.mjs` çalıştırıp sonucu commit edin.
+      - name: Araç sözleşmesi güncel mi (contract/araclar.json)
+        run: node scripts/araclar-sozlesme.mjs --kontrol
+
+      # gateway/src/uretilen/isci-dogrulayici.mjs (+ .d.mts): kaynak çağırıcısının istek gövdesi doğrulayıcıları (Ajv "standalone"), contract/schemas/isci.schema.json'dan
+      # üretilenle aynı olmalı (Workers çalışma zamanı `eval`/`new Function` yasaklar; doğrulayıcı derleme zamanında üretilir). Şema değiştiyse
+      # `node scripts/isci-sema.mjs` çalıştırıp sonucu commit edin.
+      - name: İşçi gövde doğrulayıcısı güncel mi (isci.schema.json → isci-dogrulayici.mjs)
+        run: node scripts/isci-sema.mjs --kontrol
+
+      # tools/uyum-proje/uyum-tara.mjs ve uyum-karsilastir.mjs (kullanıcının projesine kopyalanan tek dosyalık betikler), aynı dizindeki girişlerden üretilenle aynı olmalı.
+      # Girişler, gateway/src/uyum/sema.ts ya da sütun ve paket sözlükleri değiştiyse `npm run uyum-proje` çalıştırıp sonucu commit edin.
+      - name: Projede çalışan uyum betikleri güncel mi (npm run uyum-proje)
+        run: npm run uyum-proje -- --kontrol
+
+      # Açık depo denetimi (tools/yayin/acik-agac.mjs): commit edilen ağaçta e-posta, gerçek workers.dev adresi, hesap kimliği, belirteç, kişisel dizin yolu ve kırık belge bağlantısı arar.
+      # Çıktı yalnız dosya, satır ve kural adıdır; değeri yazmaz. Ağa çıkmaz.
+      - name: Açık depo denetimi (tools/yayin)
+        working-directory: .
+        run: |
+          node --test tools/yayin/acik-agac.test.mjs
+          node tools/yayin/acik-agac.mjs --kaynak HEAD --hedef "$RUNNER_TEMP/acik-agac" --yasaksiz
+
+      # Yayımlanacak paketi kurar (`wrangler deploy --dry-run`, hesapsız): boyu ve açılışta çalışan kodu sınırın altında olmalı (Cloudflare 1 saniyede açılmayan Worker'ı reddeder),
+      # paketlenmiş kapı Miniflare'de contract/araclar.json'daki araç listesini vermeli. Birim testler `wrangler.jsonc`nin `alias`, `rules` ve `minify` ayarlarını görmez.
+      - name: Paket denetimi (boy, açılış, paketlenmiş kapı)
+        run: npm run paket-denetimi -- --kontrol
+
+      # `npm test` = `tsc --noEmit && vitest run` (npx vitest run'ın üst kümesi: tip denetimi de koşar).
+      - name: Tip denetimi ve vitest
+        run: npm test
+
+      # Güne bakan denetim: on altı sürenin hepsi gömülü mü, dayanakların doğrulaması 180 günden yeni mi, bu yılın ve gelecek yılın bayram günleri girili mi. Kod değişmeden de kırmızıya döner:
+      # doğrulama bayatsa `hesapla` o gün tarih vermeyi bırakmıştır, bayramda ise yalnız gelecek yılın günleri eksiktir; yapılacak iş docs/uyum-bakim.md «Takvim»dedir. En sondadır ki öbür adımların sonucunu örtmesin. Ağa çıkmaz, bir saniye sürer.
+      - name: On altı sürenin hepsi hesaplanıyor mu (npm run sureler -- --hepsi)
+        run: npm run sureler -- --hepsi
+
+  k4:
+    name: K4 (TLS doğrulaması hiçbir yerde kapatılmaz)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # grep çıkış kodu: 0 = eşleşme var (İHLAL, iş başarısız), 1 = eşleşme yok (BAŞARI), 2 = grep hatası (başarısız).
+      # Desenler .github/k4-desenler.txt içindedir; hiçbir kaynak dosya onları kendi içinde yazmaz (testler de parçalı yazar).
+      # Kapsam: kod, yapılandırma (yaml/toml/json), iş akışları (.github/workflows), Dockerfile, kabuk betikleri ve belgeler. Açık dışlamalar yalnız bağımlılık/önbellek
+      # dizinleri, kuralı anlatan spec/plan belgeleri (docs/superpowers) ve desen dosyasının kendisidir. Test: adapters-tr/tests/test_ci_ve_depo_hijyeni.py.
+      - name: K4 taraması
+        shell: bash
+        run: |
+          kod=0
+          grep -rnEf .github/k4-desenler.txt . \
+            --include='*.py' --include='*.ts' --include='*.mts' --include='*.cts' --include='*.js' --include='*.mjs' --include='*.cjs' \
+            --include='*.json' --include='*.jsonc' --include='*.yaml' --include='*.yml' --include='*.toml' --include='*.sh' \
+            --include='*.md' --include='*.txt' --include='Dockerfile' \
+            --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.venv --exclude-dir=.wrangler --exclude-dir=superpowers \
+            --exclude=k4-desenler.txt || kod=$?
+          case "$kod" in
+            0) echo "::error::K4 ihlali: TLS doğrulamasını kapatan bir desen bulundu (yukarıdaki satırlar)"; exit 1 ;;
+            1) echo "K4: eşleşme yok" ;;
+            *) echo "::error::K4 taraması çalışamadı (grep çıkış kodu $kod)"; exit "$kod" ;;
+          esac
+
+  gitleaks:
+    name: Sır taraması (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Aksiyon PR'da commit listesini okur; yorum yazmaz (GITLEAKS_ENABLE_COMMENTS kapalı), yani yazma izni gerekmez.
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0  # tarih de taranır; sığ klonda eski bir sızıntı kaçar
+
+      # Yapılandırma: .github/gitleaks.toml (varsayılan kural kümesi + yalnız yapay TLS test anahtarı için yol istisnası). Kişisel hesaplarda lisanssız çalışır;
+      # bir kuruluşa taşınırsa GITLEAKS_LICENSE secret'ı gerekir. Bu adım ağsız ortamda doğrulanamadı: ilk koşuda sonucu denetleyin.
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .github/gitleaks.toml
+          GITLEAKS_ENABLE_COMMENTS: "false"

@@ -1,0 +1,95 @@
+kimlik: kamu.siber_guvenlik.bilgi_verme_ve_olay_bildirimi
+surum: 9
+baslik: "Siber güvenlik: Başkanlığın talep ettiği bilgi ve belgelerin iletilmesi; zafiyet ve siber olayların gecikmeksizin bildirilmesi (kamu ve özel sektör)"
+alan: kamu
+# Tetik: 7545 m.2/m.7 kamu müşterisi, sektör, kişisel veri ya da log tutma aramaz; "bilişim sistemleri kullanmak suretiyle hizmet sunan, veri toplayan, işleyen ve benzeri faaliyet yürütenler" herkestir.
+# `her_zaman` tetiği (Ş9): profildeki hiçbir alana bakmaz, HER profilde doğrudur (boş profilde ve alanları bilinmiyor olan profilde de); kapsam dışı bırakma ya da koşullu dönme yoktur.
+tetik:
+  her_zaman: true
+yukumluluk: >
+  7545 sayılı Siber Güvenlik Kanunu siber uzayda varlık gösteren, faaliyet yürüten, hizmet sunan kamu ya da özel kişi
+  ve kuruluşları kapsar (m.2/1); kolluk istihbaratı ile MİT ve TSK İç Hizmet kanunlarına göre yürütülen faaliyetler
+  hariçtir (m.2/2). Bilişim sistemleriyle hizmet sunan, veri toplayan, işleyen ve benzeri faaliyet yürütenlerin
+  görevlerinden üçü (m.7/1): (a) Siber Güvenlik Başkanlığının görev ve faaliyetleri kapsamında istediği her türlü
+  veri, bilgi, belge, donanım, yazılım ve katkıyı öncelikle ve zamanında iletmek (bilgi, belge, veri ve kayıt
+  talebinden kendi mevzuatı gerekçe gösterilerek kaçınılamaz: m.6/1-ç); (b) milli güvenlik, kamu düzeni veya kamu
+  hizmetinin gereği gibi yürütülmesi için mevzuatın öngördüğü siber güvenlik tedbirlerini almak, hizmet sundukları
+  alanda tespit ettikleri zafiyet veya siber olayları (siber olay: sistemin ya da verinin gizlilik, bütünlük veya
+  erişilebilirliğinin ihlali, m.3/1-g) gecikmeksizin Başkanlığa bildirmek; (d) Başkanlığın politika, strateji, eylem
+  planı ve diğer düzenleyici işlemlerine uymak, gerekli tedbirleri almak. (a) taleple, (b)'deki bildirim tespitle
+  doğar; (b)'deki tedbirler ve (d) süreklidir, ancak içerikleri mevzuata ve Başkanlık işlemlerine bağlıdır ve bu
+  katalogda doğrulanmamıştır. Yalnız Kanun metnine bakılırsa bu üç bent önceden kayıt ya da başvuru istemez; ancak
+  sertifikasyon, yetkilendirme ve belgelendirmeye tabi siber güvenlik şirketi faaliyetten önce Başkanlık onayı
+  almalıdır (m.7/1-ç), onaysız faaliyet suçtur (m.16/2). (a) ve (b)'ye uymayanlara idari para cezası verilir
+  (m.16/10'da (d) yer almaz; Kanunda yazan tutar 1–10 milyon TL, her yıl yeniden değerleme oranında artar: 5326
+  m.17/7). Menfaat ya da zarar doğmuşsa ceza bunun üç ila beş katıdır; karar verilinceye kadar yinelenen kabahate, en
+  çok iki katına artırılan tek ceza verilir (m.17/2). 7545 ile yetkilendirilen mercilerin ve denetim görevlilerinin
+  görev ve yetkileri kapsamında istedikleri bilgi, belge, yazılım, veri ve donanımı vermeyen ya da alınmasını
+  engelleyenlere (kamu kurum ve kuruluşları hariç) 1 ila 3 yıl hapis ve 500 ila 1.500 gün adli para cezası verilir
+  (m.16/1); aynı fiile suçtan yaptırım uygulanabiliyorsa yalnız o uygulanır, uygulanamıyorsa idari para cezası verilir
+  (5326 m.15/3). Uygulama düzenlemeleri çıkana kadar mevcut düzenlemelerin Kanuna aykırı olmayan hükümleri uygulanır
+  (geçici m.1/6). Başkanlık kapsamdakileri sınıflandırıp yükümlülükleri farklılaştırabilir (m.6/1-g). Bildirimin
+  süresi, kanalı ve eşikleri yayımlanmış bir düzenlemeyle doğrulanmadan bu kuraldan çıkarılamaz.
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/7545/m2/f1
+    tertip: "5"
+    alinti: "Bu Kanun, siber uzayda varlık gösteren, faaliyet yürüten, hizmet sunan kamu kurum ve kuruluşları, kamu kurumu niteliğinde meslek kuruluşları, gerçek ve tüzel kişiler ile tüzel kişiliği bulunmayan kuruluşları kapsar."
+    metin_sha256: "43e21f9c02d25c124b04a8a7d83a461a692fa48f9eef63296255ac5aa9d24fd8"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/7545/m7/f1
+    tertip: "5"
+    alinti: "Bu Kanun kapsamında yer alan ve bilişim sistemleri kullanmak suretiyle hizmet sunan, veri toplayan, işleyen ve benzeri faaliyet yürütenlerin siber güvenliğe ilişkin görev ve sorumlulukları şunlardır:"
+    metin_sha256: "bb3dcf495b323ad97ee9888acc425233f3445b81b6f16e3d8ff10dd635f0bfb9"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/7545/m7/f1/b-a
+    tertip: "5"
+    alinti: "Başkanlığın görev ve faaliyetleri kapsamında talep ettiği her türlü veri, bilgi, belge, donanım, yazılım ve diğer her türlü katkıyı öncelikle ve zamanında Başkanlığa iletmek."
+    metin_sha256: "bb3dcf495b323ad97ee9888acc425233f3445b81b6f16e3d8ff10dd635f0bfb9"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/7545/m7/f1/b-b
+    tertip: "5"
+    alinti: "Siber güvenliğe yönelik olarak milli güvenlik, kamu düzeni veya kamu hizmetinin gereği gibi yürütülmesi amacıyla mevzuatın öngördüğü tedbirleri almak, hizmet sundukları alanda tespit ettikleri zafiyet veya siber olayları gecikmeksizin Başkanlığa bildirmek."
+    metin_sha256: "bb3dcf495b323ad97ee9888acc425233f3445b81b6f16e3d8ff10dd635f0bfb9"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/7545/m7/f1/b-d
+    tertip: "5"
+    alinti: "Siber olgunluğun artırılmasına yönelik Başkanlık tarafından geliştirilen politika, strateji, eylem planı ile yayımlanan diğer düzenleyici işlemlerde yer alan hususları yerine getirmek ve gerekli tedbirleri almak."
+    metin_sha256: "bb3dcf495b323ad97ee9888acc425233f3445b81b6f16e3d8ff10dd635f0bfb9"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/7545/m16/f10
+    tertip: "5"
+    alinti: "(a), (b) ve (c) bentlerindeki görev ve sorumluluklarını yerine getirmeyenlere bir milyon Türk lirasından on milyon Türk lirasına kadar, 18 inci maddedeki görev ve sorumluluklarını yerine getirmeyenlere ise on milyon Türk lirasından yüz milyon Türk lirasına kadar idari para cezası verilir."
+    metin_sha256: "41d09e4e00ed3c23501f711914223eb9f60626ab283ffd25cc538f4955d12682"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/7545/m16/f1
+    tertip: "5"
+    alinti: "Kamu kurum ve kuruluşları hariç olmak üzere bu Kanunla yetkilendirilen mercilerin ve denetim görevlilerinin görev ve yetkileri kapsamında istedikleri bilgi, belge, yazılım, veri ve donanımı vermeyenler veya bunların alınmasına engel olanlar"
+    metin_sha256: "41d09e4e00ed3c23501f711914223eb9f60626ab283ffd25cc538f4955d12682"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/7545/m16/f1
+    tertip: "5"
+    alinti: "bir yıldan üç yıla kadar hapis ve beşyüz günden binbeşyüz güne kadar adli para cezası ile cezalandırılır."
+    metin_sha256: "41d09e4e00ed3c23501f711914223eb9f60626ab283ffd25cc538f4955d12682"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/7545/m17/f2
+    tertip: "5"
+    alinti: "Kabahatin işlenmesi nedeniyle bir menfaat temin edilmesi veya zarara sebebiyet verilmesi halinde verilecek idari para cezasının miktarı bu menfaat veya zararın üç katından az beş katından fazla olamaz."
+    metin_sha256: "2043abd9e7a9e99914d9f143bb2bc5578dd03e2fec6702438262d10e48ff2a33"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kamu.siber_guvenlik.kamu_bilisim_sistemleri_kriterleri
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

@@ -1,0 +1,13 @@
+{
+  "data": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000b1",
+      "basvuruNo": "2019/12345",
+      "kararTarihi": "2022-03-15",
+      "basvuruAdi": "SENTETIK KISI ADI",
+      "kararVerenBirim": "Sentetik Birinci Bölüm",
+      "icerik": "<html><head><style>.x{color:red}</style></head><body><nav>menü</nav><p>SENTETİK &Uuml;ST KURUL KARARI</p><p>Sentetik&nbsp;karar&nbsp;metni &amp; gerekçesi.</p><p>Başvurucu sentetik bir istemde bulunmuştur.</p><script>gizli()</script></body></html>"
+    }
+  ],
+  "total": 1
+}

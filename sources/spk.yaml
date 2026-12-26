@@ -1,0 +1,67 @@
+# SPK bültenleri (spk.gov.tr). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Tasarım: docs/superpowers/specs/2026-12-24-yeni-kaynaklar-design.md §5. Ölçüm: docs/olcum/2026-12-24-kurul-belgeleri.md.
+# İzin: docs/izinler/spk-2026-12-24.md (kullanıcı onayı, 24 Aralık 2026). Toplu yükleme ve ham kopya bu onayın dışındadır.
+#
+# robots.txt yayımlanmamış: adres 200 koduyla «sayfa bulunamadı» yazan bir HTML sayfası döndürüyor (kural satırı yok). Sitenin altındaki «Tüm hakları saklıdır» satırından başka koşul okunmadı.
+# Kapatmak için: `durum: olculecek`, `npm run manifest`, yeniden yayın.
+# Yaptırım verisini sunan ws.spk.gov.tr izinli hostlarda yoktur ve eklenmez.
+kimlik: spk
+ad: SPK bültenleri
+katman: canli
+erisim: html
+egress: worker
+kova: spk
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [spk.gov.tr]
+robots: yok_404
+kosullar: bilinmiyor
+# Yalnız künye ve resmî bağlantı verilir (24 Aralık 2026'da okunan örnek bülten): yaptırımın kendi başlığı var, ama duyuru bölümü de kişilere konan işlem yasağını adlarıyla yazıyor.
+# Başlığa bakarak ayıklama güvenilir değil; metin ancak rastgele 10 bülten okunduktan sonra, ayrı bir işle açılır. Ham kopya tutulmaz.
+kisisel_veri: yuksek
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  beklenen_en_az: 1
+  # 23 Aralık'ta kaydedilen gerçek liste sayfasında ağsız doğrulandı: 30 bülten, uyarı yok (24 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-24"
+payda_notu: "2025 ve 2026 bültenleri. Yalnız künye ve resmî bağlantı verilir, metin verilmez: bültenin duyuru bölümü de kişilere konan yaptırımı adlarıyla yazıyor."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-24"
+  rapor: docs/olcum/2026-12-24-kurul-belgeleri.md
+# Kalıplar `giu` ile derlenir (gateway/src/kaynak/adaptorler/liste-belge.ts).
+genel_adaptor:
+  tur: liste_belge
+  kurum: Sermaye Piyasası Kurulu
+  tanim: Sermaye Piyasası Kurulu
+  belge_turu: SPK_BULTENI
+  tip: kurum_belgesi
+  sinif: karar
+  baslik: "{sayi} sayılı SPK bülteni"
+  adres: https://spk.gov.tr/spk-bultenleri/{yil}-yili-spk-bultenleri
+  sayfa_parametresi: s
+  sayfa_satiri: 30
+  baglanti: '^https://spk\.gov\.tr/data/[0-9a-f]{24}/[^?#]+\.pdf$'
+  alinan: null
+  kimlik_kalibi: null
+  # 23 Aralık 2026'da kaydedilen üç sayfada doğru satırlarda en çok 90, numara başka belgeye geçince en az 148 karakter ölçüldü.
+  numara_uzakligi: 120
+  alanlar:
+    sayi: 'Bülten No ?: ?([0-9]{4}/[0-9]{1,3})'
+    esas: null
+    tarih: 'Yayımlanma ?: ?([0-9]{1,2}\.[0-9]{1,2}\.[0-9]{4}|[0-9]{1,2} \p{L}+ [0-9]{4})'
+    konu: null
+  arama: null
+  metin: yok
+  izinli_basliklar: []
+  belge: null
+  sabit_not: null

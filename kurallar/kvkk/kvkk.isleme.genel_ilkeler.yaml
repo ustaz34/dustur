@@ -1,0 +1,80 @@
+kimlik: kvkk.isleme.genel_ilkeler
+surum: 3
+baslik: "Kişisel verilerin işlenmesinde genel ilkeler"
+alan: kvkk
+tetik:
+  kisisel_veri: true
+yukumluluk: >
+  Kişisel veriler ancak 6698 sayılı Kanunda ve diğer kanunlarda öngörülen usul ve esaslara uygun olarak
+  işlenebilir. İşleme boyunca şu ilkelere uyulması zorunludur: hukuka ve dürüstlük kurallarına uygun olma; doğru
+  ve gerektiğinde güncel olma; belirli, açık ve meşru amaçlar için işlenme; işlendikleri amaçla bağlantılı,
+  sınırlı ve ölçülü olma; ilgili mevzuatta öngörülen veya işlendikleri amaç için gerekli olan süre kadar
+  muhafaza edilme.
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m4/f1
+    tertip: "5"
+    alinti: "Kişisel veriler, ancak bu Kanunda ve diğer kanunlarda öngörülen usul ve esaslara uygun olarak işlenebilir."
+    metin_sha256: "694b880c70734e19169523b9f5909b266b067c7834a82cf39a4f7b7bffd10f75"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m4/f2
+    tertip: "5"
+    alinti: "Kişisel verilerin işlenmesinde aşağıdaki ilkelere uyulması zorunludur: a) Hukuka ve dürüstlük kurallarına uygun olma. b) Doğru ve gerektiğinde güncel olma. c) Belirli, açık ve meşru amaçlar için işlenme."
+    metin_sha256: "694b880c70734e19169523b9f5909b266b067c7834a82cf39a4f7b7bffd10f75"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m4/f2
+    tertip: "5"
+    alinti: "ç) İşlendikleri amaçla bağlantılı, sınırlı ve ölçülü olma. d) İlgili mevzuatta öngörülen veya işlendikleri amaç için gerekli olan süre kadar muhafaza edilme."
+    metin_sha256: "694b880c70734e19169523b9f5909b266b067c7834a82cf39a4f7b7bffd10f75"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.isleme.isleme_sartlari
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null
+istisnalar:
+  - dayanak:
+      tr_uri: tr://kanun/6698/m28/f1
+      tertip: "5"
+      alinti: "a) Kişisel verilerin, üçüncü kişilere verilmemek ve veri güvenliğine ilişkin yükümlülüklere uyulmak kaydıyla gerçek kişiler tarafından tamamen kendisiyle veya aynı konutta yaşayan aile fertleriyle ilgili faaliyetler kapsamında işlenmesi."
+      metin_sha256: "f5a31be666edb0cd323f15469661ad27470e189ba237f906c332c22a04ec13ea"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Kişisel veriler üçüncü kişilere verilmemek ve veri güvenliği yükümlülüklerine uyulmak kaydıyla, gerçek kişilerce tamamen kendileriyle veya aynı konutta yaşayan aile fertleriyle ilgili faaliyetler kapsamında işleniyorsa Kanun hükümleri uygulanmaz (m.28/1-a)."
+  - dayanak:
+      tr_uri: tr://kanun/6698/m28/f1
+      tertip: "5"
+      alinti: "b) Kişisel verilerin resmi istatistik ile anonim hâle getirilmek suretiyle araştırma, planlama ve istatistik gibi amaçlarla işlenmesi."
+      metin_sha256: "f5a31be666edb0cd323f15469661ad27470e189ba237f906c332c22a04ec13ea"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Resmî istatistik ile anonim hâle getirilmek suretiyle araştırma, planlama ve istatistik gibi amaçlarla işleme Kanun kapsamı dışındadır (m.28/1-b)."
+  - dayanak:
+      tr_uri: tr://kanun/6698/m28/f1
+      tertip: "5"
+      alinti: "c) Kişisel verilerin millî savunmayı, millî güvenliği, kamu güvenliğini, kamu düzenini, ekonomik güvenliği, özel hayatın gizliliğini veya kişilik haklarını ihlal etmemek ya da suç teşkil etmemek kaydıyla, sanat, tarih, edebiyat veya bilimsel amaçlarla ya da ifade özgürlüğü kapsamında işlenmesi."
+      metin_sha256: "f5a31be666edb0cd323f15469661ad27470e189ba237f906c332c22a04ec13ea"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Millî savunma, millî güvenlik, kamu güvenliği, kamu düzeni, ekonomik güvenlik, özel hayatın gizliliği ve kişilik haklarını ihlal etmemek ve suç teşkil etmemek kaydıyla sanat, tarih, edebiyat, bilimsel amaç veya ifade özgürlüğü kapsamındaki işleme Kanun kapsamı dışındadır (m.28/1-c)."
+  - dayanak:
+      tr_uri: tr://kanun/6698/m28/f1
+      tertip: "5"
+      alinti: "ç) Kişisel verilerin millî savunmayı, millî güvenliği, kamu güvenliğini, kamu düzenini veya ekonomik güvenliği sağlamaya yönelik olarak kanunla görev ve yetki verilmiş kamu kurum ve kuruluşları tarafından yürütülen önleyici, koruyucu ve istihbari faaliyetler kapsamında işlenmesi."
+      metin_sha256: "f5a31be666edb0cd323f15469661ad27470e189ba237f906c332c22a04ec13ea"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Kanunla görev ve yetki verilmiş kamu kurum ve kuruluşlarının millî savunma, millî güvenlik, kamu güvenliği, kamu düzeni veya ekonomik güvenliği sağlamaya yönelik önleyici, koruyucu ve istihbari faaliyetleri kapsamındaki işleme Kanun kapsamı dışındadır (m.28/1-ç)."
+  - dayanak:
+      tr_uri: tr://kanun/6698/m28/f1
+      tertip: "5"
+      alinti: "d) Kişisel verilerin soruşturma, kovuşturma, yargılama veya infaz işlemlerine ilişkin olarak yargı makamları veya infaz mercileri tarafından işlenmesi."
+      metin_sha256: "f5a31be666edb0cd323f15469661ad27470e189ba237f906c332c22a04ec13ea"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Soruşturma, kovuşturma, yargılama veya infaz işlemlerine ilişkin olarak yargı makamları veya infaz mercilerince yapılan işleme Kanun kapsamı dışındadır (m.28/1-d)."

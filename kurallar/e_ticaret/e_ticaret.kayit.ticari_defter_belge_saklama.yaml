@@ -1,0 +1,93 @@
+# Onay: metni kullanıcı onayladı, 2026-12-24 (surum 5). Hukukçu onayı yok; bağımsız ajan incelemesi yandaki .inceleme.md dosyasındadır.
+# Kaynak: 6102 sayılı Kanunun yerel mevzuat görüntüsündeki metni.
+# Tetik `isletme_turu`na bakar (değerlerin tanımı: docs/uyum-kapsam.md §6): tacire (şirket ya da ticari işletme işleten gerçek kişi) döner; esnafa, serbest meslek sahibine ve
+# `yok` diyene dönmez; alan yazılmazsa koşulludur. Esnafın vergi belgeleri e_ticaret.kayit.vergi_defter_belge_saklama kuralındadır.
+kimlik: e_ticaret.kayit.ticari_defter_belge_saklama
+surum: 5
+baslik: "Tacirin ticari defter, belge ve yazışmalarını on yıl saklaması (6102 sayılı Türk Ticaret Kanunu)"
+alan: e_ticaret
+tetik: { alan: isletme_turu, icinde: [sirket, tacir_sahis] }
+yukumluluk: >
+  Her tacir (6102 sayılı Kanun m.12, 16; ör. ticaret şirketi) şunları sınıflandırılmış biçimde on yıl saklar (m.82/1,
+  82/5): ticari defterler, envanterler, bilançolar, finansal tablolar, faaliyet raporları ve bunları anlamayı
+  kolaylaştıran belgeler; alınan ticari mektuplar ve gönderilenlerin kopyaları; defter kayıtlarının dayandığı belgeler
+  (ör. gelen ve kesilen fatura). Süre, deftere son kaydın yapıldığı, envanterin çıkarıldığı, ara bilançonun
+  düzenlendiği, finansal tablonun hazırlandığı, yazışmanın yapıldığı ya da muhasebe belgesinin oluştuğu takvim yılı
+  bitince başlar (m.82/6). 2026'da oluşan muhasebe belgesinde süre 2026 sonunda başlar, 2036 sonunda dolar; yıllarca
+  kullanılan defterde (ör. pay defteri) açılış yılı değil, son kaydın yılı esas alınır. Ticari mektup, ticari bir işe
+  ilişkin bütün yazışmalardır (m.82/2). Her müşteri iletisinin (ör. canlı destek) buna girip girmediğini Kanun açıkça
+  yazmaz; mali müşavire ya da hukukçuya sorulur. Tacir, işletmesiyle ilgili olarak gönderilmiş her türlü belgenin bir
+  kopyasını da yazılı, görsel ya da elektronik ortamda saklar (m.64/2). Bu fıkra süre yazmaz; gönderilen belge ticari
+  mektupsa ya da defter kaydının dayanağıysa on yıl uygulanır (m.82/5). Belge, ona uygulanan sürelerin hepsi dolmadan
+  silinmez: bu Kanunun saklama hükümleri vergi kanunlarının aynı konudaki hükümlerinin uygulanmasına engel değildir
+  (m.64/5), e-ticaret kaydında ayrıca 6563 m.11/3 uygulanır. Süreler dolunca, işlemeyi gerektiren başka sebep
+  kalmadıysa belgedeki kişisel veri de silinir, yok edilir ya da anonim hâle getirilir (6698 m.7/1). Bu kural öbür
+  müşteri verisini saklamaya dayanak olmaz. Başka işletmelerin defterini ya da faturasını onlar adına tutan yazılımda
+  (ör. muhasebe programı) süre o işletmelerin yükümlülüğüdür; kaydı onlara vermeden silmek onları bu yükümlülüğe
+  aykırı duruma düşürebilir. İşletmenin kendi müşterisine kestiği fatura ise işletmenin belgesidir, onu işletme
+  saklar. Sağlayıcı da tacirse kendi belgelerini ayrıca saklar. Ticareti bırakan gerçek kişi ve ölen tacirin
+  mirasçıları da saklar; tüzel kişi sona ererse ya da miras resmen tasfiye edilirse sulh mahkemesi on yıl saklar;
+  şirketin kapanması silme sebebi değildir (m.82/8). Defter ve belge, saklama süresi içinde yangın, su baskını veya
+  yer sarsıntısı gibi bir afet ya da hırsızlık yüzünden kaybolur ya da yok olursa (zıya) tacir, bunu öğrendiği
+  tarihten itibaren otuz gün içinde işletmesinin bulunduğu yerin yetkili mahkemesinden kendisine bir belge verilmesini
+  isteyebilir (m.82/7). Ticari defterler yoksa ya da bu Kanuna uygun saklanmıyorsa sorumlulara üç yüz günden az
+  olmamak üzere adli para cezası verilir (m.562/6). Esnaf tacir değildir; sınırı Cumhurbaşkanı kararı belirler
+  (m.11/2, 15). Profilde işletme türü yazmıyorsa işletmenin tacir olup olmadığı kullanıcıya sorulur.
+parametreler:
+  - { ad: ticari_saklama_suresi, deger: 10, birim: yil, olcum_baslangici: son_kayit_hazirlama_yazisma_veya_belge_takvim_yilinin_bitisi }
+  - { ad: zayi_belgesi_isteme_suresi, deger: 30, birim: gun, olcum_baslangici: ziyain_ogrenildigi_tarih }
+dayanaklar:
+  - tr_uri: "tr://kanun/6102/m82/f1/b-d"
+    tertip: "5"
+    alinti: "64 üncü maddenin birinci fıkrasına göre yapılan kayıtların dayandığı belgeleri, sınıflandırılmış bir şekilde saklamakla yükümlüdür."
+    metin_sha256: "e7c08d31fd72d2f74aafe764f21dd42d21c9e51806a75a5ce71ebd62d286d111"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6102/m82/f5"
+    tertip: "5"
+    alinti: "Birinci fıkranın (a) ilâ (d) bentlerinde öngörülen belgeler on yıl saklanır."
+    metin_sha256: "e7c08d31fd72d2f74aafe764f21dd42d21c9e51806a75a5ce71ebd62d286d111"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6102/m82/f6"
+    tertip: "5"
+    alinti: "Saklama süresi, ticari defterlere son kaydın yapıldığı, envanterin çıkarıldığı, ara bilançonun düzenlendiği, yılsonu finansal tablolarının hazırlandığı ve konsolide finansal tabloların hazırlandığı, ticari yazışmaların yapıldığı veya muhasebe belgelerinin oluştuğu takvim yılının bitişiyle başlar."
+    metin_sha256: "e7c08d31fd72d2f74aafe764f21dd42d21c9e51806a75a5ce71ebd62d286d111"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6102/m82/f7"
+    tertip: "5"
+    alinti: "yangın, su baskını veya yer sarsıntısı gibi bir afet veya hırsızlık sebebiyle ve kanuni saklama süresi içinde zıyaa uğrarsa tacir zıyaı öğrendiği tarihten itibaren otuz gün içinde ticari işletmesinin bulunduğu yer yetkili mahkemesinden kendisine bir belge verilmesini isteyebilir."
+    metin_sha256: "e7c08d31fd72d2f74aafe764f21dd42d21c9e51806a75a5ce71ebd62d286d111"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6102/m64/f2"
+    tertip: "5"
+    alinti: "Tacir, işletmesiyle ilgili olarak gönderilmiş bulunan her türlü belgenin, fotokopi, karbonlu kopya, mikrofiş, bilgisayar kaydı veya benzer şekildeki bir kopyasını, yazılı, görsel veya elektronik ortamda saklamakla yükümlüdür."
+    metin_sha256: "b67bff529f77efd69128b91b2f06aae4e6d5c6ca01c94664a5e61407e7676d58"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6102/m64/f5"
+    tertip: "5"
+    alinti: "saklama ve ibraz hükümleri 213 sayılı Kanun ile diğer vergi kanunlarının aynı hususları düzenleyen hükümlerinin uygulanmasına, vergi kanunlarına uygun olarak vergi matrahının tespit edilmesine ve buna yönelik mali tabloların hazırlanmasına engel teşkil etmez."
+    metin_sha256: "b67bff529f77efd69128b91b2f06aae4e6d5c6ca01c94664a5e61407e7676d58"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - e_ticaret.kayit.vergi_defter_belge_saklama
+  - e_ticaret.kayit.ticari_belge_elektronik_saklama
+  - e_ticaret.kayit.bilgi_belge_saklama
+  - odeme.kayit.yurt_ici_saklama
+  - kvkk.imha.sebeplerin_ortadan_kalkmasi
+  - kvkk.isleme.genel_ilkeler
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null
+kart:
+  isler: [saklama, silme]
+  adim: "Tacirseniz ticari defteri, kaydın dayandığı belgeyi (ör. fatura) ve ticari yazışmayı alıntıdaki süreyle, sınıflandırılmış biçimde saklayın; vergideki kısa sürenin dolması silmeye yetmez."
+  dayanak: "Birinci fıkranın (a) ilâ (d) bentlerinde öngörülen belgeler on yıl saklanır"
+  sinama: "Silme işi süreyi takvim yılının sonundan mı sayıyor; defterde açılış yılını değil, son kaydın yılını mı alıyor?"
+  acik: "Her müşteri iletisinin ticari yazışma sayılıp sayılmadığını Kanun açıkça yazmaz; öbür müşteri verisi bu kurala girmez."

@@ -1,0 +1,377 @@
+# Katalogda kuralı olmadığı bilinen konular (kit spec §6.3). Tek liste üç işe yarar: iş kartının «dur» ve «söylemediği» satırları, yeni kuralların sırası ve docs/uyum-kapsam.md §2–§3 ile bağ.
+# - `no`: belgedeki satırın numarası; bir satırın birden çok boşluğu olabilir. Kapanan satırın numarası yeniden kullanılmaz.
+# - `konu`: yalnız konunun adı. Süre, sonuç cümlesi, adres ve bekleyen kural yazılmaz: satır «değerlendirilmedi» der, yükümlülük bildirmez.
+# - `isler`: konunun görüneceği işler; boşsa hiçbir karta girmez (konu başka bir satırla ya da dönen kuralın metninde zaten görünüyordur, ya da bir işe bağlı değildir).
+# - `tetik`: doğruysa kart durur, bilinmiyorsa alanı sorar, yanlışsa konu görünmez. Yoksa konu «söylemediği» listesindedir. Yalnız belli bir rolü ya da sektörü ilgilendiren konu, profilde alanı varsa tetik taşır.
+# - `adres`: bu maddeye ya da altına dayanan ilk kural satırı kapatır (derleyici reddeder). Madde aralığı ve ek madde (henüz adreslenemez) adressiz kalır.
+# - `metin`: kuralı yazmak için gereken metin. tohum = kanun metni eldeki mevzuat görüntüsünde; canli = canlı kaynaktan okunmalı. `canli`, adresteki metnin güncel olduğunu söylemez (belge §1).
+# Biçim: contract/schemas/kart-sozlugu.schema.json; içerik denetimi: gateway/scripts/kurallar-kart.mjs `sozlukHatalari`.
+bosluklar:
+  # --- docs/uyum-kapsam.md §2: kapsanan kanunlarda kuralı olmayan hükümler
+  - no: B1
+    konu: Ödeme aracının güvenlik bilgilerinin korunması
+    isler: [odeme, guvenlik]
+    tetik: { herhangi: [{ odeme_hizmeti_sunma: true }, { elektronik_para_ihraci: true }] }
+    adres: tr://kanun/6493/m31/f2
+    metin: tohum
+  - no: B2
+    konu: Ödeme ve elektronik para kuruluşunun bağımsız denetimi
+    isler: [odeme, guvenlik]
+    tetik: &odeme_kurulusu { tum: [{ herhangi: [{ odeme_hizmeti_sunma: true }, { elektronik_para_ihraci: true }] }, { degil: { sektor: bankacilik } }] }
+    adres: tr://kanun/6493/m21/f6
+    metin: tohum
+  - no: B3
+    konu: Elektronik para kuruluşunun faaliyetlerini bankalar aracılığıyla yürütmesi
+    isler: [odeme]
+    tetik: { tum: [{ elektronik_para_ihraci: true }, { degil: { sektor: bankacilik } }] }
+    adres: tr://kanun/6493/m18/f4
+    metin: tohum
+  - no: B4
+    konu: Müşteri fonlarının korunması; kredi, faiz ve menfaat yasakları
+    isler: [odeme]
+    tetik: *odeme_kurulusu
+    metin: tohum
+  - no: B4
+    konu: Bankanın elektronik para ihracı; elektronik parada faiz ve menfaat
+    isler: [odeme]
+    tetik: { tum: [{ sektor: bankacilik }, { elektronik_para_ihraci: true }] } # m.20/1, 2, 5 «elektronik para ihraç eden kuruluş»a seslenir; banka da öyledir (m.18/1)
+    adres: tr://kanun/6493/m20
+    metin: tohum
+  - no: B5
+    konu: Ödeme kuruluşunun ve müşterilerinin sırlarını açıklama suçu
+    isler: [veri_paylasma, guvenlik]
+    tetik: *odeme_kurulusu
+    adres: tr://kanun/6493/m32
+    metin: tohum
+  - no: B5
+    konu: Ödeme kuruluşuna hizmet verenin öğrendiği sırları açıklama suçu
+    isler: [veri_paylasma]
+    adres: tr://kanun/6493/m32
+    metin: tohum
+  - no: B6
+    konu: Ödeme hizmeti sunan bankanın TCMB denetiminde bilgi ve belge vermesi
+    isler: [odeme, talep_yanitlama]
+    tetik: { tum: [{ sektor: bankacilik }, { odeme_hizmeti_sunma: true }] }
+    metin: tohum
+  - no: B7
+    konu: Türkiye Ödeme ve Elektronik Para Kuruluşları Birliğine üyelik
+    isler: [] # yükümlülük, aynı tetikle dönen ödeme bildirimi kuralının metninde
+    tetik: *odeme_kurulusu
+    metin: tohum
+  - no: B8
+    konu: Bankanın belgelerini saklaması
+    isler: [saklama, silme]
+    tetik: { sektor: bankacilik }
+    adres: tr://kanun/5411/m42
+    metin: tohum
+  - no: B9
+    konu: Sistemleri siber güvenlik denetimine açık tutma
+    isler: [guvenlik]
+    adres: tr://kanun/7545/m8/f4
+    metin: tohum
+  - no: B10
+    konu: Siber güvenlik şirketinin alacağı onayın kapsamı ve süreci
+    isler: [guvenlik]
+    tetik: &siber_guvenlik { siber_guvenlik_urun_hizmeti_sunma: true }
+    metin: tohum
+  - no: B11
+    konu: Siber güvenlik ürününün yurt dışına satışı; üretici şirketin devri
+    isler: [guvenlik, satis]
+    tetik: *siber_guvenlik
+    adres: tr://kanun/7545/m18
+    metin: tohum
+  - no: B12
+    konu: Kamu kurumları arasındaki anlaşmaya dayanan yurt dışı aktarım
+    isler: [veri_paylasma, barindirma]
+    tetik: { tum: [{ yurt_disi_aktarim: true }, { aktarim_dayanagi: kamu_kurumlari_anlasmasi }] }
+    adres: tr://kanun/6698/m9/f4/b-a
+    metin: tohum
+  - no: B13
+    konu: Kişisel Verileri Koruma Kurulunun ilke kararları
+    isler: [veri_toplama, veri_paylasma, guvenlik]
+    adres: tr://kanun/6698/m15/f6
+    metin: tohum
+  - no: B14
+    konu: Kişisel verilere ilişkin suçlarda artırım nedenleri ve tüzel kişiye tedbir
+    isler: []
+    adres: tr://kanun/6698/m17
+    metin: tohum
+  - no: B15
+    konu: Kafe, otel gibi yerde internet sunma (kayıt, filtre, kullanıcıyı tanıma)
+    isler: [saklama, guvenlik]
+    tetik: { alan: internet_hizmet_rolleri, icinde: [toplu_kullanim_saglayici] }
+    adres: tr://kanun/5651/m7
+    metin: tohum
+  - no: B16
+    konu: İçerik sağlayıcının yayımladığı içerikten sorumluluğu
+    isler: [icerik_yayimlama]
+    adres: tr://kanun/5651/m4
+    metin: tohum
+  - no: B17
+    konu: "Erişim Sağlayıcıları Birliği: ücret ve karara itiraz"
+    isler: [icerik_yayimlama]
+    tetik: { alan: internet_hizmet_rolleri, icinde: [erisim_saglayici] }
+    adres: tr://kanun/5651/m6-a
+    metin: tohum
+  - no: B18
+    konu: Sosyal ağ sağlayıcının yükümlülükleri
+    isler: [icerik_yayimlama, talep_yanitlama, barindirma, veri_toplama] # yaş doğrulama kayıt formunda işler
+    tetik: { alan: internet_hizmet_rolleri, icinde: [sosyal_ag_saglayici] }
+    metin: tohum
+  - no: B19
+    konu: Oyun platformunun yükümlülükleri
+    isler: [icerik_yayimlama, satis, abonelik]
+    tetik: { sektor: oyun }
+    metin: tohum
+  - no: B19
+    konu: Dijital oyun satan ya da dağıtan mağazanın yükümlülükleri
+    isler: [satis, icerik_yayimlama] # tetiksiz: oyun satan mağaza ya da uygulama mağazası profilde «e_ticaret» ya da «diger»dir (5651 m.2/1-ü)
+    metin: tohum
+  - no: B53
+    konu: Kapalı ya da bağlantıyla açılan müşteri verisini tutanın yer sağlayıcılığı
+    isler: [barindirma] # tetiksiz: soru bu projeye «yer sağlayıcı» dedirtmez, profil kapalı veriyi söyleyemez
+    adres: tr://kanun/5651/m2/f1/b-g # sınırı «kamuya açık» sözü çizer; yer sağlayıcı tanımına (b-m) trafik kaydı kuralı dayanıyor
+    metin: tohum
+  - no: B20
+    konu: "Pazaryerinin satıcıyla ilişkisi: ödeme, sözleşme, doğrulama, haksız uygulama"
+    isler: [satis, odeme]
+    tetik: { aracilik_hizmeti: true }
+    metin: tohum
+  - no: B20
+    konu: Satıcının ek yükümlülükleri (ör. arama reklamında başkasının markası)
+    isler: [satis]
+    metin: tohum
+  - no: B21
+    konu: Elektronik Ticaret Bilgi Sistemine (ETBİS) kayıt ve bildirim
+    isler: [satis, odeme]
+    adres: tr://kanun/6563/m11/f4
+    metin: tohum
+  - no: B22
+    konu: Ticari iletişimde kimlik; indirim, hediye ve yarışma koşullarının açıklığı
+    isler: [ileti_gonderme, satis]
+    adres: tr://kanun/6563/m5
+    metin: tohum
+  - no: B23
+    konu: Tüketici sözleşmesinin ve bilgilendirmenin biçimi
+    isler: [satis, abonelik]
+    adres: tr://kanun/6502/m4
+    metin: tohum
+  - no: B23
+    konu: Tüketici sözleşmesindeki haksız şartlar
+    isler: [satis, abonelik]
+    adres: tr://kanun/6502/m5
+    metin: tohum
+  - no: B24
+    konu: Ayıplı mal ve ayıplı hizmet
+    isler: [satis, abonelik]
+    metin: tohum
+  - no: B25
+    konu: Finansal hizmetin mesafeli sözleşmesi (bilgilendirme, cayma)
+    isler: [satis]
+    tetik: { tum: [{ b2c_satis: true }, { alan: sektor, icinde: [bankacilik, fintech_odeme] }] }
+    adres: tr://kanun/6502/m49
+    metin: tohum
+  - no: B25
+    konu: Sigorta, yatırım gibi finansal hizmetlerin uzaktan satışı
+    isler: [satis] # tetiksiz: bu projelerin sektörü profilde «diger»dir
+    adres: tr://kanun/6502/m49
+    metin: tohum
+  - no: B26
+    konu: Telefonla ya da internet dışındaki başka bir araçla uzaktan satış
+    isler: [satis]
+    metin: tohum
+  - no: B27
+    konu: İş yeri dışında kurulan sözleşme
+    isler: [satis]
+    adres: tr://kanun/6502/m47
+    metin: tohum
+  - no: B27
+    konu: Ticari reklam
+    isler: [satis, ileti_gonderme, icerik_yayimlama]
+    adres: tr://kanun/6502/m61
+    metin: tohum
+  - no: B28
+    konu: Kural metninde yazılı olmayan idari para cezaları
+    isler: []
+    metin: tohum
+
+  # --- docs/uyum-kapsam.md §3: ikincil düzenlemede ya da kapsanmayan kanunda olan yükümlülükler
+  - no: B29
+    konu: Kurulun veri ihlali bildirimine ilişkin kararı
+    isler: [olay_mudahalesi]
+    adres: tr://kurul/kvkk/2019-10
+    metin: canli
+  - no: B30
+    konu: Veri Sorumluları Siciline (VERBİS) kayıt ve kayıt istisnaları
+    isler: [veri_toplama]
+    adres: tr://yonetmelik/24276
+    metin: canli
+  - no: B31
+    konu: İmha yönteminin seçimi ile saklama ve imha politikasının içeriği
+    isler: [silme, saklama]
+    adres: tr://yonetmelik/24038
+    metin: canli
+  - no: B32
+    konu: Bağlayıcı şirket kurallarının içeriği ve başvurusu
+    isler: [barindirma, veri_paylasma]
+    tetik: { tum: [{ yurt_disi_aktarim: true }, { aktarim_dayanagi: baglayici_sirket_kurallari }] }
+    adres: tr://yonetmelik/40863/m13
+    metin: canli
+  - no: B32
+    konu: Yurt dışına aktarımda taahhütnamenin içeriği ve başvurusu
+    isler: [barindirma, veri_paylasma]
+    tetik: { tum: [{ yurt_disi_aktarim: true }, { aktarim_dayanagi: taahhutname }] }
+    adres: tr://yonetmelik/40863/m15
+    metin: canli
+  - no: B33
+    konu: Aydınlatma metninin dili ve aydınlatmanın ispatı
+    isler: [veri_toplama, riza_alma]
+    adres: tr://teblig/24454/m5
+    metin: canli
+  - no: B34
+    konu: İlgili kişi başvurusunda bulunacak bilgiler ve ücret
+    isler: [talep_yanitlama]
+    adres: tr://teblig/24455
+    metin: canli
+  - no: B35
+    konu: Kurulun özel nitelikli veri önlemlerine ilişkin kararının tam metni
+    isler: [guvenlik]
+    tetik: { ozel_nitelikli_veri: true }
+    adres: tr://kurul/kvkk/2018-10
+    metin: canli
+  - no: B36
+    konu: Mesafeli sözleşmenin yönetmelikteki süre ve biçim ayrıntıları
+    isler: [satis]
+    adres: tr://yonetmelik/20237
+    metin: canli
+  - no: B37
+    konu: Finansal hizmetin mesafeli sözleşmesine ilişkin yönetmelik
+    isler: [] # kartta B25 ile görünür
+    adres: tr://yonetmelik/20495
+    metin: canli
+  - no: B38
+    konu: Abonelik sözleşmesinin zorunlu içeriği
+    isler: [abonelik]
+    adres: tr://yonetmelik/20480/m6
+    metin: canli
+  - no: B39
+    konu: Başkası adına ticari ileti gönderen aracının onay alması
+    isler: [ileti_gonderme, riza_alma]
+    adres: tr://yonetmelik/20914/m11
+    metin: canli
+  - no: B40
+    konu: Aracılık sözleşmesi, haksız ticari uygulama ve satıcının doğrulanması
+    isler: [] # kartta B20 ile görünür
+    adres: tr://yonetmelik/39927
+    metin: canli
+  - no: B41
+    konu: Müşteri fonlarının koruma hesabı
+    isler: [] # kartta B4 ile görünür
+    adres: tr://yonetmelik/39080/m34
+    metin: canli
+  - no: B41
+    konu: Hesap bilgisi ve ödeme emri verisinin üçüncü kişiyle paylaşılması
+    isler: [veri_paylasma]
+    tetik: { odeme_hizmeti_sunma: true } # bankalar dâhil
+    adres: tr://yonetmelik/39080/m62
+    metin: canli
+  - no: B41
+    konu: İş yerinin sakladığı kart verisinin yeri
+    isler: [odeme, barindirma, saklama]
+    adres: tr://yonetmelik/39080/m62
+    metin: canli
+  - no: B41
+    konu: Ödeme hizmeti sayılmayan işlemlerin TCMB'ye raporlanması
+    isler: [odeme]
+    adres: tr://yonetmelik/39080/m82
+    metin: canli
+  - no: B42
+    konu: Ödeme kuruluşunun bilgi sistemleri, bilgi güvenliği ve kimlik doğrulaması
+    isler: [guvenlik]
+    tetik: *odeme_kurulusu
+    adres: tr://teblig/39081
+    metin: canli
+  - no: B42
+    konu: Ödeme hizmetinde veri paylaşım servisleri (hesap bilgisi, ödeme emri)
+    isler: [veri_paylasma, guvenlik]
+    tetik: { odeme_hizmeti_sunma: true } # bankalar dâhil (m.31/2)
+    adres: tr://teblig/39081/m23
+    metin: canli
+  - no: B43
+    konu: "Suç gelirlerinin aklanmasının önlenmesi: kimlik tespiti ve şüpheli işlem"
+    isler: [odeme, saklama]
+    tetik: { herhangi: [{ odeme_hizmeti_sunma: true }, { elektronik_para_ihraci: true }, { alan: sektor, icinde: [bankacilik, fintech_odeme] }] }
+    adres: tr://kanun/5549
+    metin: tohum
+  - no: B43
+    konu: "Suç gelirlerinin aklanmasını önleme: sigorta, taşınmaz, kripto, pazaryeri gibi"
+    isler: [satis, odeme]
+    adres: tr://kanun/5549
+    metin: tohum
+  - no: B44
+    konu: Bankanın dış hizmet sözleşmesi, bilgi güvenliği ve elektronik bankacılığı
+    isler: [barindirma, guvenlik]
+    tetik: &banka { herhangi: [{ sektor: bankacilik }, { banka_hizmet_saglayicisi: true }] }
+    metin: canli
+  - no: B44
+    konu: Bankadaki siber olayın ve veri sızıntısının bildirilmesi
+    isler: [olay_mudahalesi]
+    tetik: *banka
+    adres: tr://yonetmelik/34360/m18
+    metin: canli
+  - no: B45
+    konu: Bankanın sır paylaşımını değerlendiren bilgi paylaşım komitesi
+    isler: [veri_paylasma]
+    tetik: { sektor: bankacilik }
+    adres: tr://yonetmelik/39171/m7
+    metin: canli
+  - no: B46
+    konu: Bankayla yapılan destek hizmeti sözleşmesinin içeriği
+    isler: [veri_paylasma, barindirma]
+    tetik: *banka
+    adres: tr://yonetmelik/15481/m7
+    metin: canli
+  - no: B47
+    konu: Kamu verisinin yerine ilişkin düzenlemeler
+    isler: [barindirma]
+    tetik: { herhangi: [{ kamu_kurumu_musterisi: true }, { sektor: kamu }] }
+    metin: canli
+  - no: B47
+    konu: Siber Güvenlik Başkanlığının düzenlemeleri
+    isler: [guvenlik, olay_mudahalesi]
+    metin: canli
+  - no: B48
+    konu: İnternet sitesindeki tanıtıcı bilgilerin yeri ve listesi
+    isler: [icerik_yayimlama]
+    adres: tr://yonetmelik/11746/m5
+    metin: canli
+  - no: B49
+    konu: Yer sağlayıcılık bildiriminin usulü ve zamanı
+    isler: [icerik_yayimlama, barindirma]
+    tetik: { alan: internet_hizmet_rolleri, icinde: [yer_saglayici] }
+    adres: tr://yonetmelik/11679/m9
+    metin: canli
+  - no: B49
+    konu: Erişim ve yer sağlayıcının faaliyet belgesi, yenileme ve değişiklik bildirimi
+    isler: [icerik_yayimlama]
+    tetik: { alan: internet_hizmet_rolleri, icinde: [yer_saglayici, erisim_saglayici] }
+    metin: canli
+  - no: B50
+    konu: İnternet toplu kullanım sağlayıcıları yönetmeliği
+    isler: [] # kartta B15 ile görünür
+    adres: tr://yonetmelik/23501
+    metin: canli
+  - no: B51
+    konu: Çerezler ve benzeri izleme araçları
+    isler: [veri_toplama, riza_alma]
+    metin: canli
+  - no: B52
+    konu: Çocuk kullanıcının rızası
+    isler: [riza_alma, veri_toplama]
+    tetik: { cocuk_kullanici: true }
+    metin: canli
+  - no: B54
+    konu: e-Fatura, e-defter ve taranmış belge düzenlemeleri
+    isler: [saklama, silme]
+    adres: tr://kanun/213/mukerrer-m242
+    metin: canli # Bakanlığın düzenlemeleri okunmadı

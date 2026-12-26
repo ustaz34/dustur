@@ -1,0 +1,41 @@
+# Anayasa Mahkemesi Kararlar Bilgi Bankası (norm denetimi + bireysel başvuru).
+# Şema: contract/schemas/kaynak-manifest.schema.json. Politika değerleri: docs/olcum/2026-12-21-politika.json (robots ve koşullar, Cloudflare çıkışı, 2026-12-21);
+# API ölçümü: docs/olcum/2026-12-19-tr-f12-olcumu.md.
+# robots: iki karar bankası hostunda da robots.txt 404 (dosya yok). Koşullar: ayrı sayfa yok; Mahkemenin KVKK sayfası Workers fetch'ten 526 aldı (okunamadı) → kosullar: bilinmiyor.
+# Kullanıcı onayı: docs/izinler/aym-2026-12-21.md "Karar" (koşullar `bilinmiyor` iken aktif; FSEK m.31 soruları açık, ticarileşmede yeniden bakılacak).
+kimlik: aym
+ad: Anayasa Mahkemesi Kararlar Bilgi Bankası
+katman: canli
+erisim: api
+egress: worker
+kova: aym
+hiz: { istek: 1, saniye: 1, eszamanli: 1 }
+devre_kesici_sn: 120
+# Kaynağa giden isteklerin (yönlendirmeler dahil) gidebileceği tek hostlar; başkası reddedilir.
+izinli_hostlar: [kararlarbilgibankasi.anayasa.gov.tr, normkararlarbilgibankasi.anayasa.gov.tr]
+robots: yok_404
+kosullar: bilinmiyor
+kisisel_veri: dusuk
+ham_saklama: true
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: anayasa, alan: anayasa }
+kanarya:
+  islem: ara
+  # boyut 3 (R-M1, 2026-12-21): tek kayıtlık örnekte meşru boş tek alan kaynağı bir cron boyunca `bozuk` gösterirdi; alan kaybı kayıtların yarısından fazlasında boşsa (n=3'te 2, KVKK n=10'da 6) sayılır (`src/kanarya-sonucu.ts`). Aynı tek istek.
+  govde: { tip: BireyselBasvuru, sorgu: kira, boyut: 3 }
+  beklenen_en_az: 1
+  # Elle doğrulama KAYDEDİLMİŞ GERÇEK yanıt üzerinde yapıldı (kullanıcı kuralı: ev IP'sinden kaynak sitelere istek atılmaz, canlıda elle denenmez; ev IP'si bu kaynakta engelli DEĞİLDİR, 2026-12-20 kaydı 200; KVKK emsali): tools/olcum/probe.py ile 2026-12-20 06:47 UTC'de
+  # alınan gerçek `aym_ara` yanıtı (HTTP 200, application/json, 2386 bayt; docs/olcum/2026-12-20-sunucu.json), istek gövdesi bu kanaryayla aynı (yalnız `size` 1; kanarya 3 ister: öğe yapısı boyuta bağlı değildir). Kapının `kanarya` işlemiyle, sahte fetch ve kayıtlı gövdeyle
+  # çevrimdışı çalıştırıldı: 1 öğe (≥ beklenen_en_az), toplam 389, uyarı yok, ayrıştırma hatasız; künye `daire`'si `kararVerenBirimLabel`'den gelir (gerçek kayıtta `kararVerenBirim` bir UUID'dir, daire diye sunulmaz). Ham yanıt kişi adı içerebildiğinden commit edilmez (.ornekler/ git'te yok sayılır).
+  # Kaydın çıkışı ev IP'sidir; canlı uçtan uca ilk kanarya, deploy sonrası Cloudflare çıkışından (Task 13/14) yapılır.
+  elle_dogrulandi: "2026-12-21"
+payda_notu: "Norm denetimi + bireysel başvuru ~25.900."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-21"
+  rapor: docs/olcum/2026-12-21-politika.json

@@ -1,0 +1,43 @@
+# TASLAK — KAYNAK BEKLENİYOR. `dayanak_kaynagi_bekleniyor` parametresi bilerek doğrulanamaz bırakıldı: kural-dogrula bu dosyayı taslak olmaktan çıkarmaz.
+# Kalıcı bağımlılık: ödeme/elektronik para kuruluşlarının bilgi sistemlerine ilişkin asıl yükümlülük kanunda değil, Bankanın (TCMB) çıkardığı usul ve esaslardadır (kanun tohumunda yok; adı ve maddesi doğrulanmadı).
+# Kaynak gelince: metin kapıdan alınır, birebir alıntı dayanağa eklenir, bu bekleyen-dayanak parametresi silinir, surum artırılır, kural-dogrula (--kapi) + bağımsız inceleme.
+# İnceleme notu (6493 m.12/2; sema-istekleri Ş1/Ş2): kural yalnız m.12/1'deki ödeme hizmetini KENDİ sunan ya da elektronik para ihraç eden projeler içindir. m.12/2 istisnaları
+# (ticari temsilci; yalnız teknik destek veren, fonun hiçbir anda sahibi olmayan sağlayıcı; sınırlı ağ/mal-hizmet çeşidi vb.) ödeme hizmeti sayılmaz; lisanslı bir sağlayıcıyı (PSP) kendi
+# satışlarının tahsilatı için kullanan sıradan mağaza ödeme kuruluşu DEĞİLDİR ve kural onun için doğmaz. Profil alanı bilinmiyorsa kural koşullu döner. 6493'te "Banka" = TCMB (m.3/1-b).
+# Banka dışlaması (kardeş ödeme kurallarıyla aynı; 6493 m.13/1-a): `sektor: bankacilik` kapsam dışıdır. `veri_yeri_etkisi: kosullu`: Banka düzenlemesinin (TCMB) metni doğrulanmadan yurt içi zorunluluğu YAZILMAZ;
+# Kanunun doğrudan koyduğu yurt içinde tutma emri yalnız sistem işleticisinin bilgi sistemleri ve yedekleri içindir (m.23/1 ikinci cümle) ve bu kuralın tetiğinde yer almaz (Ş3).
+kimlik: odeme.bilgi_sistemleri.banka_usul_esaslari
+surum: 2
+baslik: "Ödeme/elektronik para kuruluşlarının bilgi sistemleri: Bankanın belirleyeceği usul ve esaslar (metin doğrulanmadı)"
+alan: odeme
+tetik:
+  tum:
+    - herhangi:
+        - odeme_hizmeti_sunma: true
+        - elektronik_para_ihraci: true
+    - degil:
+        sektor: bankacilik
+yukumluluk: >
+  [TASLAK — DOĞRULANMADI] Ödeme kuruluşu ve elektronik para kuruluşunun faaliyetlerini yürütmede kullandıkları bilgi
+  sistemlerine ilişkin usul ve esaslar Bankaca (TCMB) belirlenir (6493 m.23/1). Bu düzenlemenin metni doğrulanmadığı
+  için sistemlerin ve yedeklerin yurt içinde bulundurulup bulundurulmayacağı, istisna ve izin koşulları bu kuralda
+  belirtilmemiştir; doğrulanana kadar bu kural yanıtlarda görünmez. Kanunun doğrudan koyduğu yurt içinde bulundurma
+  yükümlülüğü yalnız sistem işleticisinin bilgi sistemleri ve yedekleri için yazılıdır.
+parametreler:
+  - { ad: dayanak_kaynagi_bekleniyor, deger: "Bankanın ödeme ve elektronik para kuruluşlarının bilgi sistemlerine ilişkin usul ve esasları (kaynak bekleniyor)", birim: null, olcum_baslangici: null }
+dayanaklar:
+  - tr_uri: tr://kanun/6493/m23/f1
+    tertip: "5"
+    alinti: "Ödeme kuruluşu ve elektronik para kuruluşunun faaliyetlerini yürütmede kullandıkları bilgi sistemlerine ilişkin usul ve esaslar Bankaca belirlenir."
+    metin_sha256: null
+    dogrulama_tarihi: null
+    dogrulama_kaynagi: null
+durum: taslak
+# Terfi kilidi: kural-dogrula bu kuralı doğrulasa bile taslaktan çıkarmaz; derleyici taslak olmayan kuralda bu alanı reddeder. Kilidi yalnız bir insan, kaynağı karşılaştırıp inceleme yaptıktan sonra (alanı silerek) kaldırır.
+terfi_kilidi: true
+ilgili:
+  - odeme.kayit.yurt_ici_saklama
+veri_yeri_etkisi: kosullu
+lisans_gerektirir: false
+celiski_taramasi: yapilmadi
+celiski_notu: null

@@ -1,0 +1,351 @@
+# Reklam Kurulu gerekçesinde büyük harfle de görünen öbekler: kurum, mevzuat, ülke ve hiçbir zaman ad olmayan açılış sözleri. Elle seçilmiştir. Okuyan: scripts/reklam-sozluk.mjs.
+# Her satır bir öbektir; bütünüyle eşleşmelidir. Sondaki `+`: son sözcük ek alabilir (`Yönetmelik+` → Yönetmeliği, Yönetmeliğinin). Büyük harfli sözcük metinde de büyük harfle başlamalıdır.
+# Buraya kişi, şirket, marka ve kişi adı da olabilen tek sözcük (`Kurum`, `Türk`, `Bakan`) yazılmaz: görünür kılınan bir soyadı olurdu.
+
+# --- tüketici ve reklam mevzuatı
+Tüketicinin Korunması Hakkında Kanun+
+Tüketicinin Korunması Hakkındaki Kanun+
+Tüketicinin Korunması Kanunu+
+Tüketici Kanunu+
+Tüketicinin Korunması Hakkında Kanun ile Bazı Kanunlarda Değişiklik Yapılmasına Dair Kanun+
+Ticari Reklam ve Haksız Ticari Uygulamalar Yönetmelik+
+Reklam ve Haksız Ticari Uygulamalar Yönetmelik+
+Haksız Ticari Uygulamalar Yönetmelik+
+Ticari Reklam ve İlanlara İlişkin İlkeler ve Uygulama Esaslarına Dair Yönetmelik+
+Haksız Ticari Uygulama Olarak Kabul Edilen Örnek Uygulamalar
+Haksız Ticari Uygulama Olarak Kabul Edilen Örnek Uygulamalar Ek+
+Aldatıcı Ticari Uygulamalar
+Saldırgan Ticari Uygulamalar
+Haksız Ticari Uygulamalar
+Haksız Ticari Uygulama+
+Ticari Reklam
+Ticari Reklamlar
+Ticari Uygulama
+Ticari Uygulamalar
+Ticari Reklam ve Haksız Ticaret Uygulamaları Yönetmelik+
+Mesafeli Sözleşmeler Yönetmelik+
+Fiyat Etiketi Yönetmelik+
+Garanti Belgesi Yönetmelik+
+Satış Sonrası Hizmetler Yönetmelik+
+Abonelik Sözleşmeleri Yönetmelik+
+Paket Tur Sözleşmeleri Yönetmelik+
+Ön Ödemeli Konut Satışları Hakkında Yönetmelik+
+Tanıtma ve Kullanma Kılavuzu Yönetmelik+
+Elektronik Ticaretin Düzenlenmesi Hakkında Kanun+
+Ticari İletişim ve Ticari Elektronik İletiler Hakkında Yönetmelik+
+Elektronik Ticarette Hizmet Sağlayıcı ve Aracı Hizmet Sağlayıcılar Hakkında Yönetmelik+
+Perakende Ticaretin Düzenlenmesi Hakkında Kanun+
+Perakende Ticarette Uygulanacak İlke ve Kurallar Hakkında Yönetmelik+
+İkinci El Motorlu Kara Taşıtlarının Ticareti Hakkında Yönetmelik+
+Taşınmaz Ticareti Hakkında Yönetmelik+
+Yenilenmiş Ürünlerin Satışı Hakkında Yönetmelik+
+Tüketici Ödülleri Yönetmelik+
+Reklam Kurulu Yönetmelik+
+Reklam Mevzuat+
+Kozmetik Mevzuat+
+Sağlık Mevzuat+
+
+# --- sağlık
+Tababet ve Şuabatı Sanatlarının Tarzı İcrasına Dair Kanun+
+Sağlık Hizmetleri Temel Kanun+
+Temel Hizmetleri Kanun+
+Tıbbi Laboratuvarlar Yönetmelik+
+İspençiyari ve Tıbbi Müstahzarlar Kanun+
+Kozmetik Kanun+
+Kozmetik Yönetmelik+
+Kozmetik Ürünler Yönetmelik+
+Optisyenlik Hakkında Kanun+
+Optisyenlik Müesseseleri Hakkında Yönetmelik+
+Eczacılar ve Eczaneler Hakkında Kanun+
+Eczacılar ve Eczaneler Hakkında Yönetmelik+
+Hususi Hastaneler Kanun+
+Türk Tabipleri Birliği Kanun+
+Türk Diş Hekimleri Birliği Kanun+
+Tıbbi Deontoloji Nizamname+
+Tıbbi Deontoloji Tüzük+
+Türk Eczacıları Deontoloji Tüzük+
+Sağlık Hizmetlerinde Tanıtım ve Bilgilendirme Faaliyetleri Hakkında Yönetmelik+
+Sağlık Meslek Mensupları ile Sağlık Hizmetlerinde Çalışan Diğer Meslek Mensuplarının İş ve Görev Tanımlarına Dair Yönetmelik+
+Sağlık Beyanı ile Satışa Sunulan Ürünlerin Sağlık Beyanları Hakkında Yönetmelik+
+Sağlık Beyanları ile Satışa Sunulan Ürünlerin Sağlık Beyanları Hakkında Yönetmelik+
+Sağlık Beyanı Denetimi Hakkında Yönetmelik+
+Ayakta Teşhis ve Tedavi Yapılan Özel Sağlık Kuruluşları Hakkında Yönetmelik+
+Ağız ve Diş Sağlığı Hizmeti Sunulan Özel Sağlık Kuruluşları Hakkında Yönetmelik+
+Ağız ve Diş Sağlığı Hizmeti Sunan Özel Sağlık Kuruluşları Hakkında Yönetmelik+
+Özel Hastaneler Yönetmelik+
+Uluslararası Sağlık Turizmi ve Turistin Sağlığı Hakkında Yönetmelik+
+Geleneksel ve Tamamlayıcı Tıp Uygulamaları Yönetmelik+
+Uzaktan Sağlık Hizmetlerinin Sunumu Hakkında Yönetmelik+
+Üremeye Yardımcı Tedavi Uygulamaları ve Üremeye Yardımcı Tedavi Merkezleri Hakkında Yönetmelik+
+Tıbbi Cihaz Yönetmelik+
+Tıbbi Cihaz Satış, Reklam ve Tanıtım Yönetmelik+
+Tıbbi Cihaz Satış Reklam ve Tanıtım Yönetmelik+
+Reklam ve Tanıtım Yönetmelik+
+Beşeri Tıbbi Ürünlerin Tanıtım Faaliyetleri Hakkında Yönetmelik+
+Biyosidal Ürünler Yönetmelik+
+Ürün Güvenliği ve Teknik Düzenlemeler Kanun+
+Güzellik ve Estetik Amaçlı Sağlık Kuruluşları Hakkında Yönetmelik+
+Terapötik Aferez Merkezleri Hakkında Yönetmelik+
+
+# --- gıda, tütün, alkol
+Veteriner Hizmetleri, Bitki Sağlığı, Gıda ve Yem Kanun+
+Veteriner Hizmetleri Bitki Sağlığı Gıda ve Yem Kanun+
+Türk Gıda Kodeksi+
+Türk Gıda Kodeksi Yönetmelik+
+Türk Gıda Kodeksi Etiketleme Yönetmelik+
+Türk Gıda Kodeksi Gıda Etiketleme ve Tüketicileri Bilgilendirme Yönetmelik+
+Gıda Etiketleme ve Tüketicileri Bilgilendirme Yönetmelik+
+Türk Gıda Kodeksi Beslenme ve Sağlık Beyanları Yönetmelik+
+Beslenme ve Sağlık Beyanları Yönetmelik+
+Türk Gıda Kodeksi Takviye Edici Gıdalar Tebliğ+
+Takviye Edici Gıdalar Tebliğ+
+Takviye Edici Gıdaların İthalatı, Üretimi, İşlenmesi ve Piyasaya Arzına İlişkin Yönetmelik+
+Gıda ve Takviye Edici Gıdalarda Sağlık Beyanı Kullanımı Hakkında Yönetmelik+
+Gıda ve Yem Kanun+
+Organik Tarım Kanun+
+Tütün Ürünlerinin Zararlarının Önlenmesi ve Kontrolü Hakkında Kanun+
+Tütün, Tütün Mamulleri ve Alkol Piyasasının Düzenlenmesine Dair Kanun+
+Tütün Mamulleri ve Alkollü İçkilerin Satışına ve Sunumuna İlişkin Usul ve Esaslar Hakkında Yönetmelik+
+İspirto ve İspirtolu İçkiler İnhisarı Kanun+
+
+# --- öbür mevzuat
+İşyeri Açma ve Çalışma Ruhsatlarına İlişkin Yönetmelik+
+Radyo ve Televizyonların Kuruluş ve Yayın Hizmetleri Hakkında Kanun+
+İnternet Ortamında Yapılan Yayınların Düzenlenmesi ve Bu Yayınlar Yoluyla İşlenen Suçlarla Mücadele Edilmesi Hakkında Kanun+
+Banka Kartları ve Kredi Kartları Kanun+
+Bankacılık Kanun+
+Sermaye Piyasası Kanun+
+Sigortacılık Kanun+
+Elektronik Haberleşme Kanun+
+Avukatlık Kanun+
+Türkiye Barolar Birliği Reklam Yasağı Yönetmelik+
+Reklam Yasağı Yönetmelik+
+Turizmi Teşvik Kanun+
+Turizm Teşvik Kanun+
+Turizm Tesislerinin Niteliklerine İlişkin Yönetmelik+
+Turizm Tesislerinin Belgelendirilmesine ve Niteliklerine İlişkin Yönetmelik+
+Turizm İşletmesi Belgesi
+Turizm İşletmesi Belgesine
+Konutların Turizm Amaçlı Kiralanmasına ve Bazı Kanunlarda Değişiklik Yapılmasına Dair Kanun+
+Seyahat Acentaları ve Seyahat Acentaları Birliği Kanun+
+Özel Öğretim Kurumları Kanun+
+Özel Öğretim Kurumları Yönetmelik+
+Millî Eğitim Bakanlığı Özel Öğretim Kurumları Yönetmelik+
+Rekabetin Korunması Hakkında Kanun+
+Sınai Mülkiyet Kanun+
+Fikir ve Sanat Eserleri Kanun+
+Kişisel Verilerin Korunması Kanun+
+Kabahatler Kanun+
+Türk Ticaret Kanun+
+Türk Borçlar Kanun+
+Türk Ceza Kanun+
+Türk Medeni Kanun+
+Yükseköğretim Kanun+
+Karayolu Taşıma Kanun+
+Enerji Verimliliği Kanun+
+Hayvanları Koruma Kanun+
+Futbol ve Diğer Spor Müsabakalarında Bahis ve Şans Oyunları Düzenlenmesi Hakkında Kanun+
+Milli Piyango Hakkında Kanun Hükmünde Kararname+
+Kanun Hükmünde Kararname+
+Cumhurbaşkanlığı Kararname+
+
+# --- kurumlar
+Reklam Kurulu
+Reklam Kurulunun
+Reklam Kuruluna
+Reklam Kurulunca
+Reklam Kurulu Başkanlık+
+Ticaret Bakanlık+
+Gümrük ve Ticaret Bakanlık+
+Sağlık Bakanlık+
+Tarım ve Orman Bakanlık+
+Gıda, Tarım ve Hayvancılık Bakanlık+
+Kültür ve Turizm Bakanlık+
+Milli Eğitim Bakanlık+
+Çevre, Şehircilik ve İklim Değişikliği Bakanlık+
+Sanayi ve Teknoloji Bakanlık+
+Ulaştırma ve Altyapı Bakanlık+
+Enerji ve Tabii Kaynaklar Bakanlık+
+Adalet Bakanlık+
+Türkiye İlaç ve Tıbbi Cihaz Kurumu
+Türkiye İlaç ve Tıbbi Cihaz Kurumunun
+Türkiye İlaç ve Tıbbi Cihaz Kurumuna
+Türkiye İlaç ve Tıbbi Cihaz Kurumundan
+Türkiye İlaç ve Tıbbi Cihaz Kurumunca
+Türk Patent ve Marka Kurumu
+Türk Patent ve Marka Kurumundan
+Türk Patent ve Marka Kurumunun
+Türk Standartları Enstitüsü
+Bilgi Teknolojileri ve İletişim Kurumu
+Bilgi Teknolojileri ve İletişim Kurulu
+Enerji Piyasası Düzenleme Kurumu
+Bankacılık Düzenleme ve Denetleme Kurumu
+Radyo ve Televizyon Üst Kurulu
+Sermaye Piyasası Kurulu
+Rekabet Kurumu
+Rekabet Kurulu
+Kişisel Verileri Koruma Kurumu
+Sosyal Güvenlik Kurumu
+Yükseköğretim Kurulu
+Türkiye Barolar Birliği
+Türk Tabipleri Birliği
+Tüketicinin Korunması ve Piyasa Gözetimi Genel Müdürlük+
+İl Sağlık Müdürlük+
+Bilgilendirme Tanıtım Faaliyetleri İl Değerlendirme Komisyon+
+Bilgilendirme ve Tanıtım Faaliyetleri İl Değerlendirme Komisyon+
+Tanıtım ve Bilgilendirme Faaliyetleri İl Değerlendirme Komisyon+
+Ticaret İl Müdürlük+
+Anayasa Mahkemesi
+Anayasa Mahkemesinin
+Danıştay
+Yargıtay
+Resmi Gazete
+Resmi Gazetede
+Türkiye Cumhuriyeti
+Türkiye
+Avrupa Birliği
+Avrupa
+Amerika Birleşik Devletleri
+Almanya
+Fransa
+İngiltere
+İtalya
+Japonya
+Türk lirası+
+TL
+KDV
+TİTCK
+TSE
+RTÜK
+BTK
+BDDK
+EPDK
+SPK
+TÜİK
+
+# --- tek başına anılan mevzuat ve makam
+Kanun+
+Yönetmelik+
+Nizamname+
+Tüzük+
+Tebliğ+
+Kılavuz+
+Kurulumuz
+Kurulumuzca
+Kurulumuzun
+Kurulumuza
+Kurul
+Kurulun
+Kurulca
+Bakanlık+
+Bakanlığımız
+Bakanlığımızca
+Bakanlığımıza
+Bakanlığımızın
+Bakanlığımızdan
+Sayılı
+
+# --- hiçbir zaman ad olmayan açılış sözleri
+Ancak
+Anılan
+Aynı
+Ayrıca
+Açıklanan
+Bahsi
+Bahse
+Belirtilen
+Bilindiği
+Bir
+Bu
+Buna
+Bunlar
+Bunun
+Bununla
+Burada
+Böylece
+Değerlendirme
+Değerlendirmeler
+Diğer
+Dolayısıyla
+Dosya
+Her
+Hem
+İlgili
+İnceleme
+İncelemeye
+İncelenen
+İse
+Konu
+Mezkur
+Nitekim
+Oysa
+Öncelikle
+Öte
+Reklamlarda
+Söz konusu
+Sonuç
+Şayet
+Tanıtımlarda
+Tüketicilerin
+Tüm
+Ve
+Veya
+Yapılan
+Yukarıda
+Zira
+
+# --- küçük harfli kalıplar: içindeki sözcük tek başına ad da olabilir (`yer`, `alan`, `söz`), kalıbın içinde olamaz
+reklam veren
+reklam verenin
+reklam verenler
+söz konusu
+yer alan
+yer aldığı
+yer almaktadır
+yer verildiği
+yer verilen
+yer verilerek
+yer verilmediği
+yer verilmediğinin
+yer verilmek
+yer verilmesi
+yer verilmesinin
+yol açan
+yol açtığı
+ispata muhtaç
+sahip olduğu
+sertifikaya sahip tabip
+katma değer vergisi
+örnek olarak
+# belirsiz sözcük taşıyan kalıplar: komşusuna bakılmadan görünür
+adı geçen
+alan adı+
+ana başlığı
+bağlı olarak
+bahsi geçen
+belge sunulmadığı
+belge sunulmadığının
+bilgi belge
+bilgi ve belge+
+devam edildiği
+devam ettiği
+dört saat
+gerçek kişi+
+göz önüne
+göz önünde
+izin alınmadığından
+izin alınması
+izin alınmadığı
+mal veya hizmet+
+mal ve hizmet+
+on gün
+otuz gün
+sosyal medya
+şahıs tarafından
+tabip tarafından
+tüzel kişi+
+yardımcı olduğu
+yardımcı olur
+yeterli bilgi
+yirmi dört
+yol açıcı

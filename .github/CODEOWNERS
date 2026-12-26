@@ -1,0 +1,29 @@
+# Politika kapısını ve sözleşmeyi koruyan yollar: değişiklik bu hesabın incelemesinden geçer.
+# Gerekçe (son inceleme 4/5, I-2): kaynak manifestleri ve izin belgeleri "kullanıcı onayı" kapısını oluşturur; belgeyi üreten ajan kapıyı geçen taraf olmamalı.
+# Kapı (adapters-tr/hukuk_tr/manifest.py, sources/validate.py) izin belgesinin başlığını ve ölçüm raporunun varlığını denetler; başlığı KİMİN yazdığını ayırt edemez.
+# Gerçek onay bu dosya + dal koruması + kullanıcının incelemesidir (docs/yayin-notlari.md §8). /docs/olcum/ ölçüm raporlarının (olcum.rapor kanıtı) ve
+# gateway/test/manifest-uretimi.test.ts kaynak durum pin'inin (olculecek -> aktif geçişi bu testin düzenlenmesine bağlıdır) sahibi de aynı hesaptır.
+# Uyum kuralları (yeniden inceleme 2, N-M7): taslak kuralın terfi kilidini kaldırmak insan kararıdır. Kilit /kurallar/ içinde, onu uygulayan kod kurallar.mjs, kural-dogrula.mjs ve
+# kural-dogrula/ modüllerinde (alıntı eşleştirme, kanıt tarihi, arşiv kopyası reddi),
+# kilitli kuralların pin listesi kural-gecisleri.test.ts'dedir; hepsi sahipli olmazsa tek PR kilidi ve pini birlikte değiştirebilir.
+# Derleyicinin üç modülü de sahiplidir: kurallar-kart.mjs (çalışma notu; kartın dayanağı, süreleri, sonuç cümlesi), kurallar-baglanti.mjs (resmî bağlantının dayanakla uyuşması) ve
+# kurallar-ajv.mjs (kural şemasını yükler; kartın uzunluk ve iş listesi sınırları o şemadan gelir).
+# Denetimi gevşeten PR, reddedilecek kuralı kurallar.mjs'e dokunmadan derletebilirdi.
+# Depoyu çatallarsanız (fork) hesabı kendi hesabınızla değiştirin: yazma yetkisi olmayan ya da var olmayan hesap yok sayılır, koruma sessizce kalkar.
+# Tek sahipli depoda "Require review from Code Owners" yazarın kendi PR'ını onaylamasını engeller: ikinci hesap ya da yönetici geçişi gerekir (yayin-notlari §8).
+/docs/izinler/        @ustaz34
+/docs/olcum/          @ustaz34
+/sources/             @ustaz34
+/.github/             @ustaz34
+/contract/schemas/    @ustaz34
+/tools/olcum/         @ustaz34
+/adapters-tr/hukuk_tr/manifest.py   @ustaz34
+/gateway/test/manifest-uretimi.test.ts   @ustaz34
+/kurallar/            @ustaz34
+/gateway/scripts/kurallar.mjs   @ustaz34
+/gateway/scripts/kurallar-kart.mjs   @ustaz34
+/gateway/scripts/kurallar-baglanti.mjs   @ustaz34
+/gateway/scripts/kurallar-ajv.mjs   @ustaz34
+/gateway/scripts/kural-dogrula.mjs   @ustaz34
+/gateway/scripts/kural-dogrula/   @ustaz34
+/gateway/test/uyum/kural-gecisleri.test.ts   @ustaz34

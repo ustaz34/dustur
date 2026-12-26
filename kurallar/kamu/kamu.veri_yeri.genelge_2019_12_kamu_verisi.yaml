@@ -1,0 +1,49 @@
+# TASLAK — KAYNAK BEKLENİYOR. `dayanak_kaynagi_bekleniyor` parametresi bilerek doğrulanamaz bırakıldı: kural-dogrula bu dosyayı taslak olmaktan çıkarmaz.
+# Bağımlılık: Cumhurbaşkanlığı Bilgi ve İletişim Güvenliği Tedbirleri Genelgesi 2019/12 (kanun tohumunda yok). Kaynak gelince: Genelge metni resmî kaynaktan alınır; birebir alıntı dayanağa eklenir;
+# bu bekleyen-dayanak parametresi silinir; surum artırılır; kural-dogrula + bağımsız inceleme.
+# TERFİ YOLU BUGÜN YOK (boru hattı): Genelge için `tr_uri` türü yoktur (yalnız Resmî Gazete düzeyinde adreslenebilir: tr://rg/2019-07-06/30823, madde adresi yok), kural-dogrula kapısı yalnız kanun/khk/cbk/yonetmelik/teblig
+# çözer, `dogrulama_kaynagi` değerlerinde Resmî Gazete yok: kaynak elde olsa bile bu kural kaynak_dogrulandi'ya çekilemez (task-8d-report.md "Şema istekleri": kaynak hattı). Karar verilene kadar kural kalıcı taslaktır;
+# Genelge/Rehber işaretçisi `kamu.siber_guvenlik.kamu_bilisim_sistemleri_kriterleri` kuralının metninde taşınır.
+# MUHATAP: Genelge Cumhurbaşkanlığı'nın idare içi düzenleyici işlemidir; kamu kurum ve kuruluşlarını bağlar. Özel hukuk kişilerine doğrudan yükümlülük yükleyemez (Anayasa m.13); özel satıcıyı kamu kurumunun ihale şartnamesi/sözleşmesi
+# ve Rehber yoluyla DOLAYLI etkiler (inceleyen görüşü; Danıştay/AYM içtihadı bakılmadı).
+# Genelge m.1 (kritik veriler yurt içinde depolanır) ve m.3 (kamu verileri, kurum kontrolündeki yerli sağlayıcılar hariç bulut depolamada saklanmaz) ikincil kaynaktan (Kaya derlemesi) bilinir, birebir doğrulanmamıştır;
+# m.3 yurt dışı bulutu ayırmaz (her bulut depolama dâhil), m.1 yalnız kritik veri sınıfı içindir: tek değer olarak yurt_ici_zorunlu aşırı kapsayıcıdır, bu yüzden veri_yeri_etkisi: kosullu.
+# Açık sorular: 7545 geçici m.1/6 (tohum): ikincil düzenlemeler çıkana kadar mevcut düzenlemelerin Kanuna aykırı olmayan hükümleri uygulanır (bir yıllık süre 19/3/2026'da dolmuştur). Dijital Dönüşüm Ofisi: CBK 1 geçici m.1
+# (tohum, Ek: RG-28/3/2025-32855-CK-183/21 md.) "Kapatılan Dijital Dönüşüm Ofisinde …" ifadesini içerir; Rehber/Genelge'nin güncel yürütücüsü ve görev devri doğrulanmadı. Kamu Bulut Bilişim Stratejisi ve Eylem Planı taslağı (2023)
+# ile Bulut Göç Rehberi taslağı (2025) Genelge'nin kamunun bulut kullanımını kolaylaştıracak biçimde güncellenmesini öngörür (ikincil; yayımlanıp yayımlanmadığı doğrulanmadı): terfi etse bile bayatlama riski yüksektir.
+kimlik: kamu.veri_yeri.genelge_2019_12_kamu_verisi
+surum: 2
+baslik: "Kamu kurumlarına hizmet veren projede verinin yeri: Cumhurbaşkanlığı Bilgi ve İletişim Güvenliği Tedbirleri Genelgesi (2019/12) — metin doğrulanmadı"
+alan: kamu
+tetik:
+  herhangi:
+    - kamu_kurumu_musterisi: true
+    - sektor: kamu
+yukumluluk: >
+  [TASLAK — DOĞRULANMADI] Kamu kurum ve kuruluşlarının verilerinin barındırılması ve depolanmasına, yurt dışı ve
+  bulut hizmet sağlayıcılarının kullanımına ilişkin tedbirler Cumhurbaşkanlığı Bilgi ve İletişim Güvenliği Tedbirleri
+  Genelgesi (2019/12) kapsamında değerlendirilir. Genelgenin muhatabı kamu kurum ve kuruluşlarıdır (idare içi
+  düzenleme); kamu kurumuna hizmet veren özel hukuk kişisi Genelge'den doğrudan değil, kamu kurumunun şartname ve
+  sözleşmesi yoluyla dolaylı olarak etkilenir. Genelge metni doğrulanmadığı için yükümlülüğün kapsamı (hangi veri
+  sınıfları, yurt içinde tutma ölçütü, istisna ve izin koşulları) bu kuralda belirtilmemiştir; doğrulanana kadar bu
+  kural yanıtlarda görünmez. Kanun düzeyinde, Siber Güvenlik Başkanlığının kamu kurum ve kuruluşlarına güvenli sistem ve
+  altyapılar üzerinden barındırma hizmeti sunmak veya sunulmasını sağlamak ve bu faaliyetlere yönelik uygulama usul ve
+  esaslarını belirlemek görevi vardır (7545 m.5).
+parametreler:
+  - { ad: dayanak_kaynagi_bekleniyor, deger: "Cumhurbaşkanlığı Bilgi ve İletişim Güvenliği Tedbirleri Genelgesi 2019/12 metni (kaynak bekleniyor)", birim: null, olcum_baslangici: null }
+dayanaklar:
+  - tr_uri: tr://kanun/7545/m5/f1/b-f
+    tertip: "5"
+    alinti: "kamu kurum ve kuruluşlarına güvenli sistem ve altyapılar üzerinden barındırma hizmeti sunmak veya sunulmasını sağlamak, bu faaliyetlere yönelik uygulama usul ve esaslarını belirlemek."
+    metin_sha256: null
+    dogrulama_tarihi: null
+    dogrulama_kaynagi: null
+durum: taslak
+# Terfi kilidi: kural-dogrula bu kuralı doğrulasa bile taslaktan çıkarmaz; derleyici taslak olmayan kuralda bu alanı reddeder. Kilidi yalnız bir insan, kaynağı karşılaştırıp inceleme yaptıktan sonra (alanı silerek) kaldırır.
+terfi_kilidi: true
+ilgili:
+  - kamu.siber_guvenlik.kamu_bilisim_sistemleri_kriterleri
+veri_yeri_etkisi: kosullu
+lisans_gerektirir: false
+celiski_taramasi: yapilmadi
+celiski_notu: null

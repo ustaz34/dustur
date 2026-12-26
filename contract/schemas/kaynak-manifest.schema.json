@@ -1,0 +1,310 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loop-hukuk.example/contract/schemas/kaynak-manifest.schema.json",
+  "title": "KaynakManifest",
+  "description": "Kaynak manifesti (spec §5.5, §5.9): sources/<kimlik>.yaml. Kök şema bir manifesttir; sources/kapali.yaml için $defs/KapaliDosyasi kullanılır.",
+  "$comment": "Tek şemadır: pydantic modelleri (adapters-tr/hukuk_tr/manifest.py) bununla aynı sözleşmeyi taşır, testler alan adlarını, zorunlu alanları, enum'ları ve varsayılanları eşleştirir. Kapı, manifestleri `npm run manifest` ile gateway/src/uretilen/manifestler.json dosyasına çevirir. Kurallar: (1) Null alabilen alanlar atlanabilir, atlanırsa null sayılır (devre_kesici_sn ve ham_saklama varsayılan taşır); mahkeme_duzeyi ve resmi_sayfa istisnadır: açıkça yazılır. (2) Bilinmeyen alan her yerde reddedilir. (3) anahtar_secret Aşama 3 için ayrılmıştır; yalnız null olabilir. genel_adaptor bloğunun bütün alanları, null olsalar da, açıkça yazılır (required'da olmayanlar atlanabilir, yokluğu null'dur): kapı bloğu varsayılan eklemeden okur. (4) Alanlar arası kurallar (genel_adaptor'ün hostu, başlığı, izinli başlıkları, numara ve kimlik kalıbı, veri bloğunun kimlik kalıbı, kanarya.islem ∈ islemler, hiz.jeton.islemler ⊆ islemler, aktif olma şartları (izin belgesi, belgede kullanıcının yanıtını bekleyen <YANIT-…> kalmaması), kişisel veri, aynı kovada aynı hız, kapalı listenin manifestlerle çakışmaması) JSON Schema ile ifade edilemez; hukuk_tr.manifest.politika_hatalari ve sources/validate.py denetler.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kimlik",
+    "ad",
+    "katman",
+    "erisim",
+    "egress",
+    "kova",
+    "hiz",
+    "izinli_hostlar",
+    "robots",
+    "kosullar",
+    "kisisel_veri",
+    "durum",
+    "islemler",
+    "kapsam",
+    "kanarya",
+    "olcum"
+  ],
+  "properties": {
+    "kimlik": { "$ref": "#/$defs/Tanimlayici", "description": "Dosya adıyla (sources/<kimlik>.yaml) aynıdır." },
+    "ad": { "type": "string", "minLength": 1 },
+    "katman": { "enum": ["canli"] },
+    "erisim": { "enum": ["api", "html", "pdf"] },
+    "egress": {
+      "enum": ["tr", "worker", "kap", "olculecek"],
+      "description": "Kaynağın hangi çıkıştan çekildiği. worker: kapı Worker'ının içinden (TypeScript adaptörü, gateway/src/kaynak/) düz fetch ile. kap: yine kapı Worker'ının içindeki TypeScript adaptörü, ama istekler TLS köprüsünden (ayrı Worker + Cloudflare Container, gateway/kaplar/tls-koprusu/; servis bağlaması env.TLS_KOPRUSU) geçer: kaynak sunucusu ara sertifikayı göndermediği için Workers fetch 526 alır, köprü TLS'i sabitlenmiş ara sertifikayla DOĞRULAYARAK sayfayı alır (doğrulama hiçbir yerde kapatılmaz; köprü bağlaması yoksa açık hata, düz fetch'e düşülmez). tr: Türkiye'deki Python işçisinden (işçi, Tunnel ve VPC bağlaması 2026-12-20'de emekli edildi; değer yalnız geriye uyum için şemada kalır, yeni manifestte kullanılmaz). olculecek: çıkış henüz ölçülmedi."
+    },
+    "kova": { "$ref": "#/$defs/Tanimlayici", "description": "Hız ve devre kesici kovası; host değildir. Aynı kovadaki manifestler aynı hızı taşır." },
+    "hiz": { "$ref": "#/$defs/Hiz" },
+    "devre_kesici_sn": { "type": "integer", "minimum": 1, "default": 120 },
+    "izinli_hostlar": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/Host" },
+      "description": "Kaynağa giden isteklerin (yönlendirmeler dahil) gidebileceği tek hostlar. İstemci şema https değilse, host listede değilse ya da host bir IP adresiyse isteği göndermeden reddeder (SSRF/açık yönlendirme koruması)."
+    },
+    "robots": { "enum": ["izinli", "yok_404", "kisitli", "yasak", "bilinmiyor"] },
+    "kosullar": { "enum": ["izinli", "kisitli", "yazili_izin_gerekli", "bilinmiyor"] },
+    "kisisel_veri": { "enum": ["yok", "dusuk", "yuksek"] },
+    "ham_saklama": { "type": "boolean", "default": true, "description": "kisisel_veri: yuksek ise false olmalıdır." },
+    "durum": { "enum": ["aktif", "izin_bekliyor", "olculecek", "kapali"] },
+    "islemler": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/Tanimlayici" }
+    },
+    "kapsam": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Kapsam" } },
+    "kanarya": { "$ref": "#/$defs/Kanarya" },
+    "payda_notu": { "type": ["string", "null"] },
+    "tur_esleme": { "type": ["object", "null"] },
+    "resmi_link_kalibi": { "type": ["string", "null"] },
+    "olcum": { "$ref": "#/$defs/Olcum" },
+    "genel_adaptor": { "anyOf": [{ "$ref": "#/$defs/ListeBelgeAyari" }, { "type": "null" }], "description": "Kendi kodu yerine genel uyarlayıcıyla okunan kaynağın ayarı; yoksa kaynağın kendi uyarlayıcısı vardır." },
+    "metin": {
+      "enum": ["yok", null],
+      "description": "yok: kaynağın yalnız künyesi verilir. Kapı getir çağrısını önbellekten ve ağdan önce geri çevirir, eskiden okunmuş metin de dönmez. Yokluğu null'dur, metni kapatmaz. genel_adaptor yazan kaynakta kullanılmaz: orada bloğun kendi metin alanı vardır."
+    },
+    "veri": { "anyOf": [{ "$ref": "#/$defs/VeriAyari" }, { "type": "null" }], "description": "Kanun ve karar olmayan resmî veri: kaynağı resmi_veri aracı okur, kurum_karari_ara tanımaz. Yokluğu null'dur." },
+    "anahtar_secret": { "type": "null", "description": "Aşama 3 için ayrılmış (spec §5.9)." }
+  },
+  "$defs": {
+    "Tanimlayici": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "Host": {
+      "type": "string",
+      "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]([a-z0-9-]*[a-z0-9])?$",
+      "description": "Küçük harfli alan adı: en az iki etiket, şema/port/yol yok, son etiket harfle başlar (IP adresi kabul edilmez)."
+    },
+    "Tarih": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+      "description": "YYYY-AA-GG (zarf.schema.json Tarih ile aynı)."
+    },
+    "Hiz": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["istek", "saniye", "eszamanli"],
+      "description": "Kova hızı: `saniye` saniyede en çok `istek` istek; en çok `eszamanli` istek aynı anda uçuşta.",
+      "properties": {
+        "istek": { "type": "integer", "minimum": 1 },
+        "saniye": { "type": "number", "exclusiveMinimum": 0 },
+        "eszamanli": { "type": "integer", "minimum": 1 },
+        "jeton": {
+          "anyOf": [{ "$ref": "#/$defs/Jeton" }, { "type": "null" }],
+          "description": "Kaynağın bazı işlemlere ayrıca uyguladığı jeton kovası; yoksa yalnız yukarıdaki aralık geçerlidir."
+        }
+      }
+    },
+    "Jeton": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["islemler", "kapasite", "dolum_sn"],
+      "description": "Jeton kovası: `islemler`deki her gönderim (kanarya, kendi `kanarya.islem`i üzerinden) bir jeton harcar; kovada en çok `kapasite` jeton birikir ve `dolum_sn` saniyede bir jeton dolar. Jeton yoksa gönderim bekler (gateway/src/bekci.ts).",
+      "properties": {
+        "islemler": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/Tanimlayici" },
+          "description": "Manifestin islemler listesinden (alanlar arası kural)."
+        },
+        "kapasite": { "type": "integer", "minimum": 1 },
+        "dolum_sn": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "Kapsam": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mahkeme_duzeyi", "alan"],
+      "description": "Yönlendirme verisi (Task 14): kaynak hangi mahkeme düzeyi ve hukuk alanı için sorgulanır. Mahkemesi olmayan kaynaklarda (mevzuat, rg) mahkeme_duzeyi null'dır.",
+      "properties": {
+        "mahkeme_duzeyi": { "enum": ["ilk_derece", "istinaf", "yuksek_yargi", "anayasa", "uyusmazlik", null] },
+        "alan": { "enum": ["hukuk", "ceza", "idare", "anayasa", "mevzuat", "rg", "uyusmazlik"] },
+        "bedesten_tur": {
+          "type": ["array", "null"],
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Bedesten itemType değerleri."
+        },
+        "mahkeme_turu_adlari": {
+          "type": ["array", "null"],
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Yargıtay REST mahkeme türü adları (Task 3'te sözlükle doğrulanır)."
+        }
+      }
+    },
+    "Kanarya": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["islem", "govde", "beklenen_en_az"],
+      "properties": {
+        "islem": { "$ref": "#/$defs/Tanimlayici", "description": "Manifestin islemler listesinden biri (alanlar arası kural)." },
+        "govde": { "type": "object", "description": "İşçi istek gövdesi (adaptör fonksiyonunun anahtar sözcük parametreleri)." },
+        "beklenen_en_az": { "type": "integer", "minimum": 1 },
+        "elle_dogrulandi": {
+          "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }],
+          "description": "Kanaryanın canlı kaynağa karşı elle doğrulandığı gün. Aktif olmanın şartıdır."
+        }
+      }
+    },
+    "Olcum": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tarih": {
+          "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }],
+          "description": "Son canlı ölçüm günü. Aktif olmanın şartıdır."
+        },
+        "rapor": { "type": ["string", "null"], "minLength": 1, "description": "Ölçüm raporunun depo içi yolu." }
+      }
+    },
+    "VeriAyari": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tur", "tanim", "kimlik", "ornek", "sorgu", "atif"],
+      "description": "resmi_veri aracının bir kaynağı (gateway/src/resmi-veri/kaynaklar.ts VeriAyari ile aynı alanlar).",
+      "properties": {
+        "tur": { "enum": ["istatistik", "acik_veri", "meclis_karari", "uluslararasi_belge", "sicil_kaydi", "yayin"], "description": "Ögelerin veri_turu alanı; yanıtın «hukuki dayanak değildir» notunu seçer." },
+        "tanim": { "type": "string", "minLength": 1, "maxLength": 160, "description": "Araç açıklamasında kaynağın yanında yazan ne taşıdığı." },
+        "kimlik": { "type": "string", "minLength": 1, "description": "Öge kimliğinin kalıbı: ^<kaynak>: ile başlar, $ ile biter (alanlar arası kural)." },
+        "ornek": { "type": "string", "minLength": 1, "description": "Hata iletisinde yazılan örnek kimlik; kalıba uyar (alanlar arası kural)." },
+        "sorgu": { "enum": ["zorunlu", "istege_bagli"], "description": "zorunlu: kaynağın listesi yoktur, sorgusuz çağrı istek atılmadan reddedilir." },
+        "atif": { "type": ["string", "null"], "minLength": 1, "maxLength": 200, "description": "Kaynağın istediği atıf; her yanıta yazılır." },
+        "sozlesmeler": { "type": ["array", "null"], "minItems": 1, "items": { "$ref": "#/$defs/VeriSozlesmesi" }, "description": "Yalnız taraf tablosu okunan sözleşme kaynağında: bağlı sözleşmeler. Yokluğu null'dur." }
+      }
+    },
+    "VeriSozlesmesi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cid", "no", "ad", "tarih", "sozler"],
+      "properties": {
+        "cid": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "type": "string", "pattern": "^[IVX]{1,6}-[1-9][0-9]?(-[a-z])?$" }], "description": "Sitenin adresindeki numara (24, IV-11-b); kimlik bundan kurulur." },
+        "no": { "type": "integer", "minimum": 1, "description": "Sözleşmenin kendi numarası; açılan sayfada denetlenir." },
+        "ad": { "type": "string", "minLength": 1 },
+        "tarih": { "$ref": "#/$defs/Tarih", "description": "Kabul günü." },
+        "sozler": { "type": "string", "minLength": 1, "description": "Sorguda aranan sözler." },
+        "resmi_ad": { "type": ["string", "null"], "minLength": 1, "description": "Açılan sayfanın yazdığı ad; yazıldıysa o da denetlenir. Yokluğu null'dur." }
+      }
+    },
+    "ListeBelgeAyari": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tur", "kurum", "tanim", "tip", "sinif", "baslik", "adres", "sayfa_parametresi", "sayfa_satiri", "baglanti", "alinan", "kimlik_kalibi", "numara_uzakligi", "alanlar", "arama", "metin", "izinli_basliklar", "belge", "sabit_not"],
+      "description": "Liste sayfası + belge kalıbındaki kurumun farkı (gateway/src/kurumlar.ts ListeBelgeAyari ile aynı alanlar).",
+      "properties": {
+        "tur": { "const": "liste_belge" },
+        "kurum": { "type": "string", "minLength": 1, "description": "Künyede yazılan kurum adı." },
+        "tanim": { "type": "string", "minLength": 1, "maxLength": 60, "description": "Araç açıklamasındaki kısa ad." },
+        "belge_turu": { "type": ["string", "null"], "minLength": 1, "description": "Künyenin tur alanı; kurumdan kuruma ayrıdır. Yalnız tip: resmi_veri iken yazılmaz (alanlar arası kural)." },
+        "tip": { "enum": ["karar", "kurum_belgesi", "resmi_veri"], "description": "Künyenin biçimi. karar iken alanlar.sayi doludur; resmi_veri yalnız ve mutlaka veri bloğu olan kaynaktadır (alanlar arası kurallar)." },
+        "sinif": { "enum": ["karar", "genelge", "tarife", "rehber", "duyuru", "yonetmelik", "genel_emir", null], "description": "Kurumun taşıdığı belgenin sınıfı (tur süzgeci); null: hiçbirine girmez." },
+        "baslik": { "type": "string", "minLength": 1, "description": "Künyenin başlığı; {sayi}, {konu} ve {metin}den (bağlantının metni) en az birini taşır (alanlar arası kural)." },
+        "adres": { "type": "string", "pattern": "^https://\\S+$", "description": "Liste sayfası; {yil} taşıyabilir. Hostu izinli_hostlar'dadır (alanlar arası kural)." },
+        "taban": { "type": ["string", "null"], "pattern": "^https://\\S+$", "description": "Göreli bağlantıların çözüldüğü adres: sayfadaki adres sayfanın kendisine göre değilse. Ana makinesi adres'inkidir (alanlar arası kural). Yokluğu null'dur: sayfanın adresi." },
+        "sayfa_parametresi": { "type": ["string", "null"], "minLength": 1 },
+        "sayfa_satiri": { "type": ["integer", "null"], "minimum": 1, "description": "Bir sayfadaki satır sayısı; null: liste tek sayfadır." },
+        "baglanti": { "type": "string", "minLength": 1, "description": "Satırı başlatan belge bağlantısının kalıbı." },
+        "belge_ana_makineleri": {
+          "type": ["array", "null"],
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/Host" },
+          "description": "Belgelerin durduğu öbür ana makineler, tam adla; https ve varsayılan port. Yazıldıysa izinli_hostlar yalnız bunlar ve listenin ana makinesidir (alanlar arası kural). Yokluğu null'dur: belge listenin ana makinesindedir."
+        },
+        "http_duzelt": { "type": ["boolean", "null"], "description": "Listenin kendi ana makinesine http ile yazılmış bağlantı https okunur; yokluğu null'dur." },
+        "alinan": { "type": ["string", "null"], "minLength": 1, "description": "Satırın metni bu kalıba uymuyorsa belge listeye girmez; null: hepsi girer." },
+        "benzeri": { "type": ["string", "null"], "minLength": 1, "maxLength": 200, "description": "alinan'a uymayan ama bağlantısının metni buna uyan belge okunamamış satır sayılır (ayristirma_kaymasi_olasi); yokluğu null'dur. Geçerli bir düzenli ifadedir (alanlar arası kural)." },
+        "satir_sayaci": { "anyOf": [{ "$ref": "#/$defs/ListeSatirSayaci" }, { "type": "null" }], "description": "Listenin satırlarını bağlantıdan bağımsız sayar: verilen belgeden çok satır sayılırsa eksik, az sayılırsa uyuşmazlık söylenir. Yokluğu null'dur." },
+        "kimlik_kalibi": { "type": ["string", "null"], "minLength": 1, "description": "Numarasız belgenin kimliğini adresinden okuyan kalıp; tam bir grup taşır. kimlik_dosya_adindan yazılmamışsa alanlar.sayi ile ikisi birden null olamaz (alanlar arası kurallar)." },
+        "kimlik_dosya_adindan": { "type": ["boolean", "null"], "description": "Numarasız belgenin kimliği dosya adından üretilir; kimlik_kalibi ile birlikte yazılamaz (alanlar arası kural). Yokluğu null'dur." },
+        "numara_uzakligi": { "type": "integer", "minimum": 1, "maximum": 3000, "description": "Numaranın bittiği yerden bağlantıya en çok karakter." },
+        "alanlar": { "$ref": "#/$defs/ListeBelgeAlanlari" },
+        "arama": { "anyOf": [{ "$ref": "#/$defs/ListeBelgeAramasi" }, { "type": "null" }], "description": "null: site aramasızdır." },
+        "metin": { "enum": ["tam", "izinli_bolumler", "yok"], "description": "Belgenin metninden ne verilir." },
+        "izinli_basliklar": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Yalnız metin: izinli_bolumler iken ve o zaman mutlaka doludur (alanlar arası kural)."
+        },
+        "belge": { "anyOf": [{ "$ref": "#/$defs/ListeBelgeGovdesi" }, { "type": "null" }], "description": "HTML belgenin gövdesini saran iki işaret; null: belge bir dosyadır." },
+        "sabit_not": { "type": ["string", "null"], "minLength": 1, "maxLength": 300, "description": "Kurumun her yanıtına yazılan not." }
+      }
+    },
+    "ListeBelgeAlanlari": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sayi", "esas", "tarih", "konu"],
+      "description": "Satırın metninden okunan alanların kalıpları (dosya adından okunmaz). Birden çok grup - ile birleşir. null: listede o alan yazmaz.",
+      "properties": {
+        "sayi": { "type": ["string", "null"], "minLength": 1 },
+        "esas": { "type": ["string", "null"], "minLength": 1 },
+        "tarih": { "type": ["string", "null"], "minLength": 1 },
+        "konu": { "type": ["string", "null"], "minLength": 1 }
+      }
+    },
+    "ListeBelgeAramasi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["yontem", "metin", "baslik", "sayi", "sabit"],
+      "description": "Sitenin arama alanlarının adları. baslik ya da sayi null: site o aramayı yapmaz.",
+      "properties": {
+        "yontem": { "enum": ["get", "post"], "description": "get: alanlar adrese yazılır; post: form gövdesiyle gider." },
+        "metin": { "type": "string", "minLength": 1 },
+        "baslik": { "type": ["string", "null"], "minLength": 1 },
+        "sayi": { "type": ["string", "null"], "minLength": 1 },
+        "sabit": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Aramayla hep giden alanlar (ad: değer); aranan alan kendi değerinin yerine geçer." }
+      }
+    },
+    "ListeSatirSayaci": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bas", "son", "iceren", "icermeyen"],
+      "description": "Sayfa bas sözünde bölünür, parça son'a (null: sonraki bas'a) kadardır; içinde iceren geçen ve icermeyen geçmeyen parça bir satırdır. Sözler düz metindir (düzenli ifade değil), bağlantıya ve dosya uzantısına bakamaz (alanlar arası kurallar).",
+      "properties": {
+        "bas": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "son": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 },
+        "iceren": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 },
+        "icermeyen": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 }
+      }
+    },
+    "ListeBelgeGovdesi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bas", "son"],
+      "description": "HTML belgenin gövdesi sayfada bas ile son arasındadır (ikisi de sayfadaki yazımıyla).",
+      "properties": {
+        "bas": { "type": "string", "minLength": 1 },
+        "son": { "type": "string", "minLength": 1 }
+      }
+    },
+    "KapaliKaynak": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kimlik", "ad", "sebep", "gerekce", "resmi_sayfa"],
+      "description": "Bilinçli olarak dışarıda bırakılan kaynak (spec §5.8.2). Ajana adı, sebebi ve resmî sayfası söylenir.",
+      "properties": {
+        "kimlik": { "$ref": "#/$defs/Tanimlayici" },
+        "ad": { "type": "string", "minLength": 1 },
+        "sebep": { "enum": ["izin_bekliyor", "kaynak_aktif_degil", "tls"] },
+        "gerekce": { "type": "string", "minLength": 1 },
+        "resmi_sayfa": {
+          "anyOf": [{ "type": "string", "pattern": "^https://\\S+$" }, { "type": "null" }],
+          "description": "Kurumun ana sayfası (ya da arama sayfası); null ise ajana link verilmez."
+        }
+      }
+    },
+    "KapaliDosyasi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kapali"],
+      "description": "sources/kapali.yaml dosyasının gövdesi.",
+      "properties": {
+        "kapali": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/KapaliKaynak" } }
+      }
+    }
+  }
+}

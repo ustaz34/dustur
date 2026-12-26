@@ -1,0 +1,49 @@
+sure: idari_dava
+surum: 5
+durum: ajan_incelemeli
+ad: "İdare ya da vergi mahkemesinde dava"
+baslangic_olayi: "İdari işlemin ilgiliye yazılı olarak bildirildiği (tebliğ edildiği) gün. Elektronik tebligatla geldiyse teblig: elektronik yazın ve iletinin elektronik adrese ulaştığı günü verin. İhbarname kapıya yapıştırıldıysa yapıştırıldığı gün yazılır, zarfın alındığı gün değil. Vergi dairesinin tebliğinde 213 m.102'ye bakılır. Vergi davasında tebliğ yoksa 2577 m.7/2-b'de sayılan olayın günü."
+uzunluk: { deger: 60, birim: gun, tr_uri: "tr://kanun/2577/m7/f1" }
+uzunluk_vergi: { deger: 30, birim: gun, tr_uri: "tr://kanun/2577/m7/f1" }
+rejim: iyuk
+ara_verme: uygulanir
+kosullar: [teblig, tatilde_gorulur, mahkeme]
+gecerli_baslangic: 2017-01-01
+gecerli_baslangic_notu: "Daha eski başlangıç hesaplanmaz: aracın sabit tatil listesi, 2429 m.2'nin 25/10/2016 tarihli 6752 sayılı Kanunla aldığı biçime göredir."
+nitelik: null
+kullanim: "Bu süre, idari işleme karşı dava açacak ilgilinindir. Davayı siz açacaksanız en erken tarihe kadar açın. İşlemi yapan idare iseniz en geç tarih geçmeden dava açılmadığını varsaymayın. Vergi davası, malî tatil yüzünden en geç tarihten sonra da açılabilir; davayı siz açacaksanız buna güvenmeyin (5604 m.1)."
+varsayimlar:
+  - "Elektronik tebligatta verdiğiniz günün iletinin elektronik adrese ulaştığı gün, öbür tebliğlerde kanunun tebliğ saydığı gün olduğu kabul edildi. teblig: elektronik yazarsanız kanunun eklediği günleri araç ekler; tebliğ edilmiş sayıldığı günü verecekseniz fiziki yazın. İhbarname kapıya yapıştırıldıysa yapıştırıldığı günü yazın, zarfı aldığınız günü değil (7201 m.21). Adreste bulunanlar muhatabın geçici olarak başka yere gittiğini söylediyse tebliğ, yapıştırmadan on beş gün sonra yapılmış sayılır (7201 m.20): süresi olan buna güvenmemeli, kuşkuda yine yapıştırma gününü yazmalıdır; karşı tarafı bekleyen on beş günü hesaba katmalıdır. İlanla bildirimde ne yazılacağı aşağıdadır (2577 m.7/3, m.7/4)."
+  - "Vergi dairesinin tebliğinde ve ilanında kurallar ayrıdır (213 m.102, m.106): zarfı almaktan kaçınıldığı için kapıya pusula yapıştırıldıysa tebliğ günü pusulanın yapıştırıldığı gündür; adreste bulunamama hâlinde 213 m.102'yi okuyun."
+  - "İşlemi düzenleyen özel kanunda ayrı bir dava süresi bulunmadığı kabul edildi; araç bunu denetlemez (2577 m.7/1)."
+  - "Danıştayda ilk derecede açılan davada süre idare mahkemesindekiyle aynıdır; o durumda mahkeme alanına idare yazılır (2577 m.7/1)."
+  - "Elektronik tebliğde 7201 m.7/a'nın bugünkü metni uygulandı. Maddeyi 28/2/2018 tarihli 7101 sayılı Kanun değiştirdi; önceki metni okunmadı, daha eski tebliğlerde kural farklı olabilir."
+  - "Vergi dairesinin elektronik tebliğinde 213 m.107/A'nın bugünkü metni uygulandı. Maddeyi 24/6/2026 tarihli 7587 sayılı Kanun değiştirdi; önceki metni okunmadı, daha eski tebliğlerde kural farklı olabilir."
+kapsamaz:
+  - "Davadan önce üst makama, üst makam yoksa işlemi yapan makama başvurduysanız bu hesabı kullanmayın: başvuru süreyi durdurur, ret ya da otuz gün yanıtsızlık üzerine yalnız kalan günler işler (2577 m.11). Ret yazısının tebliğ gününü başlangıç olarak yazmayın. İvedi yargılamada ve merkezî sınavlarda bu başvuru süreyi durdurmaz (2577 m.20/A, m.20/B). Gümrük itirazında kural ayrıdır, aşağıya bakın."
+  - "Özel kanunda ayrı yazılmış dava süresi bu hesaptan kısa olabilir; işlemin dayandığı kanunu okuyun (2577 m.7/1). Kamu alacağı (ör. vergi borcu) için gönderilen ödeme emrinde süre 15 gündür (6183 m.58), sınır dışı etme kararında 7 gündür (6458 m.53/3), kamulaştırma işleminde 30 gündür (2942 m.14). Bu işlemlerde bu hesabı kullanmayın."
+  - "6502 sayılı Kanuna göre verilen idari yaptırım kararlarında (ör. reklamı durdurma ya da düzeltme) dava süresi daha kısadır; sure: tuketici_cezasina_dava ile sorun (6502 m.78/2)."
+  - "İdari para cezaları bu hesabın dışındadır: önce cezanın hangi kanundan verildiğini öğrenin ve sure: idari_para_cezasi ile sorun."
+  - "Dava açmadan önce, süresi daha kısa bir idari itiraz gerekebilir: gümrük vergilerinde, cezalarında ve idari kararlarında itiraz süresi 15 gündür (4458 m.242/1). Dava bu itirazın reddine karşı açılır (4458 m.242/4): o davada ret kararının tebliğ günü yazılır, yukarıdaki kalan gün kuralı (2577 m.11) bu itiraz için değildir. İtiraza otuz günde yanıt gelmediyse ret kararını beklemeye güvenmeyin: dava süresi o otuz günün bitiminden işlemeye başlamış olabilir (4458 m.242/2; 2577 m.10)."
+  - "İvedi yargılama usulüne giren işlemlerde (ör. ihale, acele kamulaştırma) ve merkezî ve ortak sınavlarda dava süresi daha kısadır (2577 m.20/A, m.20/B). İhalede davadan önce şikâyet ve itirazen şikâyet yolu da tüketilir (4734 m.54)."
+  - "Vergi cezasında uzlaşma sağlanamadıysa tutanağın tebliğ gününü başlangıç olarak yazmayın: dava süresi bitmişse ya da 15 günden az kalmışsa süre tutanağın tebliğinden itibaren 15 gündür, daha çok kalmışsa dava süresinin son günü değişmez (213 ek m.7). Gümrükte uzlaşma kuralı ayrıdır; tutanağın günü orada da başlangıç değildir (4458 m.244)."
+  - "Malî tatil hesaba katılmaz: vergiyle ilgili dava açma süreleri malî tatilde, kural olarak her yıl 1–20 Temmuz arasında işlemez (5604 m.1/1, m.1/3). Dava açacak olan bu uzamaya güvenmemeli, bekleyen idare davanın en geç tarihten sonra da açılabileceğini bilmelidir. Özel tüketim, banka ve sigorta muameleleri, özel iletişim ve şans oyunları vergileriyle gümrük, il özel idaresi ve belediye vergilerinde malî tatil uygulanmaz (5604 m.1/7)."
+  - "Mahkeme dilekçeyi yeniden düzenlenmek üzere reddettiyse (2577 m.15/1-d) ya da adli yargının görevsizlik kararı kesinleştiyse (2577 m.9/1) yeni dava için ayrı bir otuz günlük süre vardır; bu hesabı kullanmayın."
+  - "İdareden bir işlem ya da eylem istediyseniz ve idare yanıt vermediyse süre başka bir günde başlar (2577 m.10)."
+  - "İdari eylemden doğan zararda, dava açmadan önce idareye başvurulması gerekir; o başvurunun süreleri ayrıdır (2577 m.13)."
+  - "İlanı gereken düzenleyici işlemde (ör. yönetmelik) süre ilanı izleyen günden işler: ilan gününü yazın, gün eklemeyin, teblig alanına fiziki yazın (2577 m.7/4). Adresi bilinmeyene özel kanuna göre ilanla bildirimde, o kanunda başka hüküm yoksa süre son ilanı izleyen günden on beş gün sonra işlemeye başlar; bu hesabı kullanmayın (2577 m.7/3). Vergi dairesinin ilanında 213 m.106'ya bakılır."
+  - "Kamu Denetçiliği Kurumuna dava süresi içinde yapılan başvuru da süreyi durdurur; süre sonra baştan başlamaz, kaldığı yerden işler (6328 m.17/8, m.21)."
+  - "Bölge idare mahkemesinin bulunduğu il merkezi dışında olup yalnız bir idare ya da bir vergi mahkemesi bulunan yerlerde mahkeme çalışmaya ara vermez (2577 m.61/1). Orada sürenin uzamadığı kabul edildi; kanun bunu açıkça yazmıyor. Araç mahkemenin yerini bilmez: böyle bir yerde dava açacaksanız uzamaya güvenmeyin, tatilde_gorulur alanına evet yazın."
+  - "Ara verme yüzünden uzayan sürede araç 7 Eylül'ü yazar; maddeden 8 Eylül de okunabilir (2577 m.8/3). Süresi olan 7 Eylül'ü esas almalı, karşı tarafı bekleyen 8 Eylül'ü de hesaba katmalıdır."
+  - "Araç saat vermez; dilekçeyi elden verecekseniz son gün çalışma saati bitmeden verin (2577 m.8/2)."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar:
+  - tr_uri: "tr://kanun/2577/m7/f1"
+    tertip: "5"
+    alinti: "Dava açma süresi, özel kanunlarında ayrı süre gösterilmeyen hallerde Danıştayda ve idare mahkemelerinde altmış ve vergi mahkemelerinde otuz gündür."
+    metin_sha256: "aab0ad2859bd63d849e2275c0570ee8b04a4a96030d06011c55216de06a73b0d"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum

@@ -1,0 +1,521 @@
+# Uyuşmazlık Mahkemesi ve Türkiye Barolar Birliği Disiplin Kurulu kararlarında görünen öbekler. Elle seçilmiştir; `reklam/obekler.txt`e ektir. Okuyan: scripts/karar-sozluk.mjs.
+# Küçük harfle yazılan öbek metinde her yazımda eşleşir (`GÖREVLİ`, `Görevli`, `görevli`); büyük harfli sözcük metinde de büyük harfle başlamalıdır. Sondaki `+`: son sözcük ek alabilir.
+# `# ==` satırından sonrası tek sözcüklerdir, boşlukla ayrılır. Buraya kişi, şirket ve yer adı, bir de ad olabilen tek sözcük (`kurum`, `yargı`, `kesin`) yazılmaz: büyük harfli metinde bir soyadı görünür olurdu.
+
+# --- yargı yerleri
+uyuşmazlık mahkemesi+
+asliye hukuk mahkemesi+
+asliye ceza mahkemesi+
+asliye ticaret mahkemesi+
+sulh hukuk mahkemesi+
+sulh ceza mahkemesi+
+sulh ceza hakimlik+
+ağır ceza mahkemesi+
+asliye iş mahkemesi+
+iş mahkemesi+
+aile mahkemesi+
+çocuk mahkemesi+
+tüketici mahkemesi+
+trafik mahkemesi+
+kadastro mahkemesi+
+icra hukuk mahkemesi+
+icra ceza mahkemesi+
+icra mahkemesi+
+fikri ve sınai haklar hukuk mahkemesi+
+fikri ve sınai haklar ceza mahkemesi+
+bölge idare mahkemesi+
+bölge adliye mahkemesi+
+idare mahkemesi+
+vergi mahkemesi+
+askeri mahkeme+
+askeri yüksek idare mahkemesi+
+askeri yargıtay+
+anayasa mahkemesi+
+avrupa insan hakları mahkemesi+
+hukuk genel kurulu+
+ceza genel kurulu+
+idari dava daireleri kurulu+
+vergi dava daireleri kurulu+
+içtihatları birleştirme kurulu+
+içtihadı birleştirme karar+
+hukuk bölümü+
+ceza bölümü+
+yargıtay cumhuriyet başsavcılık+
+cumhuriyet başsavcılık+
+cumhuriyet başsavcısı+
+cumhuriyet savcılık+
+cumhuriyet savcısı+
+danıştay başsavcılık+
+danıştay başsavcısı+
+danıştay savcısı+
+adli yargı+
+idari yargı+
+askeri yargı+
+vergi yargısı+
+yargı yeri+
+yargı yerleri+
+yargı kolu+
+yargı düzeni+
+yargı yolu+
+yargı mercii+
+yargı mercileri+
+yargı yetkisi+
+yargı içtihatları+
+
+# --- mevzuat
+türkiye cumhuriyeti anayasası+
+sayılı yasa+
+sayılı yasası+
+söz konusu yasa+
+uyuşmazlık mahkemesinin kuruluş ve işleyişi hakkında kanun+
+sosyal sigortalar ve genel sağlık sigortası kanun+
+hukuk usulü muhakemeleri kanun+
+iş kanun+
+imar kanun+
+köy kanun+
+mera kanun+
+orman kanun+
+kıyı kanun+
+harçlar kanun+
+türk medeni kanun+
+medeni kanun+
+türk ceza kanun+
+türk ticaret kanun+
+türk borçlar kanun+
+devlet memurları kanun+
+türk ceza yasası+
+türk medeni yasası+
+bakanlar kurulu+
+bakanlar kurulu kararı+
+resmi gazete+
+kanun hükmünde kararname+
+kamu yararı+
+kamu hizmeti+
+kamu hizmetleri+
+kamu gücü+
+kamu gücüne+
+kamu kurumu+
+kamu kurumları+
+kamu kurum ve kuruluşları+
+kamu tüzel kişisi+
+kamu tüzel kişileri+
+özel hukuk+
+özel hukuk hükümleri+
+özel hukuk hükümlerine+
+kamu hukuku+
+haksız fiil+
+hizmet kusuru+
+tam yargı davası+
+tam yargı davaları+
+iptal davası+
+iptal davaları+
+manevi tazminat+
+maddi tazminat+
+maddi ve manevi tazminat+
+idari para cezası+
+idari para cezaları+
+idari işlem+
+idari eylem+
+trafik kazası+
+trafik kazaları+
+kamulaştırmasız el atma+
+
+# --- kararın sözleri
+davalı kurum+
+davacı kurum+
+davalı idare+
+davacı vekili+
+davalı vekili+
+davacılar vekili+
+davalılar vekili+
+davalı idare vekili+
+davalı kurum vekili+
+kesin olarak
+kesin olarak karar verildi
+kesin hüküm+
+oy birliği+
+oy birliği ile
+oy çokluğu+
+oy çokluğu ile
+karşı oy+
+ilk inceleme+
+ilk derece mahkemesi+
+esasın incelenmesi+
+inceleme ve gerekçe+
+ilgili hukuk+
+yer alan
+söz konusu
+sonuç olarak
+açık olduğu
+açık olduğundan
+açıktır
+yetkili olduğu
+görev yönünden
+süre yönünden
+esas yönünden
+dava dosyası+
+hukuki yarar+
+türk milleti adına
+hakem kurulu+
+dava yolu+
+
+# --- kurumlar
+adalet bakanlık+
+içişleri bakanlık+
+milli savunma bakanlık+
+maliye bakanlık+
+hazine ve maliye bakanlık+
+çalışma ve sosyal güvenlik bakanlık+
+sağlık bakanlık+
+milli eğitim bakanlık+
+çevre ve şehircilik bakanlık+
+ulaştırma bakanlık+
+bayındırlık ve iskan bakanlık+
+orman ve su işleri bakanlık+
+sosyal güvenlik kurumu+
+sosyal sigortalar kurumu+
+emekli sandığı+
+türkiye cumhuriyeti emekli sandığı+
+karayolları genel müdürlük+
+devlet su işleri genel müdürlük+
+emniyet genel müdürlük+
+jandarma genel komutanlık+
+kara kuvvetleri komutanlık+
+sahil güvenlik komutanlık+
+türk silahlı kuvvetleri+
+il müdürlük+
+ilçe müdürlük+
+il emniyet müdürlük+
+ilçe emniyet müdürlük+
+il özel idaresi+
+toplu konut idaresi+
+toplu konut idaresi başkanlık+
+toplu iş sözleşmesi+
+mülkiyet hakkı+
+büyükşehir belediyesi+
+büyükşehir belediye başkanlık+
+belediye başkanlık+
+belediye encümeni+
+belediye meclisi+
+il encümeni+
+tapu müdürlük+
+tapu sicil müdürlük+
+türkiye barolar birliği+
+barolar birliği+
+türkiye barolar birliği disiplin kurulu+
+baro disiplin kurulu+
+barosu disiplin kurulu+
+barosu yönetim kurulu+
+barosu başkanlık+
+barosu başkanı+
+barosu levhası+
+barosuna kayıtlı
+baro başkanlık+
+baro levhası+
+itirazın reddi+
+itirazının reddi+
+itirazın kabulü+
+itirazının kabulü+
+disiplin kurulu kararı+
+disiplin kurulunun kararı+
+kararın onanması+
+kararının onanması+
+kararın kaldırılması+
+kararının kaldırılması+
+kararının bozulması+
+kararın düzeltilerek onanması+
+kararının düzeltilerek onanması+
+baro yönetim kurulu+
+yönetim kurulu+
+disiplin kurulu+
+avukatlık kanun+
+avukatlık kanunu yönetmelik+
+avukatlık meslek kuralları+
+türkiye barolar birliği meslek kuralları+
+tbb meslek kuralları+
+meslek kuralları+
+
+# --- disiplin kararının sözleri
+uyarma cezası+
+kınama cezası+
+para cezası+
+işten çıkarma cezası+
+meslekten çıkarma cezası+
+disiplin cezası+
+disiplin kovuşturması+
+disiplin soruşturması+
+disiplin suçu+
+güveni kötüye kullanma+
+hizmet nedeniyle güveni kötüye kullanma+
+görevi kötüye kullanma+
+yetkinin kötüye kullanılması+
+işten çıkarma+
+işten yasaklama+
+işten yasaklanma+
+meslekten çıkarma+
+meslekten çıkarılma+
+hapis cezası+
+adli para cezası+
+ay hapis cezası+
+yıl hapis cezası+
+suçundan mahkumiyet+
+bazı kanunlarda değişiklik yapılması+
+bazı kanunlarda değişiklik yapılmasına dair kanun+
+ceza verilmesine yer olmadığına
+disiplin cezası verilmesine yer olmadığına
+yer olmadığına
+şikayetli avukat+
+şikayetçi vekili+
+şikayetli vekili+
+sicil özeti+
+
+# --- uyuşmazlık konuları
+değişik iş+
+değişik iş sayılı
+usta öğretici+
+usta öğreticilik+
+halk eğitim merkezi+
+halk eğitimi merkezi+
+milli eğitim müdürlük+
+ilçe milli eğitim müdürlük+
+il milli eğitim müdürlük+
+kıdem tazminatı+
+kıdem ve ihbar tazminatı+
+kıdem ve ihbar tazminatları+
+ihbar tazminatı+
+yıllık izin ücreti+
+yıllık ücretli izin+
+yıllık izin+
+izin ücreti+
+fazla çalışma ücreti+
+fazla mesai ücreti+
+ücret alacağı+
+iş akdi+
+iş sözleşmesi+
+iş kazası+
+iş ilişkisi+
+iş mahkemeleri kanun+
+bağlı olarak
+bağlı bulunduğu
+bağlı olduğu
+uzun vadeli sigorta kolları+
+kısa vadeli sigorta kolları+
+kısa ve uzun vadeli sigorta kolları+
+sosyal sigorta+
+sosyal sigortalar+
+sosyal güvenlik destek primi+
+yaşlılık aylığı+
+emekli aylığı+
+emekli ikramiyesi+
+dul ve yetim aylığı+
+sürücü belgesi+
+sürücü belgesinin geri alınması+
+trafik idari para cezası+
+trafik ceza tutanağı+
+idari yaptırım kararı+
+idari yaptırım+
+idari yaptırımlar+
+somut olay+
+somut uyuşmazlık+
+su ve kanalizasyon idaresi+
+su aboneliği+
+kapalı ceza infaz kurumu+
+açık ceza infaz kurumu+
+ceza infaz kurumu+
+infaz hakimlik+
+hakimler ve savcılar kurulu+
+hakimler ve savcılar kanun+
+hava kuvvetleri komutanlık+
+deniz kuvvetleri komutanlık+
+kamu personeli+
+kamu görevlisi+
+kamu görevlileri+
+kamu idaresi+
+kamu idareleri+
+kamu davası+
+kamu alacağı+
+kamu iktisadi teşebbüsleri+
+devlet memuru+
+devlet memurları+
+devlet tüzel kişiliği+
+devlet hastanesi+
+anonim şirketi+
+limited şirketi+
+posta ve telgraf teşkilatı+
+radyo ve televizyon üst kurulu+
+yer alan hüküm+
+görev yeri+
+özel kanun+
+özel hüküm+
+özel usul+
+tek hakim+
+yakın ve muhtemel
+yetkili ve görevli
+görevli ve yetkili
+açık ve kesin
+öğretim görevlisi+
+sözlü sınav+
+yazılı sınav+
+sözlü açıklama+
+yazılı düşünce+
+yazılı düşüncesi+
+büyük millet meclisi+
+türkiye büyük millet meclisi+
+genel kurul+
+ek madde+
+ek ve değişiklikler+
+geçici madde+
+asliye hukuk+
+asliye ceza+
+asliye ticaret+
+hukuk davası+
+genel müdürlük+
+genel müdürü+
+genel hüküm+
+genel hükümler+
+genel görevli
+genel sağlık sigortası+
+genel idare hizmetleri+
+genel olarak
+olumlu görev uyuşmazlığı+
+olumsuz görev uyuşmazlığı+
+olumlu hüküm uyuşmazlığı+
+hüküm uyuşmazlığı+
+ilk derece
+ilk derece mahkemeleri+
+ayrı yargı+
+olayda
+olayın
+olayların
+kira sözleşmesi+
+kira alacağı+
+kira bedeli+
+sağlık hizmeti+
+sağlık hizmetleri+
+sağlık müdürlük+
+meslek kuralı+
+meslek hastalığı+
+meslek hastalıkları+
+birinci fıkra+
+ikinci fıkra+
+üçüncü fıkra+
+dördüncü fıkra+
+beşinci fıkra+
+altıncı fıkra+
+ikinci maddesi+
+birinci bölüm+
+ikinci bölüm+
+altıncı bölüm+
+ek fıkra+
+sahil güvenlik+
+karşı dava+
+karşı tarafın
+amacıyla
+amacı
+devletin
+tahsili+
+görevli olduğu+
+yönteme uygun
+yöntemine uygun
+usulüne uygun
+usule uygun
+uygun olduğu+
+uygun olmadığı+
+uygun olarak
+uygun bulunduğu+
+uygun bulunmadığı+
+gereği görüşülüp düşünüldü
+ilgili mevzuat+
+idari dava türleri+
+görevli olmadığı+
+görevli olan
+görevli olup
+görevli bulunduğu+
+görevli bulunmadığı+
+görevli sayılması+
+görevli mahkeme+
+görevli yargı+
+görevli yargı yeri+
+görevli merci+
+görev uyuşmazlığı+
+görev uyuşmazlıkları+
+görev alanı+
+görev konusu+
+görev itirazı+
+görev ve yetki+
+görev ve yetkileri+
+görev yapan
+görev nedeniyle
+görevsizlik kararı+
+hukuk dairesi+
+hukuk daireleri+
+hukuk mahkemesi+
+hukuk mahkemeleri+
+hukuk muhakemeleri kanun+
+hukuk devleti+
+hukuk kuralı+
+hukuk kuralları+
+ceza dairesi+
+ceza mahkemesi+
+ceza mahkemeleri+
+ceza muhakemesi kanun+
+ceza muhakemeleri usulü kanun+
+ceza kanun+
+ceza davası+
+ceza davaları+
+kurulu kararı+
+karayolu taşıma kanun+
+ödeme emri+
+esas sayılı
+esas no
+esas numarası+
+esas alınarak
+yetkili mahkeme+
+yetkili olduğu+
+dava açılması+
+dava açılmış+
+dava açıldığı+
+dava açma süresi+
+dava açmıştır
+dava açan
+dava açılmıştır
+dava açılabilir
+dava konusu+
+dava dilekçesi+
+dava dosyaları+
+dava edilen
+dava sonucunda
+vergi dairesi+
+vergi dairesi müdürlük+
+vergi usul kanun+
+vergi davası+
+vergi davaları+
+hizmet akdi+
+hizmet sözleşmesi+
+hizmet alımı+
+hizmet alım sözleşmesi+
+hizmet tespiti+
+hizmet süresi+
+hizmetin görülmesi+
+zarar gören
+zararın tazmini+
+zararın giderilmesi+
+hukuka aykırı
+hukuka aykırılık+
+
+# == tek sözcükler: her yazımda, ek alabilir
+mahkeme+ hüküm+ hükmü+ davası+ davacı+ davalı+ vekili+ vekilleri+ uyuşmazlık+ uyuşmazlığı+ görevi+ görevlilik+ görevsizlik+ yetkisizlik+ başvuru+ itiraz+ istinaf+ temyiz+ idare+ dairesi+ başkanlık+ başkanlığı+ müdürlük+ müdürlüğü+ belediye+
+belediyesi+ valilik+ valiliği+ kaymakamlık+ üniversitesi+ rektörlük+ başsavcılık+ başsavcılığı+ başsavcısı+ savcılık+ maliye+ sigorta+ kurumu+ anayasa+ tüzük+ fıkra+ kararname+ genelge+ usulü+ yargılama+ muhakemesi+ muhakemeleri+ kuruluş+
+kuruluşu+ işleyişi+ teşkilatı+ kamulaştırma+ kamulaştırmasız+ karayolları+ trafik+ memurları+ sigortalar+ kabahatler+ amme+ alacaklarının+ tebligat+ icra+ iflas+ ihale+ ihalesi+ sözleşme+ sözleşmesi+ sözleşmeleri+ kooperatifler+
+belediyeler+ büyükşehir+ avukatlık+ iptali+ iptaline tazminat+ tazminatın alacağı+ ödenmesi+ istemi+ istemiyle istemli talebi+ talebiyle davanın davada davaya davanın+ dosyası+ dosyasının dosyanın dosya+ esası+ esasının inceleme+
+incelenmesi+ incelenen gerekçe+ gerekçesi+ gerekçesiyle sonucu+ sonucunda çözümü+ çözümünde çözümlenmesi+ görülmesi+ görüm görülüp gerektiği+ gerektiğinden gerekir gerekmiştir bulunduğu+ bulunduğundan bulunmadığı+ olduğu+ olduğuna
+olduğundan olmadığı+ olmadığına olmadığından bu bir ve ile veya nedenle nedeniyle hakkında ilişkin dair ait üzerine göre için olarak olan tarafından ancak ayrıca kaldırılmasına kaldırılması+ reddine reddi+ kabulüne kabulü+ onanmasına
+bozulmasına verilmesine verilmesi+ verilen verilmiştir verildi gönderilmesine gönderilmesi+ karşılanması+ adli idari askeri mercii+ merci+ yargıtay+ danıştay+ sayıştay+ sayılı tarihli tarihinde gününde oybirliği+ oybirliğiyle oyçokluğu+
+oyçokluğuyla yetkisi+ yetkisiz sınırları+ sosyal kamulaştırılması+ tescil+ tescili+ ecrimisil+ mülkiyet+ taşınmaz+ taşınmazın+ irtifak+ hakkının hakkını hakları+ zararın+ zararının tazmini+ tazmin+ rücuen işlemi+ işlemin işleminin eylemi+
+eylemin kesilmesi+ kesinleşmiş kesinleşen kesinleşmesi+ hizmeti+ hizmetleri+ niteliği+ nitelikte niteliğinde anlaşmazlık+ disiplin+ kovuşturma+ kovuşturması+ soruşturma+ soruşturması+ şikayetli+ şikayetçi+ kınama+ uyarma+ mesleki avukatlar+
+avukatın avukatı+ barosu+ baroya baronun birliği+ konusunda konusu+ kapsamında kapsamı+ uyarınca gereğince gereği+ belirtilen anılan yukarıda açıklanan açıklama+ değerlendirme+ değerlendirilmesi+ tespiti+ tespit+ yapılan yapılması+
+yapılmasına karar+ eğitim+ merkezi+ infaz+ mülga payı+ komutanlık+ bölümü+ gelirleri+ kanalizasyon+ türleri+ tesisleri+ iptal+ sigortalı+ personel+ madde+ adliye+ yeri+ maddedeki feshi+ yetkileri+ kısmının hakimlik+ şubesi+ görevleri+
+denetleme+ tahakkuk+ askerlik+ müdürü+ kapsam+ tahkim+ zabıta+ hesaplanması+ şekli+ işçileri+ işletmesi+ iktisadi meclisi+ suç+ değiştirilerek teşkilat+ mevzuat+ düzenleme+ düzenlemesi+ yaptırım+ yaptırımlar+ süreci+ yerinde kararnamesi+
+yönetmeliği+ kanunu+ tebliği+ müracaat+ komisyon+ komisyonu+ encümeni+ genelgesi+ yönetimi+ borçlar+ borcu+ aylığı+ ücreti+ prim+ primi+ kesintisi+ hastanesi+ okulu+ ruhsat+ ruhsatı+ tapu+ kadastro+ kiralama+ ecrimisilin tahliye+ intifa+
+kaydı+ belgesi+ taraflar+ tarafların önce sonra ise ki olup olmak olması+ edilen edilmesi+ edilmiş ettiği+ etmiştir değişik noksanlık+ çalıştırılanlar statü+ asliye takibat+ muameleler+ kurulunun kuruluna kurulunca kurulundan ödemesi+
+ödemeler+ zararı+ zararın görevine görevinin kanun+ yönetmelik+ davalar+ davaların hukuku+ hukuka cezası+ cezanın daireleri+ vergisi+ hk

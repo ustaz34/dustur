@@ -1,0 +1,36 @@
+{
+  "durum": "kaynak_erisilemedi",
+  "sebep": "izin_bekliyor",
+  "uyari": [],
+  "kaynak": "gib",
+  "kaynaklar_durumu": [
+    {
+      "kaynak": "gib",
+      "durum": "erisilemedi",
+      "sebep": "izin_bekliyor",
+      "toplam": null
+    }
+  ],
+  "sorgu": {
+    "kurum": "gib",
+    "sorgu": "özelge"
+  },
+  "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+      "kaynak_adi: GİB özelgeler",
+      "gerekce: robots Disallow: / (ölçüldü)",
+      "resmi_sayfa: https://www.gib.gov.tr"
+    ]
+  },
+  "toplam": null,
+  "kapsam_notu": "kaynak_kapali",
+  "sonuclar": [],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-19T10:00:00.123+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+}

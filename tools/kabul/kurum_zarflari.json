@@ -1,0 +1,1090 @@
+{
+ "arama_biri_resimli": {
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [
+   "sorgu_dar_olabilir",
+   "govde_resim_olabilir",
+   "ucuncu_kisi_adi_kalabilir"
+  ],
+  "kaynak": "reklam",
+  "kaynaklar_durumu": [
+   {
+    "kaynak": "reklam",
+    "durum": "tamam",
+    "sebep": null,
+    "toplam": 2
+   }
+  ],
+  "sorgu": {
+   "kurum": "reklam",
+   "sorgu": "gıda takviyesi"
+  },
+  "sorgu_yorumu": {
+   "terimler": null,
+   "maddeler": null,
+   "notlar": [
+    "kaynaklar arası tekrar olabilir",
+    "reklam: konu yalnız şu bültenlerin metninde arandı: 373, 372. 374: en az bir sayfasında yazının yerinde resim olabilir, kararlarının metni verilmedi; konu orada aranamadı, «yok» denemez.",
+    "reklam: eşleşen kararların metni için kurum_karari_getir'e sonuçtaki kimliği ve aynı sorguyu verin",
+    "reklam: kararların yalnız gerekçesi verilir; taraf, reklam metni ve tespitler verilmez. Gerekçede […] gizlenen söz (ad, şirket, marka, adres), [alıntı] reklamdan alıntıdır; bunlar aranamaz: şirket, marka ya da reklam sözüyle aramanın boş dönmesi karar olmadığını göstermez. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir"
+   ]
+  },
+  "toplam": 2,
+  "kapsam_notu": null,
+  "sonuclar": [
+   {
+    "tip": "kurum_belgesi",
+    "kaynak": "reklam",
+    "kimlik": "reklam:373",
+    "kurum": "Reklam Kurulu",
+    "tur": "REKLAM_KURULU_BULTENI",
+    "sayi": "373",
+    "tarih": "2026-10-08",
+    "baslik": "373 sayılı Reklam Kurulu toplantısı basın bülteni",
+    "metin_durumu": "acilabilir",
+    "resmi_link": "https://ticaret.gov.tr/data/6a0000000000000000000001/373.pdf",
+    "tr_uri": "tr://kurul/reklam/373",
+    "eslesen_bolumler": [
+     "2026/3732"
+    ],
+    "validity_signal": null,
+    "bayatlik": null,
+    "consensus_signal": null
+   },
+   {
+    "tip": "kurum_belgesi",
+    "kaynak": "reklam",
+    "kimlik": "reklam:372",
+    "kurum": "Reklam Kurulu",
+    "tur": "REKLAM_KURULU_BULTENI",
+    "sayi": "372",
+    "tarih": "2026-10-08",
+    "baslik": "372 sayılı Reklam Kurulu toplantısı basın bülteni",
+    "metin_durumu": "acilabilir",
+    "resmi_link": "https://ticaret.gov.tr/data/6a0000000000000000000002/372.pdf",
+    "tr_uri": "tr://kurul/reklam/372",
+    "eslesen_bolumler": [
+     "2026/3722"
+    ],
+    "validity_signal": null,
+    "bayatlik": null,
+    "consensus_signal": null
+   }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T09:05:09.000+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+ },
+ "arama_ucu_resimli": {
+  "durum": "kaynak_erisilemedi",
+  "sebep": "pdf_donusturulemedi",
+  "uyari": [
+   "sorgu_dar_olabilir",
+   "govde_resim_olabilir",
+   "ucuncu_kisi_adi_kalabilir"
+  ],
+  "kaynak": "reklam",
+  "kaynaklar_durumu": [
+   {
+    "kaynak": "reklam",
+    "durum": "erisilemedi",
+    "sebep": "pdf_donusturulemedi",
+    "toplam": null
+   }
+  ],
+  "sorgu": {
+   "kurum": "reklam",
+   "sorgu": "gıda takviyesi"
+  },
+  "sorgu_yorumu": {
+   "terimler": null,
+   "maddeler": null,
+   "notlar": [
+    "kaynaklar arası tekrar olabilir",
+    "reklam: hiçbir bültenin metni okunamadı, konu aranmadı. 374, 373, 372: en az bir sayfasında yazının yerinde resim olabilir, kararlarının metni verilmedi; konu orada aranamadı, «yok» denemez.",
+    "reklam: kararların yalnız gerekçesi verilir; taraf, reklam metni ve tespitler verilmez. Gerekçede […] gizlenen söz (ad, şirket, marka, adres), [alıntı] reklamdan alıntıdır; bunlar aranamaz: şirket, marka ya da reklam sözüyle aramanın boş dönmesi karar olmadığını göstermez. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir"
+   ]
+  },
+  "toplam": null,
+  "kapsam_notu": null,
+  "sonuclar": [],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T09:05:09.000+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+ },
+ "arama_baska_numara": {
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [
+   "sorgu_dar_olabilir",
+   "govde_resim_olabilir",
+   "ucuncu_kisi_adi_kalabilir"
+  ],
+  "kaynak": "reklam",
+  "kaynaklar_durumu": [
+   {
+    "kaynak": "reklam",
+    "durum": "tamam",
+    "sebep": null,
+    "toplam": 2
+   }
+  ],
+  "sorgu": {
+   "kurum": "reklam",
+   "sorgu": "gıda takviyesi"
+  },
+  "sorgu_yorumu": {
+   "terimler": null,
+   "maddeler": null,
+   "notlar": [
+    "kaynaklar arası tekrar olabilir",
+    "reklam: konu yalnız şu bültenlerin metninde arandı: 373, 372. 374: en az bir sayfasında yazının yerinde resim olabilir, kararlarının metni verilmedi; konu orada aranamadı, «yok» denemez.",
+    "reklam: 374 taranmadı: belgenin numarası resimde kalmış olabilir ya da bağlantı başka bir belgeyi açıyor",
+    "reklam: eşleşen kararların metni için kurum_karari_getir'e sonuçtaki kimliği ve aynı sorguyu verin",
+    "reklam: kararların yalnız gerekçesi verilir; taraf, reklam metni ve tespitler verilmez. Gerekçede […] gizlenen söz (ad, şirket, marka, adres), [alıntı] reklamdan alıntıdır; bunlar aranamaz: şirket, marka ya da reklam sözüyle aramanın boş dönmesi karar olmadığını göstermez. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir"
+   ]
+  },
+  "toplam": 2,
+  "kapsam_notu": null,
+  "sonuclar": [
+   {
+    "tip": "kurum_belgesi",
+    "kaynak": "reklam",
+    "kimlik": "reklam:373",
+    "kurum": "Reklam Kurulu",
+    "tur": "REKLAM_KURULU_BULTENI",
+    "sayi": "373",
+    "tarih": "2026-10-08",
+    "baslik": "373 sayılı Reklam Kurulu toplantısı basın bülteni",
+    "metin_durumu": "acilabilir",
+    "resmi_link": "https://ticaret.gov.tr/data/6a0000000000000000000001/373.pdf",
+    "tr_uri": "tr://kurul/reklam/373",
+    "eslesen_bolumler": [
+     "2026/3732"
+    ],
+    "validity_signal": null,
+    "bayatlik": null,
+    "consensus_signal": null
+   },
+   {
+    "tip": "kurum_belgesi",
+    "kaynak": "reklam",
+    "kimlik": "reklam:372",
+    "kurum": "Reklam Kurulu",
+    "tur": "REKLAM_KURULU_BULTENI",
+    "sayi": "372",
+    "tarih": "2026-10-08",
+    "baslik": "372 sayılı Reklam Kurulu toplantısı basın bülteni",
+    "metin_durumu": "acilabilir",
+    "resmi_link": "https://ticaret.gov.tr/data/6a0000000000000000000002/372.pdf",
+    "tr_uri": "tr://kurul/reklam/372",
+    "eslesen_bolumler": [
+     "2026/3722"
+    ],
+    "validity_signal": null,
+    "bayatlik": null,
+    "consensus_signal": null
+   }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T09:05:09.000+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+ },
+ "arama_ayni_numara": {
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [
+   "sorgu_dar_olabilir",
+   "eslesme_belirsiz",
+   "ucuncu_kisi_adi_kalabilir"
+  ],
+  "kaynak": "reklam",
+  "kaynaklar_durumu": [
+   {
+    "kaynak": "reklam",
+    "durum": "tamam",
+    "sebep": null,
+    "toplam": 3
+   }
+  ],
+  "sorgu": {
+   "kurum": "reklam",
+   "sorgu": "gıda takviyesi"
+  },
+  "sorgu_yorumu": {
+   "terimler": null,
+   "maddeler": null,
+   "notlar": [
+    "kaynaklar arası tekrar olabilir",
+    "reklam: konu yalnız şu bültenlerin metninde arandı: 374, 373, 373. Daha eskileri için sayfa: 2.",
+    "reklam: eşleşen kararların metni için kurum_karari_getir'e sonuçtaki kimliği ve aynı sorguyu verin",
+    "reklam: kararların yalnız gerekçesi verilir; taraf, reklam metni ve tespitler verilmez. Gerekçede […] gizlenen söz (ad, şirket, marka, adres), [alıntı] reklamdan alıntıdır; bunlar aranamaz: şirket, marka ya da reklam sözüyle aramanın boş dönmesi karar olmadığını göstermez. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir"
+   ]
+  },
+  "toplam": 3,
+  "kapsam_notu": null,
+  "sonuclar": [
+   {
+    "tip": "kurum_belgesi",
+    "kaynak": "reklam",
+    "kimlik": "reklam:374",
+    "kurum": "Reklam Kurulu",
+    "tur": "REKLAM_KURULU_BULTENI",
+    "sayi": "374",
+    "tarih": "2026-10-08",
+    "baslik": "374 sayılı Reklam Kurulu toplantısı basın bülteni",
+    "metin_durumu": "acilabilir",
+    "resmi_link": "https://ticaret.gov.tr/data/6a0000000000000000000000/374.pdf",
+    "tr_uri": "tr://kurul/reklam/374",
+    "eslesen_bolumler": [
+     "2026/3742"
+    ],
+    "validity_signal": null,
+    "bayatlik": null,
+    "consensus_signal": null
+   },
+   {
+    "tip": "kurum_belgesi",
+    "kaynak": "reklam",
+    "kimlik": "reklam:373",
+    "kurum": "Reklam Kurulu",
+    "tur": "REKLAM_KURULU_BULTENI",
+    "sayi": "373",
+    "tarih": "2026-10-08",
+    "baslik": "373 sayılı Reklam Kurulu toplantısı basın bülteni",
+    "metin_durumu": "acilabilir",
+    "resmi_link": "https://ticaret.gov.tr/data/6a0000000000000000000001/373.pdf",
+    "tr_uri": "tr://kurul/reklam/373",
+    "eslesen_bolumler": [
+     "2026/3732"
+    ],
+    "validity_signal": null,
+    "bayatlik": null,
+    "consensus_signal": null
+   },
+   {
+    "tip": "kurum_belgesi",
+    "kaynak": "reklam",
+    "kimlik": "reklam:373",
+    "kurum": "Reklam Kurulu",
+    "tur": "REKLAM_KURULU_BULTENI",
+    "sayi": "373",
+    "tarih": "2026-10-08",
+    "baslik": "373 sayılı Reklam Kurulu toplantısı basın bülteni",
+    "metin_durumu": "acilabilir",
+    "resmi_link": "https://ticaret.gov.tr/data/6a0000000000000000000002/373.pdf",
+    "tr_uri": "tr://kurul/reklam/373",
+    "eslesen_bolumler": [
+     "2026/3732"
+    ],
+    "validity_signal": null,
+    "bayatlik": null,
+    "consensus_signal": null
+   }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T09:05:09.000+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+ },
+ "bulten_resimli": {
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [
+   "govde_resim_olabilir",
+   "ucuncu_kisi_adi_kalabilir"
+  ],
+  "kaynak": "reklam",
+  "kaynaklar_durumu": [
+   {
+    "kaynak": "reklam",
+    "durum": "tamam",
+    "sebep": null,
+    "toplam": null
+   }
+  ],
+  "sorgu": {
+   "kurum": "reklam",
+   "karar_id": "374",
+   "depth": "full"
+  },
+  "sorgu_yorumu": {
+   "terimler": null,
+   "maddeler": null,
+   "notlar": [
+    "Belgenin en az bir sayfasında yazının yerinde resim ya da çizim olabilir; oradaki yazı okunmaz, metin eksik olabilir (metin birkaç satırsa yalnız üst bilgi, başlık ve imza okunmuş olabilir). Belgenin tamamına dayanmadan önce resmi_link'teki belgeyi açın",
+    "reklam: okunamayan sayfadaki bir ad açığa çıkmasın diye kararların yalnız dosya numarası verildi, metinlerinde arama yapılmadı",
+    "reklam: kararların yalnız gerekçesi verilir; taraf, reklam metni ve tespitler verilmez. Gerekçede […] gizlenen söz (ad, şirket, marka, adres), [alıntı] reklamdan alıntıdır; bunlar aranamaz: şirket, marka ya da reklam sözüyle aramanın boş dönmesi karar olmadığını göstermez. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir"
+   ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [],
+  "belgeler": [
+   {
+    "kunye": {
+     "tip": "kurum_belgesi",
+     "kaynak": "reklam",
+     "kimlik": "reklam:374",
+     "kurum": "Reklam Kurulu",
+     "tur": "REKLAM_KURULU_BULTENI",
+     "sayi": "374",
+     "tarih": "2026-10-08",
+     "baslik": "374 sayılı Reklam Kurulu toplantısı basın bülteni",
+     "metin_durumu": "acilabilir",
+     "resmi_link": "https://ticaret.gov.tr/data/6a0000000000000000000000/374.pdf",
+     "tr_uri": "tr://kurul/reklam/374",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    "mime": "application/pdf",
+    "metin": "## 2026/3741\nmetni verilmedi, bültene bakın\n\n## 2026/3743\nmetni verilmedi, bültene bakın",
+    "token_tahmini": 26,
+    "devam_imleci": null,
+    "rol": "ana"
+   }
+  ],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T09:05:09.000+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+ },
+ "bulten_karma": {
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [
+   "govde_resim_olabilir",
+   "ucuncu_kisi_adi_kalabilir"
+  ],
+  "kaynak": "reklam",
+  "kaynaklar_durumu": [
+   {
+    "kaynak": "reklam",
+    "durum": "tamam",
+    "sebep": null,
+    "toplam": null
+   }
+  ],
+  "sorgu": {
+   "kurum": "reklam",
+   "karar_id": "374",
+   "depth": "full"
+  },
+  "sorgu_yorumu": {
+   "terimler": null,
+   "maddeler": null,
+   "notlar": [
+    "Belgenin en az bir sayfasında yazının yerinde resim ya da çizim olabilir; oradaki yazı okunmaz, metin eksik olabilir (metin birkaç satırsa yalnız üst bilgi, başlık ve imza okunmuş olabilir). Belgenin tamamına dayanmadan önce resmi_link'teki belgeyi açın",
+    "reklam: okunamayan sayfadaki bir ad açığa çıkmasın diye kararların yalnız dosya numarası verildi, metinlerinde arama yapılmadı",
+    "reklam: kararların yalnız gerekçesi verilir; taraf, reklam metni ve tespitler verilmez. Gerekçede […] gizlenen söz (ad, şirket, marka, adres), [alıntı] reklamdan alıntıdır; bunlar aranamaz: şirket, marka ya da reklam sözüyle aramanın boş dönmesi karar olmadığını göstermez. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir"
+   ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [],
+  "belgeler": [
+   {
+    "kunye": {
+     "tip": "kurum_belgesi",
+     "kaynak": "reklam",
+     "kimlik": "reklam:374",
+     "kurum": "Reklam Kurulu",
+     "tur": "REKLAM_KURULU_BULTENI",
+     "sayi": "374",
+     "tarih": "2026-10-08",
+     "baslik": "374 sayılı Reklam Kurulu toplantısı basın bülteni",
+     "metin_durumu": "acilabilir",
+     "resmi_link": "https://ticaret.gov.tr/data/6a0000000000000000000000/374.pdf",
+     "tr_uri": "tr://kurul/reklam/374",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    "mime": "application/pdf",
+    "metin": "## 2026/3741\nmetni verilmedi, bültene bakın\n\n## 2026/3742\nmetni verilmedi, bültene bakın",
+    "token_tahmini": 26,
+    "devam_imleci": null,
+    "rol": "ana"
+   }
+  ],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T09:05:09.000+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+ },
+ "bulten_kapaksiz": {
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [
+   "govde_resim_olabilir",
+   "ucuncu_kisi_adi_kalabilir"
+  ],
+  "kaynak": "reklam",
+  "kaynaklar_durumu": [
+   {
+    "kaynak": "reklam",
+    "durum": "tamam",
+    "sebep": null,
+    "toplam": null
+   }
+  ],
+  "sorgu": {
+   "kurum": "reklam",
+   "karar_id": "374",
+   "depth": "full"
+  },
+  "sorgu_yorumu": {
+   "terimler": null,
+   "maddeler": null,
+   "notlar": [
+    "Belgenin en az bir sayfasında yazının yerinde resim ya da çizim olabilir; oradaki yazı okunmaz, metin eksik olabilir (metin birkaç satırsa yalnız üst bilgi, başlık ve imza okunmuş olabilir). Belgenin tamamına dayanmadan önce resmi_link'teki belgeyi açın",
+    "Bülten numarası doğrulanmadı: Bu bültenin toplantı numarası metinde okunamadı; istenen numarayla (374) eşleştiği doğrulanmadı, resmî belgeden denetleyin.",
+    "reklam: okunamayan sayfadaki bir ad açığa çıkmasın diye kararların yalnız dosya numarası verildi, metinlerinde arama yapılmadı",
+    "reklam: kararların yalnız gerekçesi verilir; taraf, reklam metni ve tespitler verilmez. Gerekçede […] gizlenen söz (ad, şirket, marka, adres), [alıntı] reklamdan alıntıdır; bunlar aranamaz: şirket, marka ya da reklam sözüyle aramanın boş dönmesi karar olmadığını göstermez. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir"
+   ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [],
+  "belgeler": [
+   {
+    "kunye": {
+     "tip": "kurum_belgesi",
+     "kaynak": "reklam",
+     "kimlik": "reklam:374",
+     "kurum": "Reklam Kurulu",
+     "tur": "REKLAM_KURULU_BULTENI",
+     "sayi": "374",
+     "tarih": "2026-10-08",
+     "baslik": "374 sayılı Reklam Kurulu toplantısı basın bülteni",
+     "metin_durumu": "acilabilir",
+     "resmi_link": "https://ticaret.gov.tr/data/6a0000000000000000000000/374.pdf",
+     "tr_uri": "tr://kurul/reklam/374",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    "mime": "application/pdf",
+    "metin": "## Bülten numarası doğrulanmadı\nBu bültenin toplantı numarası metinde okunamadı; istenen numarayla (374) eşleştiği doğrulanmadı, resmî belgeden denetleyin.\n\n## 2026/3741\nmetni verilmedi, bültene bakın",
+    "token_tahmini": 58,
+    "devam_imleci": null,
+    "rol": "ana"
+   }
+  ],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T09:05:09.000+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+ },
+ "bulten_kararsiz": {
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [
+   "govde_resim_olabilir",
+   "ucuncu_kisi_adi_kalabilir"
+  ],
+  "kaynak": "reklam",
+  "kaynaklar_durumu": [
+   {
+    "kaynak": "reklam",
+    "durum": "erisilemedi",
+    "sebep": "pdf_donusturulemedi",
+    "toplam": null
+   }
+  ],
+  "sorgu": {
+   "kurum": "reklam",
+   "karar_id": "374",
+   "depth": "full"
+  },
+  "sorgu_yorumu": {
+   "terimler": null,
+   "maddeler": null,
+   "notlar": [
+    "metni okunamadı: yazısı resimde kalmış olabilir; resmî bağlantıdan açın",
+    "reklam: kararların yalnız gerekçesi verilir; taraf, reklam metni ve tespitler verilmez. Gerekçede […] gizlenen söz (ad, şirket, marka, adres), [alıntı] reklamdan alıntıdır; bunlar aranamaz: şirket, marka ya da reklam sözüyle aramanın boş dönmesi karar olmadığını göstermez. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir"
+   ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+   {
+    "tip": "kurum_belgesi",
+    "kaynak": "reklam",
+    "kimlik": "reklam:374",
+    "kurum": "Reklam Kurulu",
+    "tur": "REKLAM_KURULU_BULTENI",
+    "sayi": "374",
+    "tarih": "2026-10-08",
+    "baslik": "374 sayılı Reklam Kurulu toplantısı basın bülteni",
+    "metin_durumu": "okunamadi",
+    "resmi_link": "https://ticaret.gov.tr/data/6a0000000000000000000000/374.pdf",
+    "tr_uri": "tr://kurul/reklam/374",
+    "validity_signal": null,
+    "bayatlik": null,
+    "consensus_signal": null
+   }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T09:05:09.000+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+ },
+ "arama_taranmis_ve_bozuk": {
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [
+   "sorgu_dar_olabilir",
+   "govde_resim_olabilir",
+   "ucuncu_kisi_adi_kalabilir"
+  ],
+  "kaynak": "reklam",
+  "kaynaklar_durumu": [
+   {
+    "kaynak": "reklam",
+    "durum": "tamam",
+    "sebep": null,
+    "toplam": 1
+   }
+  ],
+  "sorgu": {
+   "kurum": "reklam",
+   "sorgu": "gıda takviyesi"
+  },
+  "sorgu_yorumu": {
+   "terimler": null,
+   "maddeler": null,
+   "notlar": [
+    "kaynaklar arası tekrar olabilir",
+    "reklam: konu yalnız şu bültenlerin metninde arandı: 372. 374: en az bir sayfasında yazının yerinde resim olabilir, kararlarının metni verilmedi; konu orada aranamadı, «yok» denemez.",
+    "reklam: 373 okunamadı (pdf_donusturulemedi); resmî bağlantısından açın",
+    "reklam: eşleşen kararların metni için kurum_karari_getir'e sonuçtaki kimliği ve aynı sorguyu verin",
+    "reklam: kararların yalnız gerekçesi verilir; taraf, reklam metni ve tespitler verilmez. Gerekçede […] gizlenen söz (ad, şirket, marka, adres), [alıntı] reklamdan alıntıdır; bunlar aranamaz: şirket, marka ya da reklam sözüyle aramanın boş dönmesi karar olmadığını göstermez. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir"
+   ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+   {
+    "tip": "kurum_belgesi",
+    "kaynak": "reklam",
+    "kimlik": "reklam:372",
+    "kurum": "Reklam Kurulu",
+    "tur": "REKLAM_KURULU_BULTENI",
+    "sayi": "372",
+    "tarih": "2026-10-08",
+    "baslik": "372 sayılı Reklam Kurulu toplantısı basın bülteni",
+    "metin_durumu": "acilabilir",
+    "resmi_link": "https://ticaret.gov.tr/data/6a0000000000000000000002/372.pdf",
+    "tr_uri": "tr://kurul/reklam/372",
+    "eslesen_bolumler": [
+     "2026/3722"
+    ],
+    "validity_signal": null,
+    "bayatlik": null,
+    "consensus_signal": null
+   }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T09:05:09.000+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+ },
+ "bulten_taranmis": {
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [
+   "govde_resim_olabilir",
+   "ucuncu_kisi_adi_kalabilir"
+  ],
+  "kaynak": "reklam",
+  "kaynaklar_durumu": [
+   {
+    "kaynak": "reklam",
+    "durum": "erisilemedi",
+    "sebep": "pdf_donusturulemedi",
+    "toplam": null
+   }
+  ],
+  "sorgu": {
+   "kurum": "reklam",
+   "karar_id": "374",
+   "depth": "full"
+  },
+  "sorgu_yorumu": {
+   "terimler": null,
+   "maddeler": null,
+   "notlar": [
+    "metni okunamadı: yazısı resimde kalmış olabilir; resmî bağlantıdan açın",
+    "reklam: kararların yalnız gerekçesi verilir; taraf, reklam metni ve tespitler verilmez. Gerekçede […] gizlenen söz (ad, şirket, marka, adres), [alıntı] reklamdan alıntıdır; bunlar aranamaz: şirket, marka ya da reklam sözüyle aramanın boş dönmesi karar olmadığını göstermez. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir"
+   ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+   {
+    "tip": "kurum_belgesi",
+    "kaynak": "reklam",
+    "kimlik": "reklam:374",
+    "kurum": "Reklam Kurulu",
+    "tur": "REKLAM_KURULU_BULTENI",
+    "sayi": "374",
+    "tarih": "2026-10-08",
+    "baslik": "374 sayılı Reklam Kurulu toplantısı basın bülteni",
+    "metin_durumu": "okunamadi",
+    "resmi_link": "https://ticaret.gov.tr/data/6a0000000000000000000000/374.pdf",
+    "tr_uri": "tr://kurul/reklam/374",
+    "validity_signal": null,
+    "bayatlik": null,
+    "consensus_signal": null
+   }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T09:05:09.000+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+ },
+ "bulten_bozuk": {
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [
+   "ucuncu_kisi_adi_kalabilir"
+  ],
+  "kaynak": "reklam",
+  "kaynaklar_durumu": [
+   {
+    "kaynak": "reklam",
+    "durum": "erisilemedi",
+    "sebep": "pdf_donusturulemedi",
+    "toplam": null
+   }
+  ],
+  "sorgu": {
+   "kurum": "reklam",
+   "karar_id": "374",
+   "depth": "full"
+  },
+  "sorgu_yorumu": {
+   "terimler": null,
+   "maddeler": null,
+   "notlar": [
+    "metni okunamadı; resmî bağlantıdan açın",
+    "reklam: kararların yalnız gerekçesi verilir; taraf, reklam metni ve tespitler verilmez. Gerekçede […] gizlenen söz (ad, şirket, marka, adres), [alıntı] reklamdan alıntıdır; bunlar aranamaz: şirket, marka ya da reklam sözüyle aramanın boş dönmesi karar olmadığını göstermez. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir"
+   ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+   {
+    "tip": "kurum_belgesi",
+    "kaynak": "reklam",
+    "kimlik": "reklam:374",
+    "kurum": "Reklam Kurulu",
+    "tur": "REKLAM_KURULU_BULTENI",
+    "sayi": "374",
+    "tarih": "2026-10-08",
+    "baslik": "374 sayılı Reklam Kurulu toplantısı basın bülteni",
+    "metin_durumu": "okunamadi",
+    "resmi_link": "https://ticaret.gov.tr/data/6a0000000000000000000000/374.pdf",
+    "tr_uri": "tr://kurul/reklam/374",
+    "validity_signal": null,
+    "bayatlik": null,
+    "consensus_signal": null
+   }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T09:05:09.000+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+ },
+ "rekabet_taranmis": {
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [
+   "govde_resim_olabilir"
+  ],
+  "kaynak": "rekabet",
+  "kaynaklar_durumu": [
+   {
+    "kaynak": "rekabet",
+    "durum": "erisilemedi",
+    "sebep": "pdf_donusturulemedi",
+    "toplam": null
+   }
+  ],
+  "sorgu": {
+   "kurum": "rekabet",
+   "karar_id": "26-32/939-397",
+   "depth": "full",
+   "max_tokens": 1000
+  },
+  "sorgu_yorumu": {
+   "terimler": null,
+   "maddeler": null,
+   "notlar": [
+    "metni okunamadı: yazısı resimde kalmış olabilir; resmî bağlantıdan açın"
+   ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+   {
+    "tip": "karar",
+    "kaynak": "rekabet",
+    "kimlik": "rekabet:26-32-939-397",
+    "tur": "REKABET_KURULU_KARARI",
+    "mahkeme": "Rekabet Kurulu",
+    "daire": "Muafiyet: Örnekil A.Ş. başvurusu",
+    "esas_no": "",
+    "karar_no": "26-32/939-397",
+    "karar_tarihi": "2026-10-03",
+    "resmi_link": "https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555555",
+    "tr_uri": "tr://kurul/rekabet/26-32-939-397",
+    "ilk_derece_kaynagi": null,
+    "alt_mahkeme": null,
+    "es_kimlikler": [],
+    "validity_signal": null,
+    "bayatlik": null,
+    "consensus_signal": null
+   }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T09:05:09.000+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+ },
+ "rekabet_bozuk": {
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [],
+  "kaynak": "rekabet",
+  "kaynaklar_durumu": [
+   {
+    "kaynak": "rekabet",
+    "durum": "erisilemedi",
+    "sebep": "pdf_donusturulemedi",
+    "toplam": null
+   }
+  ],
+  "sorgu": {
+   "kurum": "rekabet",
+   "karar_id": "26-32/939-397",
+   "depth": "full",
+   "max_tokens": 1000
+  },
+  "sorgu_yorumu": {
+   "terimler": null,
+   "maddeler": null,
+   "notlar": [
+    "metni okunamadı; resmî bağlantıdan açın"
+   ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+   {
+    "tip": "karar",
+    "kaynak": "rekabet",
+    "kimlik": "rekabet:26-32-939-397",
+    "tur": "REKABET_KURULU_KARARI",
+    "mahkeme": "Rekabet Kurulu",
+    "daire": "Muafiyet: Örnekil A.Ş. başvurusu",
+    "esas_no": "",
+    "karar_no": "26-32/939-397",
+    "karar_tarihi": "2026-10-03",
+    "resmi_link": "https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555555",
+    "tr_uri": "tr://kurul/rekabet/26-32-939-397",
+    "ilk_derece_kaynagi": null,
+    "alt_mahkeme": null,
+    "es_kimlikler": [],
+    "validity_signal": null,
+    "bayatlik": null,
+    "consensus_signal": null
+   }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T09:05:09.000+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+ },
+ "bulten_baska_numara": {
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [
+   "govde_resim_olabilir",
+   "ucuncu_kisi_adi_kalabilir"
+  ],
+  "kaynak": "reklam",
+  "kaynaklar_durumu": [
+   {
+    "kaynak": "reklam",
+    "durum": "erisilemedi",
+    "sebep": "pdf_donusturulemedi",
+    "toplam": null
+   }
+  ],
+  "sorgu": {
+   "kurum": "reklam",
+   "karar_id": "374",
+   "depth": "full"
+  },
+  "sorgu_yorumu": {
+   "terimler": null,
+   "maddeler": null,
+   "notlar": [
+    "metni okunamadı: belgenin numarası resimde kalmış olabilir ya da bağlantı başka bir belgeyi açıyor; resmî bağlantıdan açın",
+    "reklam: kararların yalnız gerekçesi verilir; taraf, reklam metni ve tespitler verilmez. Gerekçede […] gizlenen söz (ad, şirket, marka, adres), [alıntı] reklamdan alıntıdır; bunlar aranamaz: şirket, marka ya da reklam sözüyle aramanın boş dönmesi karar olmadığını göstermez. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir"
+   ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+   {
+    "tip": "kurum_belgesi",
+    "kaynak": "reklam",
+    "kimlik": "reklam:374",
+    "kurum": "Reklam Kurulu",
+    "tur": "REKLAM_KURULU_BULTENI",
+    "sayi": "374",
+    "tarih": "2026-10-08",
+    "baslik": "374 sayılı Reklam Kurulu toplantısı basın bülteni",
+    "metin_durumu": "okunamadi",
+    "resmi_link": "https://ticaret.gov.tr/data/6a0000000000000000000000/374.pdf",
+    "tr_uri": "tr://kurul/reklam/374",
+    "validity_signal": null,
+    "bayatlik": null,
+    "consensus_signal": null
+   }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T09:05:09.000+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+ },
+ "rekabet_baska_numara": {
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [
+   "govde_resim_olabilir"
+  ],
+  "kaynak": "rekabet",
+  "kaynaklar_durumu": [
+   {
+    "kaynak": "rekabet",
+    "durum": "erisilemedi",
+    "sebep": "pdf_donusturulemedi",
+    "toplam": null
+   }
+  ],
+  "sorgu": {
+   "kurum": "rekabet",
+   "karar_id": "26-32/939-397",
+   "depth": "full",
+   "max_tokens": 1000
+  },
+  "sorgu_yorumu": {
+   "terimler": null,
+   "maddeler": null,
+   "notlar": [
+    "metni okunamadı: belgenin numarası resimde kalmış olabilir ya da bağlantı başka bir belgeyi açıyor; resmî bağlantıdan açın"
+   ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+   {
+    "tip": "karar",
+    "kaynak": "rekabet",
+    "kimlik": "rekabet:26-32-939-397",
+    "tur": "REKABET_KURULU_KARARI",
+    "mahkeme": "Rekabet Kurulu",
+    "daire": "Muafiyet: Örnekil A.Ş. başvurusu",
+    "esas_no": "",
+    "karar_no": "26-32/939-397",
+    "karar_tarihi": "2026-10-03",
+    "resmi_link": "https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555555",
+    "tr_uri": "tr://kurul/rekabet/26-32-939-397",
+    "ilk_derece_kaynagi": null,
+    "alt_mahkeme": null,
+    "es_kimlikler": [],
+    "validity_signal": null,
+    "bayatlik": null,
+    "consensus_signal": null
+   }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T09:05:09.000+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+ },
+ "rekabet_resimli": {
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [
+   "govde_resim_olabilir"
+  ],
+  "kaynak": "rekabet",
+  "kaynaklar_durumu": [
+   {
+    "kaynak": "rekabet",
+    "durum": "tamam",
+    "sebep": null,
+    "toplam": null
+   }
+  ],
+  "sorgu": {
+   "kurum": "rekabet",
+   "karar_id": "26-32/939-397",
+   "depth": "full",
+   "max_tokens": 1000
+  },
+  "sorgu_yorumu": {
+   "terimler": null,
+   "maddeler": null,
+   "notlar": [
+    "Belgenin en az bir sayfasında yazının yerinde resim ya da çizim olabilir; oradaki yazı okunmaz, metin eksik olabilir (metin birkaç satırsa yalnız üst bilgi, başlık ve imza okunmuş olabilir). Belgenin tamamına dayanmadan önce resmi_link'teki belgeyi açın",
+    "dayanak maddeleri denetlenemedi: arşiv kapalı; değişiklik yok demek değildir"
+   ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [],
+  "belgeler": [
+   {
+    "kunye": {
+     "tip": "karar",
+     "kaynak": "rekabet",
+     "kimlik": "rekabet:26-32-939-397",
+     "tur": "REKABET_KURULU_KARARI",
+     "mahkeme": "Rekabet Kurulu",
+     "daire": "Muafiyet: Örnekil A.Ş. başvurusu",
+     "esas_no": "",
+     "karar_no": "26-32/939-397",
+     "karar_tarihi": "2026-10-03",
+     "resmi_link": "https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555555",
+     "tr_uri": "tr://kurul/rekabet/26-32-939-397",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "tamlik": "kismi",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    "mime": "application/pdf",
+    "metin": "REKABET KURULU KARARI\nKarar Sayısı : 26-32/939-397\nBaşvuru hakkında sentetik gövde metni.",
+    "token_tahmini": 26,
+    "devam_imleci": null,
+    "rol": "ana",
+    "dayanak_durumu": null
+   }
+  ],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T09:05:09.000+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+ },
+ "rekabet_resimli_konu": {
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [
+   "govde_resim_olabilir",
+   "extract_eslesme_yok"
+  ],
+  "kaynak": "rekabet",
+  "kaynaklar_durumu": [
+   {
+    "kaynak": "rekabet",
+    "durum": "tamam",
+    "sebep": null,
+    "toplam": null
+   }
+  ],
+  "sorgu": {
+   "kurum": "rekabet",
+   "karar_id": "26-32/939-397",
+   "sorgu": "çimento",
+   "depth": "extract"
+  },
+  "sorgu_yorumu": {
+   "terimler": null,
+   "maddeler": null,
+   "notlar": [
+    "Belgenin en az bir sayfasında yazının yerinde resim ya da çizim olabilir; oradaki yazı okunmaz, metin eksik olabilir (metin birkaç satırsa yalnız üst bilgi, başlık ve imza okunmuş olabilir). Belgenin tamamına dayanmadan önce resmi_link'teki belgeyi açın",
+    "ipucu: yalnız künye ve özet döndü; metin için aranan konuyu sorgu ile, mevzuatta maddeyi madde ile isteyin ya da depth=\"full\" yazın",
+    "dayanak maddeleri denetlenemedi: arşiv kapalı; değişiklik yok demek değildir"
+   ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [],
+  "belgeler": [
+   {
+    "kunye": {
+     "tip": "karar",
+     "kaynak": "rekabet",
+     "kimlik": "rekabet:26-32-939-397",
+     "tur": "REKABET_KURULU_KARARI",
+     "mahkeme": "Rekabet Kurulu",
+     "daire": "Muafiyet: Örnekil A.Ş. başvurusu",
+     "esas_no": "",
+     "karar_no": "26-32/939-397",
+     "karar_tarihi": "2026-10-03",
+     "resmi_link": "https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555555",
+     "tr_uri": "tr://kurul/rekabet/26-32-939-397",
+     "ilk_derece_kaynagi": null,
+     "alt_mahkeme": null,
+     "es_kimlikler": [],
+     "tamlik": "kismi",
+     "validity_signal": null,
+     "bayatlik": null,
+     "consensus_signal": null
+    },
+    "mime": "application/pdf",
+    "metin": "Künye: Rekabet Kurulu Muafiyet: Örnekil A.Ş. başvurusu, K. 26-32/939-397, T. 2026-10-03 [tr://kurul/rekabet/26-32-939-397]\nHüküm özeti: metinden çıkarılamadı; full ya da extract okuyun",
+    "token_tahmini": 53,
+    "devam_imleci": null,
+    "rol": "ana",
+    "dayanak_durumu": null
+   }
+  ],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-25T09:05:09.000+03:00",
+  "validity_signal": null,
+  "bayatlik": null,
+  "consensus_signal": null
+ }
+}

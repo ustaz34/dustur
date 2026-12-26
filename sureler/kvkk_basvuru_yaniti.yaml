@@ -1,0 +1,26 @@
+sure: kvkk_basvuru_yaniti
+surum: 2
+durum: ajan_incelemeli
+ad: "KVKK başvurusuna yanıt"
+baslangic_olayi: "İlgili kişinin başvurusunun veri sorumlusuna ulaştığı gün."
+sayi_kaynagi:
+  kural: kvkk.ilgili_kisi.basvuru_sonuclandirma
+  parametre: basvuru_sonuclandirma_suresi
+  tr_uri: "tr://kanun/6698/m13/f2"
+rejim: kanun_susuyor
+kosullar: []
+gecerli_baslangic: 2017-01-01
+gecerli_baslangic_notu: "Daha eski başlangıç hesaplanmaz: aracın sabit tatil listesi, 2429 m.2'nin 25/10/2016 tarihli 6752 sayılı Kanunla aldığı biçime göredir."
+nitelik: null
+kullanim: "Bu süre veri sorumlusunundur. Veri sorumlusu iseniz başvuruyu en erken tarihe kadar yanıtlayın. Başvuruyu yapan ilgili kişi iseniz en geç tarih geçmeden yanıt verilmediğini varsaymayın."
+varsayimlar:
+  - "Sürenin hangi gün başladığı 6698 m.13/2'de yazmıyor. Başvurunun veri sorumlusuna ulaştığı gün başlangıç sayıldı (Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ m.5)."
+kapsamaz:
+  - "Kanun, başvurunun niteliğine göre en kısa sürede sonuçlandırılmasını da ister; hesaplanan gün üst sınırdır (6698 m.13/2)."
+  - "İlgili kişinin Kurula şikâyet süresi ayrıdır (6698 m.14/1; sure: kvkk_kurula_sikayet)."
+  - "Araç saat vermez: süreyi yazan kanun son günün hangi saatte bittiğini yazmıyor; işi çalışma saati bitmeden yapın."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar: []

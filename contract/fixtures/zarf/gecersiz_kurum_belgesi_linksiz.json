@@ -1,0 +1,30 @@
+{
+  "durum": "sonuc_var",
+  "uyari": [],
+  "kaynak": "reklam",
+  "kaynaklar_durumu": [
+    { "kaynak": "reklam", "durum": "tamam", "toplam": 1 }
+  ],
+  "sorgu": { "kurum": "reklam" },
+  "sorgu_yorumu": { "notlar": [] },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "kurum_belgesi",
+      "kaynak": "reklam",
+      "kimlik": "reklam:374",
+      "kurum": "Reklam Kurulu",
+      "tur": "REKLAM_KURULU_BULTENI",
+      "sayi": "374",
+      "tarih": "2026-10-08",
+      "baslik": "374 sayılı örnek bülten (sentetik)",
+      "metin_durumu": "verilmiyor",
+      "resmi_link": "",
+      "tr_uri": "tr://kurul/reklam/374"
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "auto_proceed",
+  "olcum_zamani": "2026-12-24T10:00:00+03:00"
+}

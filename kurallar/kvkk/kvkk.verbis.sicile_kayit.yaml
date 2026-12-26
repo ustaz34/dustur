@@ -1,0 +1,84 @@
+# TASLAK — KAYNAK BEKLENİYOR. `dayanak_kaynagi_bekleniyor` parametresi bilerek doğrulanamaz bırakıldı: kural-dogrula bu dosyayı taslak olmaktan çıkarmaz.
+# Bağımlılık: VERBİS kayıt istisnasını belirleyen Kurul kararları (m.16/2 "Kurulca belirlenecek objektif kriterler"). Bu metinler tohumda yok, KVKK kaynağı canlı değil.
+# Eşik değerleri (çalışan sayısı, yıllık mali bilanço, ana faaliyet konusu vb.) YAZILMADI: kriterler Kurul kararlarıyla birkaç kez değişti, hesap yöntemi ayrı bir hüküm ve kaynak elde yok. Tetik bilerek geniş; kural sayısal eşik uygulamaz.
+# surum 2 (bağımsız inceleme): Kurul istisna yetkisini KULLANMIŞTIR; başlık ve yükümlülük bunu söyler (eskiden "getirebileceği"). Tetik eşikle (calisan_sayisi / yillik_bilanco_tl) DARALTILMAZ.
+# surum 3 (22/12/2026): Sicil Yönetmeliği m.5 ve m.8 (kapıdan alınan metin) yükümlülüğe eklendi.
+# Kaynak gelince (terfi): Kurul kararlarının güncel metni (2018/32, 2018/87 ve değişiklikleri) birebir alıntıyla `istisnalar[]`a eklenir; bekleyen-dayanak parametresi ancak o zaman silinir; surum artırılır; kural-dogrula + inceleme.
+kimlik: kvkk.verbis.sicile_kayit
+surum: 3
+baslik: "Veri Sorumluları Siciline (VERBİS) kayıt yükümlülüğü ve Kurulun belirlediği kayıt istisnaları"
+alan: kvkk
+# Rol: yalnız veri sorumlusuna özgü yükümlülük; saf işleyen (veri_isleme_rolu: isleyen) için dönmez, rol bilinmiyorsa koşullu döner.
+tetik:
+  tum:
+    - kisisel_veri: true
+    - degil:
+        veri_isleme_rolu: isleyen
+yukumluluk: >
+  Kişisel verileri işleyen gerçek ve tüzel kişiler, veri işlemeye başlamadan önce Veri Sorumluları Siciline kaydolmak
+  zorundadır. Sonradan kayıt yükümlüsü olan, yükümlülüğün doğmasından itibaren otuz gün içinde kaydolur
+  (tr://yonetmelik/24276/m8). Türkiye'de yerleşik olmayan veri sorumlusu, işlemeye başlamadan önce temsilcisi
+  aracılığıyla kaydolur (Yönetmelik m.5). Ancak işlenen kişisel verinin niteliği, sayısı, veri işlemenin kanundan
+  kaynaklanması veya üçüncü kişilere aktarılma durumu gibi Kurulca belirlenecek objektif kriterler göz önüne alınmak
+  suretiyle Kurul tarafından Veri Sorumluları Siciline kayıt zorunluluğuna istisna getirilebilir. Hangi veri
+  sorumlularının kayıt zorunluluğundan istisna edildiği Kanunda değil, Kurulun belirlediği kriterlerde yer alır; Kurul
+  bu yetkiyi kullanmıştır ve kriterler kararlarla zaman içinde değişmiştir. Kayıt zorunluluğu, Kurul kararlarının
+  güncel metnine göre veri sorumlusunun kendi olgularıyla (ör. çalışan sayısı, yıllık mali bilanço toplamı, ana
+  faaliyet konusu) değerlendirilir; bu kural sayısal eşik uygulamaz.
+parametreler:
+  - { ad: dayanak_kaynagi_bekleniyor, deger: "Veri Sorumluları Siciline kayıt istisnasına ilişkin Kurul kararları (kaynak bekleniyor)", birim: null, olcum_baslangici: null }
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m16/f2
+    tertip: "5"
+    alinti: "Kişisel verileri işleyen gerçek ve tüzel kişiler, veri işlemeye başlamadan önce Veri Sorumluları Siciline kaydolmak zorundadır."
+    metin_sha256: null
+    dogrulama_tarihi: null
+    dogrulama_kaynagi: null
+  - tr_uri: tr://kanun/6698/m16/f2
+    tertip: "5"
+    alinti: "Ancak, işlenen kişisel verinin niteliği, sayısı, veri işlemenin kanundan kaynaklanması veya üçüncü kişilere aktarılma durumu gibi Kurulca belirlenecek objektif kriterler göz önüne alınmak suretiyle, Kurul tarafından, Veri Sorumluları Siciline kayıt zorunluluğuna istisna getirilebilir."
+    metin_sha256: null
+    dogrulama_tarihi: null
+    dogrulama_kaynagi: null
+durum: taslak
+# Terfi kilidi: kural-dogrula bu kuralı doğrulasa bile taslaktan çıkarmaz; derleyici taslak olmayan kuralda bu alanı reddeder. Kilidi yalnız bir insan, kaynağı karşılaştırıp inceleme yaptıktan sonra (alanı silerek) kaldırır.
+terfi_kilidi: true
+ilgili:
+  - kvkk.verbis.bildirim_icerigi_ve_degisiklik
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: yapilmadi
+celiski_notu: null
+istisnalar:
+  - dayanak:
+      tr_uri: tr://kanun/6698/m28/f2
+      tertip: "5"
+      alinti: "a) Kişisel veri işlemenin suç işlenmesinin önlenmesi veya suç soruşturması için gerekli olması."
+      metin_sha256: null
+      dogrulama_tarihi: null
+      dogrulama_kaynagi: null
+    ozet: "Bu Kanunun amacına ve temel ilkelerine uygun ve orantılı olmak kaydıyla, kişisel veri işlemenin suç işlenmesinin önlenmesi veya suç soruşturması için gerekli olması hâlinde Veri Sorumluları Siciline kayıt yükümlülüğünü düzenleyen 16 ncı madde uygulanmaz (m.28/2-a)."
+  - dayanak:
+      tr_uri: tr://kanun/6698/m28/f2
+      tertip: "5"
+      alinti: "b) İlgili kişinin kendisi tarafından alenileştirilmiş kişisel verilerin işlenmesi."
+      metin_sha256: null
+      dogrulama_tarihi: null
+      dogrulama_kaynagi: null
+    ozet: "Bu Kanunun amacına ve temel ilkelerine uygun ve orantılı olmak kaydıyla, ilgili kişinin kendisi tarafından alenileştirilmiş kişisel verilerin işlenmesi hâlinde 16 ncı madde (Veri Sorumluları Siciline kayıt) uygulanmaz (m.28/2-b)."
+  - dayanak:
+      tr_uri: tr://kanun/6698/m28/f2
+      tertip: "5"
+      alinti: "c) Kişisel veri işlemenin kanunun verdiği yetkiye dayanılarak görevli ve yetkili kamu kurum ve kuruluşları ile kamu kurumu niteliğindeki meslek kuruluşlarınca, denetleme veya düzenleme görevlerinin yürütülmesi ile disiplin soruşturma veya kovuşturması için gerekli olması."
+      metin_sha256: null
+      dogrulama_tarihi: null
+      dogrulama_kaynagi: null
+    ozet: "Bu Kanunun amacına ve temel ilkelerine uygun ve orantılı olmak kaydıyla, kanunun verdiği yetkiye dayanılarak görevli ve yetkili kamu kurum ve kuruluşları ile kamu kurumu niteliğindeki meslek kuruluşlarınca denetleme veya düzenleme görevlerinin yürütülmesi ile disiplin soruşturma veya kovuşturması için gerekli işleme hâlinde 16 ncı madde (Veri Sorumluları Siciline kayıt) uygulanmaz (m.28/2-c)."
+  - dayanak:
+      tr_uri: tr://kanun/6698/m28/f2
+      tertip: "5"
+      alinti: "ç) Kişisel veri işlemenin bütçe, vergi ve mali konulara ilişkin olarak Devletin ekonomik ve mali çıkarlarının korunması için gerekli olması."
+      metin_sha256: null
+      dogrulama_tarihi: null
+      dogrulama_kaynagi: null
+    ozet: "Bu Kanunun amacına ve temel ilkelerine uygun ve orantılı olmak kaydıyla, bütçe, vergi ve mali konulara ilişkin olarak Devletin ekonomik ve mali çıkarlarının korunması için gerekli işleme hâlinde 16 ncı madde (Veri Sorumluları Siciline kayıt) uygulanmaz (m.28/2-ç)."

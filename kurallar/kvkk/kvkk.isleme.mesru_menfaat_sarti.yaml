@@ -1,0 +1,46 @@
+kimlik: kvkk.isleme.mesru_menfaat_sarti
+surum: 7
+baslik: "Veri sorumlusunun meşru menfaati şartıyla açık rızasız işleme (özel nitelikli veri hariç)"
+alan: kvkk
+# Rol: yalnız veri sorumlusuna özgü yükümlülük; saf işleyen (veri_isleme_rolu: isleyen) için dönmez, rol bilinmiyorsa koşullu döner.
+# İşleme şartı: meşru menfaat seçmeli bir işleme şartıdır (6698 m.5); her projeye yükümlülük olarak dönmez. Yalnız proje bu şarta dayandığını bildirirse
+# (`isleme_sartlari` içinde mesru_menfaat) döner; alan bilinmiyorsa koşullu döner (netleştiren alan: isleme_sartlari).
+tetik:
+  tum:
+    - kisisel_veri: true
+    - degil:
+        veri_isleme_rolu: isleyen
+    - alan: isleme_sartlari
+      icinde: [mesru_menfaat]
+yukumluluk: >
+  Bu şarta dayanılarak açık rıza aranmaksızın işleme, veri sorumlusunun meşru menfaatleri için veri işlenmesinin
+  zorunlu olması ve ilgili kişinin temel hak ve özgürlüklerine zarar verilmemesi kaydıyla mümkündür. Özel nitelikli
+  kişisel veriler bu şarta dayandırılamaz (6 ncı madde): maddenin üçüncü fıkrasında sayılan hâller arasında bu şart
+  yoktur.
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m5/f2
+    tertip: "5"
+    alinti: "Aşağıdaki şartlardan birinin varlığı hâlinde, ilgili kişinin açık rızası aranmaksızın kişisel verilerinin işlenmesi mümkündür:"
+    metin_sha256: "4a74341c7800f29c93fbf8d0271c9683760b2c2ab3285a7c0b6fb28dfa2220e7"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m5/f2/b-f
+    tertip: "5"
+    alinti: "f) İlgili kişinin temel hak ve özgürlüklerine zarar vermemek kaydıyla, veri sorumlusunun meşru menfaatleri için veri işlenmesinin zorunlu olması."
+    metin_sha256: "4a74341c7800f29c93fbf8d0271c9683760b2c2ab3285a7c0b6fb28dfa2220e7"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m6/f3
+    tertip: "5"
+    alinti: "Özel nitelikli kişisel verilerin işlenmesi yasaktır. Ancak bu verilerin işlenmesi;"
+    metin_sha256: "c35557a695ce14520d07342bd370f55b2efff38438bccca49053b602a07c5fe0"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.isleme.isleme_sartlari
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

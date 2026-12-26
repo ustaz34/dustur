@@ -1,0 +1,36 @@
+sure: tuketici_cezasina_dava
+surum: 5
+durum: ajan_incelemeli
+ad: "Tüketici Kanunu cezasına ya da yaptırımına dava"
+baslangic_olayi: "6502 sayılı Kanuna göre verilen idari para cezası ya da başka idari yaptırım (ör. reklamın durdurulması) kararının ilgiliye tebliğ edildiği gün. Elektronik tebligatla geldiyse teblig: elektronik yazın ve iletinin elektronik adrese ulaştığı günü verin. İhbarname kapıya yapıştırıldıysa yapıştırıldığı gün yazılır, zarfın alındığı gün değil."
+uzunluk: { deger: 30, birim: gun, tr_uri: "tr://kanun/6502/m78/f2" }
+rejim: iyuk
+ara_verme: tartismali
+kosullar: [teblig, tatilde_gorulur]
+gecerli_baslangic: 2024-01-01
+gecerli_baslangic_notu: "İhtiyatlı gündür. 6502 m.78/1'i 24/3/2022 tarihli 7392 sayılı Kanunun 16 ncı maddesi değiştirdi; o maddenin yürürlük günü eldeki kanun metinlerinde bulunamadı. Dava süresini yazan ikinci fıkrada değişiklik kaydı yoktur."
+nitelik: null
+kullanim: "Bu süre, hakkında 6502 sayılı Kanuna göre idari para cezası ya da başka bir idari yaptırım kararı (ör. reklamı durdurma ya da düzeltme) verilen kişinin ya da şirketindir. Davayı siz açacaksanız en erken tarihe kadar açın. Dava açılıp açılmayacağını bekliyorsanız en geç tarih geçmeden dava açılmadığını varsaymayın."
+varsayimlar:
+  - "Elektronik tebligatta verdiğiniz günün iletinin elektronik adrese ulaştığı gün, öbür tebliğlerde kanunun tebliğ saydığı gün olduğu kabul edildi. teblig: elektronik yazarsanız kanunun eklediği günleri araç ekler; tebliğ edilmiş sayıldığı günü verecekseniz fiziki yazın. İhbarname kapıya yapıştırıldıysa yapıştırıldığı günü yazın, zarfı aldığınız günü değil (7201 m.21). Adreste bulunanlar muhatabın geçici olarak başka yere gittiğini söylediyse tebliğ, yapıştırmadan on beş gün sonra yapılmış sayılır (7201 m.20): süresi olan buna güvenmemeli, kuşkuda yine yapıştırma gününü yazmalıdır; karşı tarafı bekleyen on beş günü hesaba katmalıdır. İlanla yapılan tebliğde son ilan gününü değil, ondan yedi gün sonrasını yazın; ilana karar veren merci daha uzun bir süre (en çok 15 gün) belirlediyse o süre geçerlidir (7201 m.31). Dava açılıp açılmayacağını bekleyen, ilanda sürenin daha geç başlayabileceğini hesaba katmalıdır (2577 m.7/3)."
+  - "Kararın 6502 sayılı Kanuna göre verilmiş bir idari yaptırım kararı olduğu kabul edildi; süre para cezasında ve öbür yaptırımlarda aynıdır (6502 m.77, m.78/2)."
+  - "İlk günün sayılmaması ve son günün tatile gelmesi için 2577 sayılı Kanunun kuralları uygulandı (6502 m.78/2, 2577 m.8)."
+kapsamaz:
+  - "Üst makama ya da kararı veren makama başvurunun bu süreyi durdurup durdurmadığı incelenmez (2577 m.11). Durduğuna güvenmeyin; ret yazısının tebliğ gününü başlangıç olarak yazmayın."
+  - "Para cezasında uzlaşma talebi dava süresini durdurur; uzlaşma sağlanamazsa süre baştan başlamaz, kaldığı yerden işler (6502 m.77/A/3). Bu durumda bu hesabı kullanmayın. Uzlaşma isteme süresi ayrıdır ve dava süresinden kısadır; araç onu hesaplamaz."
+  - "20 Temmuz–31 Ağustos arasında biten sürenin uzayıp uzamadığı tartışmalıdır: 2577 m.8/3 yalnız «Bu Kanunda yazılı süreler» der, bu süre ise 6502 m.78/2'de yazar. Mahkemenin ara vermediği bildirilmedikçe araç iki tarih verir; dava açacak olan erken olanı esas almalıdır."
+  - "Bölge idare mahkemesinin bulunduğu il merkezi dışında olup yalnız bir idare ya da bir vergi mahkemesi bulunan yerlerde mahkeme çalışmaya ara vermez (2577 m.61/1). Orada sürenin uzamadığı kabul edildi; kanun bunu açıkça yazmıyor. Araç mahkemenin yerini bilmez: böyle bir yerde dava açacaksanız uzamaya güvenmeyin, tatilde_gorulur alanına evet yazın."
+  - "Cezanın ödenme süresi ayrıdır; dava açılması kararın yerine getirilmesini durdurmaz (6502 m.78/2, m.78/3)."
+  - "Ara verme yüzünden uzayan sürede araç 7 Eylül'ü yazar; maddeden 8 Eylül de okunabilir (2577 m.8/3). Süresi olan 7 Eylül'ü esas almalı, karşı tarafı bekleyen 8 Eylül'ü de hesaba katmalıdır."
+  - "Araç saat vermez; dilekçeyi elden verecekseniz son gün çalışma saati bitmeden verin (2577 m.8/2)."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar:
+  - tr_uri: "tr://kanun/6502/m78/f2"
+    tertip: "5"
+    alinti: "Bu Kanun hükümlerine göre verilen idari yaptırım kararlarına karşı 6/1/1982 tarihli ve 2577 sayılı İdari Yargılama Usulü Kanunu hükümlerine göre idari yargı yoluna başvurulabilir. Ancak, idare mahkemesinde dava, işlemin tebliğini izleyen günden itibaren otuz gün içinde açılır."
+    metin_sha256: "e491826bf6a78ccce07ae6cb1838bf2863e4aa92a1fd240d4800773d2683cd90"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum

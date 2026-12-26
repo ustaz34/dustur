@@ -1,0 +1,53 @@
+sure: idari_istinaf_temyiz
+surum: 8
+durum: ajan_incelemeli
+ad: "İdari yargıda istinaf ve temyiz"
+baslangic_olayi: "Mahkeme kararının istinafa ya da temyize başvuracak tarafa tebliğ edildiği gün. Elektronik tebligatla geldiyse teblig: elektronik yazın ve iletinin elektronik adrese ulaştığı günü verin. Davayı vekille izliyorsanız vekile yapılan tebliğin günü yazılır. İhbarname kapıya yapıştırıldıysa yapıştırıldığı gün yazılır, zarfın alındığı gün değil."
+uzunluk: { deger: 30, birim: gun, tr_uri: "tr://kanun/2577/m45/f1" }
+rejim: iyuk
+ara_verme: uygulanir
+kosullar: [teblig, tatilde_gorulur]
+gecerli_baslangic: 2017-01-01
+gecerli_baslangic_notu: "Daha eski başlangıç hesaplanmaz: aracın sabit tatil listesi, 2429 m.2'nin 25/10/2016 tarihli 6752 sayılı Kanunla aldığı biçime göredir."
+nitelik: null
+kullanim: "Bu süre, karara karşı istinafa ya da temyize başvuracak tarafındır. Başvuracak taraf sizseniz dilekçeyi en erken tarihe kadar verin. Kararın kesinleşmesini bekleyen karşı taraf iseniz en geç tarih geçmeden başvuru yapılmadığını varsaymayın."
+varsayimlar:
+  - "Elektronik tebligatta verdiğiniz günün iletinin elektronik adrese ulaştığı gün, öbür tebliğlerde kanunun tebliğ saydığı gün olduğu kabul edildi. teblig: elektronik yazarsanız kanunun eklediği günleri araç ekler; tebliğ edilmiş sayıldığı günü verecekseniz fiziki yazın. İhbarname kapıya yapıştırıldıysa yapıştırıldığı günü yazın, zarfı aldığınız günü değil (7201 m.21). Adreste bulunanlar muhatabın geçici olarak başka yere gittiğini söylediyse tebliğ, yapıştırmadan on beş gün sonra yapılmış sayılır (7201 m.20): süresi olan buna güvenmemeli, kuşkuda yine yapıştırma gününü yazmalıdır; karşı tarafı bekleyen on beş günü hesaba katmalıdır. İlanla yapılan tebliğde son ilan gününü değil, ondan yedi gün sonrasını yazın; ilana karar veren merci daha uzun bir süre (en çok 15 gün) belirlediyse o süre geçerlidir (7201 m.31)."
+  - "Vekille izlenen davada tebliğ vekile yapılır; birden çok vekile yapıldıysa ilk tebliğ esastır (7201 m.11). Kararı vekilinizden sonra öğrendiğiniz günü yazmayın."
+  - "Kararın istinafa ya da temyize açık olduğu kabul edildi; araç bunu denetlemez (2577 m.45, m.46)."
+  - "Elektronik tebliğde 7201 m.7/a'nın bugünkü metni uygulandı. Maddeyi 28/2/2018 tarihli 7101 sayılı Kanun değiştirdi; önceki metni okunmadı, daha eski tebliğlerde kural farklı olabilir."
+kapsamaz:
+  - "İvedi yargılama usulünde istinaf yoktur, temyiz süresi 15 gündür (2577 m.20/A/2-g, m.45/8)."
+  - "Merkezî ve ortak sınav davalarında temyiz süresi 5 gündür (2577 m.20/B/1-f)."
+  - "Özel kanunda ayrı yazılmış başvuru süresi daha kısa olabilir: ör. arsa ve arazi asgari birim değerine ilişkin vergi mahkemesi kararlarında (213 mükerrer m.49/b) ve 5233 geçici m.6'daki davalarda 15 gündür. 2577 m.45/1 ve m.46/1, başka kanundaki farklı hükme rağmen kendi sürelerini uygular; hangisinin geçerli olduğu tartışılabilir, başvuracak taraf kısa süreyi esas almalıdır."
+  - "6/2/2023 depremlerine ilişkin hasar tespit raporlarına dayanan işlemlerin iptali davalarında istinaf süresi daha kısadır (2577 geçici m.11/1-g)."
+  - "Yedi günlük süre: istinaf ya da temyiz isteminin esasa girilmeden (harç, süre, kesinlik ya da dilekçe eksikliği yüzünden) reddi ya da yapılmamış sayılması kararına karşı başvuru süresi 30 değil 7 gündür (2577 m.45/2, m.48/6). Bu kararı dosyanın gönderildiği Danıştay dairesi ya da kurulu verdiyse ona karşı başvurulamaz (2577 m.48/7). İncelenerek reddedilen istinafta yedi günlük süre uygulanmaz; karar temyize açıksa süre 30 gündür (2577 m.45/3, m.46/1)."
+  - "Parasal sınırın altında kaldığı için ya da başka nedenle kesin olan, temyiz edilemeyen kararlar bu hesabın dışındadır (2577 m.45/1, m.45/6, m.46)."
+  - "Bölge idare mahkemesinin yeniden verdiği kararlara karşı temyiz yolunu 16/7/2026 tarihli 7589 sayılı Kanun ekledi; hangi günden sonraki kararlara uygulandığı eldeki metinde yazmıyor, araç bunu denetlemez (2577 m.46/2)."
+  - "Kararı veren mahkeme çalışmaya ara vermiyorsa uzamanın bu süreye uygulanıp uygulanmadığı incelenmez; uzamaya güvenmeyin (2577 m.61/1)."
+  - "Karşı taraf, kararı süresinde temyiz etmemiş olsa bile, temyiz dilekçesine vereceği cevapta temyiz isteyebilir (2577 m.48/3); istinaf da temyizin usulüne bağlıdır (m.45/2). Kararın kesinleşmesini bekleyen taraf bunu hesaba katmalıdır."
+  - "Ara verme yüzünden uzayan sürede araç 7 Eylül'ü yazar; maddeden 8 Eylül de okunabilir (2577 m.8/3). Süresi olan 7 Eylül'ü esas almalı, karşı tarafı bekleyen 8 Eylül'ü de hesaba katmalıdır."
+  - "Araç saat vermez; dilekçeyi elden verecekseniz son gün çalışma saati bitmeden verin (2577 m.8/2)."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar:
+  - tr_uri: "tr://kanun/2577/m45/f1"
+    tertip: "5"
+    alinti: "İdare ve vergi mahkemelerinin kararlarına karşı, başka kanunlarda farklı bir kanun yolu öngörülmüş olsa dahi, mahkemenin bulunduğu yargı çevresindeki bölge idare mahkemesine, kararın tebliğinden itibaren otuz gün içinde istinaf yoluna başvurulabilir."
+    metin_sha256: "07100ad9df6f7d338d97e8d5989cb0169c281bdf1855f1053df4744eec1090d5"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/2577/m46/f1"
+    tertip: "5"
+    alinti: "Danıştay dava dairelerinin nihai kararları ile bölge idare mahkemelerinin aşağıda sayılan davalar hakkında verdikleri kararlar, başka kanunlarda aksine hüküm bulunsa dahi Danıştayda, kararın tebliğinden itibaren otuz gün içinde temyiz edilebilir"
+    metin_sha256: "2961169510187ff5d88a6713fe823d7d35bc3405d20832b6e95fd6f3473666c8"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/2577/m46/f2"
+    tertip: "5"
+    alinti: "Birinci fıkra kapsamında olmayan davalarda bölge idare mahkemesinin istinaf kanun yolu incelemesinde ilk derece mahkemesi kararını kaldırması üzerine yeniden verdiği kararlar, tebliğinden itibaren otuz gün içinde Danıştayda temyiz edilebilir."
+    metin_sha256: "2961169510187ff5d88a6713fe823d7d35bc3405d20832b6e95fd6f3473666c8"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum

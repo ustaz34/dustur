@@ -1,0 +1,42 @@
+# Uyuşmazlık Mahkemesi kararları (kararlar.uyusmazlik.gov.tr). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Tasarım: docs/superpowers/specs/2026-12-24-yeni-kaynaklar-design.md §6. Ölçüm: docs/olcum/2026-12-25-yeni-kaynaklar-2-denemesi.md.
+# İzin: docs/izinler/uyusmazlik-2026-12-25.md (kullanıcı onayı, 24 ve 25 Aralık 2026). Toplu yükleme, ham kopya ve ürün olarak sunma bu onayın dışındadır.
+# Metin kapalı sözlükten verilir (izin belgesi §6, 26 Aralık 2026): özet, olay, gerekçe ve sonuç; bilinmeyen her söz `[…]`dir. Bir açık ad görülürse `metin: "yok"` satırı geri konur (`ham_saklama` satırının altına).
+# Kaynağın tamamını kapatmak için: `durum: olculecek`, `npm run manifest`, `npm run araclar-sozlesme`, yeniden yayın. Araç metinleri ve yönerge durumu buradan okur.
+#
+# robots.txt 404. Sitede birimin adından başka hak ve koşul sözü okunmadı.
+kimlik: uyusmazlik
+ad: Uyuşmazlık Mahkemesi kararları
+katman: canli
+erisim: html
+egress: worker
+kova: uyusmazlik
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [kararlar.uyusmazlik.gov.tr]
+robots: yok_404
+kosullar: bilinmiyor
+# Mahkeme tarafları baş harfle yazar, ama okunan yirmi kararın birinde ad gövdede açık kalmış; heyet ve savcı adları açıktır. Ham kopya tutulmaz.
+kisisel_veri: yuksek
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: uyusmazlik, alan: uyusmazlik }
+kanarya:
+  islem: ara
+  govde: {}
+  # 24 Aralık 2026'da kaydedilen gerçek listede ağsız okunan: 20 karar.
+  beklenen_en_az: 20
+  # Doğrulama ağsızdır: kaydedilen o sayfada, kapının kendi koduyla (25 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-25"
+payda_notu: "Sitenin listesi ve araması ilk 20 kararı gösterir; toplam sayı ölçülmedi."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-25"
+  rapor: docs/olcum/2026-12-25-yeni-kaynaklar-2-denemesi.md
+# Kendi uyarlayıcısı vardır (araması form durumu taşır): gövdeleri `isci.schema.json` `islemler.uyusmazlik`tadır.
+genel_adaptor: null

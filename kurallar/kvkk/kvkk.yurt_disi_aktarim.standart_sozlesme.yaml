@@ -1,0 +1,46 @@
+kimlik: kvkk.yurt_disi_aktarim.standart_sozlesme
+surum: 5
+baslik: "Standart sözleşmeye dayanan yurt dışı aktarım"
+alan: kvkk
+tetik:
+  tum:
+    - kisisel_veri: true
+    - yurt_disi_aktarim: true
+    - aktarim_dayanagi: standart_sozlesme
+yukumluluk: >
+  Yeterlilik kararı yoksa, 5 inci ve 6 ncı maddelerdeki şartlardan birinin varlığı ve ilgili kişinin aktarımın
+  yapılacağı ülkede de haklarını kullanma ve etkili kanun yollarına başvurma imkânının bulunması kaydıyla,
+  taraflarca Kurul tarafından ilan edilen standart sözleşmenin sağlanması gerekir. Standart sözleşme, Kurulun
+  ilan ettiği metindir (veri kategorileri, veri aktarımının amaçları, alıcı ve alıcı grupları, veri alıcısı
+  tarafından alınacak teknik ve idari tedbirler ve özel nitelikli kişisel veriler için alınan ek önlemler gibi
+  hususları ihtiva eder); başka bir metin (ör. tarafların kendi hazırladığı sözleşme ya da Avrupa Birliği'nin standart
+  sözleşme maddeleri) bu bent kapsamında standart sözleşme sayılmaz. Metin hiçbir değişiklik yapılmadan kullanılır;
+  tarafların ya da imzaya yetkili temsilcilerinin imzalaması zorunludur (tr://yonetmelik/40863/m14).
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m9/f4
+    tertip: "5"
+    alinti: "Kişisel veriler, yeterlilik kararının bulunmaması durumunda, 5 inci ve 6 ncı maddelerde belirtilen şartlardan birinin varlığı,"
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m9/f4
+    tertip: "5"
+    alinti: "ilgili kişinin aktarımın yapılacağı ülkede de haklarını kullanma ve etkili kanun yollarına başvurma imkânının bulunması kaydıyla, aşağıda belirtilen uygun güvencelerden birinin taraflarca sağlanması halinde veri sorumluları ve veri işleyenler tarafından yurt dışına aktarılabilir:"
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m9/f4
+    tertip: "5"
+    alinti: "c) Kurul tarafından ilan edilen, veri kategorileri, veri aktarımının amaçları, alıcı ve alıcı grupları, veri alıcısı tarafından alınacak teknik ve idari tedbirler, özel nitelikli kişisel veriler için alınan ek önlemler gibi hususları ihtiva eden standart sözleşmenin varlığı."
+    metin_sha256: "478de5b01c3ab77beef3d3dac72f4b17733db76b91805b2372d32e532f7e70d2"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.yurt_disi_aktarim.genel_sistem
+  - kvkk.yurt_disi_aktarim.standart_sozlesme_bildirimi
+veri_yeri_etkisi: kosullu
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

@@ -1,0 +1,35 @@
+# TEST KOPYASI: sources/aym.yaml ile aynıdır; yalnız aktif olmak için gereken alanlar farklıdır
+# (durum: aktif, egress: tr, robots: izinli, kosullar: izinli, kanarya.elle_dogrulandi dolu).
+# Sonraki görevlerin testleri bunu HUKUK_TR_KAYNAKLAR ile enjekte eder. Gerçek manifest değişirse burayı da
+# aynı değişiklikle güncelleyin (test_test_manifestleri_gercekten_yalniz_politika_alanlarinda_ayrilir denetler).
+kimlik: aym
+ad: Anayasa Mahkemesi Kararlar Bilgi Bankası
+katman: canli
+erisim: api
+egress: tr
+kova: aym
+hiz: { istek: 1, saniye: 1, eszamanli: 1 }
+devre_kesici_sn: 120
+# Kaynağa giden isteklerin (yönlendirmeler dahil) gidebileceği tek hostlar; başkası reddedilir.
+izinli_hostlar: [kararlarbilgibankasi.anayasa.gov.tr, normkararlarbilgibankasi.anayasa.gov.tr]
+robots: izinli
+kosullar: izinli
+kisisel_veri: dusuk
+ham_saklama: true
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: anayasa, alan: anayasa }
+kanarya:
+  islem: ara
+  govde: { tip: BireyselBasvuru, sorgu: kira, boyut: 3 }
+  beklenen_en_az: 1
+  elle_dogrulandi: "2026-12-21"
+payda_notu: "Norm denetimi + bireysel başvuru ~25.900."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-21"
+  rapor: docs/olcum/2026-12-21-politika.json

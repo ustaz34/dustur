@@ -1,0 +1,44 @@
+{
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": ["hukuki_gorus_degildir", "hesaplanamadi"],
+  "kaynak": "hesap",
+  "kaynaklar_durumu": [
+    { "kaynak": "hesap", "durum": "tamam" }
+  ],
+  "sorgu": { "sure": "listede_yok", "baslangic": "2026-12-01" },
+  "sorgu_yorumu": { "terimler": null, "maddeler": null, "notlar": [] },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "hesap",
+      "sure": "listede_yok",
+      "ad": "Listede olmayan süre",
+      "durum": "hesaplanamadi",
+      "en_erken": null,
+      "en_gec": null,
+      "neden": null,
+      "ne_yapmali": "Örnek: maddeyi okuyun (SENTETİK TEST KAYDI).",
+      "baslangic": { "tarih": "2026-12-01", "olay": null },
+      "kullanim": null,
+      "adimlar": [],
+      "belirsizlikler": [],
+      "varsayimlar": [],
+      "kapsamaz": [],
+      "nitelik": null,
+      "dayanaklar": [],
+      "surum": null,
+      "dogrulama_tarihi": null,
+      "inceleme_notu": "uygulanan bir süre kuralı yok; hukukçu onaylı değil",
+      "metin_karsilastirma": { "durum": "yapilmadi", "arsiv_metin_tarihi": null },
+      "tatil_listesi": { "yillar": [], "kaynak": null, "alinma_tarihi": null },
+      "validity_signal": null,
+      "bayatlik": null,
+      "consensus_signal": null
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "require_human_review",
+  "olcum_zamani": "2026-12-24T10:00:00+03:00"
+}

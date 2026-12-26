@@ -1,0 +1,72 @@
+# Türkiye Barolar Birliği Disiplin Kurulu kararları (www.barobirlik.org.tr). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Tasarım: docs/superpowers/specs/2026-12-24-yeni-kaynaklar-design.md §6. Ölçüm: docs/olcum/2026-12-25-yeni-kaynaklar-2-denemesi.md.
+# İzin: docs/izinler/tbb-2026-12-25.md (kullanıcı onayı, 24 ve 25 Aralık 2026). Toplu yükleme, ham kopya ve ürün olarak sunma bu onayın dışındadır.
+# Kapatmak için: `durum: olculecek`, `npm run manifest`, `npm run araclar-sozlesme`, yeniden yayın.
+# Metin kapalı sözlükten verilir (izin belgesi §6, 26 Aralık 2026): konu, gerekçe ve sonuç; bilinmeyen her söz `[…]`dir. Bir açık ad görülürse aşağıda `metin: "yok"` yapılır.
+#
+# robots.txt 404. Sitenin altındaki «Tüm hakları saklıdır» satırından başka koşul okunmadı.
+# `.gov.tr` altında olmayan tek host: adı `manifest.py` `EK_IZINLI_HOSTLAR`dadır (kullanıcı onayı, 25 Aralık 2026).
+kimlik: tbb
+ad: Türkiye Barolar Birliği Disiplin Kurulu kararları
+katman: canli
+erisim: html
+egress: worker
+kova: tbb
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [www.barobirlik.org.tr]
+robots: yok_404
+kosullar: bilinmiyor
+# Örnek kararda kurum adları noktayla kapatmış; tek örnek bütün kararları göstermez. Ham kopya tutulmaz.
+kisisel_veri: yuksek
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  # 24 Aralık 2026'da kaydedilen gerçek listede ağsız okunan: 10 karar.
+  beklenen_en_az: 10
+  # Doğrulama ağsızdır: kaydedilen o sayfada, kapının kendi koduyla (25 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-25"
+payda_notu: "Sitenin yayımladığı disiplin kararları, sayfa başına 10 karar; toplam sayı ölçülmedi."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-25"
+  rapor: docs/olcum/2026-12-25-yeni-kaynaklar-2-denemesi.md
+# Kalıplar `giu` ile derlenir (gateway/src/kaynak/adaptorler/liste-belge.ts); alanların anlamı gateway/src/kurumlar.ts `ListeBelgeAyari`ndadır.
+genel_adaptor:
+  tur: liste_belge
+  kurum: Türkiye Barolar Birliği Disiplin Kurulu
+  tanim: Barolar Birliği disiplin kararları
+  belge_turu: TBB_DISIPLIN_KARARI
+  tip: karar
+  sinif: karar
+  baslik: "{konu}"
+  # `yil=0` bütün yıllardır: parametresiz sayfa içinde bulunulan yılı açar, 1 Ocak'ta boştur.
+  adres: https://www.barobirlik.org.tr/disiplin-kararlari?yil=0
+  sayfa_parametresi: page
+  sayfa_satiri: 10
+  baglanti: '^https://www\.barobirlik\.org\.tr/disiplin-kararlari/[0-9]+$'
+  alinan: null
+  kimlik_kalibi: null
+  # Numara ile bağlantının arasında kararın konusu yazar.
+  numara_uzakligi: 1500
+  alanlar:
+    # Satırın bütün başlık alanı: konu metni başka bir kararın numarasını ve tarihini anabilir.
+    sayi: 'Tarih ?: ?[0-9]{1,2} \p{L}+ [0-9]{4} Esas No ?: ?[0-9]{4}/[0-9]+ Karar No ?: ?([0-9]{4}/[0-9]+)'
+    esas: 'Esas No ?: ?([0-9]{4}/[0-9]+)'
+    tarih: 'Tarih ?: ?([0-9]{1,2} \p{L}+ [0-9]{4})'
+    konu: 'Tarih ?: ?[0-9]{1,2} \p{L}+ [0-9]{4} Esas No ?: ?[0-9]{4}/[0-9]+ Karar No ?: ?[0-9]{4}/[0-9]+ (.+)$'
+  # Arama kutusu «Konu, karar no veya esas no ara…» der: kararın metninde aradığı görülmedi.
+  arama: { yontem: get, metin: arama, baslik: null, sayi: arama, sabit: {} }
+  # «tam»: `tbb.ts` konu, gerekçe ve sonucu kapalı sözlükten süzer (izin belgesi §6).
+  metin: "tam"
+  izinli_basliklar: []
+  belge: { bas: '<article class="dk-doc"', son: '</article>' }
+  sabit_not: "tbb: verilen metin konu, gerekçe ve sonuçtur; baro kararından önceki anlatım çoğu kez verilmez. Yalnız bilinen sözcükler gösterilir: […] gizlenen sözdür (ad, yer ya da sözlükte olmayan sözcük). Kişi adı burada aranamaz, tam metin resmî bağlantıda"

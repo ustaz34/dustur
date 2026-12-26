@@ -1,0 +1,174 @@
+// Yetenek metinleri (`yetenekler/<ad>/SKILL.md`): ön bilgi, sabit iç yapı ve metnin araçlarla bağı.
+//
+// Metin elle yazılır, araçlar değişir. Sessizce eskimesin diye her örnek çağrı aracın kendi girdi şemasından geçirilir, ters tırnak içindeki her ad kodda aranır.
+// Yetenek hukuki bilgi taşımaz: süre, ceza ve tutar metne yazılmaz, araçtan okunur. Yayımlanan özet ve boy `yeni-protokol.workers.test.ts`tedir. Ağ yok.
+
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { describe, expect, test } from "vitest";
+import { parse as yamlCoz } from "yaml";
+import type { z } from "zod";
+
+import { araclariKaydet } from "../src/araclar";
+import { HesaplaGirdisi } from "../src/araclar/hesapla";
+import { KararGetirGirdisi } from "../src/araclar/karar";
+import { KarsiTezGirdisi } from "../src/araclar/karsi-tez";
+import { KaynakSaglikGirdisi } from "../src/araclar/kaynak-saglik";
+import { KurumKarariAraGirdisi, KurumKarariGetirGirdisi } from "../src/araclar/kurum-karari";
+import { MevzuatAraGirdisi, MevzuatGetirGirdisi } from "../src/araclar/mevzuat";
+import { MevzuatTakipGirdisi } from "../src/araclar/mevzuat-takip";
+import { ResmiGazeteAraGirdisi } from "../src/araclar/resmi-gazete";
+import { MevzuatTarihceGirdisi } from "../src/araclar/tarihce";
+import { TopluSorguGirdisi } from "../src/araclar/toplu-sorgu";
+import { SemaTaraGirdisi, UyumKontrolGirdisi } from "../src/araclar/uyum";
+import { yetenekGetir } from "../src/araclar/yetenek";
+import type { Env } from "../src/env";
+import { KararAraGirdisi } from "../src/federasyon";
+import { KunyeDogrulaGirdisi } from "../src/kunye-dogrula";
+import { manifestler } from "../src/manifestler";
+import { ayristir } from "../src/tr-uri";
+import { YETENEKLER } from "../src/yetenekler";
+import { cagrilar, DIZGE } from "./yardimci/cagrilar";
+
+type Json = any;
+
+const GATEWAY = join(dirname(fileURLToPath(import.meta.url)), "..");
+const SOZLESME = JSON.parse(readFileSync(join(GATEWAY, "..", "contract", "araclar.json"), "utf-8")) as { araclar: { name: string; inputSchema: { properties: Json } }[] };
+
+const ADLAR = ["hukukcu-gibi-dusun", "hukuk-arastirma", "emsal-karar", "atif-denetimi", "karsi-gorus", "sure-hesabi", "yazilim-uyumu", "kvkk-incelemesi", "sozlesme-inceleme", "mevzuat-degisikligi", "idari-ceza-itiraz", "son-kontrol"];
+const BASLIKLAR = ["Ne zaman", "Önce sorun", "Düşünme sırası", "Araç sırası", "Son denetim", "Çıktı"];
+
+/**
+ * BİRLEŞTİRMEDE GELECEK (26 Aralık 2026): `mevzuat-degisikligi` bu iki aracı ve bu alanı anar, tanımları başka dallardadır. O dallar birleşince aşağıdaki sınama düşer: liste boşaltılır ve araçların
+ * şemaları `SIKI_SEMALAR`a eklenir, böylece örnekler gerçek şemadan geçer. Dallardan biri birleşmezse yetenekteki cümlesi çıkarılır.
+ */
+const BIRLESTIRMEDE_GELECEK = { araclar: [] as string[], alanlar: [] as string[], ciktilar: [] as string[] };
+
+const SIKI_SEMALAR: Readonly<Record<string, z.ZodType>> = {
+  hesapla: HesaplaGirdisi,
+  karar_ara: KararAraGirdisi,
+  karar_getir: KararGetirGirdisi,
+  karsi_tez_tara: KarsiTezGirdisi,
+  kaynak_saglik: KaynakSaglikGirdisi,
+  kunye_dogrula: KunyeDogrulaGirdisi,
+  kurum_karari_ara: KurumKarariAraGirdisi,
+  kurum_karari_getir: KurumKarariGetirGirdisi,
+  mevzuat_ara: MevzuatAraGirdisi,
+  mevzuat_getir: MevzuatGetirGirdisi,
+  mevzuat_takip: MevzuatTakipGirdisi,
+  mevzuat_tarihce: MevzuatTarihceGirdisi,
+  resmi_gazete_ara: ResmiGazeteAraGirdisi,
+  sema_tara: SemaTaraGirdisi,
+  toplu_sorgu: TopluSorguGirdisi,
+  uyum_kontrol: UyumKontrolGirdisi,
+};
+
+/** Kapının kaydettiği araçların işleyicileri. Aşağıda yalnız ağa çıkmayanlar çağrılır. */
+const ISLEYICILER = new Map<string, (girdi: Json) => Promise<Json>>();
+araclariKaydet({ registerTool: (ad: string, _tanim: unknown, isle: (girdi: Json) => Promise<Json>) => ISLEYICILER.set(ad, isle), registerResource: () => undefined } as unknown as McpServer, { env: {} as Env, manifestler });
+
+/** Metnin örnek çağrıları yerine «…» yazılmış hâli. */
+const cagrisiz = (metin: string): string => cagrilar(metin).reduce((m, c) => m.replace(c.ham, "…"), metin);
+
+/** Kodun kullandığı adlar: kapının kaynak dosyaları (yorumlar ve yetenek modülü hariç) ile yayımlanan şemalar. */
+const KOD_ADLARI: ReadonlySet<string> = (() => {
+  const src = join(GATEWAY, "src");
+  const dosyalar = readdirSync(src, { recursive: true, encoding: "utf-8" }).filter((d) => d.endsWith(".ts") && !/yetenek|yeni-protokol|yonerge/.test(d));
+  const kod = dosyalar.map((d) => readFileSync(join(src, d), "utf-8").replace(/\/\*[\s\S]*?\*\/|(?<=^|\s)\/\/.*$/gmu, ""));
+  const semalar = ["contract/araclar.json", "contract/schemas/zarf.schema.json"].map((d) => readFileSync(join(GATEWAY, "..", d), "utf-8"));
+  return new Set([...kod, ...semalar].flatMap((m) => m.match(/[a-z0-9_]+/g) ?? []));
+})();
+
+test("on iki yetenek bu sıradadır ve her dizin yayımlanır", () => {
+  expect(YETENEKLER.map((y) => y.ad)).toEqual(ADLAR);
+  expect(readdirSync(join(GATEWAY, "yetenekler")).sort()).toEqual([...ADLAR].sort());
+});
+
+test("birleştirmede gelecek araçlar ve alan sözleşmede henüz yoktur (düşerse: listeyi boşaltın, şemalarını ekleyin)", () => {
+  expect(SOZLESME.araclar.map((a) => a.name).filter((ad) => BIRLESTIRMEDE_GELECEK.araclar.includes(ad))).toEqual([]);
+  expect(SOZLESME.araclar.flatMap((a) => Object.keys(a.inputSchema.properties)).filter((alan) => BIRLESTIRMEDE_GELECEK.alanlar.includes(alan))).toEqual([]);
+});
+
+describe.each(YETENEKLER.map((y) => [y.ad, y] as const))("%s", (ad, { aciklama, metin, govde }) => {
+  test("ön bilgi yalnız ad ve açıklamadır, dizinle ve dosyayla aynıdır", () => {
+    expect(metin).toBe(readFileSync(join(GATEWAY, "yetenekler", ad, "SKILL.md"), "utf-8"));
+    expect(metin).not.toContain("\r");
+    const [, onBilgi, kalan] = /^---\n([\s\S]*?)\n---\n+([\s\S]*)$/.exec(metin)!;
+    expect(yamlCoz(onBilgi!)).toEqual({ name: ad, description: aciklama });
+    expect(kalan).toBe(govde);
+    expect(ad).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/); // komut adı olur: `/<sunucu>:<ad>`
+    expect(aciklama.length).toBeLessThanOrEqual(400);
+  });
+
+  test("altı bölüm bu sıradadır; çıktı hukukçu incelemesinden geçmediğini söyler, denetim atıfları doğrulatır", () => {
+    expect([...govde.matchAll(/^## (.+)$/gm)].map((m) => m[1])).toEqual(BASLIKLAR);
+    const bolum = Object.fromEntries(govde.split(/^## /m).slice(1).map((b) => [b.slice(0, b.indexOf("\n")), b]));
+    expect(bolum["Çıktı"]).toContain("hukukçu incelemesinden geçmedi");
+    expect(bolum["Son denetim"]).toContain("kunye_dogrula");
+    for (const b of ["Düşünme sırası", "Çıktı"]) expect(bolum[b], b).toMatch(/^1\. /m);
+  });
+
+  test("her örnek çağrı aracın girdi şemasından geçer, her `tr://` adresi çözülür", () => {
+    const hepsi = cagrilar(govde);
+    expect(hepsi.length).toBeGreaterThan(2);
+    for (const { ad: arac, ham, girdi } of hepsi) {
+      if (BIRLESTIRMEDE_GELECEK.araclar.includes(arac)) continue;
+      const bilinen = Object.fromEntries(Object.entries(girdi).filter(([alan]) => !BIRLESTIRMEDE_GELECEK.alanlar.includes(alan)));
+      expect(SIKI_SEMALAR[arac], `${ham}: bilinmeyen araç`).toBeDefined();
+      const sonuc = SIKI_SEMALAR[arac]!.safeParse(bilinen);
+      expect(sonuc.success, `${ham}: ${sonuc.success ? "" : sonuc.error.message}`).toBe(true);
+      for (const adres of ham.match(/tr:\/\/[^"]+/g) ?? []) expect(ayristir(adres), adres).not.toBeNull();
+    }
+  });
+
+  // Şemadan geçen örnek yine de sonuçsuz kalabilir (süre, kanununu ya da tebliğ biçimini ister): `hesapla` örnekleri gün verir.
+  test("ağa çıkmayan örnekler sonuç verir", async () => {
+    for (const { ad: arac, ham, girdi } of cagrilar(govde).filter((c) => ["hesapla", "uyum_kontrol", "sema_tara"].includes(c.ad))) {
+      const yanit = await ISLEYICILER.get(arac)!(girdi);
+      expect(yanit.isError ?? false, `${ham}: ${yanit.content[0].text.slice(0, 300)}`).toBe(false);
+      const { durum, sonuclar } = JSON.parse(yanit.content[0].text);
+      expect(durum, ham).toBe("sonuc_var");
+      if (arac === "hesapla" && girdi.sure !== "listede_yok") expect(sonuclar[0].durum, `${ham}: ${JSON.stringify(sonuclar[0]).slice(0, 500)}`).toMatch(/^(?:tek|iki)_tarih$/);
+    }
+  });
+
+  test("ters tırnaktaki ve alt çizgili her ad gerçektir", () => {
+    const kalan = cagrisiz(govde);
+    const tirnakli = [...kalan.matchAll(/`([^`]+)`/g)].map((m) => m[1]!).filter((s) => !["…", "[…]"].includes(s));
+    const altCizgili = kalan.replace(DIZGE, "").match(/[a-z0-9]+(?:_[a-z0-9]+)+/g) ?? [];
+    const bilinen = (s: string): boolean => KOD_ADLARI.has(s) || ADLAR.includes(s) || Object.values(BIRLESTIRMEDE_GELECEK).flat().includes(s);
+    expect([...tirnakli, ...altCizgili].filter((s) => !bilinen(s))).toEqual([]);
+  });
+
+  // Ezberden yazılan süre ya da tutar, kanun değişince yanlış olur ve ajan onu araçtan okumaz.
+  test("süre, ceza ve tutar yazılmaz; üstün güvence verilmez", () => {
+    const kalan = cagrisiz(govde);
+    expect(kalan.match(/(?:\d+|\b(?:iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|yirmi|otuz|kırk|altmış|doksan|yüz)(?:\s+(?:beş|dört))?)\s*(?:iş\s+|takvim\s+)?(?:gün|hafta|ay|yıl|saat|TL|lira)(?![\p{L}])|%\s*\d|\d\s*%/giu) ?? []).toEqual([]);
+    expect(kalan).not.toMatch(/(?:TBK|TMK|HMK|CMK|TCK|KVKK|TTK)(?:\s|')*m(?:\.|adde)\s*\d/u); // örnek çağrıların dışında madde numarası yok
+    expect(kalan).not.toMatch(/garanti|yüzde yüz|hukukçu onaylı/iu);
+  });
+});
+
+test("yöntem yeteneği öbürlerinin hepsine yönlendirir", () => {
+  const { govde } = YETENEKLER[0]!;
+  for (const ad of ADLAR.slice(1)) expect(govde, ad).toContain(`\`${ad}\``);
+});
+
+describe("yetenek_getir", () => {
+  const metni = async (girdi: Json): Promise<string> => ((await yetenekGetir(girdi, undefined)).content[0] as { text: string }).text;
+
+  test("ad yazılmazsa hepsinin adı ve ne zaman kullanılacağı döner", async () => {
+    expect(await metni({})).toBe(YETENEKLER.map((y) => `- ${y.ad}: ${y.aciklama}`).join("\n"));
+  });
+
+  test("adla istenen yetenek ön bilgisiz ve eksiksiz döner", async () => {
+    for (const y of YETENEKLER) expect(await metni({ ad: y.ad })).toBe(y.metin.slice(y.metin.indexOf("\n---\n") + 5).trimStart());
+  });
+
+  test("bilinmeyen ad ve fazla alan reddedilir", async () => {
+    for (const girdi of [{ ad: "emsal" }, { isim: "emsal-karar" }]) expect((await yetenekGetir(girdi, undefined)).isError, JSON.stringify(girdi)).toBe(true);
+  });
+});

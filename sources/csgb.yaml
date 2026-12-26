@@ -1,0 +1,66 @@
+# Kamu toplu sözleşmeleri (ÇSGB) (www.csgb.gov.tr). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Tasarım: docs/superpowers/specs/2026-12-24-yeni-kaynaklar-design.md §6. Ölçüm: docs/olcum/2026-12-25-yeni-kaynaklar-2-denemesi.md.
+# İzin: docs/izinler/csgb-2026-12-25.md (kullanıcı onayı, 24 ve 25 Aralık 2026). Toplu yükleme ve ham kopya bu onayın dışındadır.
+# Kapatmak için: `durum: olculecek`, `npm run manifest`, `npm run araclar-sozlesme`, yeniden yayın.
+#
+# robots.txt 404. Sitenin altındaki «Tüm Hakları Saklıdır» satırından başka koşul okunmadı.
+kimlik: csgb
+ad: Kamu toplu sözleşmeleri (ÇSGB)
+katman: canli
+erisim: html
+egress: worker
+kova: csgb
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [www.csgb.gov.tr]
+robots: yok_404
+kosullar: bilinmiyor
+kisisel_veri: dusuk
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  # 24 Aralık 2026'da kaydedilen gerçek listede ağsız okunan: 7 sözleşme (sayfada 68 belge var).
+  beklenen_en_az: 7
+  # Doğrulama ağsızdır: kaydedilen o sayfada, kapının kendi koduyla (25 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-25"
+payda_notu: "Sayfadaki 7 kamu toplu sözleşmesi (24 Aralık 2026); 2020–2021 dönemi listede yok. Yalnız künye ve resmî bağlantı verilir: dosyalar büyük taramalardır."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-25"
+  rapor: docs/olcum/2026-12-25-yeni-kaynaklar-2-denemesi.md
+# Kalıplar `giu` ile derlenir (gateway/src/kaynak/adaptorler/liste-belge.ts); alanların anlamı gateway/src/kurumlar.ts `ListeBelgeAyari`ndadır.
+genel_adaptor:
+  tur: liste_belge
+  kurum: Çalışma ve Sosyal Güvenlik Bakanlığı
+  tanim: kamu toplu sözleşmeleri
+  belge_turu: KAMU_TOPLU_SOZLESMESI
+  tip: kurum_belgesi
+  sinif: null
+  baslik: "{sayi} Dönemi {konu}"
+  adres: https://www.csgb.gov.tr/cgm/tr/mevzuat/
+  sayfa_parametresi: null
+  sayfa_satiri: null
+  baglanti: '^https://www\.csgb\.gov\.tr/Media/[^?#]+\.pdf$'
+  alinan: '[0-9]{4} ?[-–] ?[0-9]{4} Dönem[iİ] .*Toplu Sözleşme \*\.XLS'
+  benzeri: 'sözleşme'
+  kimlik_kalibi: null
+  # Bağlantının metni boştur; dönem ve ad önünde yazar.
+  numara_uzakligi: 600
+  alanlar:
+    sayi: '([0-9]{4}) ?[-–] ?([0-9]{4}) Dönem[iİ]' # 2026-2027
+    esas: null
+    tarih: null
+    konu: '[0-9]{4} ?[-–] ?[0-9]{4} Dönem[iİ] (.+?) \*\.XLS'
+  arama: null
+  metin: "yok"
+  izinli_basliklar: []
+  belge: null
+  sabit_not: "csgb: sözleşmeler büyük taranmış dosyalardır, metni verilmez; resmî bağlantıdan açın"

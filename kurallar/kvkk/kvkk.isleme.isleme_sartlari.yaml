@@ -1,0 +1,124 @@
+kimlik: kvkk.isleme.isleme_sartlari
+surum: 5
+baslik: "Kişisel veri işlemek için açık rıza ya da kanundaki bir işleme şartı gerekir"
+alan: kvkk
+# Rol: yalnız veri sorumlusuna özgü yükümlülük; saf işleyen (veri_isleme_rolu: isleyen) için dönmez, rol bilinmiyorsa koşullu döner.
+tetik:
+  tum:
+    - kisisel_veri: true
+    - degil:
+        veri_isleme_rolu: isleyen
+yukumluluk: >
+  Kişisel veriler, ilgili kişinin açık rızası olmaksızın işlenemez. Açık rıza aranmaksızın işleme ancak 5 inci
+  maddenin ikinci fıkrasındaki şartlardan birinin varlığı hâlinde mümkündür: (a) kanunlarda açıkça öngörülmesi;
+  (b) fiili imkânsızlık nedeniyle rızasını açıklayamayacak durumda bulunan veya rızasına hukuki geçerlilik
+  tanınmayan kişinin kendisinin ya da bir başkasının hayatı veya beden bütünlüğünün korunması için zorunlu
+  olması; (c) sözleşmenin kurulması veya ifasıyla doğrudan doğruya ilgili olması kaydıyla, sözleşmenin
+  taraflarına ait kişisel verilerin işlenmesinin gerekli olması; (ç) veri sorumlusunun hukuki yükümlülüğünü
+  yerine getirebilmesi için zorunlu olması; (d) ilgili kişinin kendisi tarafından alenileştirilmiş olması; (e)
+  bir hakkın tesisi, kullanılması veya korunması için veri işlemenin zorunlu olması; (f) ilgili kişinin temel
+  hak ve özgürlüklerine zarar vermemek kaydıyla veri sorumlusunun meşru menfaatleri için veri işlenmesinin
+  zorunlu olması. Bu şartlar özel nitelikli olmayan kişisel veriler içindir; özel nitelikli kişisel veriler
+  bakımından 6 ncı maddenin üçüncü fıkrasındaki şartlar uygulanır (sözleşme ve meşru menfaat şartları o listede
+  yoktur, özel nitelikli veriye dayanak olamaz; hukuki yükümlülük şartı ise orada yalnız istihdam, iş sağlığı ve
+  güvenliği, sosyal güvenlik, sosyal hizmetler ve sosyal yardım alanlarındaki yükümlülükleri kapsar, m.6/3-f;
+  alenileştirme şartı orada, işlemenin alenileştirme iradesine uygunluğunu da arar, m.6/3-ç). Kişisel veriyi hukuka
+  aykırı olarak kaydetmek suçtur (m.17/1; 5237 m.135: bir yıldan üç yıla kadar hapis).
+parametreler: []
+dayanaklar:
+  - tr_uri: tr://kanun/6698/m5/f1
+    tertip: "5"
+    alinti: "Kişisel veriler ilgili kişinin açık rızası olmaksızın işlenemez."
+    metin_sha256: "4a74341c7800f29c93fbf8d0271c9683760b2c2ab3285a7c0b6fb28dfa2220e7"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m5/f2
+    tertip: "5"
+    alinti: "Aşağıdaki şartlardan birinin varlığı hâlinde, ilgili kişinin açık rızası aranmaksızın kişisel verilerinin işlenmesi mümkündür: a) Kanunlarda açıkça öngörülmesi."
+    metin_sha256: "4a74341c7800f29c93fbf8d0271c9683760b2c2ab3285a7c0b6fb28dfa2220e7"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m5/f2
+    tertip: "5"
+    alinti: "b) Fiili imkânsızlık nedeniyle rızasını açıklayamayacak durumda bulunan veya rızasına hukuki geçerlilik tanınmayan kişinin kendisinin ya da bir başkasının hayatı veya beden bütünlüğünün korunması için zorunlu olması."
+    metin_sha256: "4a74341c7800f29c93fbf8d0271c9683760b2c2ab3285a7c0b6fb28dfa2220e7"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m5/f2
+    tertip: "5"
+    alinti: "ç) Veri sorumlusunun hukuki yükümlülüğünü yerine getirebilmesi için zorunlu olması. d) İlgili kişinin kendisi tarafından alenileştirilmiş olması. e) Bir hakkın tesisi, kullanılması veya korunması için veri işlemenin zorunlu olması."
+    metin_sha256: "4a74341c7800f29c93fbf8d0271c9683760b2c2ab3285a7c0b6fb28dfa2220e7"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m5/f2
+    tertip: "5"
+    alinti: "c) Bir sözleşmenin kurulması veya ifasıyla doğrudan doğruya ilgili olması kaydıyla, sözleşmenin taraflarına ait kişisel verilerin işlenmesinin gerekli olması."
+    metin_sha256: "4a74341c7800f29c93fbf8d0271c9683760b2c2ab3285a7c0b6fb28dfa2220e7"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m5/f2/b-f
+    tertip: "5"
+    alinti: "f) İlgili kişinin temel hak ve özgürlüklerine zarar vermemek kaydıyla, veri sorumlusunun meşru menfaatleri için veri işlenmesinin zorunlu olması."
+    metin_sha256: "4a74341c7800f29c93fbf8d0271c9683760b2c2ab3285a7c0b6fb28dfa2220e7"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: tr://kanun/6698/m6/f3
+    tertip: "5"
+    alinti: "Özel nitelikli kişisel verilerin işlenmesi yasaktır. Ancak bu verilerin işlenmesi; a) İlgili kişinin açık rızasının olması, b) Kanunlarda açıkça öngörülmesi,"
+    metin_sha256: "c35557a695ce14520d07342bd370f55b2efff38438bccca49053b602a07c5fe0"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - kvkk.isleme.genel_ilkeler
+  - kvkk.isleme.sozlesme_sarti
+  - kvkk.isleme.mesru_menfaat_sarti
+  - kvkk.riza.acik_riza_nitelikleri
+  - kvkk.aydinlatma.zorunlu_unsurlar
+  - kvkk.isleme.yurt_ici_aktarim
+  - kvkk.ozel_nitelikli.isleme_yasagi_ve_sartlar
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null
+istisnalar:
+  - dayanak:
+      tr_uri: tr://kanun/6698/m28/f1
+      tertip: "5"
+      alinti: "a) Kişisel verilerin, üçüncü kişilere verilmemek ve veri güvenliğine ilişkin yükümlülüklere uyulmak kaydıyla gerçek kişiler tarafından tamamen kendisiyle veya aynı konutta yaşayan aile fertleriyle ilgili faaliyetler kapsamında işlenmesi."
+      metin_sha256: "f5a31be666edb0cd323f15469661ad27470e189ba237f906c332c22a04ec13ea"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Kişisel veriler üçüncü kişilere verilmemek ve veri güvenliği yükümlülüklerine uyulmak kaydıyla, gerçek kişilerce tamamen kendileriyle veya aynı konutta yaşayan aile fertleriyle ilgili faaliyetler kapsamında işleniyorsa Kanun hükümleri uygulanmaz (m.28/1-a)."
+  - dayanak:
+      tr_uri: tr://kanun/6698/m28/f1
+      tertip: "5"
+      alinti: "b) Kişisel verilerin resmi istatistik ile anonim hâle getirilmek suretiyle araştırma, planlama ve istatistik gibi amaçlarla işlenmesi."
+      metin_sha256: "f5a31be666edb0cd323f15469661ad27470e189ba237f906c332c22a04ec13ea"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Resmî istatistik ile anonim hâle getirilmek suretiyle araştırma, planlama ve istatistik gibi amaçlarla işleme Kanun kapsamı dışındadır (m.28/1-b)."
+  - dayanak:
+      tr_uri: tr://kanun/6698/m28/f1
+      tertip: "5"
+      alinti: "c) Kişisel verilerin millî savunmayı, millî güvenliği, kamu güvenliğini, kamu düzenini, ekonomik güvenliği, özel hayatın gizliliğini veya kişilik haklarını ihlal etmemek ya da suç teşkil etmemek kaydıyla, sanat, tarih, edebiyat veya bilimsel amaçlarla ya da ifade özgürlüğü kapsamında işlenmesi."
+      metin_sha256: "f5a31be666edb0cd323f15469661ad27470e189ba237f906c332c22a04ec13ea"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Millî savunma, millî güvenlik, kamu güvenliği, kamu düzeni, ekonomik güvenlik, özel hayatın gizliliği ve kişilik haklarını ihlal etmemek ve suç teşkil etmemek kaydıyla sanat, tarih, edebiyat, bilimsel amaç veya ifade özgürlüğü kapsamındaki işleme Kanun kapsamı dışındadır (m.28/1-c)."
+  - dayanak:
+      tr_uri: tr://kanun/6698/m28/f1
+      tertip: "5"
+      alinti: "ç) Kişisel verilerin millî savunmayı, millî güvenliği, kamu güvenliğini, kamu düzenini veya ekonomik güvenliği sağlamaya yönelik olarak kanunla görev ve yetki verilmiş kamu kurum ve kuruluşları tarafından yürütülen önleyici, koruyucu ve istihbari faaliyetler kapsamında işlenmesi."
+      metin_sha256: "f5a31be666edb0cd323f15469661ad27470e189ba237f906c332c22a04ec13ea"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Kanunla görev ve yetki verilmiş kamu kurum ve kuruluşlarının millî savunma, millî güvenlik, kamu güvenliği, kamu düzeni veya ekonomik güvenliği sağlamaya yönelik önleyici, koruyucu ve istihbari faaliyetleri kapsamındaki işleme Kanun kapsamı dışındadır (m.28/1-ç)."
+  - dayanak:
+      tr_uri: tr://kanun/6698/m28/f1
+      tertip: "5"
+      alinti: "d) Kişisel verilerin soruşturma, kovuşturma, yargılama veya infaz işlemlerine ilişkin olarak yargı makamları veya infaz mercileri tarafından işlenmesi."
+      metin_sha256: "f5a31be666edb0cd323f15469661ad27470e189ba237f906c332c22a04ec13ea"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "Soruşturma, kovuşturma, yargılama veya infaz işlemlerine ilişkin olarak yargı makamları veya infaz mercilerince yapılan işleme Kanun kapsamı dışındadır (m.28/1-d)."

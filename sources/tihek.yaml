@@ -1,0 +1,68 @@
+# Türkiye İnsan Hakları ve Eşitlik Kurumu (TİHEK) Kurul kararları (www.tihek.gov.tr). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Plan: docs/superpowers/plans/2026-12-25-yeni-kaynaklar-2-plan.md, Görev 11. Ölçüm: docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md.
+# İzin: docs/izinler/tihek-2026-12-25.md (kullanıcı onayı, 24 ve 25 Aralık 2026). Toplu yükleme, ham kopya ve ürün olarak sunma bu onayın dışındadır.
+# Kapatmak için: `durum: olculecek`, `npm run manifest`, `npm run araclar-sozlesme`, yeniden yayın.
+#
+# robots.txt 404 (çıplak alan adınınki oraya yönlendirir). Sitenin altında «©TİHEK Tüm hakları saklıdır.» yazar.
+kimlik: tihek
+ad: Türkiye İnsan Hakları ve Eşitlik Kurumu kararları
+katman: canli
+erisim: html
+egress: worker
+kova: tihek
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [www.tihek.gov.tr]
+robots: yok_404
+kosullar: bilinmiyor
+# Kararlar ayrımcılık ve kötü muamele başvurularıdır: sağlık, engellilik, tutukluluk gibi hassas bilgi taşır. Okunan tek kararda başvuran baş harfleriyle yazıyordu; tek örnek bütün kararları göstermez.
+kisisel_veri: yuksek
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  # 25 Aralık 2026'da kaydedilen gerçek yanıtta ağsız okunan: 10 karar.
+  beklenen_en_az: 10
+  # Doğrulama ağsızdır: kaydedilen o yanıtta, kapının kendi koduyla (25 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-25"
+payda_notu: "Sitenin listesinde 5.105 Kurul kararı, sayfa başına 10 (25 Aralık 2026). Yalnız künye, karar türü, kurumun kısa özeti ve resmî bağlantı verilir."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-25"
+  rapor: docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md
+# Alanların anlamı gateway/src/kurumlar.ts `ListeBelgeAyari`ndadır. Liste sayfası boş bir tablodur: satırları sayfanın betiği JSON veren uçtan alır. Ucun adresi, formu ve satırın alanları
+# gateway/src/kaynak/adaptorler/tihek.ts `tihekEki`ndedir; `alanlar` ve `numara_uzakligi` bu yüzden satır okumaz, yalnız hangi alanların dolu geldiğini söyler.
+genel_adaptor:
+  tur: liste_belge
+  kurum: Türkiye İnsan Hakları ve Eşitlik Kurumu
+  tanim: ayrımcılık, kötü muamele # kurum açıklamasının sınırı 600 karakter
+  belge_turu: TIHEK_KARARI
+  tip: karar
+  sinif: karar
+  baslik: "{konu}"
+  adres: https://www.tihek.gov.tr/kategori/pages/kararlar
+  sayfa_parametresi: start # adreste değil formda: atlanacak satır sayısı
+  sayfa_satiri: 10
+  baglanti: '^https://www\.tihek\.gov\.tr/public/images/kararlar/[^/?#]+\.pdf$'
+  alinan: null
+  kimlik_kalibi: null
+  numara_uzakligi: 120
+  alanlar:
+    sayi: '((?:19|20)[0-9]{2} ?/ ?[0-9]{1,5}) Say[ıi]l[ıi]'
+    esas: null
+    tarih: null # listede yalnız yıl var
+    konu: null
+  # Sitenin kelime kutusu: karar numarası için ayrı alan yoktur. Yıl aralığı `tihekEki`ndedir.
+  arama: { yontem: post, metin: kelime, baslik: null, sayi: kelime, sabit: {} }
+  # On kararlık kişi adı denetimi temiz çıkarsa "tam" olur (izin belgesi §6); başka satır değişmez.
+  metin: "yok"
+  izinli_basliklar: []
+  belge: null
+  sabit_not: "tihek: listede karar tarihi yazmaz, yalnız yılı bilinir; daire alanındaki söz karar türü ve kurumun kısa özetidir. Özetteki «…» kurumun kapattığı addır; uzun özet «[kısaltıldı]» ile biter"

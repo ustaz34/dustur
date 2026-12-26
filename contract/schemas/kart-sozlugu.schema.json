@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loop-hukuk.example/contract/schemas/kart-sozlugu.schema.json",
+  "title": "KartSozlugu",
+  "description": "İş kartının sözlüğü (kit spec §6.3): profil alanlarının gündelik dildeki sorusu (kurallar/kart/sorular.yaml) ve katalogda kuralı olmadığı bilinen konular (kurallar/kart/bosluklar.yaml). Derleyici (gateway/scripts/kurallar.mjs) iki dosyayı birleştirip bu şemayla doğrular ve kurallar.json içine `kart_sozlugu` alanı olarak gömer.",
+  "$comment": "TypeScript karşılığı gateway/src/uyum/tipler.ts (zod `KartSozlugu`); ikisi aynı belgeleri kabul eder ve reddeder (gateway/test/uyum/kart-sozlugu.test.ts). Şemanın ifade edemediği denetimleri gateway/scripts/kurallar-kart.mjs `sozlukHatalari` yapar: tetikte geçen her alanın sorusu, kapanmış boşluk, taslak kuraldan söz etmeyen metin.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sorular", "bosluklar"],
+  "properties": {
+    "sorular": {
+      "type": "object",
+      "propertyNames": { "$ref": "proje-profili.schema.json#/$defs/ProfilAlani" },
+      "additionalProperties": { "$ref": "kural.schema.json#/$defs/Metin", "type": "string", "maxLength": 140 }
+    },
+    "bosluklar": { "type": "array", "items": { "$ref": "#/$defs/Bosluk" } }
+  },
+  "$defs": {
+    "Bosluk": {
+      "description": "Kuralı olmayan konu. Yalnız «değerlendirilmedi» der: ne yükümlülüğün içeriğini ne de bekleyen bir taslağı söyler.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["no", "konu", "isler", "metin"],
+      "properties": {
+        "no": { "type": "string", "pattern": "^B[1-9][0-9]*$", "description": "docs/uyum-kapsam.md §2–§3'teki satırın numarası; bir satırın birden çok boşluğu olabilir. Kapanan boşluğun numarası yeniden kullanılmaz." },
+        "konu": { "$ref": "kural.schema.json#/$defs/Metin", "type": "string", "maxLength": 80 },
+        "isler": { "type": "array", "uniqueItems": true, "items": { "$ref": "kural.schema.json#/$defs/Is" }, "description": "Konunun görüneceği işler; boşsa hiçbir karta girmez." },
+        "tetik": { "$ref": "kural.schema.json#/$defs/Tetik", "description": "Doğruysa kart «dur» der, bilinmiyorsa alanı sorar, yanlışsa konu görünmez. Yoksa konu, işin «söylemediği» listesindedir." },
+        "adres": { "$ref": "kural.schema.json#/$defs/TrUri", "description": "Bu maddeye ya da altına dayanan ilk kural boşluğu kapatır: derleyici satırı reddeder. Madde aralığı ve adreslenemeyen madde yazılmaz." },
+        "metin": { "enum": ["tohum", "canli"], "description": "Kuralı yazmak için gereken metin: tohum = kanun metni eldeki görüntüde; canli = canlı kaynaktan okunmalı." }
+      }
+    }
+  }
+}

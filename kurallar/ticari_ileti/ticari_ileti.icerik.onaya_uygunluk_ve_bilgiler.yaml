@@ -1,0 +1,48 @@
+kimlik: ticari_ileti.icerik.onaya_uygunluk_ve_bilgiler
+surum: 6
+baslik: "Ticari elektronik iletinin içeriği: onaya uygunluk ve iletide bulunması gereken bilgiler"
+alan: ticari_ileti
+tetik:
+  alan: ticari_ileti
+  icinde: [sms, eposta, arama, push, mesajlasma_uygulamasi]
+yukumluluk: >
+  Ticari elektronik iletinin içeriği, alıcıdan alınan onaya uygun olmalıdır. İletide, hizmet sağlayıcının
+  tanınmasını sağlayan bilgiler ile haberleşmenin türüne bağlı olarak telefon numarası, faks numarası, kısa mesaj
+  numarası ve elektronik posta adresi gibi erişilebilir durumdaki iletişim bilgileri yer alır. Tacir ticaret unvanını
+  ve MERSİS numarasını, esnaf adını, soyadını ve T.C. ya da vergi kimlik numarasını verir (SMS'te tacir için MERSİS
+  numarası, aramada unvan ya da ad ve soyad yeter); niteliği anlaşılmayan iletiye "tanıtım" gibi bir ibare konur:
+  e-postada konu satırına, SMS'te ve aramada başa (tr://yonetmelik/20914/m8). İletide ayrıca, haberleşmenin türüne
+  bağlı olarak, iletinin konusu, amacı ve başkası adına yapılması hâlinde kimin adına yapıldığına ilişkin bilgilere de
+  yer verilir. Kanundaki ileti tanımı (m.2/1-c) açık uçludur ("gibi vasıtalar"): push bildirimi ve mesajlaşma
+  uygulaması iletilerinin kapsama girip girmediği hukuki değerlendirmedir. Kanuna aykırılıkta (m.7) hizmet sağlayıcıya
+  (elektronik ticaret faaliyetinde bulunan kişi, m.2/1-ç) ve aracı hizmet sağlayıcıya idari para cezası verilir:
+  Kanunda yazan tutar içerik onaya uygun değilse 1.000–5.000 TL (m.12/1-a), iletideki bilgiler eksikse 1.000–10.000 TL
+  (m.12/1-b), her yıl yeniden değerleme oranında artar: 5326 m.17/7.
+parametreler: []
+dayanaklar:
+  - tr_uri: "tr://kanun/6563/m7/f1"
+    tertip: "5"
+    alinti: "Ticari elektronik iletinin içeriği, alıcıdan alınan onaya uygun olmalıdır."
+    metin_sha256: "3bd98c52a14b21ace539d31efd767bd081b9b3e9741a4f400038d4dbd77ee324"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m7/f2"
+    tertip: "5"
+    alinti: "İletide, hizmet sağlayıcının tanınmasını sağlayan bilgiler ile haberleşmenin türüne bağlı olarak telefon numarası, faks numarası, kısa mesaj numarası ve elektronik posta adresi gibi erişilebilir durumdaki iletişim bilgileri yer alır."
+    metin_sha256: "3bd98c52a14b21ace539d31efd767bd081b9b3e9741a4f400038d4dbd77ee324"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m7/f3"
+    tertip: "5"
+    alinti: "İletide, haberleşmenin türüne bağlı olarak, iletinin konusu, amacı ve başkası adına yapılması hâlinde kimin adına yapıldığına ilişkin bilgilere de yer verilir."
+    metin_sha256: "3bd98c52a14b21ace539d31efd767bd081b9b3e9741a4f400038d4dbd77ee324"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - ticari_ileti.onay.onceden_onay
+  - ticari_ileti.ret.ret_hakki_ve_durdurma
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

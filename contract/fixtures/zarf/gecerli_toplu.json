@@ -1,0 +1,254 @@
+{
+  "dokum": {
+    "istenen": 8,
+    "tam": 6,
+    "yarim": 1,
+    "yapilamayan": 1,
+    "gecersiz": 0,
+    "satirlar": [
+      "k3: YAPILAMADI (istek payı bitti; hemen yeniden gönderilebilir). Bu konularda «yok» denemez.",
+      "k4: YARIM (süre bitti). Bakılamayan bölüm için «yok» denemez.",
+      "a2: tutmadı; aday var, sözünüzü desteklediği doğrulanmadı.",
+      "a3: tutmadı; aday var, arama yarım (süre bitti). Adayın sözünüzü desteklediği doğrulanmadı.",
+      "k1: 1 kayıt gösterildi, kaynakta 128. Uyarı: sorgu_dar_olabilir.",
+      "k2: k1 ile aynı iş; sayıları toplamayın.",
+      "Sorunsuz: a1, b1.",
+      "Bu yanıttan «yok» ya da «toplam şu kadar» sonucu çıkmaz."
+    ]
+  },
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": ["toplu_eksik", "olumsuz_bulgu_var", "sorgu_dar_olabilir"],
+  "kaynak": "bedesten,arsiv",
+  "kaynaklar_durumu": [
+    { "kaynak": "bedesten", "durum": "tamam", "sebep": null, "toplam": null },
+    { "kaynak": "arsiv", "durum": "tamam", "sebep": null, "toplam": null }
+  ],
+  "sorgu": { "atiflar": ["a1", "a2", "a3"], "aramalar": ["k1", "k2", "k3", "k4"], "belgeler": ["b1"] },
+  "sorgu_yorumu": { "terimler": null, "maddeler": null, "notlar": ["Sentetik fixture: künyeler ve metinler uydurmadır."] },
+  "toplam": null,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "toplu_is",
+      "ad": "a1",
+      "arac": "kunye_dogrula",
+      "kosu": "tam",
+      "neden": null,
+      "ayni": null,
+      "durum": "sonuc_var",
+      "uyari": [],
+      "notlar": [],
+      "dogrulama": {
+        "tip": "dogrulama",
+        "atif": { "tur": "kanun", "no": "6098", "madde": "344", "metindeki": "TBK m. 344" },
+        "var": true,
+        "kunye_eslesir": true,
+        "alinti_eslesir": "bilinmiyor",
+        "yururlukte": "yururlukte",
+        "hata_kodu": null,
+        "resmi_link": "https://mevzuat.adalet.gov.tr/mevzuat/1"
+      },
+      "kayitlar": [],
+      "gosterilen": 0,
+      "toplam": null,
+      "adaylar": null,
+      "belge_sirasi": null
+    },
+    {
+      "tip": "toplu_is",
+      "ad": "a2",
+      "arac": "kunye_dogrula",
+      "kosu": "tam",
+      "neden": null,
+      "ayni": null,
+      "durum": "sonuc_var",
+      "uyari": ["olumsuz_bulgu_var"],
+      "notlar": ["a2: kanunun son maddesi 649'dur; 950. madde yoktur."],
+      "dogrulama": {
+        "tip": "dogrulama",
+        "atif": { "tur": "kanun", "no": "6098", "madde": "950", "metindeki": "TBK m. 950" },
+        "var": false,
+        "kunye_eslesir": false,
+        "alinti_eslesir": "bilinmiyor",
+        "yururlukte": "bilinmiyor",
+        "hata_kodu": "bulunamadi"
+      },
+      "kayitlar": [],
+      "gosterilen": 0,
+      "toplam": null,
+      "adaylar": {
+        "arama": "tam",
+        "soz": "aday; sözünüzü desteklediği doğrulanmadı, metnini okuyun",
+        "kayitlar": [
+          {
+            "tip": "mevzuat",
+            "kaynak": "bedesten",
+            "kimlik": "bedesten_mevzuat:1",
+            "mevzuat_no": "6098",
+            "ad": "Türk Borçlar Kanunu",
+            "tur": "KANUN",
+            "tertip": "5",
+            "resmi_link": "https://mevzuat.adalet.gov.tr/mevzuat/1",
+            "tr_uri": "tr://kanun/6098",
+            "eslesen_maddeler": [{ "madde_no": "72", "tr_uri": "tr://kanun/6098/m72", "alinti": "Sentetik madde alıntısı.", "skor": 0.03 }],
+            "kaynak_kolu": "arsiv_tohum",
+            "alinma_zamani": "2026-12-20T03:00:00+03:00"
+          }
+        ],
+        "belge_sirasi": null
+      },
+      "belge_sirasi": null
+    },
+    {
+      "tip": "toplu_is",
+      "ad": "a3",
+      "arac": "kunye_dogrula",
+      "kosu": "tam",
+      "neden": null,
+      "ayni": null,
+      "durum": "sonuc_var",
+      "uyari": ["olumsuz_bulgu_var"],
+      "notlar": [],
+      "dogrulama": {
+        "tip": "dogrulama",
+        "atif": { "tur": "karar", "mahkeme": "Yargıtay", "daire": "3. Hukuk Dairesi", "esas_no": "2020/1", "karar_no": "2021/2" },
+        "var": true,
+        "kunye_eslesir": false,
+        "alinti_eslesir": "bilinmiyor",
+        "yururlukte": "bilinmiyor",
+        "hata_kodu": "kunye_uyusmaz"
+      },
+      "kayitlar": [],
+      "gosterilen": 0,
+      "toplam": null,
+      "adaylar": {
+        "arama": "yarim",
+        "soz": "aday; sözünüzü desteklediği doğrulanmadı, metnini okuyun",
+        "kayitlar": [
+          {
+            "tip": "karar",
+            "kaynak": "bedesten",
+            "kimlik": "bedesten:2",
+            "tur": "YARGITAYKARARI",
+            "mahkeme": "Yargıtay",
+            "daire": "3. Hukuk Dairesi",
+            "esas_no": "2020/3",
+            "karar_no": "2021/4",
+            "karar_tarihi": "2021-01-05",
+            "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/2",
+            "tr_uri": "tr://yargitay/3-hukuk-dairesi/2020-3/2021-4"
+          }
+        ],
+        "belge_sirasi": 1
+      },
+      "belge_sirasi": null
+    },
+    {
+      "tip": "toplu_is",
+      "ad": "k1",
+      "arac": "karar_ara",
+      "kosu": "tam",
+      "neden": null,
+      "ayni": null,
+      "durum": "sonuc_var",
+      "uyari": ["sorgu_dar_olabilir"],
+      "notlar": [],
+      "dogrulama": null,
+      "kayitlar": [
+        {
+          "tip": "karar",
+          "kaynak": "bedesten",
+          "kimlik": "bedesten:3",
+          "tur": "YARGITAYKARARI",
+          "mahkeme": "Yargıtay",
+          "daire": "3. Hukuk Dairesi",
+          "esas_no": "2022/5",
+          "karar_no": "2022/6",
+          "karar_tarihi": "2022-02-07",
+          "resmi_link": "https://mevzuat.adalet.gov.tr/ictihat/3",
+          "tr_uri": "tr://yargitay/3-hukuk-dairesi/2022-5/2022-6"
+        }
+      ],
+      "gosterilen": 1,
+      "toplam": 128,
+      "adaylar": null,
+      "belge_sirasi": null
+    },
+    {
+      "tip": "toplu_is",
+      "ad": "k2",
+      "arac": "karar_ara",
+      "kosu": "tam",
+      "neden": null,
+      "ayni": "k1",
+      "durum": "sonuc_var",
+      "uyari": [],
+      "notlar": [],
+      "dogrulama": null,
+      "kayitlar": [],
+      "gosterilen": 0,
+      "toplam": null,
+      "adaylar": null,
+      "belge_sirasi": null
+    },
+    {
+      "tip": "toplu_is",
+      "ad": "k4",
+      "arac": "mevzuat_ara",
+      "kosu": "yarim",
+      "neden": "sure",
+      "ayni": null,
+      "durum": null,
+      "uyari": [],
+      "notlar": [],
+      "dogrulama": null,
+      "kayitlar": [
+        {
+          "tip": "mevzuat",
+          "kaynak": "bedesten",
+          "kimlik": "bedesten_mevzuat:4",
+          "mevzuat_no": "6502",
+          "ad": "Tüketicinin Korunması Hakkında Kanun",
+          "tur": "KANUN",
+          "resmi_link": "https://mevzuat.adalet.gov.tr/mevzuat/4",
+          "tr_uri": "tr://kanun/6502"
+        }
+      ],
+      "gosterilen": 1,
+      "toplam": null,
+      "adaylar": null,
+      "belge_sirasi": null
+    },
+    {
+      "tip": "toplu_is",
+      "ad": "b1",
+      "arac": "mevzuat_getir",
+      "kosu": "tam",
+      "neden": null,
+      "ayni": null,
+      "durum": "sonuc_var",
+      "uyari": [],
+      "notlar": [],
+      "dogrulama": null,
+      "kayitlar": [],
+      "gosterilen": 0,
+      "toplam": null,
+      "adaylar": null,
+      "belge_sirasi": 0
+    }
+  ],
+  "belgeler": [
+    { "kunye": null, "mime": "text/plain", "metin": "Sentetik madde metni.", "token_tahmini": 6, "devam_imleci": null, "rol": "ana" },
+    { "kunye": null, "mime": "text/plain", "metin": "Sentetik karar bölümü.", "token_tahmini": 6, "devam_imleci": null, "rol": "ana" }
+  ],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-24T10:00:00+03:00",
+  "kalanlar": {
+    "aramalar": [
+      { "ad": "k3", "arac": "karar_ara", "girdi": { "metin": "\"tahliye taahhüdü\"" } },
+      { "ad": "k4", "arac": "mevzuat_ara", "girdi": { "ifade": "ayıplı mal" } },
+      { "ad": "aday-1", "arac": "karar_ara", "girdi": { "metin": "\"kira tespit davası\"", "alan": ["hukuk"] } }
+    ]
+  }
+}

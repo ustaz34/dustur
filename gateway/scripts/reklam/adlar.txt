@@ -1,0 +1,62 @@
+# Ad ya da soyadı olarak da kullanılan sözcükler. Okuyan: scripts/reklam-sozluk.mjs; pakete girmez.
+# Genel bilgiden elle yazıldı, bültenden ad alınmadı, lisanslı liste kopyalanmadı. Biçim: küçük harf, imsiz (İ I ı i → i, ş → s).
+# Buradaki bir sözcük olağan sözlüğe girse de «belirsiz» olur: büyük harfle yazılmışı hep gizlenir, küçük harflisi yanında maske, hitap ya da başka bir ad varsa gizlenir. Eklemek güvenlidir, çıkarmak değildir.
+
+# yalnız ad
+abbas abdulkadir abdullah abdurrahman adem adile adnan ahmet ahu akgun akif aksoy aktas alexander aleyna ali alican aliye alkan alp alpay alper alperen altan altay altun amine anil
+anna aras arda arif aslihan asu asuman atakan atalay atilla attila ayca aycan aydogan ayfer aygul ayhan aykut ayla aylin aynur aysan ayse aysegul aysel aysen aysenur aysun aytac
+aytekin ayten azize bahadir baltaci banu baran basaran batuhan bedri begum bekir belgin belma beren beril berk berkan berkay berke berna berrin besim betul beyza bilal binali birgul
+birol birsen bora boran bozdag bozkurt bugra bulent bunyamin burak burcin burcu burhan buse busra cafer cagatay caglar cahit cakir canan caner canset cansu celal celebi cem cemal
+cemil cemile cengiz cenk ceren cetinkaya cevat cevdet ceyda cigdem cihan cihat cilem cisem colak cumali cuneyt daniel david davut demirel diana didem dikmen dilan dilara dogukan
+ebrar ece eda edward efe ekrem ela elcin elif emine emma emrah enes enver eray ercan ercument erdal erdinc erdogan ergun erhan erkan erkut erman erol ersan ersin ersoy ertan
+ertugrul esat esma esra eymen eyup fadime fahrettin faik faruk fatih fatma fatos ferda ferhat feride ferit fethi fevzi feyza figen fikret fikriye firat fuat furkan fusun george
+gokce gokhan gokmen goksel goksu goktas gorgulu gulay gulcan gulce gulcin gulden gulhan gulsah gulsen gulser gulseren gulsum gulten gunay guner gungor gurkan gursel gursoy habib
+hacer hafize hakan halil halime halit haluk hamdi hamza handan hande hanife harun hasan hatice havva haydar hayrettin hayri hazal hidir hilmi hulya huseyin ibrahim idris ihsan ikbal
+ilayda ilhan ilkay ilker ilknur ilyas irem irfan isa iskender ismail ismet ivan izzet jale james john julia kaan kadir kagan kamil karakus kazim keles kemal kenan kerem kerim kirac
+kocak koksal koray kubilay kubra kursat levent leyla lutfi mahmut maria marie martin mehmet mehtap melda melih melike melis melisa meral meric merve meryem mesut mete michael
+muhammed muhammet muharrem muhittin muhsin munevver murat mursel musa muslum mustafa muzaffer nacar naci nalan nazan nazli nazmi necati necdet necip necla necmettin necmi nedim
+nejat neriman nermin neset neslihan nevzat nezih nihal nihan nihat nil nilay nilgun nisa niyazi nuh nural nuran nuray nurcan nurdan nurettin nuri nursel nursen nurten oguz oguzhan
+okan oktay olcay omer orcun orhan orkun osman ozcan ozcelik ozdemir ozden ozer ozge ozgen ozgul ozkan ozturk pakize paul pehlivan peker pelin rabia recai remzi resul ridvan rifat
+robert rukiye rumeysa rustem sabahattin sabiha sabri sacide safa saffet safiye saim sait sakine salih salim samet sami sanem sarac sarah sebnem seda sedat selahattin selami selcuk
+selda selen selim selin selma semih semra sena senay senem sengul sennur senol seray serda serdar serenay serhan serhat serkan sermin serpil serra sevil sevim sevval seyda seyfi
+seyma sezai sezen sibel simay sinan sinem sitki soner songul soydan soysal suat sude suheyla sukran sukriye sukru sule suleyman suna suphi sureyya surmeli taha tahir talha taner
+tanju tansel tansu tarkan tayfun timur tolga tom tuba tugba tugce tugrul tulay tulin tunahan tuncay tuncer turan turgut turkan turker turkmen utku vedat veysel vildan volkan vural
+william yahya yakup yalcin yaren yavuz yazgan yeliz yener yesim yilmaz yunus yusuf zehra zeynep zuhal
+
+# olağan sözcük de olan ön adlar
+adil afet akasya akin alev alice alina amy angel ann armagan arslan arzu asel asil asim aslan asli ata atabey ates ayaz aydan aydin aziz azmi bahar bahri bahtiyar baki baris basak
+basar baser battal bayram berat berfin berrak beste bilen bilge bilgin bilir bill birce bob buket bulut burcak cagdas cagla caglayan cagri can candan carlos celen cemre cesur cetin
+cevher ceylan cinar coskun damla defne demet deniz dervis derya destan devrim dilek dinc direnc dogan donmez dundar duran durmus dursun duru duygu ebru edip egemen ekin elmas emel
+emin emir emre ender engin erdem eren ergin erkin esen eser esin evren evrim eylem ezel ezgi ferah ferdi fidan filiz frank fulya funda galip gamze gani gaye gazi gizem gonca gonul
+gor goren gorkem gozde grace gulen guler gullu gunes gur gurol guven haci hadi hadise hakki hale halim halis hasim hasret hatun hayal hayati hazan hidayet hikmet hilal huma husne
+ilgin imge inan inanc inci ipek iris irmak isik isil isin itir jack jan jane joy kader kadri kahraman kalender karaca kardelen karya kaynar kayra kiraz kivanc koc korkmaz kudret
+kurtulus kutlu lale lara latif lee leo lina luis manolya mazhar mazlum melek meltem menekse mercan mert metin mike mine misra muhterem mujde mukadder mukaddes mumin mutlu nadide
+nadir nail narin naz nazar nazik nazim nehir nergis nese nesrin nevin nick nilufer nimet nur okay okur olgun olmez onder ongun onur ovgu oya oyku oylum ozan ozay ozgu ozgun ozgur
+ozlem pala papatya pasa petek pinar piril polat poyraz rahim rana rasit recep rengin resit reyhan riza rose ruhi ruya ruzgar saadet saban sadik safak sahin sam sancak sanli sarp
+savas sayar saygi seckin sedef sefer seher selvi sema semiz sener serap seref seren serif servet sevda sevgi sevinc sezer sezgi sezgin sila simge simsek sirin sirma solmaz sonmez
+soylu sultan tamer tanir tarik tay taylan tekin toprak torun tosun tufan tuna tunc tutkun ucan ucar ufuk ugur ulas ulker ulku umit umut unal ural uslu uyar uygar uygur uysal varol
+veda vefa veli vera yagmur yakut yalin yaman yaprak yasar yasemin yasin yazgi yetkin yigit yildirim yildiz yonca yorulmaz yosun yudum yuksel zafer zara zeki ziya zumrut ada adalet
+alim alin altin asya aygun cuma demir derin doga ege ekim eylul fikri gokyuzu gul gunduz guzel hayat hazar hediye hurriyet huzur ilke islam kartal kasim kim kurban lila mark max
+mayis melodi mucize nisan ocak omur onay oral ozel ozen pembe ramazan sakin saniye sifa sirri su tan temel ustun uzay vatan yeter yuce
+
+# olağan sözcük de olan soyadları
+adam ak akar alman arap ari ay bag bahce bal balik bardak bas bati bayrak ben berber beyaz biber bilek bingol birlik bor bostan boy boz bugday cakmak calik caliskan cam canli celik
+cevik cicek cig cin coban dag dagli dal deger dere dinler diri dogru duman durak duz elma er erkek eski esmer gece genc genis gok guclu gumus harika hos ince insan iyi kalay kale
+kalem kalin kalkan kanat kaplan kaptan kar kara karadeniz karaman kasap kaya kayis kaymak kaynak kaza kazan kazanc kemer kent keser keskin kilic kirmizi kisa kivrak kiz koca kocaman
+kok kol komur konak konuk koru kose koyu koyun kucuk kul kum kurt kuru kus marangoz mavi nar ogut okyanus orak orman otlu oz pamuk parlak sabah sac sade saglam sakal sakiz sari say
+saygili saygin seker sen sert ses soguk solak son soy sucu susam sut tas tatli taze tek temiz tepe terzi tez tilki tok top topal toplu turk turna tutar ulu unlu usta uyanik uygun
+uzum uzun yanik yarar yardim yaris yasa yavas yay yayla yazar yesil yol yuksek yurek yurt zengin zeytin zor alan acik alici ara arka baba bakim basari baskan bayi bebek belli benzer
+bilim bos buyu calisir cikar cocuk dede destek devir devlet dikkat dil dogal doner duzen duzgun ebe eczaci emekli erken fazla fikir gercek gezi giren gizli gunluk guncel haber hakem
+hakim hakli hal hamil hasta hat hava hedef hekim hoca ilim isim isler isci kalan kalici kan kanal kanaat kapali kararli kat katki kayin kesin kiymet kolay konut koruma kuran
+kurucu kurum kusurlu mal mali mani malik memur mimar muhtac mudur nesri net noter olagan orta ortak oyun odul on oncel onem onemli ornek pay pek pesin rahat reis renkli sabit sagir
+sahip salt sanat sandik savci serbest seri servis sessiz sir sira sinir sivil somut soz sozlu spor sulh suret sus sans tabip tabii tam tanik tarim tayin tercih tertip
+ucak uzak uzman vakif vali var varlik vekil veren verimli yabanci yakin yalniz yargi yasli yazici yemin yer yerli yetmis yuz zaman bitki buyruk emniyet
+mutlak
+acil aci aday amac amir ana anlam aranan arayan artik atama atanan ayip ayin aya bagli bagis basarili baska bedel belge belgeli beraber besin bes bilgi bilinen bilincli bin bina birinci birim bitis bosalan bulus butun
+buyuk cevap ceza cilt ciddi cozum cevre cesit cesitli daire dava davet dayali dayanan derece devam devri dis doksan dokuz dort dorduncu durum duragan durust dusen dusunce duzeltici engel erer esas esasli esnaf esit etkili
+elverisli elli faiz fark fayda film gelen gelisim genel gerek gerekli getiren gec gecen gecerli gecis giris gorev gorevli gorus goz gumruk gun gune gunu gundemi guvenli guvenilir halka hareket hareketli hisse hisseli hizmet hiz
+ikinci ileri ilgi ilk ister isteyen istem isaret isleyen izleyen izinli kalkar kapsayan karsi kart katip kati kayit kayitli kirk korku korunan koruyan koyan kurulu kusur kadro makam makul medya merkez milli model nam olumlu oran
+onarim otuz onbes oniki pazar renk resim sakli satan saglayan secim secme sekiz sekizinci sene sesli sunan surekli sinif sinirli sinav sart sahis takip tur turlu usul uydu uyari varan verici
+veri yan yapan yapi yaratici yardimci yazi yazili yedi yedinci yeni yeterli yetkili yirmi yogun yok yonetici zararli zincir calisan cikan cikaran onlem ortulu uretici ust ucuncu ulke asan acan acici sorumlu saat altinci besinci
+gider secer satici sunar yapar gecer gelir kalir koruyucu gormus bolge etkin faydali gonullu hazir izin kidem ogretici rehber guc denk duzenli
+ulusal bayrakli tutun teslim eden elden basit hak is

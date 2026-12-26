@@ -1,0 +1,1992 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loop-hukuk.example/contract/schemas/zarf.schema.json",
+  "title": "Zarf",
+  "description": "Gateway'in araç yanıtı zarfı (spec §6.1). Ortak tipler ($defs) TR işçisi yanıtında da kullanılır (isci.schema.json).",
+  "$comment": "Üç uygulama bu dosyayla aynı sözleşmeyi taşır: Python (adapters-tr/hukuk_tr/zarf.py, pydantic), TS (gateway/src/tipler.ts ve zarf.ts, zod) ve bu şema. Ortak fixture'lar contract/fixtures/ altındadır. Kurallar: (1) Zarf'ın anahtarları açıkça yazılır; null alabilen iç tip alanları atlanabilir ve atlanırsa null/[] sayılır. (2) İsteğe bağlı (?) alanlar yok ya da null olabilir. (3) Bilinmeyen alan her yerde reddedilir. (4) validity_signal, bayatlik ve consensus_signal Aşama 2 için ayrılmıştır; Aşama 1'de yalnız null olabilir.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "durum",
+    "uyari",
+    "kaynak",
+    "kaynaklar_durumu",
+    "sorgu",
+    "sorgu_yorumu",
+    "toplam",
+    "kapsam_notu",
+    "sonuclar",
+    "belgeler",
+    "agent_action_hint",
+    "olcum_zamani"
+  ],
+  "properties": {
+    "dokum": {
+      "description": "Yalnız toplu_sorgu yanıtında, ilk alan. Öbür araçlarda yazılmaz; null olamaz.",
+      "$ref": "#/$defs/TopluDokum"
+    },
+    "durum": { "enum": ["sonuc_var", "sonuc_yok", "kaynak_erisilemedi"] },
+    "sebep": {
+      "description": "Yalnız durum == kaynak_erisilemedi iken dolu olur.",
+      "anyOf": [{ "$ref": "#/$defs/Sebep" }, { "type": "null" }]
+    },
+    "uyari": { "$ref": "#/$defs/Uyarilar" },
+    "kaynak": { "type": "string", "description": "Federasyonda virgüllü liste." },
+    "kaynaklar_durumu": { "type": "array", "items": { "$ref": "#/$defs/KaynakDurumu" } },
+    "sorgu": { "type": "object", "description": "Aracın girdisi, olduğu gibi; toplu_sorgu'da işlerin adları." },
+    "sorgu_yorumu": { "$ref": "#/$defs/SorguYorumu" },
+    "toplam": { "type": ["integer", "null"], "minimum": 0 },
+    "kapsam_notu": { "$ref": "#/$defs/KapsamNotu" },
+    "sonuclar": { "type": "array", "items": { "$ref": "#/$defs/Sonuc" } },
+    "yakin_maddeler": {
+      "description": "Yalnız mevzuat_ara konu aramasının 1. sayfasında: konuya yakın olabilecek maddeler. Eşleşmiş sayılmaz; metni açılmadan dayanak gösterilmez. Boş liste yazılmaz.",
+      "type": ["array", "null"],
+      "minItems": 1,
+      "maxItems": 13,
+      "items": { "$ref": "#/$defs/YakinMadde" }
+    },
+    "belgeler": {
+      "type": "array",
+      "description": "Getir araçlarında dolu, aramada boş.",
+      "items": { "$ref": "#/$defs/BelgeGorunumu" }
+    },
+    "agent_action_hint": { "enum": ["auto_proceed", "proceed_with_caveat", "require_human_review"] },
+    "olcum_zamani": { "$ref": "#/$defs/Zaman03" },
+    "validity_signal": { "type": "null", "description": "Aşama 2 için ayrılmış." },
+    "bayatlik": { "type": "null", "description": "Aşama 2 için ayrılmış." },
+    "consensus_signal": { "type": "null", "description": "Aşama 2 için ayrılmış." },
+    "kalanlar": {
+      "description": "Yalnız toplu_sorgu yanıtında, son alan: yapılamayan ve yarım kalan işler, aracın girdisi biçiminde; aynen yeniden gönderilir. null: yapılacak iş kalmadı.",
+      "type": ["object", "null"]
+    }
+  },
+  "allOf": [
+    {
+      "description": "durum == kaynak_erisilemedi ⇔ sebep dolu.",
+      "if": { "properties": { "durum": { "const": "kaynak_erisilemedi" } }, "required": ["durum"] },
+      "then": {
+        "required": ["sebep"],
+        "properties": { "sebep": { "$ref": "#/$defs/Sebep" } }
+      },
+      "else": {
+        "properties": { "sebep": { "type": "null" } }
+      }
+    },
+    {
+      "description": "durum == kaynak_erisilemedi ⇒ sonuclar ve belgeler boş (hata metni asla içerik olmaz), yakin_maddeler yok.",
+      "if": { "properties": { "durum": { "const": "kaynak_erisilemedi" } }, "required": ["durum"] },
+      "then": {
+        "properties": {
+          "sonuclar": { "maxItems": 0 },
+          "yakin_maddeler": { "type": "null" },
+          "belgeler": { "maxItems": 0 }
+        }
+      }
+    },
+    {
+      "description": "durum == sonuc_yok ⇒ sonuclar ve belgeler boş (sebep yok kuralı yukarıdaki ⇔ kuralından gelir).",
+      "if": { "properties": { "durum": { "const": "sonuc_yok" } }, "required": ["durum"] },
+      "then": {
+        "properties": {
+          "sonuclar": { "maxItems": 0 },
+          "belgeler": { "maxItems": 0 }
+        }
+      }
+    },
+    {
+      "description": "durum == sonuc_var ⇒ sonuclar ya da belgeler boş değil.",
+      "if": { "properties": { "durum": { "const": "sonuc_var" } }, "required": ["durum"] },
+      "then": {
+        "anyOf": [
+          { "required": ["sonuclar"], "properties": { "sonuclar": { "minItems": 1 } } },
+          { "required": ["belgeler"], "properties": { "belgeler": { "minItems": 1 } } }
+        ]
+      }
+    },
+    {
+      "description": "sonuclar içinde toplu_is varsa dokum zorunlu.",
+      "if": {
+        "properties": { "sonuclar": { "contains": { "properties": { "tip": { "const": "toplu_is" } }, "required": ["tip"] } } },
+        "required": ["sonuclar"]
+      },
+      "then": { "required": ["dokum"] }
+    },
+    {
+      "description": "dokum'da yarım ya da yapılamayan iş varsa uyari'da toplu_eksik zorunludur.",
+      "if": {
+        "properties": {
+          "dokum": {
+            "anyOf": [
+              { "properties": { "yarim": { "minimum": 1 } }, "required": ["yarim"] },
+              { "properties": { "yapilamayan": { "minimum": 1 } }, "required": ["yapilamayan"] }
+            ]
+          }
+        },
+        "required": ["dokum"]
+      },
+      "then": { "properties": { "uyari": { "contains": { "const": "toplu_eksik" } } } }
+    },
+    {
+      "description": "Yapılamayan iş ya da nedeni kayit_gelmedi olmayan yarım satır varsa kalanlar'da en az bir iş bulunur. kayit_gelmedi'de aynı girdi aynı yanıtı alır, iş yeniden sorulmaz.",
+      "if": {
+        "anyOf": [
+          { "properties": { "dokum": { "properties": { "yapilamayan": { "minimum": 1 } }, "required": ["yapilamayan"] } }, "required": ["dokum"] },
+          {
+            "properties": {
+              "sonuclar": {
+                "contains": {
+                  "properties": { "tip": { "const": "toplu_is" }, "kosu": { "const": "yarim" }, "neden": { "not": { "const": "kayit_gelmedi" } } },
+                  "required": ["tip", "kosu", "neden"]
+                }
+              }
+            },
+            "required": ["sonuclar"]
+          }
+        ]
+      },
+      "then": {
+        "required": ["kalanlar"],
+        "properties": {
+          "kalanlar": {
+            "type": "object",
+            "anyOf": [
+              { "properties": { "atiflar": { "type": "array", "minItems": 1 } }, "required": ["atiflar"] },
+              { "properties": { "aramalar": { "type": "array", "minItems": 1 } }, "required": ["aramalar"] },
+              { "properties": { "belgeler": { "type": "array", "minItems": 1 } }, "required": ["belgeler"] }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "description": "dokum.yarim 0 ise yarım koşan satır yoktur. Satır sayısının yarim'ı aşmadığını zod ve Python denetler.",
+      "if": {
+        "properties": { "dokum": { "properties": { "yarim": { "const": 0 } }, "required": ["yarim"] } },
+        "required": ["dokum"]
+      },
+      "then": {
+        "properties": {
+          "sonuclar": {
+            "not": { "contains": { "properties": { "tip": { "const": "toplu_is" }, "kosu": { "const": "yarim" } }, "required": ["tip", "kosu"] } }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "Sebep": {
+      "description": "Kaynak hatası sebebi. http_<kod>: eşlemeyen 4xx/5xx kodları (sebep_esle).",
+      "anyOf": [
+        {
+          "enum": [
+            "insan_dogrulamasi",
+            "zaman_asimi",
+            "baglanti_kesildi",
+            "ayristirma",
+            "ayristirma_kaymasi",
+            "tls",
+            "hiz_siniri",
+            "indeks_yok",
+            "pdf_donusturulemedi",
+            "tr_isci_cevrimdisi",
+            "izin_bekliyor",
+            "kaynak_aktif_degil"
+          ]
+        },
+        { "type": "string", "pattern": "^http_[0-9]{3}$" }
+      ]
+    },
+    "KapsamNotu": {
+      "description": "Öncelik: kamuya_acik_kaynak_yok > kaynak_kapali > secki.",
+      "enum": ["kamuya_acik_kaynak_yok", "secki", "kaynak_kapali", null]
+    },
+    "Uyarilar": {
+      "type": "array",
+      "description": "Serbest dizgi listesi; examples bilinen değerleri, x-bilinen-onekler `<önek><değer>` biçiminde gelen bilinen önekleri gösterir (ör. bilinmeyen_tur:YENITUR, mukerrer_sayi_var:2, bayat_kural:<kural kimliği>, veri_yeri_filtre_disi:<kural kimliği>, yurt_disi_dogrulanmadi:<paket>, profil_sema_celisiyor:<profil alanı>, profil_celiskisi:<alan a>+<alan b>, kaynagi_degisti:<kural kimliği>, arsiv_kolu_hata/<alt>, arsiv_kolu_atlandi/<alt>, arsiv_kolu_kesildi/<alt>, kota_yuzde_80:<kalem>, okunamayan_satir/<sayı>).",
+      "items": { "type": "string" },
+      "examples": [
+        [
+          "filtre_yok_sayildi",
+          "sonuc_tavani_kesildi",
+          "boyut_kirpildi",
+          "eslesme_belirsiz",
+          "kunye_metin_tarih_uyusmaz",
+          "bedesten_metin_servisi_yok",
+          "fikra_duzeyi_desteklenmiyor",
+          "ust_karar_kunyesi_secim_yanliligi",
+          "kaynaklar_celisiyor",
+          "ayristirma_kaymasi_olasi",
+          "eksik_esas_no",
+          "esas_no_bicimi",
+          "tr_uri_uretilemedi",
+          "tertip_bilinmiyor",
+          "mulga_mevzuat",
+          "metin_eski_olabilir",
+          "govde_resim_olabilir",
+          "istemci_tarafi_suzme",
+          "extract_sorgusuz",
+          "extract_eslesme_yok",
+          "extract_paragraf_kirpildi",
+          "skeleton_kunye_tavani_asti",
+          "devam_imleci_verilemedi",
+          "kanarya_yok",
+          "kanarya_eski",
+          "ayiklanamayan_atif_olasi",
+          "olumsuz_bulgu_var",
+          "hukuki_gorus_degildir",
+          "ayristirma_kismi",
+          "katalog_kapsami_yok",
+          "veri_yeri_cozulmedi",
+          "sutun_bulunamadi",
+          "paket_bulunamadi",
+          "isaretci_aranamadi",
+          "girdi_kirpildi",
+          "yanit_kirpildi",
+          "yanit_hedefi_asildi",
+          "celiski_taramasi_kismi",
+          "nobet_guncel_degil",
+          "bayat_veri",
+          "sicak_tavan",
+          "takip_kaynak_kapali",
+          "tavan_denetimi_yapilamadi",
+          "sorgu_dar_olabilir",
+          "underlying_norm_amended",
+          "madde_harfi_ayrilamaz",
+          "iki_tarih",
+          "hesaplanamadi",
+          "metin_karsilastirilamadi",
+          "toplu_eksik",
+          "ucuncu_kisi_adi_kalabilir",
+          "kimlik_dogrulanamadi",
+          "sorgu_genisletildi",
+          "satir_sayaci_uyusmuyor"
+        ]
+      ],
+      "x-bilinen-onekler": [
+        "bilinmeyen_tur:",
+        "mukerrer_sayi_var:",
+        "bayat_kural:",
+        "veri_yeri_filtre_disi:",
+        "yurt_disi_dogrulanmadi:",
+        "profil_sema_celisiyor:",
+        "profil_celiskisi:",
+        "kaynagi_degisti:",
+        "arsiv_kolu_hata/",
+        "arsiv_kolu_atlandi/",
+        "arsiv_kolu_kesildi/",
+        "kota_yuzde_80:",
+        "okunamayan_satir/"
+      ]
+    },
+    "Tarih": {
+      "description": "YYYY-AA-GG.",
+      "type": "string",
+      "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+      "format": "date"
+    },
+    "Zaman03": {
+      "description": "ISO 8601, Europe/Istanbul (+03:00). Saniyenin 1–6 haneli kesri olabilir (Python isoformat mikrosaniye yazar).",
+      "type": "string",
+      "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,6})?\\+03:00$"
+    },
+    "KaynakKolu": {
+      "description": "Sonucun hangi koldan geldiği: canli (kaynak sitenin kendisi), arsiv_sicak (canlıdan okunup sıcak arşive alınmış), arsiv_soguk (CC0 korpus; metin R2 paketinde), arsiv_tohum (hazır açık veri tohumu). Alan yoksa sonuç canlıdır.",
+      "enum": ["canli", "arsiv_sicak", "arsiv_soguk", "arsiv_tohum"]
+    },
+    "Tamlik": {
+      "description": "kismi belge (tek madde okuması, kesilmiş metin, gövdesi resim olan PDF) asla tam metin diye dönmez.",
+      "enum": ["tam", "kismi"]
+    },
+    "ResmiLinkTuru": {
+      "description": "belge: belgenin kendi sayfası; arama_sayfasi: kaynağın resmî arama sayfası (ajan künye ile orada arar).",
+      "enum": ["belge", "arama_sayfasi"]
+    },
+    "KunyeDogrulamaKaynagi": {
+      "description": "Künyenin doğrulandığı kaynak: canli (kaynak sitesi) ya da arsiv. Arşivde bulunmamak yokluk kanıtı değildir.",
+      "enum": ["canli", "arsiv"]
+    },
+    "ResmiLink": {
+      "description": "En az bir boşluk olmayan karakter içerir.",
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "TrUri": { "type": "string", "pattern": "^tr://" },
+    "EslesenMadde": {
+      "description": "mevzuat_ara içerik aramasının bir madde isabeti: madde_no arşivin parça numarası (\"49\", \"5_a\", \"53_ç\", \"gecici_5\", \"ek_2\", \"mukerrer_298\"); tr_uri maddenin adresi (…/m<n>, önekli maddede …/gecici-m<n>; harfi adreste başka maddenin harfine katlanan madde (53/Ç → m53-c) ve adresi kurulamayan belge için null); alinti en çok 400 karakterlik maskeli parça alıntısı; skor arşiv sıra birleştirme skoru ya da atıf eşleşmesi (1), canlı sıralamayla karşılaştırılamaz.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["madde_no", "tr_uri", "alinti", "skor"],
+      "properties": {
+        "madde_no": { "type": "string" },
+        "tr_uri": { "anyOf": [{ "$ref": "#/$defs/TrUri" }, { "type": "null" }] },
+        "alinti": { "type": "string" },
+        "skor": { "type": "number", "minimum": 0 }
+      }
+    },
+    "YakinMadde": {
+      "description": "mevzuat_ara konu aramasında konuya yakın olabilecek madde (eşleşmiş madde değildir). neden: sozluk (soz konu sözlüğünün tutan sözüdür), kanun_dili (ajanın yazdığı kanundaki adla bulundu), kanun_ici (bulunan kanunun öbür maddeleri; maddeler: madde numarası + başlık, \"; \" ile ayrılır).",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["neden", "soz"],
+          "properties": {
+            "neden": { "const": "sozluk" },
+            "soz": { "$ref": "#/$defs/DoluMetin" },
+            "tr_uri": { "anyOf": [{ "$ref": "#/$defs/TrUri" }, { "type": "null" }] },
+            "kanun": { "type": ["string", "null"], "pattern": "^[0-9]{1,5}$" },
+            "madde": { "type": ["string", "null"], "minLength": 1, "maxLength": 20 },
+            "baslik": { "type": ["string", "null"], "minLength": 1, "maxLength": 60 }
+          },
+          "allOf": [{ "$ref": "#/$defs/YakinMaddeYeri" }]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["neden"],
+          "properties": {
+            "neden": { "const": "kanun_dili" },
+            "tr_uri": { "anyOf": [{ "$ref": "#/$defs/TrUri" }, { "type": "null" }] },
+            "kanun": { "type": ["string", "null"], "pattern": "^[0-9]{1,5}$" },
+            "madde": { "type": ["string", "null"], "minLength": 1, "maxLength": 20 },
+            "baslik": { "type": ["string", "null"], "minLength": 1, "maxLength": 60 }
+          },
+          "allOf": [{ "$ref": "#/$defs/YakinMaddeYeri" }]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["neden", "kanun", "maddeler"],
+          "properties": {
+            "neden": { "const": "kanun_ici" },
+            "kanun": { "type": "string", "pattern": "^[0-9]{1,5}$" },
+            "maddeler": { "$ref": "#/$defs/DoluMetin" }
+          }
+        }
+      ]
+    },
+    "DoluMetin": {
+      "description": "En az bir boşluk olmayan karakter. Açıkça sayılanlar \\s'in dilden dile değişen üyeleridir (U+FEFF yalnız ECMA'da boşluktur).",
+      "type": "string",
+      "pattern": "[^\\s\\u001C-\\u001F\\u0085\\uFEFF]"
+    },
+    "YakinMaddeYeri": {
+      "description": "Yer kuralı: ya tr_uri ya da (adresi olmayan 1960 öncesi kanunda) kanun ile madde birlikte. madde, mevzuat_getir'in madde alanındaki yazımdır (ek 2, 179/B).",
+      "oneOf": [
+        {
+          "required": ["tr_uri"],
+          "properties": { "tr_uri": { "type": "string" }, "kanun": { "type": "null" }, "madde": { "type": "null" } }
+        },
+        {
+          "required": ["kanun", "madde"],
+          "properties": { "tr_uri": { "type": "null" }, "kanun": { "type": "string" }, "madde": { "type": "string" } }
+        }
+      ]
+    },
+    "KaynakDurumu": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kaynak", "durum"],
+      "properties": {
+        "kaynak": { "type": "string" },
+        "durum": { "enum": ["tamam", "erisilemedi"] },
+        "sebep": { "anyOf": [{ "$ref": "#/$defs/Sebep" }, { "type": "null" }] },
+        "toplam": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "SorguYorumu": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["notlar"],
+      "properties": {
+        "terimler": { "type": ["array", "null"], "items": { "type": "string" } },
+        "maddeler": { "type": ["array", "null"], "items": { "type": "string" } },
+        "notlar": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "AltMahkeme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ad", "tur"],
+      "properties": {
+        "ad": { "type": "string" },
+        "tur": { "type": "string" },
+        "esas_no": { "type": ["string", "null"] },
+        "karar_no": { "type": ["string", "null"] }
+      }
+    },
+    "Kunye": {
+      "description": "Karar künyesi.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "kaynak", "kimlik", "tur", "mahkeme", "esas_no", "resmi_link"],
+      "properties": {
+        "tip": { "const": "karar" },
+        "kaynak": { "type": "string" },
+        "kimlik": { "type": "string", "description": "<kaynak>:<id>, ör. yargitay:<uuid>, bedesten:<documentId>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, korpus:<source>:<document_id> (arşivin CC0 korpusu)." },
+        "tur": { "type": "string", "description": "Bedesten itemType değeri, YARGITAY, AYM_NORM ya da AYM_BIREYSEL." },
+        "mahkeme": { "type": "string" },
+        "daire": { "type": ["string", "null"], "description": "Yüksek yargıda daire adı; diğerlerinde null." },
+        "esas_no": { "type": "string", "description": "Ör. 2026/6327." },
+        "karar_no": { "type": ["string", "null"], "description": "AYM bireysel başvuru sonuçlarında olmayabilir." },
+        "karar_tarihi": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] },
+        "resmi_link": { "$ref": "#/$defs/ResmiLink" },
+        "tr_uri": { "anyOf": [{ "$ref": "#/$defs/TrUri" }, { "type": "null" }] },
+        "ilk_derece_kaynagi": { "enum": ["dogrudan_metin", "ust_karar_kunyesi", "ust_karardan_cikarim", null] },
+        "alt_mahkeme": { "anyOf": [{ "$ref": "#/$defs/AltMahkeme" }, { "type": "null" }] },
+        "es_kimlikler": { "type": "array", "items": { "type": "string" }, "default": [] },
+        "kaynak_kolu": { "anyOf": [{ "$ref": "#/$defs/KaynakKolu" }, { "type": "null" }] },
+        "alinma_zamani": { "anyOf": [{ "$ref": "#/$defs/Zaman03" }, { "type": "null" }], "description": "Belgenin kaynaktan alındığı an; canlı kopya kazandığında da arşivdeki alınma zamanı yazılır." },
+        "arsiv_skoru": { "type": ["number", "null"], "minimum": 0, "description": "Arşiv aramasının sıra birleştirme (RRF) skoru ya da atıf anahtar eşleşmesi (1); canlı sıralamayla karşılaştırılamaz." },
+        "tamlik": { "anyOf": [{ "$ref": "#/$defs/Tamlik" }, { "type": "null" }] },
+        "resmi_link_turu": { "anyOf": [{ "$ref": "#/$defs/ResmiLinkTuru" }, { "type": "null" }] },
+        "dogrulama_kaynagi": { "anyOf": [{ "$ref": "#/$defs/KunyeDogrulamaKaynagi" }, { "type": "null" }] },
+        "validity_signal": { "type": "null" },
+        "bayatlik": { "type": "null" },
+        "consensus_signal": { "type": "null" }
+      }
+    },
+    "MevzuatKunye": {
+      "description": "Mevzuat künyesi. kimlik: bedesten_mevzuat:<mevzuatId> ya da mevzuat_gov:<tur>.<tertip>.<no>.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "kaynak", "kimlik", "mevzuat_no", "ad", "tur", "resmi_link"],
+      "properties": {
+        "tip": { "const": "mevzuat" },
+        "kaynak": { "type": "string" },
+        "kimlik": { "type": "string" },
+        "mevzuat_no": { "type": "string" },
+        "ad": { "type": "string" },
+        "tur": { "type": "string" },
+        "tertip": { "type": ["string", "null"] },
+        "rg_tarihi": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] },
+        "rg_sayisi": { "type": ["string", "null"] },
+        "gerekce_id": { "type": ["string", "null"] },
+        "resmi_link": { "$ref": "#/$defs/ResmiLink" },
+        "tr_uri": { "anyOf": [{ "$ref": "#/$defs/TrUri" }, { "type": "null" }] },
+        "eslesen_maddeler": {
+          "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/EslesenMadde" } }, { "type": "null" }],
+          "description": "Yalnız mevzuat_ara içerik aramasında: bu mevzuatta sorguyla eşleşen madde parçaları (arşiv)."
+        },
+        "kaynak_kolu": { "anyOf": [{ "$ref": "#/$defs/KaynakKolu" }, { "type": "null" }] },
+        "alinma_zamani": { "anyOf": [{ "$ref": "#/$defs/Zaman03" }, { "type": "null" }], "description": "Belgenin kaynaktan alındığı an; canlı kopya kazandığında da arşivdeki alınma zamanı yazılır." },
+        "arsiv_skoru": { "type": ["number", "null"], "minimum": 0, "description": "Arşiv aramasının sıra birleştirme (RRF) skoru ya da atıf anahtar eşleşmesi (1); canlı sıralamayla karşılaştırılamaz." },
+        "tamlik": { "anyOf": [{ "$ref": "#/$defs/Tamlik" }, { "type": "null" }] },
+        "resmi_link_turu": { "anyOf": [{ "$ref": "#/$defs/ResmiLinkTuru" }, { "type": "null" }] },
+        "dogrulama_kaynagi": { "anyOf": [{ "$ref": "#/$defs/KunyeDogrulamaKaynagi" }, { "type": "null" }] },
+        "validity_signal": { "type": "null" },
+        "bayatlik": { "type": "null" },
+        "consensus_signal": { "type": "null" }
+      }
+    },
+    "RGKalemi": {
+      "description": "Resmî Gazete kalemi. PDF kaleminde sira = 0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "kaynak", "kimlik", "tarih", "sira", "baslik", "url", "bicim", "resmi_link"],
+      "properties": {
+        "tip": { "const": "rg" },
+        "kaynak": { "type": "string" },
+        "kimlik": { "type": "string" },
+        "tarih": { "$ref": "#/$defs/Tarih" },
+        "mukerrer": { "type": ["integer", "null"], "minimum": 1 },
+        "sira": { "type": "integer", "minimum": 0 },
+        "baslik": { "type": "string" },
+        "url": { "type": "string" },
+        "bicim": { "enum": ["htm", "pdf"] },
+        "resmi_link": { "$ref": "#/$defs/ResmiLink" },
+        "tr_uri": { "anyOf": [{ "$ref": "#/$defs/TrUri" }, { "type": "null" }] },
+        "kaynak_kolu": { "anyOf": [{ "$ref": "#/$defs/KaynakKolu" }, { "type": "null" }] },
+        "alinma_zamani": { "anyOf": [{ "$ref": "#/$defs/Zaman03" }, { "type": "null" }], "description": "Belgenin kaynaktan alındığı an; canlı kopya kazandığında da arşivdeki alınma zamanı yazılır." },
+        "arsiv_skoru": { "type": ["number", "null"], "minimum": 0, "description": "Arşiv aramasının sıra birleştirme (RRF) skoru ya da atıf anahtar eşleşmesi (1); canlı sıralamayla karşılaştırılamaz." },
+        "tamlik": { "anyOf": [{ "$ref": "#/$defs/Tamlik" }, { "type": "null" }] },
+        "resmi_link_turu": { "anyOf": [{ "$ref": "#/$defs/ResmiLinkTuru" }, { "type": "null" }] },
+        "dogrulama_kaynagi": { "anyOf": [{ "$ref": "#/$defs/KunyeDogrulamaKaynagi" }, { "type": "null" }] },
+        "validity_signal": { "type": "null" },
+        "bayatlik": { "type": "null" },
+        "consensus_signal": { "type": "null" }
+      }
+    },
+    "KurumBelgesi": {
+      "description": "Tek karar olmayan kurum belgesi (bülten, genelge). kimlik: reklam:374, spk:2026-92. tarih kaynak yazmıyorsa null'dır, tahmin edilmez.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "kaynak", "kimlik", "kurum", "tur", "baslik", "metin_durumu", "resmi_link"],
+      "properties": {
+        "tip": { "const": "kurum_belgesi" },
+        "kaynak": { "type": "string" },
+        "kimlik": { "type": "string" },
+        "kurum": { "type": "string", "description": "Kurumun adı, ör. Reklam Kurulu." },
+        "tur": { "type": "string" },
+        "sayi": { "type": ["string", "null"] },
+        "tarih": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] },
+        "baslik": { "type": "string", "minLength": 1 },
+        "metin_durumu": {
+          "enum": ["acilabilir", "izinli_bolumler", "verilmiyor", "okunamadi"],
+          "description": "acilabilir: metni okunur. izinli_bolumler: yalnız izinli bölümleri verilir. verilmiyor: metni bilerek verilmez. okunamadi: biçimi okunamıyor (eski .doc, zip, görüntü PDF). Son ikisinde resmî bağlantı kalır."
+        },
+        "resmi_link": { "$ref": "#/$defs/ResmiLink" },
+        "tr_uri": { "anyOf": [{ "$ref": "#/$defs/TrUri" }, { "type": "null" }] },
+        "eslesen_bolumler": {
+          "anyOf": [{ "type": "array", "minItems": 1, "maxItems": 10, "items": { "type": "string", "minLength": 1, "maxLength": 300 } }, { "type": "null" }],
+          "description": "Yalnız konu aramasında: sorguyla eşleşen bölümlerin başlıkları. O aramaya özgüdür: künye önbelleğine yazılmaz."
+        },
+        "kaynak_kolu": { "anyOf": [{ "$ref": "#/$defs/KaynakKolu" }, { "type": "null" }] },
+        "alinma_zamani": { "anyOf": [{ "$ref": "#/$defs/Zaman03" }, { "type": "null" }], "description": "Belgenin kaynaktan alındığı an; canlı kopya kazandığında da arşivdeki alınma zamanı yazılır." },
+        "arsiv_skoru": { "type": ["number", "null"], "minimum": 0, "description": "Arşiv aramasının sıra birleştirme (RRF) skoru ya da atıf anahtar eşleşmesi (1); canlı sıralamayla karşılaştırılamaz." },
+        "tamlik": { "anyOf": [{ "$ref": "#/$defs/Tamlik" }, { "type": "null" }] },
+        "resmi_link_turu": { "anyOf": [{ "$ref": "#/$defs/ResmiLinkTuru" }, { "type": "null" }] },
+        "dogrulama_kaynagi": { "anyOf": [{ "$ref": "#/$defs/KunyeDogrulamaKaynagi" }, { "type": "null" }] },
+        "validity_signal": { "type": "null" },
+        "bayatlik": { "type": "null" },
+        "consensus_signal": { "type": "null" }
+      }
+    },
+    "ResmiVeri": {
+      "description": "Kanun ve karar olmayan resmî veri (antlaşma, istatistik, açık veri). kimlik: disisleri_arsiv:1771972403. tr:// adresi yoktur. tarih kaynak yazmıyorsa null'dır, tahmin edilmez.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "kaynak", "kimlik", "kurum", "veri_turu", "baslik", "metin_durumu", "resmi_link", "bilgi"],
+      "properties": {
+        "tip": { "const": "resmi_veri" },
+        "kaynak": { "type": "string" },
+        "kimlik": { "type": "string" },
+        "kurum": { "type": "string" },
+        "veri_turu": { "enum": ["istatistik", "acik_veri", "meclis_karari", "uluslararasi_belge", "sicil_kaydi", "yayin"] },
+        "tarih": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] },
+        "baslik": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "metin_durumu": { "enum": ["acilabilir", "izinli_bolumler", "verilmiyor", "okunamadi"], "description": "KurumBelgesi.metin_durumu ile aynı anlamdadır." },
+        "resmi_link": { "$ref": "#/$defs/ResmiLink" },
+        "bilgi": {
+          "type": "object",
+          "maxProperties": 12,
+          "additionalProperties": { "type": "string", "maxLength": 4000 },
+          "description": "Kaynağa özgü alanlar (dil, belge numarası, lisans); yoksa boş nesne."
+        }
+      }
+    },
+    "MaddeDugumu": {
+      "description": "Madde ağacı düğümü; bölüm düğümlerinde madde_no null.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "madde_id", "baslik"],
+      "properties": {
+        "tip": { "const": "madde_dugumu" },
+        "madde_id": { "type": "string" },
+        "madde_no": { "type": ["string", "null"] },
+        "baslik": { "type": "string" },
+        "cocuklar": { "type": "array", "items": { "$ref": "#/$defs/MaddeDugumu" }, "default": [] },
+        "validity_signal": { "type": "null" },
+        "bayatlik": { "type": "null" },
+        "consensus_signal": { "type": "null" }
+      }
+    },
+    "Uclu": {
+      "description": "true | false | \"bilinmiyor\".",
+      "anyOf": [{ "type": "boolean" }, { "const": "bilinmiyor" }]
+    },
+    "DogrulamaSonucu": {
+      "description": "kunye_dogrula sonucu (Task 16). resmi_link isteğe bağlıdır.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "atif", "var", "kunye_eslesir", "alinti_eslesir", "yururlukte"],
+      "properties": {
+        "tip": { "const": "dogrulama" },
+        "atif": { "type": "object" },
+        "var": { "$ref": "#/$defs/Uclu" },
+        "kunye_eslesir": { "$ref": "#/$defs/Uclu" },
+        "alinti_eslesir": { "$ref": "#/$defs/Uclu" },
+        "yururlukte": { "enum": ["yururlukte", "mulga", "degisti", "bilinmiyor"] },
+        "hata_kodu": {
+          "enum": [
+            "bulunamadi",
+            "kunye_uyusmaz",
+            "alinti_yok",
+            "metin_erisilemedi",
+            "kaynak_erisilemedi",
+            "butce_asildi",
+            null
+          ]
+        },
+        "resmi_link": { "type": ["string", "null"] },
+        "dogrulama_kaynagi": {
+          "anyOf": [{ "$ref": "#/$defs/KunyeDogrulamaKaynagi" }, { "type": "null" }],
+          "description": "arsiv: bulgu arşivdeki künyeden geldi (canlı kaynak kanıt vermedi); canli ya da yok: canlı kaynak. Arşivde bulunmamak yokluk kanıtı değildir."
+        },
+        "validity_signal": { "type": "null" },
+        "bayatlik": { "type": "null" },
+        "consensus_signal": { "type": "null" }
+      }
+    },
+    "SaglikSonucu": {
+      "description": "kaynak_saglik sonucu (Task 17).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "kaynak", "saglik"],
+      "properties": {
+        "tip": { "const": "saglik" },
+        "kaynak": { "type": "string" },
+        "saglik": { "enum": ["saglikli", "bozuk", "devre_acik", "tr_isci_cevrimdisi", "aktif_degil"] },
+        "son_kanarya": { "type": ["object", "null"] },
+        "canli_toplam": { "type": ["integer", "null"], "minimum": 0 },
+        "payda_notu": { "type": ["string", "null"] },
+        "arsiv": { "anyOf": [{ "$ref": "#/$defs/ArsivSagligi" }, { "type": "null" }], "description": "Yalnız kaynak: \"arsiv\" ögesinde (Görev 13); kaynak ögelerinde yoktur." },
+        "validity_signal": { "type": "null" },
+        "bayatlik": { "type": "null" },
+        "consensus_signal": { "type": "null" }
+      }
+    },
+    "ArsivKotaOlcusu": {
+      "description": "Bir kota kaleminin o anki durumu: dönemdeki (akış) ya da saklanan (stok) miktar ve kodda duran tavan.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kullanilan", "tavan"],
+      "properties": {
+        "kullanilan": { "type": "integer", "minimum": 0 },
+        "tavan": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ArsivIsDurumu": {
+      "description": "is_durumu satırından izin listesindeki düz alanlar + guncelleme (iç içe değer, uzun metin ve belge içeriği yok).",
+      "type": "object",
+      "additionalProperties": { "type": ["string", "number", "boolean", "null"] }
+    },
+    "ArsivSagligi": {
+      "description": "kaynak_saglik arşiv ögesinin (kaynak: \"arsiv\") arşiv bölümü (Görev 13). Yalnız sayılar, durum adları ve tarihler. null = kayıt yok ya da okunamadı; uydurma 0 yazılmaz.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sicak_parca", "soguk_kunye", "vektor_bekleyen", "dlq", "gece_vektor", "ice_aktarma", "tohum", "takip", "kota"],
+      "properties": {
+        "sicak_parca": { "type": ["integer", "null"], "minimum": 0 },
+        "soguk_kunye": { "type": ["integer", "null"], "minimum": 0 },
+        "vektor_bekleyen": { "type": ["integer", "null"], "minimum": 0 },
+        "dlq": { "type": ["integer", "null"], "minimum": 0 },
+        "gece_vektor": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["imlec", "hata_sayaci", "atlanan"],
+              "properties": {
+                "imlec": { "type": ["integer", "null"], "minimum": 0 },
+                "hata_sayaci": { "type": "integer", "minimum": 0 },
+                "atlanan": { "type": "integer", "minimum": 0 }
+              }
+            },
+            { "type": "null" }
+          ]
+        },
+        "ice_aktarma": { "anyOf": [{ "$ref": "#/$defs/ArsivIsDurumu" }, { "type": "null" }] },
+        "tohum": { "anyOf": [{ "$ref": "#/$defs/ArsivIsDurumu" }, { "type": "null" }] },
+        "takip": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["son_gun", "son_ozet", "bekleyen", "hatalar", "gunler_yok"],
+              "properties": {
+                "son_gun": { "type": ["string", "null"] },
+                "son_ozet": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["zaman", "gun_ilk", "gun_son", "istek", "guncellenen", "bekleyen", "uyarilar"],
+                      "properties": {
+                        "zaman": { "type": ["string", "null"] },
+                        "gun_ilk": { "type": ["string", "null"] },
+                        "gun_son": { "type": ["string", "null"] },
+                        "istek": { "type": ["integer", "null"], "minimum": 0 },
+                        "guncellenen": { "type": ["integer", "null"], "minimum": 0 },
+                        "bekleyen": { "type": ["integer", "null"], "minimum": 0 },
+                        "uyarilar": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
+                      }
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "bekleyen": { "type": ["integer", "null"], "minimum": 0 },
+                "hatalar": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["sayac", "atlanan", "bulunamayan", "kesilen"],
+                      "properties": {
+                        "sayac": { "type": "integer", "minimum": 0 },
+                        "atlanan": { "type": "integer", "minimum": 0 },
+                        "bulunamayan": { "type": "integer", "minimum": 0 },
+                        "kesilen": { "type": "integer", "minimum": 0 }
+                      }
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "gunler_yok": { "type": "array", "items": { "type": "string" } }
+              }
+            },
+            { "type": "null" }
+          ]
+        },
+        "kota": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["vektor_saklanan", "d1_yazilan_satir", "vektor_sorgu_gunluk", "r2_bayt", "d1_okunan_satir", "gomme_parca_aylik"],
+              "properties": {
+                "vektor_saklanan": { "anyOf": [{ "$ref": "#/$defs/ArsivKotaOlcusu" }, { "type": "null" }] },
+                "d1_yazilan_satir": { "anyOf": [{ "$ref": "#/$defs/ArsivKotaOlcusu" }, { "type": "null" }] },
+                "vektor_sorgu_gunluk": { "anyOf": [{ "$ref": "#/$defs/ArsivKotaOlcusu" }, { "type": "null" }] },
+                "r2_bayt": { "anyOf": [{ "$ref": "#/$defs/ArsivKotaOlcusu" }, { "type": "null" }] },
+                "d1_okunan_satir": { "anyOf": [{ "$ref": "#/$defs/ArsivKotaOlcusu" }, { "type": "null" }] },
+                "gomme_parca_aylik": { "anyOf": [{ "$ref": "#/$defs/ArsivKotaOlcusu" }, { "type": "null" }] }
+              }
+            },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "UyumMetin": {
+      "description": "En az bir görünür karakter içerir (kural.schema.json Metin ile aynı).",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "[^\\s\\u200B\\u2060\\u180E\\uFEFF]"
+    },
+    "UyumTrUri": { "type": "string", "pattern": "^tr://[^\\s]+$" },
+    "UyumProfilAlani": {
+      "description": "Proje profili alanı (proje-profili.schema.json özellik adları).",
+      "enum": [
+        "sektor",
+        "kisisel_veri",
+        "veri_isleme_rolu",
+        "ozel_nitelikli_veri",
+        "cocuk_kullanici",
+        "kullanici_ulkeleri",
+        "sunucu_ulkeleri",
+        "yurt_disi_aktarim",
+        "aktarim_dayanagi",
+        "odeme_alma",
+        "elektronik_ticaret",
+        "ticari_ileti",
+        "calisan_sayisi",
+        "yillik_bilanco_tl",
+        "kamu_kurumu_musterisi",
+        "log_tutma",
+        "b2c_satis",
+        "aracilik_hizmeti",
+        "internet_hizmet_rolleri",
+        "dijital_icerik",
+        "aktarim_kurul_izni",
+        "odeme_hizmeti_sunma",
+        "elektronik_para_ihraci",
+        "banka_hizmet_saglayicisi",
+        "kritik_altyapi",
+        "siber_guvenlik_urun_hizmeti_sunma",
+        "abonelik_modeli",
+        "isleme_sartlari",
+        "yurt_ici_aktarim",
+        "isletme_turu"
+      ]
+    },
+    "UyumDayanagi": {
+      "description": "Kuralın dayanağı (kural.schema.json Dayanak; tertip ve kuraldaki resmi_link alanı yanıtta yer almaz) + resmi_link: kaynak sitedeki sayfa; yalnız dayanak bir resmi_link ya da tertip taşıyorsa kurulur (kanun numarasından tertip çıkarılmaz), aksi hâlde null (o zaman mevzuat_getir(tr_uri) kullanılır).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tr_uri", "alinti", "metin_sha256", "dogrulama_tarihi", "dogrulama_kaynagi", "resmi_link"],
+      "properties": {
+        "tr_uri": { "$ref": "#/$defs/UyumTrUri" },
+        "alinti": { "$ref": "#/$defs/UyumMetin", "type": "string", "maxLength": 300 },
+        "metin_sha256": { "anyOf": [{ "type": "string", "pattern": "^[0-9a-f]{64}$" }, { "type": "null" }] },
+        "dogrulama_tarihi": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] },
+        "dogrulama_kaynagi": { "enum": ["arsiv_tohum", "mevzuat_gov", "bedesten", "kvkk", null] },
+        "resmi_link": { "type": ["string", "null"] }
+      }
+    },
+    "UyumIstisna": {
+      "description": "Kuralın yükümlülüğüne getirilen kanuni istisna (kural.schema.json Istisna): kendi dayanağı (resmi_link dâhil) ve kısa özeti. İstisna kuralı yanıttan çıkarmaz: şartlarının bulunup bulunmadığını ajan projenin olgularına göre değerlendirir.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dayanak", "ozet"],
+      "properties": {
+        "dayanak": { "$ref": "#/$defs/UyumDayanagi" },
+        "ozet": { "$ref": "#/$defs/UyumMetin" }
+      }
+    },
+    "UyumParametre": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ad", "deger", "birim", "olcum_baslangici"],
+      "properties": {
+        "ad": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "deger": { "type": ["number", "string", "boolean"] },
+        "birim": { "type": ["string", "null"] },
+        "olcum_baslangici": { "type": ["string", "null"] }
+      }
+    },
+    "UyumCeliskiNotu": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["not", "tr_uri"],
+      "properties": {
+        "not": { "$ref": "#/$defs/UyumMetin" },
+        "tr_uri": { "type": "array", "items": { "$ref": "#/$defs/UyumTrUri" } }
+      }
+    },
+    "UyumYukumlulugu": {
+      "description": "Motorun yükümlülük kaydı. Durumu taslak olan kural buraya hiçbir zaman girmez; bayat = dayanak doğrulaması 180 günden eski.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kimlik",
+        "surum",
+        "baslik",
+        "alan",
+        "yukumluluk",
+        "parametreler",
+        "dayanaklar",
+        "durum",
+        "lisans_gerektirir",
+        "celiski_taramasi",
+        "celiski_notu",
+        "inceleme_notu",
+        "bayat"
+      ],
+      "properties": {
+        "kimlik": { "type": "string" },
+        "surum": { "type": "integer", "minimum": 1 },
+        "baslik": { "type": "string" },
+        "alan": { "enum": ["kvkk", "e_ticaret", "ticari_ileti", "internet", "odeme", "bankacilik", "saglik", "kamu"] },
+        "yukumluluk": { "type": "string" },
+        "parametreler": { "type": "array", "items": { "$ref": "#/$defs/UyumParametre" } },
+        "dayanaklar": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/UyumDayanagi" } },
+        "durum": { "enum": ["kaynak_dogrulandi", "ajan_incelemeli", "hukukcu_onayli"] },
+        "lisans_gerektirir": { "type": "boolean" },
+        "celiski_taramasi": { "enum": ["yapilmadi", "kismi", "yapildi"] },
+        "celiski_notu": { "anyOf": [{ "$ref": "#/$defs/UyumCeliskiNotu" }, { "type": "null" }] },
+        "inceleme_notu": { "type": "string", "minLength": 1, "description": "Kuralın inceleme durumunun düz cümlesi (durum ve celiski_taramasi'nden türer); kismi tarama tam taramaymış gibi görünmesin diye her tam kayıtta yazılıdır." },
+        "bayat": { "type": "boolean" },
+        "istisnalar": { "type": "array", "items": { "$ref": "#/$defs/UyumIstisna" }, "default": [] }
+      }
+    },
+    "UyumKosullu": {
+      "description": "Tetiği bilinmiyor olan kural: netlestiren_alanlar bilinirse sonuç belli olur; tetik kuralın tetiğidir (kural.schema.json Tetik).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kimlik",
+        "surum",
+        "baslik",
+        "alan",
+        "yukumluluk",
+        "parametreler",
+        "dayanaklar",
+        "durum",
+        "lisans_gerektirir",
+        "celiski_taramasi",
+        "celiski_notu",
+        "inceleme_notu",
+        "bayat",
+        "netlestiren_alanlar",
+        "tetik"
+      ],
+      "properties": {
+        "kimlik": { "type": "string" },
+        "surum": { "type": "integer", "minimum": 1 },
+        "baslik": { "type": "string" },
+        "alan": { "enum": ["kvkk", "e_ticaret", "ticari_ileti", "internet", "odeme", "bankacilik", "saglik", "kamu"] },
+        "yukumluluk": { "type": "string" },
+        "parametreler": { "type": "array", "items": { "$ref": "#/$defs/UyumParametre" } },
+        "dayanaklar": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/UyumDayanagi" } },
+        "durum": { "enum": ["kaynak_dogrulandi", "ajan_incelemeli", "hukukcu_onayli"] },
+        "lisans_gerektirir": { "type": "boolean" },
+        "celiski_taramasi": { "enum": ["yapilmadi", "kismi", "yapildi"] },
+        "celiski_notu": { "anyOf": [{ "$ref": "#/$defs/UyumCeliskiNotu" }, { "type": "null" }] },
+        "inceleme_notu": { "type": "string", "minLength": 1, "description": "Bkz. UyumYukumlulugu.inceleme_notu." },
+        "bayat": { "type": "boolean" },
+        "istisnalar": { "type": "array", "items": { "$ref": "#/$defs/UyumIstisna" }, "default": [] },
+        "netlestiren_alanlar": { "type": "array", "items": { "$ref": "#/$defs/UyumProfilAlani" } },
+        "tetik": { "type": "object" }
+      }
+    },
+    "UyumKuralOzeti": {
+      "description": "Kuralın özeti: yanıt boyut hedefi aşılınca tam kayıt yerine yazılır. Yükümlülük metni, alıntı ve parametre taşımaz; kaynağa giden adresleri (dayanak_tr_uri: mevzuat_getir ile resmî metne ulaşılır) ve kuralın durumunu taşır. Hiçbir kural özetten de düşmez.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kimlik", "surum", "baslik", "alan", "durum", "bayat", "lisans_gerektirir", "celiski_taramasi", "dayanak_tr_uri", "netlestiren_alanlar", "celiski_notu_var", "istisna_sayisi", "parametre_sayisi"],
+      "properties": {
+        "kimlik": { "type": "string" },
+        "surum": { "type": "integer", "minimum": 1, "description": "Kuralın sürümü: karar kaydındaki sürümle karşılaştırılır." },
+        "baslik": { "type": "string" },
+        "alan": { "enum": ["kvkk", "e_ticaret", "ticari_ileti", "internet", "odeme", "bankacilik", "saglik", "kamu"] },
+        "durum": { "enum": ["kaynak_dogrulandi", "ajan_incelemeli", "hukukcu_onayli"] },
+        "bayat": { "type": "boolean" },
+        "lisans_gerektirir": { "type": "boolean" },
+        "celiski_taramasi": { "enum": ["yapilmadi", "kismi", "yapildi"] },
+        "dayanak_tr_uri": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/UyumTrUri" } },
+        "netlestiren_alanlar": { "type": "array", "items": { "$ref": "#/$defs/UyumProfilAlani" } },
+        "celiski_notu_var": { "type": "boolean", "description": "Kuralın tam kaydında bir celiski_notu var (yürürlük, iptal ya da Kurul notu): özet notu taşımaz; kimlikler ile tam kaydı isteyin." },
+        "istisna_sayisi": { "type": "integer", "minimum": 0 },
+        "parametre_sayisi": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "UyumKuralGrubu": {
+      "description": "Alan grubu: yanıt boyut hedefi çok kural yüzünden aşılınca tam kaydı ve kural başına özeti yazılamayan kuralların alan bazında sıkıştırılmış hâli. sayi o alandaki TÜM kuralları sayar (hiçbiri düşmez); kimlikler kuralların ilk birkaçının kimliğini listeler, saklama bölümü olan yanıtta sığdıkça hepsininkini (sayidan azsa liste kırpılmıştır: kalanlara alanlar süzgeciyle ulaşılır); netlestiren_alanlar (koşullu kurallarda) bu kuralların tetiğini çözecek profil alanlarının birleşimidir (çok kuralı çözen önce); tetiklenmiş yükümlülük gruplarında boştur.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alan", "sayi", "netlestiren_alanlar", "kimlikler"],
+      "properties": {
+        "alan": { "enum": ["kvkk", "e_ticaret", "ticari_ileti", "internet", "odeme", "bankacilik", "saglik", "kamu"] },
+        "sayi": { "type": "integer", "minimum": 1 },
+        "netlestiren_alanlar": { "type": "array", "items": { "$ref": "#/$defs/UyumProfilAlani" } },
+        "kimlikler": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "UyumVeriYeriKurali": {
+      "description": "veri_yeri hükmünü belirleyen kural ve kaynağı (yalnız alanlar süzgecinin dışında kalan gerekçe kuralları için; süzgeç içindekilerin kaydı yukumlulukler/kosullu ve özetlerindedir).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kimlik", "baslik", "alan", "durum", "bayat", "celiski_taramasi", "inceleme_notu", "tetik_durumu", "dayanaklar"],
+      "properties": {
+        "kimlik": { "type": "string" },
+        "baslik": { "type": "string" },
+        "alan": { "enum": ["kvkk", "e_ticaret", "ticari_ileti", "internet", "odeme", "bankacilik", "saglik", "kamu"] },
+        "durum": { "enum": ["kaynak_dogrulandi", "ajan_incelemeli", "hukukcu_onayli"] },
+        "bayat": { "type": "boolean" },
+        "celiski_taramasi": { "enum": ["yapilmadi", "kismi", "yapildi"] },
+        "inceleme_notu": { "type": "string", "minLength": 1 },
+        "tetik_durumu": { "enum": ["tetiklendi", "bekliyor"] },
+        "dayanaklar": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/UyumDayanagi" } }
+      }
+    },
+    "UyumVeriYeri": {
+      "description": "Veri nerede durabilir? belirlenemedi = ÇÖZÜLMEDİ (serbest ya da uygundur değildir).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deger", "gerekce", "aciklama"],
+      "properties": {
+        "deger": { "enum": ["serbest", "kosullu", "yurt_ici_zorunlu", "belirlenemedi"] },
+        "gerekce": { "type": "array", "items": { "type": "string" } },
+        "gerekce_kurallari": { "type": "array", "items": { "$ref": "#/$defs/UyumVeriYeriKurali" }, "default": [] },
+        "gerekce_ozeti": { "type": "array", "items": { "$ref": "#/$defs/UyumKuralOzeti" }, "default": [] },
+        "aciklama": { "type": "string" }
+      }
+    },
+    "UyumVeriYeriFiltreDisi": {
+      "description": "alanlar süzgecinin dışındaki veri yeri kuralı bekliyor (tetik_bilinmiyor) ya da bayat.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kimlik", "neden", "netlestiren_alanlar"],
+      "properties": {
+        "kimlik": { "type": "string" },
+        "neden": { "enum": ["tetik_bilinmiyor", "bayat"] },
+        "netlestiren_alanlar": { "type": "array", "items": { "$ref": "#/$defs/UyumProfilAlani" } }
+      }
+    },
+    "UyumIsaretcisi": {
+      "description": "Katalog dışı işaretçi: kapsam_disi konusu için mevzuat_ara sonucu (MevzuatKunye + dogrulanmamis + konu). DOĞRULANMAMIŞTIR; yükümlülük değildir.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "kaynak", "kimlik", "mevzuat_no", "ad", "tur", "resmi_link", "dogrulanmamis", "konu"],
+      "properties": {
+        "tip": { "const": "mevzuat" },
+        "kaynak": { "type": "string" },
+        "kimlik": { "type": "string" },
+        "mevzuat_no": { "type": "string" },
+        "ad": { "type": "string" },
+        "tur": { "type": "string" },
+        "tertip": { "type": ["string", "null"] },
+        "rg_tarihi": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] },
+        "rg_sayisi": { "type": ["string", "null"] },
+        "gerekce_id": { "type": ["string", "null"] },
+        "resmi_link": { "$ref": "#/$defs/ResmiLink" },
+        "tr_uri": { "anyOf": [{ "$ref": "#/$defs/TrUri" }, { "type": "null" }] },
+        "dogrulanmamis": { "const": true },
+        "konu": { "type": "string" },
+        "validity_signal": { "type": "null" },
+        "bayatlik": { "type": "null" },
+        "consensus_signal": { "type": "null" }
+      }
+    },
+    "UyumSemaIsareti": {
+      "description": "sema_tara işareti. Bir işaretin YOKLUĞU bulgu değildir (sözlük sınırlıdır).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["yer", "sinif", "ozel_nitelikli", "guven"],
+      "properties": {
+        "yer": { "type": "string", "description": "tablo.sutun ya da paket:ad." },
+        "sinif": { "type": "string" },
+        "ozel_nitelikli": { "type": "boolean" },
+        "guven": { "enum": ["yuksek", "orta"] },
+        "yurt_disi": { "type": ["boolean", "null"], "description": "Yalnız paketlerde dolu; sütunlarda null." },
+        "dogrulanmadi": { "enum": [true, null], "description": "Yalnız paketlerde: yurt_disi değeri doğrulanmadı (false aktarım yok DEMEK DEĞİLDİR); aksi hâlde null." }
+      }
+    },
+    "UyumSemaTaranan": {
+      "description": "Taramanın neyi okuyabildiği (işaret yokluğu ile hiçbir şey okunmadı ayrımı).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tablo", "sutun", "paket"],
+      "properties": {
+        "tablo": { "type": "integer", "minimum": 0 },
+        "sutun": { "type": "integer", "minimum": 0 },
+        "paket": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "UyumProfilKatkisi": {
+      "description": "Taramanın profile katkısı: değer, verilen değer, uygulanıp uygulanmadığı, çelişki ve kaynağı (ilk 10 işaret). Verilen alan önceliklidir.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alan", "deger", "verilen", "uygulandi", "celisiyor", "kaynak_sayisi", "kaynaklar"],
+      "properties": {
+        "alan": { "$ref": "#/$defs/UyumProfilAlani" },
+        "deger": { "$ref": "#/$defs/Uclu" },
+        "verilen": { "anyOf": [{ "$ref": "#/$defs/Uclu" }, { "type": "null" }] },
+        "uygulandi": { "type": "boolean" },
+        "celisiyor": { "type": "boolean" },
+        "kaynak_sayisi": { "type": "integer", "minimum": 0 },
+        "kaynaklar": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["yer", "guven"],
+            "properties": { "yer": { "type": "string" }, "guven": { "enum": ["yuksek", "orta"] } }
+          }
+        }
+      }
+    },
+    "SaklamaTavani": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deger", "birim"],
+      "properties": {
+        "deger": { "type": "number", "exclusiveMinimum": 0 },
+        "birim": { "enum": ["yil", "ay", "gun"] }
+      }
+    },
+    "SaklamaSuresi": {
+      "description": "Bir kuralın bir kayıt türüne yazdığı süre. Sayı ve başlangıç yalnız kuralın parametresinden gelir; baslangic null ise kuralda yazmıyor demektir. bekliyor: kural koşullu.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kimlik", "parametre", "rol", "deger", "birim", "baslangic", "dayanak_tr_uri", "bekliyor"],
+      "properties": {
+        "kimlik": { "type": "string" },
+        "parametre": { "type": "string" },
+        "rol": { "enum": ["en_az", "en_cok"] },
+        "deger": { "type": "number", "exclusiveMinimum": 0 },
+        "birim": { "enum": ["yil", "ay", "gun"] },
+        "baslangic": { "type": ["string", "null"] },
+        "dayanak_tr_uri": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/UyumTrUri" } },
+        "bekliyor": { "type": "boolean" }
+      }
+    },
+    "SaklamaKaydi": {
+      "description": "Bir kayıt türünün saklama bilgisi. tek_sure ve aralik durumunda en_az ya da en_cok doludur; öbür durumlarda ikisi de null'dır: tek sayı verilmez, süreler listelenir.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kayit", "ad", "durum", "en_az", "en_cok", "sureler", "kurallar", "adresler", "netlestiren_alanlar", "aciklama"],
+      "properties": {
+        "kayit": { "type": "string" },
+        "ad": { "type": "string" },
+        "durum": { "enum": ["tek_sure", "aralik", "birden_cok_baslangic", "sure_celiskisi", "metinde", "sure_yok", "kosullu"] },
+        "en_az": { "anyOf": [{ "$ref": "#/$defs/SaklamaTavani" }, { "type": "null" }] },
+        "en_cok": { "anyOf": [{ "$ref": "#/$defs/SaklamaTavani" }, { "type": "null" }] },
+        "sureler": { "type": "array", "items": { "$ref": "#/$defs/SaklamaSuresi" } },
+        "kurallar": { "type": "array", "items": { "type": "string" } },
+        "adresler": { "type": "array", "items": { "$ref": "#/$defs/UyumTrUri" } },
+        "netlestiren_alanlar": { "type": "array", "items": { "$ref": "#/$defs/UyumProfilAlani" } },
+        "aciklama": { "type": "string" }
+      },
+      "if": { "properties": { "durum": { "enum": ["tek_sure", "aralik"] } } },
+      "then": { "anyOf": [{ "properties": { "en_az": { "$ref": "#/$defs/SaklamaTavani" } } }, { "properties": { "en_cok": { "$ref": "#/$defs/SaklamaTavani" } } }] },
+      "else": { "properties": { "en_az": { "type": "null" }, "en_cok": { "type": "null" } } }
+    },
+    "UyumSaklama": {
+      "description": "ne_kadar_saklanir sorusunun yanıtı. donmeyen: kuralı bu profilde dönmeyen kayıt türleri; kuralsiz: katalogda süre kuralı olmayan kayıtlar. İkisi de saklama gerekmez demek değildir.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kayitlar", "donmeyen", "kuralsiz", "uyari"],
+      "properties": {
+        "kayitlar": { "type": "array", "items": { "$ref": "#/$defs/SaklamaKaydi" } },
+        "donmeyen": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kayit", "ad", "kurallar"],
+            "properties": { "kayit": { "type": "string" }, "ad": { "type": "string" }, "kurallar": { "type": "array", "items": { "type": "string" } } }
+          }
+        },
+        "kuralsiz": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ad", "adres"],
+            "properties": { "ad": { "type": "string" }, "adres": { "anyOf": [{ "$ref": "#/$defs/UyumTrUri" }, { "type": "null" }] } }
+          }
+        },
+        "uyari": { "type": "string" }
+      }
+    },
+    "KaynakNobeti": {
+      "description": "Dayanılan kanunların kaynaktan son okunması. son_denetim en eski okumanın günüdür; guncel_degil iken kaynağın aynı kaldığı söylenemez; guncel tarihsiz yazılamaz. maddeler: \"6563 m.11\".",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["durum", "son_denetim", "degisen"],
+      "properties": {
+        "durum": { "enum": ["guncel", "guncel_degil"] },
+        "son_denetim": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] },
+        "degisen": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kimlik", "maddeler", "neden", "ilk_gorulme"],
+            "properties": {
+              "kimlik": { "type": "string" },
+              "maddeler": { "type": "array", "items": { "type": "string" } },
+              "neden": { "enum": ["alinti_yok", "madde_yok", "metin_degisti"] },
+              "ilk_gorulme": { "$ref": "#/$defs/Tarih" }
+            }
+          }
+        }
+      },
+      "if": { "properties": { "durum": { "const": "guncel" } } },
+      "then": { "properties": { "son_denetim": { "$ref": "#/$defs/Tarih" } } }
+    },
+    "UyumSonucu": {
+      "description": "uyum_kontrol / sema_tara sonucu. Sonuç analizin kendisidir; yükümlülük listesi boş olabilir ve boş liste yükümlülük yok ya da uygundur DEMEK DEĞİLDİR (katalog_kapsami neyin değerlendirildiğini söyler). Hukuki görüş değildir.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tip",
+        "katalog_surumu",
+        "katalog_kapsami",
+        "profil",
+        "yukumlulukler",
+        "kosullu",
+        "kapsam_disi",
+        "isaretciler"
+      ],
+      "properties": {
+        "tip": { "const": "uyum" },
+        "katalog_surumu": { "type": "string" },
+        "katalog_kapsami": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["donebilir_kural", "degerlendirilen_kural"],
+          "properties": {
+            "donebilir_kural": { "type": "integer", "minimum": 0 },
+            "degerlendirilen_kural": { "type": "integer", "minimum": 0 },
+            "veri_yeri_degerlendirilen_kural": { "type": ["integer", "null"], "minimum": 0, "default": null }
+          }
+        },
+        "profil": { "type": "object", "description": "Değerlendirmede kullanılan proje profili (proje-profili.schema.json)." },
+        "yukumlulukler": { "type": "array", "items": { "$ref": "#/$defs/UyumYukumlulugu" } },
+        "kosullu": { "type": "array", "items": { "$ref": "#/$defs/UyumKosullu" } },
+        "yukumlulukler_ozeti": { "type": "array", "items": { "$ref": "#/$defs/UyumKuralOzeti" }, "default": [] },
+        "kosullu_ozeti": { "type": "array", "items": { "$ref": "#/$defs/UyumKuralOzeti" }, "default": [] },
+        "kosullu_gruplari": { "type": "array", "items": { "$ref": "#/$defs/UyumKuralGrubu" }, "default": [] },
+        "yukumlulukler_gruplari": { "type": "array", "items": { "$ref": "#/$defs/UyumKuralGrubu" }, "default": [] },
+        "veri_yeri": { "anyOf": [{ "$ref": "#/$defs/UyumVeriYeri" }, { "type": "null" }] },
+        "veri_yeri_filtre_disi": { "type": "array", "items": { "$ref": "#/$defs/UyumVeriYeriFiltreDisi" }, "default": [] },
+        "kapsam_disi": { "type": "array", "items": { "type": "string" } },
+        "isaretciler": { "type": "array", "items": { "$ref": "#/$defs/UyumIsaretcisi" } },
+        "sema_isaretleri": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/UyumSemaIsareti" } }, { "type": "null" }] },
+        "sema_taranan": { "anyOf": [{ "$ref": "#/$defs/UyumSemaTaranan" }, { "type": "null" }] },
+        "profil_katkisi": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/UyumProfilKatkisi" } }, { "type": "null" }] },
+        "validity_signal": { "type": "null" },
+        "bayatlik": { "type": "null" },
+        "consensus_signal": { "type": "null" },
+        "saklama": { "anyOf": [{ "$ref": "#/$defs/UyumSaklama" }, { "type": "null" }] },
+        "kaynak_nobeti": { "anyOf": [{ "$ref": "#/$defs/KaynakNobeti" }, { "type": "null" }] }
+      }
+    },
+    "SonucTuru": {
+      "description": "Kararın sonuç türü. usul: geri çevirme ve incelenmeden iade, devir, düşme, karar verilmesine yer olmadığı, görev/yetki uyuşmazlığının çözümü, dava dilekçesinin reddi. gonderme: dosyanın başka bir yere gönderilmesi, tevdi (görevsizlik ve ek tebliğname için Başsavcılığa gönderme dahil). okunamadi: hüküm okunamadı ya da emin olunamadı.",
+      "enum": ["onama", "duzelterek_onama", "bozma", "karma", "istemin_reddi", "kaldirma", "esastan_ret", "ihlal", "ihlal_yok", "iptal", "ret", "kabul_edilemez", "gonderme", "usul", "okunamadi"]
+    },
+    "HttpsLink": { "type": "string", "pattern": "^https://[^\\s]+$" },
+    "DegisiklikNotu": {
+      "description": "Maddenin değişiklik notu. tarih değiştiren kanunun kabul günüdür (iptalde Anayasa Mahkemesi kararının günü); yürürlük daha sonra olabilir.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tarih", "tur", "kapsam", "metin", "kaynak"],
+      "properties": {
+        "tarih": { "$ref": "#/$defs/Tarih" },
+        "tur": {
+          "description": "iptal: iptal edilen bazen bir kaldırmadır; o zaman hüküm geri gelir, metin alanını okuyun.",
+          "enum": ["degisik", "ek", "mulga", "iptal", "yeniden_duzenleme"]
+        },
+        "kapsam": { "enum": ["butun", "parca", "belirsiz"] },
+        "metin": { "type": "string", "maxLength": 200 },
+        "kanun_no": { "type": ["string", "null"], "description": "Değiştiren düzenleme. Kanunsa yalnız numara, KHK ise KHK-703; girdi olarak kullanılmaz." },
+        "kaynak": { "enum": ["metin", "dipnot"] }
+      }
+    },
+    "DayanakMaddesi": {
+      "description": "Kararın andığı bir madde ve karar tarihine göre durumu. not_bulunamadi maddenin aynı kaldığını göstermez. degisiklikler: yeni önce; karardan_sonra_degisti en az bir not, denetlenemedi dolu neden ister.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kanun_no", "madde", "durum", "degisiklikler"],
+      "properties": {
+        "kanun_no": { "type": "string" },
+        "madde": { "type": "string" },
+        "tr_uri": { "anyOf": [{ "$ref": "#/$defs/TrUri" }, { "type": "null" }] },
+        "durum": { "enum": ["karardan_sonra_degisti", "yururluk_belirsiz", "not_bulunamadi", "denetlenemedi"] },
+        "degisiklikler": { "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/DegisiklikNotu" } },
+        "neden": { "type": ["string", "null"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "durum": { "const": "karardan_sonra_degisti" } } },
+          "then": { "properties": { "degisiklikler": { "minItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "durum": { "const": "denetlenemedi" } } },
+          "then": { "required": ["neden"], "properties": { "neden": { "type": "string", "pattern": "\\S" } } }
+        }
+      ]
+    },
+    "DayanakDurumu": {
+      "description": "Kararın andığı maddelerin durumu. toplam_madde bulunan madde sayısıdır; kesildi ise maddeler hepsini taşımaz.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maddeler", "toplam_madde", "kesildi", "aciklama"],
+      "properties": {
+        "maddeler": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/DayanakMaddesi" } },
+        "toplam_madde": { "type": "integer", "minimum": 0 },
+        "kesildi": { "type": "boolean" },
+        "aciklama": { "type": "string" }
+      }
+    },
+    "DoktrinKunyesi": {
+      "description": "Makale künyesi. Özet alanı yoktur ve eklenmez (telif). kaynak: künyenin alındığı yer.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["baslik", "yazarlar", "dergi", "link", "kaynak"],
+      "properties": {
+        "baslik": { "type": "string" },
+        "yazarlar": { "type": "array", "items": { "type": "string" } },
+        "dergi": { "type": "string" },
+        "yil": { "type": ["integer", "null"] },
+        "cilt": { "type": ["string", "null"] },
+        "sayi": { "type": ["string", "null"] },
+        "doi": { "type": ["string", "null"] },
+        "link": { "$ref": "#/$defs/HttpsLink" },
+        "lisans": { "type": ["string", "null"] },
+        "kaynak": { "enum": ["crossref", "doaj", "openaire"] }
+      }
+    },
+    "KararDagilimi": {
+      "description": "Arşivde bir maddeyi ANAN kararların sonuç dağılımı. payda metni okunan bütün kararlardır, okunamayan (sonucu okunamayanlar) bunun içindedir; sayılar ikisiyle birlikte okunur. İlk derece kararları dağılıma girmez. tur_toplamlari on beş türün hepsini taşır.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kanun_no", "madde", "payda", "okunamayan", "tur_toplamlari", "satirlar", "kapsam", "sayim_tarihi", "surum"],
+      "properties": {
+        "kanun_no": { "type": "string" },
+        "madde": { "type": "string" },
+        "payda": { "type": "integer", "minimum": 0 },
+        "okunamayan": { "type": "integer", "minimum": 0 },
+        "tur_toplamlari": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/SonucTuru" },
+          "minProperties": 15,
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "satirlar": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["daire", "tur", "sayi"],
+            "properties": {
+              "yil": { "type": ["integer", "null"] },
+              "daire": { "type": "string" },
+              "tur": { "$ref": "#/$defs/SonucTuru" },
+              "sayi": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "kapsam": { "type": "string" },
+        "sayim_tarihi": { "$ref": "#/$defs/Tarih" },
+        "surum": { "type": "string" }
+      }
+    },
+    "KonuYeri": {
+      "description": "Konunun sözlerinin kararda geçtiği yer. degerlendirme: mahkemenin kendi gerekçesinin ya da hükmünün bir cümlesinde, yan yana; degerlendirme_disinda: orada değil; belirsiz: mahkemenin sözünde ama dağınık, kimin sözü olduğu okunamadı ya da etiket bu mahkemede yazılmıyor (konu_yeri_nedeni). Kararın konuyu çözdüğünü göstermez.",
+      "enum": ["degerlendirme", "belirsiz", "degerlendirme_disinda"]
+    },
+    "KarsiTezKarari": {
+      "description": "hukum_ozeti, incelenen_hukum ve karsi_oy metinden okunamadıysa null'dır (karsi_oy: null «yok» demek değildir). konu_yeri yalnız konu verildiyse yazılır; konu_yeri_nedeni yalnız mahkemesi ya da dairesi yüzünden etiketlenmeyen kararda. konu_alintisi: konunun gerekçede geçtiği cümle, metinden birebir ve cümlenin sonuyla; atlanan yer «…».",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kunye", "tur"],
+      "properties": {
+        "kunye": { "$ref": "#/$defs/Kunye" },
+        "tur": { "$ref": "#/$defs/SonucTuru" },
+        "hukum_ozeti": { "type": ["string", "null"] },
+        "incelenen_hukum": { "type": ["string", "null"] },
+        "karsi_oy": { "type": ["boolean", "null"] },
+        "dayanak_durumu": { "anyOf": [{ "$ref": "#/$defs/DayanakDurumu" }, { "type": "null" }] },
+        "konu_yeri": { "anyOf": [{ "$ref": "#/$defs/KonuYeri" }, { "type": "null" }] },
+        "konu_yeri_nedeni": { "type": ["string", "null"] },
+        "konu_alintisi": { "type": ["string", "null"] }
+      }
+    },
+    "BolumDurumu": { "enum": ["tamam", "kismi", "bos", "istenmedi", "yapilamadi"] },
+    "BolumKurali": {
+      "description": "Bölüm tamam ya da kismi ise veri, değilse neden zorunludur.",
+      "if": { "properties": { "durum": { "enum": ["tamam", "kismi"] } } },
+      "then": { "required": ["veri"], "properties": { "veri": { "not": { "type": "null" } } } },
+      "else": { "required": ["neden"], "properties": { "neden": { "type": "string", "pattern": "\\S" } } }
+    },
+    "KarsiTezSonucu": {
+      "description": "karsi_tez_tara sonucu. Sonucu farklı kararları yan yana koyar; aynı hukuki soruyu çözdüklerini ya da bir iddianın doğruluğunu söylemez (soylenemeyen). Boş bölüm yokluk kanıtı değildir: kapsam neye bakıldığını yazar.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "sonuc_gruplari", "ust_kararlar", "dagilim", "istisnalar", "canli", "doktrin", "kapsam", "soylenemeyen"],
+      "properties": {
+        "tip": { "const": "karsi_tez" },
+        "sonuc_gruplari": {
+          "description": "okunan: gruplarda ve ust_kararlar'da sayılan kararlar (sayıların paydası); metni okunan bütün kararlar değildir. okunamayan: sonucu okunamayanlar (grup olarak yazılmaz); üst kararlar hariç, onlar ust_kararlar'ın nedeninde sayılır. ilk_derece: ilk derece kararları gruplara ve okunan'a girmez, ayrı sayılır. Konu verildiyse gösterilmeyenler okunan'a girmez, onları neden sayar; olculmeyen_kararlar da girmez.",
+          "$ref": "#/$defs/BolumKurali",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["durum"],
+          "properties": {
+            "durum": { "$ref": "#/$defs/BolumDurumu" },
+            "neden": { "type": ["string", "null"], "default": null },
+            "veri": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["gruplar", "okunan", "okunamayan"],
+                  "properties": {
+                    "gruplar": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["tur", "karar_sayisi", "kararlar"],
+                        "properties": {
+                          "tur": { "$ref": "#/$defs/SonucTuru", "not": { "const": "okunamadi" } },
+                          "karar_sayisi": { "type": "integer", "minimum": 0 },
+                          "kararlar": { "type": "array", "maxItems": 5, "items": { "$ref": "#/$defs/KarsiTezKarari" } }
+                        }
+                      }
+                    },
+                    "okunan": { "type": "integer", "minimum": 0 },
+                    "okunamayan": { "type": "integer", "minimum": 0 },
+                    "ilk_derece": { "type": "integer", "minimum": 0, "default": 0 }
+                  }
+                },
+                { "type": "null" }
+              ]
+            }
+          }
+        },
+        "ust_kararlar": {
+          "$ref": "#/$defs/BolumKurali",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["durum"],
+          "properties": {
+            "durum": { "$ref": "#/$defs/BolumDurumu" },
+            "neden": { "type": ["string", "null"], "default": null },
+            "veri": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["kararlar"],
+                  "properties": {
+                    "kararlar": { "type": "array", "items": { "$ref": "#/$defs/KarsiTezKarari" } }
+                  }
+                },
+                { "type": "null" }
+              ]
+            }
+          }
+        },
+        "dagilim": {
+          "$ref": "#/$defs/BolumKurali",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["durum"],
+          "properties": {
+            "durum": { "$ref": "#/$defs/BolumDurumu" },
+            "neden": { "type": ["string", "null"], "default": null },
+            "veri": {
+              "anyOf": [
+                { "type": "array", "items": { "$ref": "#/$defs/KararDagilimi" } },
+                { "type": "null" }
+              ]
+            }
+          }
+        },
+        "istisnalar": {
+          "$ref": "#/$defs/BolumKurali",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["durum"],
+          "properties": {
+            "durum": { "$ref": "#/$defs/BolumDurumu" },
+            "neden": { "type": ["string", "null"], "default": null },
+            "veri": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["kanun_no", "madde", "alinti"],
+                    "properties": {
+                      "kanun_no": { "type": "string" },
+                      "madde": { "type": "string" },
+                      "fikra": { "type": ["string", "null"] },
+                      "alinti": { "type": "string" }
+                    }
+                  }
+                },
+                { "type": "null" }
+              ]
+            }
+          }
+        },
+        "canli": {
+          "description": "toplam kaynağın bildirdiği sayıdır (süzgeçlerimizden önce); istek_sayisi bu soruda yapılan canlı istek.",
+          "$ref": "#/$defs/BolumKurali",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["durum"],
+          "properties": {
+            "durum": { "$ref": "#/$defs/BolumDurumu" },
+            "neden": { "type": ["string", "null"], "default": null },
+            "veri": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["tarih_bas", "tarih_bit", "kunyeler", "istek_sayisi", "not"],
+                  "properties": {
+                    "toplam": { "type": ["integer", "null"], "minimum": 0 },
+                    "tarih_bas": { "$ref": "#/$defs/Tarih" },
+                    "tarih_bit": { "$ref": "#/$defs/Tarih" },
+                    "kunyeler": { "type": "array", "maxItems": 5, "items": { "$ref": "#/$defs/Kunye" } },
+                    "istek_sayisi": { "type": "integer", "minimum": 0 },
+                    "not": { "type": "string" }
+                  }
+                },
+                { "type": "null" }
+              ]
+            }
+          }
+        },
+        "doktrin": {
+          "$ref": "#/$defs/BolumKurali",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["durum"],
+          "properties": {
+            "durum": { "$ref": "#/$defs/BolumDurumu" },
+            "neden": { "type": ["string", "null"], "default": null },
+            "veri": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["makaleler", "arama_sayfalari"],
+                  "properties": {
+                    "makaleler": { "type": "array", "maxItems": 5, "items": { "$ref": "#/$defs/DoktrinKunyesi" } },
+                    "arama_sayfalari": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["ad", "link"],
+                        "properties": { "ad": { "type": "string" }, "link": { "$ref": "#/$defs/HttpsLink" } }
+                      }
+                    },
+                    "depo_tarihi": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] }
+                  }
+                },
+                { "type": "null" }
+              ]
+            }
+          }
+        },
+        "olculmeyen_kararlar": {
+          "description": "Yalnız konulu aramada: ilgisi ölçülmeyen mahkemelerin (Danıştay, istinaf, Anayasa Mahkemesi, dairesi bilinmeyen) az sayıda kararı. okunan'a girmez.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BolumKurali",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["durum"],
+              "properties": {
+                "durum": { "$ref": "#/$defs/BolumDurumu" },
+                "neden": { "type": ["string", "null"], "default": null },
+                "veri": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["kararlar"],
+                      "properties": {
+                        "kararlar": { "type": "array", "maxItems": 3, "items": { "$ref": "#/$defs/KarsiTezKarari" } }
+                      }
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              }
+            },
+            { "type": "null" }
+          ]
+        },
+        "kapsam": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "soylenemeyen": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "validity_signal": { "type": "null" },
+        "bayatlik": { "type": "null" },
+        "consensus_signal": { "type": "null" }
+      }
+    },
+    "HesapGunu": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tarih", "gun_adi"],
+      "properties": { "tarih": { "$ref": "#/$defs/Tarih" }, "gun_adi": { "type": "string" } }
+    },
+    "HesapSonucu": {
+      "description": "hesapla sonucu: verilen başlangıçtan kanundaki kurala göre sayılan en erken ve en geç gün. tek_tarih iken ikisi aynıdır. Sonuç bugünle karşılaştırılmaz, sürenin dolduğunu söylemez. hesaplanamadi iken tarih yoktur, neden ve ne_yapmali doludur. sure yönlendirildiyse varılan süredir. dayanak ve olay null: madde ya da süre belli değil.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "sure", "ad", "durum", "en_erken", "en_gec", "neden", "ne_yapmali", "baslangic", "kullanim", "adimlar", "belirsizlikler", "varsayimlar", "kapsamaz", "nitelik", "dayanaklar", "surum", "dogrulama_tarihi", "inceleme_notu", "metin_karsilastirma", "tatil_listesi"],
+      "properties": {
+        "tip": { "const": "hesap" },
+        "sure": {
+          "enum": [
+            "kvkk_basvuru_yaniti",
+            "kvkk_kurula_sikayet",
+            "kvkk_kurula_belge",
+            "kvkk_kurul_karari_uygulama",
+            "kvkk_standart_sozlesme_bildirimi",
+            "cayma",
+            "mal_teslimi",
+            "kvkk_cezasina_dava",
+            "tuketici_cezasina_dava",
+            "kabahat_cezasina_basvuru",
+            "ceza_indirimli_odeme",
+            "hukuk_cevap_dilekcesi",
+            "hukuk_istinaf_temyiz",
+            "idari_dava",
+            "idari_istinaf_temyiz",
+            "odeme_emrine_itiraz",
+            "idari_para_cezasi",
+            "listede_yok"
+          ]
+        },
+        "ad": { "type": "string" },
+        "durum": { "enum": ["tek_tarih", "iki_tarih", "hesaplanamadi"] },
+        "en_erken": { "anyOf": [{ "$ref": "#/$defs/HesapGunu" }, { "type": "null" }] },
+        "en_gec": { "anyOf": [{ "$ref": "#/$defs/HesapGunu" }, { "type": "null" }] },
+        "neden": {
+          "enum": [
+            "sure_listede_yok",
+            "kanun_bilinmiyor",
+            "baska_yol_var",
+            "kosul_gerekli",
+            "kural_yayinda_degil",
+            "kural_bayat",
+            "kural_o_tarihte_yoktu",
+            "tatil_listesi_yok",
+            "madde_degismis",
+            null
+          ]
+        },
+        "ne_yapmali": { "type": ["string", "null"] },
+        "baslangic": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tarih", "olay"],
+          "properties": { "tarih": { "$ref": "#/$defs/Tarih" }, "olay": { "type": ["string", "null"] } }
+        },
+        "kullanim": { "type": ["string", "null"] },
+        "adimlar": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["okuma", "aciklama", "gun", "dayanak"],
+            "properties": {
+              "okuma": { "enum": ["tek", "en_erken", "en_gec"] },
+              "aciklama": { "type": "string" },
+              "gun": { "$ref": "#/$defs/Tarih" },
+              "dayanak": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "belirsizlikler": { "type": "array", "items": { "type": "string" } },
+        "varsayimlar": { "type": "array", "items": { "type": "string" } },
+        "kapsamaz": { "type": "array", "items": { "type": "string" } },
+        "nitelik": { "type": ["string", "null"] },
+        "dayanaklar": { "type": "array", "items": { "$ref": "#/$defs/UyumDayanagi" } },
+        "surum": { "type": ["integer", "null"], "minimum": 1 },
+        "dogrulama_tarihi": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] },
+        "inceleme_notu": { "type": "string" },
+        "metin_karsilastirma": {
+          "description": "Maddelerin arşivdeki metinle karşılaştırılması. arsiv_metin_tarihi: okunan metinlerin en eski günü.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["durum", "arsiv_metin_tarihi"],
+          "properties": {
+            "durum": { "enum": ["ayni", "degismis", "karsilastirilamadi", "yapilmadi"] },
+            "arsiv_metin_tarihi": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] }
+          }
+        },
+        "tatil_listesi": {
+          "description": "Kullanılan dini bayram listesi.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["yillar", "kaynak", "alinma_tarihi"],
+          "properties": {
+            "yillar": { "type": "array", "items": { "type": "integer" } },
+            "kaynak": { "type": ["string", "null"] },
+            "alinma_tarihi": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] }
+          }
+        },
+        "validity_signal": { "type": "null" },
+        "bayatlik": { "type": "null" },
+        "consensus_signal": { "type": "null" }
+      },
+      "if": { "properties": { "durum": { "const": "hesaplanamadi" } } },
+      "then": {
+        "properties": {
+          "en_erken": { "type": "null" },
+          "en_gec": { "type": "null" },
+          "neden": { "type": "string" },
+          "ne_yapmali": { "type": "string", "pattern": "\\S" }
+        }
+      },
+      "else": {
+        "properties": {
+          "en_erken": { "$ref": "#/$defs/HesapGunu" },
+          "en_gec": { "$ref": "#/$defs/HesapGunu" },
+          "neden": { "type": "null" },
+          "ne_yapmali": { "type": "null" }
+        }
+      }
+    },
+    "TopluAday": {
+      "description": "Tutmayan atıfa konusundan bulunan adaylar. arama tam değilse «aday yok» denemez. Adayın sözü desteklediği doğrulanmamıştır (soz).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["arama", "soz", "kayitlar", "belge_sirasi"],
+      "properties": {
+        "arama": { "enum": ["tam", "yarim", "yapilamadi"] },
+        "soz": { "type": "string" },
+        "kayitlar": { "type": "array", "maxItems": 3, "items": { "oneOf": [{ "$ref": "#/$defs/Kunye" }, { "$ref": "#/$defs/MevzuatKunye" }] } },
+        "belge_sirasi": {
+          "description": "İlk adayın konuyu anan bölümünün belgeler dizisindeki yeri (0'dan başlar). Dizide var olduğunu zod ve Python denetler.",
+          "type": ["integer", "null"],
+          "minimum": 0
+        }
+      }
+    },
+    "TopluIs": {
+      "description": "toplu_sorgu'nun koşan bir işi. Yapılamayan ve geçersiz işin satırı yoktur, onları dokum söyler. Null olabilen alan da yazılır. Yarım iş neden taşır, tam iş taşımaz; hükmü bilinmiyor olan atıfa aday yazılmaz.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "ad", "arac", "kosu", "neden", "ayni", "durum", "uyari", "notlar", "dogrulama", "kayitlar", "gosterilen", "toplam", "adaylar", "belge_sirasi"],
+      "properties": {
+        "tip": { "const": "toplu_is" },
+        "ad": { "type": "string" },
+        "arac": { "enum": ["kunye_dogrula", "karar_ara", "mevzuat_ara", "kurum_karari_ara", "karar_getir", "mevzuat_getir"] },
+        "kosu": { "enum": ["tam", "yarim"] },
+        "neden": {
+          "description": "İş neden yarım kaldı. hiz_siniri: kapının kendi sırası, saniyeler içinde açılır; kaynak_hizi: kaynağın 429'u, dakikalar sürer; kapi_hatasi: kapının kendi hatası, kaynağın değil; kayit_gelmedi: kaynak yanıt verdi ama kayıt gelmedi, iş kalanlar'a girmez.",
+          "enum": ["istek_payi", "sure", "hiz_siniri", "kaynak_hizi", "kaynak_engeli", "kapi_hatasi", "okuma_payi", "yer_yok", "girdi_hatasi", "ic_hata", "kayit_gelmedi", null]
+        },
+        "ayni": { "description": "Aynı araç ve girdiyle koşan işin adı; sonuç oradadır.", "type": ["string", "null"] },
+        "durum": { "enum": ["sonuc_var", "sonuc_yok", "kaynak_erisilemedi", null] },
+        "uyari": { "$ref": "#/$defs/Uyarilar" },
+        "notlar": { "type": "array", "items": { "type": "string" } },
+        "dogrulama": { "anyOf": [{ "$ref": "#/$defs/DogrulamaSonucu" }, { "type": "null" }] },
+        "kayitlar": {
+          "description": "Kurum belgesi (bülten) kurum_karari_ara işinden ya da metni yanıtta olmayan belgeden gelir; atıf adayı olmaz.",
+          "type": "array",
+          "items": { "oneOf": [{ "$ref": "#/$defs/Kunye" }, { "$ref": "#/$defs/MevzuatKunye" }, { "$ref": "#/$defs/KurumBelgesi" }] }
+        },
+        "gosterilen": { "description": "kayitlar'da kalan kayıt sayısı; toplam kaynağın bildirdiğidir.", "type": "integer", "minimum": 0 },
+        "toplam": { "type": ["integer", "null"], "minimum": 0 },
+        "adaylar": { "anyOf": [{ "$ref": "#/$defs/TopluAday" }, { "type": "null" }] },
+        "belge_sirasi": {
+          "description": "Metnin belgeler dizisindeki yeri (0'dan başlar). Dizide var olduğunu zod ve Python denetler.",
+          "type": ["integer", "null"],
+          "minimum": 0
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kosu": { "const": "yarim" } } },
+          "then": { "properties": { "neden": { "type": "string" } } },
+          "else": { "properties": { "neden": { "type": "null" } } }
+        },
+        {
+          "if": { "properties": { "dogrulama": { "type": "object", "properties": { "var": { "const": "bilinmiyor" } }, "required": ["var"] } } },
+          "then": { "properties": { "adaylar": { "type": "null" } } }
+        }
+      ]
+    },
+    "TopluDokum": {
+      "description": "Toplu işin dökümü: hangi iş yapıldı, hangisi yapılamadı, neden. istenen = tam + yarim + yapilamayan + gecersiz; toplamı zod ve Python denetler. Yarım koşan satır sayısı yarim'ı aşmaz (içerik yoksa satır yazılmaz); sayıyı zod ve Python denetler.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["istenen", "tam", "yarim", "yapilamayan", "gecersiz", "satirlar"],
+      "properties": {
+        "istenen": { "type": "integer", "minimum": 0 },
+        "tam": { "type": "integer", "minimum": 0 },
+        "yarim": { "type": "integer", "minimum": 0 },
+        "yapilamayan": { "type": "integer", "minimum": 0 },
+        "gecersiz": { "type": "integer", "minimum": 0 },
+        "satirlar": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "TarihceKaydi": {
+      "description": "Bir düzenlemenin (kanun, KHK, iptal kararı) bu yasada yaptığı bütün değişiklikler. tarih kabul ya da karar günüdür (tarih_turu), yürürlük günü değildir; yalnız çizelgede duran kayıtta null'dır. not_metni, eski_metin ve yeni_metin yalnız tek madde sorulunca yazılır: null, metnin bu kaynakta olmadığını söyler. madde null: madde dışı (tarife, cetvel, künye, işlenemeyen hüküm).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tarih", "tarih_turu", "degistiren", "degisiklikler", "yururluk"],
+      "properties": {
+        "tarih": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] },
+        "tarih_turu": { "enum": ["kabul", "karar", "resmi_gazete", null] },
+        "degistiren": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tur", "no", "ad", "tr_uri"],
+          "properties": {
+            "tur": { "enum": ["kanun", "khk", "aym", "diger"] },
+            "no": { "type": ["string", "null"] },
+            "ad": { "type": ["string", "null"] },
+            "tr_uri": { "anyOf": [{ "$ref": "#/$defs/TrUri" }, { "type": "null" }] }
+          }
+        },
+        "degisiklikler": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["madde", "tur", "yer"],
+            "properties": {
+              "madde": { "type": ["string", "null"] },
+              "tur": { "enum": ["degisik", "ek", "mulga", "iptal", "yeniden_duzenleme"] },
+              "yer": { "type": ["string", "null"] },
+              "not_metni": { "type": ["string", "null"] },
+              "eski_metin": { "type": ["string", "null"] },
+              "yeni_metin": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "yururluk": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["gun", "metin", "maddeler"],
+            "properties": {
+              "gun": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] },
+              "metin": { "type": ["string", "null"] },
+              "maddeler": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "TarihceSonucu": {
+      "description": "mevzuat_tarihce sonucu. metin_gunu'nden sonraki değişiklik listede yoktur; eksikler okunamayanları sayar: sıfır değilse liste tam sayılmaz.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "mevzuat_no", "ad", "tr_uri", "madde", "metin_gunu", "sayim", "kayitlar", "onceki_surumler", "eksikler", "devam_imleci"],
+      "properties": {
+        "tip": { "const": "tarihce" },
+        "mevzuat_no": { "type": "string" },
+        "ad": { "type": "string" },
+        "tr_uri": { "anyOf": [{ "$ref": "#/$defs/TrUri" }, { "type": "null" }] },
+        "madde": { "type": ["string", "null"] },
+        "metin_gunu": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] },
+        "sayim": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["toplam", "ilk", "son", "suzulen"],
+          "properties": {
+            "toplam": { "type": "integer", "minimum": 0 },
+            "ilk": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] },
+            "son": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] },
+            "suzulen": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "kayitlar": { "type": "array", "items": { "$ref": "#/$defs/TarihceKaydi" } },
+        "onceki_surumler": {
+          "description": "Yalnız tek maddede: maddenin arşivde duran eski ham sürümlerdeki metni. okunma_gunu kaynaktan okunduğu gündür, değişikliğin günü değildir.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["okunma_gunu", "metin"],
+            "properties": { "okunma_gunu": { "$ref": "#/$defs/Tarih" }, "metin": { "type": "string" } }
+          }
+        },
+        "eksikler": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["okunamayan_not", "tanimsiz_dipnot", "yalniz_cizelgede", "cizelge"],
+          "properties": {
+            "okunamayan_not": { "type": "integer", "minimum": 0 },
+            "tanimsiz_dipnot": { "type": "integer", "minimum": 0 },
+            "yalniz_cizelgede": { "type": "integer", "minimum": 0 },
+            "cizelge": { "enum": ["okundu", "yok", "okunamadi"] }
+          }
+        },
+        "devam_imleci": { "type": ["string", "null"] },
+        "validity_signal": { "type": "null" },
+        "bayatlik": { "type": "null" },
+        "consensus_signal": { "type": "null" }
+      }
+    },
+    "TakipSonucu": {
+      "description": "mevzuat_takip sonucu. bakilan_son_gun: gece takibinin tamamladığı son Resmî Gazete günü; sonrasına bakılmamıştır. bekleyenler: gazetede görülüp metni daha işlenmemiş değişiklikler. notsuz_degisim: metin değişti ama yeni bir değişiklik notu bulunamadı.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "islem", "toplam", "takipler", "degisenler", "bekleyenler", "bakilamayan", "bakilan_son_gun"],
+      "properties": {
+        "tip": { "const": "takip" },
+        "islem": { "enum": ["ekle", "listele", "cikar", "degisenler"] },
+        "toplam": { "type": "integer", "minimum": 0 },
+        "takipler": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mevzuat_no", "madde", "ad", "tr_uri", "eklenme", "son_bakis", "metin_gunu"],
+            "properties": {
+              "mevzuat_no": { "type": "string" },
+              "madde": { "type": ["string", "null"] },
+              "ad": { "type": "string" },
+              "tr_uri": { "anyOf": [{ "$ref": "#/$defs/TrUri" }, { "type": "null" }] },
+              "eklenme": { "$ref": "#/$defs/Tarih" },
+              "son_bakis": { "$ref": "#/$defs/Tarih" },
+              "metin_gunu": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] }
+            }
+          }
+        },
+        "degisenler": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mevzuat_no", "madde", "ad", "tr_uri", "toplam", "kayitlar", "notsuz_degisim"],
+            "properties": {
+              "mevzuat_no": { "type": "string" },
+              "madde": { "type": ["string", "null"] },
+              "ad": { "type": "string" },
+              "tr_uri": { "anyOf": [{ "$ref": "#/$defs/TrUri" }, { "type": "null" }] },
+              "toplam": { "type": "integer", "minimum": 0 },
+              "kayitlar": { "type": "array", "items": { "$ref": "#/$defs/TarihceKaydi" } },
+              "notsuz_degisim": { "type": "boolean" }
+            }
+          }
+        },
+        "bekleyenler": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mevzuat_no", "rg_gunu", "rg_kimlik"],
+            "properties": { "mevzuat_no": { "type": "string" }, "rg_gunu": { "$ref": "#/$defs/Tarih" }, "rg_kimlik": { "type": "string" } }
+          }
+        },
+        "bakilamayan": { "type": "array", "items": { "type": "string" } },
+        "bakilan_son_gun": { "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }] },
+        "validity_signal": { "type": "null" },
+        "bayatlik": { "type": "null" },
+        "consensus_signal": { "type": "null" }
+      }
+    },
+    "Sonuc": {
+      "description": "tip alanına göre ayrılan birleşim. resmi_link karar, mevzuat, rg, kurum_belgesi ve resmi_veri tiplerinde zorunludur.",
+      "oneOf": [
+        { "$ref": "#/$defs/Kunye" },
+        { "$ref": "#/$defs/MevzuatKunye" },
+        { "$ref": "#/$defs/RGKalemi" },
+        { "$ref": "#/$defs/KurumBelgesi" },
+        { "$ref": "#/$defs/MaddeDugumu" },
+        { "$ref": "#/$defs/DogrulamaSonucu" },
+        { "$ref": "#/$defs/SaglikSonucu" },
+        { "$ref": "#/$defs/UyumSonucu" },
+        { "$ref": "#/$defs/KarsiTezSonucu" },
+        { "$ref": "#/$defs/HesapSonucu" },
+        { "$ref": "#/$defs/ResmiVeri" },
+        { "$ref": "#/$defs/TarihceSonucu" },
+        { "$ref": "#/$defs/TakipSonucu" },
+        { "$ref": "#/$defs/TopluIs" }
+      ]
+    },
+    "AramaSonucu": {
+      "description": "Her adaptörün arama ve listeleme işleminin dönüşü.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ogeler", "toplam"],
+      "properties": {
+        "ogeler": { "type": "array", "items": { "$ref": "#/$defs/Sonuc" } },
+        "toplam": { "type": "integer", "minimum": 0 },
+        "uyarilar": { "$ref": "#/$defs/Uyarilar" },
+        "guncelleme_tarihi": {
+          "description": "Yalnız madde_agaci: ağacın baskı günü (kökün tarihi). Metnin güncelliğini göstermez: tam metin daha yeni olabilir.",
+          "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }]
+        },
+        "okunamayan_satir": { "description": "Yalnız liste_belge: sayfada sayılan ama verilemeyen satır. Eksik yoksa yazılmaz.", "type": "integer", "minimum": 1 }
+      }
+    },
+    "Belge": {
+      "description": "Adaptörün getir işleminin dönüşü. ham_b64: ham baytlar ≤ 2 MiB ise base64 (en çok 4·⌈2097152/3⌉ = 2796204 karakter), daha büyükse null.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mime", "metin", "ham_sha256"],
+      "properties": {
+        "kunye": { "anyOf": [{ "$ref": "#/$defs/Sonuc" }, { "type": "null" }] },
+        "mime": { "type": "string" },
+        "metin": { "type": "string" },
+        "ham_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "ham_b64": { "anyOf": [{ "type": "string", "maxLength": 2796204 }, { "type": "null" }] },
+        "uyarilar": { "$ref": "#/$defs/Uyarilar" }
+      }
+    },
+    "BelgeGorunumu": {
+      "description": "Zarfta dönen belge.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mime", "metin", "token_tahmini", "rol"],
+      "properties": {
+        "kunye": { "anyOf": [{ "$ref": "#/$defs/Sonuc" }, { "type": "null" }] },
+        "mime": { "type": "string" },
+        "metin": { "type": "string" },
+        "token_tahmini": { "type": "integer", "minimum": 0 },
+        "devam_imleci": { "type": ["string", "null"] },
+        "rol": { "enum": ["ana", "gerekce"] },
+        "dayanak_durumu": {
+          "description": "Yalnız karar_getir'in ilk sayfasında. null: bakılamadı (değişiklik yok demek değildir).",
+          "anyOf": [{ "$ref": "#/$defs/DayanakDurumu" }, { "type": "null" }]
+        },
+        "karar_dagilimi": {
+          "description": "Yalnız tek maddelik mevzuat_getir'de. null: sayım yok (karar yok demek değildir).",
+          "anyOf": [{ "$ref": "#/$defs/KararDagilimi" }, { "type": "null" }]
+        }
+      }
+    }
+  }
+}
