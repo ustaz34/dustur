@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
@@ -61,7 +61,7 @@ jobs:
       run:
         working-directory: gateway
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Node sürümü açıkça sabittir (yerelde sınanan sürüm). Bilinen fark: TLS köprüsünün Container'ı (gateway/kaplar/tls-koprusu/Dockerfile) Node 22 koşar,
       # buradaki köprü testleri Node 24'te koşar; ikisi hizalanana kadar köprü davranışı Container sürümünde ayrıca doğrulanır (deploy öncesi, docs/kurulum.md).
@@ -130,7 +130,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # grep çıkış kodu: 0 = eşleşme var (İHLAL, iş başarısız), 1 = eşleşme yok (BAŞARI), 2 = grep hatası (başarısız).
       # Desenler .github/k4-desenler.txt içindedir; hiçbir kaynak dosya onları kendi içinde yazmaz (testler de parçalı yazar).
@@ -161,7 +161,7 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0  # tarih de taranır; sığ klonda eski bir sızıntı kaçar
 
