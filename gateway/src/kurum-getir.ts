@@ -110,6 +110,14 @@ export async function kurumMetni(hedef: KurumKimligi, ayar: ListeBelgeAyari, d: 
   return satir.tur === "yok" || satir.kunye.resmi_link === kunye.resmi_link ? sonuc : belgeyiAc(hedef, ayar, d, satir.kunye);
 }
 
+/** TİHEK'in metninin başında (`kaynak/tihek-karari.ts`; önünde yalnız «konusu ayrılamadı» satırı durabilir): kararın son cümlesinde yazan gün. */
+const METINDEKI_TARIH = /^(?:Başvurunun konusu ayrılamadı[^\n]*\n\n)?Karar tarihi: ([0-9]{2})\.([0-9]{2})\.([0-9]{4})\n/;
+/** Listesi gün yazmayan kurumda karar tarihi belgeden okunur. Yalnız yanıtın künyesine girer: liste ve künye deposu onu taşımaz. */
+function tarihiyle(kunye: Sonuc | null, metin: string): Sonuc | null {
+  const e = kunye?.tip === "karar" && kunye.kaynak === "tihek" && kunye.karar_tarihi === null ? METINDEKI_TARIH.exec(metin) : null;
+  return e === null ? kunye : { ...(kunye as Kunye), karar_tarihi: `${e[3]}-${e[2]}-${e[1]}` };
+}
+
 /** `eldeki` yalnız adresi kimliğinde duran kararda `null` olabilir. */
 async function belgeyiAc(hedef: KurumKimligi, ayar: ListeBelgeAyari, d: Bagimliliklar, eldeki: BelgeKunyesi | null): Promise<KurumGetirSonucu> {
   // Metnin verilip verilmediğini bugünkü ayar söyler: depodaki künye 30 gün önceki ayarla yazılmış olabilir. `okunamadi` ise belgenin kendisindendir.
@@ -121,7 +129,7 @@ async function belgeyiAc(hedef: KurumKimligi, ayar: ListeBelgeAyari, d: Bagimlil
   const adres = hedef.adres ?? kunye!.resmi_link;
   const sayi = hedef.sayi !== null && kunye?.tip === "karar" ? (kunye.karar_no ?? hedef.sayi) : (hedef.sayi ?? (kunye?.tip === "kurum_belgesi" ? kunye.sayi : null)); // sitenin yazdığı: numaranın iki yazımı da, `tr://` adresiyle sorulan belge de önbellekte tek metindir
   const r = await d.sor("getir", { adres, ...(sayi === null ? {} : { sayi }) });
-  if (r.tamam) return r.islem === "getir" ? { tur: "metin", kunye: r.veri.kunye ?? kunye, belge: r.veri } : islemHatasi("getir");
+  if (r.tamam) return r.islem === "getir" ? { tur: "metin", kunye: tarihiyle(r.veri.kunye ?? kunye, r.veri.metin), belge: r.veri } : islemHatasi("getir");
   if ((r.sebep === "pdf_donusturulemedi" || (r.ayrinti === GOVDE_BUYUK && !ILK_DILIM.has(hedef.kurum))) && kunye !== null) return { tur: "kunye", kunye: durumuyla(kunye, "okunamadi"), not: okunamadiNotu(r.ayrinti) };
   return { tur: "hata", islem: "getir", sonuc: r };
 }

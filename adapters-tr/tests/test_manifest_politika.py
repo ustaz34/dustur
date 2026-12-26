@@ -2304,7 +2304,7 @@ def test_izin_belgeleri_metnin_kapali_oldugunu_yazar():
 @pytest.mark.parametrize(
     ("kimlik", "kova", "host", "kisisel_veri", "beklenen_en_az", "metin", "sinif"),
     [
-        ("tihek", "tihek", "www.tihek.gov.tr", "yuksek", 10, "yok", "karar"),  # on kararlık kişi adı denetimi temiz çıkarsa "tam" (izin belgesi §6)
+        ("tihek", "tihek", "www.tihek.gov.tr", "yuksek", 10, "tam", "karar"),  # metin kapalı sözlükten verilir (izin belgesi §6)
         ("kgk", "kgk", "www.kgk.gov.tr", "dusuk", 1, "tam", "duyuru"),  # sayfa yılbaşında yeniden başlar
         ("bedk", "adalet_gm", "bedk.adalet.gov.tr", "yuksek", 1, "yok", None),
     ],

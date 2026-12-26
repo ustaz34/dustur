@@ -33,7 +33,13 @@ export type SuzgecSecenekleri = {
   alintiyiGizle?: boolean;
   /** Metnin türüne özgü kişi sözleri (`davacı`, `başvuran`), küçük harfle: yanındaki belirsiz sözcük ad sayılır. Genel olanlar (hitap, meslek, yakınlık) zaten bilinir. */
   kisiSozleri?: readonly string[];
+  /** `true`: olağan sözcüğün sözlükte yazmayan çekimi (`görüşlerinde`) belirsiz sayılır: yalnız küçük harfliyken ve yanında kişiyi gösteren söz yokken görünür. Kök en az `EN_KISA_KOK` harflidir. */
+  cekimler?: boolean;
+  /** Bütünü uyan sözcük (`katla` biçiminde) sözlükte olmasa da, büyük harfle ya da maskenin yanında da görünür: kapalı bir kalıptır, ada benzeyen biçim yazılmaz. */
+  gorunur?: RegExp;
 };
+
+const EN_KISA_KOK = 4;
 
 // --- sözlük -------------------------------------------------------------------------------------------------------------
 
@@ -46,9 +52,9 @@ const BUYUK_BAS = /^\p{Lu}/u;
 /** Karşılaştırma biçimi: Türkçe küçük harf, şapkasız (`HÂKİM` → `hakim`). */
 const katla = (s: string): string => trKucuk(s).replace(/[âîû]/g, (h) => (h === "â" ? "a" : h === "î" ? "i" : "u"));
 
-type Sozluk = { olagan: Set<string>; belirsiz: Set<string>; obekler: Map<string, Obek[]>; kisiSozu: RegExp };
+type Sozluk = { olagan: Set<string>; belirsiz: Set<string>; obekler: Map<string, Obek[]>; kisiSozu: RegExp; cekimler: boolean; gorunur?: RegExp };
 
-function sozlukKur(ham: HamSozluk, kisiSozleri: readonly string[]): Sozluk {
+function sozlukKur(ham: HamSozluk, kisiSozleri: readonly string[], cekimler: boolean, gorunur?: RegExp): Sozluk {
   const obekler = new Map<string, Obek[]>();
   for (const o of ham.obekler) {
     const sozler = o.replace(/[+,]/g, "").split(" ").map((w) => ({ w: katla(w), buyuk: BUYUK_BAS.test(w) }));
@@ -57,11 +63,11 @@ function sozlukKur(ham: HamSozluk, kisiSozleri: readonly string[]): Sozluk {
     obekler.set(ilk.slice(0, 4), [...(obekler.get(ilk.slice(0, 4)) ?? []), { sozler, ekli: o.endsWith("+") }]);
   }
   for (const l of obekler.values()) l.sort((a, b) => b.sozler.length - a.sozler.length); // uzunu önce
-  return { olagan: kumele(ham.olagan), belirsiz: kumele(ham.belirsiz), obekler, kisiSozu: kisiSozuKur(kisiSozleri) };
+  return { olagan: kumele(ham.olagan), belirsiz: kumele(ham.belirsiz), obekler, kisiSozu: kisiSozuKur(kisiSozleri), cekimler, gorunur };
 }
 
 /** Çekim eki (`katla` biçiminde): kesmeden sonra ve öbeğin son sözcüğünde. */
-const EK = /^(?:l[ıiuü][kğ])?(?:l[ae]r)?(?:[ıiuü]m[ıiuü]z)?(?:[ns]?[ıiuü])?(?:n?[ıiuü]?n|n[ıiuü]|[ny]?[ae]|n?[dt][ae]n?|[yn]?l[ae]|n?c[ae]|[dt][ae]ki)?$/;
+export const EK = /^(?:l[ıiuü][kğ])?(?:l[ae]r)?(?:[ıiuü]m[ıiuü]z)?(?:[ns]?[ıiuü])?(?:n?[ıiuü]?n|n[ıiuü]|[ny]?[ae]|n?[dt][ae]n?|[yn]?l[ae]|n?c[ae]|[dt][ae]ki)?$/;
 /** Sayıya bitişik yazılan: sıra ve durum ekleri, ölçü. */
 const SAYI_EKI = /^(?:[ıiuü]?nc[ıiuü](?:s[ıiuü])?|[yns]?[ıiuüae]|n?[ıiuü]n|[dt][ae]n?|l[ıiu]k|l[ae]r|er|şer|ve|tl|gr|kg|mg|ml|lt|cm|mm|cc|gb|mb|saat|gün|ay|yıl|adet)$/;
 /** Sayıdan ayrı yazılan sıra eki ve ölçü: `61 inci`, `500 gr`. */
@@ -190,6 +196,15 @@ const SOZ = /[\uE000-\uE002]|([\p{L}\p{M}\p{N}]+)(?:['’‘`´]([\p{L}\p{M}]+))
 /** Öbeğin son sözcüğü: kök + çekim eki; `k` ile biten kök yumuşar (`Yönetmelik` → `Yönetmeliği`). */
 const ekliUyar = (w: string, kok: string): boolean => (w.startsWith(kok) || (kok.endsWith("k") && w.startsWith(`${kok.slice(0, -1)}ğ`))) && EK.test(w.slice(kok.length));
 
+/** Olağan bir sözcüğün çekimi mi (`görüşlerinde`, `niteliğe`)? */
+function cekimMi(olagan: ReadonlySet<string>, w: string): boolean {
+  for (let n = w.length - 1; n >= EN_KISA_KOK; n--) {
+    const kok = w.slice(0, n);
+    if ((olagan.has(kok) || (kok.endsWith("ğ") && olagan.has(`${kok.slice(0, -1)}k`))) && EK.test(w.slice(n))) return true;
+  }
+  return false;
+}
+
 /** `i`de başlayan öbeğin sözcük sayısı, yoksa 0. */
 function obekBoyu({ obekler, olagan }: Sozluk, s: readonly Soz[], i: number): number {
   const uyan = obekler.get(s[i]!.w.slice(0, 4))?.find(({ sozler, ekli }) =>
@@ -233,7 +248,7 @@ function cumleBasiMi(s: readonly Soz[], i: number): boolean {
   return hal === "G" && w.length > 2 && !/^[0-9]/.test(w) && /^["')\]]*[.!?…]["')\]]*\s+$/.test(s[i]!.ara);
 }
 
-function sozcukHali({ olagan, belirsiz }: Sozluk, s: readonly Soz[], i: number, ard: string): Hal {
+function sozcukHali({ olagan, belirsiz, cekimler, gorunur }: Sozluk, s: readonly Soz[], i: number, ard: string): Hal {
   const { oz, w, ek, ara, buyuk } = s[i]!;
   const [onceki, sonraki] = [s[i - 1], s[i + 1]];
   if (oz === A) return "A";
@@ -247,7 +262,8 @@ function sozcukHali({ olagan, belirsiz }: Sozluk, s: readonly Soz[], i: number, 
   if (!/^\p{L}+$/u.test(w) || !EK.test(ek)) return "M";
   if (onceki?.oz === D && /^\s*\n\s*$/.test(ara) && !DEVAM_DEGIL.has(w)) return "M"; // satır sonunda bölünmüş adresin kalanı
   if (SAYI_ARDI.test(w) && RAKAM.test(onceki?.w ?? "") && /^\s$/.test(ara)) return "G";
-  if (!buyuk) return /\p{Lu}/u.test(oz) ? "M" : olagan.has(w) ? "G" : belirsiz.has(w) && ek === "" ? "B" : "M";
+  if (ek === "" && gorunur?.test(w)) return "G";
+  if (!buyuk) return /\p{Lu}/u.test(oz) ? "M" : olagan.has(w) ? "G" : ek === "" && (belirsiz.has(w) || (cekimler && cekimMi(olagan, w))) ? "B" : "M";
   const yanlar = [[onceki, ara], [sonraki, ard]].flatMap(([x, bosluk]) => (typeof x === "object" && /^[\s-]+$/.test(bosluk as string) ? [x] : []));
   const adArdi = onceki?.hal === "M" && onceki.buyuk && /^\s+$/.test(ara); // `Örnekad Ekim 2026`
   if (AY.has(w) && !adArdi && yanlar.some((x) => (x === onceki ? /^(?:[1-9]|[12][0-9]|3[01])$/ : /^(?:19|20)[0-9]{2}$/).test(x.w))) return "G";
@@ -373,8 +389,8 @@ export function metniDuzenle(metin: string): string {
 }
 
 /** Süzgeci kurar; sözlük bir kez açılır. Büyük sözlük `gomuluJson(json, (ham) => suzgecKur(ham, …))` ile ilk kullanımda kurulur. */
-export function suzgecKur(ham: HamSozluk, { kendiSozu, alintiyiGizle = true, kisiSozleri = [] }: SuzgecSecenekleri = {}): (metin: string) => string {
-  const z = sozlukKur(ham, kisiSozleri);
+export function suzgecKur(ham: HamSozluk, { kendiSozu, alintiyiGizle = true, kisiSozleri = [], cekimler = false, gorunur }: SuzgecSecenekleri = {}): (metin: string) => string {
+  const z = sozlukKur(ham, kisiSozleri, cekimler, gorunur);
   return (metin) => {
     const m = metniDuzenle(metin);
     return artiklariGizle(suz(z, parcalariGizle(z, alintiyiGizle ? alintilariGizle(m, kendiSozu) : m)));

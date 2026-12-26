@@ -1,5 +1,5 @@
-// TİHEK Kurul kararları (`sources/tihek.yaml`): ortak uyarlayıcı `liste-belge.ts`. Listenin satırları sayfada yoktur, sayfanın betiğinin (DataTables) çağırdığı uçtan JSON gelir. Bugün yalnız künye verilir
-// (`metin: yok`): `getir` istek atmadan `metin_verilmiyor` döner. Manifestte `metin: tam` yazılınca `tihekMetni` devrededir.
+// TİHEK Kurul kararları (`sources/tihek.yaml`): ortak uyarlayıcı `liste-belge.ts`. Listenin satırları sayfada yoktur, sayfanın betiğinin (DataTables) çağırdığı uçtan JSON gelir. Metnin
+// verilip verilmediğini manifest söyler: `metin: yok` iken `getir` istek atmadan `metin_verilmiyor` döner, `metin: tam` iken `tihekMetni` devrededir (verilen bölümler ve süzgeç: `../tihek-karari.ts`).
 
 import { kurumKimligiCoz, listeAyari, sayiAnahtari } from "../../kurumlar";
 import { farkUyarisi } from "../../liste-bilgisi";
@@ -8,6 +8,8 @@ import { vekilCiftiOrtasi } from "../../metin-kesimi";
 import { trKucuk } from "../../turkce";
 import { AdaptorHatasi } from "../hata";
 import { htmlMetne } from "../html";
+import { kopyaUyarisiniDenetle } from "../kopya-uyarisi";
+import { tihekKararMetni } from "../tihek-karari";
 import { duzMetin, kararKunyesi, listeBelgeAdaptoru, type KurumEki, type ListeSatiri } from "./liste-belge";
 
 const SITE = "https://www.tihek.gov.tr";
@@ -22,16 +24,43 @@ const BAS_KARAKTER = 1500;
 /** Hemen ardında okunabilir numara yoksa grup boştur: ileride anılan numaraya bakılmaz. `Başvuru Numarası` ve `Toplantı Tarihi/Sayısı` satırları uymaz. */
 const KARAR_NO = /Karar\s{1,4}(?:No|Numaras[ıi])(?!\p{L})\s{0,4}:?\s{0,4}([0-9]{4}\s?\/\s?[0-9]+)?/iu;
 
+/** Künye tablosunun etiketi, küçük harfe çevrilmiş satırda; ikinci grup değeridir. */
+const ETIKET = /^(başvuru n|toplantı t|karar n|başvuran|adres|muhatap)[^:0-9]{0,40}(?::\s*(.*))?$/u;
+const NUMARA_SATIRI = /^[0-9]{4}\s?\/\s?[0-9]+$/;
+/**
+ * Belgenin künyesinde yazan karar numarası. Değeri etiketiyle aynı satırda değilse tablo iki sütun olarak okunmuştur: değersiz etiketlerin kaçıncısıysa etiketlerin ardındaki o satırdır. Önündeki değerler numara ya da gün
+ * olmalı, ardında bir numara daha durmamalıdır; değilse sıra kaymıştır. Bilinmeyen etiketli tabloda numara ancak etiketin ardında tekse kabul edilir. Yoksa `null`: yandaki başvuru numarası karar numarası sanılmasın.
+ */
+function kararNosu(bas: string): string | null {
+  const e = KARAR_NO.exec(bas);
+  if (e === null || (e[1] !== undefined && !e[0].includes("\n"))) return e?.[1] ?? null;
+  const s = trKucuk(bas).split("\n").map((x) => x.trim().replace(/^:\s*/, "")).filter((x) => x !== "");
+  const ilk = s.findIndex((x) => ETIKET.test(x));
+  const etiketler: string[] = [];
+  let i = ilk;
+  for (let x; i >= 0 && i < s.length && (x = ETIKET.exec(s[i]!)) !== null; i++) if ((x[2] ?? "") === "") etiketler.push(x[1]!);
+  const sira = etiketler.indexOf("karar n");
+  const no = (x: string | undefined): x is string => x !== undefined && NUMARA_SATIRI.test(x);
+  if (sira === -1) {
+    const numaralar = s.slice(s.findIndex((x) => x.startsWith("karar n")) + 1).filter(no);
+    return numaralar.length === 1 ? numaralar[0]! : null;
+  }
+  const aday = s[i + sira];
+  return no(aday) && !no(s[i + sira + 1]) && s.slice(i, i + sira).every((x) => /^[0-9][0-9 ./-]+$/.test(x)) ? aday : null;
+}
+
 /**
  * Kararın verilecek metni. `b.sayi` `null` ise yalnız belgenin bir karar olduğuna bakılır.
  *
- * @throws {AdaptorHatasi} `ayristirma`/`kimlik_uyusmazligi`: belge başka bir karar. `ayristirma_kaymasi`/`kimlik_dogrulanamadi`: belgenin başında karar numarası yok ya da okunamıyor.
+ * @throws {AdaptorHatasi} `ayristirma`/`kimlik_uyusmazligi`: belge başka bir karar. `ayristirma_kaymasi`/`kimlik_dogrulanamadi`: belgenin başında karar numarası yok ya da okunamıyor. `bolumler_okunamadi`: `tihekBolumleri`.
+ *   `pdf_donusturulemedi`/`kopya_yasagi`: `kopyaUyarisiniDenetle`.
  */
 export function tihekMetni(metin: string, b: { sayi: string | null }): string {
-  const e = KARAR_NO.exec(metin.slice(0, BAS_KARAKTER));
-  if (e?.[1] === undefined) throw new AdaptorHatasi("ayristirma_kaymasi", "kimlik_dogrulanamadi");
-  if (b.sayi !== null && sayiAnahtari(e[1]) !== sayiAnahtari(b.sayi)) throw new AdaptorHatasi("ayristirma", "kimlik_uyusmazligi");
-  return duzMetin(metin);
+  const no = kararNosu(metin.slice(0, BAS_KARAKTER));
+  if (no === null) throw new AdaptorHatasi("ayristirma_kaymasi", "kimlik_dogrulanamadi");
+  if (b.sayi !== null && sayiAnahtari(no) !== sayiAnahtari(b.sayi)) throw new AdaptorHatasi("ayristirma", "kimlik_uyusmazligi");
+  kopyaUyarisiniDenetle(metin);
+  return duzMetin(tihekKararMetni(metin));
 }
 
 /** DataTables'ın sütun alanları, sayfanın betiğinin gönderdiği gibi. */

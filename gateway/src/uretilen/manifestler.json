@@ -1102,7 +1102,7 @@
         "kimlik": "^cellar:[0-9][0-9]{4}[A-Z]{1,2}[0-9]{4}(?:\\([0-9]{2}\\))?$",
         "ornek": "cellar:32016R0679",
         "sorgu": "zorunlu",
-        "tanim": "AB mevzuatının künyesi ve İngilizce metni, ABAD kararının künyesi; sorgu: CELEX, işlem ya da dava no (2016/679, C-311/18), İngilizce söz; kimlikle: article 17",
+        "tanim": "AB mevzuatının künyesi ve İngilizce metni, ABAD kararının künyesi; sorgu: CELEX, işlem/dava no (2016/679, C-311/18), İngilizce söz; kimlikle: article 6, 17",
         "tur": "uluslararasi_belge"
       }
     },
@@ -3062,9 +3062,9 @@
         "izinli_basliklar": [],
         "kimlik_kalibi": null,
         "kurum": "Türkiye İnsan Hakları ve Eşitlik Kurumu",
-        "metin": "yok",
+        "metin": "tam",
         "numara_uzakligi": 120,
-        "sabit_not": "tihek: listede karar tarihi yazmaz, yalnız yılı bilinir; daire alanındaki söz karar türü ve kurumun kısa özetidir. Özetteki «…» kurumun kapattığı addır; uzun özet «[kısaltıldı]» ile biter",
+        "sabit_not": "tihek: listede karar tarihi yazmaz, metni okunan kararda belgeden alınır. daire alanındaki özet kurumun kendi kapatmasıyla («…») gelir, süzülmez; uzunu «[kısaltıldı]» ile biter. Metin süzülür: taraf ve imza verilmez, […] gizlenen sözdür (ad ya da sözlükte olmayan). Tam metin resmî bağlantıda",
         "sayfa_parametresi": "start",
         "sayfa_satiri": 10,
         "sinif": "karar",
@@ -3106,7 +3106,7 @@
         "rapor": "docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md",
         "tarih": "2026-12-25"
       },
-      "payda_notu": "Sitenin listesinde 5.105 Kurul kararı, sayfa başına 10 (25 Aralık 2026). Yalnız künye, karar türü, kurumun kısa özeti ve resmî bağlantı verilir.",
+      "payda_notu": "Sitenin listesinde 5.105 Kurul kararı, sayfa başına 10 (25 Aralık 2026). Kararın metni kişi adları ve tanınmayan sözler gizlenerek verilir.",
       "resmi_link_kalibi": null,
       "robots": "yok_404",
       "tur_esleme": null

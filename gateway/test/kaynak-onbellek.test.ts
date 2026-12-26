@@ -792,7 +792,7 @@ test("YANIT_SURUMU beş işlemin çıktısına kilitlidir: özet değiştiyse s�
     await mevzuatMetni(istemciYap("bedesten", jsonYanit({ data: { content: Buffer.from(govdesiResimPdf()).toString("base64"), mimeType: "application/pdf" }, metadata: { FMTY: "SUCCESS", FMTE: "" } })).istemci, { mevzuat_id: "1" }),
     altinHtml.map((v) => htmlMetne(v.girdi)),
   ];
-  expect({ surum: YANIT_SURUMU, ozet: await sha256Hex(JSON.stringify(ciktilar)) }).toEqual({ surum: 4, ozet: "2fed58477a148aa1dd9c644c4c257ad5ec88aa5cef8c919a42f5798eb857874d" });
+  expect({ surum: YANIT_SURUMU, ozet: await sha256Hex(JSON.stringify(ciktilar)) }).toEqual({ surum: 5, ozet: "2fed58477a148aa1dd9c644c4c257ad5ec88aa5cef8c919a42f5798eb857874d" });
 });
 
 // Reklam metninin özeti ayrıdır: gerekçe süzgeci (`reklam-bulteni.ts`) öbürlerinden bağımsız değişir. Kaynağı manifestte hiç `aktif` olmamış kurumun saklanmış yanıtı da yoktur: o hâlde yalnız özet güncellenir, sürüm artmaz.
@@ -824,7 +824,7 @@ test("YANIT_SURUMU üç kurumun çıktısına da kilitlidir: özet değiştiyse 
   const resimliPdf = pdfKur([satirYaz(["Toplantı Sayısı : 336", ...kararlar]), { resimler: [["Govde", 40, 60, 515, 700]] }], { Govde: { en: 1937, boy: 2600 } });
   const resimli = await cagirTek("reklam", "getir", bayt(resimliPdf), { adres, sayi: "336" });
   expect(resimli.uyarilar).toEqual(["govde_resim_olabilir"]);
-  expect({ surum: YANIT_SURUMU, kurumlar: await sha256Hex(JSON.stringify([reklam, rekabet, spk, kararMetni])), reklam_metni: await sha256Hex(bultenMetni), reklam_resimli: await sha256Hex(resimli.metin) }).toEqual({ surum: 4, kurumlar: "ec247b49026aa4ca5ebb6f35f701bc51d01794bd2784bf6bf270b14dad6d4441", reklam_metni: "d6d355168c2d718ae33b844a00b7810738ecc6add05172ee347445edf45750f6", reklam_resimli: "a0590423782b80f80a73720327d778dbe2b22f976f7faa01afdcd5b951e77ae1" });
+  expect({ surum: YANIT_SURUMU, kurumlar: await sha256Hex(JSON.stringify([reklam, rekabet, spk, kararMetni])), reklam_metni: await sha256Hex(bultenMetni), reklam_resimli: await sha256Hex(resimli.metin) }).toEqual({ surum: 5, kurumlar: "ec247b49026aa4ca5ebb6f35f701bc51d01794bd2784bf6bf270b14dad6d4441", reklam_metni: "d6d355168c2d718ae33b844a00b7810738ecc6add05172ee347445edf45750f6", reklam_resimli: "a0590423782b80f80a73720327d778dbe2b22f976f7faa01afdcd5b951e77ae1" });
 });
 
 // --- mevzuat_getir ------------------------------------------------------------------------------------------------------------

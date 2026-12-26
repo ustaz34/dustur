@@ -1,0 +1,40 @@
+# TİHEK sözlüğündeki, soyadı ya da ad da olabilen sözcükler; `reklam/adlar.txt` ve `karar/adlar-ek.txt`e ektir. Okuyan: scripts/karar-sozluk.mjs; pakete girmez.
+# Genel bilgiden elle yazıldı, karardan ad alınmadı. Biçim: küçük harf, imsiz (İ I ı i → i, ş → s). Buradaki sözcük sözlükte «belirsiz» olur. Eklemek güvenlidir, çıkarmak değildir.
+adakli akraba aktarici alkis anlatan anlayan antrenor arayici arpaci asabi asansor asci atesli ayrik babalik bagisci bagislayan bahceli bahsis barinak barisci barista
+basoglu baston bayindir beceren becerikli bekar bekleyen benli berrak besleyen bicer bilgic bilgili bilici birey boyaci bozkir burs buruk busbutun canlilar
+cayci cayci cocuksu copcu cozen cozer dadi danisman dansoz davran davranis dayanikli dayanir degisik degismez deneyim denge dengeli dernekci desen devlet
+dikey dinleyen direk direnen diri doga dogal dogan dogum dokunan dolasan doyuran dugun dunyali durgun duyan duyar duyarli duygulu duyarsiz duzelten duzgun edip egitici egitimli
+egitmen ehil emanet emekli emniyet emin eren ergin erisen eris erkek eroglu esir eslik esrar etik etkin evcil evli evlat ezik ezilen fakir faal farzin fazil fedakar filiz firinci
+gazi gebe gecim gelincik gelismis gercekci gezen gezgin gezici gidici girgin girisken gonullu gorgu gorkemli gorucu gorme gormez gorur gorunen gorunmez gozcu gozetici gozluk gozlukcu guduk
+gunluk gurbetci gurbet gurultu gusul guvenc guvener guvenen guvenilen hakki hakli hafiz halici hamal hamile hapis hassas hatip havaci hayirli hekimoglu hemsire hoca hosgor hosgoru hur huner husumet
+ibret icten ilerici ilkeli imamoglu inanan inanir inancli insaf insanoglu irade isabet islam istekli iyilik iyimser izci izgi
+kadin kadirsinas kalem kamci kanat kapanci kapici karakol karali karanlik karar karma kardes katilan katilimci kavga kavgaci kaygi kaygili kayitli kazak keder kederli kelepce
+kimsesiz kirim kisi kitap kitapci kogus kolay kolayci koltuk komut konusan konusmaz konuskan korkut korkusuz korucu koruyan koruyucu kosar kosut koylu kulluk kurban kurtaran kurtulan
+kurucu kusak kuskulu kutup kutuk kuvvetli lisan lojman makbul maliyeci manevi masal mavi memnun merak merakli merdiven merhamet meslek minnet misafir muallim muavin mudafaa
+mudur muhalif mulayim mulk musahip mustakil musteki mutabik mutena mutercim muvafik muzdarip nadas namus namuslu nazir nezaket nezih nobet nobetci
+odaci okulcu okumus okutan okutman olgu onarici onde ongoren onurlu oncu onsuz oruc osmanli oyuncak ozel ozerk ozgurluk ozumcu
+paydas pehlivan portakal pratik psikolog rehber rica riza sabir sabirli sadik sagir sahipsiz salih sakat sanik savunan savunur saygideger sayman sebep secen
+secer secilen secilmis secmen sefil sehit seven sevilen sevimli sicak sigortaci sikinti sila sinirli sivil siyahi sokulgan sorgun
+soylem soyleyen sozcu subay sure surekli surucu susmaz susuz suclu sukur sunger surgun surur sut tacli tacizci takipci talih talihli tanik taninan taninmis tanisan tarafsiz tarihci taslak tebessum
+tedbirli tekil telli temizel tertip teselli tevazu tezkere tirnak toplayan torun toy trabzon
+tutan tutarli tutum tutumlu tuccar tukenmez ucuz ucret umman umutlu usanmaz usta utanir uyari uyarlar uyaran uygar uysal uyusan uzlasir uzman uzunluk uretken uygulayan uzgun vakur
+vali vatansever veli vicdan vicdanli yabanci yalvarir yanasma yandas yansiz yapan yapici yapili yaralayici yaratan yaratilis yardim yardimlasma yardimsever yargi yasakci yasanan
+yasayan yasit yatakli yayan yazgan yazili yegen yelken yeminli yenice yeninden yerlesen yerlestiren yetenekli yetik yetim yetimler yetinen yetisen yetistiren yigitlik
+yoksul yoldas yoneten yonetici yorgun yorum yorumcu yuklenen yukleyen yukselen yurttas yurdakul yurekli yurur yuruyen yuzen zarif zarur zihni ziyade zorba
+zulme
+kurye garson gise kasiyer bekci bakici temizlikci asistan stajyer cirak kalfa
+kuralli kurali cagdas cagri caba cekingen cevik cizgi cizer coban cogul
+sag sol on arka yan ten renk koken soyu inanc servet engel yas
+refah gozlem mulkiye genclik demokrasi kariyer
+# sözlüğün elle okunmasından (26 Aralık 2026): soyadı ya da adın çekimi de olabilecekler
+temelli gunduzlu buyukler gencler selameti hurriyetinin hurriyetler onuruna sarhos eleman yonetilen kademeli taniyan bakanin milletin milletiyle mutlulugunu guvenlikli yasami ikiser insani temelden kapisi yarari yararlari ahlakin yatili gelistirir onerilen salgin dunyaya yarasir erenlere namusum serefim insanlik
+# bağımsız incelemeden sonraki ikinci okuma (26 Aralık 2026): bileşik soyadları, ad da olan olağan sözler
+demirbas altsoy firsat beceri kirkbes muvazzaf mutevelli goremez safkan ruchan asamaz suremez habersiz ilerleme isleyis kapasite kararlilik mekanik getirici etkinlik bagimli firar kopya nufuz tercihen transit yatay
+anlayisi ziyaret surat suratli politika rejim ortam tesir idame gorevle barinma basarisiz havalandirma sorusturmaci yoneticiler ogrenciler katlanma etkilenen dusuren ucret onleyici mulakat slogan
+# temel sözlüklerin (reklam, karar) TİHEK yolunda açık kalan sözlerinin taranması (26 Aralık 2026): soyadı ya da ad da olan çekimler
+odemis muhtar saglar baslar baglar inceler hazirlar kaynaklar destekler duzenler tamamlar belirler uygular sinirlar denetler kapsar ormanlar paralar paylar mallar resimler hekimler tabipler doktorlar eczacilar memurlar mudurler isciler tacirler malikler
+kazanir kaldirir kaldiran getirir bildirir gosterir gerekir yararlanir sayilir sayilan bakilir bakilan yapilir bulunur korunur taninir olusur yurutur yonetir korunma oturma sulama konusma direnme gelisme dayanisma aydinlanma
+kalmaz kaldirmaz vermez bolunmez sayilmaz tasinmaz odenmez durdurmaz gecemez yapilmaz verilmez edilmez gerektirmez etkilemez dogurmaz
+vermis yapmis gecmis girmis giymis kalkmis cikmis dusmus bitirmis getirmis gecirmis gostermis savunmus sunmus istemis saglamis calismis bulunmus tutulmus islemis dinlenmis ayrilmis acilmis baglanmis kesilmis yerlesmis
+beygir belirgin belirli bagimsiz dogruluk feragat hakime kiymetli kidemli kisitli kurulus liyakat saglikli sanatkar gelisen degisen degisim dayanan dayanak isabetli mustesna musavir mumessil mudafi mevcut memleket mensup mesken tecrube tesekkur velayet veraset vazife yevmiye tabanca numune cereyan hikaye endise haberdar hissedar garanti guzellik hatali ikincil imzali nitelikli orgutlu organik takvim vasifli yerlesik yetkili yogunluk
+yararlanan yaralanan yarayan yansiyan yansitan yuruten ugrayan devreden devralan davranan ogrenen odeyen gosteren duzenleyen isleten yitiren belirten dolduran mecbur muhalefet muhafaza kardesi olanak birlesik

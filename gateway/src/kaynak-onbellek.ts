@@ -18,7 +18,7 @@
 // Saklanan liste, canlı yolun kesin saydığıdır (`kunye-dogrula.ts: parcaKesinMi`; koşullar: `saklanabilirMi` ve `federasyon.ts: tekCagri`). Kesinliği alındığı ana aittir: sonraki engel onu eksiltmez.
 //
 // Sürüm (`YANIT_SURUMU`): aynı kaynak yanıtından BAŞKA içerik çıkaran her değişiklik artırır: `adaptorler/bedesten-mevzuat.ts`, `bedesten-ortak.ts` (`belgeCoz`), HTML → metin ve PDF → metin dönüşümü (`kaynak/html.ts`, `kaynak/pdf.ts`) ve
-// `tipler.ts`teki `Belge`, `MevzuatKunye`, `MaddeDugumu` alanları; liste okunan kurumlarda `adaptorler/liste-belge.ts` ile kurumun kendi dosyası (`reklam.ts` … `yuksekogretim.ts`), `kaynak/genelge.ts`, bülteni bölen ve kişi adını eleyen işlevler (`kaynak/{kapali-sozluk,reklam-bulteni,spk-bulteni,rekabet-karari}.ts`),
+// `tipler.ts`teki `Belge`, `MevzuatKunye`, `MaddeDugumu` alanları; liste okunan kurumlarda `adaptorler/liste-belge.ts` ile kurumun kendi dosyası (`reklam.ts` … `yuksekogretim.ts`), `kaynak/genelge.ts`, bülteni bölen ve kişi adını eleyen işlevler (`kaynak/{kapali-sozluk,karar-suzgeci,karar-sayilari,tihek-karari,reklam-bulteni,spk-bulteni,rekabet-karari}.ts`),
 // `kaynak/bulten.ts`, belge okuma (`kaynak/{docx,belge-metni}.ts`), damga ve numara gizleme (`kaynak/gizlilik.ts`), kimliği ve `tr://` adresini üreten `kurumlar.ts` ve `KurumBelgesi`, `ResmiVeri` alanları. Artırılmazsa düzeltme 12 saate kadar eski metinle görünmez. Beş işlemin ve üç kurumun örnek çıktısını test kilitler (`kaynak-onbellek.test.ts`: `YANIT_SURUMU`).
 
 import { maddeBasliklari } from "./araclar/madde-ayikla";
@@ -29,7 +29,7 @@ import { listeKurumuMu } from "./kurumlar";
 import { listeBilgisiMi } from "./liste-bilgisi";
 import { istanbulZamani, type AramaSonucu, type Belge, type Sonuc } from "./tipler";
 
-export const YANIT_SURUMU = 4;
+export const YANIT_SURUMU = 5;
 export const YANIT_OMRU_SN = 12 * 3600;
 /**
  * Bundan uzun kayıt yazılmaz. En kötü hâlde (karakter başına 3 bayt) 12 MiB eder: KV değer sınırının (25 MiB) altında. ÖLÇÜLDÜ (1.182 metin, 2026-12-23): en büyüğü 6102, 0,92 MiB; 5510 0,66, 213 0,51, 193 0,33;

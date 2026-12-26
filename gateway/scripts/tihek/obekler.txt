@@ -1,0 +1,266 @@
+# TİHEK kararlarında görünen öbekler. Elle, genel bilgiden seçilmiştir; `reklam/obekler.txt` ve `karar/obekler.txt`e ektir. Okuyan: scripts/karar-sozluk.mjs. Yazım kuralları `karar/obekler.txt`in başındadır.
+# Buraya kişi, şirket ve yer adı, bir de ad olabilen tek sözcük yazılmaz: büyük harfli metinde bir soyadı görünür olurdu.
+
+# --- kurumlar
+türkiye insan hakları ve eşitlik kurumu+
+türkiye insan hakları ve eşitlik kurumu başkanlık+
+türkiye insan hakları ve eşitlik kurulu+
+türkiye insan hakları kurumu+
+insan hakları ve eşitlik kurumu+
+insan hakları ve eşitlik kurulu+
+insan hakları kurumu+
+insan hakları kurulu+
+ulusal önleme mekanizma+
+insan hakları komitesi+
+insan hakları mahkemesi+
+insan haklarını inceleme komisyonu+
+il insan hakları kurulu+
+ilçe insan hakları kurulu+
+kurulumuz
+kurulumuzun
+kurulumuza
+kurulumuzca
+kurumumuz
+kurumumuzun
+kurumumuza
+kurumumuzca
+kamu denetçiliği kurumu+
+kamu denetçisi+
+kişisel verileri koruma kurulu+
+birleşmiş milletler+
+birleşmiş milletler genel kurulu+
+birleşmiş milletler insan hakları komitesi+
+avrupa konseyi+
+avrupa konseyi bakanlar komitesi+
+avrupa birliği+
+avrupa birliği adalet divanı+
+avrupa adalet divanı+
+avrupa işkencenin önlenmesi komitesi+
+işkencenin önlenmesi komitesi+
+işkenceye karşı komite+
+engelli hakları komitesi+
+ekonomik, sosyal ve kültürel haklar komitesi+
+çocuk hakları komitesi+
+kadınlara karşı ayrımcılığın önlenmesi komitesi+
+uluslararası çalışma örgütü+
+dünya sağlık örgütü+
+aile ve sosyal hizmetler bakanlık+
+aile ve sosyal politikalar bakanlık+
+ceza ve tevkifevleri genel müdürlük+
+göç idaresi başkanlık+
+göç idaresi genel müdürlük+
+il göç idaresi müdürlük+
+il sağlık müdürlük+
+gençlik ve spor bakanlık+
+dışişleri bakanlık+
+diyanet işleri başkanlık+
+türkiye iş kurumu+
+ölçme, seçme ve yerleştirme merkezi+
+ölçme, seçme ve yerleştirme merkezi başkanlık+
+yükseköğretim kurumları+
+yükseköğretim kurumu+
+ceza infaz kurumları+
+yüksek güvenlikli kapalı ceza infaz kurumu+
+tipi kapalı ceza infaz kurumu+
+tipi yüksek güvenlikli kapalı ceza infaz kurumu+
+kadın kapalı ceza infaz kurumu+
+çocuk eğitimevi+
+idare ve gözlem kurulu+
+geri gönderme merkezi+
+geri gönderme merkezleri+
+adli tıp kurumu+
+emniyet müdürlük+
+polis merkezi+
+infaz koruma memuru+
+infaz koruma memurları+
+infaz ve koruma memuru+
+infaz ve koruma memurları+
+rehberlik ve araştırma merkezi+
+özel eğitim+
+özel eğitim ve rehabilitasyon merkezi+
+
+# --- mevzuat ve sözleşmeler
+türkiye insan hakları ve eşitlik kurumu kanun+
+türkiye insan hakları ve eşitlik kurumu kanununun uygulanmasına ilişkin usul ve esaslar hakkında yönetmelik+
+ailenin korunması ve kadına karşı şiddetin önlenmesine dair kanun+
+sosyal hizmetler kanun+
+çocuk koruma kanun+
+ceza ve güvenlik tedbirlerinin infazı hakkında kanun+
+ceza infaz kurumları ve tutukevleri izleme kurulları kanun+
+ceza infaz kurumları ile ceza ve güvenlik tedbirlerinin infazı hakkında yönetmelik+
+yabancılar ve uluslararası koruma kanun+
+türk vatandaşlığı kanun+
+iş sağlığı ve güvenliği kanun+
+bilgi edinme hakkı kanun+
+dilekçe hakkının kullanılmasına dair kanun+
+milli eğitim temel kanun+
+polis vazife ve salahiyet kanun+
+hasta hakları yönetmelik+
+kamu personel seçme sınavı+
+engelli hakları sözleşmesi+
+birleşmiş milletler engelli hakları sözleşmesi+
+birleşmiş milletler engellilerin haklarına ilişkin sözleşme+
+birleşmiş milletler çocuk haklarına dair sözleşme+
+birleşmiş milletler çocuk hakları sözleşmesi+
+çocuk haklarına dair sözleşme+
+çocuk hakları sözleşmesi+
+avrupa insan hakları sözleşmesi+
+insan hakları ve temel özgürlüklerin korunmasına ilişkin sözleşme+
+insan hakları evrensel beyannamesi+
+insan hakları evrensel bildirgesi+
+medeni ve siyasi haklar uluslararası sözleşmesi+
+medeni ve siyasi haklara ilişkin uluslararası sözleşme+
+ekonomik, sosyal ve kültürel haklar uluslararası sözleşmesi+
+kadınlara karşı her türlü ayrımcılığın önlenmesi sözleşmesi+
+işkenceye karşı sözleşme+
+işkenceye ve diğer zalimane, gayriinsani veya küçültücü muamele veya cezaya karşı
+işkenceye ve diğer zalimane, gayri insani veya küçültücü muamele veya cezaya karşı
+işkenceye ve diğer zalimane, insanlık dışı veya aşağılayıcı muamele veya cezaya karşı
+sözleşmesine ek ihtiyari protokol+
+mahpusların ıslahı için asgari standart kurallar+
+işkenceye karşı ihtiyari protokol+
+ihtiyari protokol+
+ek protokol+
+avrupa sosyal şartı+
+avrupa birliği temel haklar şartı+
+iş ve meslek bakımından ayrım hakkında sözleşme+
+genel yorum+
+genel yorumu+
+
+# --- ayrımcılık ve işkence yasağı
+ayrımcılık yasağı+
+ayrımcılık temeli+
+ayrımcılıkla mücadele+
+doğrudan ayrımcılık+
+dolaylı ayrımcılık+
+çoklu ayrımcılık+
+makul düzenleme+
+cinsel taciz+
+eşit muamele+
+eşit muamele ilkesi+
+eşit davranma ilkesi+
+eşitlik ilkesi+
+kanun önünde eşitlik+
+hukuken tanınmış hak ve hürriyetler+
+hak ve hürriyetler+
+hak ve özgürlük+
+insan hakları+
+insan onuru+
+insan onuruna yakışır
+insan haysiyeti+
+kötü muamele+
+kötü muamele yasağı+
+insanlık dışı+
+özgürlüğünden mahrum
+etkin mücadele etmek
+etkin mücadele etmektir
+yararlanmada eşittir
+esasların düzenlenmesidir
+maddi ve manevi varlığı+
+vücut bütünlüğü+
+beden ve ruh sağlığı+
+kişinin dokunulmazlığı+
+işkence ve eziyet+
+bilimsel ve tıbbi deneyler+
+cinsiyet, ırk, renk, dil, din, inanç, mezhep, felsefi ve siyasi görüş, etnik köken, servet, doğum, medeni hal, sağlık durumu, engellilik ve yaş
+cinsiyet, ırk, renk, dil, din
+dil, ırk, renk, cinsiyet, siyasi düşünce, felsefi inanç, din, mezhep ve benzeri sebeplerle
+din, inanç
+etnik köken+
+medeni hal+
+sağlık durumu+
+felsefi ve siyasi görüş+
+siyasi düşünce+
+siyasi görüş+
+cinsel yönelim+
+milli azınlık+
+ispat yükü+
+kuvvetli emareler+
+meşru amaç+
+aşırı yük+
+benzer durum+
+
+# --- başvurunun ve kararın sözleri
+muhatap kurum+
+ön inceleme+
+esas inceleme+
+resen inceleme+
+re'sen inceleme+
+kabul edilebilirlik+
+kabul edilemez+
+kabul edilemezlik+
+kabul edilebilir+
+kanaatindeyim
+görüşündeyim
+incelenemezliği+
+işlemden kaldırılması+
+geri alınması+
+tavsiyede bulunulması+
+kısmen kabulü+
+kısmen reddi+
+oyların çoğunluğu+
+oy çoğunluğu+
+kabul edilmez+
+incelenemez olduğuna
+incelenemezlik kararı+
+görev alanına girmediği+
+görev alanına girip girmediği
+araştırmaya geçilmeden önce
+daha önce sonuçlandırılan
+üye devletler+
+taraf devlet+
+taraf devletler+
+ankara idare mahkemesi+
+açıkça dayanaktan yoksun+
+kamuoyuna duyurulması+
+ihlal edildiği+
+ihlal edilmediği+
+kamu kurum ve kuruluşu+
+işe alım+
+işe alma+
+engelli birey+
+sağlık kurulu raporu+
+görme engelli+
+görme engeli+
+işitme engelli+
+işitme engeli+
+ortopedik engelli+
+süreğen hastalık+
+kaynaştırma eğitimi+
+bütünleştirme eğitimi+
+özel hayat+
+özel hayatın gizliliği+
+özel hayata saygı+
+aile hayatı+
+aile hayatına saygı+
+din ve vicdan özgürlüğü+
+din ve vicdan hürriyeti+
+kişi özgürlüğü ve güvenliği+
+örgütlenme özgürlüğü+
+pozitif yükümlülük+
+
+# --- ceza infaz kurumları (5275 sayılı Kanun)
+hükümlü ve tutuklu+
+hükümlü ve tutuklular+
+tutuklu ve hükümlü+
+tutuklu ve hükümlüler+
+nakil talebi+
+kelepçeli olarak
+kelepçe ve bedensel hareketleri kısıtlayıcı araçlar+
+kelepçe kullanımı+
+kelepçe kullanılması+
+kelepçe takılması+
+kelepçeli muayene+
+ters kelepçe+
+çıplak arama+
+üst araması+
+kurum hekimi+
+sağlık hakkı
+sağlık hakkının
+
+# == tek sözcükler: her yazımda, ek alabilir
+ayrımcılık+ ayrımcı+ ayrımcılığa ayrımcılığın ayrımcılığı ihlal+ ihlali+ eşitliği+ muhatap+ başvurucu+ başvuran+ başvuranlar+ engellilik+ engelliler+ cinsiyet+ taciz yıldırma+ işkence+ muamele+ iddia+ iddiası+ iddiaları+ talimatı+
+gerekçeler+ sonuç+ sonuçlar+ değerlendirilmiştir değerlendirilmektedir anlaşılmaktadır anlaşılmıştır belirtilmiştir bulunmaktadır edildiğine edilmediğine uygulanmasına uygulanmamasına tebliğine duyurulmasına
+kararın kararda kararı+ kararları+ kanaatine varılmıştır bakanlık+ bakanlığı+ öncelikle dolayısıyla nitekim bununla birlikte böylece bilindiği ilgili+ belgeler+ raporu+ yönetmelikler+ sözleşmeler+
+işveren+ işverenin işyeri+ işyerinde kurumun kurumca kurumlar+ kurumlarının kuruma kurumdan mevzuatta mevzuatı+ düzenlenmiştir öngörülmüştür
+mahpus+ hükümözlü+ herkes+ kimseye yönelik ırk+ mezhep+ ÖSYM+ YÖK+ YKS+ DGS+ KPSS+ EKPSS+ ALES+ TİHEK+ KDK+ CİMER+ AİHM+ AİHS+ AYM+ CEDAW+ SGK+ MEB+ İŞKUR+ KVKK+ TCK+ CMK+

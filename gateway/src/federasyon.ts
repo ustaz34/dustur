@@ -1020,7 +1020,7 @@ async function saklananYanit(ctx: FederasyonBaglami, butce: Butce, onbellek: Yan
   }
 }
 
-/** `kaynak/karar-suzgeci.ts` ya da sözlüğü değişince artırılır: TBB'nin eski süzülmüş yanıtı okunmaz (Uyuşmazlık'ınki saklanmaz). */
+/** `kaynak/karar-suzgeci.ts`, `kaynak/tihek-karari.ts` ya da sözlükleri değişince artırılır: TBB'nin ve TİHEK'in eski süzülmüş yanıtı okunmaz (Uyuşmazlık'ınki saklanmaz). */
 const KARAR_SUZGECI_SURUMU = 1;
 
 /**
@@ -1029,7 +1029,7 @@ const KARAR_SUZGECI_SURUMU = 1;
  */
 const onbellekAnahtari = (ctx: FederasyonBaglami, kaynak: string, islem: string, govde: Record<string, unknown>): Promise<string> => {
   const veri = veriAyari(kaynak, ctx.manifestler);
-  return cagriAnahtari(kaynak, islem, veri !== null ? { ayar: listeAyari(kaynak, ctx.manifestler), veri, govde } : listeKurumuMu(kaynak) ? { ayar: listeAyari(kaynak, ctx.manifestler), ...(kaynak === "tbb" ? { suzgec: KARAR_SUZGECI_SURUMU } : {}), govde } : govde);
+  return cagriAnahtari(kaynak, islem, veri !== null ? { ayar: listeAyari(kaynak, ctx.manifestler), veri, govde } : listeKurumuMu(kaynak) ? { ayar: listeAyari(kaynak, ctx.manifestler), ...(kaynak === "tbb" || kaynak === "tihek" ? { suzgec: KARAR_SUZGECI_SURUMU } : {}), govde } : govde);
 };
 const veriKaynagiMi = (ctx: FederasyonBaglami, kaynak: string): boolean => veriAyari(kaynak, ctx.manifestler) !== null;
 
@@ -2242,7 +2242,7 @@ async function kurumMetniGetir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidi
       return bulunamadi("http_404", `${yil} sayfası henüz açılmamış ya da boş olabilir; bülten bulunamadı`);
     kaydet(gidis, kurum, s.sonuc); // belgenin 404'ünden sonra okunan liste kaynağı sağlıklı göstermesin
     if (ayrinti !== undefined) notEkle(gidis, ayrintiNotu(kurum, ayrinti));
-    if (ayrinti === "bolumler_okunamadi") notEkle(gidis, `${kurum}: metin alındı, sonucu ayrılamadığı için verilmedi; kararı resmî bağlantıdan açın`);
+    if (ayrinti === "bolumler_okunamadi") notEkle(gidis, `${kurum}: metin alındı, ${kurum === "tihek" ? "bölümleri" : "sonucu"} ayrılamadığı için verilmedi; kararı resmî bağlantıdan açın`);
     const yilSayfasiYok = s.islem === "ara" && yil !== null && (sebep === "http_404" || ayrinti === "gecersiz_govde");
     notEkle(gidis, yilSayfasiYok ? yilSayfasiNotu(Number(yil), saatAl(ctx).simdi()) : `resmî adres: ${s.islem === "ara" || sebep === "http_404" ? listeAdresi(hedef, ayar) : belgeAdresi}`, ...cokluNotu);
     return { tamam: false, sebep };

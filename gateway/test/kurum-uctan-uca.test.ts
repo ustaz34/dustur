@@ -825,7 +825,7 @@ describe("ikinci dilim: bütün kurumlar etkin sayılınca", () => {
     arabuluculuk: { kimlik: "arabuluculuk:2026", no: "2026", konu: "2026 ücret tarifesi", metin: ["2026 YILI ARABULUCULUK ASGARİ ÜCRET TARİFESİ"] },
     bilirkisilik: { kimlik: "bilirkisilik:2025-1", no: "2025/1", konu: "temel eğitim", metin: ["GENELGE", "No: 2025/1"] },
     yuksekogretim: { kimlik: "yuksekogretim:b0123456789abc", no: "yuksekogretim:b0123456789abc", konu: "yatay geçiş", metin: ["USUL VE ESASLAR"] },
-    tihek: { kimlik: "tihek:2026-95", no: "2026/95", konu: "engellilik temelinde", metin: ["Karar Numarası : 2026/95"] },
+    tihek: { kimlik: "tihek:2026-95", no: "2026/95", konu: "engellilik temelinde", metin: ["Karar Numarası : 2026/95", "I. BAŞVURU KONUSU", "1. Başvuru, ayrımcılık yasağına ilişkindir.", "II. DEĞERLENDİRME VE GEREKÇE", "2. Başvuru incelenmiştir.", "III. KARAR"] },
     kgk: { kimlik: KGK_KIMLIGI, no: KGK_KIMLIGI, konu: "şeffaflık raporu", metin: ["DUYURU"] },
     bedk: { kimlik: "bedk:b20260101101112999", no: "bedk:b20260101101112999", konu: "örnek kanun", toplam: 1 },
     bursabelediye: { kimlik: "bursabelediye:İ00.Y.001", no: "i00.y.001", konu: "Bursa itfaiye yönetmeliği", metin: ["YÖNETMELİK"] },
@@ -837,7 +837,7 @@ describe("ikinci dilim: bütün kurumlar etkin sayılınca", () => {
     giresunvalilik: { kimlik: "giresunvalilik:2026-4", no: "2026/4", konu: "yerlerde satış" },
   };
   const GOVDE = "Sentetik gövde metni.";
-  const govdesi = (kurum: YeniKurum): string => (kurum === "tbb" ? TBB_SONUCU : GOVDE);
+  const govdesi = (kurum: YeniKurum): string => (kurum === "tbb" ? TBB_SONUCU : kurum === "tihek" ? "Başvurunun REDDİNE, karar verildi." : GOVDE);
   const ayari = (kurum: YeniKurum) => listeAyari(kurum, gercekManifestler)!;
   const KURUMU: ReadonlyMap<string, YeniKurum> = new Map(YENILER.flatMap((k) => [new URL(ayari(k).adres).hostname, ...(ayari(k).belge_ana_makineleri ?? [])].map((ad) => [ad, k] as const)));
   const UC_YOLU = "/dinamik/ajax_kararlar.php";

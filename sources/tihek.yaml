@@ -15,7 +15,7 @@ devre_kesici_sn: 120
 izinli_hostlar: [www.tihek.gov.tr]
 robots: yok_404
 kosullar: bilinmiyor
-# Kararlar ayrımcılık ve kötü muamele başvurularıdır: sağlık, engellilik, tutukluluk gibi hassas bilgi taşır. Okunan tek kararda başvuran baş harfleriyle yazıyordu; tek örnek bütün kararları göstermez.
+# Kararlar ayrımcılık ve kötü muamele başvurularıdır: sağlık, engellilik, tutukluluk gibi hassas bilgi taşır. Kurum başvuranı çoğu kez baş harfiyle yazar, ama buna güvenilmez: metin kapalı sözlükten verilir, bilinmeyen her söz `[…]`dir (izin belgesi §6). Bir açık ad görülürse aşağıda `metin: "yok"` yapılır.
 kisisel_veri: yuksek
 ham_saklama: false
 durum: aktif
@@ -31,7 +31,7 @@ kanarya:
   beklenen_en_az: 10
   # Doğrulama ağsızdır: kaydedilen o yanıtta, kapının kendi koduyla (25 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
   elle_dogrulandi: "2026-12-25"
-payda_notu: "Sitenin listesinde 5.105 Kurul kararı, sayfa başına 10 (25 Aralık 2026). Yalnız künye, karar türü, kurumun kısa özeti ve resmî bağlantı verilir."
+payda_notu: "Sitenin listesinde 5.105 Kurul kararı, sayfa başına 10 (25 Aralık 2026). Kararın metni kişi adları ve tanınmayan sözler gizlenerek verilir."
 tur_esleme: null
 resmi_link_kalibi: null
 olcum:
@@ -61,8 +61,8 @@ genel_adaptor:
     konu: null
   # Sitenin kelime kutusu: karar numarası için ayrı alan yoktur. Yıl aralığı `tihekEki`ndedir.
   arama: { yontem: post, metin: kelime, baslik: null, sayi: kelime, sabit: {} }
-  # On kararlık kişi adı denetimi temiz çıkarsa "tam" olur (izin belgesi §6); başka satır değişmez.
-  metin: "yok"
+  # «tam»: `kaynak/tihek-karari.ts` bölümleri ayırır ve kapalı sözlükten süzer (izin belgesi §6).
+  metin: "tam"
   izinli_basliklar: []
   belge: null
-  sabit_not: "tihek: listede karar tarihi yazmaz, yalnız yılı bilinir; daire alanındaki söz karar türü ve kurumun kısa özetidir. Özetteki «…» kurumun kapattığı addır; uzun özet «[kısaltıldı]» ile biter"
+  sabit_not: "tihek: listede karar tarihi yazmaz, metni okunan kararda belgeden alınır. daire alanındaki özet kurumun kendi kapatmasıyla («…») gelir, süzülmez; uzunu «[kısaltıldı]» ile biter. Metin süzülür: taraf ve imza verilmez, […] gizlenen sözdür (ad ya da sözlükte olmayan). Tam metin resmî bağlantıda"

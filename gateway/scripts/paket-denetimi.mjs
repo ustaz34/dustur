@@ -29,7 +29,7 @@ const GIRMEZ = [
   [/(?:^|\/)node_modules\/(@modelcontextprotocol\/(?:client|server)\/.*)$/, "wrangler.jsonc `alias`"],
   [/(?:^|\/)node_modules\/((?:mimetext|mime-db)\/.*)$/, "wrangler.jsonc `alias`"],
   [/(?:^|\/)node_modules\/(zod\/v4\/locales\/(?!en\.js$).*)$/, "wrangler.jsonc `alias`"],
-  [/^(src\/(?:uretilen\/(?:html-varliklari|kenar-basliklari|konu-sozlugu|kurallar|manifestler|sapka-sozlugu|sureler)|doktrin\/dergiler|i-kokleri|kaynak\/(?:karar|reklam)-sozluk|kucuk-kanun-nolari)\.json(?:\?raw)?)$/, "wrangler.jsonc `rules` ve `?raw`"],
+  [/^(src\/(?:uretilen\/(?:html-varliklari|kenar-basliklari|konu-sozlugu|kurallar|manifestler|sapka-sozlugu|sureler)|doktrin\/dergiler|i-kokleri|kaynak\/(?:karar|reklam|tihek)-sozluk|kucuk-kanun-nolari)\.json(?:\?raw)?)$/, "wrangler.jsonc `rules` ve `?raw`"],
   [/((?:unpdf\/dist|^src\/uretilen)\/pdfjs\.mjs|^src\/(?:karsi-tez\/bolum\.ts|kaynak\/sema\.ts|(?:yeni-protokol|yetenekler)\.ts|araclar\/(?:tarihce|mevzuat-takip)-govde\.ts|uretilen\/(?:govde-semasi|isci-dogrulayici|konu-yeri|tarihce|yeni-protokol|yetenekler)\.mjs)|^yetenekler\/.*\.md(?:\?raw)?)$/, "wrangler.jsonc `build`, `find_additional_modules` ve `alias`"],
 ];
 

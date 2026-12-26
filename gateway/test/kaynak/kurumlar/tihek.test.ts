@@ -12,7 +12,8 @@ import { kaynakCagirAyrintili, type CagirManifestleri } from "../../../src/kayna
 import { AdaptorHatasi } from "../../../src/kaynak/hata";
 import { adaptorBul } from "../../../src/kaynak/kayit";
 import { govdeGecerliMi } from "../../../src/kaynak/sema";
-import { listeAyari } from "../../../src/kurumlar";
+import { kurumMetni } from "../../../src/kurum-getir";
+import { kurumKimligiCoz, listeAyari } from "../../../src/kurumlar";
 import { manifestler } from "../../../src/manifestler";
 import type { AramaSonucu, Belge, Kunye } from "../../../src/tipler";
 import { pdfKur } from "../pdf-kur";
@@ -283,8 +284,8 @@ describe("tihek_ad_denetimi", () => {
     return { sonuc: listeBelgeAdaptoru("tihek", ayari(metin), tihekEki).islemler["getir"]!(istemci, { adres: `${KARARLAR}/a594b.pdf`, ...(sayi === undefined ? {} : { sayi }) }) as Promise<Belge>, ag };
   };
 
-  // On kararlık kişi adı denetimi temiz çıkmadan değişmez (izin belgesi §6).
-  test("yayımlanan değer: metin kapalı", () => expect(listeAyari("tihek", manifestler)!.metin).toBe("yok"));
+  // Bir açık ad görülürse "yok" yapılır (izin belgesi §6).
+  test("yayımlanan değer: metin kapalı sözlükten verilir", () => expect(listeAyari("tihek", manifestler)!.metin).toBe("tam"));
 
   test("metin kapalı: künye ve bağlantı verilir, belge hiç istenmez", async () => {
     const { sonuc, ag } = getir("yok", html("istenmemeli"), "2025/594");
@@ -298,21 +299,89 @@ describe("tihek_ad_denetimi", () => {
     expect(d.istekler().map((i) => i.url)).toEqual([UC]);
   });
 
-  // Açmak tek satırdır: manifestte `metin: "tam"`.
   const kunye = (no: string): string[] => ["T.C.", "KURUL KARARI", "Başvuru Numarası : 2025/81", "Toplantı Tarihi/Sayısı : 04.09.2025/247", `Karar Numarası : ${no}`, "Başvuran : A.B.C."];
   const pdf = (...satirlar: string[]): Response => bayt(pdfKur([{ metin: satirlar.map((s, i): [number, number, string] => [50, 780 - i * 14, s]) }]));
+  /** Kısa ama bütün bölümleri olan karar. */
+  const karar = (no: string, son = "04.09.2025 tarihinde OY BİRLİĞİYLE karar verildi."): string[] => [
+    ...kunye(no),
+    "I. BAŞVURU KONUSU", "1. Başvuru, Uydurmaad Örneksoy hakkındaki işleme ilişkindir.",
+    "II. DEĞERLENDİRME VE GEREKÇE", "2. Başvuruda ayrımcılık yasağı incelenmiştir, ornek@ornek.test",
+    "III. KARAR", "1. Başvurunun REDDİNE,", son, "Kurgu BAŞKANOĞLU", "Kurul Başkanı",
+  ];
   const acik = (y: Response, sayi?: string): Promise<Belge> => getir("tam", y, sayi).sonuc;
 
-  test("açık hâli: metin verilir, kişisel numara maskelenir", async () => {
-    const b = await acik(pdf(...kunye("2025/594"), "Örnek gerekçe, ornek@ornek.test"), "2025/594");
-    expect(b.metin).toContain("Karar Numarası : 2025/594");
-    expect(b.metin).toContain("Örnek gerekçe, [EPOSTA]");
+  test("açık hâli: yalnız bölümler, kapalı sözlükten geçmiş; künye, ad ve imza yok", async () => {
+    const b = await acik(pdf(...karar("2025/594")), "2025/594");
+    expect(b.metin).toBe(
+      ["Karar tarihi: 04.09.2025", "## Başvurunun konusu\n1. Başvuru, […] hakkındaki işleme ilişkindir.", "## Değerlendirme ve gerekçe\n2. Başvuruda ayrımcılık yasağı incelenmiştir, […]", "## Karar\n1. Başvurunun REDDİNE,\n04.09.2025 tarihinde OY BİRLİĞİYLE karar verildi."].join("\n\n"),
+    );
     expect([b.kunye, b.ham_b64]).toEqual([null, null]);
-    expect((await acik(pdf(...kunye("2025/0594"), "Gerekçe"))).metin).toContain("Gerekçe"); // numara sorulmadıysa yalnız karar olduğuna bakılır
+    expect((await acik(pdf(...karar("2025/0594")))).metin).toContain("incelenmiştir"); // numara sorulmadıysa yalnız karar olduğuna bakılır
+  });
+
+  test("açık hâli: karar tarihi yanıtın künyesine metinden yazılır, listeden gelen künyede boş kalır; okunamıyorsa boştur", async () => {
+    const hedef = kurumKimligiCoz("tihek", "2025/594")!;
+    const { istemci } = istemciYap("tihek", yanit(1, oge(2025, 594)));
+    const [satir] = ((await adaptorBul("tihek")!.islemler["ara"]!(istemci, { sorgu: "2025/594" })) as AramaSonucu).ogeler as Kunye[];
+    const sonuc = async (son?: string, satirlar = karar("2025/594", son)) => {
+      const belge = await acik(pdf(...satirlar), "2025/594");
+      const s = await kurumMetni(hedef, ayari("tam"), { sor: async () => ({ tamam: true, islem: "getir", veri: belge }), canliSor: async () => Promise.reject(new Error("beklenmeyen istek")), kunyeBul: async () => satir! });
+      if (s.tur !== "metin") throw new Error(s.tur);
+      return s.kunye;
+    };
+    expect(await sonuc()).toEqual({ ...satir, karar_tarihi: "2025-09-04" });
+    const [konusuz, baslik] = [karar("2025/594"), "I. BAŞVURU KONUSU"];
+    expect(tihekMetni(konusuz.filter((s) => s !== baslik).join("\n"), { sayi: null })).toMatch(/^Başvurunun konusu ayrılamadı, verilmedi\.\n\nKarar tarihi: 04\.09\.2025\n/);
+    expect(await sonuc(undefined, konusuz.filter((s) => s !== baslik))).toEqual({ ...satir, karar_tarihi: "2025-09-04" });
+    expect(satir).toMatchObject({ kimlik: "tihek:2025-594", karar_tarihi: null });
+    expect(await sonuc("OY BİRLİĞİYLE karar verildi.")).toEqual(satir);
+  });
+
+  test("açık hâli: künye tablosunun değerleri etiketlerden sonra okunmuşsa karar numarası sırasından bulunur; sıra tutmuyorsa metin verilmez", () => {
+    const govdesi = karar("2025/594").slice(6);
+    const metin = (...bas: string[]): string => ["T.C.", "KURUL KARARI", ...bas, ...govdesi].join("\n");
+    const ETIKETLER = ["Başvuru Numarası", "Toplantı Tarihi/Sayısı", "Karar Numarası", "Başvuran", "Başvuran Vekili", "Adres", "Muhatap Kurum/Kişi", "Muhatap Adres"];
+    const oku = (sayi: string | null, ...bas: string[]): string => {
+      try {
+        return tihekMetni(metin(...bas), { sayi }).includes("## Karar") ? "metin" : "bölümsüz";
+      } catch (e) {
+        return (e as AdaptorHatasi).ayrinti ?? "";
+      }
+    };
+    const hepsiAyri = [...ETIKETLER, ":2025/81", ":04.9.2025/247", ":2025/594", ":U.Ö.", ":-", ":-", ":-", ":-"];
+    const yalnizSonrasi = ["Başvuru Numarası : 2025/81", "Toplantı Tarihi/Sayısı : 4.9.2025/247", "Karar Numarası :", ...ETIKETLER.slice(3).map((x) => `${x} :`), "2025/594", "U.Ö.", "--", "--", "--"];
+    for (const bas of [hepsiAyri, yalnizSonrasi]) {
+      expect([oku("2025/594", ...bas), oku(null, ...bas)]).toEqual(["metin", "metin"]);
+      expect(oku("2025/81", ...bas)).toBe("kimlik_uyusmazligi"); // başvuru numarası karar numarası sanılmaz
+    }
+    expect(oku("2025/81", ...ETIKETLER.slice(0, 3), "2025/81", "4.9.2025/247", "2025/594")).toBe("kimlik_uyusmazligi");
+    // Büyük harfli, araya bilinmeyen etiket girmiş ya da değeri fazla olan tablo: numara ya doğru bulunur ya hiç bulunmaz.
+    const buyuk = ["BAŞVURU NUMARASI", "TOPLANTI TARİHİ/SAYISI", "KARAR NUMARASI", "2025/81", "04.9.2025/247", "2025/594"];
+    expect([oku("2025/594", ...buyuk), oku("2025/81", ...buyuk)]).toEqual(["metin", "kimlik_uyusmazligi"]);
+    for (const bas of [["Başvuru Numarası", "Dosya Numarası", "Karar Numarası", "2025/81", "2025/7", "2025/594"], ["Başvuru Numarası", "Karar Numarası", "2025/81", "2025/82", "2025/594"]]) for (const no of ["2025/81", "2025/82", "2025/7"]) expect(oku(no, ...bas), no).toBe("kimlik_dogrulanamadi");
+    expect(oku("2025/594", ...ETIKETLER, ":2025/81", ":U.Ö.", ":2025/594")).toBe("kimlik_dogrulanamadi"); // öndeki değer gün değil: sıra kaymış
+    expect(oku("2025/594", ...ETIKETLER, ":2025/81", ":04.9.2025/247", ":-", ":2025/594")).toBe("kimlik_dogrulanamadi");
+  });
+
+  test("araçta: süzülmüş metin, belgeden okunan tarih ve açıklaması gelir; bölümleri tanınmayan kararda neden yazar", async () => {
+    const d = aracDuzeni("tihek", (i) => (i.url === UC ? yanit(1, oge(2025, 594)) : pdf(...karar("2025/594"))));
+    const z = await d.getir("2025/594");
+    expect(z.belgeler[0]!.metin).toContain("## Karar\n1. Başvurunun REDDİNE,");
+    expect(z.belgeler[0]!.kunye).toMatchObject({ kimlik: "tihek:2025-594", karar_tarihi: "2025-09-04" });
+    expect(notlar(z)).toContain("[…] gizlenen sözdür");
+    expect((await d.ara({ sorgu: "2025/594" })).sonuclar[0]).toMatchObject({ kimlik: "tihek:2025-594", karar_tarihi: null });
+    const kapali = await aracDuzeni("tihek", (i) => (i.url === UC ? yanit(1, oge(2025, 594)) : pdf(...kunye("2025/594"), "Örnek gerekçe"))).getir("2025/594");
+    expect(kapali.belgeler).toEqual([]);
+    expect(notlar(kapali)).toContain("tihek: metin alındı, bölümleri ayrılamadığı için verilmedi; kararı resmî bağlantıdan açın");
+  });
+
+  test("açık hâli: bölümleri tanınmayan ve kopyalanmasını yasaklayan karar metinsiz kalır, nedeni ayrıdır", async () => {
+    expect(await hata(acik(pdf(...kunye("2025/594"), "Örnek gerekçe"), "2025/594"))).toEqual(["ayristirma_kaymasi", "bolumler_okunamadi"]);
+    expect(await hata(acik(pdf(...karar("2025/594"), "Bu belgenin izinsiz kopyalanması ve dağıtılması hukuki sorumluluk gerektirir."), "2025/594"))).toEqual(["pdf_donusturulemedi", "kopya_yasagi"]);
   });
 
   test("açık hâli: başka karar ve numarası okunamayan belge verilmez", async () => {
-    expect(await hata(acik(pdf(...kunye("2025/595")), "2025/594"))).toEqual(["ayristirma", "kimlik_uyusmazligi"]);
+    expect(await hata(acik(pdf(...karar("2025/595")), "2025/594"))).toEqual(["ayristirma", "kimlik_uyusmazligi"]);
     expect(await hata(acik(pdf("Örnek duyuru", "2025/594 sayılı karar"), "2025/594"))).toEqual(["ayristirma_kaymasi", "kimlik_dogrulanamadi"]);
     // Başvuru ya da toplantı numarası karar numarası sanılmaz; ileride anılan karar da belgenin kendisi değildir.
     for (const bas of [["Başvuru Numarası : 2025/594", "Karar Numarası :"], ["Örnek yazı"]]) expect(() => tihekMetni([...bas, "x".repeat(2000), "Karar Numarası : 2025/594"].join("\n"), { sayi: "2025/594" }), bas[0]).toThrow(AdaptorHatasi);

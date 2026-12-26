@@ -77,7 +77,7 @@ PAYDA_NOTLARI = {
     # Tur 18, 2(b) (taslak): sayılar 25 Aralık 2026'da kaydedilen listelerdendir.
     "tihek": (
         "Sitenin listesinde 5.105 Kurul kararı, sayfa başına 10 (25 Aralık 2026). "
-        "Yalnız künye, karar türü, kurumun kısa özeti ve resmî bağlantı verilir."
+        "Kararın metni kişi adları ve tanınmayan sözler gizlenerek verilir."
     ),
     "kgk": (
         "Sayfadaki 50 duyurunun 24'ü (Şubat–Kasım 2026; 25 Aralık 2026), ikisinin yalnız başlığı. Sayfa yalnız içinde "
