@@ -1,8 +1,17 @@
-# Türk Hukuku Ajan Altyapısı (`loop-hukuk-altyapi`)
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/gorsel/dustur-koyu.svg">
+    <img src="docs/gorsel/dustur-acik.svg" alt="Düstur" width="399">
+  </picture>
+</h1>
 
-Yapay zekâ ajanınıza Türk hukukunun resmî kaynaklarını açan, kendi Cloudflare hesabınızda çalışan bir MCP sunucusu. Ajan mevzuatı, mahkeme ve kurul kararlarını, Resmî Gazete'yi kaynağından okur; her yanıt künyeyi, resmî bağlantıyı ve kaynağa ulaşılıp ulaşılamadığını taşır.
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+
+**Düstur**, yapay zekâ ajanınıza Türk hukukunun resmî kaynaklarını açan, kendi Cloudflare hesabınızda çalışan bir MCP sunucusudur. Ajan mevzuatı, mahkeme ve kurul kararlarını, Resmî Gazete'yi kaynağından okur; her yanıt künyeyi, resmî bağlantıyı ve kaynağa ulaşılıp ulaşılamadığını taşır.
 
 **Kimin için:** ürününü Türkiye'ye uyumlu yapmak isteyen geliştiriciler ve hukuk araştırması yapan ajanlar. Avukatın yerini tutmaz, hukuki görüş vermez; içeriğini bir hukukçu onaylamamıştır.
+
+Buradan başlayın: [kurulum](#kendi-cloudflare-hesabında-kur), [Claude Code'a bağlama](#claude-codea-bağla), [kaynakların kullanım koşulları](docs/kaynak-kosullari.md), [yayın notları](docs/yayin-notlari.md).
 
 ## Neler sorulabilir
 
@@ -127,6 +136,10 @@ Kaynaklar kamu kurumlarının siteleridir; yorulmamaları ve paylaşılan çık�
 - **Kişisel veri:** arşive giren metin ve sorgular maskelenir (TCKN, IBAN, telefon, e-posta, adres); günlüklere sorgu metni, kişi adı ve belirteç yazılmaz.
 - **Testler hiçbir canlı siteye çıkmaz.**
 
+## Adı
+
+Düstur, Türkiye'de kanunların resmî olarak toplandığı külliyatın adıdır; günlük dilde «ilke, kural» demektir. Bu proje o yayınla ya da herhangi bir kamu kurumuyla bağlantılı değildir. Kodda ve kaynaklara giden `User-Agent` kimliğinde projenin ilk adı olan `loop-hukuk-altyapi` durur.
+
 ## Depo yapısı
 
 | Yol | İçerik |
@@ -137,7 +150,7 @@ Kaynaklar kamu kurumlarının siteleridir; yorulmamaları ve paylaşılan çık�
 | `kurallar/` | Uyum kural kataloğu (YAML kuralları ve bağımsız inceleme notları) |
 | `adapters-tr/` | Emekli Python sözleşme ikizi: davranış örneği ve test kaynağı (çalıştırılmaz); manifest politikası testleri |
 | `tools/` | Ölçüm, kabul ve yayın araçları (kurulum için gerekmez) |
-| `docs/` | Kurulum rehberi, yayın notları, bakım runbook'ları, ölçüm raporları, izin kayıtları, kaynak koşulları |
+| `docs/` | Kurulum rehberi, yayın notları, bakım runbook'ları, ölçüm raporları, izin kayıtları, kaynak koşulları, depo görselleri |
 
 ## Geliştirme ve test
 

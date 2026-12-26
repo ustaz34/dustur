@@ -64,10 +64,25 @@ const IHLALLER = [
   ["buyuk-dosya", "a.json", Buffer.alloc(AZAMI_BAYT + 1, 32)],
   ["ikili-dosya", "docs/yazi.ttf", "x"],
   ["ikili-dosya", "docs/belge.pdf", "%PDF-1.4"],
+  ["ikili-dosya", "docs/baska.svg", "<svg/>"],
+  ["ikili-dosya", "docs/gorsel/alt/a.svg", "<svg/>"],
+  ["ikili-dosya", "docs/gorsel/a.png", "x"],
+  // Depo görseli yalnız çizgidir: kod çalıştıran ya da dışarıdan bir şey yükleyen SVG girmez.
+  ["etkin-svg", "docs/gorsel/a.svg", "<svg><script>1</script></svg>"],
+  ["etkin-svg", "docs/gorsel/a.svg", '<svg onload = "x()"/>'],
+  ["etkin-svg", "docs/gorsel/a.svg", "<svg><foreignObject/></svg>"],
+  ["etkin-svg", "docs/gorsel/a.svg", '<svg><image xlink:href="data:x"/></svg>'],
+  ["etkin-svg", "docs/gorsel/a.svg", "<svg><style>@import url(x)</style></svg>"],
+  ["etkin-svg", "docs/gorsel/a.svg", '<svg><path fill="url(#a)"/></svg>'],
+  ["etkin-svg", "docs/gorsel/a.svg", '<!DOCTYPE svg [<!ENTITY a "b">]><svg/>'],
   ["ikili-dosya", "a.txt", Buffer.from([65, 0, 66])],
   ["kirik-baglanti", "docs/a.md", "[yok](olmayan.md)"],
   ["kirik-baglanti", "docs/a.md", "[harf](../readme.md)"], // Linux büyük küçük harfi ayırır
   ["kirik-baglanti", "docs/a.md", "[k]: ../olmayan/\n"],
+  ["kirik-baglanti", "docs/a.md", '<img alt="a" src="yok.svg">'],
+  ["kirik-baglanti", "docs/a.md", '<source srcset="yok.svg">'],
+  ["kirik-baglanti", "README.md", "![CI](../../actions/workflows/yok.yml/badge.svg)"], // iş akışı ağaçta yok
+  ["kirik-baglanti", "docs/a.md", "[CI](../../actions/workflows/ci.yml)"], // yalnız kökteki README'den depo adresine çıkar
 ];
 
 for (const [kural, yol, icerik] of IHLALLER)
@@ -84,6 +99,15 @@ test("yasak dosyasının baytları: BOM'lu UTF-8 okunur; NUL baytı (UTF-16) ve 
   assert.deepEqual(yasakCoz(Buffer.from("\ufeffbir\n")).map((y) => y.re.source), ["bir"]);
   assert.throws(() => yasakCoz(Buffer.from("bir\n", "utf16le")), /NUL/);
   assert.throws(() => yasakCoz(Buffer.from([98, 105, 114, 0xfe, 10])), /UTF-8/);
+});
+
+test("depo görseli: yalnız çizgi taşıyan SVG geçer", () => {
+  assert.deepEqual(kurallar({ ...TEMIZ, "docs/gorsel/dustur-acik.svg": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" role="img" aria-label="Düstur"><path fill="#2B2578" d="M0 0H8V8Z"/></svg>\n' }), []);
+});
+
+test("kökteki README'nin rozeti ve HTML görseli geçer", () => {
+  const md = '<img src="docs/gorsel/a.svg">\n\n[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)\n';
+  assert.deepEqual(kurallar({ "README.md": md, "docs/gorsel/a.svg": "<svg/>", ".github/workflows/ci.yml": "name: ci\n" }), []);
 });
 
 test("yalnız harfi ayrı iki dosya adı çakışır", () => {

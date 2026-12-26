@@ -26,7 +26,9 @@ export const AZAMI_BAYT = 1024 * 1024;
 const BUYUK_IZINLI = new Set(["gateway/test/kaynak/altin/html.json"]); // Python ikizinin HTML altın çıktıları
 
 /** İkili dosya izin listesi: elle kurulan, yazı tipi gömülü olmayan küçük sınama PDF'leri. */
-const IKILI_IZINLI = [/^gateway\/test\/kaynak\/altin\/pdf\/[a-z_]+\.pdf$/];
+const IKILI_IZINLI = [/^gateway\/test\/kaynak\/altin\/pdf\/[a-z_]+\.pdf$/, /^docs\/gorsel\/[a-z-]+\.svg$/];
+/** Depo görselinde izin verilenler yalnız bunlardır; başka her etiket, nitelik ya da bildirim (betik, olay, dış bağlantı, stil) `etkin-svg`dir. */
+const DUZ_SVG = /^\s*<svg(?: (?:xmlns|viewBox|width|height|role|aria-label)="[^"<>&]*")*\s*(?:\/>|>(?:\s|<path(?: (?:fill|d)="[#\w\s.,-]*")*\s*\/>)*<\/svg>)\s*$/;
 const IKILI_UZANTI = /\.(pdf|docx?|xlsx?|pptx?|odt|ttf|otf|ttc|woff2?|eot|png|jpe?g|gif|webp|ico|svg|bmp|tiff?|zip|gz|tgz|br|zst|7z|rar|bin|exe|dll|wasm|parquet|sqlite3?|db|mp[34]|p12|pfx|jks)$/i;
 
 /** Özel anahtar başlığı taşıyabilen iki dosya: yapay anahtar (kendi zincirinden başka hiçbir şeyi imzalamaz; `gateway/test/fixtures/tls-koprusu/README.md`) ve bozuk PEM'in reddini sınayan dosya. */
@@ -140,7 +142,7 @@ function wranglerSatiri(satir, ekle) {
   for (const m of kod.matchAll(/"MCP_RESOURCE"\s*:\s*"([^"]*)"/g)) if (!/^https:\/\/[^/]*\.invalid\//.test(m[1])) ekle("wrangler-kimlik");
 }
 
-/** Markdown'daki göreli bağlantılar; kod blokları ve satır içi kod dışında. */
+/** Markdown'daki göreli bağlantılar ve HTML görselleri; kod blokları ve satır içi kod dışında. */
 function baglantilar(metin) {
   const cikan = [];
   let blok = false;
@@ -151,6 +153,7 @@ function baglantilar(metin) {
     for (const m of satir.matchAll(/\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) cikan.push({ satir: i + 1, hedef: m[1] });
     const tanim = /^\s{0,3}\[[^\]]+\]:\s*<?([^\s>]+)>?/.exec(satir);
     if (tanim) cikan.push({ satir: i + 1, hedef: tanim[1] });
+    for (const m of satir.matchAll(/<(?:img|source)\s[^>]*?\bsrc(?:set)?="([^"\s]+)"/g)) cikan.push({ satir: i + 1, hedef: m[1] });
   });
   return cikan.filter(({ hedef }) => !/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(hedef));
 }
@@ -173,6 +176,7 @@ export function denetle(dosyalar, yasak = []) {
     if (bayt.length > AZAMI_BAYT && !BUYUK_IZINLI.has(yol)) ekle("buyuk-dosya");
     const ikili = ikiliMi(yol, bayt);
     if (ikili && !IKILI_IZINLI.some((r) => r.test(yol))) ekle("ikili-dosya");
+    else if (yol.endsWith(".svg") && !DUZ_SVG.test(bayt.toString("utf8"))) ekle("etkin-svg");
     const metin = bayt.toString(ikili ? "latin1" : "utf8");
     metin.split("\n").forEach((satir, i) => {
       const gorulen = new Set();
@@ -190,6 +194,9 @@ export function denetle(dosyalar, yasak = []) {
       } catch {
         // bozuk kaçış: olduğu gibi aranır
       }
+      // GitHub kökteki README'nin `../../actions/…` bağlantısını deponun kendi adresine çözer; iş akışı ağaçta olmalı.
+      const akis = yol === "README.md" ? /^\.\.\/\.\.\/actions\/workflows\/([\w-]+\.yml)(?:\/badge\.svg)?$/.exec(ham) : null;
+      if (akis && adlar.has(`.github/workflows/${akis[1]}`)) continue;
       const tam = posix.normalize(ham.startsWith("/") ? ham.slice(1) : posix.join(posix.dirname(yol), ham)).replace(/\/$/, "");
       if (!adlar.has(tam) && !dizinler.has(tam === "." ? "" : tam)) ekle("kirik-baglanti", satir);
     }

@@ -63,6 +63,10 @@ Lisanslar yerel sanal ortamın paket meta verisinden okunmuştur (2026-12-21). B
 
 Test ve geçişli bağımlılıkların tam listesi `adapters-tr/uv.lock` dosyasındadır.
 
+### 1.4 Depo görselindeki harfler (`docs/gorsel/`)
+
+Görseldeki harfler ve rakamlar Big Shoulders yazı tipinden çizgiye çevrilmiştir; yazı tipi dosyası depoda yoktur. Copyright 2019 The Big Shoulders Project Authors (<https://github.com/xotypeco/big_shoulders>), SIL Open Font License 1.1 (<https://openfontlicense.org>).
+
 ## 2. Veri (depoya dâhil değildir; kurulumu yapan kişi kendi hesabına alır)
 
 Bu depo kaynak veri **dağıtmaz**. Aşağıdaki veri setleri yalnız kod içinde **sabit bir commit** ile adreslenir; veri, kurulumu yapanın kendi Cloudflare hesabındaki arşive içe aktarılır (`docs/kurulum.md`, §D.4). Sabit commit kullanılır, `main` dalı okunmaz. Lisansı belirsiz ya da ticari kullanımı yasaklayan (NC) veri alınmaz (`IZINLI_LISANSLAR`: `CC0-1.0`, `public-domain-fsek-md-31`).
