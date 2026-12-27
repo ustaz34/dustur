@@ -2,16 +2,16 @@
 //
 //   node scripts/sureler.mjs                  derler ve yazar
 //   node scripts/sureler.mjs --kontrol        üretilen dosya güncel değilse 1 ile çıkar (CI)
-//   node scripts/sureler.mjs --hepsi          yayından önce: `--kontrol` gibi yazmaz, on altı sürenin biri bile gömülmediyse ya da aracı bugün durduracak bir eksik
+//   node scripts/sureler.mjs --hepsi          yayından önce: `--kontrol` gibi yazmaz, sürelerin biri bile gömülmediyse ya da aracı bugün durduracak bir eksik
 //                                             varsa da 1 ile çıkar: yayında olmayan uyum kuralı, bayat ya da boş doğrulama, bu yılın ya da gelecek yılın bayram günleri
 //   node scripts/sureler.mjs --ozet <dosya>   dosyanın Kural-ozeti'ni yazdırır (inceleme notu için); başka bir şey yapmaz
 //   --kok <dizin>, --cikti <dosya>            başka depo kökü ve çıktı yolu (testler için)
 //
 // Hata varsa hiçbir şey yazılmaz; bütün hatalar birlikte, dosya adıyla listelenir. Denetlenenler:
-//   - Yerleşim: `sureler/` altında yalnız README.md, on altı süre, üç ortak dosya ve bunların `.inceleme.md` notları bulunur; eksik süre de hatadır.
+//   - Yerleşim: `sureler/` altında yalnız README.md, listedeki süreler, üç ortak dosya ve bunların `.inceleme.md` notları bulunur; eksik süre de hatadır.
 //   - Şema: scripts/sureler/sure.schema.json. Dayanak biçimi uyum kurallarınınkidir (kural.schema.json `$defs/Dayanak`).
 //   - Süreye göre sabit alanlar (`ALANLAR`, tasarım §4.3): rejim, ara verme, koşullar, nitelik. 1–7'nin sayısı yazılmaz, uyum kuralından okunur.
-//   - Sayı ve birim (`sureler/sayi.mjs`): on altı sürenin hepsinde, aynı adresteki alıntının birinci (`uzunluk_vergi` ve `ikinci_sinir`de ikinci) süresiyle aynıdır. Cümlelerde anılan süre de kaynağını söyler.
+//   - Sayı ve birim (`sureler/sayi.mjs`): sürelerin hepsinde, aynı adresteki alıntının birinci (`uzunluk_vergi` ve `ikinci_sinir`de ikinci) süresiyle aynıdır. Cümlelerde anılan süre de kaynağını söyler.
 //     Alıntının maddede geçtiğini yalnız sureler-dogrula.mjs sınar: o, git'e girmeyen tohumu ister.
 //   - Dayanak: tertip kanununkidir (`TERTIPLER`); taslak olmayan dosyada üç doğrulama alanı doludur ve kaynak tohumdur.
 //   - `ajan_incelemeli` dosyanın notunda `## Karar: onay`, güncel `Kural-ozeti` ve dosyanın `surum`uyla aynı `Bakılan sürüm` vardır; karar, sonuç, hüküm ya da kalite diye başlayan başka satır yoktur.
@@ -48,8 +48,11 @@ const EN_ERKEN_BASLANGIC = "2017-01-01";
 const DOGRULAMA_KAYNAGI = "arsiv_tohum";
 /** Doğrulamanın tazelik sınırı; `src/uyum/motor.ts` `DOGRULAMA_TAZELIK_GUN` ile aynı (testte karşılaştırılır). Aşılırsa araç o maddeye bağlı süreyi hesaplamaz. */
 export const TAZELIK_GUN = 180;
-/** Dayanak kanunların Düstur tertibi, canlı arşivden. Numaradan türetilemez; yeni kanun doğrulanıp eklenir. Yanlış tertip bağlantıyı kırar, arşiv karşılaştırmasını da susturur (src/hesap/karsilastir.ts). */
-const TERTIPLER = { 213: "4", 657: "5", 2004: "3", 2429: "5", 2577: "5", 5326: "5", 6100: "5", 6502: "5", 6698: "5", 7201: "3" };
+/**
+ * Dayanak kanunların Düstur tertibi, canlı arşivden. Numaradan türetilemez; yeni kanun doğrulanıp eklenir. Yanlış tertip bağlantıyı kırar, arşiv karşılaştırmasını da susturur (src/hesap/karsilastir.ts).
+ * 4857 ve 7036 canlı künyeden değil, mevzuat tohumunun tertip sütununun ölçümünden gelir (src/arsiv/ice-aktarma/mevzuat-tohum.ts: 1960 sonrasında tertip 4 yalnız 7–351 numaralı kanunlardır, kalanı 5).
+ */
+const TERTIPLER = { 213: "4", 657: "5", 2004: "3", 2429: "5", 2577: "5", 4857: "5", 5326: "5", 6100: "5", 6502: "5", 6698: "5", 7036: "5", 7201: "3" };
 
 const SUSUYOR = { rejim: "kanun_susuyor", kosullar: [] };
 const IYUK = { rejim: "iyuk", ara_verme: "uygulanir", kosullar: ["teblig", "tatilde_gorulur"] };
@@ -72,6 +75,9 @@ const ALANLAR = {
   idari_dava: { ...IYUK, kosullar: ["teblig", "tatilde_gorulur", "mahkeme"] },
   idari_istinaf_temyiz: IYUK,
   odeme_emrine_itiraz: { rejim: "iik", kosullar: ["teblig"] },
+  ise_iade_arabuluculuk: { ...SUSUYOR, kosullar: ["teblig"] },
+  ise_iade_davasi: { rejim: "hmk", ara_verme: "uygulanmaz", kosullar: [] }, // işçinin davası adli tatilde de görülür (6100 m.103/1-ç)
+  hakem_heyeti_itiraz: { rejim: "hmk", ara_verme: "tartismali", kosullar: ["teblig", "tatilde_gorulur"] }, // 6100 m.104 yalnız o Kanunun sürelerini uzatır
 };
 const DOGRULAMA_ALANLARI = ["metin_sha256", "dogrulama_tarihi", "dogrulama_kaynagi"];
 
@@ -358,6 +364,12 @@ function calisirkenDuranlar(katalog, kurallar) {
   ];
 }
 
+/** Üretilen dosyanın metni. Pakete metin olarak girer: girinti yoktur, üst düzey listelerin her kaydı (süre, ceza kanunu) kendi satırındadır. */
+function katalogMetni(katalog) {
+  const deger = (d) => (Array.isArray(d) && d.length > 0 ? `[\n${d.map((kayit) => JSON.stringify(kayit)).join(",\n")}\n]` : JSON.stringify(d));
+  return `{\n${Object.entries(katalog).map(([ad, d]) => `${JSON.stringify(ad)}:${deger(d)}`).join(",\n")}\n}\n`;
+}
+
 const KONSOL = { yaz: (s) => console.log(s), hata: (s) => console.error(s) };
 
 /** `cikti` yalnız testler içindir. @returns {number} çıkış kodu */
@@ -395,14 +407,14 @@ export function main(argumanlar, cikti = KONSOL) {
     cikti.hata([`süre dosyaları derlenemedi (${hatalar.length} hata):`, ...hatalar].join("\n  "));
     return 1;
   }
-  const yeni = `${JSON.stringify(katalog, null, 2)}\n`;
+  const yeni = katalogMetni(katalog);
   const ozetSatiri = `gömülü süre: ${katalog.sureler.length}/${SURELER.length}`;
   if (kontrol || hepsi) {
     // uyarı veren süre de eksiktir: uyum kuralı yayında olmayan süre gömülür ama hesaplanmaz
     const duranlar = hepsi ? calisirkenDuranlar(katalog, kurallariOku(kok).kurallar) : [];
     for (const d of duranlar) cikti.hata(`uyarı: ${d}`);
     const eksik = hepsi && gomulmeyen.length + uyarilar.length + duranlar.length > 0;
-    if (eksik) cikti.hata(`--hepsi: on altı sürenin hepsi hesaplanmıyor (${ozetSatiri}); nedenleri yukarıda`);
+    if (eksik) cikti.hata(`--hepsi: sürelerin hepsi hesaplanmıyor (${ozetSatiri}); nedenleri yukarıda`);
     const eski = existsSync(dosya) ? metinOku(dosya).replaceAll("\r\n", "\n") : null;
     if (eski === yeni) {
       cikti.yaz(`${dosya}: güncel (${ozetSatiri})`);

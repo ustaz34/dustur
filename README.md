@@ -100,7 +100,7 @@ claude mcp add --transport http turk-hukuku https://ustaz-hukuk.<alt-alan>.worke
 
 <!-- sayilar: araç, kaynak ve kural sayıları yalnız bu bölümde geçer; araç listesi de buradadır -->
 
-27 Aralık 2026: 42 etkin kaynak, 65 uyum kuralı (57'si ajan incelemeli, 8'i taslak), 16 yasal süre.
+27 Aralık 2026: 42 etkin kaynak, 65 uyum kuralı (57'si ajan incelemeli, 8'i taslak), 19 yasal süre.
 
 Türk hukukunun resmî kaynaklarına (mevzuat, Resmî Gazete, Anayasa Mahkemesi, Bedesten üzerinden yargı kararları, KVKK ve Rekabet Kurulu kararları, Reklam Kurulu bültenleri, Uyuşmazlık Mahkemesi kararları, SPK bültenleri, RTÜK, Barolar Birliği, HSK, YÖK ve iki bakanlığın karar, genelge ve tarifeleri, TİHEK kararları, KGK duyuruları, üç ilin genel emirleri, dört büyükşehir belediyesinin yönetmelikleri; ayrıca hukuki dayanak sayılmayan resmî veriler: AB ortaklık belgeleri, AB mevzuatının künyesi ve İngilizce metni, ABAD kararlarının künyesi, kurucu antlaşmalar, Lahey sözleşmelerinin ve BM insan hakları sözleşmelerinin tarafları, Ankara meclis kararları, TBMM Kütüphanesi'nin yayın künyeleri, istatistikler) **ajanların ve geliştiricilerin bağlandığı uzak bir MCP kapısı** (Model Context Protocol, Streamable HTTP). Kapı gereken sayfaları açar, okur, yapılandırır ve cevaba **künye, resmî bağlantı ve kaynağın gerçek durumunu** ekler; kaynağa ulaşılamıyorsa bunu «sonuç yok» diye göstermez.
 

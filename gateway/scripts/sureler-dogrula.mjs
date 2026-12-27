@@ -1,6 +1,6 @@
 // Süre dosyalarının doğrulayıcısı (süre hesaplayıcısı tasarımı §4, §7). Elle çalıştırılır; CI'da çalışmaz, ağa çıkmaz.
 //
-//   node scripts/sureler-dogrula.mjs [dosya…]          sınar, dosyaya dokunmaz (dosya verilmezse on altı süre, sayim ve tatil-gunleri)
+//   node scripts/sureler-dogrula.mjs [dosya…]          sınar, dosyaya dokunmaz (dosya verilmezse bütün süreler, sayim ve tatil-gunleri)
 //   node scripts/sureler-dogrula.mjs [dosya…] --yaz    sorunsuz dosyanın dayanaklarına yalnız `metin_sha256`, `dogrulama_tarihi` ve `dogrulama_kaynagi` yazar
 //
 // Kaynak, kural-dogrula'nın sabitlenmiş tohumudur (gateway/.tohum-onbellek/); önbellekte yoksa ya da bozuksa indirilmez, betik 2 ile çıkar.

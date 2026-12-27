@@ -1,0 +1,49 @@
+sure: ise_iade_davasi
+surum: 2
+durum: ajan_incelemeli
+ad: "İşe iade davası"
+baslangic_olayi: "İşe iade için gidilen arabuluculukta anlaşma olmadığını gösteren son tutanağın düzenlendiği gün. Tutanağın size ulaştığı ya da sizin öğrendiğiniz gün yazılmaz."
+uzunluk: { deger: 2, birim: hafta, tr_uri: "tr://kanun/4857/m20/f1" }
+rejim: hmk
+ara_verme: uygulanmaz
+kosullar: []
+gecerli_baslangic: 2018-01-01
+gecerli_baslangic_notu: "Arabulucuya başvurma zorunluluğunu ve son tutanaktan sayılan dava süresini 12/10/2017 tarihli 7036 sayılı Kanunun 11 inci maddesi getirdi; o madde 1/1/2018 tarihinde yürürlüğe girdi (7036 m.38/1-a)."
+nitelik: null
+kullanim: "Bu süre, iş sözleşmesi feshedilen ve arabuluculukta anlaşamayan işçinindir. İşçi iseniz davayı iş mahkemesinde en erken tarihe kadar açın. İşveren iseniz en geç tarih geçmeden dava açılmadığını varsaymayın."
+varsayimlar:
+  - "Verdiğiniz günün son tutanağın düzenlendiği gün olduğu kabul edildi; araç bunu denetlemez (4857 m.20/1)."
+  - "Arabulucuya süresinde başvurulduğu ve işe iade konusunda anlaşma olmadığı kabul edildi. Başvuru süresi ayrıdır (sure: ise_iade_arabuluculuk); ondan artan günler dava süresine eklenmez."
+  - "4857 sayılı Kanunda gün sayma kuralı yok. İş mahkemesindeki davada boşluğu 6100 sayılı Kanun doldurur (7036 m.9): gün sayımı ve tatile gelen son gün için onun kuralları uygulandı (6100 m.92, m.93)."
+  - "Adli tatil uzaması uygulanmadı: işçinin iş sözleşmesi sebebiyle açtığı dava adli tatilde de görülür (6100 m.103/1-ç), uzama da yalnız 6100 sayılı Kanunun belirlediği süreler içindir (6100 m.104)."
+kapsamaz:
+  - "İşyeri sendika temsilcisi ya da işyerinde çalışmaya devam eden sendika veya konfederasyon yöneticisi iseniz bu tarihi kullanmayın. O davada süre fesih bildiriminin tebliğinden sayılır (6356 m.24/1, m.24/5); madde son tutanaktan başlayan yeni bir süre yazmaz, son gün daha erken olabilir."
+  - "Bu süre yalnız işe iade talebi içindir (4857 m.20/1). Kıdem ve ihbar tazminatı, ücret ve izin alacağı bu sürenin konusu değildir. Kira, ticaret ya da tüketici uyuşmazlığındaki arabuluculuk da bu süreyi başlatmaz. Araç zamanaşımı hesaplamaz."
+  - "Arabulucuya başvurmadan açılan dava usulden reddedilir (7036 m.3/2). Bundan sonra arabulucuya yeniden başvurma süresi, kesinleşen ret kararının resen tebliğiyle başlar (4857 m.20/1); hesaplanmaz."
+  - "Son tutanak dilekçeye eklenmediyse mahkemenin onu sunmak için verdiği süre ayrıdır ve daha kısadır (7036 m.3/2)."
+  - "Davayı kazanan işçinin işe başlamak için işverene başvurması ayrı bir süreye bağlıdır (4857 m.21)."
+  - "Taraflar anlaşırsa uyuşmazlık aynı süre içinde iş mahkemesi yerine özel hakeme götürülebilir (4857 m.20/1); hakem yargılamasının süreleri hesaplanmaz."
+  - "Araç saat vermez: elden verilen dilekçede süre son günün çalışma saati sonunda biter (6100 m.92, m.93), elektronik ortamda yapılan işlemde gün sonunda biter (6100 m.445/4)."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar:
+  - tr_uri: "tr://kanun/4857/m20/f1"
+    tertip: "5"
+    alinti: "Arabuluculuk faaliyeti sonunda anlaşmaya varılamaması hâlinde, son tutanağın düzenlendiği tarihten itibaren, iki hafta içinde iş mahkemesinde dava açılabilir."
+    metin_sha256: "a052f90ec2bb7560635a00d06278c504272aa01540e076f664a2ab97fb339a7c"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/7036/m9/f1"
+    tertip: "5"
+    alinti: "Bu Kanunda hüküm bulunmayan hâllerde 6100 sayılı Kanun hükümleri uygulanır."
+    metin_sha256: "fdb6276c1e66aee52eee2aabf3237447d7b24d9d675754e6c7128490e0327eb0"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6100/m103/f1"
+    tertip: "5"
+    alinti: "Hizmet akdi veya iş sözleşmesi sebebiyle işçilerin açtıkları davalar."
+    metin_sha256: "dab20be27783b6794ee188a0042719ca4c2fc92c57c7b14eb31dfa1dc36a5c97"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum

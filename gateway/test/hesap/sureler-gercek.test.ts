@@ -1,4 +1,4 @@
-// Gerçek süre dosyalarının sınavı: `sureler/` derleyiciden geçer, alıntılar kanun metninde aranır (K4), derlenmiş katalogda kesin söz yoktur (K5) ve on altı sürenin hepsi tarih verir.
+// Gerçek süre dosyalarının sınavı: `sureler/` derleyiciden geçer, alıntılar kanun metninde aranır (K4), derlenmiş katalogda kesin söz yoktur (K5) ve sürelerin hepsi tarih verir.
 //
 // Bozma testleri, dosyaların geçici kopyasını bozup derler: derleyicinin göremediği ama bir süreyi sessizce susturan yanlış burada yakalanmalıdır.
 // Onaylı dosyada içerik değişikliğini önce `Kural-ozeti` durdurur; bozulan dosya bu yüzden `taslak`a çekilir, özetin durdurduğu ayrıca sınanır.
@@ -15,7 +15,7 @@ import { HESAP_SURELERI, type HesapGirdisi, type SureKatalogu } from "../../src/
 import { sureHesapla } from "../../src/hesap/yurut";
 import { trKucuk } from "../../src/turkce";
 import { yasakSozBul } from "../yardimci/yasak-sozler";
-import { BUGUN, gercekKurallar } from "./ornek-katalog";
+import { BUGUN, gercekKurallar, sureDosyasi } from "./ornek-katalog";
 
 const KOK = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const betik = (ad: string): Promise<any> => import(/* @vite-ignore */ pathToFileURL(join(KOK, "gateway", "scripts", ad)).href);
@@ -65,7 +65,7 @@ const TEMIZ = { hatalar: [], uyarilar: [], gomulmeyen: [] };
 const gercek = derle({ kok: KOK, taslakDahil: true });
 const katalog = gercek.katalog!;
 
-test("sureler_gercek: on altı süre ve üç ortak dosya hatasız, uyarısız derlenir", () => {
+test("sureler_gercek: bütün süreler ve üç ortak dosya hatasız, uyarısız derlenir", () => {
   expect(gercek).toMatchObject(TEMIZ);
   expect(katalog.sureler.map((s) => s.sure)).toEqual(HESAP_SURELERI);
   // resmî takvim: deneme verisi değil
@@ -73,17 +73,21 @@ test("sureler_gercek: on altı süre ve üç ortak dosya hatasız, uyarısız de
   expect(Object.keys(katalog.takvim.dini)).toEqual(expect.arrayContaining(["2024", "2025", "2026", "2027", "2028"]));
 });
 
+/** İncelemesi biten dosyalar; taslağın notunda `Kural-ozeti` yoktur. */
+const ONAYLILAR = DOSYALAR.filter((ad) => sureDosyasi<{ durum: string }>(ad).durum === "ajan_incelemeli");
+
 // İnceleme notları kopyada olduğu gibi durur: her dosyanın yalnız bir cümlesi değişir, sayı ve alıntı değişmez.
-test("bozma: onaylı dosyanın içeriği değişip `Kural-ozeti` yenilenmezse derleyici durur, on dokuz dosyada da", () => {
-  const kok = bozukKok(DOSYALAR, (y) => y.replace(/^( *(?:kullanim|aciklama|kaynak): ")/mu, "$1Değişti: "), "ajan_incelemeli");
+test("bozma: onaylı dosyanın içeriği değişip `Kural-ozeti` yenilenmezse derleyici durur, onaylı dosyaların hepsinde", () => {
+  const kok = bozukKok(ONAYLILAR, (y) => y.replace(/^( *(?:kullanim|aciklama|kaynak): ")/mu, "$1Değişti: "), "ajan_incelemeli");
   const OZET = /: inceleme notunda tek 'Kural-ozeti: ([0-9a-f]{64})' satırı olmalı \(bulunan: "Kural-ozeti: ([0-9a-f]{64})"\)/u;
   for (const taslakDahil of [false, true]) {
     const { katalog: k, hatalar } = derle({ kok, taslakDahil });
     expect(k).toBeNull();
-    expect(hatalar.map((h) => h.split(OZET)[0])).toEqual(DOSYALAR.map((ad) => `sureler/${ad}.yaml`));
+    expect(hatalar.map((h) => h.split(OZET)[0])).toEqual(ONAYLILAR.map((ad) => `sureler/${ad}.yaml`));
     for (const h of hatalar) expect(OZET.exec(h)![1], h).not.toBe(OZET.exec(h)![2]);
   }
-  expect(DOSYALAR).toHaveLength(19);
+  expect(DOSYALAR).toHaveLength(HESAP_SURELERI.length + 3);
+  expect(ONAYLILAR.length).toBeGreaterThanOrEqual(19); // ilk on altı süre ve üç ortak dosya taslağa dönmemeli
 });
 
 test("derlenmiş katalogda kesin söz yok (K5)", () => {
@@ -97,7 +101,7 @@ test("derlenmiş katalogda kesin söz yok (K5)", () => {
   expect(kusurlu).toEqual([]);
 });
 
-// --- on altı sürenin hepsi hesaplanır ------------------------------------------------------------------------------------
+// --- her süre hesaplanır ------------------------------------------------------------------------------------
 
 /** Her süreye bugün başlayan sorular. Burada yalnız tarih çıkıp çıkmadığına bakılır; günlerin kendisi `ornekler.test.ts`tedir. */
 const EKLER: Partial<Record<HesapGirdisi["sure"], Partial<HesapGirdisi>[]>> = {
@@ -120,9 +124,9 @@ async function susanlar(k: SureKatalogu): Promise<string[]> {
   return liste;
 }
 
-describe("on altı sürenin hepsi hesaplanır", () => {
+describe("her süre hesaplanır", () => {
   test("gerçek katalogla her süre tarih verir", async () => {
-    expect(new Set(SORULAR.map((g) => g.sure)).size).toBe(17);
+    expect(new Set(SORULAR.map((g) => g.sure)).size).toBe(HESAP_SURELERI.length + 1);
     expect(await susanlar(katalog)).toEqual([]);
   });
 
@@ -135,7 +139,7 @@ describe("on altı sürenin hepsi hesaplanır", () => {
     expect(await susanlar(bozuk.katalog!)).toEqual(beklenen);
   });
 
-  test("bozma: ileri bir `gecerli_baslangic`ı derleyici görmez, sınav on altı sürede de yakalar", async () => {
+  test("bozma: ileri bir `gecerli_baslangic`ı derleyici görmez, sınav her sürede yakalar", async () => {
     const bozuk = derle({ kok: bozukKok(HESAP_SURELERI, (y) => y.replace(/^gecerli_baslangic: [0-9-]+/mu, "gecerli_baslangic: 2027-01-01")), taslakDahil: true });
     expect(bozuk).toMatchObject(TEMIZ);
     expect(await susanlar(bozuk.katalog!)).toEqual(SORULAR.map((g) => `${g.sure}: kural_o_tarihte_yoktu`));
@@ -165,7 +169,7 @@ describe("alıntı ve sayı (K4)", () => {
     return { kod, satirlar, hatalar };
   }
 
-  test.skipIf(!TOHUM_VAR)("on altı sürenin ve iki ortak dosyanın her alıntısı kanun metninde birebir geçer", async () => {
+  test.skipIf(!TOHUM_VAR)("sürelerin ve iki ortak dosyanın her alıntısı kanun metninde birebir geçer", async () => {
     const { kod, satirlar, hatalar } = await dogrulayici(KOK);
     expect(hatalar).toEqual([]);
     expect(kod).toBe(0);

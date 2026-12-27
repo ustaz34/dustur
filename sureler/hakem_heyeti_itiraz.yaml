@@ -1,0 +1,44 @@
+sure: hakem_heyeti_itiraz
+surum: 2
+durum: ajan_incelemeli
+ad: "Tüketici hakem heyeti kararına itiraz"
+baslangic_olayi: "Tüketici hakem heyeti kararının itiraz edecek tarafa tebliğ edildiği gün. Elektronik tebligatla geldiyse teblig: elektronik yazın ve iletinin elektronik adrese ulaştığı günü verin. İşi vekille izliyorsanız vekile yapılan tebliğin günü yazılır; size de tebliğ yapıldıysa ikisinden önce olan gün yazılır. İhbarname kapıya yapıştırıldıysa yapıştırıldığı gün yazılır, zarfın alındığı gün değil."
+uzunluk: { deger: 2, birim: hafta, tr_uri: "tr://kanun/6502/m70/f3" }
+rejim: hmk
+ara_verme: tartismali
+kosullar: [teblig, tatilde_gorulur]
+gecerli_baslangic: 2024-06-01
+gecerli_baslangic_notu: "İtiraz süresini 2/3/2024 tarihli 7499 sayılı Kanun değiştirdi. Değişiklik 1/6/2024 tarihinde yürürlüğe girdi (7499 m.40/1-b); o gün ve sonrasında verilen kararlara uygulanır, daha önce verilen kararlarda eski hüküm geçerlidir (7499 geçici m.1/1-e)."
+nitelik: null
+kullanim: "Bu süre, hakem heyeti kararına itiraz edecek tarafındır: tüketici, satıcı ya da sağlayıcı. İtiraz edecekseniz dilekçeyi, hakem heyetinin ya da tüketicinin yerleşim yerinin bulunduğu yerdeki tüketici mahkemesine en erken tarihe kadar verin. Karşı tarafın itirazını bekliyorsanız en geç tarih geçmeden itiraz edilmediğini varsaymayın."
+varsayimlar:
+  - "Elektronik tebligatta verdiğiniz günün iletinin elektronik adrese ulaştığı gün, öbür tebliğlerde kanunun tebliğ saydığı gün olduğu kabul edildi. teblig: elektronik yazarsanız kanunun eklediği günleri araç ekler; tebliğ edilmiş sayıldığı günü verecekseniz fiziki yazın. İhbarname kapıya yapıştırıldıysa yapıştırıldığı günü yazın, zarfı aldığınız günü değil (7201 m.21). Adreste bulunanlar muhatabın geçici olarak başka yere gittiğini söylediyse tebliğ, yapıştırmadan on beş gün sonra yapılmış sayılır (7201 m.20): süresi olan buna güvenmemeli, kuşkuda yine yapıştırma gününü yazmalıdır; karşı tarafı bekleyen on beş günü hesaba katmalıdır. İlanla yapılan tebliğde son ilan gününü değil, ondan yedi gün sonrasını yazın; ilana karar veren merci daha uzun bir süre (en çok 15 gün) belirlediyse o süre geçerlidir (7201 m.31)."
+  - "Hakem heyeti evrakı elektronik ortamda «taraflara veya vekillerine» tebliğ edilir; bu yapılamazsa 7201 sayılı Kanun uygulanır (6502 m.70/2). O Kanuna göre vekille izlenen işte tebliğ vekile yapılır; birden çok vekile yapıldıysa ilk tebliğ esastır (7201 m.11). Hem tarafa hem vekiline tebliğ yapıldıysa itiraz edecek olan önceki günü yazsın, karşı tarafı bekleyen sonraki günü de hesaba katsın. Biri elektronik, öbürü başka yolla yapıldıysa ikisini ayrı ayrı sorun: itiraz edecek olan erken tarihi, karşı tarafı bekleyen geç tarihi esas alsın. Kararı vekilinizden sonra öğrendiğiniz günü yazmayın."
+  - "Elektronik tebliğ 213 sayılı Kanunun 107/A maddesine göre yapılır (6502 m.70/2); eklenen gün sayısı orada da aynıdır. 213 m.107/A'nın bugünkü metni uygulandı. Maddeyi 24/6/2026 tarihli 7587 sayılı Kanun değiştirdi; önceki metni okunmadı, daha eski tebliğlerde kural farklı olabilir."
+  - "Kararın 1/6/2024 tarihinde ya da sonra verildiği kabul edildi (7499 geçici m.1/1-e)."
+  - "6502 sayılı Kanunda gün sayma kuralı yok. İtiraza bakan tüketici mahkemesinde 6100 sayılı Kanun uygulanır (6502 m.73/4): gün sayımı ve tatile gelen son gün için onun kuralları uygulandı (6100 m.92, m.93)."
+kapsamaz:
+  - "1/6/2024 tarihinden önce verilen karar, sonra tebliğ edilmiş olsa bile: eski hüküm uygulanır, bu hesabı kullanmayın (7499 geçici m.1/1-e)."
+  - "20 Temmuz–31 Ağustos arasında biten sürenin uzayıp uzamadığı tartışmalıdır: 6100 m.104 yalnız «bu Kanunun tayin ettiği» süreleri uzatır, bu süre ise 6502 m.70/3'te yazar. İşin adli tatilde görüldüğü bildirilmedikçe araç iki tarih verir; itiraz edecek olan erken olanı esas almalıdır. Adli tatilde görülen işlerin listesinde bu itiraz adıyla sayılmaz (6100 m.103/1); emin değilseniz tatilde_gorulur alanını boş bırakın."
+  - "İtiraz kararın icrasını durdurmaz; durdurma mahkemeden ayrıca istenir (6502 m.70/3)."
+  - "Bu itirazda önce arabulucuya başvurmak dava şartı değildir (6502 m.73/A/1-b); arabuluculukta geçen süre hesaba katılmaz."
+  - "Hakem heyetine ilk başvuru ve parasal sınır incelenmez (6502 m.68)."
+  - "6502 sayılı Kanuna göre verilen idari para cezası ya da başka idari yaptırım ayrı süreye bağlıdır (sure: tuketici_cezasina_dava)."
+  - "Araç saat vermez: elden verilen dilekçede süre son günün çalışma saati sonunda biter (6100 m.92, m.93), elektronik ortamda yapılan işlemde gün sonunda biter (6100 m.445/4)."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar:
+  - tr_uri: "tr://kanun/6502/m70/f3"
+    tertip: "5"
+    alinti: "Taraflar, tüketici hakem heyetinin kararlarına karşı tebliğ tarihinden itibaren iki hafta içinde tüketici hakem heyetinin veya tüketicinin yerleşim yerinin bulunduğu yerdeki tüketici mahkemesine itiraz edebilir."
+    metin_sha256: "dec092a5a99e5c1973d59e1dde4d5478e9347f306287432627c5c93f1145d845"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m73/f4"
+    tertip: "5"
+    alinti: "Tüketici mahkemelerinde görülecek davalar 12/1/2011 tarihli ve 6100 sayılı Hukuk Muhakemeleri Kanununun Altıncı Kısım hükümlerine göre yürütülür."
+    metin_sha256: "3634ff24448881f5a04eec7ff291242f193c24c696a1fa8a10481624fa2f3a66"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum

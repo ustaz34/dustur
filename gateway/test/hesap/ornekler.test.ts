@@ -15,6 +15,8 @@ import { BUGUN, dosya, gercekKurallar } from "./ornek-katalog";
 
 type Ornek = { no: number; girdi: HesapGirdisi; en_erken: Gun; en_gec: Gun; zor: string | null };
 const ORNEKLER = JSON.parse(dosya("ornekler.json")) as Ornek[];
+/** Bu sınavın kapsadığı süreler: ilk on altı. Sonradan eklenenlerin elle hesaplanmış günleri `yeni-sureler.test.ts`tedir. */
+const SINANAN = HESAP_SURELERI.slice(0, 16);
 const ILK = ORNEKLER.slice(0, 120);
 const EK = ORNEKLER.slice(120);
 
@@ -44,13 +46,13 @@ test("ilk 120 örneğin dağılımı planın istediği gibi", () => {
   expect(ILK.map((o) => o.no)).toEqual(Array.from({ length: 120 }, (_, i) => i + 1));
   expect(new Set(ILK.map((o) => JSON.stringify(o.girdi))).size).toBe(120);
   expect(ILK.filter((o) => o.zor !== null)).toHaveLength(40);
-  for (const sure of HESAP_SURELERI) expect(ILK.filter((o) => o.girdi.sure === sure && o.zor === null), sure).toHaveLength(5);
+  for (const sure of SINANAN) expect(ILK.filter((o) => o.girdi.sure === sure && o.zor === null), sure).toHaveLength(5);
 });
 
 test("ek örnekler: 121–134, hiçbiri yinelenmez", () => {
   expect(EK.map((o) => o.no)).toEqual(Array.from({ length: 14 }, (_, i) => i + 121));
   expect(new Set(ORNEKLER.map((o) => JSON.stringify(o.girdi))).size).toBe(134);
-  const sayilar = Object.fromEntries(HESAP_SURELERI.map((sure) => [sure, EK.filter((o) => o.girdi.sure === sure).length]).filter(([, sayi]) => sayi !== 0));
+  const sayilar = Object.fromEntries(SINANAN.map((sure) => [sure, EK.filter((o) => o.girdi.sure === sure).length]).filter(([, sayi]) => sayi !== 0));
   expect(sayilar).toEqual({ kvkk_kurula_sikayet: 1, kvkk_standart_sozlesme_bildirimi: 1, kvkk_cezasina_dava: 1, tuketici_cezasina_dava: 2, idari_dava: 3, idari_istinaf_temyiz: 2, odeme_emrine_itiraz: 4 });
 });
 
@@ -86,7 +88,7 @@ describe("örnekler yanlışı yakalar", () => {
     return [k, u];
   }
 
-  test.each(HESAP_SURELERI)("%s bir birim uzun sayılırsa yalnız onun örnekleri düşer", async (sure) => {
+  test.each(SINANAN)("%s bir birim uzun sayılırsa yalnız onun örnekleri düşer", async (sure) => {
     const dusen = await farklar(ORNEKLER, ...birFazla(sure));
     expect(new Set(dusen.map((f) => f.girdi.sure))).toEqual(new Set([sure]));
   });

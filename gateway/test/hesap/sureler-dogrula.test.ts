@@ -325,7 +325,7 @@ test("dosya_verilmezse_hepsi_sinanir", async () => {
   expect(cikti).toContain("odeme_emrine_itiraz.yaml: tamam (1 alıntı)");
   for (const ad of [...HESAP_SURELERI.filter((s) => s !== "odeme_emrine_itiraz"), "ortak/sayim", "ortak/tatil-gunleri"]) expect(cikti).toContain(`${ad}.yaml: YAML okunamadı`);
   expect(cikti).not.toContain("ceza-yollari"); // dayanağı yoktur
-  expect(cikti).toContain("18 dosya, 1 alıntı; 17 dosyada sorun var");
+  expect(cikti).toContain(`${HESAP_SURELERI.length + 2} dosya, 1 alıntı; ${HESAP_SURELERI.length + 1} dosyada sorun var`);
   expect(kod).toBe(1);
 });
 

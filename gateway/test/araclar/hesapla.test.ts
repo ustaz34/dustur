@@ -301,6 +301,9 @@ describe("hesapla: yayımlanan şema ve açıklama", () => {
     idari_dava: ["idari işlemin", "yazılı olarak", "tebliğ edildiği", "vergi davasında tebliğ yoksa 2577 m.7/2-b'de sayılan olayın günü"],
     idari_istinaf_temyiz: ["mahkeme kararının istinafa ya da temyize başvuracak tarafa tebliğ edildiği gün", "vekile yapılan tebliğin günü"],
     odeme_emrine_itiraz: ["icra dairesinin", "ödeme emrinin borçluya tebliğ edildiği gün"],
+    ise_iade_arabuluculuk: ["yazılı fesih bildiriminin işçiye tebliğ edildiği gün", "ihbar süresinin bittiği gün yazılmaz"],
+    ise_iade_davasi: ["işe iade için gidilen arabuluculukta anlaşma olmadığını gösteren son tutanağın düzenlendiği gün"],
+    hakem_heyeti_itiraz: ["tüketici hakem heyeti kararının itiraz edecek tarafa tebliğ edildiği gün", "vekile yapılan tebliğin günü"],
   };
   const tasir = (m: string, sozler: string[]): boolean => sozler.every((soz) => trKucuk(m).includes(soz));
 
@@ -319,7 +322,7 @@ describe("hesapla: yayımlanan şema ve açıklama", () => {
       for (const b of HESAP_SURELERI) if (a !== b) expect(tasir(satir(b), OLAY_SOZLERI[a]) && tasir(satir(a), OLAY_SOZLERI[b]), `${a} <-> ${b}`).toBe(false);
   });
 
-  // Süresi daha kısa olan işler bu dört süreyle sorulursa tarih geç çıkar. Dışlama tek cümlelik bir listedir ve doğru seçeneği söyler; her sözü dosyanın `kapsamaz` alanında da aranır.
+  // Süresi daha kısa ya da başka olan işler bu altı süreyle sorulursa tarih yanlış, çoğu kez geç çıkar. Dışlama tek cümlelik bir listedir ve doğru seçeneği söyler; her sözü dosyanın `kapsamaz` alanında da aranır.
   test.each<[HesapSuresi, RegExp, string[]]>([
     [
       "idari_dava",
@@ -332,6 +335,8 @@ describe("hesapla: yayımlanan şema ve açıklama", () => {
       ["ivedi yargılama", "2577 m.20/a", "merkezî ve ortak sınav", "m.20/b", "istinaf ya da temyiz isteminin", "reddi", "yapılmamış sayılması", "2577 m.45/2, m.48/6"],
     ],
     ["cayma", /^, onlarda listede_yok yazın: [^;]*\.$/u, ["taksitle satış sözleşmesinde cayma", "6502 m.17, m.18"]],
+    ["ise_iade_arabuluculuk", /^, onlarda listede_yok yazın: [^;]*\.$/u, ["arabulucuya başvurmadan açılan davanın", "reddinden sonra", "4857 m.20/1", "büro", "yetki", "7036 m.3/9"]],
+    ["ise_iade_davasi", /^, onlarda listede_yok yazın: [^;]*\.$/u, ["kıdem", "ihbar", "ücret ve izin alacağı", "arabuluculuk", "işyeri sendika temsilcisi", "yöneticisi", "6356 m.24"]],
     ["odeme_emrine_itiraz", /^, onlarda listede_yok yazın: /u, ["kambiyo", "çek, bono, poliçe", "kira", "tahliye", "2004 m.269", "6183 sayılı kanuna göre", "ödeme emri"]],
   ])("suresi_daha_kisa_olan_isler_dislanir[%s]", (sure, bicim, sozler) => {
     const [, dislama] = bolumler(sure);
@@ -340,6 +345,13 @@ describe("hesapla: yayımlanan şema ve açıklama", () => {
       expect(trKucuk(kapsamaz(sure)), `dosya: ${soz}`).toContain(soz);
       expect(trKucuk(dislama), `satır: ${soz}`).toContain(soz);
     }
+  });
+
+  // Yanıt gelmeden, gün yazılırken okunması gereken iki yönlendirme (4857 m.20/1 yazılı bildirimi varsayar; 6502 m.70/2)
+  test("yazili_bildirim_yoksa_ve_iki_tebligde_hangi_gun", () => {
+    expect(satir("ise_iade_arabuluculuk")).toContain("; yazılı bildirim yoksa işten çıkarıldığını öğrendiği gün; ");
+    expect(sureDosyasi("ise_iade_arabuluculuk").varsayimlar.join(" ")).toContain("işten çıkarıldığını öğrendiği günü yazsın");
+    expect(satir("hakem_heyeti_itiraz")).toMatch(/vekile yapılan tebliğin günü; tarafa da tebliğ edildiyse önceki gün, tebliğ yolları ayrıysa ikisi ayrı sorulur\.$/u);
   });
 
   // Maddenin dar ayrığı satırda da dar kalır: genişlerse kullanıcı boşuna tarihsiz kalır.
@@ -381,11 +393,11 @@ describe("hesapla: yayımlanan şema ve açıklama", () => {
     expect(await yonu("4458")).not.toContain("hesapla {");
   });
 
-  // Tebliğle başlayan on sürenin dosyasındaki iki cümle şemada da durur: ajan onları yanıttan sonra değil, girdiyi yazarken okur.
+  // Tebliğle başlayan sürelerin dosyasındaki iki cümle şemada da durur: ajan onları yanıttan sonra değil, girdiyi yazarken okur.
   test("elektronik_ve_kapiya_yapistirma_gunu_alanlarda_yazar", () => {
     const { baslangic, teblig } = HESAPLA_TANIMI.sema.shape;
     const tebligli = GERCEK.katalog.sureler.filter((s) => s.kosullar.includes("teblig"));
-    expect(tebligli).toHaveLength(10);
+    expect(tebligli).toHaveLength(12);
     const YAPISTIRMA = "kapıya yapıştırıldıysa yapıştırıldığı gün yazılır, zarfın alındığı gün değil";
     for (const { sure, baslangic_olayi } of tebligli) for (const soz of ["iletinin elektronik adrese ulaştığı gün", YAPISTIRMA]) expect(baslangic_olayi, sure).toContain(soz);
     expect(baslangic.description).toContain("Elektronik tebligatta iletinin elektronik adrese ulaştığı gün yazılır, tebliğ edilmiş sayıldığı gün değil; yalnız sayıldığı günü biliyorsanız teblig alanına bakın.");
@@ -466,14 +478,14 @@ describe("hesapla: yayımlanan şema ve açıklama", () => {
   test("sorunun_sozleriyle_bulunur", async () => {
     const { description, title } = await yayimlanan();
     expect(description).toMatch(/^Son gün ne zaman, en geç hangi gün, kaç gün var, süre doldu mu diye sorulduğunda çağırın\. /u);
-    for (const soz of ["cayma süresi", "itiraz süresi", "istinaf ve temyiz süresi", "dava açma süresi", "cevap dilekçesi", "indirimli ödeme", "başvuruya yanıt"]) expect(description).toContain(soz);
+    for (const soz of ["cayma süresi", "itiraz süresi", "istinaf ve temyiz süresi", "dava açma süresi", "cevap dilekçesi", "indirimli ödeme", "başvuruya yanıt", "işe iade davası", "arabulucuya başvuru", "tüketici hakem heyeti kararına itiraz"]) expect(description).toContain(soz);
     for (const soz of ["Son gün", "itiraz", "dava", "cayma", "süresi"]) expect(title).toContain(soz);
   });
 
-  test("aciklama_on_alti_sureyi_sayar", () => {
+  test("aciklama_sureleri_sayar", () => {
     const [, sayi, liste] = /listedeki (\d+) yasal süreyi kanundaki kurala göre sayar: (.*?)\. /u.exec(HESAPLA_TANIMI.description)!;
     expect(Number(sayi)).toBe(HESAP_SURELERI.length);
-    for (const grup of ["KVKK (", "internetten satış (", "idari para cezası (", "dava ve icra ("]) expect(liste).toContain(grup);
+    for (const grup of ["KVKK (", "internetten satış (", "idari para cezası (", "dava ve icra (", "işten çıkarılma ("]) expect(liste).toContain(grup);
   });
 
   test("kesin_soz_ve_yasak_soz_yok", async () => {

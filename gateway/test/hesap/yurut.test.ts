@@ -488,7 +488,7 @@ test("yanit_24576yi_asmaz", async () => {
     if (y.sonuc.neden !== null) continue; // kısa yanıt, sürenin hiç ölçülmediğini gizlemesin
     boylar.set(y.sonuc.sure, Math.max(boylar.get(y.sonuc.sure) ?? 0, new TextEncoder().encode(JSON.stringify(y)).length));
   }
-  expect(boylar.size).toBe(16);
+  expect(boylar.size).toBe(HESAP_SURELERI.length);
   for (const [sure, boy] of boylar) expect(boy, sure).toBeLessThanOrEqual(24_576 - ZARF_PAYI);
 });
 

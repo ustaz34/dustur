@@ -125,9 +125,9 @@ jobs:
       - name: Tip denetimi ve vitest
         run: npm test
 
-      # Güne bakan denetim: on altı sürenin hepsi gömülü mü, dayanakların doğrulaması 180 günden yeni mi, bu yılın ve gelecek yılın bayram günleri girili mi. Kod değişmeden de kırmızıya döner:
+      # Güne bakan denetim: sürelerin hepsi gömülü mü (taslak süre de kırmızıdır), dayanakların doğrulaması 180 günden yeni mi, bu yılın ve gelecek yılın bayram günleri girili mi. Kod değişmeden de kırmızıya döner:
       # doğrulama bayatsa `hesapla` o gün tarih vermeyi bırakmıştır, bayramda ise yalnız gelecek yılın günleri eksiktir; yapılacak iş docs/uyum-bakim.md «Takvim»dedir. En sondadır ki öbür adımların sonucunu örtmesin. Ağa çıkmaz, bir saniye sürer.
-      - name: On altı sürenin hepsi hesaplanıyor mu (npm run sureler -- --hepsi)
+      - name: Sürelerin hepsi hesaplanıyor mu (npm run sureler -- --hepsi)
         run: npm run sureler -- --hepsi
 
   k4:

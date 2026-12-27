@@ -314,7 +314,7 @@ describe("hesaplanamadi", () => {
     expect((await hesapla({ ...g, kanun_no: "6698" }, ek)).sonuc).toMatchObject({ sure: "kvkk_cezasina_dava", neden: null });
   });
 
-  test("hiçbir süre dosyası yayında değilken on altısı da susar", async () => {
+  test("hiçbir süre dosyası yayında değilken hepsi susar", async () => {
     const ek = katalogda((k) => (k.sureler = []));
     for (const sure of HESAP_SURELERI) {
       const { sonuc } = await hesapla({ sure, baslangic: "2026-12-01", mahkeme: "idare", yanit_tarihi: "yok", ...(!CEZA_DAVALARI.some((c) => c.sure === sure) && { kanun_no: "5326" }) }, ek);

@@ -95,7 +95,7 @@ function acikSecimler(g: OkumaGirdisi): { [K in SecimKodu]: Secim[K][] } {
   if (!Object.hasOwn(REJIMLER, g.rejim)) throw new RangeError(`tanınmayan sayım rejimi: ${g.rejim}`);
   const { ilk_gun, tatil_uzamasi, donem } = REJIMLER[g.rejim];
   const donemi = (): Secim["tatil_donemi"][] => {
-    if (!donem || g.tatilde_gorulur === "evet") return ["uzamaz"];
+    if (!donem || g.ara_verme === "uygulanmaz" || g.tatilde_gorulur === "evet") return ["uzamaz"];
     const uzarsa: Secim["tatil_donemi"][] = ["ham_gun", "kayan_gun"];
     return g.tatilde_gorulur === "hayir" && g.ara_verme === "uygulanir" ? uzarsa : ["uzamaz", ...uzarsa];
   };

@@ -79,6 +79,12 @@ function sureKaydi(sure: HesapSuresi): SureKaydi {
       return { ...sayili, rejim: "hmk", kosullar: ["teblig", "tatilde_gorulur"], nitelik: { soz: "kesin süre", tr_uri: SURE_ADRESI } };
     case "odeme_emrine_itiraz":
       return { ...sayili, rejim: "iik", kosullar: ["teblig"] };
+    case "ise_iade_arabuluculuk":
+      return { ...sayili, kosullar: ["teblig"] };
+    case "ise_iade_davasi":
+      return { ...sayili, rejim: "hmk", ara_verme: "uygulanmaz" };
+    case "hakem_heyeti_itiraz":
+      return { ...sayili, rejim: "hmk", ara_verme: "tartismali", kosullar: ["teblig", "tatilde_gorulur"] };
     case "idari_dava":
       return {
         ...sayili,
@@ -218,7 +224,7 @@ const gomulu = (kok: string, taslakDahil = false): string[] => {
 
 // --- testler --------------------------------------------------------------------------------------------------------
 
-test("on_alti_sure_eksiksiz", () => {
+test("her_sure_eksiksiz", () => {
   const { katalog, hatalar, uyarilar } = derle({ kok: kur(), taslakDahil: true });
   expect(hatalar).toEqual([]);
   expect(uyarilar).toEqual([]);
@@ -480,7 +486,7 @@ test("tertipsiz_dayanak_reddedilir", () => {
   // tertip kanununkidir: yanlış tertip bağlantıyı kırar, eski seri kanunun maddesini arşivde buldurmaz
   tekHata((d) => (d.yaml.odeme_emrine_itiraz.dayanaklar[0].tertip = "3"), "odeme_emrine_itiraz", "dayanaklar[0].tertip", "2577", "5");
   const kanunla = (no: string, tertip: string) => hatalari((d) => (d.yaml.odeme_emrine_itiraz.dayanaklar.push({ ...dayanak(`tr://kanun/${no}/m1`), tertip })));
-  for (const [no, tertip] of [["213", "4"], ["2004", "3"], ["7201", "3"], ["6698", "5"]] as const) {
+  for (const [no, tertip] of [["213", "4"], ["2004", "3"], ["7201", "3"], ["6698", "5"], ["4857", "5"], ["7036", "5"]] as const) {
     expect(kanunla(no, tertip)).toEqual([]);
     expect(kanunla(no, tertip === "5" ? "4" : "5")).toEqual([expect.stringContaining(no)]);
   }
@@ -521,12 +527,17 @@ test("sureye_gore_sabit_alanlar", () => {
   tekHata((d) => void delete d.yaml.idari_istinaf_temyiz.ara_verme, "idari_istinaf_temyiz", "ara_verme", "uygulanir");
   tekHata((d) => (d.yaml.tuketici_cezasina_dava.ara_verme = "uygulanir"), "tuketici_cezasina_dava", "ara_verme", "tartismali");
   tekHata((d) => (d.yaml[itiraz].ara_verme = "uygulanir"), itiraz, "ara_verme");
+  // yazılmazsa adli tatil uzaması uygulanır ve işçiye geç tarih çıkar
+  tekHata((d) => void delete d.yaml.ise_iade_davasi.ara_verme, "ise_iade_davasi", "ara_verme", "uygulanmaz");
+  tekHata((d) => void delete d.yaml.hakem_heyeti_itiraz.ara_verme, "hakem_heyeti_itiraz", "ara_verme", "tartismali");
+  tekHata((d) => (d.yaml.hukuk_cevap_dilekcesi.ara_verme = "uygulanmaz"), "hukuk_cevap_dilekcesi", "ara_verme", "yazılmaz");
   for (const [ad, kosullar, eksik] of [
     ["hukuk_cevap_dilekcesi", ["teblig"], "tatilde_gorulur"],
     ["idari_dava", ["teblig", "tatilde_gorulur"], "mahkeme"],
     ["kvkk_kurula_sikayet", [], "yanit_tarihi"],
     ["kabahat_cezasina_basvuru", ["teblig"], "kanun_no"],
     ["kvkk_kurul_karari_uygulama", [], "teblig"],
+    ["ise_iade_arabuluculuk", [], "teblig"],
   ] as const) {
     tekHata((d) => (d.yaml[ad].kosullar = [...kosullar]), ad, "kosullar", eksik);
   }
@@ -581,13 +592,15 @@ const kos = (...argumanlar: string[]): { kod: number; cikti: string } => {
   return { kod: main(argumanlar, { yaz: yazdir, hata: yazdir }), cikti: satirlar.join("\n") };
 };
 const ciktiYolu = (kok: string): string => join(kok, "gateway", "src", "uretilen", "sureler.json");
+/** Çıktıdaki «gömülü süre» sayısı; `eksik`: gömülmeyenler. */
+const gomuluSayisi = (eksik = 0): string => `gömülü süre: ${HESAP_SURELERI.length - eksik}/${HESAP_SURELERI.length}`;
 
 test("kontrol_farki_gosterir", () => {
   const kok = kur((d) => terfi(d, ...HEPSI));
   const cikti = ciktiYolu(kok);
   expect(kos("--kok", kok, "--kontrol")).toMatchObject({ kod: 1, cikti: expect.stringContaining("dosya yok") });
   expect(existsSync(cikti)).toBe(false); // --kontrol yazmaz
-  expect(kos("--kok", kok)).toMatchObject({ kod: 0, cikti: expect.stringContaining("16/16") });
+  expect(kos("--kok", kok)).toMatchObject({ kod: 0, cikti: expect.stringContaining(gomuluSayisi()) });
   const metin = readFileSync(cikti, "utf-8");
   expect(JSON.parse(metin)).toEqual(derle({ kok }).katalog);
   expect(kos("--kok", kok, "--kontrol").kod).toBe(0);
@@ -601,6 +614,23 @@ test("kontrol_farki_gosterir", () => {
   expect(kos("--kok", kok)).toMatchObject({ kod: 1, cikti: expect.stringContaining("sureler/cayma.yaml: dosya yok") });
   expect(readFileSync(cikti, "utf-8")).toContain("Eski ad");
   expect(kos("--bilinmeyen").kod).toBe(1);
+});
+
+// Dosya pakete metin olarak girer: girinti paketi büyütür. Tek satır da olmaz, diff'te hangi sürenin değiştiği görünmeli.
+test("cikti_girintisizdir_ve_her_kayit_kendi_satirindadir", () => {
+  const kok = kur((d) => terfi(d, ...HEPSI));
+  expect(kos("--kok", kok).kod).toBe(0);
+  const metin = readFileSync(ciktiYolu(kok), "utf-8");
+  const katalog = derle({ kok }).katalog!;
+  expect(JSON.parse(metin)).toEqual(katalog);
+  expect(metin).not.toMatch(/^[ \t]/mu);
+  expect(metin).toMatch(/[^\n]\n$/u);
+  const satirlar = metin.split("\n").map((s) => s.replace(/,$/u, ""));
+  for (const kayit of [...katalog.sureler, ...katalog.ceza_yollari]) expect(satirlar.filter((s) => s === JSON.stringify(kayit))).toHaveLength(1);
+  // hiçbir süre gömülmediğinde de geçerli JSON'dur
+  const bos = kur();
+  expect(kos("--kok", bos).kod).toBe(0);
+  expect(JSON.parse(readFileSync(ciktiYolu(bos), "utf-8"))).toMatchObject({ sureler: [], ceza_yollari: [] });
 });
 
 test("gomulmeyen_sure_nedeniyle_yazilir", () => {
@@ -617,7 +647,7 @@ test("gomulmeyen_sure_nedeniyle_yazilir", () => {
     expect(satirlar[2]).toEqual(satirlar[0]);
     return { kodlar: [duz.kod, kontrol.kod, hepsi.kod], satirlar: satirlar[0]!, hepsi: hepsi.cikti };
   };
-  expect(kosular()).toMatchObject({ kodlar: [0, 0, 0], satirlar: [], hepsi: expect.stringContaining("16/16") });
+  expect(kosular()).toMatchObject({ kodlar: [0, 0, 0], satirlar: [], hepsi: expect.stringContaining(gomuluSayisi()) });
 
   // taslak bilerek taslak olabilir: yalnız `--hepsi` 1 döner
   for (const durum of ["taslak", "kaynak_dogrulandi"]) {
@@ -718,7 +748,7 @@ test("komut_satiri_taslagi_gommez", () => {
     d.yaml.cayma.durum = "taslak";
   });
   const r = spawnSync(process.execPath, [BETIK, "--kok", kok], { encoding: "utf-8", timeout: 120_000 });
-  expect(r).toMatchObject({ status: 0, stdout: expect.stringContaining("15/16") });
+  expect(r).toMatchObject({ status: 0, stdout: expect.stringContaining(gomuluSayisi(1)) });
   const katalog: SureKatalogu = JSON.parse(readFileSync(ciktiYolu(kok), "utf-8"));
   expect(katalog.sureler.map((s) => s.sure)).toEqual(HESAP_SURELERI.filter((s) => s !== "cayma"));
   rmSync(ciktiYolu(kok));

@@ -37,6 +37,9 @@ export const SURE_BILGISI: Record<HesapSuresi, { ad: string; tr_uri: string }> =
   idari_dava: { ad: "İdare ya da vergi mahkemesinde dava", tr_uri: "tr://kanun/2577/m7/f1" },
   idari_istinaf_temyiz: { ad: "İdari yargıda istinaf ve temyiz", tr_uri: "tr://kanun/2577/m45/f1" },
   odeme_emrine_itiraz: { ad: "Ödeme emrine itiraz", tr_uri: "tr://kanun/2004/m62/f1" },
+  ise_iade_arabuluculuk: { ad: "İşe iade için arabulucuya başvuru", tr_uri: "tr://kanun/4857/m20/f1" },
+  ise_iade_davasi: { ad: "İşe iade davası", tr_uri: "tr://kanun/4857/m20/f1" },
+  hakem_heyeti_itiraz: { ad: "Tüketici hakem heyeti kararına itiraz", tr_uri: "tr://kanun/6502/m70/f3" },
 };
 export const secenekAdi = (s: SureSecenegi): string => (s === "idari_para_cezasi" ? "İdari para cezası" : s === "listede_yok" ? "Listede olmayan süre" : SURE_BILGISI[s].ad);
 
@@ -105,8 +108,8 @@ export type AdimBaglami = {
   /** Yalnız `kvkk_kurula_sikayet`, yanıt geldiyse: başvuru gününden sayılan üst sınır. */
   ikinci_sinir: { baslangic: Gun; uzunluk: KaynakliUzunluk } | null;
   teblig: Teblig | null;
-  /** Vergi mahkemesi: elektronik tebliğin iki dayanağı birden yazılır. */
-  vergi: boolean;
+  /** Vergi mahkemesi ya da hakem heyeti kararı: elektronik tebliğin iki dayanağı birden yazılır. */
+  vergi_tebligi: boolean;
   tatilde_gorulur: UcDeger;
 };
 
@@ -163,7 +166,7 @@ export function adimlariYaz({ adimlar: [ilk, ...adimlar], secim, gun: son }: Oku
         return {
           aciklama: `${b.teblig === "elektronik" ? `İletinin elektronik adrese ulaştığı ${gunYaz(g)} gününe beş gün eklendi` : `Tebligat elektronikse ${gunYaz(g)} gününe beş gün eklenir`}; tebliğ ${gunYaz(gun)} günü sonunda yapılmış sayılır.`,
           gun,
-          dayanak: b.vergi ? "7201 m.7/a, 213 m.107/A" : "7201 m.7/a",
+          dayanak: b.vergi_tebligi ? "7201 m.7/a, 213 m.107/A" : "7201 m.7/a",
         };
       case "baslangic": // yalnız ilk adımdır
       case "ham_gun":
@@ -204,14 +207,16 @@ export const BELIRSIZLIK = {
   /** `tatilde_gorulur` bilinmiyor. `tartismali`: uzamanın bu süreye uygulanacağı da açık değil (`tartismaliDonem` anlatır). */
   donem: (rejim: Rejim, tartismali: boolean): string =>
     rejim === "hmk"
-      ? `İşin adli tatilde (${DONEM}) de görülüp görülmediği bilinmiyor; ${IKI_OKUMA}. Adli tatile tabi işte süre uzar (6100 m.104), adli tatilde de görülen işte uzamaz (6100 m.103). Öğrenince tatilde_gorulur alanına yazıp yeniden sorun.`
+      ? `İşin adli tatilde (${DONEM}) de görülüp görülmediği bilinmiyor; ${IKI_OKUMA}. ${
+          tartismali ? "Adli tatilde de görülen işte süre uzamaz (6100 m.103); adli tatile tabi işte de uzama bu sürede tartışmalıdır (6100 m.104)" : "Adli tatile tabi işte süre uzar (6100 m.104), adli tatilde de görülen işte uzamaz (6100 m.103)"
+        }. Öğrenince tatilde_gorulur alanına yazıp yeniden sorun.`
       : `Mahkemenin ${DONEM} arasında çalışmaya ara verip vermediği bilinmiyor; ${IKI_OKUMA}. ${
           tartismali ? "Ara vermeyen mahkemede (2577 m.61/1) uzadığına güvenilmemelidir; ara verende de uzama bu sürede tartışmalıdır (2577 m.8/3)" : "Ara veren mahkemede süre uzar (2577 m.8/3); ara vermeyende (2577 m.61/1) uzadığına güvenilmemelidir"
         }. Öğrenince tatilde_gorulur alanına yazıp yeniden sorun.`,
 
-  /** Süreyi 2577 sayılı Kanun yazmıyor (9. süre). */
-  tartismaliDonem: (tr_uri: string): string =>
-    `Çalışmaya ara verme uzaması yalnız «Bu Kanunda yazılı süreler» içindir (2577 m.8/3); bu süreyi başka bir kanun yazıyor (${kisaAtif(tr_uri)}). Uzamanın bu süreye uygulanıp uygulanmayacağı açık değil; ${IKI_OKUMA}.`,
+  /** Süreyi, uzamayı yazan kanun (`iyuk`: 2577, `hmk`: 6100) yazmıyor: 9 ve 19. */
+  tartismaliDonem: (rejim: Rejim, tr_uri: string): string =>
+    `${rejim === "hmk" ? "Adli tatil uzaması yalnız «bu Kanunun tayin ettiği» süreler içindir (6100 m.104)" : "Çalışmaya ara verme uzaması yalnız «Bu Kanunda yazılı süreler» içindir (2577 m.8/3)"}; bu süreyi başka bir kanun yazıyor (${kisaAtif(tr_uri)}). Uzamanın bu süreye uygulanıp uygulanmayacağı açık değil; ${IKI_OKUMA}.`,
 
   kayanGun: (rejim: Rejim): string =>
     `Süre 20 Temmuz'dan önceki bir tatil gününe rastlıyor ve izleyen iş günüyle ${rejim === "hmk" ? "adli tatile" : "çalışmaya ara verme dönemine"} kayıyor. Kayan günün de dönem uzamasını (${REJIMLER[rejim].donem}) doğurup doğurmayacağı kanunda açık değil; ${IKI_OKUMA}.`,
@@ -234,10 +239,14 @@ export const VARSAYIM = {
     `baslangic tebliğin yapıldığı gün sayıldı. Tebligat elektronikse ve verdiğiniz gün iletinin adrese ulaştığı günse tarih değişir: teblig: elektronik yazın.${donemli ? " Ulaşma günü fiziki diye yazılırsa araç, yaz aylarında olması gerekenden geç bir gün verebilir." : ""}`,
   tebligBilinmiyor: `${TEBLIG_BILINMIYOR}; iki durum da denendi, sonuç aynı çıktı.`,
 
-  /** `tatilde_gorulur: evet` uzamayı kaldırdı. `obur`: kaldırılmasaydı en geç gün. */
-  uzamaYok: (rejim: Rejim, obur: Gun): string =>
+  /** `tatilde_gorulur: evet` uzamayı kaldırdı. `obur`: kaldırılmasaydı en geç gün. `tartismali`: adli tatile tabi işte de uzayacağı açık değil. */
+  uzamaYok: (rejim: Rejim, tartismali: boolean, obur: Gun): string =>
     rejim === "hmk"
-      ? `Adli tatil uzaması hesaba katılmadı, çünkü işin adli tatilde de görüldüğünü bildirdiniz (tatilde_gorulur: evet; 6100 m.103). İş adli tatile tabiyse süre ${gunluYaz(obur)} gününe uzar (6100 m.104); karşı tarafı bekleyen, bu bilgiden emin değilse o günü de hesaba katsın.`
+      ? `Adli tatil uzaması hesaba katılmadı, çünkü işin adli tatilde de görüldüğünü bildirdiniz (tatilde_gorulur: evet; 6100 m.103). ${
+          tartismali
+            ? `İş adli tatile tabiyse uzama bu sürede tartışmalıdır (6100 m.104): süresi olan uzamaya güvenmesin, karşı tarafı bekleyen, bu bilgiden emin değilse sürenin ${gunluYaz(obur)} gününe uzamış olabileceğini hesaba katsın.`
+            : `İş adli tatile tabiyse süre ${gunluYaz(obur)} gününe uzar (6100 m.104); karşı tarafı bekleyen, bu bilgiden emin değilse o günü de hesaba katsın.`
+        }`
       : `Çalışmaya ara verme uzaması hesaba katılmadı, çünkü mahkemenin ara vermediğini bildirdiniz (tatilde_gorulur: evet; 2577 m.61/1). Kanun, ara vermeyen mahkemede sürenin uzamayacağını açıkça yazmıyor: süresi olan uzamaya güvenmesin, karşı tarafı bekleyen sürenin ${gunluYaz(obur)} gününe uzamış olabileceğini hesaba katsın.`,
 
   /** `tatilde_gorulur: hayir` ile uzama işledi ve tartışmalı değil. */

@@ -3,7 +3,7 @@
 // Alıntıdaki süreler, geçtikleri sırayla (sayı, birim) çiftleri olarak okunur. `uzunluk` ve `sayi_kaynagi` alıntının birinci, `uzunluk_vergi` ve `ikinci_sinir` ikinci süresidir: 2577 m.7/1 «altmış ve …
 // otuz gündür» der ve iki sayının yeri değişirse ikisi de alıntıda geçmeyi sürdürür. Tanınmayan yazım süre sayılmaz; sayı o zaman alıntıda bulunamaz ve dosya reddedilir.
 //
-// Cümleler: 1–7'nin cümlelerinde hiçbir süre yazılmaz. 8–16'nın cümlesindeki süre dosyanın bir alıntısında geçer ya da cümle, sürenin alındığı maddeyi adıyla yazar («15 gündür (6183 m.58)»). O maddenin
+// Cümleler: 1–7'nin cümlelerinde hiçbir süre yazılmaz. Öbürlerinin cümlesindeki süre dosyanın bir alıntısında geçer ya da cümle, sürenin alındığı maddeyi adıyla yazar («15 gündür (6183 m.58)»). O maddenin
 // gerçekten öyle dediğini ve dosyanın kendi iki süresinin cümlede yer değiştirmediğini betik sınamaz; inceleyen okur.
 
 import { sayiYazisi } from "../kural-dogrula/dogrulama.mjs";

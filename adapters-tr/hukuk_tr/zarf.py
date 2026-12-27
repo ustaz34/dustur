@@ -226,10 +226,13 @@ SURE_SECENEKLERI = (
     "idari_dava",
     "idari_istinaf_temyiz",
     "odeme_emrine_itiraz",
+    "ise_iade_arabuluculuk",
+    "ise_iade_davasi",
+    "hakem_heyeti_itiraz",
     "idari_para_cezasi",
     "listede_yok",
 )
-"""`hesapla`nın on altı süresi ve iki ek seçeneği."""
+"""`hesapla`nın süreleri ve iki ek seçeneği."""
 HESAP_DURUMLARI = ("tek_tarih", "iki_tarih", "hesaplanamadi")
 HESAP_NEDENLERI = (
     "sure_listede_yok",

@@ -1,13 +1,13 @@
 # Süre dosyaları
 
-Bu dizin, `hesapla` aracının saydığı on altı yasal sürenin kaynağıdır. Dosyaları ajanlar yazar, başka ajanlar inceler; hukukçu onayı yoktur. Derleyici dosyaları `gateway/src/uretilen/sureler.json` dosyasına gömer; Worker çalışırken bu dizini okumaz.
+Bu dizin, `hesapla` aracının saydığı on dokuz yasal sürenin kaynağıdır. Dosyaları ajanlar yazar, başka ajanlar inceler; hukukçu onayı yoktur. Derleyici dosyaları `gateway/src/uretilen/sureler.json` dosyasına gömer; Worker çalışırken bu dizini okumaz.
 
 Uyum kuralları (`kurallar/`) ayrı bir katalogdur. İlk yedi sürenin sayısı oradan okunur, buraya yazılmaz.
 
 ## Yerleşim
 
 ```
-sureler/<sure>.yaml                 bir süre (16 dosya); dosya adı `sure` alanıyla aynıdır
+sureler/<sure>.yaml                 bir süre (19 dosya); dosya adı `sure` alanıyla aynıdır
 sureler/<sure>.inceleme.md          o sürenin bağımsız inceleme notu
 sureler/ortak/sayim.yaml            dört sayım rejimi ve elektronik tebliğ
 sureler/ortak/tatil-gunleri.yaml    sabit tatiller; dini bayramlar (yıl yıl)
@@ -26,10 +26,10 @@ sureler/ortak/<ad>.inceleme.md      ortak dosyaların inceleme notu
 | `baslangic_olayi` | evet | `baslangic` alanına hangi günün yazılacağı |
 | `sayi_kaynagi` | 1–7 | `{kural, parametre, tr_uri}`: sayının okunduğu uyum kuralı. `uzunluk` ile birlikte bulunamaz |
 | `ikinci_sinir` | yalnız `kvkk_kurula_sikayet` | `sayi_kaynagi` biçiminde; başvuru gününden sayılan üst sınır |
-| `uzunluk` | 8–16 | `{deger, birim, tr_uri}`; birim: `gun`, `is_gunu`, `hafta`, `ay`. `tr_uri`, sayının alıntıda geçtiği dayanaktır |
+| `uzunluk` | 8–19 | `{deger, birim, tr_uri}`; birim: `gun`, `is_gunu`, `hafta`, `ay`. `tr_uri`, sayının alıntıda geçtiği dayanaktır |
 | `uzunluk_vergi` | yalnız `idari_dava` | Vergi mahkemesindeki süre, aynı biçimde |
 | `rejim` | evet | `hmk`, `iyuk`, `iik`, `kanun_susuyor`; tanımları `ortak/sayim.yaml` dosyasındadır |
-| `ara_verme` | yalnız `iyuk` | `uygulanir` ya da `tartismali` (süre 2577 sayılı Kanunda yazmıyorsa) |
+| `ara_verme` | `iyuk`ta; `hmk`de yalnız ayrık olan sürede | Adli tatil ya da ara verme uzaması. `uygulanir`; `tartismali` (süreyi, uzamayı yazan kanun değil başka bir kanun yazıyorsa); `uygulanmaz` (iş adli tatilde de görülüyorsa). `hmk`de yazılmazsa uzama uygulanır |
 | `kosullar` | evet | Sürenin kullandığı girdiler: `teblig`, `tatilde_gorulur`, `mahkeme`, `kanun_no`, `yanit_tarihi`; boş olabilir |
 | `gecerli_baslangic` | evet | Bu günden önceki başlangıç hesaplanmaz; en erken 2017-01-01 |
 | `gecerli_baslangic_notu` | evet | Günün nedeni ve kaynağı. Yürürlük günü belgelenemediyse not «İhtiyatlı gündür» der |
@@ -87,7 +87,7 @@ node scripts/sureler-dogrula.mjs --yaz          # sorunsuz dosyada üç doğrula
 node scripts/sureler.mjs --ozet <dosya.yaml>    # inceleme notuna yazılacak Kural-ozeti
 node scripts/sureler.mjs                        # sureler/ → src/uretilen/sureler.json
 node scripts/sureler.mjs --kontrol              # üretilen dosya güncel mi
-node scripts/sureler.mjs --hepsi                # yayından önce: güncel mi ve on altı süre için eksik var mı
+node scripts/sureler.mjs --hepsi                # yayından önce: güncel mi ve sürelerin birinde eksik var mı
 ```
 
 Doğrulayıcı kanun metnini `gateway/.tohum-onbellek/` altındaki sabit dosyadan okur, ağa çıkmaz; bu yüzden CI'da koşmaz ve terfiden önce elle koşulur. `--hepsi` şu eksikleri adıyla yazar ve 1 ile çıkar: gömülmeyen süre, yayında olmayan uyum kuralı, boş ya da 180 günden eski doğrulama, bu yılın ya da gelecek yılın bayram günleri.

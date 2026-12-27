@@ -1,0 +1,40 @@
+sure: ise_iade_arabuluculuk
+surum: 2
+durum: ajan_incelemeli
+ad: "İşe iade için arabulucuya başvuru"
+baslangic_olayi: "İşverenin yazılı fesih bildiriminin işçiye tebliğ edildiği gün; elden verildiyse verildiği gün. İşten ayrıldığınız ya da ihbar süresinin bittiği gün yazılmaz. Elektronik tebligatla geldiyse teblig: elektronik yazın ve iletinin elektronik adrese ulaştığı günü verin. İhbarname kapıya yapıştırıldıysa yapıştırıldığı gün yazılır, zarfın alındığı gün değil."
+uzunluk: { deger: 1, birim: ay, tr_uri: "tr://kanun/4857/m20/f1" }
+rejim: kanun_susuyor
+kosullar: [teblig]
+gecerli_baslangic: 2018-01-01
+gecerli_baslangic_notu: "Dava açmadan önce arabulucuya başvurma zorunluluğunu 12/10/2017 tarihli 7036 sayılı Kanunun 11 inci maddesi getirdi; o madde 1/1/2018 tarihinde yürürlüğe girdi (7036 m.38/1-a)."
+nitelik: null
+kullanim: "Bu süre, iş sözleşmesi feshedilen ve işe iade isteyen işçinindir. İşçi iseniz arabuluculuk bürosuna en erken tarihe kadar başvurun. İşveren iseniz en geç tarih geçmeden başvuru yapılmadığını varsaymayın."
+varsayimlar:
+  - "Elektronik tebligatta verdiğiniz günün iletinin elektronik adrese ulaştığı gün, öbür tebliğlerde kanunun tebliğ saydığı gün olduğu kabul edildi. teblig: elektronik yazarsanız kanunun eklediği günleri araç ekler; tebliğ edilmiş sayıldığı günü verecekseniz fiziki yazın. İhbarname kapıya yapıştırıldıysa yapıştırıldığı günü yazın, zarfı aldığınız günü değil (7201 m.21). Adreste bulunanlar muhatabın geçici olarak başka yere gittiğini söylediyse tebliğ, yapıştırmadan on beş gün sonra yapılmış sayılır (7201 m.20): süresi olan buna güvenmemeli, kuşkuda yine yapıştırma gününü yazmalıdır; karşı tarafı bekleyen on beş günü hesaba katmalıdır. İlanla yapılan tebliğde son ilan gününü değil, ondan yedi gün sonrasını yazın; ilana karar veren merci daha uzun bir süre (en çok 15 gün) belirlediyse o süre geçerlidir (7201 m.31)."
+  - "Süre fesih bildiriminin tebliğinden sayıldı; ihbar süresi verilmesi ya da ücretinin peşin ödenmesi bu günü ertelemez (4857 m.17, m.20/1)."
+  - "Bildirim elden verildiyse teblig alanına fiziki yazılır. İşçi imzalamadıysa durum tutanakla tespit edilir (4857 m.109): başvuracak işçi bildirimin verilmek istendiği günü yazsın, bekleyen işveren tutanağın gününü de hesaba katsın. Yazılı bildirim yapılmadıysa sürenin hangi gün başladığı maddede yazmıyor: başvuracak işçi, işten çıkarıldığını öğrendiği günü yazsın."
+  - "İşçinin iş güvencesi kapsamında olduğu kabul edildi; işyerindeki işçi sayısı, kıdem, sözleşmenin türü ve işveren vekilliği denetlenmedi (4857 m.18)."
+  - "4857 sayılı Kanunda gün sayma kuralı yok. Arabulucuya 7036 sayılı Kanuna göre başvurulur; o Kanunun boşluğunu 6100 sayılı Kanun doldurur (7036 m.9). O kurala göre süre izleyen ayın aynı günü biter; o gün tatilse izleyen iş gününe geçer (6100 m.92, m.93). Kuralın dava açılmadan önceki başvuruya da uygulanacağı açık yazmıyor. En geç tarih bu kurala göre, en erken tarih ilk günün de sayıldığı ve sürenin uzamadığı ihtiyatlı okumaya göre verilir."
+  - "Elektronik tebliğde 7201 m.7/a'nın bugünkü metni uygulandı. Maddeyi 28/2/2018 tarihli 7101 sayılı Kanun değiştirdi; önceki metni okunmadı, daha eski tebliğlerde kural farklı olabilir."
+kapsamaz:
+  - "Kayıtlı elektronik posta (KEP) iletisi elektronik tebligat değildir, kendi mevzuatına bağlıdır (4857 m.109); o mevzuat okunmadı. Bildirim KEP ile geldiyse teblig alanına elektronik yazmayın. Fesih bildirimi «her hâlde yazılı yapılır» (4857 m.109); KEP ile gelenin yeterli olup olmadığı maddede açık değil. Başvuracak işçi, iletinin hesabına ulaştığı günü fiziki diye yazsın; bekleyen işveren, sürenin daha geç başlamış olabileceğini hesaba katsın."
+  - "Arabulucuya başvurmadan açılan davanın usulden reddinden sonra tanınan yeni başvuru süresi ayrıdır ve daha kısadır (4857 m.20/1); hesaplanmaz."
+  - "Yanlış yerdeki büroya başvurulduysa ve yetki itirazı kabul edildiyse, yetkili büroya başvurmak için ayrı ve daha kısa bir süre vardır (7036 m.3/9); hesaplanmaz."
+  - "Adli tatil uzaması hesaplanmaz: uzama, 6100 sayılı Kanunun belirlediği süreler içindir (6100 m.104), bu süreyi 4857 sayılı Kanun yazıyor. İşçinin iş sözleşmesi sebebiyle açtığı dava da adli tatilde görülür (6100 m.103/1-ç)."
+  - "Başvurudan son tutanağa kadar hak düşürücü süre işlemez (7036 m.3/17). Anlaşma olmazsa dava için ayrı bir süre başlar (4857 m.20/1)."
+  - "Kıdem ve ihbar tazminatı, ücret ve izin alacağı bu sürenin konusu değildir; araç zamanaşımı hesaplamaz."
+  - "İşyeri sendika temsilcisinin feshe karşı davası ayrı maddededir (6356 m.24)."
+  - "Kamu görevlisinin görevine son verilmesine karşı idari yargıda dava açılır (sure: idari_dava)."
+  - "Araç saat vermez: süreyi yazan kanun son günün hangi saatte bittiğini yazmıyor; işi çalışma saati bitmeden yapın."
+  - "Tebliğin ya da bildirimin geçerli yapılıp yapılmadığı incelenmez."
+  - "Eski hâle getirme, yani elde olmayan bir nedenle geçirilen süre için tanınan yol, hesaba katılmaz."
+  - "İdari izin günleri hesaba katılmaz; araç bu günleri iş günü sayar."
+  - "Süreleri durduran ya da uzatan özel kanunlar hesaba katılmaz (ör. 7226 geçici m.1)."
+dayanaklar:
+  - tr_uri: "tr://kanun/4857/m20/f1"
+    tertip: "5"
+    alinti: "İş sözleşmesi feshedilen işçi, fesih bildiriminde sebep gösterilmediği veya gösterilen sebebin geçerli bir sebep olmadığı iddiası ile fesih bildiriminin tebliği tarihinden itibaren bir ay içinde işe iade talebiyle, İş Mahkemeleri Kanunu hükümleri uyarınca arabulucuya başvurmak zorundadır."
+    metin_sha256: "a052f90ec2bb7560635a00d06278c504272aa01540e076f664a2ab97fb339a7c"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum

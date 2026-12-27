@@ -6,7 +6,7 @@
 import type { UyumDayanagi } from "../tipler";
 import type { Dayanak } from "../uyum/tipler";
 
-/** Hesaplanan on altı süre (§4.3 sırasıyla). */
+/** Hesaplanan süreler (ilk on altısı §4.3 sırasıyla). */
 export const HESAP_SURELERI = [
   "kvkk_basvuru_yaniti",
   "kvkk_kurula_sikayet",
@@ -24,10 +24,13 @@ export const HESAP_SURELERI = [
   "idari_dava",
   "idari_istinaf_temyiz",
   "odeme_emrine_itiraz",
+  "ise_iade_arabuluculuk",
+  "ise_iade_davasi",
+  "hakem_heyeti_itiraz",
 ] as const;
 export type HesapSuresi = (typeof HESAP_SURELERI)[number];
 
-/** Girdide seçilebilenler: on altı süre, yolu `kanun_no`dan bulunan `idari_para_cezasi` ve hesap yapılmayan `listede_yok`. */
+/** Girdide seçilebilenler: hesaplanan süreler, yolu `kanun_no`dan bulunan `idari_para_cezasi` ve hesap yapılmayan `listede_yok`. */
 export const SURE_SECENEKLERI = [...HESAP_SURELERI, "idari_para_cezasi", "listede_yok"] as const;
 export type SureSecenegi = (typeof SURE_SECENEKLERI)[number];
 
@@ -55,8 +58,8 @@ export type Uzunluk = { deger: number; birim: "gun" | "is_gunu" | "hafta" | "ay"
 export type Rejim = "hmk" | "iyuk" | "iik" | "kanun_susuyor";
 export type UcDeger = "evet" | "hayir" | "bilinmiyor";
 export type Teblig = "elektronik" | "fiziki" | "bilinmiyor";
-/** Adli tatil ya da çalışmaya ara verme uzamasının bu süreye uygulanması; `tartismali` yalnız 9. sürededir. */
-export type AraVerme = "uygulanir" | "tartismali";
+/** Adli tatil ya da çalışmaya ara verme uzamasının bu süreye uygulanması. `tartismali`: süreyi uzamayı yazandan başka bir kanun yazıyor (9 ve 19). `uygulanmaz`: iş adli tatilde de görülür (18). */
+export type AraVerme = "uygulanir" | "tartismali" | "uygulanmaz";
 
 export type Takvim = {
   /** Her yıl aynı güne gelen tatiller; `ay_gun`: `AA-GG`. */
@@ -95,7 +98,7 @@ export type SureKaydi = {
   ad: string;
   /** `baslangic` alanına hangi günün yazılacağı. */
   baslangic_olayi: string;
-  /** 8–16. `sayi_kaynagi` ile birlikte bulunmaz. */
+  /** 8 ve sonrası. `sayi_kaynagi` ile birlikte bulunmaz. */
   uzunluk?: KaynakliUzunluk;
   /** Yalnız `idari_dava`: vergi mahkemesindeki süre. */
   uzunluk_vergi?: KaynakliUzunluk;
@@ -104,7 +107,7 @@ export type SureKaydi = {
   /** Yalnız `kvkk_kurula_sikayet`: başvuru gününden sayılan üst sınır. */
   ikinci_sinir?: SayiKaynagi;
   rejim: Rejim;
-  /** Yalnız `iyuk` rejiminde. */
+  /** `iyuk` rejiminde zorunlu. `hmk`de yazılmazsa uzama uygulanır. */
   ara_verme?: AraVerme;
   kosullar: HesapKosulu[];
   /** Bu günden önceki başlangıç hesaplanmaz. */
@@ -124,7 +127,7 @@ export type SayimKaydi = {
   surum: number;
   durum: SureDurumu;
   rejimler: { kod: Rejim; aciklama: string; dayanaklar: Dayanak[] }[];
-  /** `genel`: 7201 m.7/a; `vergi`: 213 m.107/A (vergi mahkemesinde ikisi birden yazılır). */
+  /** `genel`: 7201 m.7/a; `vergi`: 213 m.107/A (vergi mahkemesinde ve hakem heyeti kararında ikisi birden yazılır). */
   elektronik_teblig: { genel: Dayanak[]; vergi: Dayanak[] };
 };
 

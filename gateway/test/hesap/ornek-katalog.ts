@@ -151,6 +151,32 @@ const SURELER: SureKaydi[] = [
     gecerli_baslangic: ILK_GUN,
     dayanaklar: [d("2004/m62/f1", "İtiraz etmek istiyen borçlu, itirazını, ödeme emrinin tebliği tarihinden itibaren yedi gün içinde bildirmeye mecburdur.", "3")],
   }),
+  kayit("ise_iade_arabuluculuk", {
+    ad: "İşe iade için arabulucuya başvuru",
+    uzunluk: uzunluk(1, "ay", "4857/m20/f1"),
+    rejim: "kanun_susuyor",
+    kosullar: ["teblig"],
+    gecerli_baslangic: "2018-01-01",
+    dayanaklar: [d("4857/m20/f1", "Fesih bildiriminin tebliği tarihinden itibaren bir ay içinde işe iade talebiyle arabulucuya başvurmak zorundadır.")],
+  }),
+  kayit("ise_iade_davasi", {
+    ad: "İşe iade davası",
+    uzunluk: uzunluk(2, "hafta", "4857/m20/f1"),
+    rejim: "hmk",
+    ara_verme: "uygulanmaz",
+    kosullar: [],
+    gecerli_baslangic: "2018-01-01",
+    dayanaklar: [d("4857/m20/f1", "Son tutanağın düzenlendiği tarihten itibaren, iki hafta içinde iş mahkemesinde dava açılabilir."), d("6100/m103/f1", "Hizmet akdi veya iş sözleşmesi sebebiyle işçilerin açtıkları davalar.")],
+  }),
+  kayit("hakem_heyeti_itiraz", {
+    ad: "Tüketici hakem heyeti kararına itiraz",
+    uzunluk: uzunluk(2, "hafta", "6502/m70/f3"),
+    rejim: "hmk",
+    ara_verme: "tartismali",
+    kosullar: ["teblig", "tatilde_gorulur"],
+    gecerli_baslangic: "2024-06-01",
+    dayanaklar: [d("6502/m70/f3", "Taraflar, tüketici hakem heyetinin kararlarına karşı tebliğ tarihinden itibaren iki hafta içinde tüketici mahkemesine itiraz edebilir.")],
+  }),
 ];
 
 const SAYIM: SayimKaydi = {

@@ -22,7 +22,7 @@ import { gomuluUyumKaynagi } from "./uyum";
 
 /**
  * Her seçenekte `baslangic` alanına yazılacak gün. Süre dosyalarının `baslangic_olayi` cümlelerinin kısasıdır; olayı anlatan sözler ikisinde aynı kalır (test/araclar/hesapla.test.ts).
- * Süresi daha kısa olan bir iş yanlış seçenekle sorulursa tarih geç çıkar: dört satır bu yüzden neyi almadığını ve onun yerine ne yazılacağını söyler (tasarım §6.1). İvedi yargılama adıyla yazılır,
+ * Süresi daha kısa ya da başka olan bir iş yanlış seçenekle sorulursa tarih yanlış çıkar: altı satır bu yüzden neyi almadığını ve onun yerine ne yazılacağını söyler (tasarım §6.1). İvedi yargılama adıyla yazılır,
  * çünkü süresi işlemin kendi kanununda değil 2577 sayılı Kanundadır.
  */
 const BASLANGIC_GUNLERI: Record<HesapGirdisi["sure"], string> = {
@@ -52,6 +52,13 @@ const BASLANGIC_GUNLERI: Record<HesapGirdisi["sure"], string> = {
   odeme_emrine_itiraz:
     "ilamsız genel takipte icra dairesinin ödeme emrinin borçluya tebliğ edildiği gün; yalnız kira alacağı için gelen olağan ödeme emri de buradadır. " +
     "Şunlar için değil, onlarda listede_yok yazın: kambiyo takibi (çek, bono, poliçe), tahliye ihtarı da taşıyan kira takibi (2004 m.269), 6183 sayılı Kanuna göre gönderilen ödeme emri (vergi borcu gibi)",
+  ise_iade_arabuluculuk:
+    "yazılı fesih bildiriminin işçiye tebliğ edildiği gün; yazılı bildirim yoksa işten çıkarıldığını öğrendiği gün; işten ayrılınan ya da ihbar süresinin bittiği gün yazılmaz. " +
+    "Şunlar için değil, onlarda listede_yok yazın: arabulucuya başvurmadan açılan davanın reddinden sonraki başvuru (4857 m.20/1), büronun yetkisine itirazın kabulünden sonraki başvuru (7036 m.3/9)",
+  ise_iade_davasi:
+    "işe iade için gidilen arabuluculukta anlaşma olmadığını gösteren son tutanağın düzenlendiği gün. " +
+    "Şunlar için değil, onlarda listede_yok yazın: kıdem, ihbar, ücret ve izin alacağı, başka konudaki arabuluculuk, işyeri sendika temsilcisinin ya da sendika yöneticisinin davası (6356 m.24)",
+  hakem_heyeti_itiraz: "tüketici hakem heyeti kararının itiraz edecek tarafa tebliğ edildiği gün; iş vekille izleniyorsa vekile yapılan tebliğin günü; tarafa da tebliğ edildiyse önceki gün, tebliğ yolları ayrıysa ikisi ayrı sorulur",
   idari_para_cezasi: "cezanın tebliğ edildiği gün; süreyi araç kanun_no alanından bulur",
   listede_yok: "aranan sürenin başladığı gün; hesap yapılmaz, araç ne yapılacağını söyler",
 };
@@ -117,15 +124,15 @@ export const HesaplaGirdisi = z
 export const HESAPLA_TANIMI = {
   title: "Son gün hesabı: itiraz, dava, cayma ve cevap süresi",
   description:
-    "Son gün ne zaman, en geç hangi gün, kaç gün var, süre doldu mu diye sorulduğunda çağırın. Bir başlangıç gününden, listedeki 16 yasal süreyi kanundaki kurala göre sayar: KVKK (başvuruya yanıt, Kurula şikâyet, Kurula belge, Kurul kararını yerine getirme, standart sözleşme bildirimi), " +
-    "internetten satış (cayma süresi, mal teslimi), idari para cezası (itiraz ya da başvuru, dava, indirimli ödeme), dava ve icra (cevap dilekçesi, istinaf ve temyiz süresi, idari dava açma süresi, ödeme emrine itiraz süresi). " +
+    "Son gün ne zaman, en geç hangi gün, kaç gün var, süre doldu mu diye sorulduğunda çağırın. Bir başlangıç gününden, listedeki 19 yasal süreyi kanundaki kurala göre sayar: KVKK (başvuruya yanıt, Kurula şikâyet, Kurula belge, Kurul kararını yerine getirme, standart sözleşme bildirimi), " +
+    "internetten satış (cayma süresi, mal teslimi), idari para cezası (itiraz ya da başvuru, dava, indirimli ödeme), dava ve icra (cevap dilekçesi, istinaf ve temyiz süresi, idari dava açma süresi, ödeme emrine ve tüketici hakem heyeti kararına itiraz süresi), işten çıkarılma (arabulucuya başvuru, işe iade davası). " +
     "Hafta sonunu, resmî tatili, adli tatili ve elektronik tebliği hesaba katar: gün sayısını ezberden yazmayın, günü kendiniz saymayın. Sürenin dolup dolmadığını ve kaç gün kaldığını söylemez: sonuç, verdiğiniz başlangıca ve yazılan kurala göre hesaplanan gündür; kesin söz değildir, kullanıcıya böyle aktarın. " +
     "durum iki_tarih ise kanun açık değildir ya da bir koşul bilinmiyordur: en_erken ve en_gec tarihlerinin ikisini de yazın, birini seçmeyin. " +
     "İşi yapacak olan en erken güne, karşı tarafı bekleyen en geç güne göre davranır. " +
     "teblig: elektronik ise baslangic iletinin adrese ulaştığı gündür, beş günü araç ekler. Tebliğ edilmiş sayıldığı günü biliyorsanız fiziki yazın. " +
     "İdari para cezasında önce cezanın hangi kanundan verildiğini kullanıcıya sorun: süre kanuna göre değişir. kanun_no ile sure: idari_para_cezasi yazarsanız yolu araç bulur. " +
     "Bilmediğiniz koşulu uydurmayın, bilinmiyor bırakın. durum hesaplanamadi ise yanıtta tarih yoktur: neden ve ne_yapmali alanlarını izleyin, yerine kendi hesabınızı koymayın. " +
-    "Listede olmayan süre için sure: listede_yok yazın; araç gün sayısı kabul etmez. adimlar her adımın gününü ve maddesini, dayanaklar birebir alıntıyı ve resmî bağlantıyı taşır. " +
+    "Listede olmayan süre için sure: listede_yok yazın; araç gün sayısı kabul etmez. adimlar günü ve maddeyi, dayanaklar alıntıyı ve bağlantıyı taşır. " +
     "varsayimlar, belirsizlikler ve kapsamaz alanlarını kullanıcıya aktarın: tebliğin geçerliliği, eski hâle getirme, idari izin ve süreleri durduran kanunlar hesaba katılmaz. " +
     "Kuralları ajanlar yazıp inceledi, hukukçu onayı yoktur. Para, faiz ve zamanaşımı hesaplamaz. Yanıt hukuki görüş değildir.",
   sema: HesaplaGirdisi,

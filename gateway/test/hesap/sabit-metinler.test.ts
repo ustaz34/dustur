@@ -54,7 +54,7 @@ test("cümleler yalnız metinler.ts'tedir", () => {
 
 test("süre dosyaları", () => {
   const adlar = ["", "ortak/"].flatMap((alt) => readdirSync(join(SURELER_DIZINI, alt)).filter((d) => d.endsWith(".yaml")).map((d) => `${alt}${d.replace(".yaml", "")}`));
-  expect(adlar).toHaveLength(19);
+  expect(adlar).toHaveLength(HESAP_SURELERI.length + 3); // üç ortak dosya
   // «mahkemenin kararı kesindir» aracın sözü değil, kanunun mahkeme kararına verdiği niteliktir (ceza yolları notları)
   const temizle = (m: string): string => m.replace(/(karar[ıi]?) kesindir/gu, "$1");
   for (const ad of adlar) expect(dizgeler(sureDosyasi(ad)).map(temizle).flatMap(kesinSozler), ad).toEqual([]);

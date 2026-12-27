@@ -29,6 +29,9 @@ const SURELER: Record<number, Sure> = {
   14: { uzunluk: gun(60), rejim: "iyuk", teblig: true },
   15: { uzunluk: gun(30), rejim: "iyuk", teblig: true },
   16: { uzunluk: gun(7), rejim: "iik", teblig: true },
+  17: { uzunluk: { deger: 1, birim: "ay" }, rejim: "kanun_susuyor", teblig: true },
+  18: { uzunluk: IKI_HAFTA, rejim: "hmk", ara_verme: "uygulanmaz" },
+  19: { uzunluk: IKI_HAFTA, rejim: "hmk", ara_verme: "tartismali", teblig: true },
 };
 
 type Kosul = { teblig?: Teblig; tatilde_gorulur?: UcDeger; takvim?: Takvim; uzunluk?: Uzunluk; sinirlar?: OkumaGirdisi["sinirlar"] };
@@ -143,6 +146,16 @@ test("tartismali_ara_verme", () => {
   expect(uclar(9, "2026-07-01", { tatilde_gorulur: "hayir" })).toEqual(["2026-07-31", "2026-09-07"]);
   expect(uclar(9, "2026-07-01")).toEqual(["2026-07-31", "2026-09-07"]);
   expect(uclar(9, "2026-07-01", { tatilde_gorulur: "evet" })).toEqual(tek("2026-07-31"));
+  // hmk'de de aynı: uzama kesin sayılmaz
+  expect(uclar(19, "2026-07-10", { tatilde_gorulur: "hayir" })).toEqual(["2026-07-24", "2026-09-07"]);
+  expect(uclar(19, "2026-07-10", { tatilde_gorulur: "evet" })).toEqual(tek("2026-07-24"));
+});
+
+test("uygulanmaz_ara_verme: tatilde_gorulur ne olursa olsun adli tatil uzatmaz", () => {
+  for (const tatilde_gorulur of ["evet", "hayir", "bilinmiyor"] as const) {
+    expect(uclar(18, "2026-07-10", { tatilde_gorulur }), tatilde_gorulur).toEqual(tek("2026-07-24"));
+    expect(uclar(18, "2025-07-05", { tatilde_gorulur }), tatilde_gorulur).toEqual(tek("2025-07-21")); // 19 Temmuz cumartesiden dönemin içine kayar
+  }
 });
 
 test("yarim_gun_iki_okuma", () => {
@@ -417,7 +430,7 @@ test("sirasi_bozulmaz", () => {
 
   let ikiTarih = 0;
   for (let i = 0; i < 5_000; i++) {
-    const no = 1 + rastgele(16);
+    const no = 1 + rastgele(16); // ilk on altı: sonradan eklenenler aynı rejimlerdedir, girdi dizisi değişmesin
     const baslangic = gunEkle("2017-01-01", rastgele(4_290)); // en geç 29 Eylül 2028: bitiş 2028'i aşmaz
     const k: Kosul = { teblig: sec(["elektronik", "fiziki", "bilinmiyor"] as const), tatilde_gorulur: sec(["evet", "hayir", "bilinmiyor"] as const) };
     const s = tamam(hesap(no, baslangic, k));

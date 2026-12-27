@@ -8,7 +8,7 @@
   "required": ["sure", "surum", "durum", "ad", "baslangic_olayi", "rejim", "kosullar", "gecerli_baslangic", "gecerli_baslangic_notu", "nitelik", "kullanim", "varsayimlar", "kapsamaz", "dayanaklar"],
   "properties": {
     "sure": {
-      "description": "§4.3 sırasıyla on altı süre (tipler.ts HESAP_SURELERI ile aynı).",
+      "description": "Hesaplanan süreler (tipler.ts HESAP_SURELERI ile aynı sırada).",
       "enum": [
         "kvkk_basvuru_yaniti",
         "kvkk_kurula_sikayet",
@@ -25,7 +25,10 @@
         "hukuk_istinaf_temyiz",
         "idari_dava",
         "idari_istinaf_temyiz",
-        "odeme_emrine_itiraz"
+        "odeme_emrine_itiraz",
+        "ise_iade_arabuluculuk",
+        "ise_iade_davasi",
+        "hakem_heyeti_itiraz"
       ]
     },
     "surum": { "$ref": "#/$defs/Surum" },
@@ -37,7 +40,7 @@
     "sayi_kaynagi": { "$ref": "#/$defs/SayiKaynagi" },
     "ikinci_sinir": { "$ref": "#/$defs/SayiKaynagi" },
     "rejim": { "$ref": "#/$defs/Rejim" },
-    "ara_verme": { "enum": ["uygulanir", "tartismali"] },
+    "ara_verme": { "enum": ["uygulanir", "tartismali", "uygulanmaz"] },
     "kosullar": { "type": "array", "uniqueItems": true, "items": { "enum": ["teblig", "tatilde_gorulur", "mahkeme", "kanun_no", "yanit_tarihi"] } },
     "gecerli_baslangic": { "$ref": "#/$defs/Tarih" },
     "gecerli_baslangic_notu": { "$ref": "#/$defs/Metin" },

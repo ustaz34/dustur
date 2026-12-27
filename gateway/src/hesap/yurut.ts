@@ -101,9 +101,10 @@ function sayimKur(s: CozulmusSure, g: HesapGirdisi, { sayim, takvim }: SureKatal
   const vergi = s.kosullar.includes("mahkeme") && g.mahkeme === "vergi";
   const uzunluk = vergi ? s.uzunluk_vergi : s.uzunluk;
   if (uzunluk === undefined) return null;
+  const vergi_tebligi = vergi || s.sure === "hakem_heyeti_itiraz"; // 6502 m.70/2: 213 m.107/A'ya göre, yapılamazsa 7201'e göre
   const teblig = s.kosullar.includes("teblig") ? (g.teblig ?? "bilinmiyor") : null;
   const tatilde_gorulur = g.tatilde_gorulur ?? "bilinmiyor"; // adli tatili olmayan rejimde `oku` bakmaz
-  // alan yalnız `iyuk` süresinde yazılır; orada eksikse uzamanın uygulandığı varsayılmaz
+  // `iyuk` süresinde yazılması zorunludur; orada eksikse uzamanın uygulandığı varsayılmaz
   const ara_verme = s.ara_verme ?? (s.rejim === "iyuk" ? "tartismali" : "uygulanir");
   const rejim = sayim.rejimler.find((r) => r.kod === s.rejim);
   if (rejim === undefined) throw new RangeError(`eksik_rejim: ${s.rejim}`);
@@ -116,12 +117,12 @@ function sayimKur(s: CozulmusSure, g: HesapGirdisi, { sayim, takvim }: SureKatal
   const elektronik = teblig === "elektronik" || teblig === "bilinmiyor";
   return {
     okuma: { sinirlar, rejim: s.rejim, ara_verme, teblig, tatilde_gorulur },
-    adim: { takvim, rejim: s.rejim, ara_verme, uzunluk: sinirlar[0]!.uzunluk, ikinci_sinir: sinirlar[1] ?? null, teblig, vergi, tatilde_gorulur },
+    adim: { takvim, rejim: s.rejim, ara_verme, uzunluk: sinirlar[0]!.uzunluk, ikinci_sinir: sinirlar[1] ?? null, teblig, vergi_tebligi, tatilde_gorulur },
     dayanaklar: [
       ...s.dayanaklar,
       ...rejim.dayanaklar,
       ...(elektronik ? sayim.elektronik_teblig.genel : []),
-      ...(elektronik && vergi ? sayim.elektronik_teblig.vergi : []),
+      ...(elektronik && vergi_tebligi ? sayim.elektronik_teblig.vergi : []),
       ...takvim.dayanaklar,
     ],
   };
@@ -165,7 +166,7 @@ function belirsizlikler(s: CozulmusSure, r: Tamam, a: AdimBaglami, baslangic: Gu
   if (degistirdi("tatil_donemi")) {
     const [bilinmiyor, tartismali] = [a.tatilde_gorulur === "bilinmiyor", a.ara_verme === "tartismali"];
     if (bilinmiyor) liste.push(BELIRSIZLIK.donem(a.rejim, tartismali));
-    if (tartismali) liste.push(BELIRSIZLIK.tartismaliDonem(s.uzunluk.tr_uri));
+    if (tartismali) liste.push(BELIRSIZLIK.tartismaliDonem(a.rejim, s.uzunluk.tr_uri));
     if ((!bilinmiyor && !tartismali) || [r.en_erken, r.en_gec].some((o) => o.secim.tatil_donemi === "kayan_gun")) liste.push(BELIRSIZLIK.kayanGun(a.rejim));
   }
   if (r.en_erken.gun !== r.en_gec.gun) liste.push(BELIRSIZLIK.ikiTarih);
@@ -184,7 +185,7 @@ function kosulVarsayimlari(r: Tamam, { okuma, adim }: Sayim): string[] {
   if (donemliRejim && tatilde_gorulur === "hayir" && r.donem_uygulandi && !r.degistiren.includes("tatil_donemi")) liste.push(VARSAYIM.uzamaVar(rejim));
   if (donemliRejim && tatilde_gorulur === "evet") {
     const uzasaydi = oku({ ...okuma, tatilde_gorulur: "hayir" }, takvim);
-    if (uzasaydi.tur === "tamam" && uzasaydi.en_gec.gun !== r.en_gec.gun) liste.push(VARSAYIM.uzamaYok(rejim, uzasaydi.en_gec.gun));
+    if (uzasaydi.tur === "tamam" && uzasaydi.en_gec.gun !== r.en_gec.gun) liste.push(VARSAYIM.uzamaYok(rejim, adim.ara_verme === "tartismali", uzasaydi.en_gec.gun));
   }
   return liste;
 }
