@@ -21,6 +21,7 @@ import { KarsiTezGirdisi } from "../src/araclar/karsi-tez";
 import { KurumKarariAraGirdisi, KurumKarariGetirGirdisi } from "../src/araclar/kurum-karari";
 import { MevzuatAraGirdisi, MevzuatGetirGirdisi } from "../src/araclar/mevzuat";
 import { derinlikSec } from "../src/araclar/ortak";
+import { ProjeTakipGirdisi } from "../src/araclar/proje-takip";
 import { ResmiVeriGirdisi } from "../src/araclar/resmi-veri";
 import { TOPLU_ARAMA_ARACLARI, TopluSorguGirdisi } from "../src/araclar/toplu-sorgu";
 import { SemaTaraGirdisi, UyumKontrolGirdisi } from "../src/araclar/uyum";
@@ -60,6 +61,7 @@ const SIKI_SEMALAR: Readonly<Record<string, z.ZodType>> = {
   mevzuat_getir: MevzuatGetirGirdisi,
   mevzuat_takip: MevzuatTakipGirdisi,
   mevzuat_tarihce: MevzuatTarihceGirdisi,
+  proje_takip: ProjeTakipGirdisi,
   resmi_veri: ResmiVeriGirdisi,
   sema_tara: SemaTaraGirdisi,
   toplu_sorgu: TopluSorguGirdisi,
@@ -142,8 +144,7 @@ describe("sunucu yönergesi: araçlarla bağı", () => {
       "karsi_tez_tara",
       "kurum_karari_ara",
       "kurum_karari_getir",
-      "yetenek_getir",
-      "uyum_kontrol",
+      "proje_takip",
       "yetenek_getir",
       "resmi_veri",
     ]);
@@ -194,8 +195,7 @@ describe("sunucu yönergesi: şemaların sınayamadığı sözler", () => {
       "\n- Farklı sonuçlu kararlar, istisna, makaleler: karsi_tez_tara(",
       "Metni: karar_getir(",
       "Bitişik 1–3 sözcük; metni: kurum_karari_getir(",
-      '\n- Programda hukuka değen iş (veri, satış, ileti): yetenek_getir(ad:"proje-aboneligi"), abone olun. Yükümlülük kataloğu: uyum_kontrol(',
-      "; şema: sema_tara.\n",
+      '\n- Projede veri, satış, ödeme, ileti kodu bitince proje_takip(islem:"durum"): kayıtlı değilse planla abone olun, ekleneni yazın. Yükümlülük kataloğu: uyum_kontrol; şema: sema_tara.\n',
       "\n- Dilekçe, sözleşme: yetenek_getir().\n",
       "- Son gün, en geç ne zaman, kaç gün, süre doldu mu: önce hesapla(",
       "Gün sayısını ezberden yazmayın.",
@@ -328,11 +328,10 @@ describe("sunucu yönergesi: örnekler anlattıkları işi ister", () => {
     expect(JSON.parse(sonuc.content[0].text).sonuclar[0]).toMatchObject({ tip: "hesap", sure: "cayma" });
   });
 
-  test("proje_ornekleri_agsiz_calisir_ve_bulgu_doner", async () => {
-    const sonuc: Json = await istemci.callTool({ name: "uyum_kontrol", arguments: cagri("uyum_kontrol")[0]!.girdi });
+  // Satırdaki «planla» sözünün planı, `durum` yanıtının notundadır (`araclar/proje-takip.test.ts`). Proje adı yazılmaz: program kayıtlı mı, listeden görülür.
+  test("proje_ornegi_butun_kayitlari_sorar_ve_hata_vermez", async () => {
+    expect(cagri("proje_takip").map((c) => c.girdi)).toEqual([{ islem: "durum" }]);
+    const sonuc: Json = await istemci.callTool({ name: "proje_takip", arguments: { islem: "durum" } });
     expect(sonuc.isError ?? false, sonuc.content[0].text.slice(0, 200)).toBe(false);
-    const zarf = JSON.parse(sonuc.content[0].text);
-    expect(zarf.durum).toBe("sonuc_var");
-    expect(zarf.sonuclar[0].yukumlulukler.length).toBeGreaterThan(0);
   });
 });

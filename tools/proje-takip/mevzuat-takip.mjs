@@ -295,7 +295,7 @@ function yerSatirlari(o, { takip, yerGizli }) {
   const satirlar = dizi(o.eslesme?.satirlar).filter((s) => s.takip !== null);
   if (satirlar.length === 0) return [];
   if (takip === null) return [`${baslik} abonelik listesi okunamadığı için yazılamadı.`];
-  if (yerGizli) return [`${baslik} etkilenen yer bilgisayarda gösterilir.`];
+  if (yerGizli) return [`${baslik} ${yerGizli}`];
   const gorulen = new Set();
   const cikan = [];
   let kayip = 0;
@@ -557,7 +557,7 @@ function sigdir(isaret, kur) {
 }
 
 /**
- * Haberin kaydı. `takip`: projenin `abonelik.json`daki satırları, liste okunamadıysa null. `ayriOnceki`: altına yorum yazılamayan önceki kayıt. `yerGizli`: etkilenen yerler yazılmaz. `kayitNo(id)`: o haberin yazıldığı kaydın numarası.
+ * Haberin kaydı. `takip`: projenin `abonelik.json`daki satırları, liste okunamadıysa null. `ayriOnceki`: altına yorum yazılamayan önceki kayıt. `yerGizli`: etkilenen yerler yazılmayacaksa yerine geçen söz, yoksa false. `kayitNo(id)`: o haberin yazıldığı kaydın numarası.
  * Biçimi okunamayan haber de düşmez: kimliğiyle kısa bir kayıt olur.
  */
 export function kayitKur(haber, baglam) {
@@ -818,10 +818,13 @@ export async function calistir({ ortam, kok = process.cwd(), getir = fetch, bekl
   // Konu → uyarının gövdesi; false ya da `{ duzeldi }`: sorun yok; anahtar yoksa bu koşuda anlaşılamadı, açık uyarıya dokunulmaz.
   const sorun = new Map();
   const liste = aboneligiOku(kok);
-  // Okunamayan listenin neyi gizlediği bilinmez: gizli sayılır.
-  const yerGizli = existsSync(join(kok, YEREL_LISTE_YOLU)) || liste.takip === null || !liste.takip.some((t) => dizi(t.yerler).some(doluMetin));
   // Deponun özel olduğu açıkça bilinmiyorsa herkese açık sayılır.
-  const adresGizli = yerGizli || ortam.DEPO_OZEL !== "true";
+  const depoOzel = ortam.DEPO_OZEL === "true";
+  let yerGizli = false;
+  if (existsSync(join(kok, YEREL_LISTE_YOLU))) yerGizli = "etkilenen yer bilgisayarda gösterilir.";
+  // Okunamayan listenin neyi gizlediği bilinmez: gizli sayılır. Açık depoda yerel liste git'e girmez, olup olmadığı buradan görülmez.
+  else if (liste.takip === null || !liste.takip.some((t) => dizi(t.yerler).some(doluMetin))) yerGizli = depoOzel ? "listede etkilenen yer yazılmamış." : "etkilenen yer listede yazmıyor; varsa bilgisayardaki `abonelik.yerel.json`dadır.";
+  const adresGizli = yerGizli !== false || !depoOzel;
   if (liste.yollanmayan.length > 0) soyle(`Listede tanınmayan alanlar yollanmadı: ${liste.yollanmayan.slice(0, 10).join(", ")}`);
   let cikan = [];
   let sunucuHatasi = null;

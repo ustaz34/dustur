@@ -161,13 +161,25 @@ const ayniYol = (a, b) => {
   }
 };
 
+const KLONDA = { durdur: true, neden: "Burası Düstur'un kendi deposu: komutu bağlayacağınız projenin dizininde çalıştırın." };
+
+/** Çalışılan dizin bu dosyanın klonu içinde mi. Git'e sorulmaz: ZIP olarak indirilen klonda `.git` yoktur, git kökü üstteki başka bir depo çıkar. */
+function kendiKlonunda(dizin) {
+  try {
+    return icinde(realpathSync.native(join(KENDI_DIZINI, "../..")), realpathSync.native(dizin));
+  } catch {
+    return false;
+  }
+}
+
 /** Projenin git kökü. @returns `{ kok }` ya da `{ neden, durdur }`; `durdur`: burası bağlanacak yer değil, `bilgi` de başarısız biter. */
 async function projeKoku(o) {
+  if (kendiKlonunda(o.dizin)) return KLONDA;
   const y = await o.kos("git", ["rev-parse", "--show-toplevel"], { cwd: o.dizin });
   if (y.kod === "ENOENT") return { neden: "`git` kurulu değil." };
   if (y.kod !== 0) return { neden: /not a git repository/i.test(y.hata) ? "Bu dizin bir git deposu değil: komutu projenizin dizininde çalıştırın ya da önce `git init` ile depo kurun." : `Git deposu okunamadı (git: ${ilkSatir(y.hata)}).` };
   const kok = resolve(y.cikti.replace(/\r?\n$/, ""));
-  if (ayniYol(kok, join(KENDI_DIZINI, "../..")) || existsSync(join(kok, "tools/proje-takip/bagla.mjs"))) return { durdur: true, neden: "Burası Düstur'un kendi deposu: komutu bağlayacağınız projenin dizininde çalıştırın." };
+  if (ayniYol(kok, join(KENDI_DIZINI, "../..")) || existsSync(join(kok, "tools/proje-takip/bagla.mjs"))) return KLONDA;
   if (ayniYol(kok, o.ev)) return { durdur: true, neden: "Git kökü ev dizininiz çıktı: projenin kendi git deposu yok. Projenin dizininde `git init` çalıştırın." };
   return { kok };
 }

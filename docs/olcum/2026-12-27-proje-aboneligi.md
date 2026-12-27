@@ -1,4 +1,4 @@
-# Proje aboneliği: değişiklik okuyucusunun ölçümü (27 Aralık 2026)
+# Proje aboneliği: değişiklik okuyucusunun ölçümü (27–28 Aralık 2026)
 
 Abonelik, Resmî Gazete'de çıkan bir metinden «hangi düzenlemenin hangi maddesi değişti» sorusunun yanıtını okur. Bu belge o okumanın ne kadar doğru olduğunu yazar. Kaynak kod: `gateway/src/gazete/`; bildirim Worker'ı: `gateway/kaplar/bildirim/`.
 
@@ -22,12 +22,15 @@ Abonelik, Resmî Gazete'de çıkan bir metinden «hangi düzenlemenin hangi madd
 
 **Tutmadı:** iki madde sessizce kaçtı, bir kararda da yanlış kanun yazıldı. Okuyucular onarıldı, ikinci bir küme kuruldu.
 
-## İkinci küme: başka 30 Anayasa Mahkemesi kararı
+## İkinci küme: başka 8 değiştiren kanun, başka 30 Anayasa Mahkemesi kararı
 
-Kümenin kanun yarısı (8 değiştiren kanun) **henüz koşulmadı**: metinleri Resmî Gazete'den okunacak, günlük istek payı yayın günü dolmuştu. Onarılan kanun okuyucusunun ölçülmüş sonucu bugün birinci kümeninkidir.
+Kararlar 27 Aralık'ta, kanunlar 28 Aralık'ta 00.06'da koşuldu. Kanunlarda iki okuyucu 200 madde kaydının 200'ünde aynı yanıtı verdi. **İki yarı da tuttu.**
 
 | Ölçüt | Sınır | Sonuç |
 |---|---|---|
+| Değişen kanunların bulunması | tamamı | 65/65 |
+| Değişen maddeler | en az %98, sessiz kaçan 0 | 200/200, sessiz kaçan 0 |
+| Değişmediği hâlde bildirilen kanun | en çok %5 | 0 |
 | İptal kararlarının yakalanması | tamamı | 14/14 |
 | İptalden etkilenen düzenlemeler | tamamı | 20/20, fazladan 0 |
 | İptal edilen maddeler | sessiz kaçan 0 | 26/28; kalan ikisi (ek cetvel) «madde anlaşılamadı» diye bildirildi, sessiz kaçan 0 |
@@ -36,6 +39,10 @@ Kümenin kanun yarısı (8 değiştiren kanun) **henüz koşulmadı**: metinleri
 ## Kaç «ilgili olabilir» kaydı çıkar
 
 Örnek bir e-ticaret aboneliği (KVKK m.9, elektronik ticaret kanunu, Mesafeli Sözleşmeler Yönetmeliği, iki konu, bir kurul) Aralık 2026'nın arşivdeki 216 kaleminin **başlıklarıyla** denendi: 2 olası kayıt, 0 kesin. Sınır ayda 5'tir. Metinler okununca, izlenen kanuna dayanan yönetmelik ve tebliğler de eklenir; sayı artabilir.
+
+## Gazete listesinin yanlış alarmı
+
+Bir günün listesinde tanınmayan bağlantı varsa gün «eksik okundu» sayılır. 28 Aralık'ta sekiz gerçek sayı okundu (18 Aralık 2026, 28 Aralık 2026, 8 Mayıs 2023 ile mükerreri, 31 Aralık 2025 ile üç mükerreri; 95 kalem): hiçbirinde boş yere uyarı çıkmadı.
 
 ## Bilinen eksikler
 

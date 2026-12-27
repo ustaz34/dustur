@@ -151,6 +151,9 @@ export const PAKET_AD_AZAMI = 300;
 export { YANIT_BAYT_HEDEFI };
 /** Saklama bölümü taşıyan `uyum_kontrol` yanıtının hedefi (tasarım 2026-12-23 §2/6, §4). Bölüm yoksa (soru sorulmadı ya da sözlük bozuk) hedef `YANIT_BAYT_HEDEFI`dir. */
 export const SAKLAMA_YANIT_BAYT_HEDEFI = 28 * 1024;
+/** Yalnız bildirim Worker'ı bağlıysa yazılır. Canlı denemede ajan yükümlülüğü okudu ama programı abone etmedi (27 Aralık 2026). */
+export const ABONELIK_NOTU =
+  'İş bitince bu program mevzuat takibine kayıtlı mı, bakın: proje_takip(islem:"durum"). Değilse abone olun: yetenek_getir(ad:"proje-aboneligi"). Kullanıcı istemediğini söylediyse olmayın.';
 /** Bütçeyi aşan yanıtta bile en çok bu kadar şema işareti (sayı sınırı; ayrıca bayt payı) listelenir. `taranan` ve `profil_katkisi` hâlâ TÜM işaretleri sayar. */
 export const SEMA_ISARETI_CIKTI_AZAMI = 100;
 /** Bütçeyi aşan yanıtta `sema_isaretleri`ne ayrılan en çok bayt (≈ 64 işaret, kısa adlarla; 257 karakterlik adlarla ≈ 24). */
@@ -1209,8 +1212,9 @@ async function yanitKur(g: YanitGirdisi): Promise<Zarf> {
   const uyarilarTaban: string[] = [...d.uyarilar, ...saklamaDisi.filter((r) => kuralBayatMi(r, simdi)).map((r) => bayatKuralUyarisi(r.kimlik)).sort()];
   // genel not yanıttaki kuralların DURUM KARIŞIMINDAN üretilir (R2 I-5)
   const notlarTaban: string[] = [genelNot(kullanilanKurallar.map((r) => r.durum))];
-  // iki kısa yönlendirme; belli kuralların metni istenmişse (`kimlikler`) yer onlarındır
+  // kısa yönlendirmeler; belli kuralların metni istenmişse (`kimlikler`) yer onlarındır
   if (g.kimlikler === undefined) {
+    if ((g.ctx.env as { BILDIRIM?: unknown }).BILDIRIM !== undefined) notlarTaban.push(ABONELIK_NOTU);
     const aydinlatma = d.yukumlulukler.find((r) => r.kimlik === AYDINLATMA_KURALI);
     const rol = g.profil.veri_isleme_rolu;
     // kuralın yükümlüsü «veri sorumlusu veya yetkilendirdiği kişi»dir, tetiği ise role bakmaz

@@ -269,7 +269,10 @@ describe("durum ve yeni: eksik kalan her şey başta söylenir", () => {
 
   test("birden çok projede not hangi projenin olduğunu söyler; proje yoksa kurulum planına gönderir", async () => {
     const projeler = [DURUM, { ...durumla({ okunamayan: 1 }), proje: "blog" }];
-    expect((await kur(tamam("durum", { projeler })).cagir({ islem: "durum" })).notlar).toEqual([expect.stringMatching(/^blog: 1 gazete/)]);
+    expect((await kur(tamam("durum", { projeler })).cagir({ islem: "durum" })).notlar).toEqual([expect.stringMatching(/^blog: 1 gazete/), 'kayıtlı projeler: magaza, blog; üzerinde çalıştığınız program bunlardan biri değilse planı: yetenek_getir(ad:"proje-aboneligi")']);
+    // Listeyi söyleyen not eksik bildirmez: sorun yoksa çekince doğurmaz.
+    expect((await kur(tamam("durum", { projeler: [DURUM] })).cagir({ islem: "durum" })).zarf.agent_action_hint).toBe("auto_proceed");
+    expect((await kur({ tamam: false, neden: RED.proje_yok }).cagir({ islem: "durum", proje: PROJE })).notlar[0]).toContain('yetenek_getir(ad:"proje-aboneligi")');
     expect((await kur(tamam("durum", { projeler: [] })).cagir({ islem: "durum" })).notlar).toEqual([expect.stringContaining("kayıtlı proje yok")]);
   });
 

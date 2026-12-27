@@ -33,7 +33,7 @@ type Veri<I extends RpcIslemi> = RpcIslemleri[I]["veri"];
 const RED_SOZLERI: Readonly<Record<(typeof RED)[keyof typeof RED], string>> = {
   islem_yok: "bildirim Worker'ı bu işlemi tanımıyor: kapı ile Worker'ı aynı sürümden yeniden yayımlayın",
   girdi_gecersiz: "bildirim Worker'ı girdiyi kabul etmedi: alanları denetleyin; doğruysalar kapı ile Worker'ı aynı sürümden yeniden yayımlayın",
-  proje_yok: "bu adla kayıtlı proje yok: adı proje yazmadan durum ile denetleyin; yeni projeyi esitle kaydeder",
+  proje_yok: 'bu adla kayıtlı proje yok: adı proje yazmadan durum ile denetleyin; yeni projenin planı: yetenek_getir(ad:"proje-aboneligi")',
   proje_siniri: "yeni proje kaydedilmedi, sunucudaki proje sınırı dolu: durum ile kayıtlı projelere bakın, bu program onlardan biriyse listeyi o adla yollayın, değilse kullanılmayan birini kullanıcının evetiyle kaldir ile silin",
   abonelik_gecersiz: "liste kabul edilmedi, sunucuya yazılmadı (daha önce yollanmış liste varsa o izleniyor): hatalar'daki satırları düzeltip yeniden yollayın",
   depo_var: "liste buradan yenilenmedi, bu projede GitHub işi var: listeyi ana dala alın, iş yeniler",
@@ -122,12 +122,13 @@ function yeniOku(v: Veri<"yeni">): Okunan {
   return { notlar, toplam: haberler.length, ihtiyat };
 }
 
-const OKU: { [I in RpcIslemi]: (v: Veri<I>) => Okunan } = {
+const OKU: { [I in RpcIslemi]: (v: Veri<I>, g: ProjeTakipGirdisi) => Okunan } = {
   yeni: yeniOku,
-  durum: ({ projeler }) => {
+  durum: ({ projeler }, g) => {
     const notlar = projeler.flatMap((d) => durumNotlari(d).map((n) => (projeler.length > 1 ? `${d.proje}: ${n}` : n)));
     const ihtiyat = notlar.length > 0;
     if (projeler.length === 0) notlar.push('kayıtlı proje yok; kurulumun planı: yetenek_getir(ad:"proje-aboneligi")');
+    else if (g.proje === undefined) notlar.push(`kayıtlı projeler: ${liste(projeler.map((d) => d.proje))}; üzerinde çalıştığınız program bunlardan biri değilse planı: yetenek_getir(ad:"proje-aboneligi")`);
     return { notlar, toplam: projeler.length, ihtiyat };
   },
   esitle: (v) => {
@@ -283,7 +284,7 @@ export async function projeTakipZarfi(ctx: AracBaglami, g: ProjeTakipGirdisi): P
     return zarf(sonucKur(islem, { neden, hatalar }), { notlar: [`işlem yapılmadı: ${soz}`], toplam: 0, ihtiyat: true });
   }
   try {
-    const okunan = (OKU[islem] as (v: unknown) => Okunan)(yanit.veri);
+    const okunan = (OKU[islem] as (v: unknown, g: ProjeTakipGirdisi) => Okunan)(yanit.veri, g);
     return zarf(sonucKur(islem, { veri: yanit.veri }), okunan);
   } catch {
     return ulasilamadi(TANINMADI);

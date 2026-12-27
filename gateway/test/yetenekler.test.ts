@@ -214,7 +214,7 @@ test("proje aboneliği kendiliğinden kurulur, dışarıya dokunan her iş evet 
   // Kurulum komutunun sırası (tasarım 2026-12-27 etkileşimli bağlama §7): önce gösterir, sonra yapar; kaldırırken önce projedeki dosyalar gider.
   const sirali = (s: string, l: string[]) => expect(l.map((x) => s.indexOf(x)).every((y, i, a) => y >= 0 && (i === 0 || y > a[i - 1]!)), s).toBe(true);
   sirali(satir("- **GitHub"), ["git clone --depth 1 https://github.com/ustaz34/dustur", "bagla.mjs bilgi", 'islem:"depo_ekle"', "bagla.mjs kur (", "bagla.mjs kur --adres HEDEF_KITLE --evet", "commit ve push", "bagla.mjs dene"]);
-  sirali(satir("- **Kaldırma"), ["evet alın", "bagla.mjs kaldir --evet", "commit ve push", 'islem:"kaldir"']);
+  sirali(satir("- **Kaldırma"), ["evet alın", "bagla.mjs kaldir (", "bagla.mjs kaldir --evet", "commit ve push", 'islem:"kaldir"', "«Oturum başında proje_takip yeni…» satırını da evetle çıkarın"]);
 });
 
 test("proje aboneliği sınırlarını söyler, sınama yanıtını anlatır, kurulumu denemeyle bitirir", () => {

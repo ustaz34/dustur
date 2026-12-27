@@ -748,19 +748,26 @@ describe("kayıt metni", () => {
     }
   });
 
-  test("abonelik.yerel.json varsa ya da hiçbir satırda yer yazmıyorsa yer kayda girmez", async () => {
+  test("abonelik.yerel.json varsa yer kayda girmez, bilgisayarda gösterileceği yazar", async () => {
     d.haberler = [haberKur(olay(1))];
     listeYaz({ takip: [] }, "abonelik.yerel.json");
     await d.kos();
-    rmSync(join(proje, "docs/hukuk/abonelik.yerel.json"));
-    listeYaz(sunucuya(LISTE));
-    d.haberler.push(haberKur(olay(2)));
-    await d.kos();
-    expect(d.kayitlar).toHaveLength(2);
-    for (const k of d.kayitlar) {
-      expect(k.body).toContain("**Programında değdiği yer:** etkilenen yer bilgisayarda gösterilir.");
-      expect(k.body).not.toMatch(/src\/|yurt dışı aktarım/);
-    }
+    expect(d.kayitlar).toHaveLength(1);
+    expect(d.kayitlar[0]!.body).toContain("**Programında değdiği yer:** etkilenen yer bilgisayarda gösterilir.");
+    expect(d.kayitlar[0]!.body).not.toMatch(/src\/|yurt dışı aktarım/);
+  });
+
+  test.each([
+    ["özel", "true", "listede etkilenen yer yazılmamış."],
+    ["açık", "false", "etkilenen yer listede yazmıyor; varsa bilgisayardaki `abonelik.yerel.json`dadır."],
+    ["açık mı bilinmeyen", undefined, "etkilenen yer listede yazmıyor; varsa bilgisayardaki `abonelik.yerel.json`dadır."],
+  ])("hiçbir satırda yer yazmıyorsa %s depoda olmayan yer vaat edilmez", async (_ad, DEPO_OZEL, soz) => {
+    listeYaz({ ...LISTE, takip: LISTE.takip.map(({ yerler: _yerler, ...t }) => t) });
+    d.haberler = [haberKur(olay(1))];
+    await d.kos({ DEPO_OZEL });
+    expect(d.kayitlar).toHaveLength(1);
+    expect(d.kayitlar[0]!.body).toContain(`**Programında değdiği yer:** ${soz}`);
+    expect(d.kayitlar[0]!.body).not.toMatch(/bilgisayarda gösterilir|yurt dışı aktarım/);
   });
 
   test("anlaşılamayan, kısaltılan ve sığmayan söylenir", () => {

@@ -74,7 +74,7 @@ Bundan sonra liste **yalnız ana daldan** yenilenir: `abonelik.json` değişikli
 
 - `yerler` ve `neden` projenizden **çıkmaz**. Sunucuya yalnız `adres`, `ad`, `konular`, `kurullar` ve proje adı gider.
 - Kanun dışındaki düzenlemede `ad` zorunludur: Resmî Gazete numara değil ad yazar.
-- **Depo herkese açıksa** `yerler` ve `neden` alanlarını bu dosyaya yazmayın. İkisini `docs/hukuk/abonelik.yerel.json` dosyasında tutun ve o dosyayı `.gitignore`a ekleyin. Kayıtta o zaman yalnız «etkilenen yer bilgisayarda gösterilir» yazar. Programınızın adresi de herkese açık deponun kaydına yazılmaz; ulaşılamayan adres, uç kimliğinin son dört karakteriyle gösterilir.
+- **Depo herkese açıksa** `yerler` ve `neden` alanlarını bu dosyaya yazmayın. İkisini `docs/hukuk/abonelik.yerel.json` dosyasında tutun ve o dosyayı `.gitignore`a ekleyin. Kayıtta o zaman yer yazmaz; «etkilenen yer listede yazmıyor; varsa bilgisayardaki `abonelik.yerel.json`dadır» denir. Programınızın adresi de herkese açık deponun kaydına yazılmaz; ulaşılamayan adres, uç kimliğinin son dört karakteriyle gösterilir.
 
 ### Programınızın kanalı
 

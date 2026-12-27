@@ -35,7 +35,7 @@ Tek soru yeter: elinizde ne var? Bir soru, bir belge, bir karar numarası, bir c
 | «Bu sözleşmede beni zorlayacak hüküm var mı?» | `sozlesme-inceleme` | `mevzuat_ara(ifade:"genel işlem koşulları")` |
 | «Bu yönetmelik ne zaman değişti?» | `mevzuat-degisikligi` | `mevzuat_ara(ifade:"mesafeli sözleşmeler yönetmeliği")` |
 | «Bu projeyi mevzuata bağla, değişince haber ver.» | `proje-aboneligi` | `proje_takip(islem:"durum")` |
-| «Para cezası geldi, itiraz edeceğim.» | `idari-ceza-itiraz` | `hesapla(sure:"idari_para_cezasi",kanun_no:"5326",baslangic:"2026-12-01",teblig:"fiziki")` |
+| «Para cezası geldi, itiraz edeceğim.» | `idari-ceza-itiraz` | `hesapla(sure:"idari_para_cezasi",kanun_no:"5326",baslangic:"2026-12-01",teblig:"fiziki")`; `kanun_no` cezanın kendi kanunudur, örnekteki sayı değil |
 | Türk hukukuna değen her iş, düşünme yöntemi | `hukukcu-gibi-dusun` | `mevzuat_ara(ifade:"haksız fiil zamanaşımı")` |
 
 Birden çok madde, atıf ya da aramayı tek istekte toplayın: `toplu_sorgu(belgeler:[{ad:"a",tr_uri:"tr://kanun/4721/m166"},{ad:"b",tr_uri:"tr://kanun/4721/m174"}])`.

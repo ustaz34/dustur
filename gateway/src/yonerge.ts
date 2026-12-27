@@ -9,7 +9,8 @@
 // - Arşivi olmayan kurulumda (`ARSIV_SICAK` bağlı değil) maddeler konuyla aranamaz, kanunun geçmişi ve takibi yoktur: birinci iş kanunu adıyla buldurur, arşivin öbür sözleri yazılmaz.
 // - Yalnız araçların gerçekten yaptığı yazılır, güvence verilmez: `kunye_dogrula` atfın varlığına bakar, sözü desteklediğine bakmaz. Örnek çağrıların değerleri JSON'dur: `test/yonerge.test.ts` her örneği aracın şemasından geçirir, metindeki araç ve alan adlarını
 //   kayıtlı araçlarla karşılaştırır. Bir aracın adı, girdisi ya da davranışı değişirse buradaki cümlesi de değişir.
-// - Program satırı işi örnekle adlandırır («veri, satış, ileti»): hukuka değmeyen küçük iş (düğme rengi) aboneliğe yönelmesin. Ne yapılacağını plan söyler; yer açmak için `sema_tara`nın örneği aracın kendi açıklamasına ve planlara bırakıldı.
+// - Program satırı ne zaman ve hangi koşulla yapılacağını söyler ve işi adlandırır: «hukuka değen iş … abone olun» denirken ajan dört işin dördünde yükümlülüğe baktı, hiçbirinde abone olmadı (canlı ölçüm, 27 Aralık 2026). Düğme rengi gibi iş dışarıda kalır.
+//   Planın adını `durum` yanıtının notu verir. Yer açmak için `uyum_kontrol` ve `sema_tara`nın örnekleri araçların kendi açıklamasına ve planlara bırakıldı.
 // - Adsız `yetenek_getir` satırı, yetenekleri kendisi göstermeyen istemci içindir (`yetenekler.ts`); neyin planı olduğunu aracın kendi açıklaması ve listesi söyler.
 // - Uyuşmazlık Mahkemesi yalnız kaynağı etkinken anılır (`duzeyMetni`).
 
@@ -31,7 +32,7 @@ ${arsiv ? KONUYLA : ADIYLA}
 - Mahkeme kararı: karar_ara(metin:"\"kira tespit davası\""). Konu tırnaklı 2–4 sözcük; daire, daire alanına. Yalnız Yargıtay ve Danıştay aranır; öbürleri için mahkeme_duzeyi:["istinaf"],["ilk_derece"], ["anayasa"] ya da ["uyusmazlik"]. Metni: karar_getir(kimlik:"bedesten:…",depth:"full").
 - Farklı sonuçlu kararlar, istisna, makaleler: karsi_tez_tara(konu:"tahliye taahhüdü",maddeler:[{kanun_no:"6098",madde:"352"}]).
 - Kurul kararı, genelge: kurum_karari_ara(kurum:"kvkk",sorgu:"kamera kaydı"). Bitişik 1–3 sözcük; metni: kurum_karari_getir(kurum:"kvkk",karar_id:"kvkk:…").
-- Programda hukuka değen iş (veri, satış, ileti): yetenek_getir(ad:"proje-aboneligi"), abone olun. Yükümlülük kataloğu: uyum_kontrol(profil:{kisisel_veri:true}); şema: sema_tara.
+- Projede veri, satış, ödeme, ileti kodu bitince proje_takip(islem:"durum"): kayıtlı değilse planla abone olun, ekleneni yazın. Yükümlülük kataloğu: uyum_kontrol; şema: sema_tara.
 - Dilekçe, sözleşme: yetenek_getir().
 
 Kurallar:

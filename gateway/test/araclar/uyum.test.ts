@@ -41,6 +41,8 @@ import {
   SESSIZLIK_NOTU,
   SEMA_TARA_TANIMI,
   UYUM_KONTROL_TANIMI,
+  ABONELIK_NOTU,
+  SAKLAMA_YANIT_BAYT_HEDEFI,
   YANIT_BAYT_HEDEFI,
   gomuluUyumKaynagi,
   incelemeNotu,
@@ -3248,6 +3250,30 @@ describe("üçüncü kart ölçümünün araca düşen üç bulgusu", () => {
     for (const girdi of [{ profil: { kisisel_veri: true, veri_isleme_rolu: "isleyen" } }, { profil: { kisisel_veri: false, ozel_nitelikli_veri: false } }, { profil: { kisisel_veri: true }, alanlar: ["e_ticaret"] }]) expect(verbis(await sor(girdi)), JSON.stringify(girdi)).toEqual([]);
     // m.16'ya dayanan bir kural yayımlanırsa satır yanlış olur: kaldırılmalı
     expect(gercek.katalog.kurallar.filter((r) => r.durum !== "taslak" && [...r.dayanaklar, ...(r.istisnalar ?? []).map((i) => i.dayanak)].some((d) => d.tr_uri.startsWith("tr://kanun/6698/m16"))).map((r) => r.kimlik)).toEqual([]);
+  });
+
+  // Canlı ölçüm (27 Aralık 2026): dört işin dördünde ajan yükümlülüğe baktı, hiçbirinde programı abone etmedi.
+  test("bildirim Worker'ı bağlıysa abonelik notu yazılır; ipucunu, uyarıları ve bütçeyi değiştirmez", async () => {
+    const bagsiz = yeniDuzen();
+    const bagli = yeniDuzen();
+    (bagli.ctx.env as { BILDIRIM?: unknown }).BILDIRIM = { cagir: () => Promise.reject(new Error("çağrılmamalı")) };
+    const profil = { kisisel_veri: true, b2c_satis: true };
+    const isler: [string, (ctx: FederasyonBaglami) => Promise<Zarf>][] = [
+      ["uyum_kontrol", (ctx) => uyumKontrolZarfi(ctx, { profil, isaretci: false }, gomuluUyumKaynagi())],
+      ["saklama", (ctx) => uyumKontrolZarfi(ctx, { profil, sorular: ["ne_kadar_saklanir"], isaretci: false }, gomuluUyumKaynagi())],
+      ["sema_tara", (ctx) => semaTaraZarfi(ctx, { sema: "CREATE TABLE uye (tckn text, telefon text)", isaretci: false }, gomuluUyumKaynagi())],
+    ];
+    for (const [ad, is] of isler) {
+      const [yok, var_] = [await is(bagsiz.ctx), await is(bagli.ctx)];
+      expect(yok.sorgu_yorumu.notlar, ad).not.toContain(ABONELIK_NOTU);
+      expect(var_.sorgu_yorumu.notlar.filter((n) => n === ABONELIK_NOTU), ad).toHaveLength(1);
+      expect(var_.sorgu_yorumu.notlar.indexOf(ABONELIK_NOTU), ad).toBe(1); // uzun yanıtın sonunda kaybolmasın
+      expect([var_.agent_action_hint, var_.uyari], ad).toEqual([yok.agent_action_hint, yok.uyari]);
+      expect(baytSayisi(var_), ad).toBeLessThanOrEqual(ad === "saklama" ? SAKLAMA_YANIT_BAYT_HEDEFI : YANIT_BAYT_HEDEFI);
+    }
+    const tek = await uyumKontrolZarfi(bagli.ctx, { profil, kimlikler: ["kvkk.aydinlatma.zorunlu_unsurlar"], isaretci: false }, gomuluUyumKaynagi());
+    expect(tek.sorgu_yorumu.notlar).not.toContain(ABONELIK_NOTU);
+    expect(ABONELIK_NOTU.length).toBeLessThanOrEqual(200);
   });
 
   // Canlı deneme (27 Aralık 2026): ajan metnin kapıdan okunduğunu bilmediği için GDPR'ı ezberden yazdı.

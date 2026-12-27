@@ -1,13 +1,14 @@
 // Projeyi mevzuat takibine bağlayan komut (`tools/proje-takip/bagla.mjs`; tasarım 2026-12-27 etkileşimli bağlama §7). `gh` taklittir, GitHub'a istek gitmez; git ve dosyalar geçici dizinde gerçektir.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, delimiter, dirname, isAbsolute, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { basename, delimiter, dirname, isAbsolute, join, relative } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
+// Yalnız okunur: burada yazan komut koşulmaz (`emniyet`).
 const KOK = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const BETIK = join(KOK, "tools/proje-takip/bagla.mjs");
 const { adresiOku, calistir, kosucu } = await import(new URL("../../tools/proje-takip/bagla.mjs", import.meta.url).href);
@@ -84,29 +85,59 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dizin, { recursive: true, force: true }));
 
-const komut = async (argv: string[], o: { yer?: string; ev?: string } = {}) => {
+/** Yazan komut yalnız geçici dizinde koşar. Git kökü beklenenin üstünde çıkarsa (ör. ev dizini bir git deposuysa) komut oraya dosya koyar ya da oradan siler. */
+const emniyet = (yol: string, sinir: string) => {
+  const r = relative(sinir, realpathSync.native(yol));
+  if (r === "" || r.startsWith("..") || isAbsolute(r)) throw new Error(`EMNİYET: yazan komut geçici dizinin dışında koşacaktı: ${yol}`);
+};
+
+type Secenek = { yer?: string; ev?: string; sinir?: string; calistir?: typeof calistir };
+const komut = async (argv: string[], o: Secenek = {}) => {
   const yer = o.yer ?? dizin;
   const ev = o.ev ?? tavan;
+  const sinir = o.sinir ?? tavan;
+  const yazan = argv.includes("--evet");
+  if (yazan) emniyet(yer, sinir);
+  let tehlike: unknown;
   const gercekKos = kosucu({ dizin: yer, ev });
   const cikti: string[] = [];
   const hatalar: string[] = [];
-  const kod: number = await calistir({
+  const kod: number = await (o.calistir ?? calistir)({
     argv,
     dizin: yer,
     ev,
-    kos: (program: string, args: string[], s: object) => (program === "git" ? gercekKos("git", args, s) : Promise.resolve(gh.cagir(args))),
+    kos: async (program: string, args: string[], s: object) => {
+      if (program !== "git") return gh.cagir(args);
+      const y: Cevap = await gercekKos("git", args, s);
+      if (yazan && args[0] === "rev-parse" && y.kod === 0)
+        try {
+          emniyet(y.cikti.trim(), sinir);
+        } catch (e) {
+          tehlike = e;
+          throw e; // Komut burada, yazmadan durur; hatayı kendi iletisine çevirdiği için aşağıda yeniden fırlatılır.
+        }
+      return y;
+    },
     yaz: (s: string) => cikti.push(s),
     hata: (s: string) => hatalar.push(s),
   });
+  if (tehlike) throw tehlike;
   return { kod, cikti: cikti.join("\n"), hata: hatalar.join("\n"), hepsi: [...cikti, ...hatalar].join("\n") };
 };
-const bilgi = async (o: { yer?: string; ev?: string } = {}) => {
+const bilgi = async (o: Secenek = {}) => {
   const s = await komut(["bilgi"], o);
   return { ...s, json: JSON.parse(s.cikti) };
 };
 const KUR = ["kur", "--adres", ADRES, "--evet"];
 const koy = (yol: string, icerik: string) => (mkdirSync(dirname(join(dizin, yol)), { recursive: true }), writeFileSync(join(dizin, yol), icerik));
 const oku = (yol: string) => readFileSync(join(dizin, yol), "utf8");
+/** Düstur'un geçici klonu; komut klonun kendi dosyasından koşar. `.git`siz: ZIP olarak indirilmiş kopya. */
+const klonla = async (klon: string, gitli: boolean): Promise<typeof calistir> => {
+  cpSync(join(KOK, "tools/proje-takip"), join(klon, "tools/proje-takip"), { recursive: true });
+  mkdirSync(join(klon, "gateway"));
+  if (gitli) execFileSync("git", ["init", "-q", klon]);
+  return (await import(pathToFileURL(join(klon, "tools/proje-takip/bagla.mjs")).href)).calistir;
+};
 /** `.git` dışındaki her şey: yol → içerik. */
 const goruntu = (kok = dizin, on = ""): Record<string, string> =>
   Object.fromEntries(
@@ -378,16 +409,54 @@ describe("yanlış yer", () => {
     expect(gh.yazmalar).toEqual([]);
   });
 
-  test("Düstur'un klonunda durur: kendi klonu, alt dizini, başka klonu", async () => {
-    koy("tools/proje-takip/bagla.mjs", "");
-    for (const yer of [KOK, join(KOK, "gateway"), dizin])
-      for (const argv of herKomut) {
-        const { kod, hata } = await komut(argv, { yer });
+  test("emniyet: yazan komut geçici dizinin dışında koşmaz", async () => {
+    await expect(komut(KUR, { yer: KOK })).rejects.toThrow("EMNİYET");
+    // Çalışılan dizin sınırın içinde, git kökü dışında.
+    koy("alt/ic/a.txt", "");
+    const once = goruntu();
+    for (const argv of [KUR, ["kaldir", "--evet"]]) await expect(komut(argv, { yer: join(dizin, "alt/ic"), sinir: join(dizin, "alt") })).rejects.toThrow("EMNİYET");
+    expect(goruntu()).toEqual(once);
+    expect(gh.yazmalar).toEqual([]);
+  });
+
+  // `.git`siz klonda git kökü bir üstteki depo çıkar: komut dosyaları oraya koyardı.
+  test.each([["git deposu olan", true], [".git'siz", false]])("Düstur'un %s klonunda ve alt dizininde git'e sormadan durur", async (_ad, gitli) => {
+    const klon = join(dizin, "dustur");
+    const calistirici = await klonla(klon, gitli);
+    const once = goruntu();
+    for (const yer of [klon, join(klon, "gateway")]) {
+      for (const argv of [...herKomut, ["kur"], ["kaldir"]]) {
+        const { kod, hata } = await komut(argv, { yer, calistir: calistirici });
         expect(kod).not.toBe(0);
         expect(hata).toMatch(/Düstur'un kendi/);
       }
+      const { kod, json } = await bilgi({ yer, calistir: calistirici });
+      expect(kod).not.toBe(0);
+      expect(json.depo).toBeNull();
+    }
+    expect(goruntu()).toEqual(once);
+    expect(gh.yazmalar).toEqual([]);
+  });
+
+  test("Düstur'un başka klonunda da durur", async () => {
+    koy("tools/proje-takip/bagla.mjs", "");
+    for (const argv of herKomut) {
+      const { kod, hata } = await komut(argv);
+      expect(kod).not.toBe(0);
+      expect(hata).toMatch(/Düstur'un kendi/);
+    }
     expect((await bilgi()).json.depo).toBeNull();
     expect(gh.yazmalar).toEqual([]);
+  });
+
+  test.each([["git deposu olan", true], [".git'siz", false]])("projenin alt dizininde duran %s klondan, proje kökünde çalışır", async (_ad, gitli) => {
+    const klon = join(dizin, "dustur");
+    const calistirici = await klonla(klon, gitli);
+    const klonOnce = goruntu(klon);
+    expect((await komut(KUR, { calistir: calistirici })).kod).toBe(0);
+    expect(oku(IS)).toBe(kaynak("mevzuat-takip.yml"));
+    expect(oku(TAKIP)).toBe(kaynak("mevzuat-takip.mjs"));
+    expect(goruntu(klon)).toEqual(klonOnce);
   });
 
   test("git kökü ev dizini çıkarsa durur", async () => {
@@ -684,7 +753,7 @@ describe("komut satırı", () => {
     const json = JSON.parse(s.stdout);
     expect(["yok", "oturum_yok"]).toContain(json.gh);
     expect(json.depo).toBeNull();
-    expect(spawnSync(process.execPath, [BETIK, "kur", "--evet"], { cwd: dizin, encoding: "utf8" }).status).not.toBe(0);
+    expect(spawnSync(process.execPath, [BETIK, "kur", "--adres", "http://bildirim.example.com"], { cwd: dizin, encoding: "utf8" }).status).not.toBe(0);
   });
 
   test("yalnız Node'un kendi modüllerini kullanır, kabuk açmaz", () => {
