@@ -104,6 +104,8 @@ const CAGRILAR = [
   ["karar_getir", { kimlik: "bedesten:3", depth: "full" }, "Kira çekişmesi ¬it;"],
   ["karsi_tez_tara", { konu: "kira çekişmesi", bolumler: ["kararlar"] }, '"konu_yeri":"'],
   ["mevzuat_takip", { islem: "listele" }, "takipte kanun yok"],
+  ["proje_takip", { islem: "oner", kurallar: ["kvkk.aydinlatma.zorunlu_unsurlar"] }, "tr://kanun/6698/m10"],
+  ["proje_takip", { islem: "durum" }, "bildirim Worker'ı kurulu değil"], // izlenen yapılandırmada bağ yoktur
   ["mevzuat_tarihce", { mevzuat_no: "4857" }, "arşiv okunamadı"], // denetimin D1'i boştur: yanıtı gövde yazar
 ];
 /** `bedesten:3`ün metni: karakter başvuruları ancak tablo okunabiliyorsa çözülür (`&notit;`: noktalı virgülsüz eski ad). Konu gerekçede geçer ve hükmü okunur: `karsi_tez_tara` kararı gösterir. */

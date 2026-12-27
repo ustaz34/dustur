@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loop-hukuk.example/contract/schemas/proje-aboneligi.schema.json",
+  "title": "SunucuAboneligi",
+  "description": "Bir projenin sunucuya yollanan mevzuat aboneliği (tasarım 2026-12-27 proje aboneliği §7.1). Projedeki `docs/hukuk/abonelik.json` bunun üstüne `takip` satırlarında `neden` ve `yerler` taşır; ikisi projeden çıkmaz, yollamadan önce atılır. Burada tanınmayan her alan reddedilir: sessizce atılsaydı, yanlışlıkla yollanan dosya yolu fark edilmezdi.",
+  "$comment": "Çalışma zamanı denetimi `gateway/kaplar/bildirim/src/esles.ts` `aboneligiDenetle`dir ve bu şemadan sıkıdır: adresin var olan bir maddeyi gösterebildiğine, adın düzenlemeyi ayırt ettiğine, konunun ve kurul adının yeterince belirli olduğuna da bakar. Şemanın reddettiğini o da reddeder (`gateway/test/kaplar/bildirim/esles.test.ts`).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["surum", "proje", "takip", "konular", "kurullar"],
+  "properties": {
+    "surum": { "const": 1 },
+    "proje": { "type": "string", "maxLength": 100, "pattern": "\\S", "description": "Projenin kısa adı; yalnız kayıtta ve iletide görünür." },
+    "takip": {
+      "type": "array",
+      "maxItems": 500,
+      "description": "İzlenen düzenlemeler ve maddeler. Haberdeki `satirlar[].takip` bu dizinin sırasıdır (0'dan başlar). Bütün adların toplamı en çok 100.000 karakterdir; bu sınırı şema denetleyemez, sunucu denetler.",
+      "items": { "$ref": "#/$defs/TakipSatiri" }
+    },
+    "konular": {
+      "type": "array",
+      "maxItems": 50,
+      "description": "Başlığında geçtiğinde «olası» haber verilecek sözler: henüz var olmayan düzenlemeyi yakalamak için. En az iki sözcük ya da 6 harf; yalnız tür ve dolgu sözünden (`yönetmelik`, `hakkında`) oluşamaz. Ayraç içi sayılmaz.",
+      "items": { "type": "string", "maxLength": 200, "pattern": "\\S" }
+    },
+    "kurullar": {
+      "type": "array",
+      "maxItems": 50,
+      "description": "Düzenleyici kararları izlenen kurulların resmî adı (`Kişisel Verileri Koruma Kurulu`); kısaltma Resmî Gazete başlığında geçmez. Bilinen bir kurula benzeyen ama resmî olmayan ad reddedilir; hiç tanınmayan ya da bilinen adı aşan ad (`Yükseköğretim Kalite Kurulu`) uyarıyla kabul edilir. Kurul satırı yalnız kurul kararını yakalar.",
+      "items": { "type": "string", "maxLength": 200, "pattern": "\\S" }
+    }
+  },
+  "anyOf": [
+    { "properties": { "takip": { "type": "array", "minItems": 1 } } },
+    { "properties": { "konular": { "type": "array", "minItems": 1 } } },
+    { "properties": { "kurullar": { "type": "array", "minItems": 1 } } }
+  ],
+  "$defs": {
+    "TakipSatiri": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "adres": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^tr://(?:kanun/[0-9]+(?:/(?:(?:ek|gecici|muvakkat|mukerrer|ek-gecici)-)?m[0-9]+(?:-[a-z]+)?(?:/f[0-9]+(?:/b-[a-z0-9]+(?:-[a-z0-9]+)*)?)?)?|(?:khk|cbk|yonetmelik|teblig)/[0-9]+(?:/(?:(?:ek|gecici|muvakkat|mukerrer|ek-gecici)-)?m[0-9]+(?:-[a-z]+)?)?)$",
+          "description": "`contract/tr-uri.md` adresi. Fıkra ve bent yazılabilir, izleme madde düzeyindedir. Mülga düzenleme (`tr://mulga/…`) izlenmez."
+        },
+        "ad": { "type": "string", "maxLength": 700, "pattern": "\\S", "description": "Düzenlemenin resmî adı, Türkçe harflerle ve maddesiz (`Mesafeli Sözleşmeler Yönetmeliği`, `… Genel Tebliği (Sıra No: 509)`); düzenleme türüyle bitmeyen ad uyarıyla kabul edilir. Kanun dışı düzenlemede zorunludur: Resmî Gazete numara değil ad yazar. Kanun adıyla değil `adres`iyle yazılır." }
+      },
+      "anyOf": [
+        { "required": ["ad"], "properties": { "ad": true } },
+        { "required": ["adres"], "properties": { "adres": { "type": "string", "pattern": "^tr://kanun/" } } }
+      ]
+    }
+  }
+}

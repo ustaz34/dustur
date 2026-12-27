@@ -318,6 +318,7 @@ describe("wrangler.jsonc: TLS köprüsü servis bağlaması", () => {
     // İsteğe bağlı (`?`): bağlama yokken kapı AÇIK hata verir (`ayristirma/kopru_yok`, kaynak/kopru.ts); zorunlu bildirmek bu yolu tipten gizlerdi.
     const envMetni = readFileSync(join(GATEWAY, "src", "env.ts"), "utf-8");
     expect(envMetni).toMatch(/^\s+TLS_KOPRUSU\?: Fetcher;/m);
+    expect(envMetni).toMatch(/^\s+BILDIRIM\?: /m); // bağ izlenen dosyada kapalıdır (`yapilandirma-esitligi.test.ts`)
   });
 });
 

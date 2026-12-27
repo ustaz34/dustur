@@ -52,6 +52,7 @@ import {
   Kunye,
   KurumBelgesi,
   ResmiVeri,
+  ProjeTakipSonucu,
   TakipSonucu,
   TarihceSonucu,
   VERI_TURLERI,
@@ -118,6 +119,7 @@ const BEKLENEN_GECERLI_ZARF = [
   "gecerli_kaynak_erisilemedi",
   "gecerli_kaynak_kapali",
   "gecerli_kurum_belgesi",
+  "gecerli_proje_takip",
   "gecerli_resmi_veri",
   "gecerli_rg_bolumu",
   "gecerli_sonuc_var",
@@ -441,6 +443,7 @@ test("test_sonuc_tipleri_tip_alanina_gore_ayrilir", () => {
     resmi_veri: ResmiVeri,
     tarihce: TarihceSonucu,
     takip: TakipSonucu,
+    proje_takip: ProjeTakipSonucu,
   } as const;
   for (const s of sonuclar) expect(sema[s.tip].safeParse(s).success, s.tip).toBe(true);
 

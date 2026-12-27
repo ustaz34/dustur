@@ -1012,6 +1012,144 @@
       }
     },
     {
+      "name": "proje_takip",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "abonelik": {
+            "additionalProperties": false,
+            "description": "esitle: listenin tamamı, yazılmayan satır çıkar. yerler ve neden yazılmaz, projede kalır. Kanun dışı düzenlemede ad zorunludur.",
+            "properties": {
+              "konular": {
+                "items": {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              "kurullar": {
+                "items": {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              "proje": {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              "surum": {
+                "const": 1,
+                "type": "number"
+              },
+              "takip": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ad": {
+                      "maxLength": 700,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "adres": {
+                      "maxLength": 200,
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "maxItems": 500,
+                "type": "array"
+              }
+            },
+            "required": [
+              "surum",
+              "proje",
+              "takip",
+              "konular",
+              "kurullar"
+            ],
+            "type": "object"
+          },
+          "dal": {
+            "description": "depo_ekle: varsayılan dalın adı.",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "depo_no": {
+            "description": "depo_ekle: GitHub deposunun numarası, metin olarak: gh api repos/SAHIP/DEPO --jq .id",
+            "pattern": "^[0-9]{1,20}$",
+            "type": "string"
+          },
+          "id": {
+            "description": "yeniden_yolla: haberin kimliği; yazılmazsa teslim edilemeyenlerin hepsi.",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "islem": {
+            "enum": [
+              "oner",
+              "esitle",
+              "yeni",
+              "durum",
+              "adres_ekle",
+              "adres_sil",
+              "depo_ekle",
+              "dene",
+              "yeniden_yolla"
+            ],
+            "type": "string"
+          },
+          "kurallar": {
+            "description": "oner: uyum_kontrol yanıtındaki kural kimlikleri.",
+            "items": {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          },
+          "okundu": {
+            "description": "yeni: önceki yanıttaki son. O sıraya kadarki haberler görülmüş sayılır, bir daha gelmez.",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "proje": {
+            "description": "Projenin adı (abonelik.json'daki proje). oner ve esitle dışında zorunlu; durum'da yazılmazsa bütün projeler.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "uc": {
+            "description": "Program adresinin uç kimliği (durum yanıtında).",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "url": {
+            "description": "adres_ekle: programın https adresi.",
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "islem"
+        ],
+        "type": "object"
+      }
+    },
+    {
       "name": "resmi_gazete_ara",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2248,6 +2386,7 @@
               "kvkk-incelemesi",
               "sozlesme-inceleme",
               "mevzuat-degisikligi",
+              "proje-aboneligi",
               "idari-ceza-itiraz",
               "son-kontrol"
             ],

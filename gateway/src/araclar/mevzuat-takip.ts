@@ -35,7 +35,7 @@ export const MevzuatTakipGirdisi = z
 export const MEVZUAT_TAKIP_TANIMI = {
   title: "Kanun takibi",
   description:
-    "Kanunları ve maddeleri takibe alır; sorulunca son bakıştan beri değişenleri verir, kendiliğinden bildirim göndermez. islem: ekle (mevzuat_no, isteğe bağlı madde), listele, cikar, degisenler. " +
+    "Kanunları ve maddeleri takibe alır; sorulunca son bakıştan beri değişenleri verir, kendiliğinden bildirim göndermez. Bir programı ilgilendiren değişiklik kendiliğinden bildirilsin isteniyorsa proje_takip kullanın. islem: ekle (mevzuat_no, isteğe bağlı madde), listele, cikar, degisenler. " +
     "degisenler görülmemiş değişiklikleri mevzuat_tarihce biçiminde verir; kullanıcı gördüyse okundu: true ile bir kez daha çağırın. " +
     "Değişiklikleri gece takibi okur: bakilan_son_gun'den sonrasına bakılmamıştır, bu günü kullanıcıya yazın. Ondan önce de okunamamış ya da kısmen okunmuş gün olabilir, notta yazar. Anayasa Mahkemesi iptalleri izlenmez. bekleyenler: Resmî Gazete'de yayımlanmış, metni daha yenilenmemiş düzenlemeler. " +
     "bakilamayan ya da notsuz_degisim varsa «değişmedi» demeyin. En çok 100 takip; yalnız kanunlar. Yanıt hukuki görüş değildir.",

@@ -155,6 +155,21 @@ describe("karşılaştırma ve çıktı", () => {
     expect(ciftiDenetle(ANA, yol, { siki: true }).kod).toBe(1);
   });
 
+  test("bildirim_bagi: izlenen dosyada yorum satırıdır; yerel kopyada açılınca dosya geçerli kalır ve fazlalık hata sayılmaz", () => {
+    const metin = readFileSync(ANA, "utf8");
+    const BAG = '{ "binding": "BILDIRIM", "service": "ustaz-hukuk-bildirim", "entrypoint": "ProjeTakip" },';
+    expect(baglamalar(jsoncCoz(metin)!).adlar).not.toContain("servis:BILDIRIM"); // etkin bağ, hizmet daha yokken kapının deploy'unu düşürür
+    expect(metin.split(`// ${BAG}`)).toHaveLength(2);
+    const acik = metin.replace(`// ${BAG}`, BAG);
+    expect((jsoncCoz(acik) as { services: unknown }).services).toEqual([
+      { binding: "BILDIRIM", service: "ustaz-hukuk-bildirim", entrypoint: "ProjeTakip" },
+      { binding: "TLS_KOPRUSU", service: "ustaz-hukuk-tls-koprusu" },
+    ]);
+    const r = ciftiDenetle(ANA, yaz(acik));
+    expect(r.kod).toBe(0);
+    expect(r.satirlar.join("\n")).toMatch(/FAZLA .*servis:BILDIRIM/);
+  });
+
   test("yerel_kopya_yoksa_atlanir_cikis_0", () => {
     const r = ciftiDenetle(ANA, join(GECICI, "yok.jsonc"));
     expect(r.kod).toBe(0);

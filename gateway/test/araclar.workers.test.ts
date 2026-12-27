@@ -154,6 +154,7 @@ const ARAC_ADLARI = [
   "mevzuat_getir",
   "mevzuat_takip",
   "mevzuat_tarihce",
+  "proje_takip",
   "resmi_gazete_ara",
   "resmi_veri",
   "sema_tara",
@@ -170,7 +171,7 @@ describe("tools/list", () => {
     for (const arac of tools) {
       expect(arac.inputSchema.type, arac.name).toBe("object");
       expect(typeof arac.description === "string" && arac.description.length > 40, arac.name).toBe(true);
-      expect(arac.annotations?.readOnlyHint, arac.name).toBe(arac.name !== "mevzuat_takip"); // yalnız o kayıt tutar
+      expect(arac.annotations?.readOnlyHint, arac.name).toBe(!["mevzuat_takip", "proje_takip"].includes(arac.name)); // yalnız bu ikisi kayıt tutar
     }
   });
 

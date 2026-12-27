@@ -1944,6 +1944,31 @@
         "consensus_signal": { "type": "null" }
       }
     },
+    "ProjeTakipSonucu": {
+      "description": "proje_takip sonucu. tamam false: bildirim Worker'ı işlemi yapmadı; neden sabit koddur, ne yapılacağını not söyler. veri işlemin yanıtıdır; haberin biçimi mevzuat-haberi.schema.json'dadır.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "islem", "tamam", "neden", "hatalar", "veri"],
+      "properties": {
+        "tip": { "const": "proje_takip" },
+        "islem": { "enum": ["oner", "esitle", "yeni", "durum", "adres_ekle", "adres_sil", "depo_ekle", "dene", "yeniden_yolla"] },
+        "tamam": { "type": "boolean" },
+        "neden": { "type": ["string", "null"] },
+        "hatalar": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["satir", "neden"],
+            "properties": { "satir": { "type": "string" }, "neden": { "type": "string" } }
+          }
+        },
+        "veri": { "type": ["object", "null"] },
+        "validity_signal": { "type": "null" },
+        "bayatlik": { "type": "null" },
+        "consensus_signal": { "type": "null" }
+      }
+    },
     "Sonuc": {
       "description": "tip alanına göre ayrılan birleşim. resmi_link karar, mevzuat, rg, kurum_belgesi ve resmi_veri tiplerinde zorunludur.",
       "oneOf": [
@@ -1960,6 +1985,7 @@
         { "$ref": "#/$defs/ResmiVeri" },
         { "$ref": "#/$defs/TarihceSonucu" },
         { "$ref": "#/$defs/TakipSonucu" },
+        { "$ref": "#/$defs/ProjeTakipSonucu" },
         { "$ref": "#/$defs/TopluIs" }
       ]
     },

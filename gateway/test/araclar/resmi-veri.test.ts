@@ -815,13 +815,13 @@ describe("araç kaydı ve açıklaması", () => {
     const kapali = etkin([]);
     expect(veriKaynaklari(kapali)).toEqual([]);
     const adlar = (await araclar(kapali)).map((t) => t.name);
-    expect(adlar).toHaveLength(21);
+    expect(adlar).toHaveLength(22);
     expect(adlar).not.toContain("resmi_veri");
   });
 
-  test("yayımlanan manifestle 22 araç: açıklama etkin veri kaynaklarının hepsini sayar, kapalıları saymaz ve sınıra sığar", async () => {
+  test("yayımlanan manifestle 23 araç: açıklama etkin veri kaynaklarının hepsini sayar, kapalıları saymaz ve sınıra sığar", async () => {
     const liste = await araclar(gercekManifestler);
-    expect(liste).toHaveLength(22);
+    expect(liste).toHaveLength(23);
     const { description, inputSchema } = liste.find((t) => t.name === "resmi_veri")!;
     const alan = (inputSchema as { properties: Record<string, { description: string }> }).properties["kaynak"]!.description;
     const k = kayitlari(gercekManifestler);
@@ -848,7 +848,7 @@ describe("araç kaydı ve açıklaması", () => {
 
   test("aciklama: kanun ve karar için kullanılmayacağıyla başlar, yalnız etkin kaynağı sayar", async () => {
     const liste = await araclar(etkin(["cte_istatistik", "disisleri_arsiv"]));
-    expect(liste).toHaveLength(22);
+    expect(liste).toHaveLength(23);
     const { description, inputSchema } = liste.find((t) => t.name === "resmi_veri")!;
     expect(description).toMatch(/^Türk kanunu, Türk mahkemesi ve kurul kararı için kullanmayın/);
     expect([...description!].length).toBeLessThanOrEqual(2_048);

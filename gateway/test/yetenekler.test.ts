@@ -20,6 +20,7 @@ import { KaynakSaglikGirdisi } from "../src/araclar/kaynak-saglik";
 import { KurumKarariAraGirdisi, KurumKarariGetirGirdisi } from "../src/araclar/kurum-karari";
 import { MevzuatAraGirdisi, MevzuatGetirGirdisi } from "../src/araclar/mevzuat";
 import { MevzuatTakipGirdisi } from "../src/araclar/mevzuat-takip";
+import { ProjeTakipGirdisi } from "../src/araclar/proje-takip";
 import { ResmiGazeteAraGirdisi } from "../src/araclar/resmi-gazete";
 import { ResmiVeriGirdisi } from "../src/araclar/resmi-veri";
 import { MevzuatTarihceGirdisi } from "../src/araclar/tarihce";
@@ -39,7 +40,7 @@ type Json = any;
 const GATEWAY = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SOZLESME = JSON.parse(readFileSync(join(GATEWAY, "..", "contract", "araclar.json"), "utf-8")) as { araclar: { name: string; inputSchema: { properties: Json } }[] };
 
-const ADLAR = ["hukukcu-gibi-dusun", "hukuk-arastirma", "emsal-karar", "atif-denetimi", "karsi-gorus", "sure-hesabi", "yazilim-uyumu", "kvkk-incelemesi", "sozlesme-inceleme", "mevzuat-degisikligi", "idari-ceza-itiraz", "son-kontrol"];
+const ADLAR = ["hukukcu-gibi-dusun", "hukuk-arastirma", "emsal-karar", "atif-denetimi", "karsi-gorus", "sure-hesabi", "yazilim-uyumu", "kvkk-incelemesi", "sozlesme-inceleme", "mevzuat-degisikligi", "proje-aboneligi", "idari-ceza-itiraz", "son-kontrol"];
 const BASLIKLAR = ["Ne zaman", "Önce sorun", "Düşünme sırası", "Araç sırası", "Son denetim", "Çıktı"];
 
 /**
@@ -61,6 +62,7 @@ const SIKI_SEMALAR: Readonly<Record<string, z.ZodType>> = {
   mevzuat_getir: MevzuatGetirGirdisi,
   mevzuat_takip: MevzuatTakipGirdisi,
   mevzuat_tarihce: MevzuatTarihceGirdisi,
+  proje_takip: ProjeTakipGirdisi,
   resmi_gazete_ara: ResmiGazeteAraGirdisi,
   resmi_veri: ResmiVeriGirdisi,
   sema_tara: SemaTaraGirdisi,
@@ -84,7 +86,7 @@ const KOD_ADLARI: ReadonlySet<string> = (() => {
   return new Set([...kod, ...semalar].flatMap((m) => m.match(/[a-z0-9_]+/g) ?? []));
 })();
 
-test("on iki yetenek bu sıradadır ve her dizin yayımlanır", () => {
+test("on üç yetenek bu sıradadır ve her dizin yayımlanır", () => {
   expect(YETENEKLER.map((y) => y.ad)).toEqual(ADLAR);
   expect(readdirSync(join(GATEWAY, "yetenekler")).sort()).toEqual([...ADLAR].sort());
 });
@@ -164,6 +166,28 @@ test("KVKK incelemesi GDPR'ı ezberden yazdırmaz, metnini okutur", () => {
   expect(cagrilar(govde).find((c) => c.ad === "resmi_veri")?.girdi).toEqual({ kaynak: "cellar", kimlik: "cellar:32016R0679", sorgu: "Article 17" });
   expect(govde).toContain("Türkiye'de kendiliğinden bağlayıcı değildir");
   expect(govde).toContain("mal ya da hizmet sunuyorsa uygulanıp uygulanmadığını Article 3'ten okuyun");
+});
+
+test("proje aboneliği sınırlarını söyler, sınama yanıtını anlatır, kurulumu denemeyle bitirir", () => {
+  const { govde } = YETENEKLER.find((y) => y.ad === "proje-aboneligi")!;
+  for (const c of [
+    "Kurallar bütün hukuku kapsamaz",
+    "o kanuna dayanan bir yönetmeliğin değişikliğini her zaman yakalamaz",
+    "haber aynı gün hedeflidir, dakikasında değil; haber ne yapılacağını söylemez",
+    "Kaynakta bulamadığınızı eklemeyin",
+    "uç kimliği + nokta + mesajdaki `deger` metninin SHA-256 özetidir, base64 yazılır. Uç kimliği mesajda gelmez.",
+    "listeyi ana dala alın, iş yeniler",
+    // Kurulumu ilk kez yapan ajanın başka yerden bilemeyeceği değerler.
+    "https://github.com/ustaz34/dustur deposunda, tools/proje-takip/ dizinindedir",
+    "tools/proje-takip/README.md",
+    'gh variable set BILDIRIM_ADRESI --body "',
+    "MEVZUAT_UC dönen `uc`, MEVZUAT_ACIK_ANAHTAR `anahtarlar` içindeki `acik` değeridir",
+    "MEVZUAT_NABIZ=kapali",
+    "Adres doğrulanınca son 30 günün haberleri de gönderilir",
+  ])
+    expect(govde).toContain(c);
+  // Sıra: öneri, eşitleme, arşive alma, adres, depo, deneme. Depo eşitlemeden önce eklenirse `esitle` reddedilir.
+  expect(cagrilar(govde).filter((c) => c.ad === "proje_takip").map((c) => c.girdi["islem"])).toEqual(["oner", "esitle", "adres_ekle", "depo_ekle", "dene", "durum", "yeni"]);
 });
 
 test("mevzuat değişikliği Resmî Gazete metnini siteye göndermeden, kalemin adresiyle ve bölüm bölüm okutur", () => {

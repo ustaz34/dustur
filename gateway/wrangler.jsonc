@@ -149,7 +149,11 @@
   //   Bağlama çalışma zamanında yoksa kapı AÇIK hata verir (`ayristirma/kopru_yok`); düz `fetch`'e düşmez.
   //   SIRA: hedef Worker hesapta yoksa bu dosyayla `wrangler deploy` servis bağlamasını çözemez ve HATA verir (kuru koşu etkilenmez): önce köprü (`cd kaplar/tls-koprusu; npx wrangler deploy`),
   //   sonra kapı (kaplar/tls-koprusu/README.md "Deploy öncesi"). Ana kurulumda köprü 2026-12-22'den beri canlıdadır. Testlerde (Miniflare) hedef Worker yoktur; kapı testleri köprüyü sahte verir.
-  "services": [{ "binding": "TLS_KOPRUSU", "service": "ustaz-hukuk-tls-koprusu" }],
+  "services": [
+    // `proje_takip`in bağı: bildirim Worker'ı yayımlandıktan sonra yerel kopyada açın; docs/kurulum.md A.14. İki Worker birbirine bağlanır: bağ burada açık olsaydı ilk kurulumda kapının deploy'u düşerdi.
+    // { "binding": "BILDIRIM", "service": "ustaz-hukuk-bildirim", "entrypoint": "ProjeTakip" },
+    { "binding": "TLS_KOPRUSU", "service": "ustaz-hukuk-tls-koprusu" }
+  ],
   // Tek seferlik içe aktarmalar (`KorpusIceAktarma`, `MevzuatTohum`) bu Worker'da DEĞİLDİR: ayrı, dışa kapalı bir Worker'da barınır (wrangler.ice-aktarma.jsonc, giriş src/ice-aktarma-giris.ts).
   // Sebep: Workflow adımları 5 dk CPU ve çok sayıda alt istek ister; `limits` Worker'ın TÜM çağrılarına uygulandığından kapıya konsaydı kimlik doğrulamalı MCP yüzeyi de açılırdı. Bu yüzden
   // kapıda `workflows` bağlaması ve `limits` YOKTUR (kapı hiçbir Workflow'u tetiklemez); tetikleme `wrangler workflows trigger -c wrangler.yerel-ice-aktarma.jsonc` ile yapılır (docs/kurulum.md §D.4).

@@ -17,6 +17,7 @@ import { mevzuatAraclariniKaydet } from "./mevzuat";
 import { resmiGazeteAraclariniKaydet } from "./resmi-gazete";
 import { resmiVeriAraciniKaydet } from "./resmi-veri";
 import { mevzuatTakipAraciniKaydet } from "./mevzuat-takip";
+import { projeTakipAraciniKaydet } from "./proje-takip";
 import { mevzuatTarihceAraciniKaydet } from "./tarihce";
 import { topluSorguKaydet } from "./toplu-sorgu";
 import { uyumAraclariniKaydet } from "./uyum";
@@ -31,6 +32,7 @@ export function araclariKaydet(server: McpServer, ctx: AracBaglami): void {
   mevzuatAraclariniKaydet(server, ctx);
   mevzuatTarihceAraciniKaydet(server, ctx);
   mevzuatTakipAraciniKaydet(server, ctx);
+  projeTakipAraciniKaydet(server, ctx);
   resmiGazeteAraclariniKaydet(server, ctx);
   v1TakmaAdlariniKaydet(server, ctx);
   kurumKarariAraclariniKaydet(server, ctx);

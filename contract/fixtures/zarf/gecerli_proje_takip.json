@@ -1,0 +1,55 @@
+{
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": [],
+  "kaynak": "bildirim",
+  "kaynaklar_durumu": [
+    {
+      "kaynak": "bildirim",
+      "durum": "tamam",
+      "toplam": 0
+    }
+  ],
+  "sorgu": {
+    "islem": "esitle",
+    "proje": "ornek",
+    "satir": 1
+  },
+  "sorgu_yorumu": {
+    "terimler": null,
+    "maddeler": null,
+    "notlar": [
+      "SENTETİK TEST KAYDI"
+    ]
+  },
+  "toplam": 0,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "proje_takip",
+      "islem": "esitle",
+      "tamam": false,
+      "neden": "abonelik_gecersiz",
+      "hatalar": [
+        {
+          "satir": "takip[0].adres",
+          "neden": "madde numarası geçersiz"
+        }
+      ],
+      "veri": null
+    },
+    {
+      "tip": "proje_takip",
+      "islem": "yeniden_yolla",
+      "tamam": true,
+      "neden": null,
+      "hatalar": [],
+      "veri": {
+        "yollanan": 2
+      }
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "auto_proceed",
+  "olcum_zamani": "2026-12-26T14:00:00+03:00"
+}

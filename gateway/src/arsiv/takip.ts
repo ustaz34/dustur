@@ -111,6 +111,7 @@ import { bekciCagir, hamYazilabilir, type FederasyonBaglami, type FederasyonMani
 import { GirdiHatasi } from "../girdi-hatasi";
 import { belgeTamligi } from "../govde-resim";
 import { hamYaz } from "../ham-depo";
+import { atifYerleri, ATIF_AZAMI, atiflariCikar, baslikAnahtari, degisiklikMi, kendiNumaralari, mevzuatGrubu, parantezsiz, SONRAKI_ATIF, temelCoz, uygunBulmaMi, YALIN_NO, type Atif } from "../gazete/baslik";
 import { manifestler as paketliManifestler } from "../manifestler";
 import { HEDEF_TUR_KODLARI, hedefTuruMu, type MevzuatHedefTuru } from "../mevzuat-turleri";
 import { sha256Hex } from "../ozet";
@@ -190,8 +191,6 @@ export const SUPHELI_AZAMI = 2;
 export const HATA_LISTESI_AZAMI = 100;
 /** Bir torba kanunun değiştirdiği en çok kaç kanun yenilenir; fazlası `takip:hatalar.disarida`. */
 export const DEGISTIRILEN_AZAMI = 40;
-/** Değiştirildiği anlaşılamayan atıflar, hedefleri en çok bu sayıya tamamlar. */
-export const ATIF_AZAMI = 3;
 /** Kalemin kendi numarasının ("Kanun No: N") arandığı en çok kod birimi. */
 const METIN_TARAMA_AZAMI = 40_000;
 /** Kalem metninin, kanunun kendi numarasının yazdığı başı («Kanun No. 7599 … Kabul Tarihi: …»). */
@@ -203,6 +202,8 @@ export const TAKIP_KAYDI_ONEKI = "takip:v1:sahip:";
 const BEDESTEN_KIMLIK_ONEKI = "bedesten_mevzuat:";
 // `tr://kanun/<no>` kimliğine yazılabilen Düstur tertipleri (`GUNCEL_KANUN_TERTIPLERI`) ve adres öneki `kanun-seri.ts`tedir (kuyruk tüketicisiyle ORTAK kural, Görev 12b ek 1); eski içe aktarmalar bozulmasın diye buradan da dışa açılır.
 export { GUNCEL_KANUN_TERTIPLERI };
+// Saf başlık işlevleri `gazete/baslik.ts`tedir (bildirim Worker'ı da kullanır); eski içe aktarmalar bozulmasın diye buradan da dışa açılır.
+export { ATIF_AZAMI, atiflariCikar, baslikAnahtari, degisiklikMi, degisiklikTemeli, kendiNumaralari, mevzuatGrubu, sayilariCikar, type Atif } from "../gazete/baslik";
 
 /** Aday önceliği: birinci sıradaki önce işlenir (bütçe yetmezse sondakiler bekler). */
 const GRUP_SIRASI: readonly MevzuatHedefTuru[] = ["kanun", "khk", "cbk", "yonetmelik", "teblig"];
@@ -253,51 +254,6 @@ const gunFarki = (a: string, b: string): number => Math.round((Date.parse(`${b}T
 /** İstanbul takvimi günü (`istanbulZamani` sabit +03:00; Türkiye'de yaz saati yoktur). */
 const istanbulGunu = (an: Date): string => istanbulZamani(an).slice(0, 10);
 
-function sozcukler(metin: string): string[] {
-  return trKucuk(metin).split(/[^\p{L}\p{N}]+/u).filter((s) => s !== "");
-}
-
-/** Parantez içleri (kapanmayan parantez sonuna kadar) atılmış başlık. */
-const parantezsiz = (baslik: string): string => baslik.replace(/\([^)]*\)?/g, " ");
-
-/**
- * Bir RG kalem başlığının mevzuat grubu; mevzuat değilse `null`. SON sözcük belirler (parantez içleri atılır): `…Kanun(u)`, `…Yönetmelik(ği)`, `…Tebliğ(i)`, `…Kararname(si)` (KHK: `kanun hükmünde`,
- * CBK: `cumhurbaşkanlığı` geçiyorsa). "…Kanun Hükmünde Kararnamenin … Hakkında Kanun" kanundur. Cumhurbaşkanı kararı, genelge, ilan vb. `null`.
- */
-export function mevzuatGrubu(baslik: string): MevzuatHedefTuru | null {
-  const temiz = parantezsiz(baslik);
-  const kelimeler = sozcukler(temiz);
-  const son = kelimeler.at(-1);
-  if (son === undefined) return null;
-  if (son.startsWith("kanun")) return "kanun";
-  if (/^yönetmeli[kğ]/.test(son)) return "yonetmelik";
-  if (son.startsWith("tebliğ")) return "teblig";
-  if (son.startsWith("kararname")) {
-    const hepsi = kelimeler.join(" ");
-    if (hepsi.includes("kanun hükmünde")) return "khk";
-    if (hepsi.includes("cumhurbaşkanlığı")) return "cbk";
-  }
-  return null;
-}
-
-/** Resmî Gazete ile kaynak aynı adı şapkalı ya da şapkasız yazabilir (`İskân Kanunu`, `İSKAN KANUNU`). `hükûmet`in yaygın şapkasız yazımı `hükümet`tir: üç yazımı da ona iner. */
-const sapkasiz = (kucuk: string): string => kucuk.replace(/hük[ûu]met/g, "hükümet").replace(/â/g, "a").replace(/î/g, "i").replace(/û/g, "u");
-
-/**
- * Başlık karşılaştırma anahtarı: Türkçe küçük harf, şapkasız, baştaki "N sayılı" atılmış, noktalama tek boşluk. Parantez içleri atılır AMA içinde RAKAM olan (belgeyi tanımlayan: "(Sıra No: 2)", "(Seri No: 3)",
- * "(Kararname Numarası: 85)", "(No: 7)") parantezler anahtarda KALIR: aynı adlı serinin farklı üyeleri eşit sayılmaz (S-3). Yalnız "(Kanun No: N)" atılır: o, belgenin kendi numarasıdır ve künyenin adında
- * bulunmaz; numara olarak ayrıca (`hedef.no`) karşılaştırılır.
- */
-export function baslikAnahtari(baslik: string): string {
-  const ad = sapkasiz(trKucuk(baslik));
-  const kimlikli = [...ad.matchAll(/\(([^)]*)\)?/gu)]
-    .map((m) => m[1] ?? "")
-    .filter((p) => /\d/u.test(p) && !/kanun\s+(?:no|numarası)/u.test(p))
-    .map((p) => sozcukler(p).join(" "));
-  const ana = sozcukler(parantezsiz(ad).replace(/^\s*\d+\s+sayılı\s+/, "")).join(" ");
-  return kimlikli.length === 0 ? ana : `${ana} (${kimlikli.join(") (")})`;
-}
-
 /**
  * Başlıktan ad araması ifadesi (Bedesten noktalamayı reddeder); aranacak harf ya da rakam yoksa `null`. YALNIZ kaynağa gider: bulunan künye özgün başlıkla eşleştirilir (`baslikAnahtari`).
  * `islecsiz`: başlıktaki tire ve artı noktalamadır (`-Seri`, adında «Seri» geçen belgeyi dışlardı); sorgunun dışlama denetimi de çalışmaz, çünkü hatası burada `null` sayılır ve belgeyi üç gece sonra bıraktırırdı.
@@ -312,13 +268,6 @@ function phraseOlustur(baslik: string): string | null {
   }
 }
 
-/** Uluslararası anlaşmayı uygun bulan kanun («… Onaylanmasının / Katılmamızın Uygun Bulunduğuna Dair Kanun»): başka kanunu değiştirmez, adındaki «değişiklik» anlaşmanındır. */
-const uygunBulmaMi = (baslik: string): boolean => /(?<!\p{L})uygun\s+bulun(?:duğuna|duğu|masına|ması)\s+(?:dair|ilişkin|hakkında)\s+kanun\s*$/u.test(trKucuk(parantezsiz(baslik)));
-
-/** Başlık bir DEĞİŞİKLİK belgesi mi: «… Değişiklik Yapılmasına Dair / İlişkin …», «… Değişiklikler Yapılması Hakkında …», «… Değişiklik Yapılması ile … Dair …». */
-export function degisiklikMi(baslik: string): boolean {
-  return /değişiklik(?:ler)? yapılması/u.test(trKucuk(parantezsiz(baslik))) && !uygunBulmaMi(baslik);
-}
 /** Kanunun adında «değişiklik» herhangi bir biçimde geçiyor mu. Geçiyorsa metni okunur: yanlış olumlunun bedeli bir istektir («İklim Değişikliği Kanunu»), kaçırılanınki güncellenmeyen kanun. */
 const degisiklikAnilir = (baslik: string): boolean => /değişikli[kğ]/u.test(trKucuk(baslik)) && !uygunBulmaMi(baslik);
 
@@ -332,118 +281,6 @@ const DEGISIKLIK_KOKLERI: readonly string[] = ["degisiklik", "ek madde", "eklenm
 export function degisiklikSozcukluMu(baslik: string): boolean {
   const k = asciiKatla(trKucuk(baslik));
   return DEGISIKLIK_KOKLERI.some((kok) => k.includes(kok));
-}
-
-/** Ek almış ad («X Yönetmeliğinde») ekli, almamış ad («… Hakkında Yönetmelikte») yalın biçimine döner. */
-const TEMEL_EKLERI: Readonly<Record<string, string>> = {
-  kanununda: "Kanunu",
-  kanunda: "Kanun",
-  yönetmeliğinde: "Yönetmeliği",
-  yönetmelikte: "Yönetmelik",
-  tebliğinde: "Tebliği",
-  tebliğde: "Tebliğ",
-};
-
-/** Resmî Gazete başlığının başındaki yalın numara, kanunun KENDİ numarasıdır («7599 … Dair Kanun»): «N sayılı …» başka bir kanunu anar, 19xx ve 20xx yıldır («2026 Yılı … Bütçe Kanunu»). Küçük harfli metinde aranır. */
-const YALIN_NO = /^\s*(?!(?:19|20)\d\d\s)(\d{3,5})\s+(?!sayılı(?![\p{L}\p{N}]))/u;
-
-/** Değiştirilen tek belge: adı ve (başlık söylüyorsa, yalnız KANUN için) numarası. */
-type Temel = { ad: string; no: string | null };
-
-function temelCoz(baslik: string): Temel | null {
-  const s = parantezsiz(baslik).normalize("NFC").replace(/\s+/g, " ").trim();
-  const k = trKucuk(s);
-  if (k.length !== s.length) return null; // büyük/küçük harf eşlemesi uzunluğu değiştirdi: dilimleme güvenilmez
-  const m = /^(.+?)\s+(kanununda|kanunda|yönetmeliğinde|yönetmelikte|tebliğinde|tebliğde)\s+değişiklik(?:ler)? yapılması(?:na dair|na ilişkin| hakkında)\s+(?:kanun|yönetmelik|tebliğ)$/u.exec(k);
-  if (m === null) return null;
-  const kanunEki = m[2] === "kanununda" || m[2] === "kanunda";
-  const kendi = (kanunEki ? YALIN_NO.exec(k)?.[0].length : undefined) ?? 0; // kalemin kendi numarası ne ada ne `no`ya girer
-  const bas = /^\s*(\d+)\s+sayılı(?:\s+|$)/u.exec(k.slice(kendi, m[1]!.length));
-  const onek = s.slice(kendi + (bas?.[0].length ?? 0), m[1]!.length).trim();
-  if (onek === "" || sozcukler(onek).length === 0) return null;
-  const ok = trKucuk(onek);
-  if (/\d+\s+sayılı/u.test(ok)) return null; // birden çok belge: tek ad çıkarılamaz
-  // " ile " / "Bazı …" koruması YALNIZ kanun eklerinde (m-N1): "Personel Alımı ile Atama Yönetmeliği" tek belgedir; ad eşitliği zaten tam eşitlik ister
-  if (kanunEki && (ok.includes(" ile ") || ok.startsWith("bazı ") || /kanunu?(?:,| ve) /u.test(ok))) return null; // «A Kanunu ve B Kanununda»: iki kanun
-  const ek = TEMEL_EKLERI[m[2]!];
-  if (ek === undefined) return null;
-  // "5237 sayılı X Kanununda …": baştaki numara DEĞİŞTİRİLEN kanunundur. Yönetmelikte baştaki numara dayanak kanunundur (belgenin numarası değil): kullanılmaz.
-  const no = kanunEki && bas !== null && /^\d{3,5}$/u.test(bas[1]!) ? bas[1]! : null;
-  return { ad: `${onek} ${ek}`, no };
-}
-
-/**
- * "X Kanununda/Yönetmeliğinde/Tebliğinde Değişiklik Yapılmasına Dair …" → DEĞİŞTİRİLEN belgenin adı ("X Kanunu/Yönetmeliği/Tebliği", baştaki "N sayılı" ve kanunda yalın "N" atılmış; "… Hakkında Yönetmelikte" →
- * "… Hakkında Yönetmelik"). Tek belge adı çıkarılamıyorsa ("… ile Bazı Kanunlarda …", çoğul kanun başlığı) `null`.
- */
-export function degisiklikTemeli(baslik: string): string | null {
-  return temelCoz(baslik)?.ad ?? null;
-}
-
-/** Bir "N sayılı" atfının türü: numara, `kanun` (tr://kanun/N), `khk` ya da `cbk` (kendi künye kimliğiyle yazılır; `tr://kanun/N` DEĞİL) belgesine aittir. */
-export type Atif = { no: string; grup: "kanun" | "khk" | "cbk" };
-
-/** Başka bir "N sayılı" atfı: bir numaranın başlık penceresi en geç buraya kadardır (başka numaranın başlığına taşmaz). */
-const SONRAKI_ATIF = /(?<![\d./-])\d{1,5}\s+sayılı/u;
-const AYIRICI = /[\s'’,;:.()[\]\n]+/u;
-/** Kanunun adını bitiren noktalama. Virgül bitirmez: «Ödeme ve Menkul Kıymet Mutabakat Sistemleri, Ödeme Hizmetleri … Kanun». */
-const NOKTALAMA = /[;:.()[\]\n]/u;
-/** Adın, türünü söyleyen sözcüğe dek en çok sözcüğü (5651'in adında 15. sözcük). */
-const AD_SOZCUK_AZAMI = 25;
-const HUKMUNDE = /^h[üu]km[üu]nde/u;
-/** Adın içindeki kısa ayraç: «Esenlendirme (Rehabilitasyon) Tesislerine … Kanun» (209). Adı bitirmez. */
-const AD_AYRACI = /\([\p{L} -]{1,40}\)/gu;
-/** «7452 sayılı … Cumhurbaşkanlığı Kararnamesinin Kabul Edilmesine Dair Kanun», «… Kanun Hükmünde Kararnamenin Değiştirilerek Kabul Edilmesi Hakkında Kanun»: numara kararnamenin değil, onu kabul eden kanunundur. */
-const KABUL_KANUNU = /^[^;:.\n]{0,500}?kararname(?:si)?nin\s+(?:değiştirilerek\s+|aynen\s+)?kabul(?:ü|üne|\s+edilmesi|\s+edilmesine)\s+(?:dair|hakkında|ilişkin)\s+kanun(?!\s+h[üu]km[üu]nde)/u;
-/** Başlık penceresinin en çok uzunluğu (kod birimi): "Kanun Hükmünde Kararname" gibi tür belirleyen ifade başlığın sonunda olabilir. */
-const ATIF_PENCERESI = 800;
-
-const jetonlar = (metin: string): string[] => metin.split(AYIRICI).filter((k) => k !== "");
-/** "Resmî Gazete'nin 6102 sayılı …", "Resmî Gazete 6102 sayılı …", "RG'nin 6102 sayılı …": numaranın hemen önünde Resmî Gazete (ek almış olabilir) varsa numara RG sayısıdır, atıf değildir. */
-const RG_SAYISI_ONEKI = /(?:^|[^\p{L}])(?:gazete\p{L}*|rg)(?:['’]\p{L}*)?\s*$/u;
-
-/**
- * "sayılı"dan sonra gelen ifadenin başlık sözcüğü numaranın türünü belirler (R-1, S-1). `null`: kanun/KHK/CBK değil. `?`: anlaşılamıyor, hedef olmaz (yanlış kanun kabul EDİLMEZ) ama değiştiriliyorsa söylenir. `kisa`:
- * numara üç haneden kısadır, yalnız KHK ya da CBK olabilir («1 sayılı cetvel» değildir).
- * Pencere bir sonraki "N sayılı"da biter. KHK: hemen ardından "Kanun Hükmünde(ki) Kararname" ya da başlığın BAŞINDA "KHK"; "Kanun Hükmünde Kararname" kanun sözcüğünden SONRA (aynı pencerede, uzakta)
- * geçiyorsa ya da pencerede KHK/CBK kısaltması varsa tür belirsizdir ("X Kanununda Değişiklik … Kanun Hükmünde Kararname" bir KHK'dir; "Bazı Kanun ve Kanun Hükmünde Kararnamelerde … Kanun" ise kanundur).
- * Resmî Gazete (RG, "Resmî Gazete'nin … nüshası") ve BKK kısaltmaları sayıyı RG sayısı yapar → `null`.
- */
-function atifTuru(sonrasi: string, kisa: boolean): Atif["grup"] | "?" | null {
-  const kes = sonrasi.search(SONRAKI_ATIF);
-  const pencere = (kes >= 0 ? sonrasi.slice(0, kes) : sonrasi).replace(AD_AYRACI, " ");
-  if (KABUL_KANUNU.test(pencere)) return "kanun";
-  const hepsi = jetonlar(pencere);
-  const oncesi = jetonlar(pencere.split(NOKTALAMA, 1)[0] ?? "").length; // ilk noktalamadan önceki sözcük sayısı
-  const ifade = hepsi.slice(0, Math.min(oncesi, AD_SOZCUK_AZAMI));
-  const khkIfadesi = (j: number): boolean => hepsi[j] === "kanun" && HUKMUNDE.test(hepsi[j + 1] ?? ""); // "Kanun Hükmünde(ki) …": sonrası kesilmiş/başka sözcük olsa da KHK ifadesi sayılır (belirsizlik yönünde)
-  for (const [i, k] of ifade.entries()) {
-    if (kisa && /^(?:cetvel|liste|çizelge|tarife|tablo)/u.test(k)) return null;
-    if (k === "khk") return i === 0 ? "khk" : "?";
-    if (k === "cbk" || k === "cbkn") return i === 0 ? "cbk" : "?";
-    if (k === "rg" || k === "bkk") return null;
-    if (k.startsWith("kanun")) {
-      const ileri = hepsi.findIndex((_, j) => j >= i && khkIfadesi(j));
-      // "… Kanununun … Cumhurbaşkanlığı Kararnamesi": numara CBK'nındır, kanunun değil (S-2): belirsiz
-      if (hepsi.some((w, j) => j > i && w.startsWith("cumhurbaşkanlığı") && (hepsi[j + 1] ?? "").startsWith("kararname"))) return "?";
-      if (ileri === i) return "khk";
-      if (ileri > i || hepsi.slice(i + 1).some((w) => w === "khk" || w === "cbk" || w === "cbkn")) return "?"; // KHK/CBK de anılıyor: hangisinin numarası olduğu belirsiz
-      return "kanun";
-    }
-    if (k.startsWith("kararname") && ifade[i - 1]?.startsWith("cumhurbaşkanlığı") === true) return "cbk";
-    if (!/^(yönetmeli|tebliğ|gazete|karar|tüzük|genelge|sözleşme|ilke|mükerrer|nüsha)/u.test(k)) continue;
-    // Başka bir belge türünün (ya da RG sayısının) numarası; ama kanunun adında da geçebilir: «Kamu İhale Sözleşmeleri Kanunu», «… İlkelere Dair Kanun».
-    if (!ifade.slice(i + 1).some((w) => w.startsWith("kanun"))) return null;
-    if (!k.startsWith("sözleşme")) return "?";
-  }
-  return "?";
-}
-
-/** Kalemin KENDİ numarası ("Kanun No: 7524", "Kanun Numarası 7524"): atıf sayılmaz. */
-export function kendiNumaralari(...metinler: string[]): Set<string> {
-  const sonuc = new Set<string>();
-  for (const metin of metinler) for (const m of trKucuk(metin).matchAll(/kanun\s+(?:no|numarası)\s*[:.]?\s*(\d{1,5})/gu)) sonuc.add(m[1]!);
-  return sonuc;
 }
 
 /**
@@ -467,38 +304,6 @@ const tekNo = (nolar: ReadonlySet<string>): string | undefined => (nolar.size ==
 const ISLENMIS_NO = /[-–—]\s*(\d{3,5})\s*\/|(?<![\p{L}\p{N}./-])(\d{3,5})(?=\s+sayılı\s+(?!cumhurbaşkan|bakanlar|karar|resm)|(?!\s+sayılı)\s[^()]{0,200}?\d{1,2}[./]\d{1,2}[./]\d{4})/gu;
 export const islenmisNolar = (metin: string): Set<string> => new Set([...trKucuk(metin).matchAll(ISLENMIS_NO)].map((m) => (m[1] ?? m[2])!));
 
-/** Metindeki "N sayılı" KANUN / KHK / CBK atıfları ve türü anlaşılamayan (`?`) numaralar, geçtikleri sırayla (aynı numara yinelenir). `sonrasi`: atfın ardından gelen metin (küçük harf). */
-function* atifYerleri(metin: string, haric?: ReadonlySet<string>): Generator<{ no: string; grup: Atif["grup"] | "?"; sonrasi: string }> {
-  const kucuk = trKucuk(metin);
-  for (const m of kucuk.matchAll(/(?<![\d./-])(\d{1,5})\s+sayılı/gu)) {
-    const no = m[1]!;
-    if (no.startsWith("0") || haric?.has(no) === true) continue;
-    // "Resmî Gazete'nin 6102 sayılı nüshası": numaranın hemen önündeki sözcük "gazete…" / "RG" ise numara Resmî Gazete sayısıdır
-    if (RG_SAYISI_ONEKI.test(kucuk.slice(Math.max(0, m.index - 40), m.index))) continue;
-    const sonrasi = kucuk.slice(m.index + m[0].length, m.index + m[0].length + HUKUM_PENCERESI);
-    const kisa = no.length < 3;
-    const grup = atifTuru(sonrasi.slice(0, ATIF_PENCERESI), kisa);
-    if (grup !== null && !(kisa && (grup === "kanun" || grup === "?"))) yield { no, grup, sonrasi };
-  }
-}
-
-/**
- * Metinde "N sayılı" biçiminde geçen KANUN (3-5 hane) / KHK / CBK atıfları (tekil, sırayla, en çok `enCok`). Numara, "sayılı"dan sonraki başlık sözcüğüne göre türlenir ("375 sayılı Kanun Hükmünde Kararname"
- * KHK'dir, KANUN değil); yönetmelik, tebliğ, Resmî Gazete sayısı ve karar numaraları atılır. `haric`: kalemin kendi numaraları.
- */
-export function atiflariCikar(metin: string, o: { enCok?: number; haric?: ReadonlySet<string> } = {}): Atif[] {
-  const enCok = o.enCok ?? ATIF_AZAMI;
-  const sonuc: Atif[] = [];
-  for (const { no, grup } of atifYerleri(metin, o.haric)) {
-    if (grup === "?" || sonuc.some((a) => a.no === no && a.grup === grup)) continue;
-    sonuc.push({ no, grup });
-    if (sonuc.length >= enCok) break;
-  }
-  return sonuc;
-}
-
-/** Bir değişiklik hükmünün en çok uzunluğu (kod birimi): yürürlükten kaldırma listelerinde fiil, kanun numarasından çok sonra gelir. */
-const HUKUM_PENCERESI = 4_000;
 /** Kanunun adından sonra gelen değişiklik sözü (kaynak, yeni kanunun değiştiren maddesini «N sayılı … Kanunu ile ilgili olup yerine işlenmiştir» diye yazar), yalnız atıf sözü ve tümce sonu. "…den itibaren uygulanmak üzere … değiştirilmiştir" ve "bu Kanuna aykırı hükümleri … kaldırılmıştır" değişikliktir. */
 const DEGISIKLIK_SOZU = "(?:değiştiril|eklen|ilave edil|teselsül ettiril|yeniden düzenlen)miş|(?:kaldırıl|çıkarıl)mış|ibare(?:si|ler)|yer(?:ler)?ine işlenmiş";
 const YER_SOZU = "belirtilen|tanımlanan|öngörülen|düzenlenen|sayılan";
@@ -546,14 +351,6 @@ export function atiflariAyir(metin: string, haric?: ReadonlySet<string>): Ayrila
   const sec = (tur: number): Atif[] => [...turler.values()].flatMap((t) => (t.tur === tur && t.grup !== "?" ? [{ no: t.no, grup: t.grup }] : []));
   const [degisen, belirsiz, anilan] = [sec(2), sec(1), sec(0)];
   return { degisen, belirsiz, anilan, tursuz: [...turler.values()].filter((t) => t.grup === "?" && t.tur > 0 && ![...degisen, ...belirsiz].some((a) => a.no === t.no)).map((t) => t.no) };
-}
-
-/** `atiflariCikar`ın yalnız KANUN numaraları (`tr://kanun/N` adaylarını). */
-export function sayilariCikar(metin: string, enCok: number = ATIF_AZAMI, haric?: ReadonlySet<string>): string[] {
-  return atiflariCikar(metin, { enCok: Number.MAX_SAFE_INTEGER, ...(haric === undefined ? {} : { haric }) })
-    .filter((a) => a.grup === "kanun")
-    .map((a) => a.no)
-    .slice(0, enCok);
 }
 
 // --- tür göstergeleri ------------------------------------------------------------------------------------------

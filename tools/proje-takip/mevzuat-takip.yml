@@ -1,0 +1,39 @@
+# Mevzuat takibi: Resmî Gazete'deki değişiklikleri bu projeye kayıt (issue) olarak yazar.
+# Projede yeri: .github/workflows/mevzuat-takip.yml · betiği: .github/scripts/mevzuat-takip.mjs
+# Saklanan anahtar yoktur: iş, GitHub'ın kısa ömürlü kimlik belgesiyle tanınır (id-token: write).
+
+name: mevzuat-takip
+
+on:
+  schedule:
+    # İstanbul saatiyle 07.43, 13.43, 19.43 ve 23.43: sunucunun her okumasından yarım saat sonra. GitHub geciktirebilir.
+    - cron: "43 4,10,16,20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  id-token: write
+
+# Aynı anda iki koşu aynı haberi iki kez yazardı.
+concurrency:
+  group: mevzuat-takip
+  cancel-in-progress: false
+
+jobs:
+  takip:
+    name: Mevzuat takibi
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Listeyi yolla, haberleri yaz
+        run: node .github/scripts/mevzuat-takip.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BILDIRIM_ADRESI: ${{ vars.BILDIRIM_ADRESI }}
+          # Herkese açık depoda (ya da bilinmiyorsa) programın adresi kayda yazılmaz.
+          DEPO_OZEL: ${{ github.event.repository.private }}

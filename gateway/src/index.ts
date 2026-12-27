@@ -29,6 +29,7 @@ import { manifestler } from "./manifestler";
 import { sunucuYonergesi } from "./yonerge";
 
 export { KovaBekcisi } from "./bekci";
+export { GazeteKapisi } from "./gazete-kapisi";
 export type { Env } from "./env";
 
 /** Her belirteç bu adrese bağlanır (RFC 9728/8707). Modül yüklenirken okunur. */

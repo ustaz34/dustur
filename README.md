@@ -210,6 +210,7 @@ Aracı siz seçmezsiniz; ajan soruya göre çağırır. Girdi sözleşmesi: [`co
 
 - `mevzuat_tarihce`: kanunun ya da maddenin ne zaman, hangi düzenlemeyle değiştiği
 - `mevzuat_takip`: izlemeye aldığınız kanunda son bakıştan beri değişen var mı (sorunca söyler, bildirim göndermez)
+- `proje_takip`: programınızı ilgilendiren mevzuata abonelik; değişiklik çıkınca haber kendiliğinden gelir ([aşağıda](#proje-aboneliği))
 - `kaynak_saglik`: kaynakların o anki durumu
 
 ### Planla ve birleştir
@@ -221,6 +222,18 @@ Aracı siz seçmezsiniz; ajan soruya göre çağırır. Girdi sözleşmesi: [`co
 
 - `ictihat_ara`, `ictihat_getir`, `aym_ara`, `aym_getir`: karar araçlarının eski adları. Yeni işte `karar_ara` ve `karar_getir` kullanın.
 
+## Proje aboneliği
+
+Programınızın dayandığı hukuk değişince haber size gelsin istiyorsanız Claude Code'a «bu projeyi mevzuata abone yap» yazın. Ajan programı inceler, izlenecek maddeleri çıkarır ve listeyi onayınıza sunar.
+
+- **Kanallar:** projenin GitHub'ında açılan kayıt, programınızın adresine giden imzalı mesaj, Claude Code'da `proje_takip`. İlk ikisinden biri yeter; ikisi birlikteyken biri susarsa öbürü bunu söyler.
+- **Ne zaman:** Resmî Gazete günde dört kez okunur. Haber aynı gün hedeflidir, dakikasında değildir.
+- **Sunucuya ne gider:** yalnız düzenlemenin adresi ve adı, konu ve kurul. Dosya yolu, gerekçe ve kod projede kalır.
+- **Sınırı:** uyum kuralları bütün hukuku kapsamaz, liste sizin onayladığınız kadardır. Haber neyin değiştiğini gösterir, ne yapılacağını söylemez.
+- **Durumu:** 27 Aralık 2026'da yayımlandı, ölçümü sürüyor ([bugüne kadarki sonuçlar](docs/olcum/2026-12-27-proje-aboneligi.md)). Ölçüm bitene kadar haberleri deneme sayın.
+
+Bunun için ayrı bir bildirim Worker'ı kurulur (`docs/kurulum.md` A.14); kurulu değilse `proje_takip` bunu söyler, öbür araçlar etkilenmez.
+
 ## Ücret
 
 - **Ücretsiz plan:** en kısa yol ücretli bir bileşen istemez, ama ücretsiz planda canlı denenmedi. O planda istek başına işlemci süresi 10 ms'dir; uzun karar ve kanun metinlerinde, bir de günlük kaynak denemesinde aşılması beklenir (deneme yarıda kalırsa bazı kaynakların durumu `kaynak_saglik`ta kanıtsız kalır). KV'ye günde 1.000 yazma hakkı vardır; dolunca yanıtlar sürer, önbellek o gün yeni kayıt almaz.
@@ -231,7 +244,7 @@ Aracı siz seçmezsiniz; ajan soruya göre çağırır. Girdi sözleşmesi: [`co
 
 <!-- sayilar: araç, kaynak, kural, süre ve iş planı sayıları yalnız bu bölümde geçer; araç listesi «Araçlar» bölümündedir -->
 
-27 Aralık 2026: 22 araç, 42 etkin kaynak, 65 uyum kuralı (57'si ajan incelemeli, 8'i taslak), 19 yasal süre, 12 iş planı.
+27 Aralık 2026: 23 araç, 42 etkin kaynak, 65 uyum kuralı (57'si ajan incelemeli, 8'i taslak), 19 yasal süre, 13 iş planı.
 
 Mevzuat, Resmî Gazete, mahkeme kararları, kurul ve kurum kararları, üç ilin genel emirleri, dört büyükşehir belediyesinin yönetmelikleri; ayrıca hukuki dayanak sayılmayan resmî veriler. Tam liste aşağıda.
 

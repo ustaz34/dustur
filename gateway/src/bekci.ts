@@ -30,10 +30,11 @@
 //     siler, düzelen kaynağın sıradaki istekleri kısa kesilmez. Giden istek yarıda kesilmez, yuvasını tutar; devre açılmaz. İşaret yalnız bellektedir.
 //   - Asılı istek: kısa kesilen istek kaynakta sürdükçe kuyruktaki aynı işlemin jeton istemeyen işlerinde arşiv yedeği olan çağıranlar, iş bekçiye geldikten `KISA_BEKLEME_MS` sonra (geçtiyse hemen) aynı sonucu alır.
 //     Bekleyeni kalmayan iş kuyruktan çıkar: siteye boşuna gitmez, arkasındakileri bekletmez. Uçuş bitince kural kalkar.
+//   - Günlük pay: bir işin (bugün yalnız bildirim Worker'ının Resmî Gazete okuması, `gazete-kapisi.ts`) bir günde alabileceği istek sayısı (`gunlukPay`). `cagir` buna bakmaz: payı, isteği göndermeden önce çağıran alır.
 //   - Kanarya: `islem === "kanarya"` sonucu `KanaryaSonucu`'na çevrilip kaynak başına saklanır (sağlık ölçütü: `kanarya-sonucu.ts`; beklenen künye alanları adaptörden:
 //     `kanarya-alanlari.ts`). `bozuk` ise nedeni günlüğe sabit, metinsiz bir kodla yazılır (aşağıda "Günlük").
 //
-// Kalıcılık: devre (`devre`), son kanarya sonuçları (`son_kanarya`), jeton kovası (`jeton`: `{jeton, an}`) ve son gönderim zamanı (`son_gonderim`) `ctx.storage`'dadır
+// Kalıcılık: devre (`devre`), son kanarya sonuçları (`son_kanarya`), jeton kovası (`jeton`: `{jeton, an}`), günlük paylar (`pay:<ad>`: `{gun, sayi}`) ve son gönderim zamanı (`son_gonderim`) `ctx.storage`'dadır
 // ve bekçi çıkarılıp yeniden oluşturulduğunda geri yüklenir (jeton kaydı aynı yazmayla ve aynı payla yazılır: yeniden başlayan bekçinin kovası gerçekten daha dolu görünmez).
 // Son gönderim zamanı gönderimden ÖNCE ve `YENIDEN_BASLAMA_PAYI_MS`
 // kadar ileri tarihli yazılır (write-ahead): bekçi gönderimin hemen ardından yeniden başlasa bile, gerçek son gönderimden bu
@@ -61,6 +62,7 @@ import { RETRY_AFTER_AZAMI_SN } from "./kaynak/sabitler";
 import type { kanaryaBeklenenAlanlar } from "./kanarya-alanlari";
 import { kanaryaSonucuNedenli, type KanaryaBozukNedeni, type KanaryaSonucu } from "./kanarya-sonucu";
 import { manifestler as paketliManifestler } from "./manifestler";
+import { gunMu } from "./gun";
 import { GERCEK_SAAT, type Saat } from "./saat";
 import { istanbulZamani, sebepGecerliMi, type CagriSonucu, type Sebep } from "./tipler";
 
@@ -136,6 +138,9 @@ type DevreKaydi = { acan_sebep: Sebep; acik_kadar_ms: number; son_engel_ms: numb
 
 /** `ctx.storage` içindeki jeton kaydı: `an` anında kovada tam `jeton` jeton vardı. Yarım kalan dolum ayrıca yazılmaz; `an`dan bu yana geçen süredir. */
 type JetonDurumu = { jeton: number; an: number };
+
+/** `ctx.storage` içindeki günlük pay kaydı: `gun`de alınan pay sayısı. */
+type PayKaydi = { gun: string; sayi: number };
 
 /** Sıralamanın baktığı alanlar. `jeton`: işin harcayacağı kova; jeton istemeyen işte `null`. */
 type SiraIsi = { readonly manifest: BekciKaynagi; readonly jeton: JetonAyari | null };
@@ -271,7 +276,7 @@ export class KovaBekcisi extends DurableObject<Env> {
   /** @internal Yalnız testler: `runInDurableObject` ile sahte kaynak çağırıcısı konur (üretimde süreç içi adaptör çağırıcısı). */
   kaynakCagir: typeof kaynakCagirAyrintili = async (...girdi) => (await this.#kaynakKatmani()).kaynakCagirAyrintili(...girdi);
 
-  // Bellek durumu ve yardımcılar `#` özeldir: RPC ile erişilemez (RPC yüzeyi yalnız `cagir` ve `durum`).
+  // Bellek durumu ve yardımcılar `#` özeldir: RPC ile erişilemez (RPC yüzeyi yalnız `cagir`, `durum` ve `gunlukPay`).
   #devre: DevreKaydi | null = null;
   #sonKanarya: Record<string, KanaryaKaydi> = {};
   /** Son isteği yanıtsız kalan işlem (`yanitsizAnahtari`) → yanıtsız kaldığı an (epoch ms). */
@@ -379,6 +384,21 @@ export class KovaBekcisi extends DurableObject<Env> {
       ...(this.#devre === null ? {} : { acan_sebep: this.#devre.acan_sebep, son_engel_zamani: istanbulZamani(this.#devre.son_engel_ms) }),
       son_kanarya: { ...this.#sonKanarya },
     };
+  }
+
+  /**
+   * `ad`ın `gun`deki (`YYYY-AA-GG`) payından bir istek ayırır; `false`: o gün `tavan` kadar pay alınmış ya da girdi geçersiz. Ad başına tek kayıt durur, yeni gün eskisinin üstüne yazılır. Gün geri gitmez: gece
+   * yarısını geçerken geç ulaşan dünün çağrısı bugünün payından düşer, sayacı sıfırlamaz.
+   * Bölünmez: depo okunurken bekçiye başka çağrı ulaşmaz (giriş kapısı), okumayla yazma arasında `await` yoktur. Yazılamazsa istisna çıkar, çağıran isteği göndermez.
+   */
+  async gunlukPay(ad: string, gun: string, tavan: number): Promise<boolean> {
+    if (typeof ad !== "string" || ad === "" || !gunMu(gun) || !Number.isSafeInteger(tavan)) return false;
+    const anahtar = `pay:${ad}`;
+    const onceki = await this.ctx.storage.get<PayKaydi>(anahtar);
+    const kayit = onceki === undefined || onceki.gun < gun ? { gun, sayi: 0 } : onceki;
+    if (kayit.sayi >= tavan) return false;
+    await this.ctx.storage.put<PayKaydi>(anahtar, { gun: kayit.gun, sayi: kayit.sayi + 1 });
+    return true;
   }
 
   // --- iç ---

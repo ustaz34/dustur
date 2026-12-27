@@ -1,0 +1,32 @@
+{
+  // Bildirim Worker'ı: Resmî Gazete'yi günde dört kez okur, projelerin aboneliğiyle eşleştirir, haberi GitHub işine ve programa verir (tasarım 2026-12-27 proje aboneliği §5).
+  //
+  // Kaynağa, arşive ve OAuth deposuna KENDİSİ ERİŞEMEZ: D1, R2, KV, Vectorize, AI bağı yoktur. Kapının dar girişini (`KAPI` → `ustaz-hukuk`, `GazeteKapisi`) çağırır.
+  // Ters yönde kapı, bu Worker'ın `ProjeTakip` girişine servis bağıyla ulaşır.
+  "name": "ustaz-hukuk-bildirim",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Kendi adresimize ve Cloudflare içindeki adreslere kısa yoldan gidilmez: programın adresine istek herkese açık internetten çıkar (§9).
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  // `?raw` ile içe aktarılan gömülü JSON (kanun numaraları tablosu, src/kanun-adlari.ts) metin modülü olur; kapınınkiyle aynı kural.
+  "rules": [{ "type": "Text", "globs": ["**/*.json?raw"], "fallthrough": true }],
+  // GitHub işi buraya sorar; kimliği GitHub'ın kısa ömürlü belgesidir (src/oidc.ts).
+  "workers_dev": true,
+  "preview_urls": false,
+  // Platform günlüğü kapalı; Worker'ın kendi günlüğü yalnız olay adı, kimlik ve sayı yazar.
+  "observability": { "enabled": false },
+  // İstanbul 07.10, 13.10, 19.10, 23.10. Günün olası haberi sonuncusundan sonra kurulur.
+  "triggers": { "crons": ["10 4,10,16,20 * * *"] },
+  "services": [{ "binding": "KAPI", "service": "ustaz-hukuk", "entrypoint": "GazeteKapisi" }],
+  "durable_objects": {
+    "bindings": [{ "name": "DEFTER", "class_name": "Defter" }]
+  },
+  "exports": {
+    "Defter": { "type": "durable-object", "storage": "sqlite" }
+  },
+  // Yer tutucudur: gerçek alt alan depoya yazılmaz, yayında `--var KENDI_KOKENI:<köken> --var KAPI_KOKENI:<köken>` ile verilir. Yer tutucuyla yayımlanan Worker her çağrıda açık hata verir (src/ortam.ts).
+  "vars": {
+    "KENDI_KOKENI": "https://ustaz-hukuk-bildirim.ornek.invalid",
+    "KAPI_KOKENI": "https://ustaz-hukuk.ornek.invalid"
+  }
+}

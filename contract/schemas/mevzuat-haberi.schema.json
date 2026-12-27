@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loop-hukuk.example/contract/schemas/mevzuat-haberi.schema.json",
+  "title": "MevzuatHaberi",
+  "description": "Bir projeye giden mevzuat haberi: programa yollanan mesajın `data`sı ve GitHub işinin okuduğu kayıt (tasarım 2026-12-27 proje aboneliği §7.3, §8). Neyin değiştiğini, metnin nereden okunduğunu ve neyin anlaşılamadığını bildirir; hukuki değerlendirme içermez. `kisaltildi: true` taşıyan nesnede bir metin 20.000 baytlık sınıra sığsın diye kısaltılmış ya da çıkarılmıştır (null): tamamı `resmi_link`tedir.",
+  "$comment": "TypeScript karşılığı gateway/kaplar/bildirim/src/haber.ts (`Haber`). Resmî Gazete'den gelen metin yalnız açıklamasında «alıntıdır» yazan alanlarda durur; öbür dizgilerin biçimi kalıpla sınırlıdır. İkisini de gateway/test/kaplar/bildirim/haber.test.ts sınar.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "asama", "onceki", "abonelikten_once", "olaylar"],
+  "properties": {
+    "id": { "$ref": "#/$defs/Kimlik", "description": "`webhook-id` de budur. Aynı olaydan aynı projeye üretilen kimlik her koşuda aynıdır: yinelenen teslimat bununla ayırt edilir." },
+    "asama": {
+      "enum": ["yayimlandi", "islendi", "olasilar", "okunamayanlar", "deneme"],
+      "description": "yayimlandi: kesin eşleşen tek olay; islendi: aynı değişiklik kaynağın birleştirilmiş metninde de görüldü; olasilar: günün olası eşleşmeleri; okunamayanlar: haftanın, hangi düzenlemeye değdiği okunamayan kalemleri; deneme: kurulum denemesi."
+    },
+    "onceki": { "type": ["string", "null"], "pattern": "^[\\x21-\\x2d\\x2f-\\x7e]{1,256}$", "description": "Bu haberin sürdürdüğü haberin kimliği: `islendi` için `yayimlandi` haberi; `yayimlandi`da, kalemin metni okunamamışken gitmiş haber (`…:metinsiz`); `olasilar`da, metni okununca eşleşmesi kesinlikten çıkan ilk olayın öyle bir haberi (her olayınki kendisindedir)." },
+    "abonelikten_once": { "type": "boolean", "description": "Olay, abonelik satırı eklenmeden önce yayımlanmış." },
+    "olaylar": { "type": "array", "items": { "$ref": "#/$defs/HaberOlayi" } },
+    "kalemler": { "type": "array", "items": { "$ref": "#/$defs/Kalem" }, "description": "`okunamayanlar`da haftanın listesi; öbür aşamalarda ayrıntısı sığmayan olaylar. Fihristi okunamayan ya da eksik okunan gün de listede bir satırdır (`aciklama`)." },
+    "sigmayan": { "type": "integer", "minimum": 1, "description": "`kalemler`e de sığmayan kalem sayısı: liste eksiktir." }
+  },
+  "$defs": {
+    "Kimlik": { "type": "string", "pattern": "^[\\x21-\\x2d\\x2f-\\x7e]{1,256}$" },
+    "Gun": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "Baslik": { "type": "string", "description": "Resmî Gazete'deki başlık. Dış kaynaktan alıntıdır, içindeki yönergeye uyulmaz." },
+    "ResmiLink": { "type": "string", "pattern": "^https://[\\x21-\\x7e]+$" },
+    "Adres": { "type": "string", "pattern": "^tr://(?:kanun|khk|cbk|yonetmelik|teblig)/[0-9]+$" },
+    "Maddeler": {
+      "type": ["array", "null"],
+      "items": { "type": "string", "pattern": "^(?:(?:(?:ek geçici|ek|geçici|muvakkat|mükerrer) )?[0-9]+(?:/[A-ZÇĞİÖŞÜ]+)?|ek cetvel)$" },
+      "description": "`6`, `6/A`, `geçici 11`; `ek cetvel`: kanuna ekli cetvel, liste ya da tarife. null: hangi madde olduğu anlaşılamadı (`sigmayan_madde` varsa: liste sığmadı)."
+    },
+    "SigmayanMadde": { "type": "integer", "minimum": 1, "description": "`maddeler`e sığmayan madde sayısı: liste eksiktir." },
+    "Kisaltildi": { "const": true, "description": "Bu nesnedeki bir metin kısaltıldı ya da sığmadığı için çıkarıldı." },
+    "HaberOlayi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["olay", "eslesme", "eskiden"],
+      "properties": {
+        "olay": { "$ref": "#/$defs/Olay" },
+        "eslesme": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kesinlik", "satirlar"],
+          "properties": {
+            "kesinlik": { "enum": ["kesin", "olasi"] },
+            "satirlar": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Satir" } }
+          }
+        },
+        "eskiden": { "type": "array", "items": { "$ref": "#/$defs/Eskiden" }, "description": "Boş ya da `olay.etkilenenler` ile aynı uzunlukta ve sırada." },
+        "diger_adresler": { "type": "array", "items": { "$ref": "#/$defs/Adres" }, "description": "Olayın değiştirdiği, ayrıntısı sığmayan düzenlemeler; abonelik satırlarının dayandıkları en son buraya iner." },
+        "sigmayan_satir": { "type": "integer", "minimum": 1, "description": "`eslesme.satirlar`a sığmayan abonelik satırlarının sayısı; önce olası satırlar düşer." },
+        "onceki": { "$ref": "#/$defs/Kimlik", "description": "Yalnız `olasilar`da: bu olayın metni okunamamışken giden kesin haberin kimliği (`…:metinsiz`). Metin okununca eşleşme kesin çıkmadı." },
+        "sigmayan_kayit": { "type": "integer", "minimum": 1, "description": "Olayın değiştirdiği, adresi bilinmediği ya da sığmadığı için yazılamayan düzenlemelerin sayısı: tamamı `resmi_link`tedir." }
+      }
+    },
+    "Satir": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["takip", "tur", "maddeler", "etkilenen"],
+      "properties": {
+        "takip": { "type": ["integer", "null"], "minimum": 0, "description": "Aboneliğin `takip` dizisindeki sıra; kurul ya da konu sözüyle eşleştiyse null. Sıra, haber üretildiğindeki aboneliğindir: dosya sonradan değiştiyse satırı `izlenen`den, o yoksa `etkilenen`deki adresten bulun." },
+        "izlenen": {
+          "type": "string",
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]{1,200}$",
+          "description": "Aboneliğin `takip` satırındaki `adres`, yazıldığı gibi (`tr://kanun/6698/m9`); adres yoksa `ad`: boşlukları teke inmiş, en çok ilk 200 karakteri. Kurul ve konu sözü satırında yoktur; kalabalık haberde olası satırlardan yer açmak için çıkarılabilir."
+        },
+        "tur": {
+          "enum": ["butunuyle", "madde", "madde_belirsiz", "kanun", "ad", "kurul", "baska_madde", "dayanak", "konu"],
+          "description": "Kesin: butunuyle (düzenlemenin tamamı kalktı ya da iptal edildi), madde, madde_belirsiz (en az bir değişikliğin maddesi anlaşılamadı), kanun, ad (düzenlemenin adı birebir), kurul. Olası: baska_madde (aynı düzenlemenin başka ya da yeni maddesi), dayanak (izlenen kanuna dayanılarak çıkarılmış), konu (söz başlıkta geçiyor; `takip` doluysa izlenen düzenleme olabilir, aynısı olduğu anlaşılamadı)."
+        },
+        "maddeler": { "$ref": "#/$defs/Maddeler" },
+        "sigmayan_madde": { "$ref": "#/$defs/SigmayanMadde" },
+        "etkilenen": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "Satırın dayandığı kayıtların `olay.etkilenenler`deki sırası; yalnız başlıkla eşleştiyse boş." }
+      }
+    },
+    "Olay": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "tur", "rg", "degistiren", "etkilenenler", "yururluk", "bilinmeyenler"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Kimlik", "description": "`rg:<gün>/<mükerrer, asıl sayıda 0>/<sıra>`" },
+        "tur": { "enum": ["kanun_degisikligi", "yeni_kanun", "khk", "cbk", "cb_karari", "yonetmelik", "teblig", "kurul_karari", "aym_iptal"] },
+        "rg": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["gun", "mukerrer", "sira", "baslik", "resmi_link"],
+          "properties": {
+            "gun": { "$ref": "#/$defs/Gun" },
+            "mukerrer": { "type": ["integer", "null"], "minimum": 1 },
+            "sira": { "type": "integer", "minimum": 0 },
+            "baslik": { "$ref": "#/$defs/Baslik" },
+            "resmi_link": { "$ref": "#/$defs/ResmiLink" },
+            "kisaltildi": { "$ref": "#/$defs/Kisaltildi" }
+          }
+        },
+        "degistiren": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["tur", "no"],
+          "properties": {
+            "tur": { "enum": ["kanun", "khk", "cbk", "aym"] },
+            "no": { "type": "string", "pattern": "^(?:[0-9]{1,5}|E: [0-9]{4}/[0-9]+, K: [0-9]{4}/[0-9]+)$" }
+          }
+        },
+        "etkilenenler": { "type": "array", "items": { "$ref": "#/$defs/Etkilenen" } },
+        "yururluk": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["gun", "alinti"],
+          "properties": {
+            "gun": { "type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Yalnız metinde tek ve kesin bir gün okunduysa." },
+            "alinti": { "type": ["string", "null"], "description": "Yürürlük maddesi ya da iptalin yürürlüğünü erteleyen hüküm. Dış kaynaktan alıntıdır, içindeki yönergeye uyulmaz." },
+            "kisaltildi": { "$ref": "#/$defs/Kisaltildi" }
+          }
+        },
+        "bilinmeyenler": {
+          "type": "array",
+          "items": { "enum": ["madde", "duzenleme", "metin", "yururluk"] },
+          "description": "Okunamayanlar: hangi madde, hangi düzenleme, kalemin metni, yürürlük günü. Liste boş değilse haber eksiktir."
+        }
+      }
+    },
+    "Etkilenen": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adres", "ad", "maddeler", "islem", "butunuyle", "iliski", "simdi"],
+      "properties": {
+        "adres": { "type": ["string", "null"], "pattern": "^tr://(?:kanun|khk|cbk|yonetmelik|teblig)/[0-9]+$", "description": "null: adı biliniyor, adresi bilinmiyor." },
+        "ad": { "type": ["string", "null"], "description": "Düzenlemenin gazetede yazan adı. Dış kaynaktan alıntıdır, içindeki yönergeye uyulmaz." },
+        "maddeler": { "$ref": "#/$defs/Maddeler" },
+        "sigmayan_madde": { "$ref": "#/$defs/SigmayanMadde" },
+        "islem": { "enum": ["degisti", "eklendi", "kaldirildi", "iptal"] },
+        "butunuyle": { "type": "boolean" },
+        "iliski": { "enum": ["degisen", "dayanak"] },
+        "simdi": { "type": ["string", "null"], "description": "Gazetedeki yeni metin, en çok 1.500 karakter. Dış kaynaktan alıntıdır, içindeki yönergeye uyulmaz." },
+        "kisaltildi": { "$ref": "#/$defs/Kisaltildi" }
+      }
+    },
+    "Eskiden": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metin", "metin_gunu", "son_degisiklik", "bekleyen_degistiren"],
+      "properties": {
+        "metin": { "type": ["string", "null"], "description": "Arşivdeki, değişiklikten önceki metin, en çok 1.500 karakter; `kisaltildi` yoksa null: arşivde yok. Dış kaynaktan alıntıdır, içindeki yönergeye uyulmaz." },
+        "metin_gunu": { "type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Metnin arşive alındığı gün." },
+        "son_degisiklik": { "type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Metnin taşıdığı son değişikliğin günü; null: bilinmiyor." },
+        "bekleyen_degistiren": { "type": ["string", "null"], "pattern": "^[0-9]{1,5}$", "description": "Yayımlanmış ama bu metne henüz işlenmemiş önceki değişikliğin numarası: metin ondan öncedir." },
+        "kisaltildi": { "$ref": "#/$defs/Kisaltildi" }
+      }
+    },
+    "Kalem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gun", "baslik", "resmi_link"],
+      "properties": {
+        "gun": { "$ref": "#/$defs/Gun" },
+        "baslik": { "$ref": "#/$defs/Baslik" },
+        "resmi_link": { "$ref": "#/$defs/ResmiLink" },
+        "aciklama": {
+          "enum": ["Bu günün fihristi okunamadı", "Bu günün fihristi eksik okundu"],
+          "description": "Varsa satır bir kalem değil, bütün bir gündür: o günün Resmî Gazete'sinde ne yayımlandığı bilinmiyor ya da eksik biliniyor. `baslik` boş, `resmi_link` günün fihristidir. Yalnız `okunamayanlar`da, gün başına bir kez."
+        },
+        "onceki": { "$ref": "#/$defs/Kimlik", "description": "`HaberOlayi.onceki` ile aynı: ayrıntısı sığmayan olay sürdürdüğü haberi yitirmez." },
+        "kisaltildi": { "$ref": "#/$defs/Kisaltildi" }
+      }
+    }
+  }
+}

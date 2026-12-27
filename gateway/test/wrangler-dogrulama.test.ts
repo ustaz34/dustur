@@ -28,6 +28,7 @@ const IZLENEN_YAPILANDIRMALAR = [
   ["ölçüm Worker'ı", join(GATEWAY, "wrangler.olcum.jsonc")],
   ["arşiv içe aktarma Worker'ı", join(GATEWAY, "wrangler.ice-aktarma.jsonc")],
   ["TLS köprüsü Worker'ı", join(KOPRU, "wrangler.jsonc")],
+  ["bildirim Worker'ı", join(GATEWAY, "kaplar", "bildirim", "wrangler.jsonc")],
 ] as const;
 
 /**

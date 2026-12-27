@@ -136,6 +136,7 @@ Kuru koşu (`--dry-run`) hesabı denetlemez: sıra yanlışsa hata ancak canlı 
 | 13 | **Doğrulama** ve ilk canlı deneme (KVKK köprüsünün ilk çağrısı dâhil) | §A.8, §A.9 | `kaynak_saglik` (`kaynak="hepsi"`) ilk kanaryadan sonra `saglikli` |
 | 14 | *(Yalnız eski kurulumdan geçiyorsanız)* eski TR işçisi secret'larını silin — **yeni sürüm yayında ve 13. adım geçtikten sonra** | §A.13 | `secret list` çıktısında `TR_ISCI_*` yok |
 | 15 | *(İsteğe bağlı)* arşiv içe aktarma Worker'ı — kapı çalıştıktan **sonra**. Kanun maddelerinde konu araması için en az `mevzuat-tohum` gerekir; yüklenmezse arşiv boştur | §D.4 | `workflows instances list` |
+| 16 | *(İsteğe bağlı)* proje aboneliği: bildirim Worker'ı — kapı çalıştıktan **sonra** | §A.14 | `proje_takip` `durum` yanıt verir |
 
 Maliyet: Workers Paid taban ücreti sabittir; arşiv kalemleri ve köprü Container süresi kullanıma göre faturalanır. Dahil kotanın üstündeki kalemler ve kod tavanının **dışında** kalanlar §D.1'de, ham depo saklama politikası §D.7'dedir.
 
@@ -690,6 +691,34 @@ npx wrangler secret delete TR_ISCI_ACCESS_SECRET
 ```
 
 PowerShell'de komutlar aynıdır. Her komut onay ister; var olmayan bir secret için hata vermesi zararsızdır. Sonunda `npx wrangler secret list` yalnız bugün gerekenleri göstermelidir (`SAHIP_EPOSTA`; geçici yayında ayrıca `GELISTIRME_API_ANAHTARI`, §A.10).
+
+### A.14 Proje aboneliği: bildirim Worker'ı (isteğe bağlı)
+
+**Ne yapar.** `ustaz-hukuk-bildirim` (`gateway/kaplar/bildirim/`) Resmî Gazete'yi günde dört kez okur; projenizin abone olduğu düzenleme değişince projenin GitHub deposuna ve isterseniz programınızın adresine haber yollar. Kurulmazsa kapı eskisi gibi çalışır; `proje_takip` aracı «bildirim Worker'ı kurulu değil» der. Yeni sır, D1 yazımı ya da kuyruk gerektirmez.
+
+**Sıra: kapı → bildirim → kapı.** İkisi birbirine bağlanır: bildirim, gazeteyi yalnız kapının `GazeteKapisi` girişinden okur; kapı, `proje_takip` işlerini `BILDIRIM` bağıyla iletir. Var olmayan Worker'a bağ `wrangler deploy`u düşürdüğü için izlenen `gateway/wrangler.jsonc`te `BILDIRIM` yorum satırıdır.
+
+1. Kapı yayında olsun (§A.6); bu sürüm `GazeteKapisi`ni taşımalıdır.
+2. İki adresi komutta verin (sonda `/` yok); depodaki dosyada yer tutucu durur, gerçek adres oraya yazılmaz:
+
+   ```sh
+   cd gateway/kaplar/bildirim
+   npx wrangler deploy --var KENDI_KOKENI:https://ustaz-hukuk-bildirim.<alt-alanınız>.workers.dev --var KAPI_KOKENI:https://ustaz-hukuk.<alt-alanınız>.workers.dev
+   ```
+
+   `KENDI_KOKENI` GitHub kimlik belgesinin hedef kitlesidir: yanlışsa bütün GitHub işleri 401 alır. Adres verilmeden yayımlanan Worker her çağrıda `yapilandirma_eksik` döner. Her yeniden yayında iki `--var` yine verilir.
+3. `gateway/wrangler.yerel.jsonc`te `services` dizisindeki `BILDIRIM` satırını açın ve kapıyı yeniden yayımlayın (§A.6). `npm run yapilandirma-esitligi` bu satırı «fazla» diye yazar; beklenen farktır.
+4. Denetim: MCP'de `proje_takip` `durum`. İlk okumadan önce `son_okuma` boştur; okumalar 07.10, 13.10, 19.10 ve 23.10'dadır (İstanbul).
+
+Projeyi abone etmek için ajanınıza «proje aboneliği kur» deyin; projeye giren dosyalar `tools/proje-takip/`dedir.
+
+**Sınırları.**
+
+- Haber aynı gün hedeflidir, dakikasında değildir. Yalnız Resmî Gazete'de yayımlanan değişiklik görülür; KVKK, Reklam Kurulu ve Rekabet Kurulunun yalnız kendi sitelerinde yayımladığı kararlar görülmez.
+- Bir kanuna abone olmak, o kanuna dayanan yönetmeliğin **değişikliğini** her zaman yakalamaz: değişiklik yönetmelikleri çoğu kez dayandıkları kanunu yazmaz. İzlemek istediğiniz yönetmeliği adıyla ayrıca ekleyin.
+- Gazeteye bildirim için günde en çok 40 istek gider; sığmayan sonraki okumaya kalır ve `durum`da görünür.
+
+**Kaldırma** (canlıda denenmedi). Önce kapıdaki `BILDIRIM` satırını kapatıp kapıyı yayımlayın, sonra bildirim dizininde `npx wrangler delete`. Durable Object ile birlikte abonelikler ve haber geçmişi silinir.
 
 ---
 

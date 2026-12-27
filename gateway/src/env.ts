@@ -50,6 +50,8 @@ export interface Env {
   ARSIV_PAKET: R2Bucket;
   /** TLS köprüsü Worker'ına servis bağlaması (kvkk.gov.tr gibi ara sertifikasız siteler; src/kaynak/kopru.ts). İsteğe bağlı: yoksa `egress: kap` kaynakları açık hata verir (`ayristirma/kopru_yok`). */
   TLS_KOPRUSU?: Fetcher;
+  /** Bildirim Worker'ının RPC girişi (`kaplar/bildirim` `ProjeTakip`; işlemleri `yuz.ts` `RpcIslemleri`). İsteğe bağlı: yoksa `proje_takip` Worker'ın kurulu olmadığını söyler (`araclar/proje-takip-govde.ts`). */
+  BILDIRIM?: { cagir(islem: string, girdi: unknown): Promise<unknown> };
   // Not: içe aktarma Workflow'ları (`KorpusIceAktarma`, `MevzuatTohum`) kapıda DEĞİL, ayrı içe aktarma Worker'ındadır (wrangler.ice-aktarma.jsonc); kapıda `KORPUS_AKTAR`/`MEVZUAT_TOHUM`
   // bağlaması yoktur. Sınıflar bu `Env` tipini yalnız kullandıkları bağlamalar için okur (ARSIV_SICAK, ARSIV_SOGUK, ARSIV_PAKET, UA_ILETISIM).
   /** Arşivin Workers AI çağrılarının geçtiği AI Gateway kimliği (`vars`; sır değildir). Boşsa gömme çağrısı yapılmaz (kapalı başarısız). */

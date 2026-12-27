@@ -1984,7 +1984,7 @@ describe("araç sözleşmesi", () => {
     const kayitli: string[] = [];
     araclariKaydet({ registerTool: (ad: string) => kayitli.push(ad), registerResource: () => undefined } as unknown as McpServer, { env: {} as Env, manifestler: gercekManifestler });
     expect(sozlesme.araclar.map((a) => a.name)).toEqual(kayitli.sort());
-    expect(sozlesme.araclar).toHaveLength(22); // sayı bilerek değişir: README, `araclar/index.ts` ve yayın notları da güncellenir
+    expect(sozlesme.araclar).toHaveLength(23); // sayı bilerek değişir: README, `araclar/index.ts` ve yayın notları da güncellenir
     expect(sozlesme.araclar.map((a) => a.name)).toEqual(expect.arrayContaining(["uyum_kontrol", "sema_tara"]));
     for (const ad of ["uyum_kontrol", "sema_tara"]) {
       const a = sozlesme.araclar.find((x) => x.name === ad)!;

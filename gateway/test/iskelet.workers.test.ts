@@ -52,6 +52,7 @@ const ARAC_ADLARI = [
   "mevzuat_getir",
   "mevzuat_takip",
   "mevzuat_tarihce",
+  "proje_takip",
   "resmi_gazete_ara",
   "resmi_veri",
   "sema_tara",

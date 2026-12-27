@@ -1157,6 +1157,22 @@ export const TakipSonucu = z.strictObject({
 });
 export type TakipSonucu = z.infer<typeof TakipSonucu>;
 
+export const PROJE_TAKIP_ISLEMLERI = ["oner", "esitle", "yeni", "durum", "adres_ekle", "adres_sil", "depo_ekle", "dene", "yeniden_yolla"] as const;
+/**
+ * `proje_takip` sonucu (`tip: "proje_takip"`). `tamam: false`: bildirim Worker'ı işlemi yapmadı, `neden` sabit kodudur ve ne yapılacağını not söyler. `veri` işlemin yanıtıdır: biçimi `kaplar/bildirim/src/yuz.ts`
+ * `RpcIslemleri`nde, haberinki `contract/schemas/mevzuat-haberi.schema.json`dadır; `oner`inki `araclar/proje-takip-govde.ts`te.
+ */
+export const ProjeTakipSonucu = z.strictObject({
+  tip: z.literal("proje_takip"),
+  islem: z.enum(PROJE_TAKIP_ISLEMLERI),
+  tamam: z.boolean(),
+  neden: z.string().nullable(),
+  hatalar: z.array(z.strictObject({ satir: z.string(), neden: z.string() })),
+  veri: z.record(z.string(), z.unknown()).nullable(),
+  ...Ayrilmis,
+});
+export type ProjeTakipSonucu = z.infer<typeof ProjeTakipSonucu>;
+
 // --- toplu iş satırı (`toplu_sorgu`, tasarım 2026-12-23 toplu sorgu §7–§10) -------------------------------------------------------------
 
 const AdayKaydi = z.discriminatedUnion("tip", [Kunye, MevzuatKunye]);
@@ -1230,6 +1246,7 @@ export const Sonuc = z.discriminatedUnion("tip", [
   ResmiVeri,
   TarihceSonucu,
   TakipSonucu,
+  ProjeTakipSonucu,
   TopluIs,
 ]);
 export type Sonuc = z.infer<typeof Sonuc>;

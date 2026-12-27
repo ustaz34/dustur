@@ -18,6 +18,7 @@ Türk hukukuna değen her işte, araç çağırmadan önce. Düşünme sırası 
 - Kişisel veri, aydınlatma metni, rıza, ihlal: `kvkk-incelemesi`.
 - Sözleşme ya da kullanım koşulu: `sozlesme-inceleme`.
 - Hükmün bugünkü ya da eski hâli, değişiklik takibi: `mevzuat-degisikligi`.
+- Programı ilgilendiren hukuk değişince haber gelsin: `proje-aboneligi`.
 - İdari para cezası: `idari-ceza-itiraz`.
 - Teslimden hemen önce, her işte: `son-kontrol`.
 

@@ -11,6 +11,7 @@ import idariCezaItiraz from "../yetenekler/idari-ceza-itiraz/SKILL.md?raw";
 import karsiGorus from "../yetenekler/karsi-gorus/SKILL.md?raw";
 import kvkkIncelemesi from "../yetenekler/kvkk-incelemesi/SKILL.md?raw";
 import mevzuatDegisikligi from "../yetenekler/mevzuat-degisikligi/SKILL.md?raw";
+import projeAboneligi from "../yetenekler/proje-aboneligi/SKILL.md?raw";
 import sonKontrol from "../yetenekler/son-kontrol/SKILL.md?raw";
 import sozlesmeInceleme from "../yetenekler/sozlesme-inceleme/SKILL.md?raw";
 import sureHesabi from "../yetenekler/sure-hesabi/SKILL.md?raw";
@@ -37,6 +38,7 @@ export const YETENEKLER: readonly Yetenek[] = [
   kvkkIncelemesi,
   sozlesmeInceleme,
   mevzuatDegisikligi,
+  projeAboneligi,
   idariCezaItiraz,
   sonKontrol,
 ].map(oku);

@@ -75,6 +75,7 @@ BEKLENEN_GECERLI_ZARF = {
     "gecerli_kaynak_aktif_degil",
     "gecerli_sonuc_yok",
     "gecerli_takip",
+    "gecerli_proje_takip",
     "gecerli_tarihce",
     "gecerli_karisik_tipler",
     "gecerli_belgeli",

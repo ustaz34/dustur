@@ -2572,7 +2572,7 @@ describe("depo ve iç hatalar", () => {
     // Aşağıdaki ikinci denetim yüzey değil, savunma derinliğidir: bellek durumu (kuyruk, tek uçuş, devre, damga) örnek özelliği olarak sızmamalı; çerçevenin
     // alanları (`ctx`, `env`) ve testlerin enjeksiyon alanları (`saat`, `manifestler`, `kaynakKatmaniYukle`, `kaynakCagir`) dışında örnek özelliği yoktur.
     // (RPC ile çağırmayı denemek yerine yüzeyin kendisi sınanır: reddedilen RPC, test havuzunda işlenmeyen bir ret olarak raporlanır.)
-    expect(Object.getOwnPropertyNames(KovaBekcisi.prototype).sort()).toEqual(["cagir", "constructor", "durum"]);
+    expect(Object.getOwnPropertyNames(KovaBekcisi.prototype).sort()).toEqual(["cagir", "constructor", "durum", "gunlukPay"]);
     const stub = await bekciAl("bedesten");
     const kendiOzellikleri = await runInDurableObject(stub, (bekci: KovaBekcisi) =>
       Object.getOwnPropertyNames(bekci).filter((ad) => !["ctx", "env", "saat", "manifestler", "kaynakKatmaniYukle", "kaynakCagir"].includes(ad)),

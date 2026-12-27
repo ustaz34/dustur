@@ -1404,6 +1404,22 @@ class TakipSonucu(_Ayrilmis):
     bakilan_son_gun: Tarih | None
 
 
+class ProjeTakipHatasi(_Taban):
+    satir: str
+    neden: str
+
+
+class ProjeTakipSonucu(_Ayrilmis):
+    """`proje_takip` sonucu. `tamam` yanlışsa bildirim Worker'ı işlemi yapmadı: `neden` sabit koddur, ne yapılacağını not söyler."""
+
+    tip: Literal["proje_takip"]
+    islem: Literal["oner", "esitle", "yeni", "durum", "adres_ekle", "adres_sil", "depo_ekle", "dene", "yeniden_yolla"]
+    tamam: bool
+    neden: str | None
+    hatalar: list[ProjeTakipHatasi]
+    veri: dict[str, Any] | None
+
+
 # --- toplu iş satırı (`toplu_sorgu`) --------------------------------------------------
 # Yalnız kapıda üretilir; burada sözleşmenin aynası olarak durur.
 
@@ -1471,7 +1487,7 @@ class TopluDokum(_Taban):
 
 
 Sonuc = Annotated[
-    Union[Kunye, MevzuatKunye, RGKalemi, KurumBelgesi, MaddeDugumu, DogrulamaSonucu, SaglikSonucu, UyumSonucu, KarsiTezSonucu, HesapSonucu, ResmiVeri, TarihceSonucu, TakipSonucu, TopluIs],
+    Union[Kunye, MevzuatKunye, RGKalemi, KurumBelgesi, MaddeDugumu, DogrulamaSonucu, SaglikSonucu, UyumSonucu, KarsiTezSonucu, HesapSonucu, ResmiVeri, TarihceSonucu, TakipSonucu, ProjeTakipSonucu, TopluIs],
     Field(discriminator="tip"),
 ]
 """`tip` alanına göre ayrılan birleşim. `resmi_link` karar, mevzuat, rg, kurum_belgesi ve resmi_veri tiplerinde zorunludur."""
