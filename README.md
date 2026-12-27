@@ -215,7 +215,7 @@ Aracı siz seçmezsiniz; ajan soruya göre çağırır. Girdi sözleşmesi: [`co
 
 ### Planla ve birleştir
 
-- `yetenek_getir`: hukuki bir işin adım adım planı. Planlar (`gateway/yetenekler/`) MCP Skills uzantısıyla, bu uzantıyı bilmeyen istemciye bu araçla verilir; hukukçu incelemesinden geçmediler.
+- `yetenek_getir`: hukuki bir işin adım adım planı. On dört plan vardır; nereden başlayacağınızı bilmiyorsanız «Düstur'la neler yapabilirim?» diye sorun. Planlar (`gateway/yetenekler/`) MCP Skills uzantısıyla, bu uzantıyı bilmeyen istemciye bu araçla verilir; hukukçu incelemesinden geçmediler.
 - `toplu_sorgu`: birden çok arama, atıf ve belge tek istekte
 
 ### Eski adlar
@@ -224,12 +224,13 @@ Aracı siz seçmezsiniz; ajan soruya göre çağırır. Girdi sözleşmesi: [`co
 
 ## Proje aboneliği
 
-Programınızın dayandığı hukuk değişince haber size gelsin istiyorsanız Claude Code'a «bu projeyi mevzuata abone yap» yazın. Ajan programı inceler, izlenecek maddeleri çıkarır ve listeyi onayınıza sunar.
+Programınızın dayandığı hukuk değişince haber size gelsin istiyorsanız Claude Code'a «bu projeyi mevzuata bağla» yazın. Kod yazılmamış olabilir: ajan programı ya da fikri inceler, izlenecek düzenlemeleri kendisi bulup abone olur, her satırın nedenini gösterir ve çıkarılacak ya da eklenecek olanı sorar.
 
+- **Evetiniz olmadan yapılmayanlar:** deponuza iş dosyası konması, programınızın adresinin eklenmesi, commit ve push, projenin silinmesi. Vazgeçerseniz «bu projenin aboneliğini kaldır» deyin; silme geri alınamaz.
 - **Kanallar:** projenin GitHub'ında açılan kayıt, programınızın adresine giden imzalı mesaj, Claude Code'da `proje_takip`. İlk ikisinden biri yeter; ikisi birlikteyken biri susarsa öbürü bunu söyler.
 - **Ne zaman:** Resmî Gazete günde dört kez okunur. Haber aynı gün hedeflidir, dakikasında değildir.
 - **Sunucuya ne gider:** yalnız düzenlemenin adresi ve adı, konu ve kurul. Dosya yolu, gerekçe ve kod projede kalır.
-- **Sınırı:** uyum kuralları bütün hukuku kapsamaz, liste sizin onayladığınız kadardır. Haber neyin değiştiğini gösterir, ne yapılacağını söylemez.
+- **Sınırı:** uyum kuralları bütün hukuku kapsamaz, ajanın bulamadığı düzenleme izlenmez; listeyi gözden geçirin. Haber neyin değiştiğini gösterir, ne yapılacağını söylemez.
 - **Durumu:** 27 Aralık 2026'da yayımlandı, ölçümü sürüyor ([bugüne kadarki sonuçlar](docs/olcum/2026-12-27-proje-aboneligi.md)). Ölçüm bitene kadar haberleri deneme sayın.
 
 Bunun için ayrı bir bildirim Worker'ı kurulur (`docs/kurulum.md` A.14); kurulu değilse `proje_takip` bunu söyler, öbür araçlar etkilenmez.

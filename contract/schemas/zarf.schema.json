@@ -1951,7 +1951,7 @@
       "required": ["tip", "islem", "tamam", "neden", "hatalar", "veri"],
       "properties": {
         "tip": { "const": "proje_takip" },
-        "islem": { "enum": ["oner", "esitle", "yeni", "durum", "adres_ekle", "adres_sil", "depo_ekle", "dene", "yeniden_yolla"] },
+        "islem": { "enum": ["oner", "esitle", "yeni", "durum", "adres_ekle", "adres_sil", "depo_ekle", "dene", "yeniden_yolla", "kaldir"] },
         "tamam": { "type": "boolean" },
         "neden": { "type": ["string", "null"] },
         "hatalar": {

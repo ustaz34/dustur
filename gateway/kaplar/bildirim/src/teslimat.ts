@@ -23,9 +23,11 @@ export const ARALIKLAR_SN = [0, 5, 300, 1_800, 7_200, 18_000, 36_000, 50_400, 72
 export const GUNLUK_TAVAN = 200;
 /**
  * Bir projenin bir İstanbul günündeki en çok sınama İSTEĞİ, yeniden denemeler dahil. Sahipliği bilinmeyen adrese giden bütün istek budur: sayaç projeye bağlıdır, adresi silip yeniden eklemek ya da
- * sorgusunu, alt alanını değiştirmek onu sıfırlamaz.
+ * sorgusunu, alt alanını değiştirmek onu sıfırlamaz. Projenin kendisi silinirse sayı `SILINEN` satırına geçer.
  */
 export const SINAMA_TAVANI = 50;
+/** `teslimat_gun`da bugün silinen projelerin sınama istekleri. Her projenin tavanına sayılır: projeyi silip yeniden kurmak payı yenilemez. Hiçbir proje numarası bu biçimde değildir. */
+const SILINEN = "silinen";
 /** Bir projenin en çok kayıtlı adresi. */
 export const UC_AZAMI = 10;
 
@@ -82,7 +84,7 @@ export type TeslimatDurumu = {
   gunluk_tavan: number;
   /** Doluysa yeni haberler ertesi güne kaldı. */
   tavan_doldu: boolean;
-  /** Bugünkü sınama isteği, yeniden denemeler dahil. */
+  /** Bugünkü sınama isteği, yeniden denemeler ve bugün silinmiş projelerinki dahil; tavan bununla ölçülür. */
   bugun_sinama: number;
   sinama_tavani: number;
   /** Doluysa sınamalar ertesi güne kaldı, yeni adres eklenmez. */
@@ -198,7 +200,9 @@ export class Teslimat {
     if (eski && an - eski.sinama_an < SINAMA_ARASI_MS) return { tamam: false, neden: "bu adrese az önce sınama açıldı; en az bir dakika sonra yeniden deneyin" };
     const bugunku = eski && gun(eski.sinama_an) === gun(an) ? eski.sinama_sayi : 0;
     if (bugunku >= SINAMA_GUNLUK) return { tamam: false, neden: `bu adres bugün ${SINAMA_GUNLUK} kez sınandı; yarın yeniden deneyin` };
-    if (this.#bugun(proje, an).sinama >= SINAMA_TAVANI) return { tamam: false, neden: `bu projenin bugünkü ${SINAMA_TAVANI} sınama isteği doldu; yarın yeniden deneyin` };
+    const { sinama, silinen } = this.#bugun(proje, an);
+    if (sinama >= SINAMA_TAVANI)
+      return { tamam: false, neden: silinen > 0 ? "bugünün sınama payı doldu (silinen projelerin istekleri de sayılır); yeni adres yarın eklenir" : `bu projenin bugünkü ${SINAMA_TAVANI} sınama isteği doldu; yarın yeniden deneyin` };
     const uc = eski?.uc ?? `uc_${rastgeleKimlik()}`;
     this.#sql.exec(
       `INSERT INTO teslimat_uc (uc, proje, url, durum, sinama_an, sinama_sayi) VALUES (?, ?, ?, 'dogrulanmadi', ?, ?)
@@ -221,6 +225,23 @@ export class Teslimat {
     const { n } = this.#sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM teslimat_is WHERE uc = ? AND sinama IS NULL AND durum != 'teslim'", uc).one();
     this.#sql.exec("DELETE FROM teslimat_is WHERE uc = ?", uc);
     return n;
+  }
+
+  /**
+   * Projenin bütün adreslerini, mesajlarını ve günlük sayacını siler; silinen adres sayısını döner. Bugünün sınama sayısı `SILINEN` satırına geçer. Yolda olan isteğin sonucu yazılmaz. Çağıran tek parçada
+   * çalıştırır.
+   */
+  projeSil(proje: string): number {
+    this.#sql.exec(
+      `INSERT INTO teslimat_gun (proje, gun, haber, sinama) SELECT ?, gun, 0, sinama FROM teslimat_gun WHERE proje = ? AND gun = ? AND sinama > 0
+        ON CONFLICT (proje, gun) DO UPDATE SET sinama = sinama + excluded.sinama`,
+      SILINEN,
+      proje,
+      gun(this.#saat.simdi()),
+    );
+    this.#sql.exec("DELETE FROM teslimat_is WHERE uc IN (SELECT uc FROM teslimat_uc WHERE proje = ?)", proje);
+    this.#sql.exec("DELETE FROM teslimat_gun WHERE proje = ?", proje);
+    return this.#sql.exec("DELETE FROM teslimat_uc WHERE proje = ? RETURNING uc", proje).toArray().length;
   }
 
   // --- mesajlar ---------------------------------------------------------------------------
@@ -362,13 +383,20 @@ export class Teslimat {
       if (isler.length === 0) return;
       kalan -= isler.length;
       const anahtarlar = await Promise.all((await this.#gecerliAnahtarlar(this.#simdi(an))).map((a) => ozelAnahtar(a.ozel)));
-      await Promise.all(isler.filter((i) => this.#basla(i, this.#simdi(an))).map(async (i) => this.#bitir(i, await this.#yolla(i, anahtarlar, an), this.#simdi(an))));
+      await Promise.all(
+        isler
+          .filter((i) => this.#basla(i, this.#simdi(an)))
+          .map(async (i) => {
+            const sonuc = await this.#yolla(i, anahtarlar, an);
+            if (sonuc !== null) this.#bitir(i, sonuc, this.#simdi(an));
+          }),
+      );
     }
   }
 
   /** Denemeyi istekten önce yazar. `false`: bu iş şimdi yollanmaz. Anahtar beklenirken silinmiş ya da kapanmış iş de yollanmaz. */
   #basla(i: Is, an: number): boolean {
-    if (this.#sql.exec(`SELECT i.sira ${GIDEBILEN} AND i.sira = ?`, i.sira).toArray().length === 0) return false;
+    if (!this.#gidebilirMi(i)) return false;
     if (this.#hakBitti(i)) {
       // Son deneme yolda kesilmiş: sonucu bilinmiyor.
       this.#birak(i, "yarim_kaldi", an);
@@ -404,6 +432,11 @@ export class Teslimat {
     return true;
   }
 
+  /** İş hâlâ yerinde mi: seçildikten sonra silinmiş ya da adresi kapanmış olabilir. */
+  #gidebilirMi(i: Is): boolean {
+    return this.#sql.exec(`SELECT i.sira ${GIDEBILEN} AND i.sira = ?`, i.sira).toArray().length > 0;
+  }
+
   #hakBitti(i: Is): boolean {
     return i.deneme >= (i.sinama === null ? ARALIKLAR_SN.length : SINAMA_DENEMESI);
   }
@@ -414,9 +447,11 @@ export class Teslimat {
     return an + Math.round(sn * 1_000 * (1 + PAY * this.#rastgele()));
   }
 
-  async #yolla(i: Is, anahtarlar: readonly CryptoKey[], an: number): Promise<Sonuc> {
+  /** null: imzalanırken silindi, istek çıkmadı. */
+  async #yolla(i: Is, anahtarlar: readonly CryptoKey[], an: number): Promise<Sonuc | null> {
     const zaman = Math.floor(this.#simdi(an) / 1_000);
     const imzalar = await Promise.all(anahtarlar.map((a) => imzala(a, { uc: i.uc, id: i.id, zaman, govde: i.govde })));
+    if (!this.#gidebilirMi(i)) return null;
     const headers = { "content-type": "application/json", "user-agent": "loop-hukuk-altyapi", "webhook-id": i.id, "webhook-timestamp": String(zaman), "webhook-signature": imzalar.join(" ") };
     const istek = new AbortController();
     const bitti = new AbortController();
@@ -468,8 +503,16 @@ export class Teslimat {
     if (vardi) gunluk("teslim_edilemedi", { uc: i.uc, neden });
   }
 
-  #bugun(proje: string, an: number): { haber: number; sinama: number } {
-    return this.#sql.exec<{ haber: number; sinama: number }>("SELECT haber, sinama FROM teslimat_gun WHERE proje = ? AND gun = ?", proje, gun(an)).toArray()[0] ?? { haber: 0, sinama: 0 };
+  /** `sinama`ya bugün silinen projelerinki (`silinen`) de girer. */
+  #bugun(proje: string, an: number): { haber: number; sinama: number; silinen: number } {
+    return this.#sql
+      .exec<{ haber: number; sinama: number; silinen: number }>(
+        "SELECT COALESCE(SUM(haber), 0) AS haber, COALESCE(SUM(sinama), 0) AS sinama, COALESCE(SUM(CASE WHEN proje = ?3 THEN sinama END), 0) AS silinen FROM teslimat_gun WHERE gun = ?1 AND proje IN (?2, ?3)",
+        gun(an),
+        proje,
+        SILINEN,
+      )
+      .one();
   }
 
   // --- anahtarlar -------------------------------------------------------------------------

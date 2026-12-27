@@ -11,7 +11,7 @@
 //   - Eksik fihrist (`okunamayan_satir`): gelen kalemler işlenir, gün kapanmaz; sonraki günlerde en çok üç gün, günde bir yeniden okunur, sonra açık kalır.
 //   - Yanıtsız kalan geçmiş gün de seyrekleşir: ilk hafta günde bir, sonra haftada bir sorulur; ama yalnız aynı okumada başka bir fihrist geldiyse. Site bütünüyle susmuşsa kusur o günün değildir.
 //     Dün hep önce sorulur, yanıt gelene kadar her okumada.
-//   - Bir sayının kalemleri, fihristi o okumada yanıtsız kaldıysa istenmez: adresleri kaymış olabilir.
+//   - Bir sayının kalemleri, fihristi o okumada gelmediyse istenmez: adresleri kaymış olabilir. Sonraki bir günde eksiksiz okunmuş sayı bunun dışındadır.
 //   - İstek payı: okuma başına 15. Geçmiş günler, bugünün işi bitmeden en çok 10'unu alır.
 //   - Kalem: `bekliyor`, `okundu`, `okunamadi`. Metin alınamazsa HEMEN metinsiz olay yazılır ve kalem bekler; metin gelince aynı kimlikle yeni satır yazılır. Başarısız denemenin olduğu üç günün ardından
 //     `okunamadi` olur. Günlük tavan deneme sayılmaz; hiç denenemeyen kalem ertesi güne sarkarsa ya da site engel gösterirse o da metinsiz olay olur.
@@ -22,6 +22,7 @@
 //   - KUŞKUDA YENİDEN OKUNUR: kümenin sayısı değiştiyse, ya da fihrist değişmişken şimdiki ya da önceki hâli eksikse, hangi belgenin okunduğu anlaşılamaz. Okunmuş kalem fihristten ayrılır (`fihrist_sirasi`
 //     boşalır), belgeler yeniden okunur; metni ayrılmış bir kaleminkiyle birebir aynı çıkan (`ozet`) odur, ikinci kez haber olmaz. Başlığı düzeltilen kalem de böyle tanınır.
 //   - Böyle bir belge alınamazsa metinsiz olayı, kesin okunamadı olana dek ertelenir (`kuskulu`): çoğu zaten haber olmuştur.
+//     Alınamadan fihrist bir kez daha değişirse haberi yine çıkar: haber olmuş kaleme fazladan bir «metni okunamadı» yazılabilir, kayıp olmaz.
 //   - Fihristten kalkan bekleyen kalem okunamadı sayılır; aynı başlıkla dönerse aynı kimlikle yeniden açılır.
 //   - Görülemeyen tek durum: iki okuma arasında bir kalemin kalkıp yerine aynı başlıklı başkasının gelmesi. Sayı değişmez.
 //   - Yeni kalemin sırası başka bir kaleme verilmişse kimliğine 1000 eklenmiş (o da doluysa 2000 …) sıra yazılır: `rg:2026-12-10/0/1003`, fihristte üçüncü sıraya sonradan giren kalemdir. Olayın `rg.sira`sı
@@ -265,10 +266,16 @@ export class Okuma {
     return null;
   }
 
-  /** Site sıraları kaydırmış olabilir: kalem, fihristi bu okumada gelmeden istenmez, yoksa adresindeki başka belge onun başlığıyla yazılırdı. Bu okumada fihristi sorulmayan geçmiş gün artık değişmiyor sayılır. */
+  /**
+   * Site sıraları kaydırmış olabilir: kalem, fihristi bu okumada gelmeden istenmez, yoksa adresindeki başka belge onun başlığıyla yazılırdı. Fihristi sonraki bir günde eksiksiz gelmiş (ya da eksiği artık
+   * beklenmeyen) geçmiş gün değişmez sayılır.
+   */
   #adresiTazeMi(o: Kosu, k: KalemSatiri): boolean {
-    const fihrist = `${k.gun}/${k.mukerrer}`;
-    return o.gelen.has(fihrist) || (k.gun < o.bugun && !o.sorulan.has(fihrist));
+    if (o.gelen.has(`${k.gun}/${k.mukerrer}`)) return true;
+    if (k.gun >= o.bugun) return false;
+    const fihristler = this.#sql.exec<FihristSatiri>("SELECT * FROM okuma_fihrist WHERE gun = ? AND mukerrer IN (0, ?) ORDER BY mukerrer DESC", k.gun, k.mukerrer).toArray();
+    const f = fihristler.find((x) => x.okundu !== null); // kendi fihristi hiç gelmemiş mükerrerin kalemi asıl sayının sayfasındandır
+    return f !== undefined && f.okundu! > k.gun && (f.eksik === 0 || f.eksik_gun >= DENEME_GUNU);
   }
 
   async #cagir<T>(o: Kosu, istek: () => Promise<KapiYaniti<T>>): Promise<KapiYaniti<T>> {

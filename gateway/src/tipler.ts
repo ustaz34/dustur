@@ -1157,7 +1157,7 @@ export const TakipSonucu = z.strictObject({
 });
 export type TakipSonucu = z.infer<typeof TakipSonucu>;
 
-export const PROJE_TAKIP_ISLEMLERI = ["oner", "esitle", "yeni", "durum", "adres_ekle", "adres_sil", "depo_ekle", "dene", "yeniden_yolla"] as const;
+export const PROJE_TAKIP_ISLEMLERI = ["oner", "esitle", "yeni", "durum", "adres_ekle", "adres_sil", "depo_ekle", "dene", "yeniden_yolla", "kaldir"] as const;
 /**
  * `proje_takip` sonucu (`tip: "proje_takip"`). `tamam: false`: bildirim Worker'ı işlemi yapmadı, `neden` sabit kodudur ve ne yapılacağını not söyler. `veri` işlemin yanıtıdır: biçimi `kaplar/bildirim/src/yuz.ts`
  * `RpcIslemleri`nde, haberinki `contract/schemas/mevzuat-haberi.schema.json`dadır; `oner`inki `araclar/proje-takip-govde.ts`te.

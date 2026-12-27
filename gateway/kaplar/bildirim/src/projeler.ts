@@ -7,6 +7,8 @@
 //   - Kapı yanıt vermezse haber beklemez: «eskiden» alanları null gider.
 //
 // Aynı projeye dokunan bekleyen işler (`#sirayla`) sıraya girer: abonelik değişirken eski abonelikle hazırlanmış haber yazılmaz.
+// `kaldir` sırayı beklemez, geldiği anda tek parçada siler. O sırada süren iş dışarıyı beklemekten döndüğünde projeyi arar (`#proje`), bulamaz (`ProjeKaldirildi`) ve hiçbir şey yazmaz: projeye satır yazan her
+// parça bekleyişten sonra önce `#proje`yi çağırır.
 // Günlüğe yalnız sabit olay adı, proje ve olay kimliği yazılır.
 //
 // `okuma.ts`in üç tablosundan yalnız okunur: `okuma_kalem.durum`, `okuma_olay.metinli` (metni okunup olay çıkmayan kalem) ve `okuma_fihrist.okundu` (günün fihristi hiç gelmedi mi, eksik mi geldi).
@@ -169,6 +171,11 @@ const adsizMi = (s: SunucuAboneligi["takip"][number]): s is { adres: string } =>
 const gunYaDaNull = (g: string | null): string | null => (gunMu(g) ? g : null);
 const BOS_ESKIDEN: Eskiden = { metin: null, metin_gunu: null, son_degisiklik: null, bekleyen_degistiren: null };
 
+/** Projeye bağlı, `proje` sütunlu tablolar; `kaldir` hepsini boşaltır. Yenisi eklenince buraya da yazılır (sınaması `kaldir.workers.test.ts`te). */
+const PROJE_TABLOLARI = ["proje_depo", "proje_kanal", "proje_eslesme", "proje_olasi", "proje_islenemeyen", "proje_acik_gun", "haber", "haber_kaydi"] as const;
+/** Proje artık yok: iş dışarıyı beklerken kaldırıldı. Hata sayılmaz. */
+export class ProjeKaldirildi extends Error {}
+
 const ADI_SORULAMADI = "düzenlemenin adı şimdi öğrenilemedi, yeniden sorulacak; o zamana kadar yalnız adresiyle izlenir";
 const BASKA_PROJE = "dosyadaki proje adı bu deponun bağlı olduğu projenin adı değil";
 
@@ -186,6 +193,7 @@ const GIRDILER = {
   depo_ekle: z.strictObject({ proje, depo_no: z.string().regex(/^[1-9]\d{0,19}$/), dal: z.string().regex(/^(?!refs\/heads\/$)[^\s\p{Cc}]{1,255}$/u) }),
   dene: z.strictObject({ proje }),
   yeniden_yolla: z.strictObject({ proje, uc, id: z.string().min(1).max(256).optional() }),
+  kaldir: z.strictObject({ proje }),
 } satisfies Record<RpcIslemi, z.ZodType>;
 
 const ret = (neden: string, hatalar?: AbonelikHatasi[]): { tamam: false; neden: string; hatalar?: AbonelikHatasi[] } => ({ tamam: false, neden, ...(hatalar !== undefined && { hatalar }) });
@@ -263,7 +271,8 @@ export class Projeler {
           this.#listeleriKur(no, okumadanSonra);
           this.#sql.exec("UPDATE proje SET yarim_an = NULL WHERE no = ? AND yarim_an IS NOT NULL", no);
         });
-      } catch {
+      } catch (hata) {
+        if (hata instanceof ProjeKaldirildi) continue;
         gunluk("proje_islenemedi", { proje: no });
         yarim = true;
         await this.#guvenli("yarim_yazilamadi", () => this.#sql.exec("UPDATE proje SET yarim_an = COALESCE(yarim_an, ?) WHERE no = ?", this.#an(), no));
@@ -378,6 +387,7 @@ export class Projeler {
     this.#dizinle();
     const hazir = await this.#hazirla(sayfa.map((x) => x.olay), JSON.parse(p.abonelik!) as SunucuAboneligi);
     this.#a.tekParca(() => {
+      this.#proje(p.no);
       const an = this.#an();
       for (const h of hazir) {
         const x = this.#eslesen(p.no, h, an);
@@ -630,6 +640,7 @@ export class Projeler {
       for (const k of this.#kayitlar(p.no, hal.olay_id, adres)) haberler.push(await this.#islenmeHaberi(k, adres, hal.hal));
     }
     this.#a.tekParca(() => {
+      this.#proje(p.no);
       for (const h of haberler) this.#haberYaz(p.no, h, this.#an());
       this.#sql.exec("UPDATE proje SET islenen_islenme_sirasi = ? WHERE no = ?", Math.max(...haller.map((x) => x.sira)), p.no);
     });
@@ -814,7 +825,9 @@ export class Projeler {
   // --- proje ve abonelik ------------------------------------------------------------------
 
   #proje(no: string): ProjeSatiri {
-    return this.#sql.exec<ProjeSatiri>("SELECT * FROM proje WHERE no = ?", no).one();
+    const p = this.#sql.exec<ProjeSatiri>("SELECT * FROM proje WHERE no = ?", no).toArray()[0];
+    if (p === undefined) throw new ProjeKaldirildi();
+    return p;
   }
   #projeAdiyla(ad: string): ProjeSatiri | null {
     return this.#sql.exec<ProjeSatiri>("SELECT * FROM proje WHERE ad = ?", adDuz(ad)).toArray()[0] ?? null;
@@ -886,6 +899,7 @@ export class Projeler {
     const hazir = yeni.size === 0 ? [] : await this.#hazirla(this.#sonOlaylar(gunden, tavan), dolu, yeni);
 
     this.#a.tekParca(() => {
+      this.#proje(no);
       this.#sql.exec("UPDATE proje SET ham = ?, abonelik = ?, islenen_olay_sirasi = ?, islenen_islenme_sirasi = ? WHERE no = ?", JSON.stringify(ham), JSON.stringify(dolu), tavan, islenmeTavani, no);
       if (kaynak !== null) this.#sql.exec("UPDATE proje SET guncelleme = ?, kaynak = ? WHERE no = ?", an, kaynak, no);
       const olasilar: EslesenOlay[] = [];
@@ -980,14 +994,16 @@ export class Projeler {
 
   /** GitHub işinin yolladığı liste: yalnız deponun bağlı olduğu projeye, projenin kendi adıyla. */
   abonelikYaz(no: string, abonelik: unknown): Promise<Yanit<EsitlemeSonucu>> {
-    return this.#sirayla(async () => {
-      if (this.#depo(no) === null) return ret(RED.proje_yok);
-      const hatalar = this.#abonelikHatalari(abonelik);
-      if (hatalar.length > 0) return ret(RED.abonelik, hatalar);
-      const a = abonelik as SunucuAboneligi;
-      if (adDuz(a.proje) !== this.#proje(no).ad) return ret(RED.abonelik, [{ satir: "proje", neden: BASKA_PROJE }]);
-      return ver(await this.#abonelikUygula(no, a, "github"));
-    });
+    return kaldirildiysaYok(() =>
+      this.#sirayla(async () => {
+        if (this.#depo(no) === null) return ret(RED.proje_yok);
+        const hatalar = this.#abonelikHatalari(abonelik);
+        if (hatalar.length > 0) return ret(RED.abonelik, hatalar);
+        const a = abonelik as SunucuAboneligi;
+        if (adDuz(a.proje) !== this.#proje(no).ad) return ret(RED.abonelik, [{ satir: "proje", neden: BASKA_PROJE }]);
+        return ver(await this.#abonelikUygula(no, a, "github"));
+      }),
+    );
   }
 
   /** Beklenmeyen hata dışarı fırlar; iletisini gizlemek çağıranın işidir (`defter.ts`). */
@@ -997,19 +1013,22 @@ export class Projeler {
     const g = GIRDILER[ad].safeParse(girdi);
     // Değerin kendisi yinelenmez, yalnız yeri yazılır.
     if (!g.success) return ret(RED.girdi, g.error.issues.map((i) => ({ satir: i.path.join(".") || "girdi", neden: "alan eksik, fazla ya da biçimi yanlış" })));
-    return (this.#islemler[ad] as unknown as (g: unknown) => Yanit<unknown> | Promise<Yanit<unknown>>)(g.data);
+    return kaldirildiysaYok(() => (this.#islemler[ad] as unknown as (g: unknown) => Yanit<unknown> | Promise<Yanit<unknown>>)(g.data));
   }
 
   readonly #islemler: { [K in RpcIslemi]: (g: RpcIslemleri[K]["girdi"]) => Yanit<RpcIslemleri[K]["veri"]> | Promise<Yanit<RpcIslemleri[K]["veri"]>> } = {
-    esitle: ({ abonelik }) =>
-      this.#sirayla(async () => {
-        const hatalar = this.#abonelikHatalari(abonelik);
-        if (hatalar.length > 0) return ret(RED.abonelik, hatalar);
+    esitle: ({ abonelik }) => {
+      const hatalar = this.#abonelikHatalari(abonelik);
+      if (hatalar.length > 0) return ret(RED.abonelik, hatalar);
+      const varOlan = this.#projeAdiyla(abonelik.proje);
+      return this.#sirayla(async () => {
+        if (varOlan !== null) this.#proje(varOlan.no); // sırasını beklerken kaldırılan proje yeniden kurulmaz
         const p = this.#projeKur(abonelik.proje);
         if (p === null) return ret(RED.proje_dolu);
         if (this.#depo(p.no) !== null) return ret(RED.depo_var);
         return ver(await this.#abonelikUygula(p.no, abonelik, "mcp"));
-      }),
+      });
+    },
     // İmleç yalnız verilmiş sıraya kadar ilerler: uydurma bir `okundu` görülmemiş haberi atlatmaz.
     yeni: ({ proje, okundu }) =>
       this.#projede(proje, (p) => {
@@ -1029,7 +1048,10 @@ export class Projeler {
           if (y.tamam) this.#gecmisiEkle(p.no, y.uc);
           return y;
         });
-        return y.tamam ? ver({ uc: y.uc, durum: y.durum, anahtarlar: await this.#a.teslimat.anahtarlar() }) : ret(RED.girdi, [{ satir: "url", neden: y.neden }]);
+        if (!y.tamam) return ret(RED.girdi, [{ satir: "url", neden: y.neden }]);
+        const anahtarlar = await this.#a.teslimat.anahtarlar();
+        this.#proje(p.no);
+        return ver({ uc: y.uc, durum: y.durum, anahtarlar });
       }),
     adres_sil: ({ proje, uc }) =>
       this.#projede(proje, (p) => {
@@ -1061,11 +1083,33 @@ export class Projeler {
       this.#projede(proje, (p) =>
         this.#a.teslimat.durum(p.no).uclar.some((u) => u.uc === uc) ? ver({ yollanan: this.#a.teslimat.yenidenYolla(uc, id ?? null) }) : ret(RED.uc_yok),
       ),
+    kaldir: ({ proje }) =>
+      this.#projede(proje, ({ no }) => {
+        const veri = this.#a.tekParca(() => {
+          const depo_no = this.#depo(no)?.depo_no ?? null;
+          const { n: silinen_haber } = this.#sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM haber WHERE proje = ?", no).one();
+          const silinen_uc = this.#a.teslimat.projeSil(no);
+          for (const tablo of PROJE_TABLOLARI) this.#sql.exec(`DELETE FROM ${tablo} WHERE proje = ?`, no);
+          this.#sql.exec("DELETE FROM proje WHERE no = ?", no);
+          return { silinen_haber, silinen_uc, depo_no };
+        });
+        gunluk("proje_kaldirildi", { proje: no });
+        return ver(veri);
+      }),
   };
 
   #projede<T>(ad: string, is: (p: ProjeSatiri) => Yanit<T> | Promise<Yanit<T>>): Yanit<T> | Promise<Yanit<T>> {
     const p = this.#projeAdiyla(ad);
     return p === null ? ret(RED.proje_yok) : is(p);
+  }
+}
+
+async function kaldirildiysaYok<T>(is: () => Yanit<T> | Promise<Yanit<T>>): Promise<Yanit<T>> {
+  try {
+    return await is();
+  } catch (hata) {
+    if (hata instanceof ProjeKaldirildi) return ret(RED.proje_yok);
+    throw hata;
   }
 }
 

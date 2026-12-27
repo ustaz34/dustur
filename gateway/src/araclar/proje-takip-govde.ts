@@ -34,7 +34,7 @@ const RED_SOZLERI: Readonly<Record<(typeof RED)[keyof typeof RED], string>> = {
   islem_yok: "bildirim Worker'ı bu işlemi tanımıyor: kapı ile Worker'ı aynı sürümden yeniden yayımlayın",
   girdi_gecersiz: "bildirim Worker'ı girdiyi kabul etmedi: alanları denetleyin; doğruysalar kapı ile Worker'ı aynı sürümden yeniden yayımlayın",
   proje_yok: "bu adla kayıtlı proje yok: adı proje yazmadan durum ile denetleyin; yeni projeyi esitle kaydeder",
-  proje_siniri: "yeni proje kaydedilmedi, sunucudaki proje sınırı dolu: durum ile kayıtlı projelere bakın, bu program onlardan biriyse listeyi o adla yollayın",
+  proje_siniri: "yeni proje kaydedilmedi, sunucudaki proje sınırı dolu: durum ile kayıtlı projelere bakın, bu program onlardan biriyse listeyi o adla yollayın, değilse kullanılmayan birini kullanıcının evetiyle kaldir ile silin",
   abonelik_gecersiz: "liste kabul edilmedi, sunucuya yazılmadı (daha önce yollanmış liste varsa o izleniyor): hatalar'daki satırları düzeltip yeniden yollayın",
   depo_var: "liste buradan yenilenmedi, bu projede GitHub işi var: listeyi ana dala alın, iş yeniler",
   depo_baskasinda: "bu depo başka bir projeye bağlı: durum ile hangisi olduğuna bakıp o adı kullanın ya da depo numarasını denetleyin",
@@ -153,6 +153,15 @@ const OKU: { [I in RpcIslemi]: (v: Veri<I>) => Okunan } = {
     ihtiyat: false,
   }),
   yeniden_yolla: (v) => ({ notlar: [v.yollanan > 0 ? `${v.yollanan} haber yeniden sıraya alındı; ulaştığını durum ile görün` : "yeniden yollanacak haber yok"], toplam: v.yollanan, ihtiyat: false }),
+  kaldir: (v) => ({
+    notlar: [
+      `proje silindi: ${v.silinen_haber} haber ve ${v.silinen_uc} program adresi de gitti, geri alınamaz`,
+      ...(v.depo_no === null ? [] : [`bağı silinen depo: ${v.depo_no}; projedeki iş dosyası duruyorsa kaldırın, yoksa her koşuda kimlik hatası alır`]),
+      ...(v.silinen_uc === 0 ? [] : ["programdaki mevzuat alıcısını da kaldırın ya da durdurun: artık mesaj gelmez, nabız bekliyorsa 8 gün sonra boş yere uyarır"]),
+    ],
+    toplam: 1,
+    ihtiyat: v.depo_no !== null || v.silinen_uc > 0,
+  }),
 };
 
 // --- Worker'a iletme --------------------------------------------------------------------------------------------------------------

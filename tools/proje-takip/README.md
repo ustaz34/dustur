@@ -1,6 +1,6 @@
 # Projede mevzuat takibi
 
-Bu dizindeki dosyalar, kendi projenize kopyalanır. Projenizin izlediği bir kanun, yönetmelik ya da tebliğ Resmî Gazete'de değişince haber iki yoldan gelir:
+Projenizin izlediği bir kanun, yönetmelik ya da tebliğ Resmî Gazete'de değişince haber iki yoldan gelir:
 
 | Kanal | Ne kurulur | Haber nerede görünür |
 |---|---|---|
@@ -11,11 +11,53 @@ Haber neyin değiştiğini, eski ve yeni metni, yürürlük gününü, resmî ba
 
 ## Kurulum
 
-Kurulumu Claude Code yapabilir: «Bu projeyi mevzuata abone yap» deyin. Aşağıdaki adımlar hem sizin hem ajan içindir. `proje_takip`, Düstur'un MCP aracıdır.
+Önce Düstur'u kendi Cloudflare hesabınıza kurun; proje aboneliği, bildirim Worker'ı ister ([kurulum belgesi](../../docs/kurulum.md), A.14). Haberler o Worker'dan gelir, başkasının sunucusuna abone olunmaz. `proje_takip`, Düstur'un MCP aracıdır.
 
-### 1. İzleme listesi
+### Claude Code ile
 
-`docs/hukuk/abonelik.json` dosyasını yazın:
+Projenizin dizininde Claude Code'a şunu deyin:
+
+- **Kod varsa:** «Bu projeyi mevzuata bağla.»
+- **Yalnız fikir varsa:** «Şöyle bir uygulama yapacağım: … Bunu mevzuata bağla.»
+
+Claude izlenecek düzenlemeleri çıkarır, listeyi yazıp sunucuya yollar ve neyi neden eklediğini söyler. Depoya dosya koymadan, depo değişkeni yazmadan ve commit etmeden önce size sorar.
+
+### Komutla
+
+GitHub kanalını `bagla.mjs` kurar. Node 20 ya da üstü, `git` ve oturum açmış [`gh`](https://cli.github.com) ister. Komut projenizin dizininde, Düstur'un klonundaki yoluyla çalıştırılır:
+
+```bash
+node <klon>/tools/proje-takip/bagla.mjs bilgi
+```
+
+1. İzleme listesini yazın ([biçimi](#izleme-listesi)).
+2. `bilgi` deponun numarasını (`depo.no`), ana dalını (`depo.dal`) ve eksikleri gösterir. Hiçbir şey değiştirmez.
+3. Depoyu ekleyin: `proje_takip` aracının `depo_ekle` işlemi; `proje`, `depo_no` ve `dal` verilir. Yanıttaki `hedef_kitle` sonraki adımın adresidir.
+4. `kur --adres <hedef_kitle>` ne yapacağını yazar. Uygunsa aynı komutu `--evet` ile yineleyin: iki iş dosyasını koyar, `BILDIRIM_ADRESI` depo değişkenini yazar, herkese açık depoda `docs/hukuk/abonelik.yerel.json` satırını `.gitignore`a ekler.
+5. Dosyaları commit edip ana dala alın. Komut commit ve push yapmaz. Zamanlanmış iş yalnız ana daldaki dosyayla çalışır.
+6. `proje_takip` aracının `dene` işlemi iki kanala da «deneme» diye işaretli bir haber yollar. GitHub kaydını beklemeden görmek için `bagla.mjs dene` komutunu çalıştırın.
+
+Değiştirdiğiniz iş dosyasının üstüne yazılmaz; yazılsın isterseniz `--uzerine-yaz` ekleyin. Düstur'u güncelledikten sonra yeni iş dosyalarını almak için de `kur` komutunu bu seçenekle çalıştırın. Yarıda kalan kurulumda aynı komutu yineleyin.
+
+Saklanacak anahtar yoktur. İş, GitHub'ın birkaç dakika geçerli kimlik belgesiyle tanınır; sunucu yalnız eklediğiniz depoyu kabul eder.
+
+Bundan sonra liste **yalnız ana daldan** yenilenir: `abonelik.json` değişikliği ana dala girince ilk koşuda sunucuya gider. Listeden çıkan satırlar ayrıca kayda yazılır.
+
+### Elle
+
+`bagla.mjs` kullanmadan aynı iş (`gh` yerine GitHub'ın sayfaları da olur):
+
+1. Dosyaları kopyalayın:
+   - `mevzuat-takip.yml` → `.github/workflows/mevzuat-takip.yml`
+   - `mevzuat-takip.mjs` → `.github/scripts/mevzuat-takip.mjs`
+2. Deponun numarasını öğrenin (`gh api repos/SAHİP/DEPO --jq .id`) ve depoyu `depo_ekle` ile ekleyin.
+3. Dönen `hedef_kitle` değerini depo değişkeni yapın: `gh variable set BILDIRIM_ADRESI --body "https://bildirim.example.com"`
+4. Depoda Issues'u açın, dosyaları ana dala alın.
+5. Denemek için: `gh workflow run mevzuat-takip.yml`
+
+### İzleme listesi
+
+`docs/hukuk/abonelik.json`:
 
 ```json
 {
@@ -34,22 +76,7 @@ Kurulumu Claude Code yapabilir: «Bu projeyi mevzuata abone yap» deyin. Aşağ�
 - Kanun dışındaki düzenlemede `ad` zorunludur: Resmî Gazete numara değil ad yazar.
 - **Depo herkese açıksa** `yerler` ve `neden` alanlarını bu dosyaya yazmayın. İkisini `docs/hukuk/abonelik.yerel.json` dosyasında tutun ve o dosyayı `.gitignore`a ekleyin. Kayıtta o zaman yalnız «etkilenen yer bilgisayarda gösterilir» yazar. Programınızın adresi de herkese açık deponun kaydına yazılmaz; ulaşılamayan adres, uç kimliğinin son dört karakteriyle gösterilir.
 
-### 2. GitHub kanalı
-
-1. Dosyaları kopyalayın:
-   - `mevzuat-takip.yml` → `.github/workflows/mevzuat-takip.yml`
-   - `mevzuat-takip.mjs` → `.github/scripts/mevzuat-takip.mjs`
-2. Deponun numarasını öğrenin: `gh api repos/SAHİP/DEPO --jq .id`
-3. Depoyu ekleyin: `proje_takip` aracının `depo_ekle` işlemi; `proje`, `depo_no` ve ana dalın adı (`dal`) verilir.
-4. Dönen `hedef_kitle` değerini depo değişkeni yapın: `gh variable set BILDIRIM_ADRESI --body "https://bildirim.example.com"`
-5. Depoda Issues açık olmalıdır.
-6. Dosyaları ana dala alın. Zamanlanmış iş yalnız ana daldaki dosyayla çalışır.
-
-Saklanacak anahtar yoktur. İş, GitHub'ın birkaç dakika geçerli kimlik belgesiyle tanınır; sunucu yalnız eklediğiniz depoyu kabul eder.
-
-Bundan sonra liste **yalnız ana daldan** yenilenir: `abonelik.json` değişikliği ana dala girince ilk koşuda sunucuya gider. Listeden çıkan satırlar ayrıca kayda yazılır.
-
-### 3. Programınızın kanalı
+### Programınızın kanalı
 
 1. Alıcıyı programınıza ekleyin ya da olduğu gibi çalıştırın. Node örneği bağımlılıksızdır (Node 20 ve üstü). Python örneği `cryptography` paketini ister: `pip install cryptography`.
 2. İnternetten erişilen bir `https` adresi verin (443 kapısı, alan adıyla).
@@ -63,9 +90,13 @@ Bundan sonra liste **yalnız ana daldan** yenilenir: `abonelik.json` değişikli
 
 4. Sunucu önce bir sınama mesajı yollar (`takip.sinama`). Alıcı doğru yanıtı kendiliğinden verir; o zamana kadar adrese haber gitmez. Ayarları yazmadan önce gelen sınama kaçar, sunucu yeniden dener: 5 saniye, 5 dakika, 30 dakika sonra ve sürerek.
 
-### 4. Deneme
+### Kaldırma
 
-`proje_takip` aracının `dene` işlemi iki kanala da «deneme» diye işaretli bir haber yollar. GitHub kaydını beklemeden görmek için işi elle başlatın: `gh workflow run mevzuat-takip.yml`.
+1. `bagla.mjs kaldir` neyi sileceğini yazar; `--evet` ile iki iş dosyasını ve `BILDIRIM_ADRESI` değişkenini siler. Değiştirdiğiniz dosyayı `--uzerine-yaz` olmadan silmez.
+2. Silinen dosyaları commit edip ana dala alın.
+3. `proje_takip` aracının `kaldir` işlemi projeyi, haberlerini ve program adreslerini sunucudan siler. **Geri alınamaz.**
+
+Sıra önemlidir: proje önce sunucudan silinirse ana dalda duran iş her koşuda kimlik hatası alır. `abonelik.json`, `.gitignore` satırı ve GitHub'daki kayıtlar durur; istemiyorsanız elle silin.
 
 ## Hangi kanal neyi görür
 

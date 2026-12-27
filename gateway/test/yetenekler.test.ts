@@ -26,7 +26,7 @@ import { ResmiVeriGirdisi } from "../src/araclar/resmi-veri";
 import { MevzuatTarihceGirdisi } from "../src/araclar/tarihce";
 import { TopluSorguGirdisi } from "../src/araclar/toplu-sorgu";
 import { SemaTaraGirdisi, UyumKontrolGirdisi } from "../src/araclar/uyum";
-import { yetenekGetir } from "../src/araclar/yetenek";
+import { yetenekGetir, YetenekGetirGirdisi } from "../src/araclar/yetenek";
 import type { Env } from "../src/env";
 import { KararAraGirdisi } from "../src/federasyon";
 import { KunyeDogrulaGirdisi } from "../src/kunye-dogrula";
@@ -40,7 +40,7 @@ type Json = any;
 const GATEWAY = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SOZLESME = JSON.parse(readFileSync(join(GATEWAY, "..", "contract", "araclar.json"), "utf-8")) as { araclar: { name: string; inputSchema: { properties: Json } }[] };
 
-const ADLAR = ["hukukcu-gibi-dusun", "hukuk-arastirma", "emsal-karar", "atif-denetimi", "karsi-gorus", "sure-hesabi", "yazilim-uyumu", "kvkk-incelemesi", "sozlesme-inceleme", "mevzuat-degisikligi", "proje-aboneligi", "idari-ceza-itiraz", "son-kontrol"];
+const ADLAR = ["hukukcu-gibi-dusun", "dustur-kullanimi", "hukuk-arastirma", "emsal-karar", "atif-denetimi", "karsi-gorus", "sure-hesabi", "yazilim-uyumu", "kvkk-incelemesi", "sozlesme-inceleme", "mevzuat-degisikligi", "proje-aboneligi", "idari-ceza-itiraz", "son-kontrol"];
 const BASLIKLAR = ["Ne zaman", "Önce sorun", "Düşünme sırası", "Araç sırası", "Son denetim", "Çıktı"];
 
 /**
@@ -68,6 +68,7 @@ const SIKI_SEMALAR: Readonly<Record<string, z.ZodType>> = {
   sema_tara: SemaTaraGirdisi,
   toplu_sorgu: TopluSorguGirdisi,
   uyum_kontrol: UyumKontrolGirdisi,
+  yetenek_getir: YetenekGetirGirdisi,
 };
 
 /** Kapının kaydettiği araçların işleyicileri. Aşağıda yalnız ağa çıkmayanlar çağrılır. */
@@ -86,7 +87,7 @@ const KOD_ADLARI: ReadonlySet<string> = (() => {
   return new Set([...kod, ...semalar].flatMap((m) => m.match(/[a-z0-9_]+/g) ?? []));
 })();
 
-test("on üç yetenek bu sıradadır ve her dizin yayımlanır", () => {
+test("on dört yetenek bu sıradadır ve her dizin yayımlanır", () => {
   expect(YETENEKLER.map((y) => y.ad)).toEqual(ADLAR);
   expect(readdirSync(join(GATEWAY, "yetenekler")).sort()).toEqual([...ADLAR].sort());
 });
@@ -161,11 +162,59 @@ test("yöntem yeteneği öbürlerinin hepsine yönlendirir", () => {
   for (const ad of ADLAR.slice(1)) expect(govde, ad).toContain(`\`${ad}\``);
 });
 
+test("kullanım yeteneği öbürlerinin hepsine yollar, bakılamayanı boş sonuçtan ayırır, sınırları söyler", () => {
+  const { govde, aciklama } = YETENEKLER.find((y) => y.ad === "dustur-kullanimi")!;
+  for (const ad of ADLAR.filter((a) => a !== "dustur-kullanimi")) expect(govde, ad).toContain(`\`${ad}\``);
+  for (const c of [
+    "boş sonuç yokluk kanıtı değildir",
+    "`kaynak_erisilemedi`: bakılamadı, var mı yok mu bilinmiyor",
+    "yanıt hukuki görüş değildir",
+    "yazılmazsa yalnız Yargıtay ve Danıştay'a bakar",
+    "Araç atfın varlığına bakar",
+  ])
+    expect(govde).toContain(c);
+  // Çizelgedeki «ilk araç», planın «Araç sırası»ndaki ilk çağrının aracıdır. Çizelgede olmayan tek plan `son-kontrol`dür: iş değil, teslim adımıdır.
+  const satirlar = govde.split("\n").filter((s) => s.startsWith("| ") && s.includes("`")).map((s) => ({ plan: /\| `([a-z-]+)` \|/.exec(s)?.[1], arac: cagrilar(s)[0]?.ad }));
+  expect(satirlar.map((s) => s.plan).sort()).toEqual(ADLAR.filter((a) => !["dustur-kullanimi", "son-kontrol"].includes(a)).sort());
+  for (const { plan, arac } of satirlar) expect(arac, plan).toBe(cagrilar(YETENEKLER.find((y) => y.ad === plan)!.govde.split("## Araç sırası")[1]!)[0]!.ad);
+  for (const c of ["neler yapabilirsin", "Düstur nasıl kullanılır", "Belli bir hukuk işi varsa bunu değil, o işin planını açın"]) expect(aciklama).toContain(c);
+});
+
 test("KVKK incelemesi GDPR'ı ezberden yazdırmaz, metnini okutur", () => {
   const { govde } = YETENEKLER.find((y) => y.ad === "kvkk-incelemesi")!;
   expect(cagrilar(govde).find((c) => c.ad === "resmi_veri")?.girdi).toEqual({ kaynak: "cellar", kimlik: "cellar:32016R0679", sorgu: "Article 17" });
   expect(govde).toContain("Türkiye'de kendiliğinden bağlayıcı değildir");
   expect(govde).toContain("mal ya da hizmet sunuyorsa uygulanıp uygulanmadığını Article 3'ten okuyun");
+});
+
+test("proje aboneliği kendiliğinden kurulur, dışarıya dokunan her iş evet ister; tek iletide sorar", () => {
+  const { govde, aciklama } = YETENEKLER.find((y) => y.ad === "proje-aboneligi")!;
+  expect(aciklama).toContain("istenmeden");
+  const satir = (bas: string): string => govde.split("\n").find((s) => s.startsWith(bas))!;
+  expect(satir("- **Sormadan yapın:**")).toMatch(/\.gitignore satırı.*abonelik\.json \(çalışılan dizin varsa fikir aşamasında da\).*`esitle`.*commit etmeden/);
+  for (const c of ["depoya iş dosyası", "depo değişkeni", "`depo_ekle`", "`adres_ekle`", "commit, push", "talimat dosyasına satır", "`kaldir`"]) expect(satir("- **Yalnız kullanıcının evetiyle:**"), c).toContain(c);
+  for (const c of [
+    "Salt görsel ya da iç yapı işinde açmayın",
+    "«Bu projede mevzuat aboneliği istenmiyor.» yazıyorsa ya da kullanıcı «abone olma» dediyse istenmeden abone olmayın, konuyu yeniden açmayın",
+    "bu satırı eklemek için evet isteyin",
+    "ÖNCE .gitignore dosyasına docs/hukuk/abonelik.yerel.json satırını ekleyin, SONRA",
+    "Dosya varsa liste her zaman dosyadan alınır",
+    "yanıttaki `cikan` satırlarından kullanıcının çıkarmadığı varsa geri ekleyip yeniden yollayın",
+    "TEK iletide, en çok dört soru",
+    "Bu liste örnektir, kapsam değildir",
+    "«varsayım: …»",
+    "Satır kalmadıysa abone olmayın, bunu söyleyin",
+    "`esitle` listenin tamamını değiştirir",
+    "sessiz abonelik olmaz",
+    "TEK soru iletisi",
+    "Yanıt gelmezse yalnız burası geçerlidir",
+    "geri alınamadığını söyleyip evet alın",
+  ])
+    expect(govde, c).toContain(c);
+  // Kurulum komutunun sırası (tasarım 2026-12-27 etkileşimli bağlama §7): önce gösterir, sonra yapar; kaldırırken önce projedeki dosyalar gider.
+  const sirali = (s: string, l: string[]) => expect(l.map((x) => s.indexOf(x)).every((y, i, a) => y >= 0 && (i === 0 || y > a[i - 1]!)), s).toBe(true);
+  sirali(satir("- **GitHub"), ["git clone --depth 1 https://github.com/ustaz34/dustur", "bagla.mjs bilgi", 'islem:"depo_ekle"', "bagla.mjs kur (", "bagla.mjs kur --adres HEDEF_KITLE --evet", "commit ve push", "bagla.mjs dene"]);
+  sirali(satir("- **Kaldırma"), ["evet alın", "bagla.mjs kaldir --evet", "commit ve push", 'islem:"kaldir"']);
 });
 
 test("proje aboneliği sınırlarını söyler, sınama yanıtını anlatır, kurulumu denemeyle bitirir", () => {
@@ -177,17 +226,13 @@ test("proje aboneliği sınırlarını söyler, sınama yanıtını anlatır, ku
     "Kaynakta bulamadığınızı eklemeyin",
     "uç kimliği + nokta + mesajdaki `deger` metninin SHA-256 özetidir, base64 yazılır. Uç kimliği mesajda gelmez.",
     "listeyi ana dala alın, iş yeniler",
-    // Kurulumu ilk kez yapan ajanın başka yerden bilemeyeceği değerler.
-    "https://github.com/ustaz34/dustur deposunda, tools/proje-takip/ dizinindedir",
     "tools/proje-takip/README.md",
-    'gh variable set BILDIRIM_ADRESI --body "',
-    "MEVZUAT_UC dönen `uc`, MEVZUAT_ACIK_ANAHTAR `anahtarlar` içindeki `acik` değeridir",
     "MEVZUAT_NABIZ=kapali",
     "Adres doğrulanınca son 30 günün haberleri de gönderilir",
   ])
     expect(govde).toContain(c);
-  // Sıra: öneri, eşitleme, arşive alma, adres, depo, deneme. Depo eşitlemeden önce eklenirse `esitle` reddedilir.
-  expect(cagrilar(govde).filter((c) => c.ad === "proje_takip").map((c) => c.girdi["islem"])).toEqual(["oner", "esitle", "adres_ekle", "depo_ekle", "dene", "durum", "yeni"]);
+  // Sıra: kayıt var mı, öneri, eşitleme, kanallar, deneme. Depo eşitlemeden önce eklenirse `esitle` reddedilir.
+  expect(cagrilar(govde).filter((c) => c.ad === "proje_takip").map((c) => c.girdi["islem"])).toEqual(["durum", "oner", "esitle", "depo_ekle", "adres_ekle", "dene", "yeni", "kaldir"]);
 });
 
 test("mevzuat değişikliği Resmî Gazete metnini siteye göndermeden, kalemin adresiyle ve bölüm bölüm okutur", () => {

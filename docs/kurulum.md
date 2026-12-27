@@ -710,7 +710,7 @@ PowerShell'de komutlar aynıdır. Her komut onay ister; var olmayan bir secret i
 3. `gateway/wrangler.yerel.jsonc`te `services` dizisindeki `BILDIRIM` satırını açın ve kapıyı yeniden yayımlayın (§A.6). `npm run yapilandirma-esitligi` bu satırı «fazla» diye yazar; beklenen farktır.
 4. Denetim: MCP'de `proje_takip` `durum`. İlk okumadan önce `son_okuma` boştur; okumalar 07.10, 13.10, 19.10 ve 23.10'dadır (İstanbul).
 
-Projeyi abone etmek için ajanınıza «proje aboneliği kur» deyin; projeye giren dosyalar `tools/proje-takip/`dedir.
+Projeyi abone etmek için ajanınıza «bu projeyi mevzuata bağla» deyin; projeye giren dosyalar `tools/proje-takip/`dedir. Kaldırmak için «bu projenin aboneliğini kaldır» deyin.
 
 **Sınırları.**
 

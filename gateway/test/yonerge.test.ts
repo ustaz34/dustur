@@ -142,8 +142,8 @@ describe("sunucu yönergesi: araçlarla bağı", () => {
       "karsi_tez_tara",
       "kurum_karari_ara",
       "kurum_karari_getir",
+      "yetenek_getir",
       "uyum_kontrol",
-      "sema_tara",
       "yetenek_getir",
       "resmi_veri",
     ]);
@@ -194,8 +194,8 @@ describe("sunucu yönergesi: şemaların sınayamadığı sözler", () => {
       "\n- Farklı sonuçlu kararlar, istisna, makaleler: karsi_tez_tara(",
       "Metni: karar_getir(",
       "Bitişik 1–3 sözcük; metni: kurum_karari_getir(",
-      "Yazılımın katalogdaki yükümlülükleri: uyum_kontrol(",
-      "Şeması: sema_tara(",
+      '\n- Programda hukuka değen iş (veri, satış, ileti): yetenek_getir(ad:"proje-aboneligi"), abone olun. Yükümlülük kataloğu: uyum_kontrol(',
+      "; şema: sema_tara.\n",
       "\n- Dilekçe, sözleşme: yetenek_getir().\n",
       "- Son gün, en geç ne zaman, kaç gün, süre doldu mu: önce hesapla(",
       "Gün sayısını ezberden yazmayın.",
@@ -329,14 +329,10 @@ describe("sunucu yönergesi: örnekler anlattıkları işi ister", () => {
   });
 
   test("proje_ornekleri_agsiz_calisir_ve_bulgu_doner", async () => {
-    for (const ad of ["uyum_kontrol", "sema_tara"]) {
-      const sonuc: Json = await istemci.callTool({ name: ad, arguments: cagri(ad)[0]!.girdi });
-      expect(sonuc.isError ?? false, `${ad}: ${sonuc.content[0].text.slice(0, 200)}`).toBe(false);
-      const zarf = JSON.parse(sonuc.content[0].text);
-      expect(zarf.durum, ad).toBe("sonuc_var");
-      expect(zarf.sonuclar[0].yukumlulukler.length, ad).toBeGreaterThan(0);
-      // Örnek şema ve örnek paket gerçekten işaretlenir: ajan işaret vermeyen bir örnekten aracın ne yaptığını öğrenemez.
-      if (ad === "sema_tara") for (const isaret of ["tckn", "openai"]) expect(JSON.stringify(zarf.sonuclar[0].sema_isaretleri)).toContain(isaret);
-    }
+    const sonuc: Json = await istemci.callTool({ name: "uyum_kontrol", arguments: cagri("uyum_kontrol")[0]!.girdi });
+    expect(sonuc.isError ?? false, sonuc.content[0].text.slice(0, 200)).toBe(false);
+    const zarf = JSON.parse(sonuc.content[0].text);
+    expect(zarf.durum).toBe("sonuc_var");
+    expect(zarf.sonuclar[0].yukumlulukler.length).toBeGreaterThan(0);
   });
 });

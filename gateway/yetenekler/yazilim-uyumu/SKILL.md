@@ -7,7 +7,7 @@ description: Bir yazılımın, uygulamanın, sitenin ya da veritabanının Türk
 
 ## Ne zaman
 
-Üyelik, ödeme, satış, ileti gönderimi, dosya yükleme, günlük tutma, yapay zekâ hizmeti ya da yurt dışı sunucu içeren işlerde, tercihen kod yazılmadan önce. Salt görsel ya da iç yapı değişikliğinde kullanmayın. Yalnız kişisel veri tartışılıyorsa `kvkk-incelemesi` yeteneğine geçin.
+Üyelik, ödeme, satış, ileti gönderimi, dosya yükleme, günlük tutma, yapay zekâ hizmeti ya da yurt dışı sunucu içeren işlerde, tercihen kod yazılmadan önce. Salt görsel ya da iç yapı değişikliğinde kullanmayın. Yalnız kişisel veri tartışılıyorsa `kvkk-incelemesi` yeteneğine geçin. Programı bu maddelere abone etmek için `proje-aboneligi`.
 
 ## Önce sorun
 

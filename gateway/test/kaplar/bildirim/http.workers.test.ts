@@ -154,6 +154,10 @@ describe("kimlik", () => {
 });
 
 describe("GET /v1/haberler", () => {
+  test("proje bu arada silindiyse kayıtlı olmayan depoyla aynı yanıt", async () => {
+    const [silinen, yabanci] = [await sor("/v1/haberler", { d: defter({ haberler: async () => null }) }), await sor("/v1/haberler", { d: defter({ depoProjesi: async () => null }) })];
+    expect([silinen.durum, silinen.metin]).toEqual([401, yabanci.metin]);
+  });
   test("projenin haberlerini istenen sıradan sonra verir", async () => {
     const y = await sor("/v1/haberler?sonra=5");
     expect([y.durum, y.veri]).toEqual([200, SAYFA]);

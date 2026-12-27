@@ -1141,7 +1141,7 @@ describe.skipIf(!birlesti)("Defter nesnesi ve Worker girişleri", () => {
       const no = (await d.depoProjesi("7"))!.projeNo;
       expect(await d.abonelikYaz(no, abonelik())).toMatchObject({ tamam: true });
       await d.kos(new Date());
-      const { haberler, durum } = await d.haberler(no, 0);
+      const { haberler, durum } = (await d.haberler(no, 0))!;
       expect(haberler.length).toBeGreaterThan(0);
       for (const { haber } of haberler) {
         semayaUyar(haber);
@@ -1153,13 +1153,14 @@ describe.skipIf(!birlesti)("Defter nesnesi ve Worker girişleri", () => {
       expect(durum.gazete.son_okuma).not.toBeNull();
       const once = haberler.length;
       await d.kos(new Date());
-      expect((await d.haberler(no, 0)).haberler).toHaveLength(once);
+      expect((await d.haberler(no, 0))!.haberler).toHaveLength(once);
     }));
 
   test("beklenmeyen hatanın iletisi dışarı çıkmaz; yer tutucu kökenle nesne açık hatayla kurulmaz", () =>
     nesne(async (yap) => {
       const d = await yap();
-      await expect(d.haberler("p0", 0)).rejects.toThrow(/^defter_ic_hata$/);
+      expect(await d.haberler("p0", 0)).toBeNull(); // kaldırılmış proje hata değildir
+      await expect(d.haberler(Symbol("x") as never, 0)).rejects.toThrow(/^defter_ic_hata$/);
       await d.cagir("esitle", { abonelik: abonelik() });
       const bozuk = {
         get proje(): string {

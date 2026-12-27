@@ -1019,7 +1019,7 @@
         "properties": {
           "abonelik": {
             "additionalProperties": false,
-            "description": "esitle: listenin tamamı, yazılmayan satır çıkar. yerler ve neden yazılmaz, projede kalır. Kanun dışı düzenlemede ad zorunludur.",
+            "description": "esitle: listenin tamamı; yazılmayan satır çıkar, artık izlenmez. yerler ve neden yazılmaz, projede kalır. Kanun dışı düzenlemede ad zorunludur.",
             "properties": {
               "konular": {
                 "items": {
@@ -1104,7 +1104,8 @@
               "adres_sil",
               "depo_ekle",
               "dene",
-              "yeniden_yolla"
+              "yeniden_yolla",
+              "kaldir"
             ],
             "type": "string"
           },
@@ -2377,6 +2378,7 @@
             "description": "Planın adı. Yazılmazsa liste döner.",
             "enum": [
               "hukukcu-gibi-dusun",
+              "dustur-kullanimi",
               "hukuk-arastirma",
               "emsal-karar",
               "atif-denetimi",

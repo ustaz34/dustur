@@ -225,7 +225,7 @@ describe("iş dosyası", () => {
   });
 
   test("betik ve Node alıcısı yalnız Node'un kendi modüllerini kullanır", () => {
-    for (const yol of ["mevzuat-takip.mjs", "alici/node.mjs"]) {
+    for (const yol of ["bagla.mjs", "mevzuat-takip.mjs", "alici/node.mjs"]) {
       const kaynak = readFileSync(join(DIZIN, yol), "utf-8");
       expect([...kaynak.matchAll(/^import .* from "([^"]+)"/gm)].map((e) => e[1]).filter((m) => !m!.startsWith("node:"))).toEqual([]);
       expect(kaynak).not.toMatch(/\bimport\(|\brequire\(/);
@@ -1107,7 +1107,7 @@ describe("uyarılar", () => {
 });
 
 test("dizinde beklenen dosyalar vardır", () => {
-  expect(readdirSync(DIZIN).sort()).toEqual(["README.md", "alici", "mevzuat-takip.mjs", "mevzuat-takip.yml"]);
+  expect(readdirSync(DIZIN).sort()).toEqual(["README.md", "alici", "bagla.mjs", "mevzuat-takip.mjs", "mevzuat-takip.yml"]);
   expect(readdirSync(join(DIZIN, "alici")).filter((a) => a !== "__pycache__").sort()).toEqual(["node.mjs", "python.py"]);
   expect(gorunen(etkisizlestir("@a"))).toBe("@a");
 });

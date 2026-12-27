@@ -82,14 +82,16 @@ export type RpcIslemleri = {
   /** İki kanala da `deneme` haberi. */
   dene: { girdi: { proje: string }; veri: { id: string; github: boolean; uc_sayisi: number } };
   yeniden_yolla: { girdi: { proje: string; uc: string; id?: string }; veri: { yollanan: number } };
+  /** Projeyi, haberlerini, uçlarını ve depo bağını siler; geri alınmaz. `depo_no`: bağı silinen depo. */
+  kaldir: { girdi: { proje: string }; veri: { silinen_haber: number; silinen_uc: number; depo_no: string | null } };
 };
 export type RpcIslemi = keyof RpcIslemleri;
 
 /** `Defter`in dışarıya (HTTP yüzü ve RPC girişi) açtığı yöntemler. */
 export interface DefterYuzu {
   depoProjesi(depoNo: string): Promise<{ projeNo: string; dal: string } | null>;
-  /** GitHub işinin uğradığını da yazar. */
-  haberler(projeNo: string, sonra: number): Promise<HaberSayfasi>;
+  /** GitHub işinin uğradığını da yazar. null: proje bu arada kaldırıldı. */
+  haberler(projeNo: string, sonra: number): Promise<HaberSayfasi | null>;
   abonelikYaz(projeNo: string, abonelik: unknown): Promise<Yanit<EsitlemeSonucu>>;
   anahtarlar(): Promise<AcikAnahtar[]>;
   cagir(islem: string, girdi: unknown): Promise<Yanit<unknown>>;

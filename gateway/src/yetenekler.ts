@@ -4,6 +4,7 @@
 // Metinde hukuki bilgi (süre, ceza, madde içeriği) YOKTUR, araçtan okunur; bunu, ön bilgiyi ve anılan her araç ile alanı `test/yetenekler.test.ts` denetler.
 
 import atifDenetimi from "../yetenekler/atif-denetimi/SKILL.md?raw";
+import dusturKullanimi from "../yetenekler/dustur-kullanimi/SKILL.md?raw";
 import emsalKarar from "../yetenekler/emsal-karar/SKILL.md?raw";
 import hukukArastirma from "../yetenekler/hukuk-arastirma/SKILL.md?raw";
 import hukukcuGibiDusun from "../yetenekler/hukukcu-gibi-dusun/SKILL.md?raw";
@@ -26,9 +27,10 @@ function oku(metin: string): Yetenek {
   return { ad: ad!, aciklama: aciklama!, metin, govde: metin.slice(bas.length) };
 }
 
-/** Sıra listelerde görünür: başta yöntem (işi öbürlerine yönlendirir), sonda teslim denetimi. */
+/** Sıra listelerde görünür: başta yöntem (işi öbürlerine yönlendirir) ve kullanım (hangi işte hangi plan ve araç), sonda teslim denetimi. */
 export const YETENEKLER: readonly Yetenek[] = [
   hukukcuGibiDusun,
+  dusturKullanimi,
   hukukArastirma,
   emsalKarar,
   atifDenetimi,

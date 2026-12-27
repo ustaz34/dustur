@@ -46,7 +46,9 @@ async function isle(istek: Request, o: Secenekler): Promise<Response> {
 
   if (adres.pathname === "/v1/haberler") {
     const sonra = siraOku(adres.searchParams.getAll("sonra"));
-    return sonra === null ? ret(400, "sonra") : json(200, await o.defter.haberler(proje.projeNo, sonra));
+    if (sonra === null) return ret(400, "sonra");
+    const sayfa = await o.defter.haberler(proje.projeNo, sonra);
+    return sayfa === null ? ret(401, "kimlik") : json(200, sayfa); // null: proje bu arada silindi, artık kayıtlı değil
   }
 
   if (kimlik.ref !== `refs/heads/${proje.dal}`) return ret(403, "dal");

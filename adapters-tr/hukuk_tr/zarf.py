@@ -1413,7 +1413,7 @@ class ProjeTakipSonucu(_Ayrilmis):
     """`proje_takip` sonucu. `tamam` yanlışsa bildirim Worker'ı işlemi yapmadı: `neden` sabit koddur, ne yapılacağını not söyler."""
 
     tip: Literal["proje_takip"]
-    islem: Literal["oner", "esitle", "yeni", "durum", "adres_ekle", "adres_sil", "depo_ekle", "dene", "yeniden_yolla"]
+    islem: Literal["oner", "esitle", "yeni", "durum", "adres_ekle", "adres_sil", "depo_ekle", "dene", "yeniden_yolla", "kaldir"]
     tamam: bool
     neden: str | None
     hatalar: list[ProjeTakipHatasi]

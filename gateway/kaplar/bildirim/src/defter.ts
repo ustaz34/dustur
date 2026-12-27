@@ -7,7 +7,7 @@ import { DurableObject } from "cloudflare:workers";
 import { GERCEK_SAAT } from "../../../src/saat";
 import { Okuma } from "./okuma";
 import { type BildirimOrtami, yapilandirma } from "./ortam";
-import { ALARM_AZAMI_MS, Projeler, YARIM_IS_MS } from "./projeler";
+import { ALARM_AZAMI_MS, ProjeKaldirildi, Projeler, YARIM_IS_MS } from "./projeler";
 import { type AcikAnahtar, Teslimat } from "./teslimat";
 import type { DefterYuzu, EsitlemeSonucu, HaberSayfasi, Yanit } from "./yuz";
 
@@ -77,8 +77,15 @@ export class Defter extends DurableObject<BildirimOrtami> implements DefterYuzu 
   depoProjesi(depoNo: string): Promise<{ projeNo: string; dal: string } | null> {
     return this.#sar(() => this.#projeler.depoProjesi(depoNo));
   }
-  haberler(projeNo: string, sonra: number): Promise<HaberSayfasi> {
-    return this.#sar(() => this.#projeler.haberler(projeNo, sonra));
+  haberler(projeNo: string, sonra: number): Promise<HaberSayfasi | null> {
+    return this.#sar(() => {
+      try {
+        return this.#projeler.haberler(projeNo, sonra);
+      } catch (hata) {
+        if (hata instanceof ProjeKaldirildi) return null;
+        throw hata;
+      }
+    });
   }
   abonelikYaz(projeNo: string, abonelik: unknown): Promise<Yanit<EsitlemeSonucu>> {
     return this.#sar(() => this.#projeler.abonelikYaz(projeNo, abonelik));

@@ -9,6 +9,7 @@ description: Her hukuk işinin başlangıcı. Olayı ayırma, niteleme, kural ve
 
 Türk hukukuna değen her işte, araç çağırmadan önce. Düşünme sırası burada, işin ayrıntısı özel yetenektedir:
 
+- Neler yapılabildiği soruluyor, uygun araç belli değil: `dustur-kullanimi`.
 - Belirli bir işe uymayan hukuki soru: `hukuk-arastirma`.
 - Benzer mahkeme kararı isteniyor: `emsal-karar`.
 - Hazır metindeki atıflar denetlenecek: `atif-denetimi`.
@@ -18,7 +19,7 @@ Türk hukukuna değen her işte, araç çağırmadan önce. Düşünme sırası 
 - Kişisel veri, aydınlatma metni, rıza, ihlal: `kvkk-incelemesi`.
 - Sözleşme ya da kullanım koşulu: `sozlesme-inceleme`.
 - Hükmün bugünkü ya da eski hâli, değişiklik takibi: `mevzuat-degisikligi`.
-- Programı ilgilendiren hukuk değişince haber gelsin: `proje-aboneligi`.
+- Program hukuka değiyor, değişince haber gelsin: `proje-aboneligi`.
 - İdari para cezası: `idari-ceza-itiraz`.
 - Teslimden hemen önce, her işte: `son-kontrol`.
 

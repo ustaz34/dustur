@@ -818,6 +818,48 @@ describe("fihrist değişirken hiçbir kalem kaybolmaz", () => {
       expect(kimlikler(x.o)).toEqual(beklenen.map((n) => `rg:${D10}/0/${n}`)); // yeni gelenin haberi beklemez: metinsiz, sonra metinli
     }));
 
+  test.each(["eksik", "bulunamadi", "zaman_asimi"])("geçmiş günün fihristi o gün %s kaldıysa kalemi bayat adresten istenmez", (hal) =>
+    icinde(async (x) => {
+      const s = site(x);
+      const fihristi = `${D10}/0`;
+      x.kapi.sayi(D9, []);
+      for (const g of [D11, D12, D13]) x.kapi.sayi(g, []);
+      const ada: Belge = { ad: "Ada", baslik: teblig("Bir"), adres: 1 };
+      const bogaz: Belge = { ad: "Boğaz", baslik: teblig("İki"), adres: 2 };
+      s.belgeler = [ada, bogaz];
+      s.susan = () => true;
+      s.yayimla();
+      await x.o.oku(an(D10));
+      if (hal === "eksik") {
+        const f = x.kapi.sayilar.get(fihristi) as Fihrist;
+        x.kapi.sayilar.set(fihristi, { ...f, okunamayan_satir: 1 });
+      } else x.kapi.sayilar.set(fihristi, { sebep: hal });
+      await x.o.oku(an(D12)); // o günün fihristi bugün bir daha sorulmaz
+      s.susan = () => false;
+      s.belgeler = [{ ad: "Dere", baslik: teblig("Üç"), adres: 1 }, { ...ada, adres: 2 }, { ...bogaz, adres: 3 }];
+      await x.o.oku(an(D12, "13:10"));
+      expect(metinliAdlar(x.o)).toEqual([]);
+      s.yayimla();
+      await x.o.oku(an(D13));
+      const basliklar = olaylar(x.o).filter((e) => !metinsizMi(e)).map((e, i) => [metinliAdlar(x.o)[i], e.rg.baslik]);
+      expect(basliklar.sort()).toEqual([["Ada", teblig("Bir")], ["Boğaz", teblig("İki")], ["Dere", teblig("Üç")]]);
+      expect(x.o.durum()).toMatchObject({ bekleyen_kalem: 0, acik_gunler: [] });
+    }));
+
+  test("kendi fihristi hiç gelmeyen mükerrerin asıl sayfada geçen kalemi ertesi gün okunur", () =>
+    icinde(async (x) => {
+      x.kapi.sayi(D9, []);
+      x.kapi.sayi(D10, [AYNI], { mukerrer: 1 });
+      const { kalemler } = x.kapi.sayilar.get(`${D10}/1`) as Fihrist;
+      x.kapi.sayilar.delete(`${D10}/1`);
+      x.kapi.sayilar.set(`${D10}/0`, { kalemler, mukerrerler: [1], sayi: null });
+      await x.o.oku(an(D10));
+      x.kapi.sayi(D11, []);
+      await x.o.oku(an(D11));
+      expect(olaylar(x.o).map((e) => [e.id, metinsizMi(e)])).toEqual([[`rg:${D10}/1/1`, false]]);
+      expect(x.o.durum()).toMatchObject({ bekleyen_kalem: 0, acik_gunler: [D10] });
+    }));
+
   test("öne giren yeni kalem alınamazsa haberi, eskisi tanınınca aynı okumada çıkar", () =>
     icinde(async (x) => {
       const s = site(x);
