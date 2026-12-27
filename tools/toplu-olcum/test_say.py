@@ -82,7 +82,7 @@ class SahteSaat:
 
 
 class SahteKapi:
-    """Bir taslağı yanıtlayan kapı. `ilk_sinir`: ilk doğrulamada ya da toplu çağrıda kaç atıfın hükmü yetişir (gerisi süreye takılır). `arizalar`: araç adı → sırayla verilecek `kaynak_erisilemedi` sebepleri."""
+    """Bir taslağı yanıtlayan kapı. `ilk_sinir`: ilk doğrulamada ya da toplu çağrıda kaç atfın hükmü yetişir (gerisi süreye takılır). `arizalar`: araç adı → sırayla verilecek `kaynak_erisilemedi` sebepleri."""
 
     cagri_sn = oturum_sn = 0.0
 
@@ -313,7 +313,7 @@ def test_kalanlar_aynen_gonderilir():
     s = olc("toplu", kapi)
     assert kapi.cagrilar[1] == ("toplu_sorgu", kalan)
     assert (s["cagri"], s["bitti"], s["neden"], s["uyusmazlik"]) == (3, True, [], [])
-    assert len(kapi.cagrilar[2][1]["atiflar"]) == 3, "arama olarak kalan aday da atıfına bağlanır"
+    assert len(kapi.cagrilar[2][1]["atiflar"]) == 3, "arama olarak kalan aday da atfına bağlanır"
 
 
 class Dokumlu(SahteKapi):
@@ -648,7 +648,7 @@ def test_kaymis_yanit_sirasi_yakalanir():
 @pytest.mark.parametrize("yol", ["bugun", "toplu"])
 @pytest.mark.parametrize(("alan", "deger"), [("no", "9999"), ("madde", "9999")])
 def test_baska_kanunun_ya_da_maddenin_hukmu_sayilmaz(yol: str, alan: str, deger: str):
-    """Kapı TMK m. 2 yerine başka kanunun m. 2'sini (ya da TMK'nın başka maddesini) doğrularsa hüküm o atıfın değildir."""
+    """Kapı TMK m. 2 yerine başka kanunun m. 2'sini (ya da TMK'nın başka maddesini) doğrularsa hüküm o atfın değildir."""
 
     class Yanlis(SahteKapi):
         def arac_cagir(self, ad: str, girdi: dict):

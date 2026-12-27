@@ -31,7 +31,7 @@ import { zarflariBirlestir, type Sayfalama, type Zarf } from "../zarf";
 import type { AracBaglami } from "./baglam";
 import { aranacakSozVar, tekHarfNotu } from "./konu-terimleri";
 import { kapaliNotlari } from "./kurum-karari";
-import { basligaUyanlar, eksikSatir } from "./kurum-liste";
+import { basligaUyanlar, eksikSatir, okunanAdres } from "./kurum-liste";
 import { aracKaydet, belgeGorunumu, benzersiz, DerinlikAlanlari, guvenli, MAX_TOKEN_AZAMI, METIN_AZAMI, zarfKur, zarfSonucu, type AracTanimi, type BelgeCiktisi } from "./ortak";
 
 /** Listenin yanıttaki sayfası. */
@@ -125,7 +125,8 @@ function metinle(a: Is, belge: Belge): Zarf {
     if (belge.kunye?.tip === "resmi_veri") a.uyarilar = benzersiz([...a.uyarilar, ...abUyarilari(belge.kunye, true)]);
     if (a.sorgu === "" && a.g.devam_imleci === undefined) a.notlar.push(`içindekiler (bölümü sorguya yazın: article 5, chapter II, annex I, recital 3): ${abIcindekiler(belge.metin)}`);
   }
-  const { gorunum, uyarilar, iskelet, secim } = belgeGorunumu(belge, "ana", {
+  const { gorunum, uyarilar, notlar: ozutNotlari, iskelet, secim } = belgeGorunumu(belge, "ana", {
+    tamami: BUTUN_METIN,
     depth: a.sorgu === "" ? "full" : "extract",
     sorgu: a.sorgu,
     max_tokens: a.g.max_tokens ?? VARSAYILAN_TOKEN,
@@ -144,6 +145,7 @@ function metinle(a: Is, belge: Belge): Zarf {
       ...kaynakNotlari(a, kunyesi),
       ...a.notlar,
       ...kuskular.map((k) => k.not),
+      ...ozutNotlari,
       ...bolum.notlar,
       ...(govdeEksikMi(belge) ? [GOVDE_RESIM_NOTU] : []),
       ...(iskelet ? ["sorgudaki sözler belgenin metninde bulunmadı, künye ve başlıklar döndü; metin için sorgusuz isteyin"] : []),
@@ -171,7 +173,7 @@ const alinmaNotu = (a: Is, ne: "liste" | "belge", alinma: number | undefined): v
 /** Listenin eksik satırı varsa söylenir. `true`: listede çıkmayan öge için «yok» denemez. */
 function eksikMi(a: Is, liste: ListeBelgeAyari, parca: KaynakSonucu): boolean {
   if (!parca.tamam || !parca.uyarilar.includes(KAYMA_UYARISI)) return false;
-  const eksik = eksikSatir({ kurum: a.kaynak, ayar: liste }, parca);
+  const eksik = eksikSatir({ kurum: a.kaynak, ayar: liste, adres: okunanAdres(a.kaynak, liste, sayfaGovdesi(a.g.sayfa ?? 1), [], saatAl(a.ctx).simdi()) }, parca);
   a.uyarilar.push(KAYMA_UYARISI, ...(eksik === null ? [] : [eksik.uyari]));
   if (eksik !== null) a.notlar.push(eksik.not);
   return true;

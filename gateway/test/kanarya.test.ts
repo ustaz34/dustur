@@ -244,6 +244,20 @@ describe("günlük", () => {
   });
 });
 
+// Manifestin kanarya bloğu değerlendirmeye bütün geçer: yalnız en az öge sayısı geçseydi bu yanıtlar sağlıklı görünürdü.
+test.each([
+  ["toplam, beklenen_toplam'ın altında", 900, {}, "esik_toplam"],
+  ["tarih, sorulan aralığın dışında", 3470, { tarih_bas: "2026-01-01", tarih_bit: "2026-12-31" }, "aralik_disi"],
+  ["toplam yeterli, tarih aralıkta", 3470, {}, undefined],
+] as const)("günlük kanarya manifestteki ölçütlerin hepsine bakar: %s", async (_ad, toplam, govde, neden) => {
+  const m = manifestler();
+  const { kanarya } = (m as unknown as { kaynaklar: Record<string, { kanarya: { govde: object } }> }).kaynaklar.bedesten!;
+  Object.assign(kanarya, { beklenen_toplam: 1700, govde: { ...kanarya.govde, ...govde } });
+  bekci.yanit = (istek) => ({ tamam: true, veri: istek.kaynak === "bedesten" ? aramaVerisi(5, toplam, [], "bedesten") : aramaVerisi(5, 5, [], istek.kaynak) });
+  expect((await calistir(m)).bedesten!.durum).toBe(neden === undefined ? "saglikli" : "bozuk");
+  expect(gunlukSatirlari().find((s) => s.kaynak === "bedesten")!.neden).toBe(neden);
+});
+
 // R3 M-5: geçici hata ≤ 24 saat `erisilemedi` göstermesin: başarısız kanarya BİR KEZ gecikmeli yeniden denenir (devre açan/kalıcı hatalarda denenmez).
 describe("geçici hatada tek yeniden deneme (R3 M-5)", () => {
   /** `aym` ilk `n` çağrıda `ilk` sonucunu, sonra sağlıklı yanıt verir; diğer kaynaklar hep sağlıklı. */
@@ -357,6 +371,18 @@ describe("geçici hatada tek yeniden deneme (R3 M-5)", () => {
     const satir = gunlukSatirlari().find((s) => s.kaynak === "aym")!;
     expect(satir).toMatchObject({ olay: "kanarya_erisilemedi", sebep: "zaman_asimi", sure_ms: 30_000, yeniden_deneme: true });
     expect(satir).not.toHaveProperty("neden");
+  });
+
+  test("yeniden denemede yalnız düşen gün sorulur; istek hakkı bittiyse hiç denenmez", async () => {
+    for (const [kanaryaSirasi, ikinci] of [[1, { sira: 1 }], [0, { sira: 0 }], [undefined, {}], [null, undefined], ["1", {}], [7.5, {}]] as const) {
+      bekci = new SahteBekci();
+      let n = 0;
+      bekci.yanit = (istek) => (istek.kaynak === "resmi_gazete" && ++n === 1 ? ({ tamam: false, sebep: "http_503", ...(kanaryaSirasi === undefined ? {} : { kanaryaSirasi }) } as CagriSonucu) : { tamam: true, veri: aramaVerisi(5, 5, [], istek.kaynak) });
+      const sonuc = await calistir();
+      const govdeler = bekci.cagrilar.filter((c) => c.istek.kaynak === "resmi_gazete").map((c) => c.istek.govde);
+      expect(govdeler, String(kanaryaSirasi)).toEqual(ikinci === undefined ? [{}] : [{}, ikinci]);
+      expect(sonuc.resmi_gazete!.durum, String(kanaryaSirasi)).toBe(ikinci === undefined ? "erisilemedi" : "saglikli");
+    }
   });
 
   // N-3 (yeniden inceleme 1): geçici hata + kaynağın `Retry-After`'ı. Kural "Retry-After'a uy": kaynak bizden 60 sn'den UZUN beklememizi istiyorsa otomatik ikinci istek atılmaz.

@@ -240,6 +240,8 @@ class Kanarya(_Taban):
     islem: Tanimlayici
     govde: dict[str, Any]
     beklenen_en_az: Annotated[int, Field(ge=1)]
+    beklenen_toplam: Annotated[int, Field(ge=1)] | None = None
+    """Kaynağın bildirdiği toplamın tabanı; dönen öge sayısına uygulanmaz."""
     elle_dogrulandi: Tarih | None = None
 
 
@@ -270,12 +272,14 @@ class ListeBelgeAramasi(_Taban):
 
 
 class ListeSatirSayaci(_Taban):
-    """Sayfa `bas` sözünde bölünür, parça `son`a (None: sonraki `bas`a) kadardır; içinde `iceren` geçen ve `icermeyen` geçmeyen parça bir satırdır. Sözler düz metindir."""
+    """Sayfa `bas` sözünde bölünür, parça `son`a (None: sonraki `bas`a) kadardır; içinde `iceren` geçen ve `icermeyen` geçmeyen parça bir satırdır. `alan_bas` yazılıysa yalnız ondan `alan_son`a (None: sayfanın sonuna) kadar sayılır. Sözler düz metindir."""
 
     bas: Annotated[str, Field(min_length=3, max_length=200)]
     son: Annotated[str, Field(min_length=1, max_length=200)] | None
     iceren: Annotated[str, Field(min_length=1, max_length=200)] | None
     icermeyen: Annotated[str, Field(min_length=1, max_length=200)] | None
+    alan_bas: Annotated[str, Field(min_length=3, max_length=200)] | None = None
+    alan_son: Annotated[str, Field(min_length=1, max_length=200)] | None = None
 
 
 class ListeBelgeGovdesi(_Taban):
@@ -745,6 +749,8 @@ def politika_hatalari(m: KaynakManifest, izinler_dizini: Path, bugun: date | Non
         if ayar.benzeri is not None and _grup_sayisi(ayar.benzeri) is None:
             hata("genel_adaptor", f"benzeri geçerli bir düzenli ifade olmalı: {ayar.benzeri!r}")
         if ayar.satir_sayaci is not None:
+            if ayar.satir_sayaci.alan_son is not None and ayar.satir_sayaci.alan_bas is None:
+                hata("genel_adaptor", "satir_sayaci.alan_son yazılıysa alan_bas da yazılır")
             for alan, soz in ayar.satir_sayaci.model_dump().items():
                 if soz is not None and "\\" in soz:
                     hata("genel_adaptor", f"satir_sayaci düz metindir, düzenli ifade değil: {alan}: {soz!r}")

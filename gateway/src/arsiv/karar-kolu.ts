@@ -21,8 +21,12 @@
 // birleştirmede belli olduğundan notu ve `eslesme_belirsiz` uyarısını `zarf.ts` `anlamBildirimi` yazar. En yakın `ANLAM_YALNIZ_AZAMI`si gösterilir: künye süzgecinden sonra sayılır, gösterilmeyen karar sayfada yer tutmaz.
 //
 // SOĞUK KOL VE `metin` (S10). Soğuk katmanda metin aranamaz: metin R2 paketlerinde, dizin yalnız künyededir. `metin` verildiyse soğuk kol ancak `esas_no` ya da `karar_no` da varsa çalışır; yalnız daire ve/veya tarihle soğuk
-// D1'e HİÇ gidilmez (aranan ifadeyle ilgisi olmayan kararlar sonuç diye gelirdi). Bu kalıcı bir sınırdır: uyarı ya da not düşmez, araç açıklamasında yazar. Numarayla bulunan soğuk karar yanıtta kalırsa `filtre_yok_sayildi`
+// D1'e HİÇ gidilmez (aranan ifadeyle ilgisi olmayan kararlar sonuç diye gelirdi). Bu kalıcı bir sınırdır: uyarı düşmez, yüksek yargı aranıyorsa `METIN_SICAKTA_NOTU` söyler. Numarayla bulunan soğuk karar yanıtta kalırsa `filtre_yok_sayildi`
 // uyarısı ve `METIN_ARANMADI_NOTU` düşer; aynı kararın canlı ya da sıcak kopyası kaldıysa düşmez (metin onda arandı). Hangisinin kaldığı ancak birleştirmede belli olur: koşulu `zarf.ts` uygular (`ArsivKolu.kosullu`).
+//
+// KESİLEN LİSTE. Süzgeçler `ADAY_SAYISI` adaya uygulanır, kol en çok `boyut` karar verir. Uyan karar bundan çoksa `BOYUT_KESILDI_UYARISI` ve kaçından kaçının gösterildiği yazılır; sayının kesin olmadığı hâlde (dizin de kesilmişse
+// ya da adaylar veya onların seçildiği parça havuzu dolmuşsa) «en az» denir. İki kolun birlikte çalıştığı KONU aramasında yazılmaz: orada listeyi canlı kol taşır, arşiv yakınlık sırasıyla birkaç karar ekler ve hemen her konuda daha çoğu vardır; uyarı bütün konu
+// aramalarını kusurlu gösterirdi. Orada `arsivToplamNotu` toplamın neyi saymadığını söyler (`ArsivKolu.kesildi`). `karsi_tez_tara` sınırını kendisi verir ve kendisi anlatır.
 //
 // karar_getir. Sıra: SICAK → SOĞUK → (kapı) CANLI. Sıcakta `tamlik: "kismi"` kayıt tam karar olarak sunulmaz (soğukta tam kopya varsa o sunulur, yoksa canlıya düşülür). Soğuk okuma tek aralık okumasıdır; metin SHA-256'sı
 // künyeyle doğrulanır (`sogukKarariGetir`): uyuşmazlık bir ARŞİV bozulmasıdır ve `kaynak_erisilemedi(arsiv)` olarak yüzeye çıkar, kaynak sağlığına/kanaryaya KATILMAZ. Soğuktan okunan karar arka planda sıcağa
@@ -54,13 +58,14 @@
 
 import { numaraAyir } from "../atif-ayikla";
 import { arsivDaireAnahtari, daireNormal } from "../daire-normal";
+import { gorunmezsiz } from "../gorunmez";
 import { ALANLAR, VARSAYILAN_ALANLAR, VARSAYILAN_DUZEYLER } from "../karar-sabitleri";
 import { AdaptorHatasi } from "../kaynak/hata";
 import { sha256Hex } from "../ozet";
 import { Belge, Sonuc, istanbulZamani, type Kunye, type KaynakKolu, type Sebep, type Tamlik } from "../tipler";
 import { ayristir } from "../tr-uri";
-import type { ArsivKolu } from "../zarf";
-import { ANLAM_YALNIZ_AZAMI, arsivAra, ARSIV_ISABET_AZAMI, ARSIV_KOLU_UYARI_ONEKLERI } from "./ara";
+import { arsivleBirlestir, type ArsivKolu } from "../zarf";
+import { ADAY_SAYISI, ANLAM_YALNIZ_AZAMI, arsivAra, ARSIV_KOLU_UYARI_ONEKLERI, SOGUK_KUNYE_AZAMI } from "./ara";
 import type { ArsivBaglami } from "./baglam";
 import { KOL_UYARILARI } from "./kol-uyarilari";
 import { OKUMA_KOTASI_UYARISI, OkumaKotasiDolu } from "./okuma-kotasi";
@@ -72,6 +77,11 @@ import { ARSIV_BUTCESI_MS, HF_COMMIT, HF_DEPO, type SogukKunye } from "./tipler"
 
 /** `arsivKararAra`nın `arsivAra`dan ayrı üretebileceği uyarılar (künye çözümü, bütçe; kapalı küme). Üç kolun ortak kümesidir (`kol-uyarilari.ts`). `ara.ts` `ARSIV_KOLU_UYARILARI` listesine EK değildir: aynı önek altında ayrı sabitler. */
 export const KARAR_KOLU_UYARILARI = KOL_UYARILARI;
+/** Aramaya uyan arşiv kararlarının hepsi gösterilmedi (dosya başı, KESİLEN LİSTE). */
+export const BOYUT_KESILDI_UYARISI = `${ARSIV_KOLU_UYARI_ONEKLERI[2]}boyut`;
+/** Künye dizini bu süzgeçle aranamadı. */
+export const SOGUK_SUZGEC_UYARISI = `${ARSIV_KOLU_UYARI_ONEKLERI[1]}soguk_desteklenmiyor`;
+const SOGUK_KESILDI_UYARISI = `${ARSIV_KOLU_UYARI_ONEKLERI[2]}soguk`;
 
 /** Arşiv kolunun `karar_ara` sonuç tavanı (zarf sayfa boyutuyla birlikte). `arsivAra`nın iki kümesi birlikte bunu aşabilir, fazlası kesilir. */
 export const KARAR_KOLU_SONUC_AZAMI = 20;
@@ -86,11 +96,24 @@ const KUNYE_PAYI_MS = 500;
 
 export const SAYFA_NOTU = "arşiv kolu yalnız 1. sayfada sorgulanır; 1. sayfada arşivden eklenen karar canlının sonraki sayfalarında yeniden görünebilir";
 export const FILTRE_NOTU = "arşiv kolu atlandı: bedesten_turler ve mahkeme_turu filtreleri arşivde desteklenmez";
-export const suzgecSiniriNotu = (azami: number = ARSIV_ISABET_AZAMI): string => `arşiv kolu süzgeçleri (daire, numara, tarih, alan, kimi kararda mahkeme düzeyi) yalnız arşivin sözcükle ve anlamca en iyi eşleşen en çok ${azami}'şer adayına uygulanır: süzgeçleri karşılayan başka arşiv kararları listede olmayabilir`;
+export const suzgecSiniriNotu = (azami: number = ADAY_SAYISI): string => `arşiv kolu süzgeçleri (daire, numara, tarih, alan, kimi kararda mahkeme düzeyi) yalnız arşivin sözcükle ve anlamca en iyi eşleşen en çok ${azami}'şer adayına uygulanır: süzgeçleri karşılayan başka arşiv kararları listede olmayabilir`;
 export const SUZGEC_SINIRI_NOTU = suzgecSiniriNotu();
 /** Ayırt edici `arsiv_skoru`dur: sıcağa soğuktan alınmış karar da `arsiv_soguk` görünür, ama metniyle bulunmuştur ve skor taşır. */
 export const METIN_ARANMADI_NOTU =
   "arşivden numarayla bulunan kararlarda (kaynak_kolu: arsiv_soguk, arsiv_skoru yok) metin aranmadı: aranan ifade geçmeyebilir, karar_getir ile denetleyin";
+/** Soğuk katmanda söz aranamaz (dosya başı, SOĞUK KOL VE `metin`). AYM kararlarının hepsi sıcaktadır: onlar için yazılmaz. */
+export const METIN_SICAKTA_NOTU = "Yargıtay ve Danıştay arşivinde söz yalnız daha önce açılmış kararlarda arandı; öbürleri yalnız esas ya da karar numarasıyla bulunur";
+/** Arşiv kolu gerçekten aradı mı (okuma hakkı, süzgeç ya da sayfa engellemedi mi)? Aranmayan arşivin son günü yazılmaz: arandı sanılırdı. */
+export const arsivArandiMi = (uyarilar: readonly string[], notlar: readonly string[]): boolean =>
+  !uyarilar.some((u) => u === OKUMA_KOTASI_UYARISI || u === SOGUK_SUZGEC_UYARISI) && !notlar.some((n) => n === SAYFA_NOTU || n === FILTRE_NOTU);
+/** Arşivin okuma hakkı dolduğundan aramanın bir bölümü ya da hepsi yapılmadı (`OKUMA_KOTASI_UYARISI`). */
+const kotaNotuYaz = (ab: ArsivBaglami): string => `arşive tam bakılamadı (${ab.okumaPayi === undefined ? "aylık" : "bu toplu çağrının"} okuma hakkı doldu): karar arşivde olabilir`;
+/** `gosterilen` ≤ `uyan`; `enAz`: uyan kararların sayısı bilinmiyor, en az bu kadardır. */
+function kesmeNotu(gosterilen: number, uyan: number, enAz: boolean, boyut: number): string {
+  const daralt = "daire, numara ya da tarihle daraltın";
+  if (gosterilen === uyan) return `arşivden ${gosterilen} karar gösterildi, aramaya uyan başka kararlar olabilir: ${daralt}`;
+  return `arşivde aramaya uyan ${enAz ? "en az " : ""}${uyan} karardan ${gosterilen} tanesi gösterildi: ${boyut < KARAR_KOLU_SONUC_AZAMI ? `boyut: ${KARAR_KOLU_SONUC_AZAMI} yazın ya da ` : ""}${daralt}`;
+}
 export const IMLEC_NOTU = "devam_imleci arşivdeki kopyaya ait değil (imleç başka bir kaynak kopyasının metninden üretilmiş): arşiv kopyası sunulmadı";
 /** N-2: arama YAPILMADI; "arşivde yok" denmez. */
 export const OKUMA_KOTASI_NOTU = "soğuk arşivin künye dizini aranmadı (aylık D1 okuma kotası dolu): karar arşivde olabilir, canlı kaynağa gidildi";
@@ -201,6 +224,7 @@ export type ArsivKararAraGirdisi = {
   tarih_bit?: string | undefined;
   sayfa?: number | undefined;
   boyut?: number | undefined;
+  nereden?: string | undefined;
   /** Yalnız `karsi_tez_tara` verir: `KARAR_KOLU_SONUC_AZAMI` yerine geçen sınır. */
   isabetAzami?: number | undefined;
 };
@@ -396,11 +420,12 @@ async function arsivKararAraIc(ab: ArsivBaglami, g: ArsivKararAraGirdisi): Promi
     if (g.tarih_bas !== undefined) kunye.tarih_bas = g.tarih_bas;
     if (g.tarih_bit !== undefined) kunye.tarih_bit = g.tarih_bit;
     // Metin varken soğuk kol ancak numarayla çalışır (dosya başı). `arsivAra` `kunye`yi yalnız soğuk kolda kullanır: verilmemesi sıcak aramayı değiştirmez, sıcak isabetleri aşağıda `kunyeSuzgeci` süzer.
-    const sogukAranir = Object.keys(kunye).length > 0 && (g.metin === undefined || g.esas_no !== undefined || g.karar_no !== undefined);
+    const numarali = g.esas_no !== undefined || g.karar_no !== undefined;
+    const sogukAranir = Object.keys(kunye).length > 0 && (g.metin === undefined || numarali);
     const duzeyler = g.mahkeme_duzeyi ?? VARSAYILAN_DUZEYLER;
     const sonuc = await arsivAra(
       ab,
-      { metin: g.metin ?? null, tur: "karar", isabetAzami: g.isabetAzami, mahkemeler: duzeyMahkemeleri(duzeyler), ...(sogukAranir ? { kunye: { ...kunye, kaynaklar: duzeyKaynaklari(duzeyler) } } : {}) },
+      { metin: g.metin ?? null, tur: "karar", isabetAzami: g.isabetAzami ?? ADAY_SAYISI, mahkemeler: duzeyMahkemeleri(duzeyler), ...(sogukAranir ? { kunye: { ...kunye, kaynaklar: duzeyKaynaklari(duzeyler) } } : {}) },
       aramaSuresi(ab),
     );
 
@@ -426,7 +451,7 @@ async function arsivKararAraIc(ab: ArsivBaglami, g: ArsivKararAraGirdisi): Promi
         if (s === undefined) continue;
         let k: Sonuc | null = null;
         try {
-          const ham = Sonuc.safeParse(JSON.parse(s.kunye_json));
+          const ham = Sonuc.safeParse(JSON.parse(gorunmezsiz(s.kunye_json)));
           k = ham.success ? ham.data : null;
         } catch {
           k = null;
@@ -464,10 +489,11 @@ async function arsivKararAraIc(ab: ArsivBaglami, g: ArsivKararAraGirdisi): Promi
     if (kunyeHatasi) uyarilar.push("arsiv_kolu_hata/kunye");
 
     // Künye süzgeçleri (canlı kol bunları kaynağa iletir; arşivde sonuç künyesinden uygulanır).
-    const { tutan, belirsizAlan, elenen } = kunyeSuzgeci([...ogeler, ...soguklar], g);
+    const { tutan: uyanlar, belirsizAlan, elenen } = kunyeSuzgeci([...ogeler, ...soguklar], g);
+    const tutan = arsivleBirlestir([], uyanlar).sonuclar as Kunye[]; // iki katmandaki aynı karar bir sayılır ve sayfada bir yer tutar; nesneler değişmez
     const notlar: string[] = [...(sonuc.notlar ?? [])];
     if (belirsizAlan > 0) notlar.push(belirsizAlanNotu(belirsizAlan));
-    if (elenen > 0) notlar.push(suzgecSiniriNotu(g.isabetAzami));
+    if (elenen > 0) notlar.push(suzgecSiniriNotu(g.metin === undefined ? SOGUK_KUNYE_AZAMI : g.isabetAzami));
     const azami = g.isabetAzami ?? Math.min(g.boyut ?? VARSAYILAN_BOYUT, KARAR_KOLU_SONUC_AZAMI);
     const sinirli: Kunye[] = [];
     let anlamSayisi = 0;
@@ -475,6 +501,22 @@ async function arsivKararAraIc(ab: ArsivBaglami, g: ArsivKararAraGirdisi): Promi
       if (sinirli.length >= azami) break;
       if (anlamla.includes(o) && ++anlamSayisi > ANLAM_YALNIZ_AZAMI) continue;
       sinirli.push(o);
+    }
+
+    const sozcukle = (liste: readonly Kunye[]): number => liste.filter((o) => !anlamla.includes(o)).length;
+    const [uyan, gosterilen] = [sozcukle(tutan), sozcukle(sinirli)];
+    const havuzDolu = sonuc.havuzDolu === true;
+    const fazlasiOlabilir = havuzDolu || uyarilar.includes(SOGUK_KESILDI_UYARISI);
+    if (g.isabetAzami === undefined) {
+      const kotaDolu = uyarilar.includes(OKUMA_KOTASI_UYARISI);
+      if (kotaDolu) notlar.push(kotaNotuYaz(ab));
+      else if (g.metin !== undefined && !numarali && duzeyler.includes("yuksek_yargi") && !uyarilar.some((u) => u.startsWith(`${ARSIV_KOLU_UYARI_ONEKLERI[0]}fts`))) notlar.push(METIN_SICAKTA_NOTU);
+      const listeyiCanliTasir = g.metin !== undefined && !numarali && g.nereden !== "arsiv";
+      if ((gosterilen < uyan || fazlasiOlabilir) && !listeyiCanliTasir) {
+        if (gosterilen < uyan || havuzDolu) uyarilar.push(BOYUT_KESILDI_UYARISI);
+        // Uyanların hepsi gösterildiyse ve süzgeç adayları eledi ise başka karar olabileceğini süzgeç notu söyledi.
+        if (gosterilen < uyan || elenen === 0) notlar.push(kesmeNotu(gosterilen, uyan, fazlasiOlabilir || sonuc.isabetler.length - (sonuc.yalnizAnlam?.size ?? 0) >= ADAY_SAYISI, azami));
+      }
     }
 
     // Hiç sonuç yok ve bir alt kol düştüyse (`arsiv_kolu_hata/…`): `basarisiz` (sonuç verdiyse kısmi hata yalnız uyarıdır). Sebep: yalnız bütçe aşımı → `zaman_asimi`; yalnız günlük vektör kotası → `hiz_siniri`; diğer → `baglanti_kesildi`.
@@ -492,6 +534,7 @@ async function arsivKararAraIc(ab: ArsivBaglami, g: ArsivKararAraGirdisi): Promi
       uyarilar,
       notlar,
       basarisiz,
+      ...(gosterilen < uyan || fazlasiOlabilir ? { kesildi: true } : {}),
       ...(g.metin !== undefined && soguklar.length > 0 ? { kosullu: { ogeler: soguklar, uyarilar: ["filtre_yok_sayildi"], notlar: [METIN_ARANMADI_NOTU] } } : {}),
       ...(sonuc.yalnizAnlam === undefined ? {} : { yalnizAnlam: { ogeler: anlamla, kesildi: anlamSayisi > ANLAM_YALNIZ_AZAMI } }),
     };
@@ -758,7 +801,7 @@ async function arsivdenKararGetirIc(ab: ArsivBaglami, h: ArsivGetirHedefi, secen
 
     // Sunulan metin SICAK biçimdedir (maskeli parçaların birleşimi): aynı karar sıcağa alındıktan sonra da aynı `metin` ve aynı özetle okunur. Kesilen/boş metin sıcakta `kismi` olurdu: ham metin ve künye özeti.
     const sicakBicimi = arsivMetni(okunan.metin, "karar");
-    const sunulan = sicakBicimi !== null && !sicakBicimi.kesildi ? { metin: sicakBicimi.metin, ozet: await sha256Hex(sicakBicimi.metin) } : { metin: okunan.metin, ozet: okunan.kunye.raw_sha256 };
+    const sunulan = sicakBicimi !== null && !sicakBicimi.kesildi ? { metin: sicakBicimi.metin, ozet: await sha256Hex(sicakBicimi.metin) } : { metin: gorunmezsiz(okunan.metin), ozet: okunan.kunye.raw_sha256 };
     if (imlecli && sunulan.ozet !== imlecSha) {
       imlecUyusmadi = true;
       return yok();

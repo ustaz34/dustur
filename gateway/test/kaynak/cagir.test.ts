@@ -21,7 +21,9 @@ import {
 import { AdaptorHatasi } from "../../src/kaynak/hata";
 import { ASIL_ISTEMCI, ZAMAN_ASIMI_MS, type KaynakIstemcisi } from "../../src/kaynak/istemci";
 import { adaptorBul, adaptorSil, kaydet, type Adaptor, type AdaptorIslemi } from "../../src/kaynak/kayit";
+import { saatKaynaginiAyarla } from "../../src/kaynak/saat-tr";
 import { IsciCevabi, ZAMAN_KALIBI } from "../../src/tipler";
+import { manifestler as paketliManifestler } from "../../src/manifestler";
 import testManifestleri from "../manifestler/aktif.json";
 import { jsonYanit, sahteAg } from "./yardimci";
 
@@ -406,6 +408,111 @@ describe("kanarya", () => {
     kur("aym", { ara: islem });
     expect(await cagir("aym", "kanarya", {}, { manifestler: bozuk as unknown as CagirManifestleri })).toStrictEqual(ayristirma("gecersiz_govde"));
     expect(cagrilar).toHaveLength(0);
+  });
+
+  // Sabit günün sayfası hiç değişmez: kaynağın yeni sayfaları bozulsa da kanarya sağlıklı görünürdü.
+  describe("göreli gün (`gun: dun`)", () => {
+    const DUNLU = structuredClone(testManifestleri) as { kaynaklar: Record<string, { kanarya: { govde: Record<string, unknown> } }> };
+    DUNLU.kaynaklar.resmi_gazete!.kanarya.govde = { gun: "dun" };
+    const ek = { manifestler: DUNLU as unknown as CagirManifestleri };
+    /** `yanitlar`: sırayla her isteğin sonucu; hata verilirse fırlatılır. */
+    const duzen = (an: string, ...yanitlar: unknown[]): unknown[] => {
+      const gunler: unknown[] = [];
+      kur("resmi_gazete", { fihrist: async (_i, govde) => {
+        const y = yanitlar[gunler.push(govde.gun) - 1];
+        if (y instanceof Error) throw y;
+        return y;
+      } }, { fihrist: ["gun"] });
+      geriAlinacaklar.push(saatKaynaginiAyarla(() => new Date(an)));
+      return gunler;
+    };
+    const YOK = (): AdaptorHatasi => new AdaptorHatasi("http_404");
+
+    test("dünü sorar, Türkiye takvimiyle; gazete varsa tek istek", async () => {
+      const gunler = duzen("2026-12-31T21:30:00Z", ARAMA); // Türkiye'de 1 Ocak 2027
+      expect((await cagir("resmi_gazete", "kanarya", {}, ek)).sonuc.tamam).toBe(true);
+      expect(gunler).toEqual(["2026-12-31"]);
+    });
+
+    test("gazete çıkmayan günde geriye bakar: en çok dört gün, en çok iki ek istek", async () => {
+      const uc = duzen("2027-03-13T03:17:00Z", YOK(), new AdaptorHatasi("ayristirma", "yalniz_mukerrer_fihristi:1"), ARAMA);
+      expect((await cagir("resmi_gazete", "kanarya", {}, ek)).sonuc.tamam).toBe(true);
+      expect(uc).toEqual(["2027-03-12", "2027-03-11", "2027-03-08"]);
+      const hic = duzen("2027-03-13T03:17:00Z", YOK(), YOK(), YOK(), ARAMA);
+      expect((await cagir("resmi_gazete", "kanarya", {}, ek)).sonuc).toMatchObject({ tamam: false, sebep: "http_404" });
+      expect(hic).toHaveLength(3);
+    });
+
+    // Bayram arifesinden önceki gün son sayıdır; tatilin her sabahında ve ertesinde bir gazete bulunur.
+    test.each([
+      ["bir günlük tatil", 1],
+      ["üç günlük bayram", 3],
+      ["dört günlük bayram", 4],
+    ])("%s: ertesi sabaha kadar her gün gazeteye ulaşır", async (_ad, tatil) => {
+      const gunMs = 86_400_000;
+      const sonSayi = Date.parse("2027-05-15T06:17:00Z");
+      for (let gecen = 1; gecen <= tatil + 1; gecen++) {
+        const gunler: string[] = [];
+        kur("resmi_gazete", { fihrist: async (_i, govde) => {
+          gunler.push(govde.gun as string);
+          const fark = (Date.parse(`${govde.gun as string}T06:17:00Z`) - sonSayi) / gunMs;
+          if (fark > 0 && fark <= tatil) throw YOK();
+          return ARAMA;
+        } }, { fihrist: ["gun"] });
+        geriAlinacaklar.push(saatKaynaginiAyarla(() => new Date(sonSayi + gecen * gunMs)));
+        expect((await cagir("resmi_gazete", "kanarya", {}, ek)).sonuc.tamam, `${gecen}. gün: ${gunler.join(" ")}`).toBe(true);
+      }
+    });
+
+    test("geçici hatada düşen günün sırası döner; yeniden denemede ondan önceki günler sorulmaz, toplam istek üçü aşmaz", async () => {
+      const DUSTU = (): AdaptorHatasi => new AdaptorHatasi("http_503");
+      const sorulan = async (govde: unknown, ...yanitlar: unknown[]): Promise<[unknown[], unknown]> => {
+        const gunler = duzen("2027-03-13T03:17:00Z", ...yanitlar);
+        const { sonuc } = await cagir("resmi_gazete", "kanarya", govde, ek);
+        return [gunler, sonuc.tamam ? "tamam" : sonuc.kanaryaSirasi];
+      };
+      const [DUN, ONCEKI, DORT] = ["2027-03-12", "2027-03-11", "2027-03-08"];
+      expect(await sorulan({}, DUSTU())).toEqual([[DUN], 0]);
+      expect(await sorulan({ sira: 0 }, YOK(), ARAMA)).toEqual([[DUN, ONCEKI], "tamam"]);
+      expect((await sorulan({ sira: 0 }, YOK(), YOK(), ARAMA))[0]).toEqual([DUN, ONCEKI]);
+      expect(await sorulan({}, YOK(), DUSTU())).toEqual([[DUN, ONCEKI], 1]);
+      expect(await sorulan({ sira: 1 }, ARAMA)).toEqual([[ONCEKI], "tamam"]);
+      expect(await sorulan({}, YOK(), YOK(), DUSTU())).toEqual([[DUN, ONCEKI, DORT], null]); // istek hakkı bitti
+      for (const sira of [-1, 2, 3, 0.5, "1", null]) expect((await sorulan({ sira }, ARAMA))[0], String(sira)).toEqual([DUN]);
+    });
+
+    test("tek günlü kanarya ve kanarya olmayan çağrı sıra taşımaz", async () => {
+      kur("aym", { ara: async () => { throw new AdaptorHatasi("http_503"); } });
+      for (const [islem, govde] of [["kanarya", {}], ["ara", AYM_ARA]] as const) expect(await cagir("aym", islem, govde)).toStrictEqual(hata("http_503"));
+    });
+
+    // Resmî Gazete ile mevzuat.gov.tr'nin ortak kovası: üç saniyede birden sık istek siteyi bize kapatabilir.
+    test("kanaryanın günleri arasında da kova aralığı (3 sn) korunur", async () => {
+      vi.useFakeTimers({ now: Date.parse("2027-03-13T03:17:00Z") });
+      const anlar: number[] = [];
+      const m = structuredClone(paketliManifestler) as unknown as CagirManifestleri;
+      const bekleyen = cagir("resmi_gazete", "kanarya", {}, { manifestler: m, fetchFn: async () => {
+        anlar.push(Date.now());
+        return new Response("yok", { status: 404 });
+      } });
+      await vi.dynamicImportSettled();
+      await vi.advanceTimersByTimeAsync(40_000);
+      expect((await bekleyen).sonuc).toMatchObject({ tamam: false, sebep: "http_404" });
+      expect(anlar).toHaveLength(3);
+      for (const [i, an] of anlar.entries()) if (i > 0) expect(an - anlar[i - 1]!).toBeGreaterThanOrEqual(3000);
+    });
+
+    test("başka hata alarmdır: sonraki güne geçilmez", async () => {
+      const gunler = duzen("2027-03-13T03:17:00Z", new AdaptorHatasi("ayristirma_kaymasi", "fihrist_kalemi_yok"), ARAMA);
+      expect(await cagir("resmi_gazete", "kanarya", {}, ek)).toStrictEqual({ sonuc: { ...hata("ayristirma_kaymasi", "fihrist_kalemi_yok").sonuc, kanaryaSirasi: 0 }, retryAfterSn: null });
+      expect(gunler).toHaveLength(1);
+    });
+
+    test("yalnız kanaryanın sözüdür: aracın gövdesinde geçersizdir", async () => {
+      const gunler = duzen("2027-03-13T03:17:00Z", ARAMA);
+      expect(await cagir("resmi_gazete", "fihrist", { gun: "dun" }, ek)).toStrictEqual(ayristirma("gecersiz_govde"));
+      expect(gunler).toEqual([]);
+    });
   });
 
   test("kanarya_da_sure_sinirina_tabidir", async () => {

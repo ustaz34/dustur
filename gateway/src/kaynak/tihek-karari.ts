@@ -7,7 +7,7 @@
 
 import { trKucuk } from "../turkce";
 import { AdaptorHatasi } from "./hata";
-import { metniDuzenle } from "./kapali-sozluk";
+import { GIZLI, metniDuzenle } from "./kapali-sozluk";
 import { sayilariSuz } from "./karar-sayilari";
 import { ekSayilariGizle, tihekSozcukleri, yonuGizle } from "./karar-suzgeci";
 import { gunGecerliMi } from "./saat-tr";
@@ -322,6 +322,21 @@ function kararTarihi(metin: string, karar: string): string | null {
 
 /** Tek paragraf → yalnız kapalı sözlükteki sözcükler ve tanınan türden sayılar. */
 export const tihekSuz = (metin: string): string => yonuGizle(ekSayilariGizle(sayilariSuz(tihekSozcukleri(metin)), metin));
+
+/** Kısaltılan özetin sonu (`adaptorler/tihek.ts: kisaOzet`). */
+export const KISALTILDI = " [kısaltıldı]";
+/** Kurumun yazdığı karar türleri; ardında özet ya da hiçbir şey durur. Bilinmeyen tür süzgeçten geçer: kısa ya da iki noktalı olması bir sözü tür yapmaz, ad da öyle yazılabilir. */
+const KARAR_TURU = /^(?:İhlal Yapıl(?:dığ|madığ)ına|İncelenemezlik|Karar Verilmesine Yer Olmadığına)(?:: |$)/u;
+/**
+ * Künyenin `daire`si (`karar türü: özet`) süzgeçten geçer; süzülmüş olan değişmez. Listeden gelen tür de, özeti süzülmeden saklanmış kayıt da (30 gün durur) buradan geçer. Yalnız `KARAR_TURU` olduğu gibi kalır: sözlük
+ * «İhlal» sözünü de gizlerdi.
+ */
+export function tihekKunyesiniSuz(daire: string): string {
+  const tur = KARAR_TURU.exec(daire)?.[0] ?? "";
+  const ozet = daire.slice(tur.length);
+  const son = ozet.endsWith(KISALTILDI) ? KISALTILDI : "";
+  return tur + tihekSuz(ozet.slice(0, ozet.length - son.length)).replaceAll(`[${GIZLI}]`, GIZLI) + son; // maskelenmiş e-posta (`[EPOSTA]`) çift ayraçla kalmasın
+}
 
 const KARSI_OY_YOK = `## ${BASLIKLAR.karsiOy}\nKarar oy çokluğuyla alınmış; karşı oy yazısı belgede ayrılamadı, verilmedi.`;
 

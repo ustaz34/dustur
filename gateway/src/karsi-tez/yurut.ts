@@ -890,12 +890,12 @@ async function doktrineBak(s: Soru): Promise<YanBolum<NonNullable<KarsiTezSonucu
     const neden = dustu === "depo_yok" ? "makale deposu henüz toplanmadı" : `makale deposu okunamadı (${nedenYaz(dustu!)})`;
     return { bolum: { durum: "yapilamadi", neden: `${neden}; bu, makale olmadığını göstermez, arama_sayfalari ile arayın`, veri: { makaleler: [], arama_sayfalari, depo_tarihi: null } }, soruldu: true, dustu };
   }
-  const { makaleler, depo_tarihi, tekSozle } = r.deger;
+  const { makaleler, depo_tarihi, tekSozle, eksik } = r.deger;
   const veri = { makaleler, arama_sayfalari, depo_tarihi };
   const tekSoz =
     tekSozle === undefined ? null : `${tekSozle.adet === makaleler.length ? "makalelerin hepsi" : `son ${tekSozle.adet} makale`} konunun yalnız tek sözcüğüyle eşleşti (${tekSozle.sozler.join(", ")}): konusu başka olabilir, başlığına bakın`;
   const bolum: Bolum<typeof veri> = makaleler.length > 0 ? { durum: "tamam", neden: tekSoz, veri } : { durum: "bos", neden: "depodaki makale başlıklarında konu bulunamadı; bu, makale olmadığını göstermez, arama_sayfalari ile arayın", veri };
-  return { bolum, soruldu: true, dustu: null };
+  return { bolum: eksikle(bolum, eksik === undefined ? [] : [eksik]), soruldu: true, dustu: null };
 }
 
 // --- yanıt --------------------------------------------------------------------------------------------------------------------------
@@ -1047,7 +1047,7 @@ export async function karsiTezTara(ctx: FederasyonBaglami, sorgu: KarsiTezGirdis
     yalnizMadde: s.konu === null,
     istisnaBakildi: istisna?.bakildi === true,
   };
-  const makaleArandi = doktrin?.bolum.durum === "tamam" || doktrin?.bolum.durum === "bos";
+  const makaleArandi = doktrin !== null && ["tamam", "kismi", "bos"].includes(doktrin.bolum.durum);
   const suzgecSozu = s.konudanSuzgec === null || (kararlar === null && dagilim === null) ? [] : [konuSuzgeciCumlesi(s.konudanSuzgec)];
   const kapsam = [...kapsamCumleleri(durum), ...suzgecSozu, ...(kararlar?.kapsam ?? []), ...(dagilim?.kapsam ?? []), ...(makaleArandi ? ["Makaleler aylık depodaki başlıklarda arandı; özet ve tam metin aranmadı, her dergi depoda bulunmaz."] : [])];
   const soylenemeyen = [...soylenemeyenCumleleri(durum), ...(dagilim?.soylenemeyen ?? []), ...(makaleArandi ? ["Makale listesi yalnız künyedir: yazarın hangi görüşü savunduğunu göstermez."] : [])];

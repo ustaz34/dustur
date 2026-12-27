@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } 
 import { GECE_ATLANAN_AZAMI, GECE_HATALARI_ADI, GECE_MEVZUAT_SQL, GECE_SAYAC_AZAMI, GECE_TARAMA_SQL, arsivKuyruguIsle, geceHatalariniSifirla, geceYenidenKuyrukla, hamYazVeKuyrukla } from "../../src/arsiv/kuyruk";
 import { belgeKimligi, sicakBelgeGetir } from "../../src/arsiv/sicak-depo";
 import { donemBasi } from "../../src/arsiv/kota";
+import { OLU_ILETILER_ADI } from "../../src/arsiv/olu-ileti-izi";
 import { D1_YAZMA_TAVANI_AYLIK, GOMME_PARCA_TAVANI_AYLIK, R2_BAYT_TAVANI, type ArsivMesaji } from "../../src/arsiv/tipler";
 import type { BekciDurumu, CagriIstegi } from "../../src/bekci";
 import type { Env } from "../../src/env";
@@ -23,6 +24,7 @@ import { kunyeKaydet } from "../../src/kunye-onbellek";
 import { sha256Hex } from "../../src/ozet";
 import { HAM_B64_AZAMI_BAYT, istanbulZamani, type Belge, type CagriSonucu, type Kunye, type MevzuatKunye, type Sonuc } from "../../src/tipler";
 import kurallarJson from "../../src/uretilen/kurallar.json";
+import surelerJson from "../../src/uretilen/sureler.json";
 import { dayanilanKanunlar } from "../../src/uyum/nobet";
 import { zamanlanmisKur } from "../../src/zamanlanmis";
 import { PDF_ORNEKLERI } from "../kaynak/altin/pdf-ornek";
@@ -691,7 +693,7 @@ describe("geceYenidenKuyrukla", () => {
     const k = new SahteKuyruk();
     const adet = await geceYenidenKuyrukla(kuyrukOrtami(k), ab);
     const kimlikler = k.gonderilen.map((g) => (g as { kimlik: string }).kimlik);
-    expect(kimlikler).toHaveLength(adet);
+    expect(kimlikler.length).toBe(adet);
     return kimlikler;
   };
   const rowid = async (kimlik: string): Promise<number> => (await DB.prepare("SELECT rowid AS r FROM belge WHERE kimlik = ?1").bind(kimlik).first<{ r: number }>())!.r;
@@ -861,7 +863,7 @@ describe("geceYenidenKuyrukla", () => {
     await yazBelge(ab, a, "Birinci sentetik karar metni.", { vektorle: true });
     await gommeKur(GOMME_PARCA_TAVANI_AYLIK);
     const kuyruk = new SahteKuyruk();
-    expect(await geceYenidenKuyrukla(kuyrukOrtami(kuyruk), ab)).toBe(0);
+    expect(await geceYenidenKuyrukla(kuyrukOrtami(kuyruk), ab)).toBe("kota:gomme_parca_aylik");
     expect(kuyruk.gonderilen).toEqual([]);
     expect(kuyruk.topluBoyutlari).toEqual([]);
     expect(await hataKaydi()).toBeNull(); // deneme sayacı artmadı: belge `GECE_DENEME_ESIGI` sonunda kalıcı atlanmaz
@@ -943,7 +945,7 @@ describe("zamanlanmis: cron ifadesine göre ayrılır", () => {
     expect(bekleyenler).toHaveLength(1);
     await bekleyenler[0];
     // Gece takibi, sonra kaynak nöbeti (yanıtsız kalan her kanun için tek künye araması); hiçbir kaynağın kanaryası koşmaz.
-    const kanunSayisi = dayanilanKanunlar(kurallarJson as never).size;
+    const kanunSayisi = dayanilanKanunlar(kurallarJson as never, surelerJson as never).size;
     expect(kanunSayisi).toBeGreaterThan(0);
     expect(bekci.cagrilar).toEqual(["resmi_gazete/fihrist", ...Array<string>(kanunSayisi).fill("bedesten/mevzuat_ara")]);
     expect(kuyruk.gonderilen).toEqual([{ islem: "vektorle", kimlik: belgeKimligi(k) }]);
@@ -1178,6 +1180,96 @@ describe("arsivKuyruguIsle: günlükte deneme ve ölü mektup (M-3)", () => {
     await arsivKuyruguIsle(toplu(iyi), env, ab);
     expect(iyi.ackSayisi).toBe(1);
     expect(olaylar("arsiv_kuyruk_olu_mektup")).toEqual([]);
+  });
+});
+
+// Günlük satırını kimse okumayabilir, ileti de kuyruğun saklama süresi dolunca düşer: iz D1'de kalır ve `kaynak_saglik`te görünür.
+describe("arsivKuyruguIsle: dört denemede bitmeyen iletinin izi", () => {
+  type Kayit = { sifirlandi?: string; sebepler: Record<string, number>; son: { kimlik: string | null; tur: string | null; sebep: string; zaman: string }[] };
+  const kayit = async (): Promise<Kayit | null> => {
+    const s = await DB.prepare("SELECT deger_json FROM is_durumu WHERE ad = ?1").bind(OLU_ILETILER_ADI).first<{ deger_json: string }>();
+    return s === null ? null : (JSON.parse(s.deger_json) as Kayit);
+  };
+  const hamsiz = (i: number, attempts = 4) => ileti({ kaynak: "bedesten", kimlik: `yargitay:${i}`, ham_sha256: "f".repeat(64), kunye: karar({ kimlik: `yargitay:${i}` }) }, { attempts });
+
+  test("yalniz_son_denemede_kimlik_tur_sebep_ve_zaman_yazilir", async () => {
+    const k = karar();
+    await yazBelge(ab, k, "Sentetik karar metni.", { vektorle: true });
+    ab.gomme.hata = true;
+    const vektor = (attempts: number) => ileti({ islem: "vektorle", kimlik: belgeKimligi(k) }, { attempts });
+    for (const deneme of [1, 2, 3]) await arsivKuyruguIsle(toplu(vektor(deneme), hamsiz(9, deneme)), env, ab);
+    expect(await kayit()).toBeNull();
+
+    await arsivKuyruguIsle(toplu(vektor(4), hamsiz(9), ileti({ GIZLI: "metin" }, { attempts: 4 })), env, ab);
+    const zaman = istanbulZamani(ab.saat());
+    expect(await kayit()).toEqual({
+      sebepler: { "vektor_hatasi:gomme": 1, ham_yok: 1, ileti_gecersiz: 1 },
+      son: [
+        { kimlik: belgeKimligi(k), tur: "vektor", sebep: "vektor_hatasi:gomme", zaman },
+        { kimlik: "yargitay:9", tur: "okuma", sebep: "ham_yok", zaman },
+        { kimlik: null, tur: null, sebep: "ileti_gecersiz", zaman },
+      ],
+    });
+  });
+
+  // R2 ve D1 hatalarının adı yalnız «Error»dır: neden, hatanın çıktığı adımdan yazılır, iletisi hiçbir yere yazılmaz.
+  test("adsiz_hatanin_nedeni_ciktigi_adimdir", async () => {
+    const SIR = "R2: gizli-anahtar=9f3a";
+    const k = karar({ kimlik: "bedesten:77" });
+    const { govde } = await hamKoy("bedesten", k.kimlik, KARAR_HTML, k);
+    const kos = async (m: unknown, b: SahteBaglam): Promise<string | undefined> => {
+      await arsivKuyruguIsle(toplu(ileti(m, { attempts: 4 })), env, b);
+      return (await kayit())?.son.at(-1)?.sebep;
+    };
+    const r2 = (HAM: unknown) => sahteBaglam({ env: Object.create(env, { HAM: { value: HAM, enumerable: true } }) as Env });
+    expect(await kos(govde, r2({ get: () => Promise.reject(new Error(SIR)) }))).toBe("ham_okunamadi");
+    expect(await kos(govde, r2({ get: async () => ({ size: 1, arrayBuffer: () => Promise.reject(new Error(SIR)) }) }))).toBe("ham_okunamadi");
+    expect(await kos(govde, sahteBaglam({ env: baglamEnv(hataliDb(DB, /INSERT INTO belge/).db) }))).toBe("arsive_yazilamadi");
+
+    const bozuk = sahteBaglam();
+    bozuk.depo.upsert = () => Promise.reject(new Error(SIR));
+    bozuk.bekle = async () => undefined;
+    expect(await kos(govde, bozuk)).toBe("vektor_hatasi:yazma");
+    const vektorle = { islem: "vektorle", kimlik: belgeKimligi(k) };
+    expect(await kos(vektorle, sahteBaglam({ env: baglamEnv(hataliDb(DB, /SELECT sira, ham FROM parca/).db) }))).toBe("vektor_hatasi:hazirlik");
+    expect(await kos(vektorle, sahteBaglam({ env: baglamEnv(hataliDb(DB, /WHERE kimlik = \?1 AND vektor_sayisi = \?5/).db) }))).toBe("vektor_hatasi:kayit");
+    expect(JSON.stringify([await kayit(), logSpy.mock.calls, errSpy.mock.calls])).not.toContain("gizli-anahtar");
+  });
+
+  test("liste_50_ile_sinirli_sayilar_eksilmez", async () => {
+    for (let i = 0; i < 6; i++) await arsivKuyruguIsle(toplu(...Array.from({ length: 10 }, (_, j) => hamsiz(i * 10 + j))), env, ab);
+    const k = (await kayit())!;
+    expect(k.sebepler).toEqual({ ham_yok: 60 });
+    expect(k.son).toHaveLength(50);
+    expect([k.son[0]!.kimlik, k.son.at(-1)!.kimlik]).toEqual(["yargitay:10", "yargitay:59"]); // en eskiler düşer
+  });
+
+  // Bozuk satır onarılmasaydı her ekleme düşer, sonraki ölü iletilerin izi yalnız günlükte kalırdı. Toplam yitti: kayıt bunu söyler.
+  test("bozuk_satir_kendini_onarir_sayimin_yeniden_basladigi_kayitta_yazar", async () => {
+    const zaman = istanbulZamani(ab.saat());
+    for (const bozuk of ["bozuk{", "null", "[]", '{"sebepler":{"ham_yok":5}}']) {
+      await DB.prepare("INSERT OR REPLACE INTO is_durumu (ad, deger_json, guncelleme) VALUES (?1, ?2, '')").bind(OLU_ILETILER_ADI, bozuk).run();
+      await arsivKuyruguIsle(toplu(hamsiz(1), hamsiz(2)), env, ab);
+      expect(await kayit(), bozuk).toMatchObject({ sifirlandi: zaman, sebepler: { ham_yok: 2 }, son: [{ kimlik: "yargitay:1" }, { kimlik: "yargitay:2" }] });
+    }
+    await arsivKuyruguIsle(toplu(hamsiz(3)), env, ab);
+    expect(await kayit()).toMatchObject({ sifirlandi: zaman, sebepler: { ham_yok: 3 } }); // sağlam satır yeniden sıfırlanmaz
+    expect(olaylar("olu_ileti_izi_yazilamadi")).toEqual([]);
+  });
+
+  test("ayni_anda_kosan_tuketiciler_birbirinin_kaydini_ezmez", async () => {
+    await Promise.all(Array.from({ length: 5 }, (_, i) => arsivKuyruguIsle(toplu(hamsiz(i)), env, ab)));
+    const k = (await kayit())!;
+    expect(k.sebepler).toEqual({ ham_yok: 5 });
+    expect(k.son.map((x) => x.kimlik).sort()).toEqual([0, 1, 2, 3, 4].map((i) => `yargitay:${i}`));
+  });
+
+  test("iz_yazilamazsa_ileti_yine_yeniden_denenir", async () => {
+    const { db } = hataliDb(DB, /is_durumu/);
+    const m = hamsiz(1);
+    await arsivKuyruguIsle(toplu(m), env, sahteBaglam({ env: baglamEnv(db) }));
+    expect(m.retryler).toHaveLength(1);
+    expect(olaylar("olu_ileti_izi_yazilamadi")).toHaveLength(1);
   });
 });
 

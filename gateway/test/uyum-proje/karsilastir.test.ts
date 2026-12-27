@@ -136,6 +136,14 @@ describe("karsilastir", () => {
     }
   });
 
+  test("bayat_kural_bulgudur: yalnız kayıttaki kural için, sürüm bulgusunu örtmez", () => {
+    const kayitlar = [kayit("0001", { [ISLEM]: 4, [YURT_DISI]: 6 })];
+    const uyari = [`bayat_kural:${ISLEM}`, `bayat_kural:${YURT_DISI}`, "bayat_kural:kvkk.test.kayitta_olmayan"];
+    const { bulgular } = karsilastir(kayitlar, PROFIL, [yanit({ surumler: { [ISLEM]: 4, [YURT_DISI]: 7 }, uyari })]);
+    const BAYAT = { no: "0001", durum: "bayat_kural", ayrinti: "kapıdaki doğrulaması eski: dayandığı madde o günden sonra değişmiş olabilir" };
+    expect(bulgular).toEqual([{ ...BAYAT, kimlik: ISLEM }, { no: "0001", kimlik: YURT_DISI, durum: "yeni_surum", ayrinti: "kayıtta sürüm 6, bugün 7" }, { ...BAYAT, kimlik: YURT_DISI }]);
+  });
+
   test("gruba_dusen_gorulemedi: grup listesinde yazan da yalnız sayıda duran da", () => {
     const kayitlar = [kayit("0001", { [ISLEM]: 4, "kvkk.test.grupta": 1, "kvkk.test.gizli_bir": 1, "kvkk.test.gizli_iki": 1 })];
     expect(durumlar(kayitlar, [ornek("kirpilmis.json")])).toEqual([["0001", "kvkk.test.grupta", "gorulemedi"], ["0001", "kvkk.test.gizli_bir", "gorulemedi"], ["0001", "kvkk.test.gizli_iki", "gorulemedi"]]);
@@ -565,6 +573,13 @@ describe("öğütler", () => {
     expect(ogut(nobet.cikti)).toMatch(/projede yapılacak bir şey yoktur.*bu bulgu sürer/);
     const artan = await kos(proje([kayit("0001", { [ISLEM]: 3 })]), [], [guncel()]);
     expect(artan.cikti).not.toContain(SURER);
+  });
+
+  test("bayat_kural: maddeyi okutur, kapı yenileyene kadar süreceğini söyler, kapıda durdurur", async () => {
+    const s = await kos(proje([kayit("0001", { [ISLEM]: 4 })]), ["--bulguda-dur"], [guncel(undefined, { uyari: [`bayat_kural:${ISLEM}`] })]);
+    expect(s.kod).toBe(3);
+    expect(s.cikti).toMatch(/^Bulgu: 1$/m);
+    expect(ogut(s.cikti)).toMatch(/^- Doğrulaması eskiyen kural: maddeyi kaynağından okuyup.*kural kapıda yeniden doğrulanana kadar bu bulgu sürer/);
   });
 
   test("birden_cok_turde_her_turun_ogudu_bir_kez", async () => {

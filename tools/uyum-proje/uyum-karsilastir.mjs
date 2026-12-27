@@ -339,6 +339,7 @@ var BAKILMAYAN = [
 ];
 var NOBET_NEDENLERI = { alinti_yok: "kuraldaki alıntı maddede bulunamadı", madde_yok: "madde bulunamadı", metin_degisti: "madde metni farklı" };
 var KAYNAGI_DEGISTI = "kaynagi_degisti:";
+var BAYAT_KURAL = "bayat_kural:";
 var DUZELTILMEDI = "kural henüz düzeltilmedi";
 var YENI_KAYIT = "yeni kayıt yazılır ve eskisi eski/ altına taşınır";
 var PROFILE_BAK = "önce profil.json'un projenin bugünkü hâlini anlattığına bakın";
@@ -348,6 +349,7 @@ var OGUTLER = {
   varsayim_degisti: `Değişen varsayım: ${PROFILE_BAK} (eksik alana projenin bugünkü değeri yazılır, kayıttaki eski değer değil); karar bugünkü değerle de geçerliyse kayıtta varsayim ve tarih güncellenir, değilse ${YENI_KAYIT}.`,
   artik_donmuyor: `Artık dönmeyen kural: ${PROFILE_BAK}, yanlışsa düzeltip yeniden sorun; profil doğruysa ve karar kurala bağlı değilse kural kayıttaki kurallar listesinden çıkarılır, bağlıysa ${YENI_KAYIT}.`,
   kaynagi_degisti: "Kaynağı değişen kural: maddeyi kaynağından okuyup kararı gözden geçirin; kural kapıda düzeltilene kadar bu bulgu sürer.",
+  bayat_kural: "Doğrulaması eskiyen kural: maddeyi kaynağından okuyup kararı gözden geçirin; kural kapıda yeniden doğrulanana kadar bu bulgu sürer.",
   gorulemedi: "Görülemeyen kural: aynı kaldığı söylenemez, uyum_kontrol'e yeniden sorun.",
   sure_yetmedi: "Süre yetmeyen kural: aynı kaldığı söylenemez, betiği yeniden çalıştırın; yine yetmezse yanıtları ajan --istek ve --yanit ile alır.",
   nobet_guncel_degil: "Kaynak nöbeti: nöbet kapıda çalışır, projede yapılacak bir şey yoktur; yenilenene kadar bu bulgu sürer."
@@ -411,10 +413,12 @@ function kaynagiDegisenler(yanitlar) {
   }
   return degisen;
 }
+var bayatKurallar = (yanitlar) => new Set(yanitlar.flatMap((zarf) => zarf.uyari).flatMap((u) => u.startsWith(BAYAT_KURAL) ? [u.slice(BAYAT_KURAL.length)] : []));
 function bulgulariBul(kayitlar, profil, yanitlar, sureDoldu) {
   const cozulenler = yanitlar.map(yanitiCoz);
   const sirada = new Set(sureDoldu ? istekleriKur(kayitlar, profil, yanitlar).flatMap((i) => i.kimlikler) : []);
   const degisen = kaynagiDegisenler(yanitlar);
+  const bayat = bayatKurallar(yanitlar);
   const bulgular = [];
   const ekle = (no, kimlik, { durum, ayrinti, ogut = durum }) => bulgular.push({ no, kimlik, durum, ayrinti, ogut });
   for (const { no, kurallar, varsayim } of kayitlar) {
@@ -422,6 +426,7 @@ function bulgulariBul(kayitlar, profil, yanitlar, sureDoldu) {
       const fark = sirada.has(kimlik) ? SURE_YETMEDI : surumBulgusu(surum, bugunku(kimlik, cozulenler));
       if (fark !== null) ekle(no, kimlik, fark);
       if (degisen.has(kimlik)) ekle(no, kimlik, { durum: "kaynagi_degisti", ayrinti: degisen.get(kimlik) });
+      if (bayat.has(kimlik)) ekle(no, kimlik, { durum: "bayat_kural", ayrinti: "kapıdaki doğrulaması eski: dayandığı madde o günden sonra değişmiş olabilir" });
     }
     for (const [alan, deger] of profil === null ? [] : Object.entries(varsayim)) {
       if (ayniMi(deger, profil[alan])) continue;

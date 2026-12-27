@@ -259,7 +259,12 @@
           "ucuncu_kisi_adi_kalabilir",
           "kimlik_dogrulanamadi",
           "sorgu_genisletildi",
-          "satir_sayaci_uyusmuyor"
+          "satir_sayaci_uyusmuyor",
+          "karsi_oy_paragrafi",
+          "extract_kesildi",
+          "konu_aranmadi",
+          "arsiv_bos",
+          "arsiv_yukleme_durdu"
         ]
       ],
       "x-bilinen-onekler": [
@@ -275,7 +280,11 @@
         "arsiv_kolu_atlandi/",
         "arsiv_kolu_kesildi/",
         "kota_yuzde_80:",
-        "okunamayan_satir/"
+        "okunamayan_satir/",
+        "takip_geride:",
+        "arsiv_is_dustu:",
+        "arsiv_olu_ileti:",
+        "kota_dolu:"
       ]
     },
     "Tarih": {
@@ -496,6 +505,10 @@
         "bicim": { "enum": ["htm", "pdf"] },
         "resmi_link": { "$ref": "#/$defs/ResmiLink" },
         "tr_uri": { "anyOf": [{ "$ref": "#/$defs/TrUri" }, { "type": "null" }] },
+        "sonraki_bolum": {
+          "anyOf": [{ "$ref": "#/$defs/TrUri" }, { "type": "null" }],
+          "description": "Yalnız uzun kalemin metni okunurken: sıradaki bölümün adresi (tr://rg/<gün>[/M<n>]/<sıra>/b<k>). Son bölümde yoktur. tr_uri kalemin kanonik adresi olarak kalır."
+        },
         "kaynak_kolu": { "anyOf": [{ "$ref": "#/$defs/KaynakKolu" }, { "type": "null" }] },
         "alinma_zamani": { "anyOf": [{ "$ref": "#/$defs/Zaman03" }, { "type": "null" }], "description": "Belgenin kaynaktan alındığı an; canlı kopya kazandığında da arşivdeki alınma zamanı yazılır." },
         "arsiv_skoru": { "type": ["number", "null"], "minimum": 0, "description": "Arşiv aramasının sıra birleştirme (RRF) skoru ya da atıf anahtar eşleşmesi (1); canlı sıralamayla karşılaştırılamaz." },
@@ -1687,7 +1700,7 @@
       }
     },
     "TopluAday": {
-      "description": "Tutmayan atıfa konusundan bulunan adaylar. arama tam değilse «aday yok» denemez. Adayın sözü desteklediği doğrulanmamıştır (soz).",
+      "description": "Tutmayan atfa konusundan bulunan adaylar. arama tam değilse «aday yok» denemez. Adayın sözü desteklediği doğrulanmamıştır (soz).",
       "type": "object",
       "additionalProperties": false,
       "required": ["arama", "soz", "kayitlar", "belge_sirasi"],
@@ -1703,7 +1716,7 @@
       }
     },
     "TopluIs": {
-      "description": "toplu_sorgu'nun koşan bir işi. Yapılamayan ve geçersiz işin satırı yoktur, onları dokum söyler. Null olabilen alan da yazılır. Yarım iş neden taşır, tam iş taşımaz; hükmü bilinmiyor olan atıfa aday yazılmaz.",
+      "description": "toplu_sorgu'nun koşan bir işi. Yapılamayan ve geçersiz işin satırı yoktur, onları dokum söyler. Null olabilen alan da yazılır. Yarım iş neden taşır, tam iş taşımaz; hükmü bilinmiyor olan atfa aday yazılmaz.",
       "type": "object",
       "additionalProperties": false,
       "required": ["tip", "ad", "arac", "kosu", "neden", "ayni", "durum", "uyari", "notlar", "dogrulama", "kayitlar", "gosterilen", "toplam", "adaylar", "belge_sirasi"],
@@ -1963,7 +1976,8 @@
           "description": "Yalnız madde_agaci: ağacın baskı günü (kökün tarihi). Metnin güncelliğini göstermez: tam metin daha yeni olabilir.",
           "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }]
         },
-        "okunamayan_satir": { "description": "Yalnız liste_belge: sayfada sayılan ama verilemeyen satır. Eksik yoksa yazılmaz.", "type": "integer", "minimum": 1 }
+        "okunamayan_satir": { "description": "liste_belge: sayfada sayılan ama verilemeyen satır; resmi_gazete fihristi: günün, adı tanınmayan bağlantısı. Eksik yoksa yazılmaz.", "type": "integer", "minimum": 1 },
+        "okunamayan_adlar": { "description": "resmi_gazete fihristi: okunamayan_satir'ın ilk beş dosya adı (yalnız A-Z a-z 0-9 . _ % / -, // yok). Sayfanın yazdığı addır, güvenilir metin değildir.", "type": "array", "minItems": 1, "maxItems": 5, "items": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^/?(?:[A-Za-z0-9._%-]/?)*$" } }
       }
     },
     "Belge": {

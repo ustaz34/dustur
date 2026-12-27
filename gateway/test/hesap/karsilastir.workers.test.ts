@@ -7,7 +7,11 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { donemBasi } from "../../src/arsiv/kota";
 import { D1_OKUMA_TAVANI_AYLIK } from "../../src/arsiv/tipler";
 import { arsivBelgesi, ESKI_SERI_BELGELERI, KARSILASTIRMA_BUTCESI_MS, maddeleriKarsilastir } from "../../src/hesap/karsilastir";
+import { izlemeOku } from "../../src/hesap/izleme";
 import { maddeIzi } from "../../src/hesap/madde-izi";
+import type { SureKatalogu } from "../../src/hesap/tipler";
+import kurallarJson from "../../src/uretilen/kurallar.json";
+import surelerJson from "../../src/uretilen/sureler.json";
 import type { MevzuatKunye } from "../../src/tipler";
 import { baglamEnv, DB, eskiSeriKanunYaz, hataliDb, kanun, SAAT, sahteBaglam, temizle, yazBelge } from "../arsiv/sicak-ortak";
 
@@ -33,7 +37,8 @@ const tebligat = (metin = tebligatMetni()) => yazBelge(ab, TEBLIGAT, metin, yaln
 const iik = () => yazBelge(ab, eski("2004", "102993", "İCRA VE İFLAS KANUNU"), `İCRA VE İFLAS KANUNU\nİTİRAZ\n1 – Süresi ve şekli:\n${IIK_62}`, yalniz);
 
 const bek = async (tr_uri: string, metin: string, tertip?: string) => ({ tr_uri, metin_sha256: await maddeIzi(metin), ...(tertip === undefined ? {} : { tertip }) });
-const YOK = { durum: "karsilastirilamadi", degisen: [], arsiv_metin_tarihi: null };
+const YOK = { durum: "karsilastirilamadi", degisen: [], arsiv_metin_tarihi: null, gunler: [] };
+const GUNU = "2027-01-20";
 
 /** Gerçek D1'i sarar: `belge` ve `parca` okuyan her çalıştırmanın deyimini ve okuduğu satırı kaydeder. `beklet`: deyimler bu kadar gecikir. */
 function sayanDb(beklet = 0) {
@@ -68,13 +73,21 @@ test("ayni_metin_ayni", async () => {
   await kvkk();
   await iyuk();
   const beklenen = [await bek("tr://kanun/6698/m18/f3", KVKK_18, "5"), await bek("tr://kanun/6698/m13/f2", KVKK_13), await bek("tr://kanun/2577/m8/f1", IYUK_8), await bek("tr://kanun/2577/m8/f2", IYUK_8)];
-  expect(await maddeleriKarsilastir(ab, beklenen)).toEqual({ durum: "ayni", degisen: [], arsiv_metin_tarihi: "2027-01-20" });
+  expect(await maddeleriKarsilastir(ab, beklenen)).toEqual({ durum: "ayni", degisen: [], arsiv_metin_tarihi: GUNU, gunler: [GUNU, GUNU, GUNU, GUNU] });
 });
 
 test("bir_sozcuk_degisirse_degismis", async () => {
   await kvkk(kvkkMetni(KVKK_18.replace("on beş gün", "otuz gün")));
   const beklenen = [await bek("tr://kanun/6698/m18/f3", KVKK_18), await bek("tr://kanun/6698/m18/f1", KVKK_18), await bek("tr://kanun/6698/m13/f2", KVKK_13)];
-  expect(await maddeleriKarsilastir(ab, beklenen)).toEqual({ durum: "degismis", degisen: ["6698 m.18"], arsiv_metin_tarihi: "2027-01-20" });
+  expect(await maddeleriKarsilastir(ab, beklenen)).toEqual({ durum: "degismis", degisen: ["6698 m.18"], arsiv_metin_tarihi: GUNU, gunler: [GUNU, GUNU, GUNU] });
+});
+
+test("gorunmez_karakter_degisiklik_sayilmaz", async () => {
+  await kvkk();
+  // Süzgeçten önce arşive girmiş parça: sözcüğün içinde etiket harfi ve yön imi durur, okurken süzülür.
+  const ham = KVKK_18.replace("beş", "be\u200e\u{e0041}ş");
+  await DB.prepare("UPDATE parca SET ham = ?1 WHERE madde_no = '18'").bind(ham).run();
+  expect(await maddeleriKarsilastir(ab, [await bek("tr://kanun/6698/m18", KVKK_18)])).toMatchObject({ durum: "ayni", degisen: [] });
 });
 
 test("madde_yoksa_degismis_sayilir", async () => {
@@ -90,7 +103,7 @@ test("kismi_kanunda_madde_yoksa_karsilastirilamadi", async () => {
   const [var18, var13] = [await bek("tr://kanun/6698/m18", KVKK_18), await bek("tr://kanun/6698/m13", KVKK_13)];
   const kismi = (metin: string) => yazBelge(ab, kanun("6698"), metin, { ...yalniz, tamlik: "kismi" });
   await kismi(kvkkMetni());
-  expect(await maddeleriKarsilastir(ab, [var18, yok])).toEqual({ ...YOK, arsiv_metin_tarihi: "2027-01-20" });
+  expect(await maddeleriKarsilastir(ab, [var18, yok])).toEqual({ ...YOK, arsiv_metin_tarihi: GUNU, gunler: [GUNU, GUNU] });
   expect(await maddeleriKarsilastir(ab, [var18, var13])).toMatchObject({ durum: "ayni" });
   // Kısmi metinde bulunan ama farklı olan madde değişmiştir; bulunmayan adıyla anılmaz.
   await temizle();
@@ -102,7 +115,7 @@ test("kanun_yoksa_karsilastirilamadi", async () => {
   expect(await maddeleriKarsilastir(ab, [await bek("tr://kanun/2577/m8", IYUK_8)])).toEqual(YOK);
   await kvkk();
   // Öbürleri aynı da olsa «aynı» denmez; okunan metnin günü yine yazılır.
-  expect(await maddeleriKarsilastir(ab, [await bek("tr://kanun/6698/m18", KVKK_18), await bek("tr://kanun/2577/m8", IYUK_8)])).toEqual({ ...YOK, arsiv_metin_tarihi: "2027-01-20" });
+  expect(await maddeleriKarsilastir(ab, [await bek("tr://kanun/6698/m18", KVKK_18), await bek("tr://kanun/2577/m8", IYUK_8)])).toEqual({ ...YOK, arsiv_metin_tarihi: GUNU, gunler: [GUNU, null] });
   // Karşılaştırılacak madde yoksa ya da adres madde göstermiyorsa da «aynı» denmez.
   expect(await maddeleriKarsilastir(ab, [])).toEqual(YOK);
   expect(await maddeleriKarsilastir(ab, [await bek("tr://kanun/6698/m18", KVKK_18), await bek("tr://kanun/6698", KVKK_18)])).toMatchObject({ durum: "karsilastirilamadi" });
@@ -165,7 +178,7 @@ test("bozuk künye yalnız kendi kanununu yok sayar", async () => {
   const [m18, m13, m8] = [await bek("tr://kanun/6698/m18", KVKK_18), await bek("tr://kanun/6698/m13", KVKK_13), await bek("tr://kanun/2577/m8", IYUK_8)];
   await DB.prepare("UPDATE belge SET kunye_json = '{bozuk' WHERE kimlik = 'tr://kanun/2577'").run();
   expect(await maddeleriKarsilastir(ab, [m8, m18])).toMatchObject({ durum: "degismis", degisen: ["6698 m.18"] });
-  expect(await maddeleriKarsilastir(ab, [m8, m13])).toEqual({ ...YOK, arsiv_metin_tarihi: "2027-01-20" });
+  expect(await maddeleriKarsilastir(ab, [m8, m13])).toEqual({ ...YOK, arsiv_metin_tarihi: GUNU, gunler: [null, GUNU] });
 });
 
 test("dipnot_kayinca_madde_degismis_sayilmaz", async () => {
@@ -208,7 +221,7 @@ describe("1960 öncesi seri (2004, 7201)", () => {
     await tebligat();
     await iik();
     const beklenen = [await bek("tr://kanun/7201/m7-a/f4", TEBLIGAT_7A, "3"), await bek("tr://kanun/2004/m62/f1", IIK_62, "3")];
-    expect(await maddeleriKarsilastir(ab, beklenen)).toEqual({ durum: "ayni", degisen: [], arsiv_metin_tarihi: "2027-01-20" });
+    expect(await maddeleriKarsilastir(ab, beklenen)).toEqual({ durum: "ayni", degisen: [], arsiv_metin_tarihi: GUNU, gunler: [GUNU, GUNU] });
     await tebligat(tebligatMetni(TEBLIGAT_7A.replace("beşinci günün", "yedinci günün")));
     expect(await maddeleriKarsilastir(ab, beklenen)).toMatchObject({ durum: "degismis", degisen: ["7201 m.7/A"] });
     expect(await maddeleriKarsilastir(ab, [await bek("tr://kanun/7201/m7", TEBLIGAT_7, "3")])).toMatchObject({ durum: "ayni" });
@@ -269,18 +282,37 @@ test("okuma kotası doluysa karşılaştırılamadı; parça okunmaz", async () 
   expect(kayit.deyimler.filter((d) => /\bparca\b/u.test(d))).toEqual([]);
 });
 
+test("nöbetin işareti, son okuması ve bekleyen kalem gerçek D1'den tek deyimle okunur", async () => {
+  const kaynak = { kurallar: kurallarJson as never, katalog: surelerJson as unknown as SureKatalogu };
+  const yaz = (ad: string, deger: unknown) => DB.prepare("INSERT OR REPLACE INTO is_durumu (ad, deger_json, guncelleme) VALUES (?1, ?2, 'x')").bind(ad, JSON.stringify(deger)).run();
+  const dayanaklar = ["tr://kanun/7201/m7-a/f4", "tr://kanun/2004/m62/f1"].map((tr_uri, i) => ({ tr_uri, metin_sha256: "ab"[i]!.repeat(64) }));
+  expect(await izlemeOku(ab, dayanaklar, kaynak)).toEqual({ degisen: [], okumalar: [null, null], okunamadi: false, bekleyen: [] });
+  const kayit = (madde: string, son_okuma: string, dogrulanan: string) => ({ mevzuat_id: "1", kunye_gunu: null, son_okuma, bicim: null, maddeler: { [madde]: { iz: "0", notlar: [], dipnot: 0, dogrulanan: { [dogrulanan.repeat(16)]: "0" } } } });
+  await yaz("nobet:uyum", {
+    surum: 1,
+    kanunlar: { "7201": kayit("7/A", "2027-01-05", "a"), "2004": kayit("62", "2027-01-03", "b") },
+    degisenler: { "sure:sayim": { maddeler: { "7201 m.7/A": { neden: "metin_degisti" } }, ilk_gorulme: "2027-01-05" } },
+  });
+  await yaz("takip:bekleyen", { liste: [{ id: "rg:20270104-1", gun: "2027-01-04", grup: "kanun", hedefler: [{ t: "ad", r: "temel", ad: "İcra ve İflâs Kanunu" }], tekrar: [] }] });
+  await yaz("takip:son_gun", { gun: "2027-01-05" });
+  const deyimler: string[] = [];
+  const db = new Proxy(DB, { get: (h, ad) => (ad === "prepare" ? (sql: string) => (deyimler.push(sql), h.prepare(sql)) : (Reflect.get(h, ad) as () => unknown).bind(h)) });
+  expect(await izlemeOku(sahteBaglam({ env: baglamEnv(db) }), dayanaklar, kaynak)).toEqual({ degisen: ["7201 m.7/A"], okumalar: ["2027-01-05", "2027-01-03"], okunamadi: false, bekleyen: [{ kanun_no: "2004", gun: "2027-01-04" }] });
+  expect(deyimler).toHaveLength(1);
+});
+
 describe("arsiv_metin_tarihi", () => {
   const beklenen = async () => [await bek("tr://kanun/6698/m18", KVKK_18), await bek("tr://kanun/2577/m8", IYUK_8)];
 
   test("tohumdan yüklenen metnin günü görüntü günüdür, yükleme günü değil; birden çok kanunda en eskisi yazılır", async () => {
     await yazBelge(ab, kanun("6698"), kvkkMetni(), { ...yalniz, kaynak_kolu: "arsiv_tohum", kaynak_veri: JSON.stringify({ goruntu_tarihi: "2026-12-14" }) });
     await iyuk();
-    expect(await maddeleriKarsilastir(ab, await beklenen())).toEqual({ durum: "ayni", degisen: [], arsiv_metin_tarihi: "2026-12-14" });
+    expect(await maddeleriKarsilastir(ab, await beklenen())).toEqual({ durum: "ayni", degisen: [], arsiv_metin_tarihi: "2026-12-14", gunler: ["2026-12-14", GUNU] });
   });
 
   test("bir kanunun metin günü bilinmiyorsa gün yazılmaz", async () => {
     await yazBelge(ab, kanun("6698"), kvkkMetni(), { ...yalniz, kaynak_kolu: "arsiv_tohum" });
     await iyuk();
-    expect(await maddeleriKarsilastir(ab, await beklenen())).toEqual({ durum: "ayni", degisen: [], arsiv_metin_tarihi: null });
+    expect(await maddeleriKarsilastir(ab, await beklenen())).toEqual({ durum: "ayni", degisen: [], arsiv_metin_tarihi: null, gunler: [null, GUNU] });
   });
 });

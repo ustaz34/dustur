@@ -9,6 +9,7 @@
 # Derleyicinin üç modülü de sahiplidir: kurallar-kart.mjs (çalışma notu; kartın dayanağı, süreleri, sonuç cümlesi), kurallar-baglanti.mjs (resmî bağlantının dayanakla uyuşması) ve
 # kurallar-ajv.mjs (kural şemasını yükler; kartın uzunluk ve iş listesi sınırları o şemadan gelir).
 # Denetimi gevşeten PR, reddedilecek kuralı kurallar.mjs'e dokunmadan derletebilirdi.
+# Kapının güvenliğini taşıyan dosyalar da sahiplidir (listenin sonu): giriş ve onay, izinli adres denetimi, TLS köprüsü, bağlamalar, bağımlılık kilidi.
 # Depoyu çatallarsanız (fork) hesabı kendi hesabınızla değiştirin: yazma yetkisi olmayan ya da var olmayan hesap yok sayılır, koruma sessizce kalkar.
 # Tek sahipli depoda "Require review from Code Owners" yazarın kendi PR'ını onaylamasını engeller: ikinci hesap ya da yönetici geçişi gerekir (yayin-notlari §8).
 /docs/izinler/        @ustaz34
@@ -27,3 +28,12 @@
 /gateway/scripts/kural-dogrula.mjs   @ustaz34
 /gateway/scripts/kural-dogrula/   @ustaz34
 /gateway/test/uyum/kural-gecisleri.test.ts   @ustaz34
+/gateway/src/erisim.ts   @ustaz34
+/gateway/src/authorize.ts   @ustaz34
+/gateway/src/index.ts   @ustaz34
+/gateway/src/kaynak/istemci.ts   @ustaz34
+/gateway/src/kaynak/kopru.ts   @ustaz34
+/gateway/src/bekci.ts   @ustaz34
+/gateway/kaplar/     @ustaz34
+/gateway/wrangler*.jsonc   @ustaz34
+/gateway/package-lock.json   @ustaz34

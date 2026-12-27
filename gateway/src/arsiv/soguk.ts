@@ -12,6 +12,7 @@ import { Kunye, Tarih, istanbulZamani } from "../tipler";
 import { sha256Hex } from "../ozet";
 import { pyKirp } from "../py-bosluk";
 import { arsivEtiketleri, daireNormal } from "../daire-normal";
+import { gorunmezsiz } from "../gorunmez";
 import { kunyedenUri } from "../tr-uri";
 import type { ArsivBaglami } from "./baglam";
 import { okumaKotasiyla } from "./okuma-kotasi";
@@ -336,7 +337,8 @@ export function korpusKunyesi(k: SogukKunye, linkKurali?: LinkKurali): Kunye {
   const kural = linkKurali ?? KORPUS_LINK_KURALI[kaynak];
   const belgeKimligi = k.corpus_id.startsWith(`${kaynak}:`) ? k.corpus_id.slice(kaynak.length + 1) : "";
   const belgeLinki = kural === "bedesten" && belgeKimligi !== "" && !kaynak.startsWith("aym_");
-  const ad = doluMetin(k.daire) ?? null;
+  const temiz = (s: string | null): string | null => (s === null ? null : gorunmezsiz(s));
+  const ad = doluMetin(temiz(k.daire)) ?? null;
 
   // yargitay/danistay: `daire` = korpusun `court` alanı (daire/kurul). emsal: `court` mahkemenin tam adıdır (`daire` yok). aym_*: `court` AYM bölümü ya da genel kurul (norm denetiminde boş olabilir).
   const taslak = {
@@ -346,8 +348,8 @@ export function korpusKunyesi(k: SogukKunye, linkKurali?: LinkKurali): Kunye {
     tur: KAYNAK_TURU[kaynak],
     mahkeme: kaynak === "yargitay" ? "Yargıtay" : kaynak === "danistay" ? "Danıştay" : kaynak === "emsal" ? (ad ?? "Emsal") : "Anayasa Mahkemesi",
     daire: kaynak === "emsal" ? null : ad,
-    esas_no: k.esas_no,
-    karar_no: k.karar_no,
+    esas_no: temiz(k.esas_no),
+    karar_no: temiz(k.karar_no),
     karar_tarihi: k.karar_tarihi !== null && Tarih.safeParse(k.karar_tarihi).success ? k.karar_tarihi : null,
     resmi_link: belgeLinki ? `${BEDESTEN_ICTIHAT_ADRESI}/${encodeURIComponent(belgeKimligi)}` : KORPUS_ARAMA_SAYFASI[kaynak],
     tr_uri: null,

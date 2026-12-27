@@ -482,7 +482,7 @@ function agacDugumu(ham: unknown, derinlik: number, okuma: AgacOkumasi): AgacDug
  * Son baskıda yeri olmayan numaralı düğümler. Kaynak maddenin eski baskılarını da taşır (ÖLÇÜLDÜ: 213'te aynı numara yedi keze kadar; ilk sıradaki en eskisidir): kökten `SON_BASKI_PAYI_MS`den
  * çok eski düğüm düşer. Kalanlar arasından SEÇİM YAPILMAZ: iki düğüm aynı baskıda aynı numarayı taşıyabilir (ÖLÇÜLDÜ, 44 kanunun 4'ü: Anayasa m.35 ile metnin sonuna eklenmiş değişiklik
  * kanununun m.35'i, HMK m.183 ile 183/A) ve hangisinin istenen madde olduğunu ağaç söylemez. Bir numaranın düğümlerinden birinin tarihi okunamıyorsa hangisinin eski olduğu bilinemez, hiçbiri
- * düşmez; kökün tarihi okunamıyorsa hiçbir düğüm düşmez.
+ * düşmez; kökün tarihi okunamıyorsa hiçbir düğüm düşmez. Numaralı düğümlerin hepsi eski görünüyorsa kuşkulu olan kökün tarihidir: `maddeAgaci` hiçbirini düşürmez.
  */
 function eskiBaskilar(numarali: AgacOkumasi["numarali"], kokAni: number | null): Set<AgacDugumu> {
   const tarihsiz = new Set(numarali.filter((n) => n.an === null).map((n) => n.no));
@@ -503,7 +503,7 @@ function eskilersizAgac(dugumler: AgacDugumu[], eski: ReadonlySet<AgacDugumu>): 
  * AYNI NUMARA YİNE BİRDEN ÇOK DÜĞÜMDE GEÇEBİLİR: o numara belirsizdir, çağıran düğümlerden birini seçmez.
  *
  * Gövde: `mevzuat_id` bir `mevzuatAra` sonucundaki `mevzuatId`'dir. Bölüm düğümlerinde `madde_no` `null`'dır; eski baskıdan kalan bölüm boşalsa da durur. `toplam` dönen üst düzey
- * düğüm sayısıdır. `guncelleme_tarihi` kökün tarihidir: ağacın baskı günü (tam metin daha yeni olabilir: 1512); kök tarih taşımıyorsa (düğümsüz ağaçlar) yazılmaz. Eski baskının düşmesi olağandır, uyarı yazılmaz. ÖLÇÜLDÜ: `data`, `children` listesi taşıyan bir nesnedir (doğrudan liste görülmedi, yine de okunur); düğümün numarası düz
+ * düğüm sayısıdır. `guncelleme_tarihi` kökün tarihidir: ağacın baskı günü (tam metin daha yeni olabilir: 1512); kök tarih taşımıyorsa (düğümsüz ağaçlar) yazılmaz. Eski baskının düşmesi olağandır, uyarı yazılmaz; numaralı düğümlerin hepsi düşecekse hiçbiri düşmez, kökün tarihi yazılmaz, `ayristirma_kaymasi_olasi` yazılır. ÖLÇÜLDÜ: `data`, `children` listesi taşıyan bir nesnedir (doğrudan liste görülmedi, yine de okunur); düğümün numarası düz
  * sayıdır: harfli, mükerrer, ek ve geçici maddelerin genellikle düğümü yoktur, olduğunda da harfsiz numarayı taşır (HMK 183/A, Gümrük 35/A ve 165/A, Noterlik 71/A). Kimliği okunamayan düğüm alt
  * ağacıyla atlanır; bu durumda, okunamayan dolu bir alanda, `children` alanı hiç yoksa ve numaralı düğüm varken kökün tarihi yoksa ya da düğümlerin hiçbirinin tarihi okunamadıysa (eski
  * baskılar elenemedi) `ayristirma_kaymasi_olasi` yazılır. Koruma: derinlik en çok `AGAC_AZAMI_DERINLIK` (50), ziyaret edilen düğüm en çok `AGAC_AZAMI_DUGUM` (10 000).
@@ -522,10 +522,12 @@ export async function maddeAgaci(istemci: KaynakIstemcisi, govde: Record<string,
   const okuma: AgacOkumasi = { ziyaret: 0, numarali: [], uyarilar: [] };
   const okunan = agacDugumleri(hamDugumler, 1, okuma);
   const kokAni = Array.isArray(veri) ? null : istegeBagli(veri, GUNCELLEME_TARIHI_ANAHTARLARI, anOku, okuma.uyarilar);
-  if (okuma.numarali.length > 0 && (kokAni === null || okuma.numarali.every((n) => n.an === null))) ekle(okuma.uyarilar, "ayristirma_kaymasi_olasi");
-  const dugumler = eskilersizAgac(okunan, eskiBaskilar(okuma.numarali, kokAni));
+  const eski = eskiBaskilar(okuma.numarali, kokAni);
+  const hepsiEski = eski.size > 0 && eski.size === okuma.numarali.length;
+  if (hepsiEski || (okuma.numarali.length > 0 && (kokAni === null || okuma.numarali.every((n) => n.an === null)))) ekle(okuma.uyarilar, "ayristirma_kaymasi_olasi");
+  const dugumler = hepsiEski ? okunan : eskilersizAgac(okunan, eski);
   // Gün kaynağın yazdığı UTC günüdür: gece yarısından sonra yüklenen metinde İstanbul gününden bir gün erkendir, «o günden sonrasını arayın» diyen notta gün atlatmaz.
-  const yazildigiGun = kokAni === null ? null : (Tarih.safeParse(new Date(kokAni).toISOString().slice(0, 10)).data ?? null);
+  const yazildigiGun = kokAni === null || hepsiEski ? null : (Tarih.safeParse(new Date(kokAni).toISOString().slice(0, 10)).data ?? null);
   return AramaSonucu.parse({ ogeler: dugumler, toplam: dugumler.length, uyarilar: okuma.uyarilar, ...(yazildigiGun === null ? {} : { guncelleme_tarihi: yazildigiGun }) });
 }
 

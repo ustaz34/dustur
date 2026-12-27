@@ -57,7 +57,7 @@ describe("tekil çağrıda kısa bekleyiş", () => {
     expect(await isaretler((d) => kararAraZarfi(d.ctx, { metin: '"kira"' }))).toEqual(["bedesten: true"]);
     const karar = { tur: "karar", mahkeme: "Yargıtay", daire: "3. Hukuk Dairesi", esas_no: "2024/1", karar_no: "2025/2" };
     expect(await isaretler((d) => kunyeDogrula(d.ctx, { atiflar: [karar] }))).toEqual(["bedesten: true"]);
-    // Yedeği istemeyen ya da yedeği olmayan istek sonuna dek beklenir: karar metninde arşive önce bakılmıştır; gerekçe ve mülga metin arşivde yoktur, kanun atıfı arşive sorulmaz.
+    // Yedeği istemeyen ya da yedeği olmayan istek sonuna dek beklenir: karar metninde arşive önce bakılmıştır; gerekçe ve mülga metin arşivde yoktur, kanun atfı arşive sorulmaz.
     for (const kimlik of [{ kimlik: "bedesten:1" }, { tr_uri: "tr://yargitay/3-hukuk-dairesi/2024-1/2025-2" }]) {
       expect((await isaretler((d) => kararGetirZarfi(d.ctx, kimlik))).filter((i) => i !== "yargitay: false"), JSON.stringify(kimlik)).toEqual(["bedesten: false"]);
     }

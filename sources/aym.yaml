@@ -28,6 +28,7 @@ kanarya:
   # boyut 3 (R-M1, 2026-12-21): tek kayıtlık örnekte meşru boş tek alan kaynağı bir cron boyunca `bozuk` gösterirdi; alan kaybı kayıtların yarısından fazlasında boşsa (n=3'te 2, KVKK n=10'da 6) sayılır (`src/kanarya-sonucu.ts`). Aynı tek istek.
   govde: { tip: BireyselBasvuru, sorgu: kira, boyut: 3 }
   beklenen_en_az: 1
+  beklenen_toplam: 200 # 27 Aralık 2026'da 392
   # Elle doğrulama KAYDEDİLMİŞ GERÇEK yanıt üzerinde yapıldı (kullanıcı kuralı: ev IP'sinden kaynak sitelere istek atılmaz, canlıda elle denenmez; ev IP'si bu kaynakta engelli DEĞİLDİR, 2026-12-20 kaydı 200; KVKK emsali): tools/olcum/probe.py ile 2026-12-20 06:47 UTC'de
   # alınan gerçek `aym_ara` yanıtı (HTTP 200, application/json, 2386 bayt; docs/olcum/2026-12-20-sunucu.json), istek gövdesi bu kanaryayla aynı (yalnız `size` 1; kanarya 3 ister: öğe yapısı boyuta bağlı değildir). Kapının `kanarya` işlemiyle, sahte fetch ve kayıtlı gövdeyle
   # çevrimdışı çalıştırıldı: 1 öğe (≥ beklenen_en_az), toplam 389, uyarı yok, ayrıştırma hatasız; künye `daire`'si `kararVerenBirimLabel`'den gelir (gerçek kayıtta `kararVerenBirim` bir UUID'dir, daire diye sunulmaz). Ham yanıt kişi adı içerebildiğinden commit edilmez (.ornekler/ git'te yok sayılır).

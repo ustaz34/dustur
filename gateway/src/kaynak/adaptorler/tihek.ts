@@ -9,12 +9,12 @@ import { trKucuk } from "../../turkce";
 import { AdaptorHatasi } from "../hata";
 import { htmlMetne } from "../html";
 import { kopyaUyarisiniDenetle } from "../kopya-uyarisi";
-import { tihekKararMetni } from "../tihek-karari";
+import { KISALTILDI, tihekKararMetni, tihekKunyesiniSuz, tihekSuz } from "../tihek-karari";
 import { duzMetin, kararKunyesi, listeBelgeAdaptoru, type KurumEki, type ListeSatiri } from "./liste-belge";
 
 const SITE = "https://www.tihek.gov.tr";
 const SAYFA_SATIRI = 10;
-/** Kurumun kısa özeti künyeye girer mi? Özette kişi adı çıkarsa kapatan satır budur: `false` yazılınca yalnız karar türü verilir. Eski kayıtların nasıl silineceği izin belgesinde (§6). */
+/** Kurumun kısa özeti künyeye girer mi? Özet kararın metni gibi süzülür; süzgeçten kişi adı geçerse kapatan satır budur: `false` yazılınca yalnız karar türü verilir. Eski kayıtların nasıl silineceği izin belgesinde (§6). */
 const OZET_VERILIR: boolean = true;
 /** Tek ucu verilen aralığın öbür ucu: sitenin yarım aralığı nasıl okuduğu ölçülmedi. */
 const [ILK_YIL, SON_YIL] = ["1900", "2100"];
@@ -69,12 +69,12 @@ const sutun = (no: number, veri: string): Record<string, string> => {
   return { [ad("[data]")]: veri, [ad("[name]")]: "", [ad("[searchable]")]: "true", [ad("[orderable]")]: "false", [ad("[search][value]")]: "", [ad("[search][regex]")]: "false" };
 };
 
-const soz = (deger: unknown): string => (typeof deger === "string" ? duzMetin(htmlMetne(deger)).replace(/\s+/g, " ").trim() : "");
+const yazi = (deger: unknown): string => (typeof deger === "string" ? htmlMetne(deger).replace(/\s+/g, " ").trim() : "");
+const soz = (deger: unknown): string => duzMetin(yazi(deger));
 const NUMARA = /^\s*((?:19|20)[0-9]{2}\s?\/\s?[0-9]{1,5})(?![0-9])/;
 
 /** `daire` alanının sınırı (`liste-belge.ts: METIN_AZAMI`). Kısaltmayı oraya bırakmayız: o «…» ekler, kurum da kapattığı adın yerine «…» yazar. */
 const OZET_AZAMI = 400;
-const KISALTILDI = " [kısaltıldı]";
 /** Uzunsa sözcük sınırında kesilir ve kesildiği yazılır. */
 function kisaOzet(metin: string): string {
   if (metin.length <= OZET_AZAMI) return metin;
@@ -88,7 +88,7 @@ function kisaOzet(metin: string): string {
 function satir(o: Record<string, unknown>, ozet: boolean): ListeSatiri {
   const baslik = soz(o["baslik"]);
   const sayi = kurumKimligiCoz("tihek", NUMARA.exec(baslik)?.[1] ?? `${String(o["yil"])}/${String(o["sayi"])}`)?.sayi ?? null;
-  const konu = kisaOzet([soz(o["konu"]), ozet ? soz(o["aciklama"]) : ""].filter((s) => s !== "").join(": "));
+  const konu = kisaOzet([duzMetin(tihekKunyesiniSuz(yazi(o["konu"]))), ozet ? duzMetin(tihekSuz(yazi(o["aciklama"]))) : ""].filter((s) => s !== "").join(": "));
   const dosya = typeof o["karar"] === "string" ? encodeURIComponent(o["karar"].trim()) : "";
   return { sayi, esas: null, tarih: null, konu: konu || null, adres: `${SITE}/public/images/kararlar/${dosya}`, metin: baslik };
 }

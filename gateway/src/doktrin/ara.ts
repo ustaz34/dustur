@@ -5,18 +5,19 @@
 import type { ArsivBaglami } from "../arsiv/baglam";
 import { ftsSorgusu, KOKLEYICI_SURUMU, kokMetin, normalMetin, SORGU_DURAK_SOZCUKLERI } from "../arsiv/normal";
 import { DoktrinKunyesi, istanbulZamani, Tarih } from "../tipler";
-import { DEPO_ONEKI, DOKTRIN_ONEKI, type DepoKaydi, type DoktrinDeposu, type EkDepo } from "./depo-tipi";
+import { depoEksikleri, sonDepoAnahtari, type DepoDurumu } from "./depo-durumu";
+import { DOKTRIN_ONEKI, type DepoKaydi, type DoktrinDeposu, type EkDepo } from "./depo-tipi";
 import { ekDepoAnahtari, ekDepoOku, ekSuzgeci, OPENAIRE_DILIMLERI, OPENAIRE_KAYIT_AZAMI } from "./openaire";
 
-/** `basarisiz` doluysa `makaleler` boştur ve boşluk «makale yok» demek değildir. `tekSozle`: sondaki kaç makale konunun yalnız tek nadir sözcüğüyle geldi ve o sözcükler; yoksa yazılmaz. */
-export type DoktrinAramasi = { makaleler: DoktrinKunyesi[]; depo_tarihi: string | null; basarisiz: "depo_yok" | "hata" | null; tekSozle?: { adet: number; sozler: string[] } };
+/** `basarisiz` doluysa `makaleler` boştur ve boşluk «makale yok» demek değildir. `tekSozle`: sondaki kaç makale konunun yalnız tek nadir sözcüğüyle geldi ve o sözcükler; yoksa yazılmaz. `eksik`: deponun eksiğini ya da eskiliğini söyleyen söz; tam ve taze depoda yazılmaz. */
+export type DoktrinAramasi = { makaleler: DoktrinKunyesi[]; depo_tarihi: string | null; basarisiz: "depo_yok" | "hata" | null; tekSozle?: { adet: number; sozler: string[] }; eksik?: string };
 
 type BaslikSozcugu = { sozcuk: string; kok: string };
 /**
  * `kokler`: başlığın kökleri, sözcük sırasıyla. `koktekiler`: kök → başlığında o kök geçen künyelerin sırası.
  * `sozcukler`: başlığın sözcükleri, aday oldukça dolar (hepsini baştan çıkarmak ilk aramayı ≈ 0,45 sn uzatıyordu).
  */
-type Dizin = { kunyeler: DoktrinKunyesi[]; kokler: string[]; koktekiler: Map<string, number[]>; sozcukler: (BaslikSozcugu[] | undefined)[]; tarih: string | null };
+type Dizin = { kunyeler: DoktrinKunyesi[]; kokler: string[]; koktekiler: Map<string, number[]>; sozcukler: (BaslikSozcugu[] | undefined)[]; tarih: string | null; durum: DepoDurumu };
 
 const AZAMI_MAKALE = 5;
 /** Konunun en çok bu kadar başlıkta ve deponun en çok bu payında geçen sözcüğü nadirdir: tek başına yeter («ziynet alacağı» ile «Ziynet Eşyalarının İadesi»). Pay, küçük depoda her sözcük nadir sayılmasın diyedir. */
@@ -25,7 +26,6 @@ const NADIR_PAY = 1 / 1000;
 const ONBELLEK_MS = 3_600_000;
 /** Ek depolardan biri okunamadıysa eksik dizin bu kadar tutulur. */
 const EKSIK_ONBELLEK_MS = 300_000;
-const DEPO_ADI_RE = /^[0-9]{4}-[0-9]{2}\.json\.gz$/;
 const DURAK: ReadonlySet<string> = new Set(SORGU_DURAK_SOZCUKLERI);
 
 // Yalnız bitmiş dizin tutulur, süren okumanın sözü değil: Workers'ta bir isteğin başlattığı G/Ç'yi başka istek bekleyemez.
@@ -39,7 +39,7 @@ export function doktrinOnbelleginiBosalt(): void {
 // --- depo -------------------------------------------------------------------------------------------------------
 
 /** `ekler` en yeni dilimden eskiye sıralıdır. Ek kayıtlar burada da süzülür (`ekSuzgeci`): ana depo her ay yenilenir, ek dilim ondan eski olabilir. */
-function dizinKur(depo: DoktrinDeposu, ekler: readonly EkDepo[]): Dizin {
+function dizinKur(depo: DoktrinDeposu, ekler: readonly (EkDepo & { dilim: string })[]): Dizin {
   if (depo.surum !== 1 || depo.kayitlar.length === 0) throw new Error("doktrin_deposu_gecersiz");
   // Köklemek pahalıdır: her sözcük bir kez köklenir.
   const koku = new Map<string, string>();
@@ -80,7 +80,10 @@ function dizinKur(depo: DoktrinDeposu, ekler: readonly EkDepo[]): Dizin {
     }
     if (atilan > 0) console.log(JSON.stringify({ olay: "openaire_kayit_azami", alinan: OPENAIRE_KAYIT_AZAMI, atilan }));
   }
-  return { kunyeler, kokler, koktekiler, sozcukler: [], tarih: Tarih.safeParse(String(depo.toplanma_tarihi).slice(0, 10)).data ?? null };
+  const gunu = (d: Pick<DoktrinDeposu, "toplanma_tarihi">): string | null => Tarih.safeParse(String(d.toplanma_tarihi).slice(0, 10)).data ?? null;
+  const tarih = gunu(depo);
+  const dilimler = new Map(ekler.map((e) => [e.dilim, gunu(e) ?? ""]));
+  return { kunyeler, kokler, koktekiler, sozcukler: [], tarih, durum: { tarih, eksikDergi: Array.isArray(depo.eksik_dergiler) ? depo.eksik_dergiler.length : null, dilimler } };
 }
 
 function baslikSozcukleri(d: Dizin, i: number): BaslikSozcugu[] {
@@ -91,14 +94,14 @@ function baslikSozcukleri(d: Dizin, i: number): BaslikSozcugu[] {
 }
 
 /** Varsa ek depolar, en yeni dilimden eskiye. Fırlatmaz: okunamayan dilimin yerinde `null` vardır, arama onsuz da yapılır. */
-async function ekleriOku(kova: R2Bucket, varolan: readonly string[]): Promise<(EkDepo | null)[]> {
+async function ekleriOku(kova: R2Bucket, varolan: readonly string[]): Promise<((EkDepo & { dilim: string }) | null)[]> {
   const okunacak = [...OPENAIRE_DILIMLERI].sort((a, b) => b.bit - a.bit).filter((d) => varolan.includes(ekDepoAnahtari(d)));
   return Promise.all(
     okunacak.map(async (d) => {
       try {
         const nesne = await kova.get(ekDepoAnahtari(d));
         if (nesne === null) throw new Error("openaire_deposu_yok"); // listelendikten sonra silinmiş
-        return await ekDepoOku(nesne);
+        return { ...(await ekDepoOku(nesne)), dilim: nesne.key };
       } catch (hata) {
         console.error(JSON.stringify({ olay: "openaire_deposu_okunamadi", dilim: d.ad, hata: hata instanceof Error ? hata.name : "bilinmeyen" }));
         return null;
@@ -115,7 +118,7 @@ async function dizinAl(ab: ArsivBaglami): Promise<Dizin | null> {
   onbellek = null;
   const kova = ab.env.ARSIV_PAKET;
   const varolan = (await kova.list({ prefix: DOKTRIN_ONEKI })).objects.map((o) => o.key);
-  const anahtar = varolan.filter((k) => k.startsWith(DEPO_ONEKI) && DEPO_ADI_RE.test(k.slice(DEPO_ONEKI.length))).sort().at(-1);
+  const anahtar = sonDepoAnahtari(varolan);
   if (anahtar === undefined) return null;
   const ekSozu = ekleriOku(kova, varolan); // ana depoyla yan yana okunur; fırlatmaz
   const nesne = await kova.get(anahtar);
@@ -233,7 +236,8 @@ export async function doktrinAra(ab: ArsivBaglami, konu: string, azami: number =
   try {
     const dizin = await dizinAl(ab);
     if (dizin === null) return { makaleler: [], depo_tarihi: null, basarisiz: "depo_yok" };
-    return { ...makaleleriBul(dizin, konu, azami), depo_tarihi: dizin.tarih, basarisiz: null };
+    const eksikler = depoEksikleri(dizin.durum, istanbulZamani(ab.saat()).slice(0, 10));
+    return { ...makaleleriBul(dizin, konu, azami), depo_tarihi: dizin.tarih, basarisiz: null, ...(eksikler.length > 0 && { eksik: `makale deposu eksik: ${eksikler.join(", ")}` }) };
   } catch (hata) {
     // Yalnız hatanın türü yazılır: iletisi depo metninden parça taşıyabilir (`JSON.parse`).
     console.error(JSON.stringify({ zaman: istanbulZamani(), olay: "doktrin_arama_hatasi", hata: hata instanceof Error ? hata.name : "bilinmeyen" }));

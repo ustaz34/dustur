@@ -58,6 +58,7 @@ import { saatKaynaginiAyarla } from "../../../src/kaynak/saat-tr";
 import { govdeGecerliMi, semaVarMi } from "../../../src/kaynak/sema";
 import { kanaryaBeklenenAlanlar } from "../../../src/kanarya-alanlari";
 import { kanaryaSonucu } from "../../../src/kanarya-sonucu";
+import { kanaryaGovdeleri } from "../../../src/kaynak/kanarya-govdesi";
 import { manifestler } from "../../../src/manifestler";
 import { AramaSonucu, BILINEN_UYARILAR, BILINEN_UYARI_ONEKLERI, Belge, HAM_B64_AZAMI_BAYT, RGKalemi } from "../../../src/tipler";
 import testManifestleri from "../../manifestler/aktif.json";
@@ -309,10 +310,8 @@ const BICIMSEL_GECERSIZ_URLLER: unknown[] = [
   `${KALEM_URL}\r\n`,
   `${TABAN}/eskiler/2026/12/20261218-1.htm\n.pdf`,
   // dosya adı biçimi
-  `${TABAN}/eskiler/2026/12/20261218-1.HTM`,
   `${TABAN}/eskiler/2026/12/20261218-1.html`,
   `${TABAN}/eskiler/2026/12/20261218-1.doc`,
-  `${TABAN}/eskiler/2026/12/20261218m1-1.htm`, // küçük `m`: ölçülen biçim büyük `M`
   `${TABAN}/eskiler/2026/12/20261218M-1.htm`,
   `${TABAN}/eskiler/2026/12/20261218-.htm`,
   `${TABAN}/eskiler/2026/12/20261218--1.htm`,
@@ -557,11 +556,9 @@ describe("fihrist: eşleme kuralları", () => {
     "20251218-1.htm",
     "2026121-1.htm",
     "202612181-1.htm",
-    "20261218-1.HTM",
     "20261218-1.html",
     "20261218-1.doc",
     "20261218-1.htm.bak",
-    "20261218m1-1.htm",
     "20261218-1234567.htm",
     "20261218M1234567-1.htm",
     "x20261218-1.htm",
@@ -583,11 +580,11 @@ describe("fihrist: eşleme kuralları", () => {
     "//kotu.example/eskiler/2026/12/20261218-1.htm",
     "https://kotu.example/eskiler/2026/12/20261218-1.htm",
     "https://www.resmigazete.gov.tr.kotu.example/eskiler/2026/12/20261218-1.htm",
-    "https://resmigazete.gov.tr/eskiler/2026/12/20261218-1.htm", // `www`suz host: kalem adresleri `www`'dadır
+    "https://ornek.resmigazete.gov.tr/eskiler/2026/12/20261218-1.htm", // başka alt alan adı
+    "http://www.resmigazete.gov.tr:443/eskiler/2026/12/20261218-1.htm", // varsayılan port değil
     "https://www.resmigazete.gov.tr:8443/eskiler/2026/12/20261218-1.htm",
     "https://kullanici@www.resmigazete.gov.tr/eskiler/2026/12/20261218-1.htm",
     "ftp://www.resmigazete.gov.tr/eskiler/2026/12/20261218-1.htm",
-    "https://www.resmigazete.gov.tr/Eskiler/2026/12/20261218-1.htm",
     "2026121\n8-1.htm", // gömülü denetim karakteri
     "20261218 -1.htm",
     "https://[bozuk/eskiler/2026/12/20261218-1.htm", // çözülemeyen adres: `ValueError` yutulur
@@ -595,17 +592,105 @@ describe("fihrist: eşleme kuralları", () => {
     "\uff12\uff10\uff12\uff16\uff11\uff12\uff11\uff18-1.htm", // tam genişlikli rakamlar
     // Python `urljoin`/`urlsplit` ile WHATWG `URL` ayrışan girdiler: Python sonucu (yok say) korunur
     "https:\\\\www.resmigazete.gov.tr\\eskiler\\2026\\12\\20261218-1.htm", // ters bölü
-    "https://www.resmigazete.gov.tr:443/eskiler/2026/12/20261218-1.htm", // varsayılan port (WHATWG atar, Python netloc'u olduğu gibi tutar)
     "%2e%2e/12/20261218-1.htm", // yüzde kodlu nokta parçası
     "https://[::1]/eskiler/2026/12/20261218-1.htm",
     "20261218-5.htm;p", // `;params` Python'da yola eklenir (`path;params`): dosya adı `;` taşır, eşleşmez
     ";p",
     "..;p",
   ];
+  /** Günün dizininde, günün sekiz hanesiyle başlayan ama okunamayan bağlantılar: listeye girmez, eksik olabileceği söylenir. Öbürleri ilgisizdir (Python'daki kümeyle aynı). */
+  const OKUNAMAYANLAR: ReadonlySet<string> = new Set([
+    "20261218-0.htm", "20261218-0.pdf", "20261218M1-0.htm", "20261218M0-1.htm", "20261218M0.pdf", "202612181-1.htm", "20261218-1.html", "20261218-1.doc", "20261218-1.htm.bak",
+    "20261218-1234567.htm", "20261218M1234567-1.htm", "20261218-%31.htm", "20261218-1.htm/", "2026121\n8-1.htm", "20261218 -1.htm", // "20261218-5.htm;p" değil: 5. kalem listede
+  ]);
   test.each(YOK_SAYILANLAR.map((h) => [JSON.stringify(h).slice(0, 70), h] as const))("test_fihrist_yok_sayilan_baglantilar[%s]", async (_ad, href) => {
     const h = hat(html1254(sayfa(a(href, "Kötü"), a("20261218-5.htm", "Geçerli"))));
     const sonuc = await fihristAl(h, { gun: GUN });
-    expect((sonuc.ogeler as RGKalemi[]).map((k) => [k.sira, k.baslik])).toEqual([[5, "Geçerli"]]); // yalnız geçerli bağlantı; fihrist 'kayma' vermez
+    expect((sonuc.ogeler as RGKalemi[]).map((k) => [k.sira, k.baslik])).toEqual([[5, "Geçerli"]]); // yalnız geçerli bağlantı
+    const okunamayan = OKUNAMAYANLAR.has(href);
+    expect(sonuc.uyarilar.includes("ayristirma_kaymasi_olasi")).toBe(okunamayan);
+    expect(sonuc.okunamayan_satir).toBe(okunamayan ? 1 : undefined);
+    expect(sonuc.okunamayan_adlar?.length).toBe(okunamayan ? 1 : undefined);
+  });
+
+  test("okunamayan bağlantı kümesindeki her örnek yukarıda sınanır", () => {
+    expect([...OKUNAMAYANLAR].filter((h) => !YOK_SAYILANLAR.includes(h))).toEqual([]);
+  });
+
+  test("test_okunamayan_baglantilar_tekil_sayilir_ve_mukerrer_fihristinde_de_soylenir", async () => {
+    const h = hat(
+      html1254(sayfa(a("20261218-1.htm"), a("20261218-2.html"), a("./20261218-2.html#x"), a("20261218-3.docx"), a("20261218M1.html"))),
+      html1254(sayfa(a("20261218M1-1.htm"), a("20261218M1-2.html"), a("20261218.htm"), a("20261218-4.htm"), a("20261218M2-1.htm"))),
+    );
+    const gunluk = await fihristAl(h, { gun: GUN });
+    expect([gunluk.toplam, gunluk.uyarilar, gunluk.okunamayan_satir]).toEqual([1, ["ayristirma_kaymasi_olasi"], 3]);
+    const mukerrer = await fihristAl(h, { gun: GUN, mukerrer: 1 });
+    expect([mukerrer.toplam, mukerrer.uyarilar, mukerrer.okunamayan_satir]).toEqual([1, ["ayristirma_kaymasi_olasi"], 1]); // gün fihristi ve öbür sayıların kalemleri tanınır
+  });
+
+  test("test_kalem_yokken_okunamayan_baglanti_varsa_mukerrer_sayilari_da_okunamayan_da_soylenir", async () => {
+    const h = hat(html1254(sayfa(a("20261218M2.htm"), a("20261218M1.htm"), a("20261218-1.html"), a("20261218M2-1-1.pdf"))), html1254(sayfa(a("20261218-1.html"), a("20261218 -2.htm"))));
+    const s = await fihristAl(h, { gun: GUN }); // ne «yalnız mükerrer» denir ne sayılar kaybolur
+    expect([s.toplam, s.ogeler, s.uyarilar]).toEqual([0, [], ["mukerrer_sayi_var:1", "mukerrer_sayi_var:2", "ayristirma_kaymasi_olasi"]]);
+    expect([s.okunamayan_satir, s.okunamayan_adlar]).toEqual([2, ["20261218-1.html", "20261218M2-1-1.pdf"]]);
+    // Mükerrer fihristi de yoksa sayfa okunamamıştır; adlar ayrıntıdadır.
+    expect(await sebepAyrinti(fihristAl(h, { gun: GUN }))).toEqual(["ayristirma_kaymasi", "fihrist_kalemi_yok:20261218-1.html,20261218%20-2.htm"]);
+  });
+
+  test("test_ust_kalemi_listede_olan_ek_eksik_kalem_sayilmaz", async () => {
+    const ekler = ["20261218-1-1.pdf", "20261218-1-2.htm", "20261218-1_1.pdf", "20261218-1.doc", "20261218-1.zip", "20261218-1_dosyalar/image001.jpg", "20261218M1-4-1.pdf"].map((x) => a(x));
+    const gorsel = ["20261218_dosyalar/image001.jpg", "20261218M1_files/image002.PNG"].map((x) => a(x));
+    const h = hat(
+      html1254(sayfa(...ekler, a("20261218-1.htm"), a("20261218M1-4.htm"), ...gorsel)),
+      html1254(sayfa(...ekler, a("20261218-9.htm"), a("20261218M1-5.htm"), ...gorsel)),
+      html1254(sayfa(a("20261218-1a.htm"), a("20261218-1.htm"), a("20261218-0.htm"), a("20261218.pdf"), a("20261218-12-1.pdf"), a("20261218_dosyalar/20261218-3.htm"))),
+    );
+    const listede = await fihristAl(h, { gun: GUN });
+    expect([listede.toplam, listede.uyarilar]).toEqual([2, []]);
+    expect(listede).not.toHaveProperty("okunamayan_satir");
+    expect(listede).not.toHaveProperty("okunamayan_adlar");
+    const degil = await fihristAl(h, { gun: GUN });
+    expect([degil.toplam, degil.uyarilar, degil.okunamayan_satir]).toEqual([2, ["ayristirma_kaymasi_olasi"], 7]);
+    expect(degil.okunamayan_adlar).toEqual(["20261218-1-1.pdf", "20261218-1-2.htm", "20261218-1_1.pdf", "20261218-1.doc", "20261218-1.zip"]); // en çok beş ad, sayfadaki sırayla
+    expect((await fihristAl(h, { gun: GUN })).okunamayan_adlar).toEqual(["20261218-1a.htm", "20261218-0.htm", "20261218-12-1.pdf", "20261218_dosyalar/20261218-3.htm"]);
+  });
+
+  test("test_mukerrer_fihristinde_baska_sayinin_eki_sayilmaz", async () => {
+    const h = hat(html1254(sayfa(a("20261218M1-1.htm"), a("20261218M1-1-1.pdf"), a("20261218M1-2-1.pdf"), a("20261218-4-1.pdf"), a("20261218M2-1-1.pdf"))));
+    const s = await fihristAl(h, { gun: GUN, mukerrer: 1 });
+    expect([s.toplam, s.okunamayan_satir, s.okunamayan_adlar]).toEqual([1, 1, ["20261218M1-2-1.pdf"]]);
+  });
+
+  test("test_okunamayan_ad_notta_baglanti_kuramaz", async () => {
+    // Ad sayfadan gelir ve ajanın okuduğu nota girer: Markdown/HTML işareti, `//` ve `www.` kalmaz; gerçek adlar değişmez.
+    const h = hat(html1254(sayfa(a("20261218-7.htm"), ...["20261218-1](http://kotu.example)<b>.htm","http://www.resmigazete.gov.tr/eskiler/2026/12/20261218-2//kotu.example/x.htm","20261218-(WWW.kotu.example/x.htm","20261218-`a|b`[c]!.htm","20261218_dosyalar/20261218-3.htm"].map((x) => a(x)))), html1254(sayfa(...["20261218-1](http://kotu.example)<b>.htm","http://www.resmigazete.gov.tr/eskiler/2026/12/20261218-2//kotu.example/x.htm"].map((x) => a(x)))), html1254(sayfa(a("20261218-7.htm"), a("20261218-1-1.pdf"), a("20261218\t-3.htm"))));
+    expect((await fihristAl(h, { gun: GUN })).okunamayan_adlar).toEqual(["20261218-1__http_/kotu.example__b_.htm","20261218-2_kotu.example/x.htm","20261218-_WWW_kotu.example/x.htm","20261218-_a_b__c__.htm","20261218_dosyalar/20261218-3.htm"]);
+    expect((await hataAl(fihristAl(h, { gun: GUN }))).ayrinti).toBe("fihrist_kalemi_yok:20261218-1__http_/kotu.example__b_.htm,20261218-2_kotu.example/x.htm"); // ayrıntı da nota girer
+    expect((await fihristAl(h, { gun: GUN })).okunamayan_adlar).toEqual(["20261218-1-1.pdf", "20261218%09-3.htm"]);
+  });
+
+  test("test_okunamayan_adlar_kisadir_ve_yalniz_dosya_adi_karakteri_tasir", async () => {
+    const h = hat(html1254(sayfa(a("20261218-7.htm"), a("20261218-ğ😀&quot;x.htm"), a(`20261218-${"9".repeat(200)}.htm`), a("20261218\t-3.htm"))));
+    const s = await fihristAl(h, { gun: GUN });
+    expect(s.okunamayan_adlar).toEqual(["20261218-___x.htm", `20261218-${"9".repeat(71)}`, "20261218%09-3.htm"]);
+    for (const ad of s.okunamayan_adlar!) expect(ad).toMatch(/^[A-Za-z0-9._%/-]{1,80}$/);
+    const uzun = hat(html1254(sayfa(...[1, 2, 3, 4, 5, 6].map((i) => a(`20261218-${i}${"8".repeat(90)}.htm`)))));
+    const e = await hataAl(fihristAl(uzun, { gun: GUN }));
+    expect([e.sebep, e.ayrinti!.startsWith("fihrist_kalemi_yok:20261218-1888"), e.ayrinti!.length]).toEqual(["ayristirma_kaymasi", true, AYRINTI_AZAMI_KARAKTER]);
+  });
+
+  test("test_m_harfi_ve_uzanti_harf_boyu_ayirmaz_kimlikte_M_adres_sitenin_yazdigi", async () => {
+    const h = hat(html1254(sayfa(a("20261218-1.HTM"), a("20261218-2.Pdf"), a("20261218m1-3.htm"), a("20261218m1.PDF"), a("20261218m2.HTM"), a("20261218.HTM"))));
+    const sonuc = await fihristAl(h, { gun: GUN });
+    const ogeler = sonuc.ogeler as RGKalemi[];
+    expect(ogeler.map((k) => [k.kimlik, k.bicim, k.url.slice(k.url.lastIndexOf("/") + 1), k.tr_uri])).toEqual([
+      ["rg:20261218-1", "htm", "20261218-1.HTM", "tr://rg/2026-12-18/1"],
+      ["rg:20261218-2", "pdf", "20261218-2.Pdf", "tr://rg/2026-12-18/2"],
+      ["rg:20261218M1-0", "pdf", "20261218m1.PDF", "tr://rg/2026-12-18/M1/0"],
+      ["rg:20261218M1-3", "htm", "20261218m1-3.htm", "tr://rg/2026-12-18/M1/3"],
+    ]);
+    expect(sonuc.uyarilar).toEqual(["mukerrer_sayi_var:2"]);
+    for (const k of ogeler) expect([urlDenetle(k.url), govdeGecerliMi("resmi_gazete", "kalem_getir", { url: k.url })]).toEqual([k.bicim, true]); // `kalem_getir` de kabul eder
   });
 
   test.each([
@@ -617,6 +702,12 @@ describe("fihrist: eşleme kuralları", () => {
     ["HTTPS://WWW.RESMIGAZETE.GOV.TR/eskiler/2026/12/20261218-5.htm", `${TABAN}/eskiler/2026/12/20261218-5.htm`],
     ["http://www.resmigazete.gov.tr/eskiler/2026/12/20261218-5.htm", `${TABAN}/eskiler/2026/12/20261218-5.htm`], // https'e yazılır
     ["//www.resmigazete.gov.tr/eskiler/2026/12/20261218-5.htm", `${TABAN}/eskiler/2026/12/20261218-5.htm`],
+    // aynı sitenin öbür yazılışları: `www`suz, varsayılan portlu, dizinin harf boyu farklı
+    ["https://resmigazete.gov.tr/eskiler/2026/12/20261218-5.htm", `${TABAN}/eskiler/2026/12/20261218-5.htm`],
+    ["http://ResmiGazete.gov.tr:80/eskiler/2026/12/20261218-5.htm", `${TABAN}/eskiler/2026/12/20261218-5.htm`],
+    ["https://www.resmigazete.gov.tr:443/eskiler/2026/12/20261218-5.htm", `${TABAN}/eskiler/2026/12/20261218-5.htm`],
+    ["http://www.resmigazete.gov.tr:80/Eskiler/2026/12/20261218-5.htm", `${TABAN}/eskiler/2026/12/20261218-5.htm`],
+    ["/ESKILER/2026/12/20261218-5.htm", `${TABAN}/eskiler/2026/12/20261218-5.htm`],
     ["20261218-5.htm#ust", `${TABAN}/eskiler/2026/12/20261218-5.htm`], // parça atılır
     ["  20261218-5.htm  ", `${TABAN}/eskiler/2026/12/20261218-5.htm`],
     ["20261218-5.htm?x=1", `${TABAN}/eskiler/2026/12/20261218-5.htm`], // sorgu atılır: adres kalem_getir kalıbına uyar
@@ -629,7 +720,7 @@ describe("fihrist: eşleme kuralları", () => {
     expect(URL_TAM.test((sonuc.ogeler[0] as RGKalemi).url)).toBe(true); // fihristin ürettiği adres `kalem_getir`in kalıbına uyar
   });
 
-  test("bağlantı çözümü Python `urljoin`/`urlsplit` altınıyla aynı (adapters-tr/tools/altin_rg_url.py; geliştirmede 50 389 vakanın tamamı: 0 fark)", () => {
+  test("bağlantı çözümü Python `urljoin`/`urlsplit` altınıyla aynı (adapters-tr/tools/altin_rg_url.py; geliştirmede 66 549 vakanın tamamı: 0 fark)", () => {
     const altin = JSON.parse(readFileSync(join(ALTIN, "rg-url.json"), "utf-8")) as { fihrist_adresi: string; gun: string; vakalar: Array<[string, string | null]> };
     expect(altin.fihrist_adresi).toBe(FIHRIST_URL);
     expect(altin.vakalar.length).toBeGreaterThan(900);
@@ -784,7 +875,8 @@ describe("kanarya ve kayıt", () => {
   test("test_kanarya_fihrist_cagirir_ve_govdeyi_degistirmez", async () => {
     // `kanarya` ayrı işlev değildir: kapı manifestteki kanarya gövdesiyle `kanarya.islem`'i çağırır (cagir.ts).
     expect(manifest.kanarya.islem).toBe("fihrist");
-    const govde = { ...manifest.kanarya.govde };
+    expect(manifest.kanarya.govde).toEqual({ gun: "dun" }); // kapı günü kendisi yazar (`kanarya-govdesi.ts`, `cagir.test.ts`)
+    const govde = { gun: "2026-12-18" };
     const kopya = JSON.parse(JSON.stringify(govde)) as unknown;
     const h = hat(html1254(fixtureOku("rg", "sentetik_fihrist_20261218.htm")));
     const sonuc = await resmiGazeteAdaptoru.islemler[manifest.kanarya.islem](h.istemci, govde);
@@ -822,6 +914,11 @@ describe("kanarya ve kayıt", () => {
       };
       const kanarya = await cagri("kanarya", { gun: "1999-01-01" }, html1254(fihristBayti)); // arayanın gövdesi yok sayılır
       expect(kanarya).toMatchObject({ sonuc: { tamam: true, veri: { toplam: 12 } }, istek: 1 });
+      // Yayımlanan manifest dünü sorar (saat: 19 Aralık 2026); çıkmayan günde bir önceki güne geçilir.
+      const dun = istemciYap("resmi_gazete", [html1254(fihristBayti)]).ag;
+      const sonuc = await kaynakCagirAyrintili(env, KAYNAK, "kanarya", {}, { fetchFn: dun.fetchFn, gunluk: () => undefined });
+      expect(dun.istekler.map((i) => i.url)).toEqual([FIHRIST_URL]);
+      expect(kanaryaSonucu(KAYNAK, manifest.kanarya, sonuc.sonuc, 0, kanaryaBeklenenAlanlar(KAYNAK, manifest.kanarya.govde))).toMatchObject({ durum: "saglikli", toplam: 12 });
       const f = await cagri("fihrist", { gun: GUN }, html1254(fihristBayti));
       expect(f).toMatchObject({ sonuc: { tamam: true, veri: { toplam: 12 } }, istek: 1 });
       const k = await cagri("kalem_getir", { url: KALEM_URL }, html1254("<p>Resmî Gazete</p><p>Sentetik kalem</p>"));
@@ -897,7 +994,7 @@ describe("işçi gövde şeması", () => {
   test("test_sema_kalibi_adaptorle_ayni_ve_satir_sonuna_hosgoru_yok", () => {
     expect(sema.kalem_getir.properties.url.pattern).toBe(`^${URL_KALIBI_METNI}(?![\\s\\S])`); // `$` satır sonundan önce de eşleşir; bu kalıp eşleşmez
     expect(URL_KALIBI.source.replaceAll("\\/", "/")).toBe(URL_KALIBI_METNI);
-    expect(DOSYA_KALIBI_METNI).toBe("([0-9]{8})(?:M([0-9]{1,6}))?(?:-([0-9]{1,6}))?\\.(htm|pdf)");
+    expect(DOSYA_KALIBI_METNI).toBe("([0-9]{8})(?:[Mm]([0-9]{1,6}))?(?:-([0-9]{1,6}))?\\.([Hh][Tt][Mm]|[Pp][Dd][Ff])");
   });
 
   test.each([{ gun: "2026-12-18" }, { gun: "1920-01-01" }, { gun: "2099-12-31" }])("test_fihrist_govde_semasi_gecerli_govdeleri_kabul_eder[%j]", (govde) => {
@@ -943,7 +1040,7 @@ describe("işçi gövde şeması", () => {
 
   test("test_manifestteki_kanarya_govdesi_fihrist_govde_semasina_uyar", () => {
     expect(manifestler.kaynaklar.resmi_gazete.kanarya.islem).toBe("fihrist");
-    expect(dogrula("fihrist", manifestler.kaynaklar.resmi_gazete.kanarya.govde)).toBe(true);
+    for (const govde of kanaryaGovdeleri(manifestler.kaynaklar.resmi_gazete.kanarya.govde)) expect(dogrula("fihrist", govde)).toBe(true);
     expect(dogrula("fihrist", testManifestleri.kaynaklar.resmi_gazete.kanarya.govde)).toBe(true);
   });
 });
@@ -1001,7 +1098,7 @@ describe("mükerrer sayı fihristi", () => {
 
   test("test_mukerrer_fihristinde_baska_sayilarin_kalemi_yoksa_ayristirma_kaymasi", async () => {
     const h = hat(html1254(sayfa(a("20230508-1.htm"), a("20230508M2-1.htm"), a("20230508M1.htm"), a("20230508M1-0.htm"), a("20230508M0-1.htm"))));
-    expect(await sebepAyrinti(fihristAl(h, { gun: MUKERRER_GUN, mukerrer: 1 }))).toEqual(["ayristirma_kaymasi", "fihrist_kalemi_yok"]);
+    expect(await sebepAyrinti(fihristAl(h, { gun: MUKERRER_GUN, mukerrer: 1 }))).toEqual(["ayristirma_kaymasi", "fihrist_kalemi_yok:20230508M1-0.htm"]);
     expect(h.ag.istekler.length).toBe(1);
   });
 
@@ -1040,9 +1137,7 @@ describe("mükerrer sayı fihristi", () => {
     "20261219M1.htm",
     "20261218M0.htm", // mükerrer 0 yok
     "20261218M1234567.htm", // 6 haneden uzun
-    "20261218M1.PDF",
     "20261218M1.html",
-    "20261218m1.htm", // küçük `m`: ölçülen biçim büyük `M`
     "20261218M.htm",
     "20261218M1-.htm",
     "../11/20261118M1.htm", // başka dizin
@@ -1054,7 +1149,7 @@ describe("mükerrer sayı fihristi", () => {
   ])("test_mukerrer_uyarisi_yalniz_ayni_gunun_mukerrer_fihrist_baglantisindan[%j]", async (href) => {
     const h = hat(html1254(sayfa(a(href, "Kötü"), a("20261218-1.htm", "Bir"))));
     const sonuc = await fihristAl(h, { gun: GUN });
-    expect(sonuc.uyarilar).toEqual([]);
+    expect(sonuc.uyarilar).toEqual(href.startsWith("20261218M") ? ["ayristirma_kaymasi_olasi"] : []); // günün dizininde okunamayan bağlantı: sayı uydurulmaz, eksik söylenir
     expect((sonuc.ogeler as RGKalemi[]).map((k) => k.sira)).toEqual([1]);
   });
 
@@ -1083,11 +1178,11 @@ describe("mükerrer sayı fihristi", () => {
   });
 
   test.each([
-    ["bos", sayfa()],
-    ["yalniz_ilgisiz_baglantilar", sayfa(a("20261218.htm", "Fihristin kendisi"), a("20261217M1.htm"), a("https://kotu.example/eskiler/2026/12/20261218M1.htm"), a("20261218M0.htm"))],
-  ])("test_kalem_de_mukerrer_fihristi_de_yoksa_ayristirma_kaymasi[%s]", async (_ad, govde) => {
+    ["bos", "fihrist_kalemi_yok", sayfa()],
+    ["yalniz_ilgisiz_baglantilar", "fihrist_kalemi_yok:20261218M0.htm", sayfa(a("20261218.htm", "Fihristin kendisi"), a("20261217M1.htm"), a("https://kotu.example/eskiler/2026/12/20261218M1.htm"), a("20261218M0.htm"))],
+  ])("test_kalem_de_mukerrer_fihristi_de_yoksa_ayristirma_kaymasi[%s]", async (_ad, ayrinti, govde) => {
     const h = hat(html1254(govde));
-    expect(await sebepAyrinti(fihristAl(h, { gun: GUN }))).toEqual(["ayristirma_kaymasi", "fihrist_kalemi_yok"]);
+    expect(await sebepAyrinti(fihristAl(h, { gun: GUN }))).toEqual(["ayristirma_kaymasi", ayrinti]);
   });
 
   test("test_mukerrer_fihristinde_yalniz_baska_fihrist_baglantilari_ayristirma_kaymasi_kalir", async () => {
@@ -1238,10 +1333,9 @@ describe("iş sınırları", () => {
   test("test_kanarya_mukerrer_eklenmesinden_etkilenmez", async () => {
     // Kanarya gövdesi yalnız `gun` taşır: günün normal fihristi istenir, `mukerrer` varsayılanı verilmez.
     const manifest = manifestler.kaynaklar.resmi_gazete;
-    expect(manifest.kanarya.govde).toEqual({ gun: "2026-12-18" });
     expect(Object.keys(manifest.kanarya.govde)).not.toContain("mukerrer");
     const h = hat(html1254(fixtureOku("rg", "sentetik_fihrist_20261218.htm")));
-    const sonuc = await fihristAl(h, { ...manifest.kanarya.govde });
+    const sonuc = await fihristAl(h, { ...manifest.kanarya.govde, gun: "2026-12-18" });
     expect(sonuc.toplam).toBe(12);
     expect(sonuc.uyarilar).toEqual([]);
     expect(istekOzeti(h)).toEqual([["GET", FIHRIST_URL]]); // `M<n>` eki yok

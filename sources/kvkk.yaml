@@ -32,6 +32,7 @@ kanarya:
   islem: ara
   govde: {}
   beklenen_en_az: 1
+  beklenen_toplam: 300 # 27 Aralık 2026'da 351
   # Kaydedilmiş gerçek sayfalar üzerinde doğrulandı (liste ve karar sayfası, 2026-12-20; gateway/test/fixtures/kvkk/). Köprü zincirinin canlıda ilk uçtan uca denemesi
   # köprü deploy edildikten sonraki ilk kanaryadır (gateway/kaplar/tls-koprusu/README.md "Deploy öncesi").
   elle_dogrulandi: "2026-12-20"

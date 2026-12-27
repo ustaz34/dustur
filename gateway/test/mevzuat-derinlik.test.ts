@@ -428,15 +428,15 @@ describe("extract: kanunda madde seçilir", () => {
     const cetvel = [KIRA, "", "EK CETVEL: Kosmonot kadroları"].join("\n");
     expect(ozut(cetvel, "kosmonot").metin).toContain("Kosmonot kadroları");
     const teblig = "Birinci paragraf depozito içindir.\n\nİkinci paragraf başka.\n\nÜçüncü paragraf da depozito içindir.";
-    expect(ozut(teblig, "depozito")).toMatchObject({ metin: "Birinci paragraf depozito içindir.\n\nÜçüncü paragraf da depozito içindir.", uyarilar: [] });
+    expect(ozut(teblig, "depozito")).toMatchObject({ metin: "Birinci paragraf depozito içindir.\n\n[…]\n\nÜçüncü paragraf da depozito içindir.", uyarilar: [] });
     const gerekce = ["MADDE 1- Genel gerekçe.", "MADDE 2- Depozito gerekçesi.", "MADDE 3- Öbür gerekçe, depozito."].join("\n\n");
-    expect(oku(gerekce, "extract", { sorgu: "depozito", gerekce: true })).toEqual({ metin: "MADDE 2- Depozito gerekçesi.\n\nMADDE 3- Öbür gerekçe, depozito.", token_tahmini: expect.any(Number), uyarilar: [] });
+    expect(oku(gerekce, "extract", { sorgu: "depozito", gerekce: true })).toEqual({ metin: "MADDE 2- Depozito gerekçesi.\n\nMADDE 3- Öbür gerekçe, depozito.", token_tahmini: expect.any(Number), uyarilar: [], notlar: [] });
   });
 
   test("mülga belgede madde seçilmez, paragraf kuralı sürer: kanunun kendi maddesi orada «sıra dışı» çıkar", () => {
     const s = ozut(DERLEME, "işlendiği zamanın kanunu", mulga("MULGA"));
     expect(s.metin).toContain(SON_M2);
-    expect(s).toEqual({ metin: expect.any(String), token_tahmini: expect.any(Number), uyarilar: [] }); // `madde` yok
+    expect(s).toEqual({ metin: expect.any(String), token_tahmini: expect.any(Number), uyarilar: [], notlar: [] }); // `madde` yok
   });
 
   test("yürürlükteki metinde kanunun sırasına oturmayan madde seçilmez", () => {

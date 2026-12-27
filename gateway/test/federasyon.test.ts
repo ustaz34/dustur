@@ -374,13 +374,14 @@ describe("birleştirme", () => {
     expect(z.sebep).toBeNull();
     expect(z.sonuclar).toEqual([]);
     expect(z.toplam).toBe(0);
-    expect(z.agent_action_hint).toBe("auto_proceed");
+    expect(z.agent_action_hint).toBe("proceed_with_caveat");
     expect(z.kaynaklar_durumu.map((k) => [k.kaynak, k.durum, k.toplam])).toEqual([
       ["bedesten", "tamam", 0],
       ["yargitay", "tamam", 0],
       ["yargitay", "tamam", 0],
     ]);
-    expect(z.sorgu_yorumu.notlar).toContain("kaynaklar arası tekrar olabilir");
+    expect(z.sorgu_yorumu.notlar[0]).toMatch(/^bos_arama: 0 sonuç böyle bir karar olmadığını göstermez/);
+    expect(z.sorgu_yorumu.notlar).not.toContain("kaynaklar arası tekrar olabilir"); // tekrar edecek sonuç yok
     expect(z.kaynak).toBe("bedesten,yargitay");
   });
 
@@ -595,8 +596,29 @@ describe("yönlendirme ve zarf", () => {
     const z = gecerli(await federasyonAra(d.ctx, { metin: "kira" }));
     expect(z.kaynaklar_durumu).toEqual([{ kaynak: "bedesten", durum: "tamam", sebep: null, toplam: expect.any(Number) }]);
     expect(z.agent_action_hint).toBe("auto_proceed");
-    expect(z.sorgu_yorumu.notlar).toContain("kapsam_disi: yargitay (kapali): kaynak aktif olmadığı için sorgulanmadı");
+    // Yargıtay kararları Bedesten'de arandı: «sorgulanmadı» denseydi ajan Yargıtay'ın hiç aranmadığını sanırdı.
+    expect(z.sorgu_yorumu.notlar.filter((n) => n.startsWith("kapsam_disi:"))).toEqual(["kapsam_disi: yargitay (kapali): Yargıtay'ın kendi sitesi sorulmadı; Yargıtay kararları Bedesten'de arandı"]);
     expect(d.bekci.kaynaga("yargitay")).toEqual([]);
+  });
+
+  test.each<[string, KararAraGirdisi, string[]]>([
+    ["yalnız Danıştay", { metin: "kira", alan: ["idare"] }, []],
+    ["yalnız istinaf", { metin: "kira", mahkeme_duzeyi: ["istinaf"], alan: ["hukuk"] }, []],
+    ["Yargıtay'ın sitesindeki ilk derece kararları da istendi", KARISIK, ["kapsam_disi: yargitay (kapali): kaynak aktif olmadığı için sorgulanmadı"]],
+  ])("kapalı Yargıtay, %s: Yargıtay kararlarının Bedesten'de arandığı yazılmaz", (_ad, girdi, beklenen) => {
+    const kapali = manifestler((x) => void (x.kaynaklar["yargitay"]!.durum = "kapali"));
+    expect(yonlendirmeDetayi(girdi, kapali).notlar.filter((n) => n.startsWith("kapsam_disi:"))).toEqual(beklenen);
+  });
+
+  test("kapalı Yargıtay ile birlikte başka pasif kaynak da varsa genel söz yalnız onun için yazılır", () => {
+    const kapali = manifestler((x) => {
+      x.kaynaklar["yargitay"]!.durum = "kapali";
+      x.kaynaklar["aym"]!.durum = "izin_bekliyor";
+    });
+    expect(yonlendirmeDetayi({ metin: "kira", mahkeme_duzeyi: ["yuksek_yargi", "anayasa"] }, kapali).notlar.filter((n) => n.startsWith("kapsam_disi:"))).toEqual([
+      "kapsam_disi: aym (izin_bekliyor): kaynak aktif olmadığı için sorgulanmadı",
+      "kapsam_disi: yargitay (kapali): Yargıtay'ın kendi sitesi sorulmadı; Yargıtay kararları Bedesten'de arandı",
+    ]);
   });
 
   test("R3 M-4: pasif kaynağın kapsamı olmayan istekte kapsam dışı notu yazılmaz; kapsam boşluğu aktif kaynaklara göre hesaplanır", () => {
@@ -698,7 +720,7 @@ describe("yönlendirme ve zarf", () => {
     // Yok sayılan süzgeç yoksa uyarı da yok.
     const temiz = gecerli(await federasyonAra(d.ctx, { metin: "xyz", bedesten_turler: ["KYB"] }));
     expect(temiz.uyari).toEqual([]);
-    expect(temiz.agent_action_hint).toBe("auto_proceed");
+    expect(temiz.agent_action_hint).toBe("proceed_with_caveat");
   });
 
   test("test_agir_ceza_ilk_derece_yalniz_yargitay_ve_kapsam_notu", async () => {
@@ -1150,9 +1172,12 @@ describe("ajan ipucu", () => {
 
   test("test_ipucu_caveat_ve_insan_incelemesi_kurallari", () => {
     expect(ajanIpucu(temel())).toBe("auto_proceed");
-    expect(ajanIpucu(temel({ durum: "sonuc_yok", toplam: 0 }))).toBe("auto_proceed");
+    expect(ajanIpucu(temel({ durum: "sonuc_yok", toplam: 0 }))).toBe("proceed_with_caveat"); // boş arama yokluk kanıtı değildir
+    expect(ajanIpucu(temel({ durum: "sonuc_yok", toplam: 0 }), { durumBilgisi: true })).toBe("auto_proceed"); // «sorunlu kaynak yok» bir arama sonucu değildir
+    for (const u of ["takip_geride:2026-12-20", "arsiv_is_dustu:takip", "arsiv_olu_ileti:261", "kota_dolu:d1_yazilan_satir"]) expect(ajanIpucu(temel({ uyari: [u] })), u).toBe("proceed_with_caveat");
     // Bilgilendirici uyarılar ipucunu değiştirmez.
     expect(ajanIpucu(temel({ uyari: ["extract_eslesme_yok"] }))).toBe("auto_proceed");
+    expect(ajanIpucu(temel({ uyari: ["extract_kesildi"] }))).toBe("auto_proceed"); // özüt doğası gereği kısadır: not yeter
     expect(ajanIpucu(temel({ uyari: ["ucuncu_kisi_adi_kalabilir"] }))).toBe("auto_proceed");
 
     // Global Constraints'in dört uyarısı + işçinin kısmi veri uyarıları.
@@ -1186,6 +1211,10 @@ describe("ajan ipucu", () => {
       "toplu_eksik", // toplu_sorgu: en az bir iş yapılamadı ya da yarım kaldı
       "kimlik_dogrulanamadi", // kurum belgesi: açılan belgenin istenen belge olduğu doğrulanamadı
       "sorgu_genisletildi", // kurum_karari_ara (Rekabet): tam ifade yok, tırnaksız arandı: ilk kararlar konuyu taşımayabilir
+      "karsi_oy_paragrafi", // karar_getir, kunye_dogrula: verilen söz çoğunluğun değil
+      "konu_aranmadi", // mevzuat_ara: konu kanun maddelerinde aranamadı
+      "arsiv_bos", // kaynak_saglik: arşivde belge yok
+      "arsiv_yukleme_durdu", // kaynak_saglik: yükleme durdu
     ];
     expect([...CAVEAT_UYARILARI].sort()).toEqual([...caveat].sort());
     for (const u of caveat) expect(ajanIpucu(temel({ uyari: [u] })), u).toBe("proceed_with_caveat");
@@ -1195,7 +1224,7 @@ describe("ajan ipucu", () => {
     expect(ajanIpucu(temel({ uyari: ["x_mukerrer_sayi_var:2"] }))).toBe("auto_proceed");
     // Tanınmayan Bedesten türü (`bilinmeyen_tur:<TUR>`): künye eksik kurulmuş olabilir → caveat (Task 14 inceleme, Minor 6).
     // Arşiv katmanı (Görev 12a): `arsiv_kolu_hata/*` ve `arsiv_kolu_kesildi/*` caveattır (`arsiv_kolu_atlandi/*` bilgi amaçlıdır).
-    expect([...CAVEAT_UYARI_ONEKLERI].sort()).toEqual(["arsiv_kolu_hata/", "arsiv_kolu_kesildi/", "bilinmeyen_tur:", "mukerrer_sayi_var:"]);
+    expect([...CAVEAT_UYARI_ONEKLERI].sort()).toEqual(["arsiv_is_dustu:", "arsiv_kolu_hata/", "arsiv_kolu_kesildi/", "arsiv_olu_ileti:", "bilinmeyen_tur:", "kota_dolu:", "mukerrer_sayi_var:", "takip_geride:"]);
     expect(ajanIpucu(temel({ uyari: ["bilinmeyen_tur:YENITUR"] }))).toBe("proceed_with_caveat");
     expect(ajanIpucu(temel({ uyari: ["extract_eslesme_yok", "bilinmeyen_tur:YENITUR"] }))).toBe("proceed_with_caveat");
     expect(ajanIpucu(temel({ uyari: ["x_bilinmeyen_tur:YENITUR"] }))).toBe("auto_proceed");
@@ -2444,7 +2473,71 @@ describe("M-G: tr_uri künye aramasında istemci süzmeli boş sayfa", () => {
     // Bir eşleşme varsa süzme uyarısı sonucu bozmaz.
     const var_ = duzen();
     var_.bekci.yanit("yargitay", "ara", arama([yargitayKunye("U1")], 1, ["istemci_tarafi_suzme"])).yanit("yargitay", "getir", belgeYaniti(await belgeUret()));
-    expect((await kararGetir(var_.ctx, { tr_uri: uri })).zarf.durum).toBe("sonuc_var");
+    expect((await kararGetir(var_.ctx, { tr_uri: uri })).zarf).toMatchObject({ durum: "sonuc_var", uyari: [] }); // aranan karar bulundu: listenin eksikliği onu ilgilendirmez
+  });
+
+  describe("adresle aranırken eksik yanıt «eşleşme yok» diye okunmaz: sebep karar_ara'nınkiyle aynıdır", () => {
+    const danistay = "tr://danistay/6-daire/2024-512/2025-880";
+    const engelli = (d: Duzen) => void (d.bekci.durumlar["bedesten"] = { devre: "kapali", acan_sebep: "hiz_siniri", son_engel_zamani: istanbulZamani(d.saat.now - 30_000), son_kanarya: {} });
+    const bozuk = (d: Duzen) => void (d.bekci.durumlar["bedesten"] = { devre: "kapali", son_kanarya: { bedesten: { kaynak: "bedesten", zaman: istanbulZamani(SIMDI), durum: "bozuk", toplam: 0 } } });
+    test.each<[string, (d: Duzen) => void, Sebep, string]>([
+      ["kayıt var ama okunamadı", (d) => void d.bekci.yanit("bedesten", "ara", arama([], 1, ["ayristirma_kaymasi_olasi"])), "ayristirma", "oge_yok_toplam_var"],
+      ["30 saniye önce engel, boş yanıt", engelli, "hiz_siniri", "engel_sonrasi_bos"],
+      ["kanarya bozuk, boş yanıt", bozuk, "ayristirma_kaymasi", "kanarya_bozuk"],
+    ])("%s", async (_ad, kur, sebep, ayrinti) => {
+      const [aranan, istenen] = [duzen(), duzen()];
+      kur(aranan);
+      kur(istenen);
+      const ara = gecerli(await federasyonAra(aranan.ctx, { daire: "Danıştay 6. Daire", esas_no: "2024/512" }));
+      const { zarf } = await kararGetir(istenen.ctx, { tr_uri: danistay });
+      gecerli(zarf);
+      expect([ara.sebep, zarf.sebep]).toEqual([sebep, sebep]);
+      expect(zarf.kaynaklar_durumu).toEqual([{ kaynak: "bedesten", durum: "erisilemedi", sebep, toplam: null }]);
+      expect(zarf.sorgu_yorumu.notlar).toContain(`ayrinti.bedesten: ${ayrinti}`);
+      expect(zarf.sorgu_yorumu.notlar.join("\n")).toContain("yanıtı eksik olabilir, biraz sonra yeniden deneyin");
+      expect(zarf.sorgu_yorumu.notlar.join("\n")).not.toContain("eşleşme bulamadı");
+      expect(zarf.uyari).toEqual(expect.arrayContaining(ara.uyari.filter((u) => u.startsWith("ayristirma"))));
+    });
+
+    const baskaDaire = (n: number): Kunye[] =>
+      Array.from({ length: n }, (_, i) => yargitayKunye(`D${i}`, { kaynak: "bedesten", kimlik: `bedesten:D${i}`, tur: "DANISTAYKARAR", mahkeme: "Danıştay", daire: "10. Daire", karar_tarihi: `2025-06-${String(i + 1).padStart(2, "0")}`, tr_uri: "tr://danistay/10-daire/2024-512/2025-880" }));
+    test.each<[string, CagriSonucu, ((d: Duzen) => void) | null, Sebep, string]>([
+      ["2 kayıttan biri okunamadı, öbürü başka dairenin", arama(baskaDaire(1), 2, ["ayristirma_kaymasi_olasi"]), null, "indeks_yok", "2 kayıttan 1 tanesini verdi"],
+      ["40 kayıttan 20'si geldi, uyan yok", arama(baskaDaire(20), 40), null, "indeks_yok", "40 kayıttan 20 tanesini verdi"],
+      ["istemcide süzülen sayfada başka dairenin kaydı", arama(baskaDaire(1), 1, ["istemci_tarafi_suzme"]), null, "indeks_yok", "yalnız bir sayfa"],
+      ["başka dairenin kaydı, kanarya bozuk", arama(baskaDaire(1)), bozuk, "ayristirma_kaymasi", "yanıtı eksik olabilir"],
+      ["başka dairenin kaydı, 30 saniye önce engel", arama(baskaDaire(1)), engelli, "hiz_siniri", "yanıtı eksik olabilir"],
+    ])("uyan kayıt taşımayan eksik yanıt: %s", async (_ad, yanit, kur, sebep, soz) => {
+      const d = duzen();
+      d.bekci.yanit("bedesten", "ara", yanit);
+      kur?.(d);
+      const { zarf } = await kararGetir(d.ctx, { tr_uri: danistay });
+      gecerli(zarf);
+      expect(zarf).toMatchObject({ durum: "kaynak_erisilemedi", sebep, kaynaklar_durumu: [{ kaynak: "bedesten", durum: "erisilemedi", sebep }], agent_action_hint: "proceed_with_caveat" });
+      expect(zarf.sorgu_yorumu.notlar.join("\n")).toContain(soz);
+      expect(zarf.sorgu_yorumu.notlar.join("\n")).not.toContain("eşleşme bulamadı");
+      expect(zarf.uyari.includes("eslesme_belirsiz")).toBe(sebep === "indeks_yok"); // yeniden denemek değiştirmez
+    });
+
+    test("listenin tamamı geldi, hepsi başka dairenin: kanıt eksiksizdir, http_404", async () => {
+      const d = duzen();
+      d.bekci.yanit("bedesten", "ara", arama(baskaDaire(3)));
+      expect((await kararGetir(d.ctx, { tr_uri: danistay })).zarf).toMatchObject({ sebep: "http_404", uyari: ["eslesme_belirsiz"], kaynaklar_durumu: [{ kaynak: "bedesten", durum: "tamam" }] });
+    });
+
+    test("sağlıklı boş yanıtta eskisi gibi http_404 ve «eşleşme bulamadı»", async () => {
+      const { zarf } = await kararGetir(duzen().ctx, { tr_uri: danistay });
+      expect(zarf).toMatchObject({ sebep: "http_404", uyari: ["eslesme_belirsiz"], kaynaklar_durumu: [{ kaynak: "bedesten", durum: "tamam" }] });
+      expect(zarf.sorgu_yorumu.notlar).toEqual(["tr_uri ile künye araması eşleşme bulamadı"]);
+    });
+
+    test("bir kaynak eksik yanıt verdi, öbürü kararı buldu: karar döner, eksik kaynağın uyarısı zarfa geçer", async () => {
+      const d = duzen();
+      d.bekci.yanit("bedesten", "ara", arama([], 1, ["ayristirma_kaymasi_olasi"])).yanit("yargitay", "ara", arama([yargitayKunye("U1")])).yanit("yargitay", "getir", belgeYaniti(await belgeUret()));
+      const { zarf } = await kararGetir(d.ctx, { tr_uri: uri });
+      expect(zarf.durum).toBe("sonuc_var");
+      expect(zarf.uyari).toContain("ayristirma_kaymasi_olasi");
+    });
   });
 });
 

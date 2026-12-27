@@ -12,9 +12,14 @@ def _yaz(yazici: PdfWriter) -> bytes:
     return tampon.getvalue()
 
 
-def metinli_pdf(*sayfalar: str) -> bytes:
-    """Her sayfada (ASCII, standart Helvetica) bir satır metin olan küçük PDF."""
+def metinli_pdf(*sayfalar: str, esleme: str | None = None) -> bytes:
+    """Her sayfada (ASCII, standart Helvetica) bir satır metin olan küçük PDF. `esleme`: 0x80 kodunun `ToUnicode` karşılığı (UTF-16BE, onaltılık)."""
     yazici = PdfWriter()
+    ek = {}
+    if esleme is not None:
+        cmap = DecodedStreamObject()
+        cmap.set_data(f"begincmap\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n1 beginbfchar\n<80> <{esleme}>\nendbfchar\nendcmap".encode("ascii"))
+        ek = {NameObject("/ToUnicode"): yazici._add_object(cmap)}
     for metin in sayfalar:
         sayfa = yazici.add_blank_page(width=300, height=200)
         yazi_tipi = yazici._add_object(
@@ -23,6 +28,7 @@ def metinli_pdf(*sayfalar: str) -> bytes:
                     NameObject("/Type"): NameObject("/Font"),
                     NameObject("/Subtype"): NameObject("/Type1"),
                     NameObject("/BaseFont"): NameObject("/Helvetica"),
+                    **ek,
                 }
             )
         )

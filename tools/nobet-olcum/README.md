@@ -7,16 +7,20 @@ Kaynak nöbetinin karşılaştırmasını (`gateway/src/uyum/nobet.ts`, `kanunuK
 node tools/nobet-olcum/alinti.mjs --durum <mutlak tools/arsiv-olcum/.durum yolu>
 ```
 
-| Satır | Anlamı | 25 Aralık 2026 |
+| Satır | Anlamı | 27 Aralık 2026 |
 |---|---|---|
-| alıntı | dönebilen kuralların alıntılarından, gösterdiği maddede bulunanlar | 277/277 (10 kanun, 67 madde) |
-| dipnot kayması | kanunun bütün dipnotları bir kayınca değişmiş görünen madde | 67 maddede 0 (21'inde toplam 45 dipnot var) |
-| sayı değişikliği | maddelerdeki her sayı tek tek bir artırılınca izi değişenler | 1156'da 1156 |
-| süre | bir kanunun karşılaştırılması; en uzun kanun 6102 (≈ 928 bin karakter) | 5411'de 18 ms; 6102'de 4 maddeyle 33 ms, 14 maddeyle 111 ms |
+| alıntı | dönebilen kuralların ve süre dosyalarının alıntılarından, gösterdiği maddede bulunanlar | 321/321 (19 kanun, 98 madde; 44 alıntı ve 31 madde süre dosyalarının) |
+| ilk okuma | metni, kuralın yazıldığı metin (`metin_sha256`) olan maddeler | 98 maddenin 98'i |
+| ilk okuma, dipnotlar kaymış | kanunun bütün dipnotları nöbet onu ilk kez karşılaştırmadan önce bir kaymışsa aynı kalanlar | 98 maddenin 95'i (kalan üçü uyum kurallarının: 5651 m.6 ve m.8, 6102 m.65) |
+| sonraki okuma, dipnotlar kaymış | aynı kayma ilk karşılaştırmadan sonra olursa aynı kalanlar | 98 maddenin 98'i |
+| sayı değişikliği | maddelerdeki her sayı tek tek bir artırılınca izi değişenler | 1702'de 1702 |
+| satır | bütün kanunlar okunduktan sonraki D1 satırı | işaretsiz 21,4 KB, her kural her maddesiyle işaretliyken 36,0 KB (D1'in satır sınırı 2 MB) |
+| süre | bir kanunun karşılaştırılması; en uzun kanun 6102 (≈ 928 bin karakter) | 19 kanunun hepsi 100 ms'nin altında; 6102'de 14 maddeyle 270 ms (makine yüklüyken) |
 
-Dipnot kayması satırı 0'dan büyükse o madde her dipnot eklenişinde boş uyarı verir; maddenin adı yazılır. Kataloğa yeni kanun girince ilk buna bakılır.
+Farklı görünen madde adıyla yazılır. «İlk okuma» satırında çıkan madde ilk gece boş yere işaretlenir, ona dayanan süre için `hesapla` tarih vermez; «sonraki okuma» satırında çıkan madde her dipnot eklenişinde boş uyarı verir. Kataloğa yeni
+kanun girince ilk bunlara bakılır. Dipnotların ilk karşılaştırmadan önce kaymış olması ayrı satırdır: yerinde kaldırılmış bir sayı durabilecek dipnot (`(…)[18] kişi`) bilerek kaymış sayılmaz (`gateway/src/hesap/madde-izi.ts`).
 
-Bulunamayan alıntı kural kimliği, madde ve nedeniyle yazılır; o zaman ya da ilk üç satırın biri tutmazsa çıkış kodu 1'dir.
+Bulunamayan alıntı kural kimliği, madde ve nedeniyle yazılır. Alıntı, ilk okuma, sonraki okuma ya da sayı değişikliği tutmazsa çıkış kodu 1'dir.
 
 **Göstermediği:** Görüntü 15 Aralık 2026 tarihlidir. Kanunun tam metni maddelerin kenar başlıklarıyla birleştirilmesinden kurulur, kaynağın canlı metni değildir: bölüm başlıkları ve sondaki dipnot listesi yoktur.
 Canlı metinle ilk karşılaşma ilk gece turudur.

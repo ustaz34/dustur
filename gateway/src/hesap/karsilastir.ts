@@ -1,4 +1,5 @@
-// Süre dosyasındaki madde izlerinin arşivdeki güncel metinle karşılaştırılması (tasarım §7). Yalnız kapının kendi arşivini (D1) okur, kaynak siteye gitmez; ASLA fırlatmaz.
+// Süre dosyasındaki madde izlerinin arşivdeki metinle karşılaştırılması (tasarım §7). Yalnız kapının kendi arşivini (D1) okur, kaynak siteye gitmez; ASLA fırlatmaz.
+// Arşiv metni bir günün görüntüsüdür, bugünün metni olmayabilir: yanıt günü yazar, sonrasına `izleme.ts` bakar.
 //
 //   - Hepsi aynı → `ayni`. Biri farklı ya da tam metinli kanunda bulunamıyor (madde satırı okunamayan dahil) → `degismis` (ulaşılamayan başka bir madde olsa da).
 //   - Arşiv kapalı ya da hatalı, okuma kotası dolu, bütçe aşıldı ya da kanun arşivde yok → `karsilastirilamadi`. Metni kısmi (`tamlik: "kismi"`) kanunda bulunamayan madde de böyledir: eksik metin değişikliği kanıtlamaz
@@ -18,6 +19,7 @@ import { ESKI_SERI_KIMLIK_ONEKI, eskiSeriKanunuMu, guncelKanunTertibiMi, kanunKa
 import { butceyle, zamanOku } from "../arsiv/karar-kolu";
 import { okumaKotasiyla } from "../arsiv/okuma-kotasi";
 import { gunluk } from "../arsiv/sicak-depo";
+import { gorunmezsiz } from "../gorunmez";
 import { ESKI_KANUN_TERTIPLERI } from "../kaynak/kanun-serisi";
 import { MevzuatKunye } from "../tipler";
 import { kunyedenUri } from "../tr-uri";
@@ -36,8 +38,11 @@ export const ESKI_SERI_BELGELERI: Readonly<Record<string, string>> = {
   "7201": `${ESKI_SERI_KIMLIK_ONEKI}103234`, // Tebligat Kanunu
 };
 
-/** `degisen`: değişen maddelerin adı (`6698 m.18`). `arsiv_metin_tarihi`: okunan kanun metinlerinin en eski günü (`YYYY-AA-GG`); birinin günü bilinmiyorsa `null`. */
-export type Karsilastirma = { durum: "ayni" | "degismis" | "karsilastirilamadi"; degisen: string[]; arsiv_metin_tarihi: string | null };
+/**
+ * `degisen`: değişen maddelerin adı (`6698 m.18`). `arsiv_metin_tarihi`: okunan kanun metinlerinin en eski günü (`YYYY-AA-GG`); birinin günü bilinmiyorsa `null`.
+ * `gunler`: istenen maddelerin sırasıyla her birinin okunan metninin günü; arşiv okunamadıysa boştur.
+ */
+export type Karsilastirma = { durum: "ayni" | "degismis" | "karsilastirilamadi"; degisen: string[]; arsiv_metin_tarihi: string | null; gunler: (string | null)[] };
 /** `tertip`: dayanağınki (`Dayanak.tertip`). 1960 öncesi kanunda zorunludur. */
 export type BeklenenMadde = { tr_uri: string; metin_sha256: string; tertip?: string | undefined };
 
@@ -48,7 +53,7 @@ export function arsivBelgesi({ tr_uri, tertip }: Pick<BeklenenMadde, "tr_uri" | 
   return ESKI_KANUN_TERTIPLERI.includes(tertip) ? (ESKI_SERI_BELGELERI[belge.slice(belge.lastIndexOf("/") + 1)] ?? null) : null;
 }
 
-const karsilastirilamadi = (): Karsilastirma => ({ durum: "karsilastirilamadi", degisen: [], arsiv_metin_tarihi: null });
+const karsilastirilamadi = (): Karsilastirma => ({ durum: "karsilastirilamadi", degisen: [], arsiv_metin_tarihi: null, gunler: [] });
 
 /** Maddelerin izini arşivdekilerle karşılaştırır. `ab: null`: arşiv kapalı. */
 export async function maddeleriKarsilastir(ab: ArsivBaglami | null, beklenen: readonly BeklenenMadde[], s: { butceMs?: number } = {}): Promise<Karsilastirma> {
@@ -102,14 +107,16 @@ async function karsilastir(ab: ArsivBaglami, beklenen: readonly BeklenenMadde[])
   const degisen = new Set<string>();
   let ulasilamayan = false;
   for (const { kimlik, anahtar, tr_uri, metin_sha256 } of istenen) {
-    const metin = maddeMetni(parcalar.results.filter((p) => p.belge_kimlik === kimlik && p.madde_no === anahtar?.madde));
+    const metin = maddeMetni(parcalar.results.filter((p) => p.belge_kimlik === kimlik && p.madde_no === anahtar?.madde).map((p) => ({ ...p, ham: gorunmezsiz(p.ham) })));
     if (metin === null && (kimlik === null || !tamMetinliler.has(kimlik))) ulasilamayan = true; // kanun arşivde yok ya da metni kısmi
     else if (metin === null || !(await izTutuyor(metin, metin_sha256))) degisen.add(maddeAdi(tr_uri));
   }
-  const gunler = belgeler.map(metinGunu);
+  const gunler = new Map(belgeler.map((b) => [b.kimlik, metinGunu(b)]));
+  const hepsi = [...gunler.values()];
   return {
     durum: degisen.size > 0 ? "degismis" : ulasilamayan ? "karsilastirilamadi" : "ayni",
     degisen: [...degisen],
-    arsiv_metin_tarihi: gunler.includes(null) ? null : (gunler.toSorted()[0] ?? null),
+    arsiv_metin_tarihi: hepsi.includes(null) ? null : (hepsi.toSorted()[0] ?? null),
+    gunler: istenen.map(({ kimlik }) => gunler.get(kimlik ?? "") ?? null),
   };
 }

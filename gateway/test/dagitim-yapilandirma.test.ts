@@ -341,9 +341,9 @@ describe("wrangler.jsonc: OAuth hız sınırı bağlaması (R3 I-1)", () => {
     const indexMetni = readFileSync(join(GATEWAY, "src", "index.ts"), "utf-8");
     expect(indexMetni).toMatch(/^const KAYIT_YOLU = "\/oauth\/register";$/m);
     expect(indexMetni).toMatch(/new Set\(\[KAYIT_YOLU, "\/oauth\/token"\]\)/);
-    // Sıra: önce hız sınırı, sonra Access'siz kapıda kapalı kayıt, en son OAuth sağlayıcısı.
+    // Sıra: önce hız sınırı, sonra Access'siz kapıda kapalı kayıt, sonra kayıt gövdesinin sınırı, en son OAuth sağlayıcısı.
     expect(indexMetni).toMatch(
-      /fetch: async \(istek: Request, ortam: Env, ctx: ExecutionContext\) => \(await oauthHizSiniri\(istek, ortam\)\) \?\? kayitKapaliYaniti\(istek, ortam\) \?\? saglayici\.fetch\(istek, ortam, ctx\)/,
+      /= \(await oauthHizSiniri\(istek, ortam\)\) \?\? kayitKapaliYaniti\(istek, ortam\) \?\? \(await oauthGovdesiniSinirla\(istek\)\);\r?\n\s+return gecen instanceof Response \? gecen : saglayici\.fetch\(gecen, ortam, ctx\);/,
     );
   });
 

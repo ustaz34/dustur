@@ -83,7 +83,7 @@ export function isaretleriSinirla(s: string): string {
 
 /** Ayrışık harf, yumuşak tire, sıfır genişlikli karakter: varsa metin önce arındırılır (yoksa bedeli tek taramadır). */
 const ARINDIR = /[\u0300-\u036f\u00ad\u200b-\u200d\ufeff]/;
-function arindir(metin: string): string {
+export function arindir(metin: string): string {
   if (!ARINDIR.test(metin)) return metin;
   return isaretleriSinirla(metin).normalize("NFC").replace(/[\u0307\u00ad\u200b-\u200d\ufeff]+/g, ""); // NFC'den sonra kalan birleşik nokta (`i` + U+0307) süstür
 }
@@ -99,13 +99,13 @@ const AYLAR = ["ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz",
 const TARIH = new RegExp(`(?<!\\d)(\\d{1,2})\\s?(?:[./-]\\s?(\\d{1,2})\\s?[./-]|(${AYLAR.join("|")}))\\s?(\\d{4})`, "gu");
 const YOL = /yolu\s(?:açık|kapalı)|kesin ol(?:mak|arak)|dosya üzerinde|yokluğunda|yüzüne karşı|gereğince/u;
 /** Türkçe büyük/küçük harf duyarsız kalıp: her küçük harf `[xX]` olur, kaçışlar olduğu gibi kalır. Uzun metni küçültmeden aramak için (1 MB'ı küçültmek ~5 ms). */
-const harfDuyarsiz = (kaynak: string): string => kaynak.replace(/\\\w|\p{Ll}/gu, (x) => (x.length > 1 ? x : `[${x}${trBuyuk(x)}]`));
+const harfDuyarsiz = (kalip: RegExp): string => kalip.source.replace(/\\\w|\p{Ll}/gu, (x) => (x.length > 1 ? x : `[${x}${trBuyuk(x)}]`));
 /**
  * Karşı oy / ayrışık gerekçe bölümünün başlığı: satır başından en çok 72 karakter içeride (metin içi anma başlık sayılmaz). Her satırın yalnız başına bakılır; satır sonu olmayan metinde
  * ve aynı sözün binlerce kez geçtiği metinde de iş doğrusaldır.
  */
 const SERH_BASLIGI = new RegExp(
-  `\\n[^\\n]{0,71}?(${harfDuyarsiz("k\\s?a\\s?r\\s?ş\\s?ı\\s{0,3}o\\s?y|muhalefet\\s(?:şerh|gerekçe|neden|düşünce)|karşı\\s(?:düşünce|görüş)|(?:değişik|farklı|ek|ayrışık)\\sgerekçe|ayr(?:ı|i)(?:k|ş)(?:ık)?\\soy")})`,
+  `\\n[^\\n]{0,71}?(${harfDuyarsiz(/k\s?a\s?r\s?ş\s?ı\s{0,3}o\s?y|muhalefet\s(?:şerh|gerekçe|neden|düşünce)|karşı\s(?:düşünce|görüş)|(?:değişik|farklı|ek|ayrışık)\sgerekçe|ayr(?:ı|i)(?:k|ş)(?:ık)?\soy/)})`,
   "u",
 );
 /**
@@ -113,7 +113,7 @@ const SERH_BASLIGI = new RegExp(
  * başlık değildir. Kapanışlar arasında seçimde yalnız bu kesin biçime güvenilir.
  */
 const EK_BASLIGI = new RegExp(
-  `\\n[^a-zA-ZÀ-ɏ\\n]{0,8}(?:[xX]{1,3}[^a-zA-ZÀ-ɏ\\n]{1,4})?(?:${harfDuyarsiz("k\\s?a\\s?r\\s?ş\\s?ı\\s{0,3}o\\s?y|muhalefet\\s(?:şerhi|gerekçesi)|(?:değişik|farklı|ek|ayrışık)\\sgerekçe(?:si)?|ayrı(?:k|şık)\\soy|(?:tashih|tavzih|düzeltme)\\sşerhi|maddi\\shatanın\\sdüzeltilmesi")})(?![a-zA-ZÀ-ɏ])`,
+  `\\n[^a-zA-ZÀ-ɏ\\n]{0,8}(?:[xX]{1,3}[^a-zA-ZÀ-ɏ\\n]{1,4})?(?:${harfDuyarsiz(/k\s?a\s?r\s?ş\s?ı\s{0,3}o\s?y|muhalefet\s(?:şerhi|gerekçesi)|(?:değişik|farklı|ek|ayrışık)\sgerekçe(?:si)?|ayrı(?:k|şık)\soy|(?:tashih|tavzih|düzeltme)\sşerhi|maddi\shatanın\sdüzeltilmesi/)})(?![a-zA-ZÀ-ɏ])`,
   "u",
 );
 type Serh = { i: number; soz: string };
@@ -123,9 +123,11 @@ function serhBasi(metin: string, bas: number): Serh | null {
   const m = SERH_BASLIGI.exec(metin.slice(bas));
   return m === null ? null : { i: bas + m.index, soz: kucult(m[1]!) };
 }
-const KARSI_OY = /(?:^|\n)[^a-zA-ZÀ-ɏ\n]{0,12}(?:[a-zA-ZÀ-ɏ]+\s){0,3}?(?:k\s?a\s?r\s?ş\s?ı\s{0,3}-?\s?o\s?y(?:u|lar|ları)?(?![a-zA-ZÀ-ɏ])|muhalefet\sşerh|karşı\s(?:düşünce|görüş)|azlık\soyu)/u;
+/** "Vekilinin yüzüne karşı oy birliğiyle" karşı oy değildir. */
+const KARSI_OY = /(?:^|\n)[^a-zA-ZÀ-ɏ\n]{0,12}(?:[a-zA-ZÀ-ɏ]+\s){0,3}?(?:k\s?a\s?r\s?ş\s?ı\s{0,3}-?\s?o\s?y(?!\s?-?\s?(?:birli|çoklu))(?:u|lar|ları)?(?![a-zA-ZÀ-ɏ])|muhalefet\sşerh|karşı\s(?:düşünce|görüş)|azlık\soyu)/u;
 
-type Kapanis = { i: number; son: number; oyCoklugu: boolean };
+/** `ilkSon`: yalnız kapanış künye tarihiyle seçildiyse, o tarihi taşıyan ilk kapanışın sonu (karşı oy çoğunluğun kapanışını aktarabilir: seçilen sonuncusudur). */
+type Kapanis = { i: number; son: number; oyCoklugu: boolean; ilkSon?: number };
 /** Kapanış adayı: `usulen` "karar verildi" demeyen biçimdir ("verilen karar açıkça okunup usulen anlatıldı"). */
 type Aday = Kapanis & { tarih: string | null; usulen: boolean };
 
@@ -163,8 +165,8 @@ function kapanislariBul(metin: string, tarih: string | null): readonly Kapanis[]
     return { i: x.i, son: x.son, usulen: false, tarih: tarihYaz(t), kanit: oy || t !== undefined || YOL.test(once), guclu: oy || t !== undefined, oyCoklugu: /oy\s?-?\s?çoklu/u.test(once.slice(-130).split("karar verildi").at(-1)! + sonra) }; // önceki "karar verildi"nin oylaması onundur
   };
   const verildi = ham.filter((x) => !x.mis).map(degerlendir).filter((x) => x.kanit);
-  const eslesen = tarih === null ? undefined : verildi.filter((x) => x.tarih === tarih).at(-1);
-  if (eslesen !== undefined) return [eslesen];
+  const eslesenler = tarih === null ? [] : verildi.filter((x) => x.tarih === tarih);
+  if (eslesenler.length > 0) return [{ ...eslesenler.at(-1)!, ilkSon: eslesenler[0]!.son }];
 
   const adaylar = ayriKapanislar(metin, [...verildi, ...usulenKapanislar(metin)].sort((a, b) => a.i - b.i));
   if (adaylar.length > 0) {
@@ -214,6 +216,439 @@ function ayriKapanislar(metin: string, sirali: readonly Aday[]): Aday[] {
     oncekiSon = x.son;
   }
   return c;
+}
+
+// --- karşı oy ve ek gerekçe ------------------------------------------------------------------------------------------
+//
+// Özüt ve alıntı denetimi için (`derinlik.ts`, `kunye-dogrula.ts`): metnin hangi yeri çoğunluğun sözü değil? Yanlış iki yönlüdür: etiketsiz karşı oy mahkemenin görüşü sanılır, karşı oy diye etiketlenen gerekçe de boşa gider.
+//   1. Görüş, kararın kapanışından SONRA kendi başlığıyla başlar ("(X) KARŞI OY:", "FARKLI GEREKÇE") ve sonraki başlığa ya da mahkemenin yeniden konuştuğu yere dek sürer: tashih, tavzih, ek karar, birleşen dosyanın
+//      kararı, tefhim satırı. Gerekçede geçen "karşı oy" sözü başlık değildir.
+//   2. Kapanıştan sonraki başlıksız yazı ancak yazan birinci kişiyle konuşuyorsa ("katılmıyorum") ya da çoğunluğun görüşüne katılmadığını söylüyorsa görüştür. "Çoğunluk", "azlık", "yüzüne karşı oy birliğiyle" yetmez;
+//      yeni bir GEREKÇE, HÜKÜM ya da SONUÇ bölümü mahkemenindir (kapanış sanılan söz bir ara karardır).
+//   3. Mahkemenin gerekçesinde aktarılan görüş yalnız aktarıldığı yerdir: Ceza Genel Kurulunda "Çoğunluk görüşüne katılmayan … Üyesi; … düşüncesiyle karşı oy kullanmıştır", Hukuk Genel Kurulunda "… bu görüş Kurul
+//      çoğunluğunca benimsenmemiştir", Anayasa Mahkemesinde "karşıoy gerekçesi şöyledir: “…”". Şirket ortağının karşı oyu görüş değildir.
+//   4. İşaret var ama yeri okunamıyorsa `ad: null`: etiket yok, kuşku söylenir. Yanlış etiket eksik etiketten ağırdır.
+//   5. Hiç yer bulunamadıysa iskeletin "Karşı oy var" sözü yine de nota geçer (`gorusleriOku`).
+// ÖLÇÜLDÜ (27 Aralık 2026, 20.896 yerel karar): 511 kararda görüş bulundu. "Katılmıyorum" türünden 720 paragrafın 715'i bir görüşün içinde; öbür beşi aktarılan söz (biri başka mahkemenin karşı oyu), etiketsiz kalır ve
+// özüte girerse kuşku söylenir. İskeletin "Karşı oy var" dediği, görüş bulunamayan 16 kararın hepsinde karşı oyun metni gerçekten belgede yok.
+//
+// Kalıplar `duzle`den geçmiş metindedir (küçük, ASCII harfli): `\b` Türkçe harfte de doğru çalışır. Paket dizgideki her Türkçe harfi altı bayta açar, bu yüzden de böyle yazılır.
+
+/** Çoğunluğun sözü olmayan yer: `[bas, son)`. `ad`: görüşün adı; `null`: karşı oy var, sözün kimin olduğu ayrılamadı. Sıralı ve ayrıktır. */
+export type AyriGorus = { bas: number; son: number; ad: string | null };
+
+const KARSI_OY_ADI = "karşı oy";
+/** Başlığı olmayan ya da ikisini birden sayan görüşün adı. */
+const ADSIZ_GORUS = `${KARSI_OY_ADI} ya da ek gerekçe`;
+/** Yanıtların notları: görüşün yeri belli; işaret var, yeri okunamadı (`ad: null`); karşı oy var, metni belgede yok; birinci kişili sözün yeri okunamadı. */
+export const GORUSU_DEGIL = "mahkemenin görüşü değildir";
+export const YERI_AYRILAMADI = `kararda ${KARSI_OY_ADI} var ama yeri ayrılamadı: sözün kimin olduğuna tam metinden bakın`;
+export const METNI_YOK = `kararda ${KARSI_OY_ADI} var ama metni bu belgede bulunamadı; söz karşı oydan olabilir, tam metinden bakın`;
+export const KENDI_SOZU_OLABILIR = `verilen metinde «katılmıyorum» gibi birinci kişili söz var, ${KARSI_OY_ADI} olabilir: sözün kimin olduğuna tam metinden bakın`;
+/** Özütün "[karşı oy] …" etiketi alıntıyla birlikte, büyük harfle de kopyalanmış olabilir (bütün adlar bu dört sözden biriyle biter): kararın sözü değildir. */
+export const GORUS_ETIKETLERI = new RegExp(`\\[[^\\]]{0,40}(?:${harfDuyarsiz(/oy|şerhi|gerekçe|görüş/)})\\]`, "gu");
+/** Bakılan en çok başlık ve aktarılan görüş (ölçülen kararlarda en çok 15 yer). */
+const GORUS_AZAMI = 100;
+
+/** Küçük ve ASCII harfli metin, AYNI uzunlukta: ofsetler özgün metinde de geçerlidir. */
+const duzle = (s: string): string => kucult(s).replace(/[çğıöşüâîû_]/g, (h) => (h === "ı" ? "i" : h === "_" ? " " : h.normalize("NFD")[0]!));
+/** Küçük harfle başlayan söz sayısı: başlıkta ve imza satırında yoktur ("ve", "ile" sayılmaz). */
+const kucukSozler = (satir: string): number => satir.match(/(?<![a-zA-ZÀ-ɏ'’.])(?!(?:ve|ile)\s)[a-zçğıöşü]{2,}/g)?.length ?? 0;
+
+const TAKI = "(?:[iu]|si|l[ae]ri?)?\\b";
+const TURU = `(?:serhi|gerekce|neden|dusunce|gorus|yazi|metni)${TAKI}`;
+const KARSI = `(?:k ?a ?r ?s ?i ?-? ?o ?y|karsi (?:dusunce|gorus)|(?:azlik|azinlik|ayrisik|ayrik|aykiri) (?:oy|gorus|dusunce)|muhalefet ${TURU}|(?<![a-z] )muhalefet)`;
+const EK = "(?:ek|farkli|degisik|ayrisik|ayri) (?:gerekce|gorus)";
+const GORUS_ADI = `(?:${KARSI}|${EK})${TAKI}(?: ${TURU})?`;
+/** Satır görüşün adıyla başlıyor: önünde en çok bir im ve üç niteleme sözü ("gerekçede", "usul yönünden"). */
+const ADLA_BASLAR = new RegExp(`^\\W{0,8}(?:(?:x{1,3}|\\d\\d?)\\b\\W{0,6})?((?:[a-z]+ ){0,3}?)${GORUS_ADI}(.*)$`);
+/** Satır görüşün adıyla bitiyor: "Üye A.B.'nin Karşı Oy Gerekçesi". */
+const ADLA_BITER = new RegExp(`\\b${GORUS_ADI}\\W*(?:x{1,3}\\W*)?$`);
+
+/** Mahkemenin kapanıştan sonraki kendi yazısı: önceki görüş orada biter. */
+const MAHKEME_YAZISI = /^\W{0,8}(?:(?:tashih|tavzih|duzeltme|ek)(?: ve (?:tashih|tavzih|duzeltme))?(?: (?:talebi|istemi)(?:nin)?)?(?: (?:hakkinda|uzerine))?(?: ek)? (?:serhi|karari?)|maddi hata(?:nin)? duzelt(?:me|ilmesi)(?: karari)?)\b/;
+
+/**
+ * Satır ayrı bir görüşün başlığıysa adı, mahkemenin kendi yazısıysa "", değilse `null`. `kapandi`: kararın kapanışı geçildi; orada başlık metinle bitişik ya da üyenin adıyla da yazılmış olabilir, gövdede ise ancak
+ * satırın tamamıysa başlıktır.
+ */
+function gorusBasligi(ham: string, kapandi: boolean): string | null {
+  const satir = ham.slice(0, 400).trim().replace(/\s+/g, " ");
+  const k = duzle(satir);
+  const mahkeme = MAHKEME_YAZISI.exec(k);
+  if (mahkeme !== null && (k.length <= 60 || !KUCUK_HARF.test(satir.slice(0, mahkeme[0].length)))) return "";
+  // İmzanın altındaki "(Karşı Oy)" ve hüküm satırı ("karşıoyları ve OYÇOKLUĞUYLA,") başlık değildir.
+  if (/^\([^()]*\)$/.test(k) || (k.length <= 160 && /oy ?-? ?(?:birli|coklu)/.test(k))) return null;
+  let soz = "";
+  const m = ADLA_BASLAR.exec(k);
+  if (m !== null) {
+    const kalan = m[2]!;
+    const adin = k.length - kalan.length;
+    const buyuk = !KUCUK_HARF.test(satir.slice(0, adin));
+    const isaret = /^\W*(?:x{1,3}\W*)?([:–—-]|$)/.exec(kalan)?.[1]; // "": satır adla bitiyor; ":": "KARŞI OY: Dava, …"
+    const yalniz = isaret === "";
+    // Kapanıştan sonra metinle bitişik de olur: "KARŞI OY Dava, …", "Karşıoy yazısı 2026/11".
+    if (buyuk || m[1] === "" ? yalniz || (kapandi ? buyuk || k.length <= 60 || isaret !== undefined : isaret !== undefined && kalan.length > 40) : kapandi && yalniz && kucukSozler(satir) <= 2) soz = k.length <= 120 ? k : k.slice(0, adin);
+  }
+  if (soz === "" && (kapandi ? kucukSozler(satir) === 0 : !KUCUK_HARF.test(satir)) && ADLA_BITER.test(k)) soz = k;
+  const ek = new RegExp(`\\b${EK}`).exec(soz);
+  const karsi = new RegExp(`\\b${KARSI}`).exec(soz)?.[0];
+  if (karsi === undefined) return ek && kucult(satir.slice(ek.index, ek.index + ek[0].length));
+  if (karsi === "muhalefet" && !kapandi) return null; // suçun adı
+  return ek !== null ? ADSIZ_GORUS : karsi.startsWith("m") ? "muhalefet şerhi" : KARSI_OY_ADI;
+}
+
+/** Başlık olabilecek satırlar: iki satıra bölünmüş başlığın ilk yarısı ("KARŞI⏎OY YAZISI", 1. küme) ya da görüşün (mahkemenin ek yazısının) adından bir söz taşıyan. */
+const BASLIK_IZI = /^(?:[^\n]{0,50}?\b(karsi|azlik|azinlik|ayrisik|farkli|degisik|ek|muhalefet)[^\n\S]*$|[^\n]{0,200}?(?:o ?y|serh|gerekc|gorus|dusunc|muha|duzel|tashih|tavzih|ek karar))/gm;
+// Etiket ("[karşı oy]") iki ayrı kanıt ister; tek kanıtın sonucu `ad: null`dır. Kanıtlar: görüşün başlığı, kararın kapanışından sonraki yer, imza, yazanın "katılmıyorum" demesi, üyenin anılması, oy fiili, adıyla aktarılan
+// sözün tırnağı. Yerel 20.896 kararda etiketlenen 772 yerin hepsi iki kanıtı taşıyor (27 Aralık 2026).
+
+/** Yazan karara katılmadığını birinci kişiyle söylüyor: "katılmıyorum", "aykırı oyum", "muhalifim". */
+const KATILMIYORUM = /katila?miyoru[mz]|katila?madi[mk]\b|katilmamaktayi[mz]|istirak e(?:tm|dem)iyoru[mz]|istirak etmemekteyi[mz]|(?:aykiri|karsi|ayrisik) (?:oy|gorus|dusunce)[iu]m|karsiyi[mz]\b|muhalif(?:im|iz)\b|muhalefet ediyoru[mz]/;
+export const kendiSozuMu = (s: string): boolean => KATILMIYORUM.test(duzle(s));
+/** Yazan birinci kişiyle konuşuyor. Mahkeme böyle yazmaz; gövdede tanığın ya da tarafın aktarılan sözü de olabilir ("düşünüyorum"), bu yüzden ancak kapanıştan sonra ve başlık altında görüşün izidir. */
+const KENDI_SOZU = new RegExp(`${KATILMIYORUM.source}|dusunuyoru[mz]|\\b(?:gorus|dusunce|kanaat|kani|inanc|oy)[a-z]{0,6}[dt][ae]y[iu][mz]\\b`);
+/** "Çoğunluğun bozma kararına katılmak mümkün olmamıştır". "Katılmayan üyenin adı" bir görüş bildirmez. */
+const COGUNLUGA_KARSI =
+  /cogunlu(?:k|gun)[a-z]*[^.]{0,100}?(?:gorus|karar|dusunce|kanaat|sonuc|gerekce)[a-z]*[^.]{0,60}?(?:(?:katil(?:ma|abilme)k|istirak etmek)[^.]{0,20}?(?:mumkun|olanak|imkan)|katil(?:in|a)?mamistir|katilmaktayi[mz]|istirak (?:edil(?:e)?memis|etmemis|edememis|et(?:me)?mekteyi[mz]))/;
+/** Aktarılan sözün yeri boşlukla dolar (uzunluk değişmez): tırnak içindeki "katılmıyorum" yazanın değil, tanığın ya da tarafındır. */
+const tirnaksiz = (k: string): string => k.replace(/«[^»\n]{0,600}»|“[^”\n]{0,600}”|"[^"\n]{0,600}"/g, (t) => " ".repeat(t.length));
+const YAZANIN_KARSI_SOZU = new RegExp(`(?:${KATILMIYORUM.source})(?!\\W{0,3}(?:de(?:mis|di|yen|mek|nil)|diye|seklinde|biciminde|beyan))`, "g");
+/** Yazan çoğunluktan ayrıldığını kendi ağzından söylüyor. */
+const karsiCikiyorMu = (k: string): boolean => {
+  const yazi = tirnaksiz(k);
+  return yazi.search(YAZANIN_KARSI_SOZU) >= 0 || COGUNLUGA_KARSI.test(yazi);
+};
+/** İmza satırı: "Üye A.B.", "Başkan". Üyenin adı alt satırda da olur. Üç ve daha çok imza heyetindir, görüş yazanın kanıtı değildir. */
+const IMZA_SATIRI = /^[^\p{L}]{0,4}(?:Üye|ÜYE|Başkan|BAŞKAN|Başkanvekili)(?!\p{L}).{0,60}$/u;
+const imzaliMi = (s: string): boolean => {
+  const n = s.trimEnd().split("\n").slice(-12).filter((x) => IMZA_SATIRI.test(x.trim())).length;
+  return n > 0 && n < 3;
+};
+const OY_ORANI = /oy ?-? ?(?:birli|coklu)/;
+
+/** Kararı kapatan söz. */
+const KAPANIS_SOZU = /karar veril(?:di|mistir)\b|(?:usul[eu]n|acikca|alenen|yontemince)[^.\n]{0,60}?(?:anlatil(?:di|mistir)|okun(?:du|mustur)|aciklandi)\b|tefhim (?:edildi|olundu|kilindi)\b/g;
+const BIRLESEN_DOSYA = /^\W{0,8}(?:birlesen|asil) (?:dava|dosya)[a-z]*(?: [a-z]+)?\W*$/m;
+/** Mahkemenin kendi bölümü. */
+const KARAR_BOLUMU = /^\W{0,8}(?:(?:gerekce|hukum|sonuc|karar)(?:lar)?(?: ve (?:gerekce|hukum|sonuc|karar))?\s?(?:[:;.-]|$)|(?:h u k u m|s o n u c|g e r e k c e|k a r a r)\b)/m;
+/** Mahkeme kaleminin karara düştüğü not: düzeltme, kesinleşme. */
+const KALEM_NOTU = /^\W*not\s?:|\bsehven\b|maddi hata[^.\n]{0,80}duzelt|\bkesinlesmistir/m;
+
+/** Mahkeme üyesinin nitelikli anılışı ("Ceza Genel Kurulu Üyesi", "Daire üyeleri") ve yalın anılışı ("Kurul Üyesi"); ikisi de yalın hâlde. */
+const NITELIKLI_UYE = "(?:(?:ceza|hukuk) genel kurul[a-z]*|dava daireleri(?: genel)? kurul[a-z]*) (?:uye|baskan)[a-z]*|\\b(?:ozel )?daire[a-z]* uye[a-z]*";
+const KURUL_UYESI = `(?:${NITELIKLI_UYE}|(?:genel )?kurul[a-z]* (?:uye|baskan)[a-z]*)`;
+/** Yalın "Kurul Üyesi"nin önündeki söz. Yoksa kurul başkasınındır: "Teftiş Kurulu Başkanı", "Fakülte Kurulu Üyesi". */
+const SAYI_SOZU = /(?:\b(?:bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on|kisim|bazi|diger|katilmayan|etmeyen)|\d)\s+$/;
+/** "Çoğunluk görüşüne katılmayan iki Ceza Genel Kurulu Üyesi". */
+const KATILMAYAN = new RegExp(`cogunlu(?:k|gun)[^.;]{0,60}?(?:katilma(?:yan|mis)|istirak etme(?:yen|mis))\\b[^.]{0,120}?${KURUL_UYESI}`, "g");
+/** Çoğunluktan söz etmeyen cümle: "Bir kısım Kurul Üyesi, … gerekçesiyle karşı oy kullanmışlardır". */
+const UYENIN_CUMLESI = new RegExp(`^[^\\n;,]{0,80}?${KURUL_UYESI}[^;,\\n]{0,60}[;,]`, "gm");
+const OY_KULLANDI = "oy (?:kullan(?:il)?|ver(?:il)?)m[iu]s[a-z]*";
+/** Azınlığın görüşünü bağlayan söz: "düşüncesiyle karşı oy kullanmıştır", "görüşündedirler", "belirtmişlerdir". */
+const BAGLAYAN = `(?:(?:gorus|dusunce|kanaat|kani)[a-z]{0,3}[iu]n?dedir(?:ler)?|kanisindadir(?:lar)?|(?:belirt|savun|ileri sur|one sur|acikla|bildir|ifade et)m[iu]s(?:t[iu]r|l[ae]rdir)|${OY_KULLANDI})`;
+/** Azınlığın görüşü en çok bu kadar uzundur (ölçülen en uzunu 25.471); daha uzaktaki "oy kullanmıştır" başka görüşündür. */
+const AKTARMA_AZAMI = 40_000;
+/** "Karşıoy gerekçesinin ilgili kısmı şöyledir: “…”": aktarılan başka bir kararın karşı oyu. */
+const SERH_ALINTISI = /(?:(?:karsi|ayrisik|azlik|azinlik|aykiri)\s?oy|muhalefet serhi)[^.:“"«]{0,160}(?:soyledir|soylece ozetlenebilir|sekildedir|gibidir|yer verilmistir)\s*:\s*(["“«]?)/g;
+/** Ortağın genel kurul tutanağına yazdırdığı şerh mahkeme üyesinin değildir. */
+const TARAFIN_SERHI = /tutana|ortak|pay sahib|yonetim kurul|davaci|davali|sirket/;
+/** Danıştayın usul oylaması: "Üye …'in, … gerektiği yönündeki oyuna karşılık, … oyçokluğu ile karar verilerek işin esasına geçildi". */
+const USUL_OYU = /(?:yolunda|yonunde)ki[^.\n]{0,60}?oy(?:una|larina) karsi(?:lik)?\b/g;
+/** Üyenin adıyla başlayan cümle: "Üye A.B.'nin", "Başkan A.B. ile Üye C.D.'nin". */
+const ADIYLA_UYE = /(?<!\p{L})(?:Üye|Üyeler|Başkan)\s[^;"“\n]{1,120}?['’]\s?n?[ıiuü]n(?=[\s,;])/gu;
+/** "Hukuk Genel Kurulunda yapılan görüşmeler sırasında … görüşü ileri sürülmüş ise de, bu görüş Kurul çoğunluğunca benimsenmemiştir". */
+const BENIMSENMEDI = /cogunlu(?:k|gu)[^.\n]{0,60}?(?:benimsenme|kabul edilme|yerinde gorulme|itibar edilme|kabul gorme|istirak edilme)(?:mis|di)/g;
+/** Azınlık görüşünü anan ama kimin nereye kadar konuştuğunu göstermeyen cümleler. */
+const AZINLIK_CUMLESI = /cogunlu(?:k|gun)[a-z]* (?:gorus|karar)[a-z]* katilmamis(?:tir|lardir)|\buye[a-z]* (?:[a-z]+ )?karsi ?oy (?:gerekce|yazi|gorus)[a-z]*n?de\b|karsi ?oyda bulunmus(?:tur|lardir)|(?:karsi|aksi yonde) ?oy (?:kullan|ver)mis(?:tir|lerdir|lardir)|muhalif kalmis(?:tir|lardir)/g;
+
+/** Mahkemenin kendi metninde (`k`: `duzle`den geçmiş hâli) aktardığı görüşler. `coklu`: karar oyçokluğuyla. */
+function aktarilanGorusler(metin: string, k: string, coklu: boolean): AyriGorus[] {
+  const c: AyriGorus[] = [];
+  const ekle = (bas: number, son: number, ad: string | null): void => {
+    if (son > bas && !c.some((y) => bas < y.son && y.bas < son)) c.push({ bas, son, ad });
+  };
+  const bul = (kalip: RegExp): RegExpExecArray[] => [...k.matchAll(kalip)].slice(0, GORUS_AZAMI);
+  /** `i`den sonraki ilk cümle sonu; kısaltmanın, baş harfin ve sayının noktası cümle bitirmez. */
+  const cumleninSonu = (i: number): number => i + (/(?<![\s.][a-z]|\d)[.:](?=\s|$)/.exec(k.slice(i, i + 4000))?.index ?? -1) + 1;
+  /** `i`nin içinde olduğu cümlenin başı; en çok `en` karakter geriye. */
+  const cumleninBasi = (i: number, en: number): number => {
+    const bas = Math.max(0, i - en);
+    const m = [...metin.slice(bas, i + 2).matchAll(/[a-zçğıöşü]{3}\.["”’')]*\s+(?=["“(]?[A-ZÇĞİÖŞÜ])/g)].at(-1);
+    return m === undefined ? Math.max(bas, k.lastIndexOf("\n", i) + 1) : bas + m.index + m[0].length;
+  };
+  /** Sözün ve hemen ardındaki noktanın sonu. */
+  const sozunSonu = (i: number): number => i + (/^[.:]/.test(k.slice(i, i + 1)) ? 1 : 0);
+  const satirSonu = (i: number): number => (k.indexOf("\n", i) < 0 ? k.length : k.indexOf("\n", i));
+  /** Tırnaksız ve numarasız aktarma ("özeti aşağıdaki gibidir:") sonraki harfli ya da Romen rakamlı bölüme dek sürer; bölüm yoksa ilk dolu satırıdır. */
+  const aktarmaninSonu = (i: number): number => {
+    const ilkSatir = satirSonu(i + Math.max(k.slice(i).search(/\S/), 0));
+    const bolum = k.slice(ilkSatir, i + AKTARMA_AZAMI).search(/\n\s*(?:[ivx]{1,4}|[a-z])\s?[-.)–]\s/);
+    return bolum < 0 ? ilkSatir : ilkSatir + bolum;
+  };
+
+  // Mahkemenin üyesi büyük harfle yazılır; "çoğunluk görüşüne katılmayan bilirkişi heyeti üyesi", "genel kurul üyeleri" olayın kişileridir.
+  const kurulKarari = /(?:hukuk|ceza) genel kurulu|dava daireleri kurulu/.test(k.slice(0, 300));
+  const mahkemeUyesi = (m: RegExpExecArray): boolean => {
+    const uye = [...m[0].matchAll(new RegExp(KURUL_UYESI, "g"))].at(-1)!;
+    const i = m.index + uye.index;
+    const buyuk = metin.slice(i, i + uye[0].length).split(/\s+/).map((s) => /^\p{Lu}/u.test(s));
+    return new RegExp(`^(?:${NITELIKLI_UYE})$`).test(uye[0]) ? buyuk[0]! : kurulKarari && buyuk.every(Boolean) && SAYI_SOZU.test(k.slice(Math.max(0, i - 20), i));
+  };
+  /**
+   * `i`: açan tırnağın ardı. Kapananın ardını döner, `sinir`e dek kapanmıyorsa `null`. İç içe tırnaklar sayılır: açan tırnak boşluktan sonra gelir ve söze bitişiktir, kapanan sözün ardındadır. `fazla`: `sinir`den önce
+   * açılmadan kapanan son tırnağın ardı; varsa bulunan kapanış alıntının içindeki bir tırnak olabilir.
+   */
+  const tirnaginSonu = (i: number, sinir: number): { son: number; fazla: number | null } | null => {
+    let derinlik = 1;
+    let son: number | null = null;
+    let fazla: number | null = null;
+    for (const t of k.slice(i, sinir).matchAll(/["“”«»]/g)) {
+      const yer = i + t.index;
+      const boslukta = /[\s(]/.test(k[yer - 1]!);
+      const bitisik = /[^\s.,;:)]/.test(k[yer + 1] ?? " ");
+      if (t[0] === "«" || (boslukta && (t[0] === "“" || (t[0] === '"' && bitisik)))) derinlik++;
+      else if (--derinlik === 0) son ??= yer + 1;
+      else if (derinlik < 0) [fazla, derinlik] = [yer + 1, 0];
+    }
+    return son === null ? null : { son, fazla };
+  };
+  /**
+   * Üyenin anıldığı yerden (`[i, son)`) görüşü oy fiilinde biter: "… düşüncesiyle karşı oy kullanmıştır". Tırnaklıysa fiil kapanan tırnağın ardındadır, tırnaksızsa aynı cümlededir. Fiil yoksa ya da üye yalın hâlde değilse
+   * ("üyesinin düşüncesine karşı") cümle kuşkuludur. `oylu`: cümle çoğunluğu anmıyor; ancak "karşı
+   * oy kullanmıştır" oy fiilidir, o da yoksa cümle bir görüş aktarmıyor. Orada yalın "Kurul Üyesi" idari bir kurulun üyesi de olabilir: yalnız not.
+   */
+  const uyeninGorusu = (i: number, son: number, oylu: boolean): void => {
+    /** Çoğunluk konuşuyor mu? "Çoğunluk görüşüne katılmayan üç üye de" yine azınlıktır. */
+    const cogunlukAniliyor = (s: string): boolean => /cogunlu|\b(?:diger|kalan|oteki) (?:[a-z]+ ){0,3}uye/.test(s.replace(/cogunlu(?:k|gun)[^.;]{0,60}?(?:katilma|istirak etme)(?:yan|yen|mis)/g, ""));
+    const yalinAnilis = !new RegExp(NITELIKLI_UYE).test(k.slice(i, son));
+    const baglayan = oylu ? `(?:karsi|aksi yonde) ?${OY_KULLANDI}` : BAGLAYAN;
+    const yalin = !/(?:uye|baskan)(?:si|leri|ler|i)?n[a-z]+|['’]\s?n?[iu]n\b/.test(k.slice(i, son));
+    const ileri = k.slice(son, son + AKTARMA_AZAMI);
+    const cumle = cumleninSonu(son);
+    const acan = /^[^;:,\n]{0,60}[;:,]?\s*["“]/.exec(ileri);
+    const tirnakli = acan !== null;
+    const oy = tirnakli
+      ? new RegExp(`["”]\\W{0,4}(?:[a-z]+ ){0,6}?(?:dusunce|gorus|gerekce|kanaat|kani|yonunde|sekl|bicim)[^."“”]{0,160}?${baglayan}`).exec(ileri)
+      : new RegExp(baglayan).exec(k.slice(son, Math.max(son, cumle)));
+    if (oy !== null) {
+      // Fiil üyenin değil çoğunluğun olabilir: tırnaklıda fiil o tırnağın hemen ardında olmalı, tırnak dışında çoğunluk yeniden anılmamalıdır.
+      const kendi = acan === null ? !cogunlukAniliyor(k.slice(son, son + oy.index)) : !cogunlukAniliyor(acan[0] + oy[0]) && tirnaginSonu(son + acan[0].length, son + AKTARMA_AZAMI)?.son === son + oy.index + 1;
+      return ekle(i, sozunSonu(son + oy.index + oy[0].length), yalin && kendi && !(oylu && yalinAnilis) ? KARSI_OY_ADI : null);
+    }
+    if (oylu) return;
+    if (tirnakli) return ekle(i, satirSonu(son), null);
+    ekle(i, cumle, null);
+    // İleride bir "düşüncesiyle karşı oy kullanmıştır" varsa arası da kuşkuludur.
+    const uzak = new RegExp(`(?:dusunce|gorus|gerekce|kanaat|yonunde)[^.]{0,120}?${OY_KULLANDI}`).exec(k.slice(cumle, son + AKTARMA_AZAMI));
+    if (uzak === null) return;
+    const sonraki = k.slice(cumle, cumle + uzak.index + uzak[0].length).search(KATILMAYAN);
+    ekle(cumle, sonraki < 0 ? cumleninSonu(cumle + uzak.index + uzak[0].length) : cumle + sonraki, null);
+  };
+  for (const m of bul(KATILMAYAN)) if (mahkemeUyesi(m)) uyeninGorusu(m.index, m.index + m[0].length, false);
+  for (const m of bul(UYENIN_CUMLESI)) if (mahkemeUyesi(m)) uyeninGorusu(m.index, m.index + m[0].length, true);
+
+  for (const m of bul(SERH_ALINTISI)) {
+    const son = m.index + m[0].length;
+    if (TARAFIN_SERHI.test(k.slice(Math.max(k.lastIndexOf("\n", m.index), m.index - 120, 0), son))) continue;
+    // Anayasa Mahkemesi paragraflarını numaralar: aktarma sonraki numarayı aşmaz.
+    const no = /^\s*(\d+)\./.exec(k.slice(k.lastIndexOf("\n", m.index) + 1, m.index))?.[1];
+    const sonraki = no === undefined ? -1 : k.slice(son, son + AKTARMA_AZAMI).search(new RegExp(`\\n\\s*${Number(no) + 1}\\.\\s`));
+    const sinir = sonraki < 0 ? son + AKTARMA_AZAMI : son + sonraki;
+    const kapanan = m[1] === "" ? null : tirnaginSonu(son, sinir);
+    if (kapanan === null) ekle(son - m[1]!.length, sonraki < 0 ? (m[1] === "" ? aktarmaninSonu(son) : satirSonu(son)) : sinir, null);
+    else {
+      // "Karşı oydaki hususlara çoğunluğun yanıtı şöyledir" karşı oy değildir; alıntı çoğunluğu anıyorsa ona karşı çıkmalıdır.
+      const alinti = k.slice(son, kapanan.son);
+      const cogunlugun = !/^(?:karsi|ayrisik|azlik|azinlik|aykiri|muhalefet)\s?(?:oy|serhi)[a-z]*(?:\s+(?:(?:gerekce|yazi|gorus|dusunce|serh|metn|metin|ozet|bolum|kism|kisim)[a-z]*|ilgili|ise|de|da|su|asagidaki|aynen))*\W*(?:soyledir|soylece ozetlenebilir|sekildedir|gibidir|yer verilmistir)/.test(m[0]) || /cogunlu/.test(m[0]) || (/cogunlu/.test(alinti) && !KATILMIYORUM.test(alinti) && !COGUNLUGA_KARSI.test(alinti));
+      ekle(son - 1, kapanan.son, cogunlugun ? null : KARSI_OY_ADI);
+      if (sonraki >= 0 && kapanan.fazla !== null) ekle(kapanan.son, kapanan.fazla, null);
+    }
+  }
+  for (const m of bul(USUL_OYU)) {
+    const son = m.index + m[0].length;
+    const oran = /^[^\n]{0,600}?oy ?-? ?coklug[a-z]*(?: ile)?( karar verilerek)?/.exec(k.slice(son, son + 700));
+    if (oran === null) continue;
+    const satirBasi = Math.max(k.lastIndexOf("\n", m.index) + 1, m.index - 6000);
+    const uye = [...metin.slice(satirBasi, m.index).matchAll(ADIYLA_UYE)].at(-1);
+    const bas = uye === undefined ? cumleninBasi(m.index, 2000) : satirBasi + uye.index;
+    // Oylayan üye satırın ya da yan cümlenin başında anılır; "Disiplin Kurulunda Üye A.B.'nin", "Duruşma Başkan A.B.'nin yönetiminde" başka sözlerdir.
+    const basta = /(?:^|[\n,:;.])\s*$/.test(metin.slice(Math.max(0, bas - 3), bas));
+    ekle(bas, son, uye !== undefined && basta && oran[1] !== undefined ? KARSI_OY_ADI : null);
+  }
+  for (const m of bul(BENIMSENMEDI)) {
+    // Cümle paragrafı aşmaz: önceki paragraf mahkemenindir.
+    const bas = cumleninBasi(m.index, Math.min(4000, m.index - k.lastIndexOf("\n", m.index) - 1));
+    const cumle = k.slice(bas, m.index);
+    // Görüşme, "bu görüş" ve benimsenmemesi tek cümlede değilse ya da çoğunluk o cümlede ayrıca anılıyorsa cümlenin bir bölümü çoğunluğundur.
+    const gorusme = /(?:hukuk|ceza|daireleri)(?: genel)? kurul\S{0,12}(?: \S{1,12})? gorusme/.test(cumle);
+    const buGorus = /\bbu (?:gorus|dusunce)/.test(cumle + m[0]);
+    const adli = gorusme && buGorus && !/cogunlu/.test(cumle) && !/(?:itibar|istirak) edil|kabul gor/.test(m[0]);
+    if (adli || gorusme || buGorus || /uyelerce/.test(cumle)) ekle(bas, cumleninSonu(m.index + m[0].length), adli ? "çoğunluğun benimsemediği görüş" : null);
+  }
+  for (const m of bul(AZINLIK_CUMLESI)) {
+    const bas = cumleninBasi(m.index, 2000);
+    const uyeli = /(?<!\p{L})(?:Genel Kurulu?\s+|Daireleri Kurulu\s+|(?<!Kurulu\s+))(?:Üye|Başkan)/u.test(metin.slice(bas, m.index + m[0].length));
+    if (/^(?:cogunlu|uye|karsi ?oyda)/.test(m[0]) || (uyeli && (coklu || kurulKarari))) ekle(bas, cumleninSonu(m.index + m[0].length), null);
+  }
+  return c;
+}
+
+const IMZA_NOTU = /elektronik imza|e-imza|5070 s/;
+/** Satır düz yazı mı (küçük harfli en az dört söz)? İmza, unvan ve elektronik imza satırları değildir. */
+const duzYaziMi = (satir: string): boolean => kucukSozler(satir) >= 4 && !IMZA_NOTU.test(duzle(satir));
+
+/**
+ * Görüş `[bas, son)` içinde nerede bitiyor? Yazanın son sözünden ("katılmıyorum") ya da imzadan sonra kalemin notu ("maddi hata düzeltilmiştir") geliyorsa ondan sonrası kuşkuludur. Bölümün sonunda (ardında ne düz yazı ne
+ * birinci kişili söz var) bir kapanış sözü varsa orada mahkeme yeniden konuşmuştur: birleşen dosyanın başlığı ya da tefhim satırı görüşü bitirir; ikisi de yoksa nerede bittiği okunamaz. Çoğunluğun kapanışını aktarıp ona
+ * karşı çıkan karşı oy böyle bitmez.
+ */
+function mahkemeyeDonus(metin: string, k: string, { bas, son, ad }: AyriGorus): AyriGorus[] {
+  const belirsiz = [{ bas, son, ad: null }];
+  // Yazanın son sözünün satırı; hiç yoksa yalnız "Not:" diye başlayan satır kalemindir.
+  const satirlar = [...metin.slice(bas, son).matchAll(/[^\n]+/g)];
+  const sozSatiri = satirlar.findLastIndex((s) => IMZA_SATIRI.test(s[0]) || karsiCikiyorMu(duzle(s[0])) || KENDI_SOZU.test(duzle(s[0])));
+  const not = satirlar.slice(Math.max(sozSatiri, 0) + 1).find((s) => KALEM_NOTU.test(duzle(s[0])) && (sozSatiri >= 0 || /^\W*not\s?:/i.test(s[0])));
+  const sonSatir = sozSatiri < 0 ? -1 : bas + satirlar[sozSatiri]!.index + satirlar[sozSatiri]![0].length;
+  if (not !== undefined) {
+    const notBasi = bas + not.index;
+    return [...mahkemeyeDonus(metin, k, { bas, son: notBasi, ad }), { bas: notBasi, son, ad: null }];
+  }
+  const kapanis = [...k.slice(bas, son).matchAll(KAPANIS_SOZU)].at(-1);
+  if (kapanis === undefined) {
+    // Yazanın son sözünden sonra gelen hüküm fıkrası mahkemenin olabilir.
+    const bolum = sonSatir < 0 ? -1 : k.slice(sonSatir, son).search(KARAR_BOLUMU);
+    return bolum < 0 ? [{ bas, son, ad }] : [{ bas, son: sonSatir + bolum, ad }, { bas: sonSatir + bolum, son, ad: null }];
+  }
+  const i = bas + kapanis.index;
+  const ardi = i + kapanis[0].length;
+  const satirSonu = metin.indexOf("\n", ardi) < 0 ? son : Math.min(metin.indexOf("\n", ardi), son);
+  // Kararın kendi kapanışı oy oranını ya da tarihi söyler; anlatılan karar ("mahkemece reddine karar verilmiştir. Bu sonuç …") çoğunlukla ikisini de söylemez.
+  const kendi = !kapanis[0].startsWith("karar") || OY_ORANI.test(k.slice(Math.max(bas, i - 160), i)) || /\d{1,2}[./]\d{1,2}[./]\d{4}/.test(k.slice(Math.max(bas, i - 160), i));
+  if (KENDI_SOZU.test(k.slice(i, son)) || metin.slice(satirSonu, son).split("\n").some(duzYaziMi) || (!kendi && kucukSozler(metin.slice(ardi, satirSonu)) >= 4)) return [{ bas, son, ad }];
+  const birlesen = k.slice(bas, i).search(BIRLESEN_DOSYA);
+  if (birlesen > 0) return kendi ? [{ bas, son: bas + birlesen, ad }] : belirsiz;
+  const satirBasi = metin.lastIndexOf("\n", i) + 1;
+  if (kapanis[0].startsWith("karar") || satirBasi <= bas) return belirsiz;
+  // Tefhim satırından önce, son "katılmıyorum"dan sonra mahkemenin bölümü varsa görüş ondan önce bitmiştir.
+  const bolum = k.slice(Math.max(sonSatir, bas), satirBasi).search(KARAR_BOLUMU);
+  return bolum >= 0 && sonSatir >= 0 ? belirsiz : [{ bas, son: satirBasi, ad }];
+}
+
+/** Kapanıştan (`kapanis`) ilk başlığa (`ilk`) kadarki metinde başlığı satırında olmayan görüş. `kesin`: kapanış kararın kendisinindir. `coklu`: karar oyçokluğuyla. */
+function basliksizGorus(metin: string, k: string, kapanis: number, ilk: number, kesin: boolean, coklu: boolean): AyriGorus[] {
+  const n = metin.indexOf("\n", kapanis);
+  const satirSonu = n < 0 || n > ilk ? ilk : n;
+  // Kapanış satırının kalanı ("… karar verildi. 12.11.2026") ancak kendi başına bir yazıysa görüş olabilir; oyçokluğunda tefhimden başka her yazı.
+  const kalan = metin.slice(kapanis, satirSonu);
+  const kalanK = k.slice(kapanis, satirSonu);
+  const yaziBasi = kapanis + Math.max(kalan.search(/[^\s.]/), 0);
+  const yazili = kucukSozler(kalan) >= 8 && (karsiCikiyorMu(kalanK) || Boolean(gorusBasligi(metin.slice(yaziBasi, satirSonu), true)));
+  let bas = yazili || (coklu && duzYaziMi(kalan) && kalanK.search(KAPANIS_SOZU) < 0) ? yaziBasi : satirSonu + 1;
+  // Yeni karar bölümü mahkemenindir; ardında birinci kişili söz varsa kimin nerede konuştuğu okunamaz.
+  const bolum = k.slice(bas, ilk).search(KARAR_BOLUMU);
+  const son = bolum < 0 ? ilk : bas + bolum;
+  if (bolum >= 0 && karsiCikiyorMu(k.slice(son, ilk))) return [{ bas, son: ilk, ad: null }];
+  // İlk düz yazı satırından (önündeki kısa satır da onundur) başlar.
+  let onceki = -1;
+  for (const satir of metin.slice(bas, son).split("\n")) {
+    if (duzYaziMi(satir)) {
+      if (onceki >= 0) bas = onceki;
+      const yazi = k.slice(bas, son);
+      const baslik = gorusBasligi(metin.slice(bas, son), true);
+      const oranli = OY_ORANI.test(k.slice(Math.max(0, kapanis - 400), kapanis));
+      if (baslik || karsiCikiyorMu(yazi)) {
+        // Ardında mahkemenin bölümü ya da içinde tefhim varsa "katılmıyoruz" diyen, dosyadaki taraf olabilir.
+        const mahkemenin = bolum >= 0 || /(?:usul[eu]n|acikca|alenen|yontemince)[^.\n]{0,60}?(?:anlatil|okun|aciklan)|tefhim/.test(yazi);
+        const kanitli = !mahkemenin && (Boolean(baslik) || oranli || imzaliMi(metin.slice(bas, son)));
+        return mahkemeyeDonus(metin, k, { bas, son, ad: kanitli && (kesin || !/karar veril(?:di|mistir)/.test(yazi)) ? baslik || ADSIZ_GORUS : null }); // kesin değilse bulunan kapanış aktarılan bir kararın olabilir
+      }
+      return coklu || (oranli && KENDI_SOZU.test(tirnaksiz(yazi))) ? [{ bas, son, ad: null }] : [];
+    }
+    onceki = kucukSozler(satir) > 0 && !IMZA_NOTU.test(duzle(satir)) ? bas : -1;
+    bas += satir.length + 1;
+  }
+  return [];
+}
+
+/** Kararın çoğunluğun sözü olmayan yerleri (bkz. bölüm başı). `metin`: `arindir`dan geçmiş; ofsetler onundur. `tarih`: künyedeki karar tarihi. */
+export function ayriGorusler(metin: string, tarih: string | null): AyriGorus[] {
+  const k = duzle(metin);
+  const adaylar = [...k.matchAll(BASLIK_IZI)];
+  /** `[bas, son)` içinde başlayan satırlardaki başlıklar. */
+  const basliklariBul = (bas: number, son: number, kapandi: boolean): { i: number; ad: string }[] =>
+    adaylar
+      .flatMap(({ index: i, 1: yarim }) => {
+        if (i < bas || i >= son) return [];
+        const satir = metin.slice(i).split("\n", 1)[0]!;
+        const b = i + satir.length;
+        const butun = yarim === undefined || KUCUK_HARF.test(satir.trim().slice(-yarim.length)) ? null : gorusBasligi(metin.slice(i, b + 60).trim().split(/\s*\n\s*/, 2).join(" "), kapandi);
+        const ad = butun ?? gorusBasligi(satir, kapandi);
+        // Gövdede satıra bölünmüş cümle ("10. Karşıoy⏎gerekçesi ise şöyledir") başlık değildir.
+        return ad === null || (!kapandi && /^\s*[a-zçğıöşü]/.test(metin.slice(b, b + 40))) ? [] : [{ i, ad }];
+      })
+      .slice(0, GORUS_AZAMI);
+
+  const kapanis = kapanislariBul(metin, tarih).at(-1);
+  const kesin = kapanis?.ilkSon !== undefined;
+  const c: AyriGorus[] = [];
+  let kapandi = kapanis !== undefined;
+  let ard = kapanis?.son ?? 0; // bundan sonrası mahkemenin değildir
+  // Künye tarihi iki kapanışta geçiyorsa aradaki metin karşı oy da olabilir, hüküm bölümü de: orada gövdenin ölçüsü geçerlidir.
+  const ilkKapanis = kapanis?.ilkSon ?? ard;
+  let basliklar = [...basliklariBul(ilkKapanis, ard, false), ...basliklariBul(ard, metin.length, kapandi)];
+  const ilk = basliklar.find((x) => x.ad !== "")?.i ?? metin.length;
+  let govdeSonu = Math.min(kapanis?.i ?? ilk, ilk);
+
+  // Kapanışı kesin olmayan kararda ilk başlıktan sonra kendi hüküm bölümü ve kapanışı olan metin varsa o başlık aktarılan bir karşı oyundur.
+  const bolum = kesin || ilk === metin.length ? -1 : kucult(metin.slice(ilk)).search(HUKUM_BOLUMU);
+  const hukum = bolum < 0 ? undefined : [...k.slice(ilk + bolum).matchAll(/karar veril(?:di|mistir)/g)].at(-1);
+  if (hukum !== undefined) {
+    ard = ilk + bolum + hukum.index + hukum[0].length;
+    kapandi = true;
+    c.push({ bas: ilk, son: ard, ad: null });
+    basliklar = basliklariBul(ard, metin.length, true);
+  } else if (kapandi) {
+    // Kapanıştan önceki başlık aktarılan bir karşı oyundur; nerede bittiği okunamaz. "Karşı görüş", "Ek Gerekçe" gövdede mahkemenin ara başlığıdır.
+    const aktarilan = basliklariBul(0, Math.min(govdeSonu, ilkKapanis), false).find((x) => x.ad !== "" && /^\W*(?:[a-z0-9]+\W+){0,4}?(?:k ?a ?r ?s ?i ?-? ?o ?y|(?:azlik|azinlik|ayrisik|ayrik|aykiri) oy|muhalefet)/.test(k.slice(x.i, x.i + 120)))?.i;
+    if (aktarilan !== undefined) {
+      c.push({ bas: aktarilan, son: govdeSonu, ad: null });
+      govdeSonu = aktarilan;
+    }
+  } else if (basliklar.length === 0) {
+    // Kapanış bulunamadı, başlık da kesin biçimde değil: ardında birinci kişili söz varsa orası karşı oy olabilir.
+    const olasi = basliklariBul(0, metin.length, true).find((x) => x.ad !== "")?.i;
+    if (olasi !== undefined && KENDI_SOZU.test(tirnaksiz(k.slice(olasi)))) {
+      c.push({ bas: olasi, son: metin.length, ad: null });
+      govdeSonu = olasi;
+    }
+  }
+  c.push(...aktarilanGorusler(metin, k.slice(0, govdeSonu), kapanis?.oyCoklugu === true));
+  const sonraki = basliklar[0]?.i ?? metin.length;
+  if (kapandi) c.push(...basliksizGorus(metin, k, Math.min(ard, sonraki), sonraki, kesin, kapanis?.oyCoklugu === true && basliklar.length === 0));
+  // Başlığın yanındaki ikinci kanıt kapanıştır. Oy oranını söylemeyen kapanış bir ara kararın olabilir: orada "ek gerekçe" ancak yazan katılmadığını söylüyorsa ya da imza varsa ayrı bir görüştür.
+  const kapanisYeri = kapandi ? ard : (basliklar[0]?.i ?? 0);
+  const kapanisli = OY_ORANI.test(k.slice(Math.max(0, kapanisYeri - 400), kapanisYeri));
+  basliklar.forEach(({ i, ad }, j) => {
+    if (ad === "") return;
+    const son = basliklar[j + 1]?.i ?? metin.length;
+    const kanitli = kapanisli || (kapandi && /oy|muhalefet/.test(ad)) || karsiCikiyorMu(k.slice(i, son)) || imzaliMi(metin.slice(i, son));
+    c.push(...mahkemeyeDonus(metin, k, { bas: i, son, ad: kanitli ? ad : null }));
+  });
+  return c.sort((x, y) => x.bas - y.bas);
+}
+
+/** `ayriGorusler` ve hiç yer bulunamadıysa yine de söylenecek not: iskelet karşı oydan söz ediyorken özüt ve alıntı denetimi susmaz. */
+export function gorusleriOku(metin: string, tarih: string | null): { gorusler: AyriGorus[]; not: string | null } {
+  const gorusler = ayriGorusler(metin, tarih);
+  if (gorusler.length > 0) return { gorusler, not: null };
+  const { karsiOy, govdeSonu } = hukumCoz(metin, { tarih });
+  if (!karsiOy) return { gorusler, not: null };
+  const k = duzle(metin);
+  // Hüküm satırı ("A.B.'nin karşı oyu ve oyçokluğuyla") karşı oyun metni değildir.
+  const govde = k.slice(0, k.lastIndexOf("\n", govdeSonu - 1) + 1);
+  const izli = KATILMIYORUM.test(k) || /(?:karsi\s?oy|muhalefet serhi)(?![^.]{0,60}?oy ?-? ?(?:birli|coklu))|cogunlu(?:k|gun)[^.]{0,60}?katilma|(?:aksi|farkli) yonde oy|muhalif kal/.test(govde) || metin.slice(govdeSonu).split("\n").slice(1).some(duzYaziMi);
+  return { gorusler, not: izli ? YERI_AYRILAMADI : METNI_YOK };
 }
 
 // --- künye bloğu -----------------------------------------------------------------------------------------------------
@@ -483,37 +918,37 @@ function alintiDisi(basliklar: readonly Baslik[], alinti: readonly [number, numb
 type Duzey = 0 | 1 | 2 | 3;
 /** Sözcükler ölçülen kararlarda "…-ine karar verildi" ve hüküm kalemi olarak geçenlerden derlendi; sık yazım yanlışları da içindedir. */
 const SOZLUK = new Map<string, Duzey>();
-const sozcukEkle = (duzey: Duzey, liste: string): void => {
-  for (const x of liste.split(/\s+/)) SOZLUK.set(x, duzey);
-};
+/** Listeler düzenli ifade yazılır: paket dizgideki Türkçe harfi altı bayta açar, düzenli ifadedekini olduğu gibi bırakır. */
+const sozler = (...liste: RegExp[]): string[] => liste.flatMap((l) => l.source.split(" "));
+const sozcukEkle = (duzey: Duzey, ...liste: RegExp[]): void => sozler(...liste).forEach((x) => SOZLUK.set(x, duzey));
 sozcukEkle(
   3,
-  `onanmasına onanmalarına onamasına onanmasna onaylanmasına bozulmasına bozulmalarına bozulmasna reddine redlerine reddedilmesine kabulüne kabülüne
-   kabulune kabülune kabullerine kaldırılmasına kaldırılmalarına düşmesine düşürülmesine düzeltilmesine düzeltilmelerine iptaline iptallerine
-   görevsizliğine yetkisizliğine edildiğine edildigine edilmediğine olduğuna olduklarına olmadığına olmadına olmadıklarına yerolmadığına bulunmadığına bulunduğuna
-   gerektiğine gerekmediğine belirlenmesine sayılmasına sayılmalarına sayılmamasına tespitine tesbitine tesciline tescillerine terkinine tashihine
-   tavzihine tasdikine iflasına iflâsına ihyasına feshine tahliyesine tahliyelerine salıverilmesine salıverilmelerine beraatine beraatlerine beraatına
-   cezalandırılmasına cezalandırılmalarına mahkumiyetine mahkûmiyetine mahkumiyetlerine mahkûmiyetlerine müsaderesine durmasına durdurulmasına
-   boşanmalarına hükümsüzlüğüne geçersizliğine menine men'ine men’ine ref'ine ref’ine önlenmesine giderilmesine tenfizine tanınmasına atanmasına azline
-   nakline direnilmesine sınırlandırılmasına sonlandırılmasına ertelenmesine tasfiyesine butlanına yenilenmesine değiştirilmesine sirayetine
-   edilemezliğine edilebilirliğine fekkine kal'ine kal’ine kâl'ine kâl’ine kaline gaipliğine infisahına sahteliğine haksızlığına hükümlülüğüne
-   hükümlülüklerine aidiyetine tenkisine tatiline talikine tehirine ihlaline ihlâline iptâline mennine redine beraatlarına terkinlerine`,
+  /onanmasına onanmalarına onamasına onanmasna onaylanmasına bozulmasına bozulmalarına bozulmasna reddine redlerine reddedilmesine kabulüne kabülüne/,
+  /kabulune kabülune kabullerine kaldırılmasına kaldırılmalarına düşmesine düşürülmesine düzeltilmesine düzeltilmelerine iptaline iptallerine/,
+  /görevsizliğine yetkisizliğine edildiğine edildigine edilmediğine olduğuna olduklarına olmadığına olmadına olmadıklarına yerolmadığına bulunmadığına bulunduğuna/,
+  /gerektiğine gerekmediğine belirlenmesine sayılmasına sayılmalarına sayılmamasına tespitine tesbitine tesciline tescillerine terkinine tashihine/,
+  /tavzihine tasdikine iflasına iflâsına ihyasına feshine tahliyesine tahliyelerine salıverilmesine salıverilmelerine beraatine beraatlerine beraatına/,
+  /cezalandırılmasına cezalandırılmalarına mahkumiyetine mahkûmiyetine mahkumiyetlerine mahkûmiyetlerine müsaderesine durmasına durdurulmasına/,
+  /boşanmalarına hükümsüzlüğüne geçersizliğine menine men'ine men’ine ref'ine ref’ine önlenmesine giderilmesine tenfizine tanınmasına atanmasına azline/,
+  /nakline direnilmesine sınırlandırılmasına sonlandırılmasına ertelenmesine tasfiyesine butlanına yenilenmesine değiştirilmesine sirayetine/,
+  /edilemezliğine edilebilirliğine fekkine kal'ine kal’ine kâl'ine kâl’ine kaline gaipliğine infisahına sahteliğine haksızlığına hükümlülüğüne/,
+  /hükümlülüklerine aidiyetine tenkisine tatiline talikine tehirine ihlaline ihlâline iptâline mennine redine beraatlarına terkinlerine/,
 );
 sozcukEkle(
   2,
-  `tahsiline ödenmesine verilmesine alınmasına devamına uygulanmasına uygulanmamasına istirdadına teslimine ilanına kaydına birleştirilmesine
-   birleştirilmesnine birleştirilmelerine ayrılmasına infazına haczine taksimine satışına muhafazasına incelenmesine görüşülmesine imhasına imhalarına tesisine
-   tazminine istirdatına tefrikine tayinine tahsisine şerhine ifasına yıkımına tahsillerine`,
+  /tahsiline ödenmesine verilmesine alınmasına devamına uygulanmasına uygulanmamasına istirdadına teslimine ilanına kaydına birleştirilmesine/,
+  /birleştirilmesnine birleştirilmelerine ayrılmasına infazına haczine taksimine satışına muhafazasına incelenmesine görüşülmesine imhasına imhalarına tesisine/,
+  /tazminine istirdatına tefrikine tayinine tahsisine şerhine ifasına yıkımına tahsillerine/,
 );
 sozcukEkle(
   1,
-  `gönderilmesine gönderilmelerine tevdiine tevdine iadesine iadelerine iaddesine çevrilmesine geriçevrilmesine devrine sunulmasına iletilmesine
-   aktarılmasına dönderilmesine`,
+  /gönderilmesine gönderilmelerine tevdiine tevdine iadesine iadelerine iaddesine çevrilmesine geriçevrilmesine devrine sunulmasına iletilmesine/,
+  /aktarılmasına dönderilmesine/,
 );
 sozcukEkle(
   0,
-  `yükletilmesine yükletilmelerine mahsubuna kaydedilmesine tebliğine tebliğlerine bildirilmesine karşılanmasına alınmamasına ihtarına ihtaratına
-   kaydettirilmesine takdirine getirtilmesine tamamlanmasına başvurulabileceğine bulunulabileceğine istenmesine tahmiline`,
+  /yükletilmesine yükletilmelerine mahsubuna kaydedilmesine tebliğine tebliğlerine bildirilmesine karşılanmasına alınmamasına ihtarına ihtaratına/,
+  /kaydettirilmesine takdirine getirtilmesine tamamlanmasına başvurulabileceğine bulunulabileceğine istenmesine tahmiline/,
 );
 const ADLASMA = /(?:m[ae]s[ıi]|m[ae]l[ae]r[ıi]|[ae]c[ae][ğk][ıi]|[dt][ıiuü][ğk][ıiuü]|[dt][ıiuü]kl[ae]r[ıi])n[ae]$/u;
 const FIIL_DEGIL = /(?:mahkeme|sözleşme|n[aâ]me|malzeme|çeşme|birleşme|işletme|çizelge|savunma|inceleme)(?:s[ıi]|l[ae]r[ıi])n[ae]$|^(?:olması|sona|kendi|alaca[ğk])/u;
@@ -1344,8 +1779,10 @@ const MADDE_NO = new RegExp(
   "u",
 );
 const GIRIS_SOZ = new Set(
-  `yukarıda aşağıda kararda ayrıntı ayrıntısı ayrıntıları ayrıntılı yasal ve ile bu itibarla olarak birinci ikinci üçüncü dördüncü beşinci altıncı sayılı
-   numaralı nolu no'lu no’lu bölümünde bölümünün kısmında değerlendirme kısaca hukuki hukukî maddi tüm gerektirici nedenleri`.split(/\s+/),
+  sozler(
+    /yukarıda aşağıda kararda ayrıntı ayrıntısı ayrıntıları ayrıntılı yasal ve ile bu itibarla olarak birinci ikinci üçüncü dördüncü beşinci altıncı sayılı/,
+    /numaralı nolu no'lu no’lu bölümünde bölümünün kısmında değerlendirme kısaca hukuki hukukî maddi tüm gerektirici nedenleri/,
+  ),
 );
 /** "gerekçesi", "gerekçeleri", "bentte", "bendlerde", "1.bentte". */
 const GIRIS_KOKU = /^(?:gerekçe|(?:\d{1,3}\.)?ben[dt])/u;

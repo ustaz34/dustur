@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ArsivBaglami } from "../../src/arsiv/baglam";
 import { KOKLEYICI_SURUMU, kokMetin, normalMetin } from "../../src/arsiv/normal";
 import { doktrinAra, doktrinAramaSayfalari, doktrinOnbelleginiBosalt } from "../../src/doktrin/ara";
-import { DEPO_ONEKI, type DepoKaydi, type DoktrinDeposu } from "../../src/doktrin/depo-tipi";
+import { DEPO_ONEKI, DOKTRIN_ONEKI, type DepoKaydi, type DoktrinDeposu } from "../../src/doktrin/depo-tipi";
+import { ekDepoAnahtari, YIL_DILIMLERI } from "../../src/doktrin/openaire";
 import { DoktrinKunyesi } from "../../src/tipler";
 
 const R2 = env.ARSIV_PAKET;
@@ -95,7 +96,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   vi.restoreAllMocks();
-  const { objects } = await R2.list({ prefix: DEPO_ONEKI });
+  const { objects } = await R2.list({ prefix: DOKTRIN_ONEKI });
   if (objects.length > 0) await R2.delete(objects.map((o) => o.key));
 });
 
@@ -182,7 +183,7 @@ describe("doktrinAra: eşleştirme", () => {
   });
 
   test("aranacak_sozcuk_yoksa_bos_doner", async () => {
-    for (const konu of ["", "   ", "ve ile", "?! …"]) expect(await doktrinAra(baglam(), konu)).toEqual({ makaleler: [], depo_tarihi: "2026-12-23", basarisiz: null });
+    for (const konu of ["", "   ", "ve ile", "?! …"]) expect(await doktrinAra(baglam(), konu)).toMatchObject({ makaleler: [], depo_tarihi: "2026-12-23", basarisiz: null });
   });
 
   test("kok_alani_yanita_sizmaz", async () => {
@@ -352,6 +353,34 @@ describe("doktrinAra: depo", () => {
     // Hata önbelleğe alınmaz: depo düzelince sonraki arama bulur.
     await yaz(depo(KAYITLAR));
     expect(await basliklar("tahliye taahhüdü")).toHaveLength(1);
+  });
+
+  test("eksik_ya_da_eski_depo_soylenir_tam_depo_soylenmez", async () => {
+    const dilimYaz = async (toplanma_tarihi: string): Promise<void> => {
+      const { eksik_dergiler: _, ...ek } = depo([kayit("Deneme", 2020, { kaynak: "openaire" })], { toplanma_tarihi });
+      const bayt = await new Response(new Blob([JSON.stringify(ek)]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+      for (const d of YIL_DILIMLERI.slice(1)) await R2.put(ekDepoAnahtari(d), bayt);
+    };
+    const eksik = async (): Promise<string | undefined> => {
+      doktrinOnbelleginiBosalt();
+      const s = await doktrinAra(baglam(), "vergi mahremiyeti");
+      expect(s.basarisiz).toBeNull();
+      return s.eksik;
+    };
+    await yaz(depo(KAYITLAR, { eksik_dergiler: ["A Dergisi", "B Dergisi"] }));
+    expect(await eksik()).toBe("makale deposu eksik: 2 derginin son kayıtları yok, OpenAIRE'nin 14/14 yıl dilimi yok ya da eski");
+    await dilimYaz("2026-12-20");
+    await yaz(depo(KAYITLAR));
+    expect(await eksik()).toBeUndefined();
+    expect(await doktrinAra(baglam(), "vergi mahremiyeti")).not.toHaveProperty("eksik");
+    // Dizin bellekteyken de gün ilerler.
+    simdi = Date.parse("2027-02-07T09:00:00.000Z");
+    expect(await eksik()).toBe("makale deposu eksik: 46 gündür yenilenmedi, OpenAIRE'nin 14/14 yıl dilimi yok ya da eski");
+    // Okunamayan dilim de eksiktir: o yılların makaleleri aramada yoktur.
+    simdi = BASLANGIC;
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await R2.put(ekDepoAnahtari(YIL_DILIMLERI[1]!), "gzip değil");
+    expect(await eksik()).toBe("makale deposu eksik: OpenAIRE'nin 1/14 yıl dilimi yok ya da eski");
   });
 
   test("en_yeni_ay_okunur", async () => {

@@ -7,19 +7,21 @@
 //
 // Paket payı dardır (`scripts/paket-denetimi.mjs`): iki kip araçların içinde ayrı ayrı değil, bağlam değiştirilerek burada bir kez uygulanır.
 
+import { arsivArandiMi, METIN_SICAKTA_NOTU, SOGUK_SUZGEC_UYARISI } from "../arsiv/karar-kolu";
+import { OKUMA_KOTASI_UYARISI } from "../arsiv/okuma-kotasi";
 import { arsivAl, durumAl, yeniButce, type FederasyonBaglami } from "../federasyon";
 import { saklananSonTarih } from "../karsi-tez/aday";
 import { tarihYaz } from "../karsi-tez/metinler";
 import { canlidan, yanitOnbellegi } from "../kaynak-onbellek";
-import { ARSIV_OKUNAMADI, ARSIVDEN_GELMEDI, YALNIZ_ARSIV_NOTU } from "../nereden";
+import { ARSIV_KOTASI_DOLU, ARSIV_OKUNAMADI, ARSIV_YOK_NOTU, ARSIVDEN_GELMEDI, SUZGECLE_ARANAMADI, YALNIZ_ARSIV_NOTU } from "../nereden";
 import type { Sonuc } from "../tipler";
 import { ajanIpucu, ARSIV_KAYNAGI, KAYNAKLAR_ARASI_TEKRAR_NOTU, Zarf } from "../zarf";
 
 /** Canlı kolun sonucunu değil belgeyi anlatan notlar (metnin neden verilmediği, kişisel veri uyarısı): arşivsiz koşuda da yazılırlar, yine de silinmezler. */
 const SABIT_NOT = /verilmiyor|^reklam: met/;
 
-/** Arşiv bu süzgeçle hiç aramadı: boş yanıt aranıp bulunamadı diye okunmasın. */
-const ARANAMADI = "arşiv bu süzgeçle aranamadı: esas/karar numarasını daireyle, tarihi iki ucuyla yazın";
+/** Kolların «okuma hakkı doldu» notları: boş yanıtta `ARSIV_KOTASI_DOLU` söyler, yinelenmez. */
+const KOTA_NOTU = /okuma (?:hakkı|kotası|payı) dol/;
 
 type Arac<E> = (ctx: FederasyonBaglami, girdi: unknown, ek?: E) => Promise<Zarf>;
 
@@ -34,12 +36,14 @@ export async function arsivZarfi(z: Zarf, canliKolu: () => Promise<Zarf>, ekNotl
   const bos = z.durum !== "sonuc_var" || !kaynaklar_durumu.some((k) => k.durum === "tamam"); // arşivin vermediği kayıt arşivin diye sunulmaz
   const liste = bos || z.belgeler.length === 0;
   const sebep = bos ? (kaynaklar_durumu[0]?.sebep ?? "indeks_yok") : null;
+  const kotaDolu = sebep === "indeks_yok" && z.uyari.includes(OKUMA_KOTASI_UYARISI);
+  const nerede = [...z.sorgu_yorumu.notlar.filter((n) => n === METIN_SICAKTA_NOTU), ...(ekNotlar ?? [])]; // tek not: arşivin son günü tek başına okunursa o güne kadarki kararların hepsinde söz arandı sanılır
   const notlar = [
     YALNIZ_ARSIV_NOTU,
-    ...(bos && sebep !== "http_404" ? [sebep === "indeks_yok" ? ARSIVDEN_GELMEDI : ARSIV_OKUNAMADI] : []),
-    ...(z.uyari.includes("arsiv_kolu_atlandi/soguk_desteklenmiyor") ? [ARANAMADI] : []),
-    ...(ekNotlar ?? []),
-    ...z.sorgu_yorumu.notlar.filter((n) => (!canli.includes(n) || SABIT_NOT.test(n)) && !(ekNotlar && n.startsWith("toplam, "))).map((n) => n.replace(/, canlı kaynağa gidildi$|^canlı kaynaklardan alınamadı .*?: /, "")),
+    ...(bos && sebep !== "http_404" ? [kotaDolu ? ARSIV_KOTASI_DOLU : sebep === "indeks_yok" ? ARSIVDEN_GELMEDI : ARSIV_OKUNAMADI] : []),
+    ...(z.uyari.includes(SOGUK_SUZGEC_UYARISI) ? [SUZGECLE_ARANAMADI] : []),
+    ...(nerede.length === 0 ? [] : [nerede.join("; ")]),
+    ...z.sorgu_yorumu.notlar.filter((n) => n !== METIN_SICAKTA_NOTU && !(kotaDolu && KOTA_NOTU.test(n)) && (!canli.includes(n) || SABIT_NOT.test(n)) && !(ekNotlar && n.startsWith("toplam, "))).map((n) => n.replace(/, canlı kaynağa gidildi$|^canlı kaynaklardan alınamadı .*?: /, "")),
   ];
   const y: Zarf = {
     ...z,
@@ -55,31 +59,51 @@ export async function arsivZarfi(z: Zarf, canliKolu: () => Promise<Zarf>, ekNotl
   return Zarf.parse({ ...y, agent_action_hint: ajanIpucu(liste ? { ...y, durum: "kaynak_erisilemedi" } : y) });
 }
 
+/** Arşivi olmayan kurulum: aracın yanıtı ne olursa olsun arşivin verdiği bir şey yoktur; arıza ve yokluk sözleri yazılmaz. */
+function arsivsizZarf(z: Zarf): Zarf {
+  const y: Zarf = {
+    ...z,
+    durum: "kaynak_erisilemedi",
+    sebep: "kaynak_aktif_degil",
+    uyari: [],
+    kaynak: ARSIV_KAYNAGI,
+    kaynaklar_durumu: [{ kaynak: ARSIV_KAYNAGI, durum: "erisilemedi", sebep: "kaynak_aktif_degil", toplam: null }],
+    sorgu_yorumu: { ...z.sorgu_yorumu, notlar: [ARSIV_YOK_NOTU] },
+    sonuclar: [],
+    belgeler: [],
+    toplam: null,
+  };
+  return Zarf.parse({ ...y, agent_action_hint: ajanIpucu(y) });
+}
+
 const BAKILMADI = 'arşive bakılmadı (nereden: "canli")';
+const KAPALI_BEKCI: NonNullable<FederasyonBaglami["bekci"]> = () => ({ cagir: async () => ({ tamam: false, sebep: "kaynak_aktif_degil" }), durum: () => Promise.reject(new Error()) });
 const damgala = <S extends Sonuc | null>(s: S): S => (s?.tip === "karar" || s?.tip === "mevzuat" ? { ...s, kaynak_kolu: "canli" } : s);
 
-/** Aracı girdisindeki `nereden`e göre koşturur. Girdiyi araç doğrular: geçersiz değer burada `otomatik` gibi geçer ve orada reddedilir. `karar`: Yargıtay ve Danıştay arşivinin son günü de yazılır, istenen kimlik başka kurumunsa yazılmaz (gece işinin KV kaydından; D1'e sorulmaz). */
+/** Aracı girdisindeki `nereden`e göre koşturur. Girdiyi araç doğrular: geçersiz değer burada `otomatik` gibi geçer ve orada reddedilir. `karar`: Yargıtay ve Danıştay arşivinin son günü de yazılır, arşiv aranmadıysa ya da istenen kimlik veya düzey başka mahkemeninse yazılmaz (gece işinin KV kaydından; D1'e sorulmaz). */
 export function neredenli<E>(arac: Arac<E>, karar?: true): Arac<E> {
   return async (ctx, girdi, ek) => {
-    const { nereden, kimlik, tr_uri } = (girdi ?? {}) as Record<string, unknown>;
+    const { nereden, kimlik, tr_uri, mahkeme_duzeyi } = (girdi ?? {}) as Record<string, unknown>;
     const arsivde = nereden === "arsiv";
     if (!arsivde && nereden !== "canli") return arac(ctx, girdi, ek);
     const ab = arsivAl(ctx);
     const taze = { ...ctx, yanitOnbellegi: canlidan(yanitOnbellegi()) };
-    if (arsivde) {
+    if (arsivde && ab === null) return arsivsizZarf(await arac({ ...taze, bekci: KAPALI_BEKCI }, girdi, ek));
+    if (arsivde && ab !== null) {
       const gunu = async (m: "yargitay" | "danistay"): Promise<string> => {
-        const son = ab && (await saklananSonTarih(ab, m, ab.saat().getTime()));
+        const son = await saklananSonTarih(ab, m, ab.saat().getTime());
         return `${m} ${son ? tarihYaz(son.sinir) : "okunamadı"}`;
       };
-      const kapali: FederasyonBaglami = {
-        ...taze,
-        bekci: () => ({ cagir: async () => ({ tamam: false, sebep: "kaynak_aktif_degil" }), durum: () => Promise.reject(new Error()) }),
-      };
-      const ekNotlar = karar && /^$|yargitay|danistay|bedesten|korpus/.test(String(kimlik ?? tr_uri ?? "")) ? [`arşivin son günü: ${await gunu("yargitay")}, ${await gunu("danistay")}`] : [];
-      return arsivZarfi(await arac(kapali, girdi, ek), () => arac({ ...kapali, arsiv: null }, girdi, ek), ekNotlar);
+      const kapali: FederasyonBaglami = { ...taze, bekci: KAPALI_BEKCI };
+      const yuksekYargi = !Array.isArray(mahkeme_duzeyi) || mahkeme_duzeyi.includes("yuksek_yargi");
+      const z = await arac(kapali, girdi, ek);
+      const arandi = arsivArandiMi(z.uyari, z.sorgu_yorumu.notlar) && !z.kaynaklar_durumu.some((k) => k.kaynak === ARSIV_KAYNAGI && k.durum === "erisilemedi");
+      const ekNotlar = karar && arandi && yuksekYargi && /^$|yargitay|danistay|bedesten|korpus/.test(String(kimlik ?? tr_uri ?? "")) ? [`arşivin son günü: ${await gunu("yargitay")}, ${await gunu("danistay")}`] : [];
+      return arsivZarfi(z, () => arac({ ...kapali, arsiv: null }, girdi, ek), ekNotlar);
     }
     const z = await arac({ ...taze, arsiv: null, ekArsiv: ab }, girdi, ek);
-    const notlar = [BAKILMADI, ...z.sorgu_yorumu.notlar.map((n) => n.replace("arşiv bu ortamda kapalı", BAKILMADI))];
+    const notlar = z.sorgu_yorumu.notlar.map((n) => n.replace("arşiv bu ortamda kapalı", BAKILMADI));
+    notlar.splice(notlar[0]?.startsWith("bos_arama: ") ? 1 : 0, 0, BAKILMADI);
     const butce = yeniButce(ctx);
     for (const { kaynak, sebep } of z.kaynaklar_durumu) {
       // Bekçinin kendi reddinin süresi zarfta zaten yazar (`bekciReddiNotu`); kaynağın sınırında devrenin kapanacağı saat yazılır.

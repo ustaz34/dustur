@@ -362,6 +362,49 @@ describe("ara: sorgu yok", () => {
     expect((await ara(d, { kurum: "spk", tarih_baslangic: "2027-01-01" })).sebep).toBe("ayristirma_kaymasi");
   });
 
+  // Adres yıl taşır: toplam ve son sayfa yalnız o yılındır. Yıl dönen numaradan okunur, bugünden değil.
+  test.each([
+    ["yıl içinde", Date.UTC(2026, 11, 27, 9), spkler(92, 63), "spk: yalnız 2026 bültenleri listelendi, toplam o yılındır; 2025 için tarih_bitis: 2025-12-31"],
+    ["yeni yılın sayfası yok, önceki yıl döndü", Date.UTC(2027, 0, 5, 9), spkler(92, 63), "spk: yalnız 2026 bültenleri listelendi, toplam o yılındır; 2027 listesi henüz açılmamış ya da boş; 2025 için tarih_bitis: 2025-12-31"],
+    ["yeni yılın ilk bülteni", Date.UTC(2027, 0, 10, 9), spkler(1, 1, 2027), "spk: yalnız 2027 bültenleri listelendi, toplam o yılındır; 2026 için tarih_bitis: 2026-12-31"],
+  ] as const)("spk: tarihsiz liste hangi yılın olduğunu söyler, otomatik devam etmez (%s)", async (_ad, simdi, satirlar, not) => {
+    const d = duzen();
+    d.saat.now = simdi;
+    d.yanit("spk.ara", liste([...satirlar]));
+    const z = await ara(d, { kurum: "spk" });
+    expect(z.durum).toBe("sonuc_var");
+    expect(z.sorgu_yorumu.notlar).toContain(not);
+    expect(z.agent_action_hint).toBe("proceed_with_caveat");
+  });
+
+  test("spk: yılın son sayfası da yılı söyler; ocakta ilk sayfanın ötesi sorulunca önceki yılın yolu yazar", async () => {
+    const d = duzen();
+    d.saat.now = Date.UTC(2026, 11, 27, 9);
+    d.yanit("spk.ara", ({ sayfa = 1 }) => (sayfa === 1 ? liste(spkler(92, 63), { uyarilar: ["sonuc_tavani_kesildi"] }) : liste(spkler(2, 1), { toplam: 92 })));
+    const son = await ara(d, { kurum: "spk", sayfa: 4 });
+    expect(son).toMatchObject({ toplam: 92, agent_action_hint: "proceed_with_caveat" });
+    expect(notlar(son)).toContain("yalnız 2026 bültenleri listelendi");
+
+    const o = duzen();
+    o.saat.now = Date.UTC(2027, 0, 10, 9);
+    o.yanit("spk.ara", ({ sayfa = 1 }) => (sayfa === 1 ? liste(spkler(1, 1, 2027)) : OTESI));
+    const otesi = await ara(o, { kurum: "spk", sayfa: 2 });
+    expect(otesi.sonuclar).toEqual([]);
+    expect(otesi.agent_action_hint).not.toBe("auto_proceed");
+    expect(notlar(otesi)).toContain("2026 için tarih_bitis: 2026-12-31");
+  });
+
+  test("spk: yıl dönümünü aşan tarih aralığında yalnız bakılan yıl yazar, yıl iki kez söylenmez", async () => {
+    const d = duzen();
+    d.saat.now = Date.UTC(2027, 0, 10, 9);
+    d.yanit("spk.ara", ({ yil }) => liste([bulten("spk", `${yil}/1`, { tarih: `${yil}-01-08` })]));
+    const z = await ara(d, { kurum: "spk", tarih_baslangic: "2026-12-01", tarih_bitis: "2027-01-10" });
+    expect(kimlikler(z)).toEqual(["spk:2027-1"]);
+    expect(z.agent_action_hint).toBe("proceed_with_caveat");
+    expect(notlar(z)).toContain("yalnız 2027 listesine bakıldı");
+    expect(notlar(z)).not.toContain("bültenleri listelendi");
+  });
+
   test("rekabet: sitenin sayfası, sırası olduğu gibi; numarası ve tarihi okunamayan karar da döner", async () => {
     const d = duzen();
     d.yanit("rekabet.ara", liste([rekabet("26-32/939-397"), rekabet(null, { karar_tarihi: null, daire: null }), rekabet("26-40/1-1", { karar_tarihi: "2026-11-01" })], { toplam: 10_585 }));

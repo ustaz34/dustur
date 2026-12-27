@@ -93,7 +93,7 @@ describe("liste", () => {
     expect(kararlar[0]!.daire!.length).toBeLessThanOrEqual(400);
     expect(kararlar[0]!.daire).toMatch(/^\[…\] konu sözleri .*…$/); // konu da süzülür
     expect(kararlar[1]!.daire).toBe("[…] konu ([…] m. 1)");
-    expect([s.toplam, s.uyarilar]).toEqual([3, []]);
+    expect([s.toplam, s.uyarilar]).toEqual([3, ["sonuc_tavani_kesildi"]]); // sayfa 10 satırdan azıyla gelse de ikinci sayfaya bağlıyor
   });
 
   // Parametresiz sayfa içinde bulunulan yılı açar: 1 Ocak'ta boştur.

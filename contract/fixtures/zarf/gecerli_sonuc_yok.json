@@ -11,6 +11,6 @@
   "kapsam_notu": null,
   "sonuclar": [],
   "belgeler": [],
-  "agent_action_hint": "auto_proceed",
+  "agent_action_hint": "proceed_with_caveat",
   "olcum_zamani": "2026-12-19T10:00:00+03:00"
 }

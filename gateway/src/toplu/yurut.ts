@@ -7,7 +7,9 @@ import type { AracBaglami } from "../araclar/baglam";
 import type { TopluSorguGirdisi } from "../araclar/toplu-sorgu";
 import { ARSIV_KAYNAGI, type BelgeGorunumu, type Zarf } from "../zarf";
 import type { ArsivEngeli } from "../arsiv/kunye-kolu";
-import { GirdiHatasi, saatAl } from "../federasyon";
+import { arsivAl, GirdiHatasi, saatAl } from "../federasyon";
+import { arsivinSonGunu } from "../karsi-tez/aday";
+import { tarihYaz } from "../karsi-tez/metinler";
 import { kunyeDogrulaDetay, type AcikAtifBilgisi, type KunyeDogrulaDetayi } from "../kunye-dogrula";
 import { adaylariAra, type AdayIstegi } from "./aday";
 import { aramaCoz, atifCoz, belgeCoz, type AramaAraci, type CozulmusIs } from "./coz";
@@ -42,7 +44,7 @@ const YARIM_NEDENI: Readonly<Record<ArsivEngeli, Neden>> = { cagri_payi: "okuma_
 type AtifKosusu = { kosu: Kosu; neden: Neden | null };
 
 /**
- * Atıf doğrulandı mı? Neden atıfın kendi istekleridir, yanındakinin engeli ona yazılmaz. Kaynak yanıt verdiği hâlde hükmü `bilinmiyor` kalan atıf koşmuştur: hükmü belirsizdir, yeniden sormak aynı yanıtı verir.
+ * Atıf doğrulandı mı? Neden atfın kendi istekleridir, yanındakinin engeli ona yazılmaz. Kaynak yanıt verdiği hâlde hükmü `bilinmiyor` kalan atıf koşmuştur: hükmü belirsizdir, yeniden sormak aynı yanıtı verir.
  * Hükmü verilmiş ama arşive bakılamamış atıf yarımdır: adayı aranamaz, «tutmadı» denmez. Çağrının payı bittiği için canlıya sorulamayan atıf da yarımdır (hükmü arşivdendir): sonraki çağrının payı yenidir.
  */
 function atifKosusu({ zarf, yarimKalan, engeller }: KunyeDogrulaDetayi, i: number, sureBitti: boolean): AtifKosusu {
@@ -61,8 +63,8 @@ const YANITSIZLAR = /^yanıt alınamayan atıflar: (atif_\d+(?:, atif_\d+)*)/u;
 const YENIDEN_SORUN = /; ([^;]*)yalnız bunları (?:hemen )?yeniden sorun$/u;
 
 /**
- * Doğrulamanın notları: atıfa ait olan o atıfın satırına, öbürleri çağrıya. Hükmü açıklayan not başa gelir (yer yetmeyince yalnız o kalır). `atif_3` sözleri işlerin adına tek geçişte çevrilir: iş adı da
- * `atif_5` olabilir. Bakılan kanunların ortak listesi yazılmaz, her atıfın satırında kendi kanunu vardır. Bitmeyen atıf, yanıt alınamayanların ortak listesinden düşer: nedenini ve ne zaman yeniden
+ * Doğrulamanın notları: atfa ait olan o atfın satırına, öbürleri çağrıya. Hükmü açıklayan not başa gelir (yer yetmeyince yalnız o kalır). `atif_3` sözleri işlerin adına tek geçişte çevrilir: iş adı da
+ * `atif_5` olabilir. Bakılan kanunların ortak listesi yazılmaz, her atfın satırında kendi kanunu vardır. Bitmeyen atıf, yanıt alınamayanların ortak listesinden düşer: nedenini ve ne zaman yeniden
  * gönderileceğini döküm söyler, listenin tek süresi ise bütün atıflarındır. Listede kalan atıf bitmiştir, `kalanlar`da yoktur: not yeniden sormayı istemez.
  */
 function notlariDagit({ zarf, hukumNotu, bakilanKanunlar }: KunyeDogrulaDetayi, adlar: readonly string[], kosular: readonly AtifKosusu[]): { satir: string[][]; genel: string[] } {
@@ -124,7 +126,7 @@ async function dogrula({ ctx, pay, k }: Cagri, gonderilen: readonly CozulenAtif[
   };
   // Aşama tek başına koşar: bir istek ayrılır, gerisi boştaki paydan gelir.
   const biten = await isiKos(pay, "kunye_dogrula", { toplam: 1, karar: 0, okuma: 0 }, [], (c) => kunyeDogrulaDetay(c, { atiflar: gonderilen.map(({ coz }) => coz.atif) }, ic));
-  if (!biten.tamam) return gonderilen.map(({ oge }) => kosmayan(oge.ad, "kunye_dogrula", biten.gecersiz ? "ic_hata" : biten.neden)); // çözülmüş atıfın girdi hatası bizimdir
+  if (!biten.tamam) return gonderilen.map(({ oge }) => kosmayan(oge.ad, "kunye_dogrula", biten.gecersiz ? "ic_hata" : biten.neden)); // çözülmüş atfın girdi hatası bizimdir
   const detay = biten.deger;
   const sureBitti = sureBittiMi(biten.is);
   const kosular = gonderilen.map((_, i) => atifKosusu(detay, i, sureBitti));
@@ -175,6 +177,7 @@ function aramaSonu(ad: string, arac: AramaAraci, { kosu, neden, zarf, yalnizArsi
   const kismen = canlilar.some((d) => d.durum === "erisilemedi") && kayitlar.some((s) => s.tip === "kurum_belgesi" || (s.kaynak_kolu ?? "canli") === "canli");
   const canliDustu = canlilar.length > 0 && canlilar.every((d) => d.durum === "erisilemedi");
   const arsivden = arac === "karar_ara" && canliDustu && (neden !== "kayit_gelmedi" || kayitlar.length > 0); // canlıya sorulmuş ve hiçbir yerden kayıt gelmemişse arşivin son günü söylenmez
+  const arsivYok = yalnizArsiv && bagliDegilMi(zarf);
   // Neye bakıldığı başa gelir: yer yetmeyince en son o düşer.
   const notlar = kapsam === undefined ? zarf.sorgu_yorumu.notlar : [kapsam.not, ...zarf.sorgu_yorumu.notlar.filter((n) => n !== kapsam.not)];
   return {
@@ -182,8 +185,8 @@ function aramaSonu(ad: string, arac: AramaAraci, { kosu, neden, zarf, yalnizArsi
     kosu,
     neden,
     kapsam: kapsam ?? null,
-    yalnizArsiv: yalnizArsiv ? "mevzuat" : arsivden ? "karar" : null,
-    nedenHali: bagliDegilMi(zarf) ? (arac === "kurum_karari_ara" ? "kurum_bagli_degil" : "kaynak_bagli_degil") : kismen ? "kismen" : yalnizArsiv && neden === "kayit_gelmedi" ? "yalniz_arsiv" : null,
+    yalnizArsiv: arsivYok ? null : yalnizArsiv ? "mevzuat" : arsivden ? "karar" : null,
+    nedenHali: arsivYok ? "arsiv_yok" : bagliDegilMi(zarf) ? (arac === "kurum_karari_ara" ? "kurum_bagli_degil" : "kaynak_bagli_degil") : kismen ? "kismen" : yalnizArsiv && neden === "kayit_gelmedi" ? "yalniz_arsiv" : null,
     toplamAltSinir: zarf.uyari.includes("sonuc_tavani_kesildi") || canlilar.some((d) => d.durum === "erisilemedi"),
     satir: { ...bosSatir(ad, arac, kosu, neden), durum: zarf.durum, uyari: zarf.uyari, notlar, kayitlar, gosterilen: kayitlar.length, toplam: zarf.toplam },
   };
@@ -323,5 +326,7 @@ export async function topluYurut(ham: AracBaglami, g: TopluSorguGirdisi): Promis
   await belgeleriKos(cagri, g);
   const { isler } = cagri.k;
   if (isler.every((i) => i.kosu === "gecersiz")) throw new GirdiHatasi(isler.map((i) => `${i.ad}: ${i.aciklama}`));
-  return bitir(yanitiKur(g, cagri.k, saat.simdi()));
+  const ab = isler.some((i) => i.yalnizArsiv === "karar") ? arsivAl(ctx) : null;
+  const son = ab && (await arsivinSonGunu(ab, "yargitay"));
+  return bitir(yanitiKur(g, { ...cagri.k, sonGun: son && tarihYaz(son) }, saat.simdi()));
 }

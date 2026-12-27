@@ -7,6 +7,7 @@
 import { maddeAyiklaDetay } from "../araclar/madde-ayikla";
 import type { ArsivBaglami } from "../arsiv/baglam";
 import type { KanunKaydi } from "../arsiv/kanun-numarasi";
+import { gorunmezsiz } from "../gorunmez";
 import { istanbulZamani } from "../gun";
 import type { TarihceKaydi } from "../tipler";
 import { trKucuk } from "../turkce";
@@ -59,12 +60,13 @@ export async function kanunuOku(ab: ArsivBaglami, no: string): Promise<OkunanKan
   const kayit = await kanunKaydi(ab, no);
   if (kayit === null) return null;
   const db = ab.env.ARSIV_SICAK;
-  const [satir, { results: parcalar }] = await Promise.all([
+  const [satir, { results }] = await Promise.all([
     db.prepare(BELGE_SQL).bind(kayit.kimlik).first<BelgeSatiri>(),
     db.prepare("SELECT madde_no, ham FROM parca WHERE belge_kimlik = ?1 ORDER BY sira").bind(kayit.kimlik).all<{ madde_no: string | null; ham: string }>(),
   ]);
-  if (satir === null || parcalar.length === 0) return null;
-  const tarihce = tarihceKur({ parcalar, dipnotlar: satir.tohum === 1 ? (satir.dipnotlar ?? "") : null, cizelge: satir.cizelge });
+  if (satir === null || results.length === 0) return null;
+  const parcalar = results.map((p) => ({ ...p, ham: gorunmezsiz(p.ham) }));
+  const tarihce = tarihceKur({ parcalar, dipnotlar: satir.tohum === 1 ? gorunmezsiz(satir.dipnotlar ?? "") : null, cizelge: satir.cizelge === null ? null : gorunmezsiz(satir.cizelge) });
   return {
     ...kayit,
     metinGunu: satir.gun?.slice(0, 10) ?? null,

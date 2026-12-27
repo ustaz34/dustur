@@ -61,7 +61,7 @@ describe("atifCoz", () => {
     for (const metin of ["", "   ", "kira bedelinin tespiti", "belirsiz bir söz 344"]) expect(reddi(atifCoz(metin)), metin).toContain("okunamadı");
   });
 
-  // Okunan atıfın yanında okunamayan bir numara ya da madde daha varsa öge tek atıf değildir: yalnız okunanı doğrulamak öbürünü sessizce düşürürdü.
+  // Okunan atfın yanında okunamayan bir numara ya da madde daha varsa öge tek atıf değildir: yalnız okunanı doğrulamak öbürünü sessizce düşürürdü.
   test("yanindaki_okunamayan_parca_sessizce_dusmez", () => {
     expect(reddi(atifCoz("TBK m. 344 ve 2019/55-66 sayılı karar"))).toMatch(/^bir numara okunamadı/);
     expect(reddi(atifCoz("TBK m. 344 ve Sentetik Kanun'un 5. maddesi"))).toMatch(/^maddenin kanunu okunamadı/);

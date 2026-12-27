@@ -13,6 +13,7 @@ import { acilanParcalar, BelgeXmlOkuyucu, DOCX_XML_AZAMI_BAYT, docxMetne as docx
 import { AdaptorHatasi } from "../../src/kaynak/hata";
 import { pdfMetne } from "../../src/kaynak/pdf";
 import { belgeXml, birlestir, docxXml, docxYap, paragraf, sisirilmisDeflate, zipYap } from "../yardimci/docx-yap";
+import { pdfKur } from "./pdf-kur";
 
 vi.mock("../../src/kaynak/pdf", { spy: true }); // gerçek `pdfMetne` koşar; yalnız uzun metin testi yanıtını değiştirir
 afterEach(() => vi.restoreAllMocks());
@@ -358,6 +359,34 @@ describe("docxMetne: şişirilmiş dosya", () => {
       expect(await docxMetne(docxXml(xml(DOCX_XML_AZAMI_BAYT), { sakla }))).toBe("metin");
       expect(await hata(docxMetne(docxXml(xml(DOCX_XML_AZAMI_BAYT + 1), { sakla, merkez: { boy: 1000 } })))).toBe("pdf_donusturulemedi/docx_cok_buyuk");
     }
+  });
+});
+
+// Ekranda görünmeyen ama ajanın okuduğu karakterler (etiket harfleri, yön imleri) hiçbir biçimde metne girmez.
+describe("görünmez karakterler", () => {
+  test("DOCX", async () => {
+    expect(await docxMetne(docxXml(belgeXml("<w:p><w:r><w:t>Karar&#xE0049;&#x202E; metni</w:t></w:r></w:p><w:p><w:r><w:t>&#x2066;son&#x2069;</w:t></w:r></w:p>")))).toBe("Karar metni\nson");
+    expect(await hata(docxMetne(docxXml(belgeXml("<w:p><w:r><w:t>&#xE0049;</w:t></w:r></w:p>"))))).toBe("pdf_donusturulemedi/metin_katmani_yok");
+  });
+
+  /** `Ç` kodu `karsilik`a (UTF-16BE, onaltılık) çözülen PDF: yazı tipinin `Encoding`i yerine aynı boyda `ToUnicode` konur, dosyanın öbür baytları kaymaz. */
+  const eslemeli = (metin: string, karsilik: string): Uint8Array => {
+    const esleme = `begincmap\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n1 beginbfchar\n<80> <${karsilik}>\nendbfchar\nendcmap`;
+    const ham = Buffer.from(pdfKur([{ metin: [[50, 700, metin]] }], {}, { E: esleme })).toString("latin1");
+    return Uint8Array.from(Buffer.from(ham.replace(/ \/Encoding << .*? >>(?= >>)/, (m: string) => " /ToUnicode 4 0 R".padEnd(m.length)), "latin1"));
+  };
+
+  // PDF.js tek başına duran görünmez karakteri atar, harfle birlikte eşleneni atmaz. Vakalar Python `test_pdf.py`dekilerle aynıdır.
+  test.each([
+    ["00E7", "Kararç metni"], // eşleme gerçekten okunuyor
+    ["0041DB40DC490042", "KararAB metni"],
+    ["DB40DC49202E0041", "KararA metni"],
+  ])("PDF: harfle birlikte eşlenen görünmez karakter, %s → %s", async (karsilik, beklenen) => {
+    expect(await pdfMetne(eslemeli("KararÇ metni", karsilik), [])).toBe(beklenen);
+  });
+
+  test("PDF: yalnız görünmez karakter taşıyan sayfa metin sayılmaz", async () => {
+    expect(await hata(pdfMetne(eslemeli("Ç", "DB40DC490020"), []))).toBe("pdf_donusturulemedi/metin_katmani_yok");
   });
 });
 

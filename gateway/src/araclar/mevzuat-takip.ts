@@ -15,7 +15,8 @@ import { girdiDogrula, type FederasyonBaglami } from "../federasyon";
 import { TAKIP_ISLEMLERI } from "../tipler";
 import type { AracBaglami } from "./baglam";
 import { aracKaydet, guvenli, zarfSonucu } from "./ortak";
-import { gecmisModulu, KanunAlanlari, kanunHedefi } from "./tarihce";
+import { gecmisModulu } from "./gecmis-modulu";
+import { KanunAlanlari, kanunHedefi } from "./tarihce";
 
 export const MevzuatTakipGirdisi = z
   .strictObject({
@@ -36,7 +37,7 @@ export const MEVZUAT_TAKIP_TANIMI = {
   description:
     "Kanunları ve maddeleri takibe alır; sorulunca son bakıştan beri değişenleri verir, kendiliğinden bildirim göndermez. islem: ekle (mevzuat_no, isteğe bağlı madde), listele, cikar, degisenler. " +
     "degisenler görülmemiş değişiklikleri mevzuat_tarihce biçiminde verir; kullanıcı gördüyse okundu: true ile bir kez daha çağırın. " +
-    "Değişiklikleri gece takibi okur: bakilan_son_gun'den sonrasına bakılmamıştır, bu günü kullanıcıya yazın. bekleyenler: Resmî Gazete'de yayımlanmış, metni daha yenilenmemiş düzenlemeler. " +
+    "Değişiklikleri gece takibi okur: bakilan_son_gun'den sonrasına bakılmamıştır, bu günü kullanıcıya yazın. Ondan önce de okunamamış ya da kısmen okunmuş gün olabilir, notta yazar. Anayasa Mahkemesi iptalleri izlenmez. bekleyenler: Resmî Gazete'de yayımlanmış, metni daha yenilenmemiş düzenlemeler. " +
     "bakilamayan ya da notsuz_degisim varsa «değişmedi» demeyin. En çok 100 takip; yalnız kanunlar. Yanıt hukuki görüş değildir.",
   sema: MevzuatTakipGirdisi,
   anotasyonlar: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },

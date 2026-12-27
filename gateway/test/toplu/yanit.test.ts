@@ -116,7 +116,7 @@ test("uzun_belgeler_birbirini_dusurmez", async () => {
 
 // --- girdinin yankısı --------------------------------------------------------------------------------------------------------
 
-// Girdi yinelenmez: atıfın kendisi `kalanlar`dadır, `sorgu` yalnız adı taşır. Üç anahtar tek listeli girdide de vardır.
+// Girdi yinelenmez: atfın kendisi `kalanlar`dadır, `sorgu` yalnız adı taşır. Üç anahtar tek listeli girdide de vardır.
 test("sorgu_yalniz_is_adlaridir", async () => {
   const [a1, gecersiz] = [{ ad: "a1", atif: "TBK m. 344" }, { ad: "a2", atif: "okunmayan söz" }];
   const adlar = (...atiflar: string[]): string => JSON.stringify({ atiflar, aramalar: [], belgeler: [] });

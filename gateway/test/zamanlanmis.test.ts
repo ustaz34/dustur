@@ -8,9 +8,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } from "vitest";
 
-import { geceYenidenKuyrukla } from "../src/arsiv/kuyruk";
+import { isIziYaz } from "../src/arsiv/is-izi";
+import { geceYenidenKuyrukla, vektorKuyrugunuDoldur } from "../src/arsiv/kuyruk";
 import { gunlukTakip } from "../src/arsiv/takip";
 import type { BekciDurumu, CagriIstegi } from "../src/bekci";
+import { openaireDiliminiTazele } from "../src/doktrin/openaire-topla";
 import { doktrinDeposunuTazele } from "../src/doktrin/topla";
 import type { Env } from "../src/env";
 import { sonTarihiTazele } from "../src/karsi-tez/aday";
@@ -22,11 +24,16 @@ import aktifJson from "./manifestler/aktif.json";
 import { ornekArama } from "./yardimci/kunye-ornek";
 
 vi.mock("../src/doktrin/topla", () => ({ doktrinDeposunuTazele: vi.fn() }));
+vi.mock("../src/doktrin/openaire-topla", async (orijinal) => {
+  const g = await orijinal<typeof import("../src/doktrin/openaire-topla")>();
+  return { ...g, openaireDiliminiTazele: vi.fn(g.openaireDiliminiTazele) };
+});
+vi.mock("../src/arsiv/is-izi", async (orijinal) => ({ ...(await orijinal<typeof import("../src/arsiv/is-izi")>()), isIziYaz: vi.fn() }));
 vi.mock("../src/karsi-tez/aday", async (orijinal) => ({ ...(await orijinal<typeof import("../src/karsi-tez/aday")>()), sonTarihiTazele: vi.fn() }));
 vi.mock("../src/uyum/nobet", async (orijinal) => ({ ...(await orijinal<typeof import("../src/uyum/nobet")>()), kaynakNobeti: vi.fn() }));
 vi.mock("../src/arsiv/kuyruk", async (orijinal) => {
   const g = await orijinal<typeof import("../src/arsiv/kuyruk")>();
-  return { ...g, geceYenidenKuyrukla: vi.fn(g.geceYenidenKuyrukla) };
+  return { ...g, geceYenidenKuyrukla: vi.fn(g.geceYenidenKuyrukla), vektorKuyrugunuDoldur: vi.fn(g.vektorKuyrugunuDoldur) };
 });
 vi.mock("../src/arsiv/takip", async (orijinal) => {
   const g = await orijinal<typeof import("../src/arsiv/takip")>();
@@ -118,8 +125,8 @@ describe("gece cron'u: kaynak nöbeti üçüncü, sınır günleri dördüncü v
   let hata: MockInstance;
   beforeEach(() => {
     sira.length = 0;
-    kuyruk.mockImplementation(async () => void sira.push("kuyruk") as never);
-    takip.mockImplementation(async () => void sira.push("takip") as never);
+    kuyruk.mockImplementation(async () => (sira.push("kuyruk"), 0));
+    takip.mockImplementation(async () => (sira.push("takip"), { istek: 0, guncellenen: 0, uyarilar: [] }));
     nobet.mockImplementation(async () => (sira.push("nobet"), "okundu"));
     sonTarih.mockImplementation(async (_ab, kaynak) => void sira.push(kaynak));
     hata = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -244,6 +251,84 @@ describe("doktrin cron'u", () => {
     await zamanlanmisKur()(doktrinDenetleyicisi, ENV, ctx);
     await expect(Promise.all(bekleyenler)).resolves.toBeDefined();
     expect(hata.mock.calls.map((c) => c[0])).toEqual([JSON.stringify({ olay: "doktrin_toplama_hatasi" })]); // sabit satır: hata iletisi yazılmaz
+  });
+});
+
+describe("her adım iz bırakır", () => {
+  const iz = vi.mocked(isIziYaz);
+  const kuyruk = vi.mocked(geceYenidenKuyrukla);
+  const doldurma = vi.mocked(vektorKuyrugunuDoldur);
+  const takip = vi.mocked(gunlukTakip);
+  const nobet = vi.mocked(kaynakNobeti);
+  const sonTarih = vi.mocked(sonTarihiTazele);
+  const topla = vi.mocked(doktrinDeposunuTazele);
+  const openaire = vi.mocked(openaireDiliminiTazele);
+  const SIMDI = Date.UTC(2026, 11, 27, 0, 30);
+  const VERITABANI = { ad: "sicak" } as never;
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    kuyruk.mockResolvedValue(0);
+    doldurma.mockResolvedValue(0);
+    takip.mockResolvedValue({ istek: 0, guncellenen: 0, uyarilar: ["takip_gun_yok"] });
+    nobet.mockResolvedValue("okundu");
+    sonTarih.mockResolvedValue(undefined);
+    topla.mockResolvedValue("guncel");
+    openaire.mockResolvedValue("yazildi");
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    for (const f of [iz, kuyruk, doldurma, takip, nobet, sonTarih, topla, openaire]) f.mockReset();
+  });
+  const kos = async (cron: string): Promise<unknown[][]> => {
+    iz.mockClear();
+    const { ctx, bekleyenler } = sahteBaglam();
+    await zamanlanmisKur({ manifestler: { kaynaklar: {} } as never, saat: { simdi: () => SIMDI, bekle: async () => undefined } })({ ...DENETLEYICI, cron } as ScheduledController, { ARSIV_SICAK: VERITABANI } as unknown as Env, ctx);
+    await Promise.all(bekleyenler);
+    for (const [db, , , simdi] of iz.mock.calls) expect([db, simdi]).toEqual([VERITABANI, SIMDI]);
+    return iz.mock.calls.map(([, ad, neden]) => [ad, neden]);
+  };
+
+  test("basarili_kosu_her_is_icin_bir_iz", async () => {
+    expect(await kos(GECE_CRONU)).toEqual([["gece_vektor", null], ["takip", null], ["nobet", null], ["sinir_gunu", null]]);
+    expect(await kos(DOLDURMA_CRONU)).toEqual([["vektor_doldurma", null]]);
+    expect(await kos(DOKTRIN_CRONU)).toEqual([["doktrin", null], ["openaire", null]]);
+    expect(await kos(KANARYA_CRONU)).toEqual([["kanarya", null]]);
+  });
+
+  test("dusen_is_hata_adiyla_iz_birakir_oburleri_surer", async () => {
+    kuyruk.mockRejectedValue(new TypeError("gizli ayrıntı"));
+    sonTarih.mockRejectedValueOnce(new RangeError("gizli ayrıntı"));
+    doldurma.mockRejectedValue(new Error("gizli ayrıntı"));
+    expect(await kos(GECE_CRONU)).toEqual([["gece_vektor", "TypeError"], ["takip", null], ["nobet", null], ["sinir_gunu", "RangeError"]]);
+    expect(sonTarih).toHaveBeenCalledTimes(2);
+    expect(await kos(DOLDURMA_CRONU)).toEqual([["vektor_doldurma", "Error"]]);
+  });
+
+  // Takip, nöbet ve toplama fırlatmadan da düşer: dönen sonuç okunmazsa düşen gece başarı görünürdü.
+  test("firlatmadan_dusen_is_basari_sayilmaz", async () => {
+    nobet.mockResolvedValue("atlandi");
+    for (const uyari of ["takip_beklenmeyen_hata", "takip_kaynak_kapali"]) {
+      takip.mockResolvedValue({ istek: 0, guncellenen: 0, uyarilar: [uyari] });
+      expect(await kos(GECE_CRONU)).toEqual([["gece_vektor", null], ["takip", uyari], ["nobet", "atlandi"], ["sinir_gunu", null]]);
+    }
+    for (const neden of ["kuyruk_olculemedi", "kota:gomme_parca_aylik"] as const) {
+      kuyruk.mockResolvedValueOnce(neden);
+      expect((await kos(GECE_CRONU))[0]).toEqual(["gece_vektor", neden]);
+    }
+    for (const neden of ["kuyruk_olculemedi", "basarisiz_birikti", "kota:vektor_saklanan"] as const) {
+      doldurma.mockResolvedValueOnce(neden);
+      expect(await kos(DOLDURMA_CRONU)).toEqual([["vektor_doldurma", neden]]);
+    }
+    for (const sonuc of ["atlandi", "yetersiz", "ayar:UA_ILETISIM"] as const) {
+      topla.mockResolvedValue("guncel");
+      openaire.mockResolvedValue(sonuc);
+      expect(await kos(DOKTRIN_CRONU)).toEqual([["doktrin", null], ["openaire", sonuc]]);
+      topla.mockResolvedValue(sonuc);
+      expect(await kos(DOKTRIN_CRONU)).toEqual([["doktrin", sonuc]]);
+    }
+    topla.mockResolvedValue("yazildi");
+    expect(await kos(DOKTRIN_CRONU)).toEqual([["doktrin", null]]);
   });
 });
 

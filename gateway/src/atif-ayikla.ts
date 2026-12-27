@@ -20,7 +20,7 @@
 //              (kısaltma noktası cümleyi bitirmez). Aynı dairenin art arda numaraları ("… K., 2021/3 E., 2022/4 K.") ayrı atıflardır. Genel Kurul yazımı "2017/11-10" → "2017/10" (bkz.
 //              `No`). Yılı yazılmamış karar numarası ("2010/8-231 E. 255 K.", "12.3.1996, 22567/5678"), tireli numara ("2025-6564 E.") ve iki haneli yıl ("E. 25/6564") tamamlanmaz: atıf
 //              üretmez, sayılır. "9. HD ve 22. HD kararları: …"ndaki numara iki daireye de yazılmaz, sayılır.
-//     tarih  : isteğe bağlı ("12.03.2025", "12/3/2025", "12-3-2025", "12 Mart 2025", "T. …", "K.T. …", "… T."). Esas numarasından ya da daire adından HEMEN önce yazılmışsa atıfın kendi
+//     tarih  : isteğe bağlı ("12.03.2025", "12/3/2025", "12-3-2025", "12 Mart 2025", "T. …", "K.T. …", "… T."). Esas numarasından ya da daire adından HEMEN önce yazılmışsa atfın kendi
 //              iddiasıdır, olduğu gibi alınır (yanlışsa doğrulama gösterir). Karar numarasından HEMEN sonra yazılmışsa ancak yılı karar yılını tutuyorsa alınır: orada başka bir belgenin
 //              tarihi de yazabilir. "… tarihinde kesinleşti" gibi olay tarihi ve geçersiz takvim günü alınmaz.
 //   Kanun    = kanun + madde (ikisi de zorunlu). Üç adım: kanunu anan yerler (çapa), madde ifadeleri, maddeyi kanuna bağlama.
@@ -55,8 +55,8 @@
 //              cümleyi bitirmez), ≤ 25 karakter içinde ve araya başka "madde" girmeden "fıkra" sözcüğü aranır; daha uzak yazımlar yakalanmaz.
 // Metin önce biçiminden arındırılır (`metniHazirla`): Markdown vurgusu, köprü, dipnot imi ve basit HTML atılır, tireyle bölünmüş sözcük birleşir, satır başındaki liste
 // numarası ("1. Madde 5", "2. TBK") liste imi olur. Cümle içindeki tek satır sonu (e-posta, PDF kopyası) boşluk sayılır; boş satır, liste imi ve cümle sonundan sonraki satır sonu sınırdır.
-// Ayıklanmayanlar sonuçta yer almaz: ayıklayıcı yalnız tanıdığı atıfı verir (eksik tanıma yanlış "bulundu" üretmez; tanınmayan atıf doğrulanmaz).
-// Ancak atlananlar GÖRÜNÜR kalır; çağıran iki sayacı da uyarıya çevirir: hiçbir atıfın parçası olmayan karar numaraları (`ayiklanamayanNumara`) ve kanunu tanınmayan ya da
+// Ayıklanmayanlar sonuçta yer almaz: ayıklayıcı yalnız tanıdığı atfı verir (eksik tanıma yanlış "bulundu" üretmez; tanınmayan atıf doğrulanmaz).
+// Ancak atlananlar GÖRÜNÜR kalır; çağıran iki sayacı da uyarıya çevirir: hiçbir atfın parçası olmayan karar numaraları (`ayiklanamayanNumara`) ve kanunu tanınmayan ya da
 // kanununa bağlanamayan madde anışları (`cozulemeyenKanunMaddesi`: aynı cümlede, bölümün ya da tablonun başlığında veya önceki cümlede bir kanun anılıyor; araya yönetmelik ya da sözleşme gibi başka bir
 // metin girmiyor).
 //
@@ -157,7 +157,7 @@ function maddeAnahtari(madde: string): string {
   return no === null ? madde.trim().toLowerCase() : maddeNoYaz(no);
 }
 
-/** Atıfın kimliği (alıntı ve tarih kimliğe GİRMEZ): aynı karar/madde aynı anahtarı taşır. */
+/** Atfın kimliği (alıntı ve tarih kimliğe GİRMEZ): aynı karar/madde aynı anahtarı taşır. */
 export function atifAnahtari(a: Atif): string {
   if (a.tur === "kanun") return `kanun|${a.no.replace(/^0+(?=[0-9])/, "")}|${maddeAnahtari(a.madde)}|${a.fikra ?? ""}`;
   const e = numaraAyir(a.esas_no);
@@ -186,7 +186,7 @@ export function atifMetni(a: Atif): string {
 /** `satirlar`: özgün metnin satır başları; cümle içinde bölünen satırın sonu boşluğa çevrilse de. */
 type Metin = { t: string; oz: string; satirlar: readonly { bas: number }[]; sirasiz: number; essiz: readonly { bas: number }[]; tireliler: readonly TireliNumara[]; numaralar: readonly SatirNumarasi[]; surenCumle?: boolean; ayniKanun?: boolean };
 
-// Aracı en çok yapay zekâ ajanları çağırır; taslakları Markdown'dır ya da bir sayfadan kopyalanmış basit HTML taşır. İşaret atıfın iki parçasını ayırmasın diye katlamadan ÖNCE atılır:
+// Aracı en çok yapay zekâ ajanları çağırır; taslakları Markdown'dır ya da bir sayfadan kopyalanmış basit HTML taşır. İşaret atfın iki parçasını ayırmasın diye katlamadan ÖNCE atılır:
 // iki kopya da aynı temiz metinden üretildiği için hizalama bozulmaz (konumlar ham metne çevrilmez, yalnız sıralamada kullanılır).
 
 /** "[KVKK](https://…)": adı kalır. Ayraçtaki söz adrese benzemiyorsa ("[TCK](142/1)") köprü değildir. */
@@ -216,7 +216,7 @@ const BOLUNMUS_SOZCUK = /(?<=\p{L})(?:[¬\u00AD]\s{0,4}|[-‐][^\S\n]{0,2}\n[^\S
 /** "§ 49", "§§ 49, 50", "art. 49": madde işaretidir. Sayıdan ya da tarihten sonraki "§" ise bir AİHM/AYM kararının paragraf numarasıdır ("05/12/2013, § 43"; gerçek kararlardaki 451 "§"ün hepsi böyle), dokunulmaz. */
 const MADDE_YERINE = /(?<!\d[^\S\n]?[,;]?[^\S\n]{0,3})§{1,2}[^\S\n]{0,2}\n?[^\S\n]{0,2}\d(?:[\d/]{0,8}(?:[^\S\n]?[,;]|[^\S\n](?:ve|ile|veya))[^\S\n]§{1,2}[^\S\n]{0,2}\d){0,20}|(?<!\p{L})art(?:\.|(?=\s))[^\S\n]{0,2}(?=\n?[^\S\n]{0,2}\d)/giu;
 const ISARETI_YAZ = /§{1,2}[^\S\n]{0,2}|^art\.?[^\S\n]{0,2}/giu;
-/** İki atıfın arası: "m. 49 / 4721 sayılı Kanun m. 23". "2019 / 4721 sayılı karar"da ise tek numaradır. */
+/** İki atfın arası: "m. 49 / 4721 sayılı Kanun m. 23". "2019 / 4721 sayılı karar"da ise tek numaradır. */
 const ATIF_ARASI = /(?<!(?<!\p{N})(?:19|20)\d{2})([^\S\n]{1,3})\/(?=[^\S\n]{1,3}\d{3,4}[^\S\n]{0,3}(?:sayılı|s\.|sy\.))/giu;
 /** Çizgi ve ok yazımları tek biçime iner ("TBK — m. 49", "m. 49‑51", "TBK → m. 49"); görünmez karakterler atılır. */
 const cizgileriSadelestir = (s: string): string => s.replace(/[\u200B-\u200D\u2060]/g, "").replace(/[\u2010\u2011]/g, "-").replace(/[—―−‒→]/g, "–").replace(ATIF_ARASI, "$1;");
@@ -240,7 +240,7 @@ const YARIM_MADDE = /(?:(?<!\p{L})(?:(madde)|(?:mad|md|m|art)\.?)|§)[^\S\n]*$/i
 const SUREN_SATIR = /((?:\d[^\s,]{0,8}|madde\p{L}{0,8})[^\S\n]{0,2})?(?:[,–-]|(?<!\p{L})(?:ve|veya|ya da|ile|ila|ilâ))[^\S\n]*$/iu;
 /** Satır başındaki sayıdan sonra (katlanmış): "18. 19. ve 20. maddeleri". İki sayının arasında hep ayraç vardır; yoksa uzun bir rakam dizisi her yerinden bölünür, süre katlanır. */
 const SUREN_MADDELER = /^\d{1,3}(?!\d)\.?(?:(?:[^\S\n]?[,–-][^\S\n]?|(?:[^\S\n]|(?<=\.))(?:(?:ve|veya|ile|ila)[^\S\n]?)?)\d{1,3}(?!\d)\.?){0,12}[^\S\n]?(?:'?(?:i?nci|u?ncu)[^\S\n])?maddeler/u;
-/** Numaradan sonra bunlar geliyorsa sayı önceki satırın atıfınındır: "TBK⏎49. uyarınca". */
+/** Numaradan sonra bunlar geliyorsa sayı önceki satırın atfınındır: "TBK⏎49. uyarınca". */
 const SUREN_SOZ = /^(?:uyarınca|gereğince|gereği(?!\p{L})|hükm|mucibince|(?:kapsamı|anlamı|çerçevesi|bağlamı)nda|(?:yönü|açısı|bakımı)ndan)/u;
 /** Tamlamayla biten satır (katlanmış); tamlanan sonraki satırdadır: "KVKK'nın⏎5. hükmü", "6098 sayılı Kanunun⏎49. hükmü". */
 const TAMLAMA_SONU = /(?:['’]n?[iu]n|(?:kanun|yasa)(?:unun|un|nin|sinin))[^\S\n]*$/u;
@@ -508,7 +508,7 @@ function maddelerinYonu(oncesi: string): "duz" | "ters" | "belirsiz" {
     const bas = Math.max(0, son);
     const arada = metin.slice(bas, k.index);
     son = k.index + k[0].length;
-    // "m. 5 / 6698 sayılı Kanun, m. 49": m. 5'in önünde kanun yoksa çizgi iki atıfı ayırıyor da, maddeyi ardındaki kanuna bağlıyor da olabilir
+    // "m. 5 / 6698 sayılı Kanun, m. 49": m. 5'in önünde kanun yoksa çizgi iki atfı ayırıyor da, maddeyi ardındaki kanuna bağlıyor da olabilir
     const ara = yon === "duz" && bas > 0 ? arada : arada.replace(CIZGIDEN_KANUNA, (c) => " ".repeat(c.length));
     const x = KANUNDAN_ONCEKI_MADDE.exec(ara);
     if (x !== null && !CUMLE_BITTI.test(x[1]!)) {
@@ -534,7 +534,7 @@ function maddelerinYonu(oncesi: string): "duz" | "ters" | "belirsiz" {
 /** `gecersizFikra`: metinde bir fıkra anılıyordu ama 1–99 sayısına çözülemedi (0, > 99, sözcük, "son"…): atıf şemaya uysun diye fıkrasız verilir, ancak işaretlenir. */
 type Aday = { bas: number; atif: Atif; yer: Yer; gecersizFikra?: true; tablodaki?: TablodakiKanun; zincir?: true };
 type Aralik = { bas: number; son: number };
-/** Atıfın metinde yazıldığı yer. `sahip`: kanunun ya da mahkemenin anıldığı söz; `numara`: madde ya da esas ve karar numarası; `bas`: atıfı baştan anlatan sözün başı ("m. 49, 50 TBK"da 50 için "m."). */
+/** Atfın metinde yazıldığı yer. `sahip`: kanunun ya da mahkemenin anıldığı söz; `numara`: madde ya da esas ve karar numarası; `bas`: atfı baştan anlatan sözün başı ("m. 49, 50 TBK"da 50 için "m."). */
 type Yer = { bas: number; sahip: Aralik; numara: Aralik };
 /** Atıftaki adın tabloda karşılık geldiği kanun. */
 export type TablodakiKanun = { no: string; ad: string };
@@ -780,7 +780,7 @@ const TARIH_ISARETI = `(?:(?:karar${B}{1,3}|k${B}?\\.?${B}?)?(?:t(?:arih\\p{L}{0
 const TARIH_SOZU = `${TARIH_ISARETI}${TARIH}${B}{0,3}(?:tari?h\\p{L}{0,4}|gun(?:lu)?|t)?(?!\\p{L})\\.?${B}{0,3}[,;:|)–-]?${B}{0,3}(?:(?:ve|ile)${B}{1,3})?(?:sayili${B}{1,3})?`;
 const TARIH_BASI = "(?<!\\p{N}|\\p{N}[./-])";
 const TARIH_ONCE = new RegExp(`${TARIH_BASI}${TARIH_SOZU}[,(:]?${B}{0,3}$`, "u");
-/** "05.02.2020 tarihli Yargıtay 9. HD kararı (…)": dairenin hemen önündeki tarih. "Tarihli" yazmıyorsa ya da araya virgül giriyorsa önceki atıfın olabilir. */
+/** "05.02.2020 tarihli Yargıtay 9. HD kararı (…)": dairenin hemen önündeki tarih. "Tarihli" yazmıyorsa ya da araya virgül giriyorsa önceki atfın olabilir. */
 const TARIH_DAIREDEN_ONCE = new RegExp(`${TARIH_BASI}${TARIH}${B}{0,3}(?:tari?h\\p{L}{0,4}|gun(?:lu)?)${B}{1,3}$`, "u");
 /** Karar numarasının ardındaki tarih; "… tarihinde kesinleşti" olay tarihidir, alınmaz. Grup 5: tarihten sonraki söz. */
 const TARIH_SONRA = new RegExp(`^${B}{0,3}(?:${SAYILI}(?!\\p{L})${B}{0,3})?[,;([|–-]{0,2}${B}{0,3}(?:ve${B}{1,3})?${TARIH_ISARETI}${TARIH}(?!${B}{0,3}(?:tarihinde|gunu))(${B}{0,3}(?:tarih(?:li)?|gun(?:lu)?)(?!\\p{L}))?`, "u");
@@ -899,11 +899,11 @@ function ciftOku(t: string, once: string, e: No, k: No, zincir: boolean): Numara
 
 type KararAdayi = Aday & { atif: KararAtfi };
 
-/** Numaradan SONRA yazılan tarih ancak yılı karar yılını tutuyorsa atıfındır; tutmuyorsa başka bir belgenindir ("… 2020/567 K. ve 12.03.2021 tarihli bilirkişi raporu"). */
+/** Numaradan SONRA yazılan tarih ancak yılı karar yılını tutuyorsa atfındır; tutmuyorsa başka bir belgenindir ("… 2020/567 K. ve 12.03.2021 tarihli bilirkişi raporu"). */
 const yiliTutan = (tarih: string | null, karar: No): string | null => (tarih !== null && tarih.startsWith(`${karar.yil}-`) ? tarih : null);
 
 /**
- * Karar atıfları. Atıfa dönüşen (tüketilen) numaraların yazımları `kullanilan`a eklenir. Numara kural olarak kendinden önceki dairenindir; hemen ardında "sayılı <kurum>" yazıyorsa o kurumun,
+ * Karar atıfları. Atfa dönüşen (tüketilen) numaraların yazımları `kullanilan`a eklenir. Numara kural olarak kendinden önceki dairenindir; hemen ardında "sayılı <kurum>" yazıyorsa o kurumun,
  * sahibi yokken ardında ayraçla ya da çizgiyle kapanan bir daire yazıyorsa o dairenindir (I-5).
  */
 function kararAdaylari({ t }: Metin, kurumlar: readonly Kurum[], nolar: readonly No[], kullanilan: Set<string>): Aday[] {
@@ -1012,7 +1012,7 @@ function kararAdaylari({ t }: Metin, kurumlar: readonly Kurum[], nolar: readonly
     }
     if (onceki !== null && (onceki.atif.tarih === undefined || geciciTarihli(onceki))) {
       const x = TARIH_SONRA.exec(t.slice(konum, konum + TARIH_PENCERESI));
-      // "…; 14.05.2012 tarihli Yargıtay 22. HD …": tarih sonraki atıfındır
+      // "…; 14.05.2012 tarihli Yargıtay 22. HD …": tarih sonraki atfındır
       const sonrakinin = x !== null && x[5] !== undefined && sinir - (konum + x[0].length) <= 3 && t[konum + x[0].length] !== ",";
       const ardi = x === null ? "" : t.slice(konum + x[0].length, konum + x[0].length + 80);
       // "12.03.2025 T. ve Yargıtay 9. HD …": işaret tarihi kapatır; "12.03.2025 tarihli ve …"da ad henüz gelmemiştir
@@ -1147,7 +1147,7 @@ function adinYili(m: Metin, konum: number): boolean {
 }
 /**
  * "Sayılı"sız numaranın madde sözü burada bitiyor: metnin ya da cümle parçasının sonu, bir işaret ya da başka bir kanunun atfı geliyor ("2004 m. 68", "(2004 m. 68/1-a)", "2004 m. 68 ve 69;", "2004 m. 68 ve 6100 m. 317").
- * Cümle sürüyorsa ("2004 m. 62 uyarınca") yıla benzeyen numara atıf sayılmaz, okunamayan madde diye sayılır. Ayrığı `surenCumle`dir: atıfı kanuna bağlayan söz de bitişten sayılır.
+ * Cümle sürüyorsa ("2004 m. 62 uyarınca") yıla benzeyen numara atıf sayılmaz, okunamayan madde diye sayılır. Ayrığı `surenCumle`dir: atfı kanuna bağlayan söz de bitişten sayılır.
  */
 const MADDE_KALEMI = `\\d{1,4}(?!\\p{N})(?:${B}?[/.–-]${B}?(?:\\d{1,2}|\\p{L}{1,2})(?![\\p{L}\\p{N}])|\\((?:\\d{1,2}|\\p{L})\\)){0,5}`;
 const [TEK_BASINA_MADDE, SUREN_MADDE] = ["", `|${B}{1,3}(?:uyarinca|geregi|huku?m|mucib|kapsam|cercev|gore)`].map((ardi) => new RegExp(
@@ -1378,7 +1378,7 @@ class KanunTanimlari {
 }
 /**
  * Bu eski kanunun tanımı yalnız kendi cümlesinde geçerlidir: 5237 dönemi kararları 765'i numarasıyla bir kez anar, sonra "TCK" derken 5237'yi kasteder (gerçek kararlarda metnin kalanına yayılan 99
- * atıfın 92'si yanlıştı). Öbürleri yayılır: 818 ve 743'ün yayılan bütün atıfları, 6762'nin 28'inin 21'i doğruydu.
+ * atfın 92'si yanlıştı). Öbürleri yayılır: 818 ve 743'ün yayılan bütün atıfları, 6762'nin 28'inin 21'i doğruydu.
  */
 const CUMLESIYLE_SINIRLI = "765";
 /**
@@ -1430,7 +1430,7 @@ function kanunCapalariniBul(m: Metin): KanunCapasi[] {
   let capalar: KanunCapasi[] = [];
   const tanimlar = new KanunTanimlari();
   /**
-   * Tablodaki adın tanımı. Tablonun o ad için bilmediği numara yazım hatasıdır ("5275 sayılı CMK"): atıfın kendisinde kalır, metnin kalanına yayılmaz. Eskisinin kendi kısaltması varsa
+   * Tablodaki adın tanımı. Tablonun o ad için bilmediği numara yazım hatasıdır ("5275 sayılı CMK"): atfın kendisinde kalır, metnin kalanına yayılmaz. Eskisinin kendi kısaltması varsa
    * ("6762 sayılı … Kanunu (eTTK)") yalın "TTK" yürürlüktekidir. Yalnız "mülga" diye nitelenmişse kendi cümlesinde yayılmaz ("6762 sayılı mülga TTK m. 20 ile TTK m. 18"), başka cümlede yayılır ve
    * işaretlenir (`tablodaki`): kararlar davayı anlatırken yalın "TTK" ile de eskisini anar (11. HD 2018/2502). Çok anlamlı adın (BK, MK) tek ipucu tanımdır, orada hep yayılır.
    */
@@ -1661,7 +1661,7 @@ type MaddeOgesi = {
 type MaddeIfadesi = { bas: number; son: number; ogeler: MaddeOgesi[]; isaretli: boolean; cogul: boolean; dusen?: MaddeOgesi; supheli?: true; numarali?: true };
 
 /**
- * Bir listeden en çok bu kadar madde alınır: fazlası çıkan atıfın tavanını zaten aşar (`atifTavaniAsildi`). Liste yine sonuna kadar okunur; yoksa kapanış sözcüğü ("… maddeleri") ve ardındaki kanun
+ * Bir listeden en çok bu kadar madde alınır: fazlası çıkan atfın tavanını zaten aşar (`atifTavaniAsildi`). Liste yine sonuna kadar okunur; yoksa kapanış sözcüğü ("… maddeleri") ve ardındaki kanun
  * ("m. 1, 2, … TBK") görülmez, kalan maddeler sessizce düşer.
  */
 const LISTE_AZAMI = AYIKLANAN_ATIF_AZAMI + 1;
@@ -1858,10 +1858,10 @@ function komsuNumara(m: Metin, bas: number, son: number, no: number, yon: "geri"
   }
   return sonuc;
 }
-/** Aynı satırda `s`den önceki ("Dayanak: 1. TMK m. 1, 2. Zamanaşımı") ve sonraki ("TMK m. 1, 2. Zamanaşımı, 3. Görev") numara yazılı mı? `bas`: `s`nin ait göründüğü atıfın başı. */
+/** Aynı satırda `s`den önceki ("Dayanak: 1. TMK m. 1, 2. Zamanaşımı") ve sonraki ("TMK m. 1, 2. Zamanaşımı, 3. Görev") numara yazılı mı? `bas`: `s`nin ait göründüğü atfın başı. */
 const oncekiNumara = (m: Metin, bas: number, s: MaddeOgesi): Komsu => komsuNumara(m, bas - satirBasi(m, bas).length, bas, s.sayi - 1, "geri");
 const sonrakiNumara = (m: Metin, s: MaddeOgesi): Komsu => komsuNumara(m, s.son, s.son + m.oz.slice(s.son, s.son + 200).split("\n", 1)[0]!.length, s.sayi + 1, "ileri");
-/** `bas`ta başlayan atıfa ait görünen `s` liste numarası da olabilir: komşu numara yazılı ya da satır numarayla başlıyor. */
+/** `bas`ta başlayan atfa ait görünen `s` liste numarası da olabilir: komşu numara yazılı ya da satır numarayla başlıyor. */
 const numaraOlabilir = (m: Metin, bas: number, s: MaddeOgesi): boolean => oncekiNumara(m, bas, s) !== null || sonrakiNumara(m, s) === "liste" || (s.sayi <= 9 && NUMARALI_BASI.test(satirBasi(m, bas)));
 /** Açılan tırnak yeni kalemin başı olabilir ("TBK m. 49, [2.] "Zarar""); artan listede numara yoksa cümlenin başıdır ("m. 49, [50.] "Zarar" kavramı"). */
 const tirnakliKalem = (m: Metin, onceki: MaddeOgesi, s: MaddeOgesi): boolean =>
@@ -1882,7 +1882,7 @@ function cumleSonunda(m: Metin, onceki: MaddeOgesi, s: MaddeOgesi, ardi: string)
 /**
  * Açık listenin son sayısı `s`, ardından (`ardi`) düz söz ya da açılan ayraç gelirken madde midir ("m. 5 ve 6 işleme şartlarını düzenler", "m. 2, 7 (kanal adları)")? Miktar da olabilir ("m. 18 ve 30 işçi").
  * Noktayla bitiyorsa `cumleSonunda`ya bakılır. Sayı öncekini izlemiyorsa ancak ardındaki söz sayılmayan bir sözse maddedir: sayılabilir adların hepsi yazılamaz ("m. 18 ve 30 traktör"), listeyi "ve" ile kapatması
- * da kanıt değildir ("m. 5, 6 ve 20 Kurul kararı"). Bu, gerçek metinde (20.009 karar, depodaki ajan yazısı) birkaç doğru atıfı sayaca bırakır.
+ * da kanıt değildir ("m. 5, 6 ve 20 Kurul kararı"). Bu, gerçek metinde (20.009 karar, depodaki ajan yazısı) birkaç doğru atfı sayaca bırakır.
  */
 function duzSozdenOnceMadde(m: Metin, onceki: MaddeOgesi, s: MaddeOgesi, ardi: string, ayrac: string): boolean {
   const izliyor = s.sayi === onceki.sayi + 1;
@@ -2071,7 +2071,7 @@ const NUMARA_UZAKLIGI = 1000;
 /** ")"den sonra metin, paragraf ya da cümle bitiyor: numaranın adlandırdığı bir şey yok. */
 const AYRACTAN_SONRA_BITTI = /^[^\S\n]{0,3}(?:$|[.,;:!?…)]|\n(?:\s|$))/;
 /**
- * Sayının (`s`) ardındaki ")": "(TBK m. 49, 50)"de atıfın ayracını kapatır (null), "1) TMK m. 1, 2) TBK m. 49"da liste numarasının işaretidir ("liste"). İki ölçüte bakılır: ayraç aynı paragrafta açılmış mı,
+ * Sayının (`s`) ardındaki ")": "(TBK m. 49, 50)"de atfın ayracını kapatır (null), "1) TMK m. 1, 2) TBK m. 49"da liste numarasının işaretidir ("liste"). İki ölçüte bakılır: ayraç aynı paragrafta açılmış mı,
  * önceki ya da sonraki numara yazılı mı? Ayrışıyorlarsa ya da ayraçtan sonra cümle bitiyorsa ("(bkz. 1) TMK m. 1, 2) HMK m. 2, 3).") hangisi olduğu belli değildir ("belirsiz").
  */
 function ayracliNumara(m: Metin, s: MaddeOgesi): "liste" | "belirsiz" | null {
@@ -2091,7 +2091,7 @@ function ayracliNumara(m: Metin, s: MaddeOgesi): "liste" | "belirsiz" | null {
 }
 
 /**
- * Sayının (`s`) ardındaki tire "1- TMK m. 1, 2- TBK m. 49"da liste numarasının işaretidir ("liste"); "TMK m. 1, 2 - TBK m. 49"da iki atıfın arasıdır, "m. 5, 6 - işleme şartları"nda açıklama (null). Liste
+ * Sayının (`s`) ardındaki tire "1- TMK m. 1, 2- TBK m. 49"da liste numarasının işaretidir ("liste"); "TMK m. 1, 2 - TBK m. 49"da iki atfın arasıdır, "m. 5, 6 - işleme şartları"nda açıklama (null). Liste
  * 1'den başlar: önceki numara da böyle yazılmışsa sayı liste numarasıdır. Yalnız sonraki numara yazılıysa, satır numarayla başlıyorsa ya da arada ayraç açılmışsa hangisi olduğu belli değildir ("belirsiz").
  */
 function tireliNumara(m: Metin, s: MaddeOgesi): "liste" | "belirsiz" | null {
@@ -2619,7 +2619,7 @@ function cumledekiKanun(m: Metin, capalar: readonly KanunCapasi[], c: number, f:
   return null;
 }
 
-/** İki kanunu tek madde listesine bağlayan söz: "GVK [ve] KDVK", "GVK [ya da] KDVK", "GVK[/]KDVK", "hem GVK [hem de] KDVK"; "GVK ya"da "ya" adın eki sanılır, geriye "da" kalır. " ;": iki atıfın arasındaki çizgi (`ATIF_ARASI`). Grup 1: söz. */
+/** İki kanunu tek madde listesine bağlayan söz: "GVK [ve] KDVK", "GVK [ya da] KDVK", "GVK[/]KDVK", "hem GVK [hem de] KDVK"; "GVK ya"da "ya" adın eki sanılır, geriye "da" kalır. " ;": iki atfın arasındaki çizgi (`ATIF_ARASI`). Grup 1: söz. */
 const KANUN_BAGI = /^\)?(?:[^\S\n]{1,3}(ve|veya|ve\/veya|(?:ya )?da|yahut|ile|hem|hem de)[^\S\n]{1,3}|[^\S\n]{0,3}\/[^\S\n]{0,3}|[^\S\n]{1,3};[^\S\n]{1,3})$/u;
 /** Tamlayandan başka bir hal eki almış kanun (katlanmış): "[Kanunda] ve İİK'nın 82 ve 83. maddeleri", "[GVK'da] hem KDVK'nın …". Sözü bitmiştir, ardındaki listeye ortak olmaz. */
 const HALLI_KANUN = new RegExp(`(?:(?:kanun(?:un)?|yasa(?:sin)?)(?:a|c[ae]|y?l[ae]|y[aeiu]|d[ae](?:ki|n)?)|${KESME}${B}?(?!n?[iu]n$)\\p{L}+)$`, "u");
@@ -2810,7 +2810,7 @@ function sozdenSayi([, carpan, yuz, on, bir]: RegExpMatchArray): number {
   const birlik = (soz: string | undefined): number => (soz === undefined ? 0 : BIRLER.findIndex((b) => soz.startsWith(b)) + 1);
   return (yuz === undefined ? 0 : 100 * Math.max(1, birlik(carpan))) + 10 * (ONLAR.findIndex((o) => o === on) + 1) + birlik(bir);
 }
-/** Maddenin yazıyla sırasını rakama çevirir: "HMK'nın beşinci maddesi" → "HMK'nın 5. maddesi". Bütün kurallar rakamla yazılmış gibi işler; atıfın gösterilen sözünde de rakam görünür. */
+/** Maddenin yazıyla sırasını rakama çevirir: "HMK'nın beşinci maddesi" → "HMK'nın 5. maddesi". Bütün kurallar rakamla yazılmış gibi işler; atfın gösterilen sözünde de rakam görünür. */
 function siralariRakamla(s: string): string {
   const t = katla(s);
   if (t.length !== s.length) return s;
@@ -2862,7 +2862,7 @@ function tabloMaddeleri(m: Metin, capalar: readonly KanunCapasi[], bolumKanunu: 
 /** Belgenin kendi maddelerinin sırası süren dizisi. `kanun`: maddeler bu kanundan alıntılanmış da olabilir ("TBK hükümleri⏎Madde 49. …", "m. 49 – Haksız fiil (TBK)"): bağlanmaz, sayılır. */
 type KendiDizi = { uyeler: MaddeIfadesi[]; kanun: KanunCapasi | null };
 
-/** Kanun atıfları ve atıfa çevrilemeyen madde anışlarının (kanun adı + madde) sayısı: kanununun numarası çözülemeyen, ayıklanmayan türden ya da kanununa bağlanamayan madde. */
+/** Kanun atıfları ve atfa çevrilemeyen madde anışlarının (kanun adı + madde) sayısı: kanununun numarası çözülemeyen, ayıklanmayan türden ya da kanununa bağlanamayan madde. */
 function kanunAdaylari(metin: Metin): { adaylar: Aday[]; cozulemeyen: number } {
   const capalar = kanunCapalariniBul(metin);
   const m: Metin = { ...metin, numaralar: satirNumaralari(metin, capalar) };
@@ -3168,14 +3168,14 @@ function kanunAdaylari(metin: Metin): { adaylar: Aday[]; cozulemeyen: number } {
   return { adaylar: kesinler, cozulemeyen: cozulemeyen.size };
 }
 
-/** Atıfın metindeki sözünün en büyük uzunluğu. */
+/** Atfın metindeki sözünün en büyük uzunluğu. */
 const SOZ_AZAMI = 120;
 /** Kanunla ya da mahkemeyle numara arasındaki karakter sayısı. */
 const uzaklik = ({ sahip, numara }: Yer): number => Math.max(numara.bas - sahip.son, sahip.bas - numara.son, 0);
 
 /** Okunan sözün yarıda kalan sözcüğü: "100. fıkra|sı". */
 const SOZCUGUN_KALANI = /(?<=\p{L})\p{L}{1,20}/uy;
-/** Atıfın metindeki sözü (`AtifAyiklamaSonucu.yerler`). `SOZ_AZAMI`ye sığmazsa kanunla maddenin arası atılır ("TBK … m. 56"); kanunun adı tek başına uzunsa ortası. */
+/** Atfın metindeki sözü (`AtifAyiklamaSonucu.yerler`). `SOZ_AZAMI`ye sığmazsa kanunla maddenin arası atılır ("TBK … m. 56"); kanunun adı tek başına uzunsa ortası. */
 function yerSozu(oz: string, { bas, sahip, numara }: Yer): string {
   const [ilk, ikinci] = sahip.bas < numara.bas ? [sahip, numara] : [numara, sahip];
   const sozcukSonu = (i: number): number => i + (burada(SOZCUGUN_KALANI, oz, i)?.[0].length ?? 0);
@@ -3198,13 +3198,13 @@ function yerSozu(oz: string, { bas, sahip, numara }: Yer): string {
 export type AtifAyiklamaSonucu = {
   atiflar: Atif[];
   /**
-   * Her atıfın metindeki sözü: `atifAnahtari` → "KVKK m. 5", "3713 sayılı Kanunun 3, 5/1, 53 maddeleri", "TBK … m. 56". Kanunun ya da mahkemenin anıldığı yerden numaranın sonuna kadardır, en çok
-   * `SOZ_AZAMI` karakterdir. Çağıran bunu atıfın yanında gösterir: madde yanlış kanuna bağlandıysa metni yazan bunu sözden görür. Aynı atıf birkaç kez yazılmışsa kanununa en yakın olanın sözüdür.
+   * Her atfın metindeki sözü: `atifAnahtari` → "KVKK m. 5", "3713 sayılı Kanunun 3, 5/1, 53 maddeleri", "TBK … m. 56". Kanunun ya da mahkemenin anıldığı yerden numaranın sonuna kadardır, en çok
+   * `SOZ_AZAMI` karakterdir. Çağıran bunu atfın yanında gösterir: madde yanlış kanuna bağlandıysa metni yazan bunu sözden görür. Aynı atıf birkaç kez yazılmışsa kanununa en yakın olanın sözüdür.
    * Biçim işaretleri atılmıştır; "§ 5" ve "art. 5", "m. 5" görünür.
    */
   yerler: ReadonlyMap<string, string>;
   /**
-   * Metindeki, hiçbir atıfın esas/karar numarası olarak tüketilmeyen farklı `YYYY/N` numarası sayısı (0 = ayıklanamayan olası atıf izi yok). Esas ve karar numarası olduğu işaretinden belli
+   * Metindeki, hiçbir atfın esas/karar numarası olarak tüketilmeyen farklı `YYYY/N` numarası sayısı (0 = ayıklanamayan olası atıf izi yok). Esas ve karar numarası olduğu işaretinden belli
    * olan ama okunmayan yazımlar da sayılır: "2025-6564 E., 2026-4478 K.", "E. 25/6564, K. 26/4478", "9. HD. 12.3.1996, 22567/5678".
    */
   ayiklanamayanNumara: number;
@@ -3225,12 +3225,12 @@ export type AtifAyiklamaSonucu = {
   /**
    * Numarası atıfta yazmayan, başka bir cümledeki ("4077 sayılı … Kanun") ya da sonradan yapılan tanımdan ("TMK m. 5 ve 3713 sayılı TMK m. 7") gelen ve tablonun aynı ada başka bir
    * kanun verdiği atıflar: `atifAnahtari` → tablodaki kanun (6502).
-   * Hangisinin kastedildiği kesin değildir: çağıran böyle bir atıfa "yok" demez. Aynı madde bir kez bile kendi numarasıyla anıldıysa burada yoktur.
+   * Hangisinin kastedildiği kesin değildir: çağıran böyle bir atfa "yok" demez. Aynı madde bir kez bile kendi numarasıyla anıldıysa burada yoktur.
    */
   tanimdanGelen: ReadonlyMap<string, TablodakiKanun>;
   /**
    * Maddesi kanunun yanında değil, bir listenin ya da zincirin devamında yazılmış atıfların `atifAnahtari`ları: "3713 sayılı Kanunun 3, 5/1, 53 maddeleri"nde 5/1 ve 53. Ceza kararları böyle
-   * bir listeyi adını yazmadan başka bir kanunun (TCK) maddeleriyle sürdürebilir: çağıran, kanunun son maddesini aşan böyle bir atıfa "yok" demez. Aynı madde bir kez bile doğrudan
+   * bir listeyi adını yazmadan başka bir kanunun (TCK) maddeleriyle sürdürebilir: çağıran, kanunun son maddesini aşan böyle bir atfa "yok" demez. Aynı madde bir kez bile doğrudan
    * kanunuyla anıldıysa burada yoktur.
    */
   zincirdenGelen: ReadonlySet<string>;
@@ -3253,7 +3253,7 @@ export function atiflariAyiklaDetay(metin: string, surenCumle = false, ayniKanun
   const kurumlar = kurumlariBul(m);
   const nolar = numaralariBul(m.t);
   const adaylar = [...kararAdaylari(m, kurumlar, nolar, kullanilan), ...kanunlar.adaylar].sort((a, b) => a.bas - b.bas);
-  // Atıfın parçası olarak tüketilmeyen `YYYY/N`: tanınmayan bir atıf biçiminin (örn. AYM başvuru numarası) izi olabilir.
+  // Atfın parçası olarak tüketilmeyen `YYYY/N`: tanınmayan bir atıf biçiminin (örn. AYM başvuru numarası) izi olabilir.
   const ayiklanamayanNumara = [...new Set(nolar.map((n) => n.yazim))].filter((n) => !kullanilan.has(n)).length + new Set(okunmayanNumaralar(m.t, kurumlar)).size;
   const gk = nolar.find((n) => n.orta && kullanilan.has(n.yazim));
 

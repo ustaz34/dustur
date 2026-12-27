@@ -66,7 +66,8 @@ describe("bedk_tek_kunye", () => {
 
   test("cümlesi değişen ya da kitabı kalkan sayfa hatadır, boş liste değildir", async () => {
     expect(await hata(ara(sayfa(KITAP, "Kararlar yeni yayınımızdadır.")))).toEqual(["ayristirma_kaymasi", "liste_ogeleri_okunamadi"]);
-    for (const adres of ["https://ornek.test/kitap.pdf", "/Kitap"]) expect(await hata(ara(sayfa(adres))), adres).toEqual(["ayristirma_kaymasi", "liste_bos"]);
+    // Kitabın adı duruyor ama dosyası başka sitede: satır görülür, okunamaz.
+    for (const [adres, ayrinti] of [["https://ornek.test/kitap.pdf", "liste_ogeleri_okunamadi"], ["/Kitap", "liste_bos"]] as const) expect(await hata(ara(sayfa(adres))), adres).toEqual(["ayristirma_kaymasi", ayrinti]);
   });
 
   test("kitabın dosyası hiç istenmez", async () => {

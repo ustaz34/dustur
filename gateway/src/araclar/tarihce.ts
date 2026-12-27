@@ -9,21 +9,15 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
-import { hamdanMetin } from "../arsiv/ham-metin";
-import { numaraninKanunlari } from "../arsiv/kanun-numarasi";
-import { butceyle } from "../arsiv/karar-kolu";
-import { ATIF_AZAMI, TAKIP_BEKLEYEN_ADI, TAKIP_HATALAR_ADI, TAKIP_KAYDI_ONEKI, TAKIP_SON_GUN_ADI } from "../arsiv/takip";
-import { arsivAl, girdiDogrula, saatAl, type FederasyonBaglami } from "../federasyon";
+import { girdiDogrula, type FederasyonBaglami } from "../federasyon";
 import { GirdiHatasi } from "../girdi-hatasi";
 import { adiylaKanun } from "../mevzuat-adi";
-import { KAYNAKTA_ORTAK_NOLAR } from "../ortak-numarali-kanunlar";
 import { Tarih } from "../tipler";
-import { aymUri, kanunUri, mevzuatUri } from "../tr-uri";
 import type { AracBaglami } from "./baglam";
+import { gecmisModulu } from "./gecmis-modulu";
 import { maddeNoCoz, type MaddeNo } from "./madde-ayikla";
 import { hedefCoz, MevzuatGetirGirdisi } from "./mevzuat";
-import { aracKaydet, guvenli, jsonBayt, YANIT_BAYT_HEDEFI, zarfKur, zarfSonucu } from "./ortak";
-import { tarihceModulu } from "./tarihce-yukle";
+import { aracKaydet, guvenli, zarfSonucu } from "./ortak";
 
 const { mevzuat_no, tr_uri, madde } = MevzuatGetirGirdisi.shape;
 /** Kanunu gösteren üç alan, iki araçta da aynı. */
@@ -65,17 +59,6 @@ export const MEVZUAT_TARIHCE_TANIMI = {
     "Yalnız kanunlar. Sonraki değişiklikler: mevzuat_takip. Yanıt hukuki görüş değildir.",
   sema: MevzuatTarihceGirdisi,
 } as const;
-
-/** Gövdenin kapıdan aldığı işlevler (`dayanak/tarihce-kopru.ts`). */
-const TARIHCE_ORTAK = { aymUri, kanunUri, mevzuatUri, arsivAl, saatAl, butceyle, zarfKur, jsonBayt, YANIT_BAYT_HEDEFI, GirdiHatasi, hamdanMetin, numaraninKanunlari, KAYNAKTA_ORTAK_NOLAR, ATIF_AZAMI, TAKIP_BEKLEYEN_ADI, TAKIP_HATALAR_ADI, TAKIP_KAYDI_ONEKI, TAKIP_SON_GUN_ADI };
-export type TarihceOrtak = typeof TARIHCE_ORTAK;
-
-/** Geçmiş ve takip gövdeleri; ilk çağrıda yüklenir. */
-export async function gecmisModulu(): Promise<Awaited<ReturnType<typeof tarihceModulu>>> {
-  const m = await tarihceModulu();
-  m.kur(TARIHCE_ORTAK);
-  return m;
-}
 
 export const mevzuatTarihce = guvenli("mevzuat_tarihce", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => {
   const g = girdiDogrula(MevzuatTarihceGirdisi, girdi);

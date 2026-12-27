@@ -11,10 +11,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 
+import { rgBolumBaslari } from "../../../src/araclar/resmi-gazete";
 import { fihrist, kalemGetir, kanaryaAlanlari as rgAlanlari } from "../../../src/kaynak/adaptorler/resmi-gazete";
 import { ara, kanaryaAlanlari as govAlanlari, metinGetir } from "../../../src/kaynak/adaptorler/mevzuat-gov";
 import type { Belge, MevzuatKunye, RGKalemi } from "../../../src/kaynak/ortak";
-import { alanDoluMu } from "../../../src/kanarya-sonucu";
+import { alanDoluMu, kanaryaSonucu } from "../../../src/kanarya-sonucu";
 import { AdaptorHatasi } from "../../../src/kaynak/hata";
 import type { KaynakIstemcisi } from "../../../src/kaynak/istemci";
 import { DEPO_KOKU, istemciYap } from "../yardimci";
@@ -110,6 +111,17 @@ describe("mevzuat.gov.tr araması (gerçek yanıt)", () => {
   });
 });
 
+test("gerçek kalem metni bölünürse her bölüm satır başında başlar ve bütçeyi aşmaz", async () => {
+  const { metin } = await kalem(yanit("rg-kalem-20261218-1.htm", "text/html"));
+  const butce = 250; // kayıt kısa: gerçek bütçe (28.000 karakter) onu bölmezdi
+  const baslar = rgBolumBaslari(metin, butce);
+  expect(baslar.length).toBeGreaterThan(2);
+  for (const [i, bas] of baslar.entries()) {
+    if (i > 0) expect(metin[bas - 1], metin.slice(bas - 20, bas + 20)).toBe("\n");
+    expect((baslar[i + 1] ?? metin.trimEnd().length) - bas).toBeLessThanOrEqual(butce);
+  }
+});
+
 describe("Resmî Gazete fihristi (gerçek yanıt)", () => {
   const cagir = () => fihrist(istemciYap("resmi_gazete", [yanit("rg-fihrist-20261218.htm", "text/html")]).istemci, { gun: "2026-12-18" });
 
@@ -126,6 +138,13 @@ describe("Resmî Gazete fihristi (gerçek yanıt)", () => {
     ]);
     const kurul = (s.ogeler as RGKalemi[])[4]!;
     expect([kurul.url, kurul.kimlik, kurul.tr_uri]).toEqual(["https://www.resmigazete.gov.tr/eskiler/2026/12/20261218-12.pdf", "rg:20261218-12", "tr://rg/2026-12-18/12"]);
+  });
+
+  test.each(["20261218-2.html", "20261218-2.docx", "20261218-2-1.htm", "20261218_2.htm"])("bir kalemin adı tanınmayan biçime dönerse (%s) eksik olduğu söylenir, kanarya da bozuk sayar", async (yeniAd) => {
+    const govde = Buffer.from(oku("rg-fihrist-20261218.htm")).toString("latin1").replace('"20261218-2.htm"', `"${yeniAd}"`);
+    const s = await fihrist(istemciYap("resmi_gazete", [new Response(Buffer.from(govde, "latin1"), { headers: { "content-type": "text/html" } })]).istemci, { gun: "2026-12-18" });
+    expect([s.toplam, s.uyarilar, s.okunamayan_satir, s.okunamayan_adlar]).toEqual([5, ["ayristirma_kaymasi_olasi"], 1, [yeniAd]]);
+    expect(kanaryaSonucu("resmi_gazete", 2, { tamam: true, veri: s }, Date.UTC(2026, 11, 18, 6), rgAlanlari({})).durum).toBe("bozuk");
   });
 
   test("kanaryanın beklediği her alan her kalemde dolu", async () => {

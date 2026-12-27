@@ -123,6 +123,12 @@ describe("aramanın ikinci sayfası istenmez", () => {
     expect((await ara(sayfa(TEK), { ...govde, sayfa: 1 }).sonuc).ogeler).toHaveLength(1);
   });
 
+  // Formla gelen sayfanın altındaki numaralar aramasız listenindir: sonucun kesildiğini göstermez.
+  test("arama sonucundaki sayfa bağlantısı tavan uyarısı düşürmez, aramasız listedeki düşürür", async () => {
+    for (const govde of [{ metin: "örnek" }, { sayi: "2026/45-5" }, { tarih_bas: "2026-01-01" }]) expect((await ara(sayfa(TEK), govde).sonuc).uyarilar).toEqual([]);
+    expect((await ara(sayfa(TEK), {}).sonuc).uyarilar).toEqual(["sonuc_tavani_kesildi"]);
+  });
+
   test("aramasız listenin sayfaları kalır", async () => {
     const { sonuc, ag } = ara(sayfa(TEK), { sayfa: 2 });
     expect((await sonuc).ogeler).toHaveLength(1);

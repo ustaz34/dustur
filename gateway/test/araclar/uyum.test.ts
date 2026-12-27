@@ -2633,8 +2633,9 @@ describe("celiski_taramasi: kismi (düzeltme turu 3): yanıt tam taramaymış gi
     expect(n).toMatch(new RegExp(`Bunlardan ${gruptaKismi}'i alan gruplarında`));
     expect(n).toContain("gruplar kural başına celiski_taramasi taşımaz");
     expect(n).toContain("adı geçmeyen gruplu bir kuralın çelişki taramasının tam olduğu söylenemez");
-    // doğru cümle: tam kayıtta celiski_taramasi + inceleme_notu, özette celiski_taramasi
-    expect(n).toContain("tam kayıtta celiski_taramasi ve inceleme_notu, özette celiski_taramasi alanı durumu yazar");
+    // durumun hangi alanda yazdığı genel nottadır; kısmi notu yinelemez (yinelediği 97 bayt bir kuralın tam metnini düşürüyordu)
+    expect(z.sorgu_yorumu.notlar.filter((x) => x.includes("tam kayıtta celiski_taramasi ve inceleme_notu, özette celiski_taramasi alanına bakın"))).toEqual([z.sorgu_yorumu.notlar[0]]);
+    expect(n).not.toContain("alanı durumu yazar");
     expect(n).not.toContain("her kuralın celiski_taramasi ve inceleme_notu alanları durumu yazar");
   });
 });
@@ -3208,13 +3209,14 @@ describe("üçüncü kart ölçümünün araca düşen üç bulgusu", () => {
     const YER_SAGLAYICI = { kisisel_veri: true, internet_hizmet_rolleri: ["yer_saglayici"] };
     const [not, ...fazla] = celiski(await sor({ profil: YER_SAGLAYICI }));
     expect(fazla).toEqual([]);
-    expect(not).toContain("internet.yer_saglayici.hukuka_aykiri_icerik (5651 m.5, m.9 (iptal))"); // alıntısı «(İptal:Anayasa Mahkemesinin …)»
+    expect(not).toContain("internet.yer_saglayici.hukuka_aykiri_icerik (5651 m.5, m.9 (iptal); iptalin yürürlüğü ≈10/10/2024)"); // alıntısı «(İptal:Anayasa Mahkemesinin …)»
     expect(not).toContain("«yapmayın» demek değildir");
     expect(not).toMatch(/yalnız bu not yüzünden çıkarmayın/u);
     expect(not).toMatch(/notu kullanıcıya bildirin/u);
     // iki e-ticaret kuralında iptal ileride yürürlüğe girer (≈2/3/2027): hüküm o güne kadar uygulanır, sonra dayanak olmaz
     const [pazaryeri] = celiski(await sor({ profil: { elektronik_ticaret: true, b2c_satis: true, aracilik_hizmeti: true } }));
-    expect(pazaryeri).toContain("e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet (6563 m.2, m.9)");
+    expect(pazaryeri).toContain("e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet (6563 m.2, m.9; iptalin yürürlüğü ≈2/3/2027)");
+    expect(pazaryeri).toMatch(/e_ticaret\.mesafeli_sozlesme\.aracilik_sistemi_ve_sorumluluk \([^()]*; iptalin yürürlüğü ≈2\/3\/2027\)/u);
     for (const n of [not, pazaryeri]) {
       expect(n).toContain("İptal edilen hükme, iptalin yürürlük gününden sonra dayanmayın");
       expect(n).not.toMatch(/gerektirdiğini kurun/u);
@@ -3229,6 +3231,23 @@ describe("üçüncü kart ölçümünün araca düşen üç bulgusu", () => {
     // notun metni istenince de söylenir; istenmeyen kural için söylenmez
     expect(celiski(await sor({ profil: YER_SAGLAYICI, kimlikler: ["internet.yer_saglayici.hukuka_aykiri_icerik"] }))).toHaveLength(1);
     expect(celiski(await sor({ profil: YER_SAGLAYICI, kimlikler: ["kvkk.isleme.genel_ilkeler"] }))).toEqual([]);
+  });
+
+  test("iptalden söz eden her çelişki notu yürürlük gününü bir kez ve okunan biçimde yazar", () => {
+    // gün nottan okunur (`iptalGunu`): başka biçimde yazılırsa özet satırda sessizce eksik kalırdı
+    const iptalli = gercek.katalog.kurallar.filter((r) => r.durum !== "taslak" && r.celiski_notu?.not.includes("iptal"));
+    expect(iptalli).toHaveLength(3);
+    for (const r of iptalli) expect(r.celiski_notu!.not.match(/≈\d{1,2}\/\d{1,2}\/\d{4}/gu), r.kimlik).toHaveLength(1);
+  });
+
+  test("VERBİS kaydının değerlendirilmediği KVKK kuralı dönen her yanıtta tek satırla söylenir; yalnız işleyene söylenmez", async () => {
+    const SATIR = "6698 m.16 (VERBİS kaydı) değerlendirilmedi; istisnaları Kurul kararlarındadır.";
+    const verbis = (z: Zarf): string[] => z.sorgu_yorumu.notlar.filter((n) => n.includes("VERBİS"));
+    for (const veri_isleme_rolu of [undefined, "bilinmiyor", "sorumlu", "her_ikisi"]) expect(verbis(await sor({ profil: { kisisel_veri: true, ...(veri_isleme_rolu !== undefined && { veri_isleme_rolu }) } })), String(veri_isleme_rolu)).toEqual([SATIR]);
+    expect(verbis(await sor({ profil: { kisisel_veri: true }, kimlikler: ["kvkk.isleme.genel_ilkeler"] }))).toEqual([SATIR]);
+    for (const girdi of [{ profil: { kisisel_veri: true, veri_isleme_rolu: "isleyen" } }, { profil: { kisisel_veri: false, ozel_nitelikli_veri: false } }, { profil: { kisisel_veri: true }, alanlar: ["e_ticaret"] }]) expect(verbis(await sor(girdi)), JSON.stringify(girdi)).toEqual([]);
+    // m.16'ya dayanan bir kural yayımlanırsa satır yanlış olur: kaldırılmalı
+    expect(gercek.katalog.kurallar.filter((r) => r.durum !== "taslak" && [...r.dayanaklar, ...(r.istisnalar ?? []).map((i) => i.dayanak)].some((d) => d.tr_uri.startsWith("tr://kanun/6698/m16"))).map((r) => r.kimlik)).toEqual([]);
   });
 
   // Canlı deneme (27 Aralık 2026): ajan metnin kapıdan okunduğunu bilmediği için GDPR'ı ezberden yazdı.

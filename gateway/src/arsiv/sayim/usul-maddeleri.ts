@@ -46,7 +46,7 @@ export function sucMaddesiOlabilir(no: string, madde: string): boolean {
 
 // --- değiştiren kanun --------------------------------------------------------------------------------------------------
 
-/** Atıfın ardından bakılan karakter; bağlaçtan sonra bakılan sözcük. */
+/** Atfın ardından bakılan karakter; bağlaçtan sonra bakılan sözcük. */
 export const ARDI_AZAMI = 160;
 export const SOZCUK_AZAMI = 12;
 
@@ -57,7 +57,7 @@ const PARCA = "[\\d./'’-]*(?:madde|fıkra|bend|bent|cümle|md|hüküm|hükm)";
 const ARAC = new RegExp(`^(?:ile|${PARCA}[a-zçğıöşü]*(?:yle|yla))$`, "u");
 /** Araya giren ikinci bağlaç: değişiklik onundur ("… 7343 sayılı ⟨Kanunla⟩ değişik"). */
 const IKINCI_ARAC = /(?:yle|yla)[.,;:]?$|^ile$|^(?:kanun|kararname)(?:lar|ler)?['’]?l[ae][.,;:]?$/u;
-/** Atıfın sözü ile bağlaç arasında kalabilen parçalar: numara, bent harfi, sıra sayısı, "maddesinin … fıkrası". */
+/** Atfın sözü ile bağlaç arasında kalabilen parçalar: numara, bent harfi, sıra sayısı, "maddesinin … fıkrası". */
 const ATIFIN_DEVAMI = new RegExp(`^(?:[\\d.,()/–-]+|\\(?[a-zçğıöşü][).]*|ve|son|(?:\\d+['’]?)?${SIRA}|${PARCA}[a-zçğıöşü]*[.,]?)$`, "u");
 /** İki sözcükte aranır: "ile mülga 765 sayılı …" ve "ile yeniden hüküm …" değişiklik değildir. "Maddesi ile getirilen" maddenin kendi içeriğidir. */
 const DEGISIKLIK = /^(?:değişikl(?:i[kğ]|e)|değiştir|eklen|yeniden düzenlen|yürürlükten (?:kald|çıkar)|(?:mülga|ilga) (?:edil|ol))/u;
@@ -65,9 +65,9 @@ const DEGISIKLIK = /^(?:değişikl(?:i[kğ]|e)|değiştir|eklen|yeniden düzenle
 const YALIN_DEGISIK = /^değiş(?:ik|en)\p{P}* (?!zaman|tarihler|yerler|kişi|gün|gerekçe|neden|sebep|şekil|biçim)/u;
 
 /**
- * Atıf, başka bir hükmü değiştiren kanunun maddesi mi: "6545 sayılı Kanun'un 81. maddesi ⟨ile değişik⟩ …"? `ard`: atıfın son sözcüğü ve ardı, küçük harfli, tek boşluklu.
+ * Atıf, başka bir hükmü değiştiren kanunun maddesi mi: "6545 sayılı Kanun'un 81. maddesi ⟨ile değişik⟩ …"? `ard`: atfın son sözcüğü ve ardı, küçük harfli, tek boşluklu.
  *
- * Yalnız bağlaç atıfın kendi maddesine bitişikse ve değişiklik sözü, araya ikinci bir bağlaç, cümle sonu ya da sözcükten sonra gelen virgül girmeden geliyorsa evet: "344. maddesi ile kurulan hüküm,
+ * Yalnız bağlaç atfın kendi maddesine bitişikse ve değişiklik sözü, araya ikinci bir bağlaç, cümle sonu ya da sözcükten sonra gelen virgül girmeden geliyorsa evet: "344. maddesi ile kurulan hüküm,
  * 7343 sayılı Kanun ile değişik …" 344'ü değiştiren yapmaz. Değiştirilen madde ("344. maddesinde … yapılan değişiklik") de değildir.
  *
  * Bilinen sınır: virgüllü bağlaç ("maddesiyle, 5271 sayılı …"), 12 sözcükten uzak fiil ve "maddesinde yapılan değişiklik" ile anılan değiştiren kanun görülmez, maddesi `maddeler`de kalır (inceleme

@@ -14,6 +14,7 @@
 //     `KANARYA_YENIDEN_DENEME_BEKLEME_MS` (60 sn) sonra yeniden denenir; ikinci sonuç esastır. Aksi halde tek bir ağ aksaması kaynağı ertesi cron'a (≤ 24 saat) kadar
 //     `erisilemedi` gösterirdi. DEVRE AÇAN sebepler (`hiz_siniri`, `insan_dogrulamasi`, `http_403/418/428`, `baglanti_kesildi`) ve kalıcı hatalar denenmez: devre açıkken bekçi aynı
 //     sonucu döner (ve `son_kanarya`'yı güncellemez; bu kabul edilen hüküm), kaynağa baskı yapılmaz. `bozuk` (çağrı tamam, içerik kötü) yeniden denenmez. Yeniden deneme yapılan satırda `yeniden_deneme: true` yazılır.
+//     Birden çok güne bakan kanaryada (Resmî Gazete) yalnız düşen günden devam edilir, iki denemede toplam en çok üç istek gider (`kaynak/kanarya-govdesi.ts`). Bilinen sınır: bekçi RPC'si düştüyse kaç isteğin gittiği bilinmez, baştan sorulur.
 //   - Bekçinin kendi reddi (`hiz_siniri` + `jeton_yok`/`kuyruk_dolu`, `bekci-reddi.ts`; C5) de geçicidir: çağrı kaynağa gitmedi, devre açılmadı; beklerken yer açılır (reddin önündeki işler
 //     en çok 45 sn sürer). İki deneme de reddedilirse kaynak ÖLÇÜLMEMİŞTİR. Sözleşmede bunun ayrı durumu yoktur: sonuç `erisilemedi/hiz_siniri` olur (`bozuk`, kaynağın kötü yanıt verdiğini söylerdi) ve günlükte `neden` retin kodudur. Bekçi
 //     reddettiği kanaryayı saklamaz: `kaynak_saglik` son gerçek ölçümü göstermeyi sürdürür, 36 saati aşınca `kanarya_eski` der.
@@ -38,7 +39,7 @@ import { istanbulZamani, type CagriSonucu } from "./tipler";
 export type { KanaryaSonucu } from "./kanarya-sonucu";
 
 /** Kanaryanın manifestlerden okuduğu alanlar. Üretilen `Manifestler` ve test manifestleri bunu sağlar. */
-export type KanaryaManifesti = FederasyonManifesti & { readonly kanarya: { readonly beklenen_en_az: number; readonly govde?: Readonly<Record<string, unknown>> } };
+export type KanaryaManifesti = FederasyonManifesti & { readonly kanarya: { readonly beklenen_en_az: number; readonly beklenen_toplam?: number | null; readonly govde?: Readonly<Record<string, unknown>> } };
 export type KanaryaManifestleri = { readonly kaynaklar: Readonly<Record<string, KanaryaManifesti>> };
 
 export type KanaryaDikisi = {
@@ -61,14 +62,14 @@ export const KANARYA_YENIDEN_DENEME_BEKLEME_MS = 60_000;
  * süre bekleme süremize sığıyorsa ya da hiç bildirilmediyse tek deneme sürer.
  */
 function gecicimi(sonuc: CagriSonucu): boolean {
-  if (sonuc.tamam) return false;
+  if (sonuc.tamam || sonuc.kanaryaSirasi === null) return false;
   if (sonuc.retryAfterSn !== undefined && sonuc.retryAfterSn * 1000 > KANARYA_YENIDEN_DENEME_BEKLEME_MS) return false;
   return sonuc.sebep === "zaman_asimi" || sonuc.sebep === "tr_isci_cevrimdisi" || /^http_5[0-9]{2}$/.test(sonuc.sebep) || bekciReddi(sonuc) !== null;
 }
 
-async function bekciyeSor(ctx: FederasyonBaglami, kaynak: string, m: KanaryaManifesti): Promise<CagriSonucu> {
+async function bekciyeSor(ctx: FederasyonBaglami, kaynak: string, m: KanaryaManifesti, govde: { sira?: number }): Promise<CagriSonucu> {
   try {
-    const istek: CagriIstegi = { kaynak, islem: KANARYA, govde: {}, anahtar: await cagriAnahtari(kaynak, KANARYA, {}) };
+    const istek: CagriIstegi = { kaynak, islem: KANARYA, govde, anahtar: await cagriAnahtari(kaynak, KANARYA, govde) };
     return await bekciCagir(ctx, m.kova, istek);
   } catch {
     return { tamam: false, sebep: "tr_isci_cevrimdisi", ayrinti: "bekci_rpc" }; // `bekciCagir` zaten yakalar; anahtar hesabı gibi yerel bir hata için son çare
@@ -85,22 +86,23 @@ function gunluk(satir: Record<string, unknown>): void {
 
 async function kaynakKanaryasi(ctx: FederasyonBaglami, saat: Saat, kaynak: string, m: KanaryaManifesti): Promise<KanaryaSonucu> {
   /** `sureMs` tek denemenin süresidir (aradaki bekleme dahil değil). */
-  const dene = async (): Promise<{ sonuc: CagriSonucu; sureMs: number }> => {
+  const dene = async (govde: { sira?: number } = {}): Promise<{ sonuc: CagriSonucu; sureMs: number }> => {
     const baslangic = saat.simdi();
-    const sonuc = await bekciyeSor(ctx, kaynak, m);
+    const sonuc = await bekciyeSor(ctx, kaynak, m, govde);
     return { sonuc, sureMs: Math.max(0, saat.simdi() - baslangic) };
   };
   let deneme = await dene();
   const yenidenDenendi = gecicimi(deneme.sonuc);
   if (yenidenDenendi) {
     await saat.bekle(KANARYA_YENIDEN_DENEME_BEKLEME_MS);
-    const ikinci = await dene();
+    const sira = deneme.sonuc.tamam ? undefined : deneme.sonuc.kanaryaSirasi;
+    const ikinci = await dene(typeof sira === "number" ? { sira } : {});
     // İkinci sonuç esastır; bekçi onu kaynağa göndermediyse yeni bir ölçüm yoktur ve ilk sonuç kalır.
     if (bekciReddi(ikinci.sonuc) === null) deneme = ikinci;
   }
   const { sonuc, sureMs } = deneme;
   const bitis = saat.simdi();
-  const { sonuc: kanarya, neden: bozukNedeni } = kanaryaSonucuNedenli(kaynak, m.kanarya.beklenen_en_az, sonuc, bitis, kanaryaBeklenenAlanlar(kaynak, m.kanarya.govde));
+  const { sonuc: kanarya, neden: bozukNedeni } = kanaryaSonucuNedenli(kaynak, m.kanarya, sonuc, bitis, kanaryaBeklenenAlanlar(kaynak, m.kanarya.govde));
   const neden = bozukNedeni ?? bekciReddi(sonuc);
   gunluk({
     zaman: istanbulZamani(bitis),

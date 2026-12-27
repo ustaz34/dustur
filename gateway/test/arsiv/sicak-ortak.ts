@@ -5,10 +5,12 @@ import { env } from "cloudflare:workers";
 
 import type { ArsivBaglami } from "../../src/arsiv/baglam";
 import { belgeYaz, type BelgeYazGirdisi, type BelgeYazSonucu } from "../../src/arsiv/sicak-depo";
+import { TAKIP_SON_GUN_ADI } from "../../src/arsiv/takip";
 import { VEKTOR_BOYUTU } from "../../src/arsiv/tipler";
 import { ANLAM_ALT_ESIK } from "../../src/arsiv/vektor";
 import type { Env } from "../../src/env";
 import { Belge, Kunye, MevzuatKunye, RGKalemi } from "../../src/tipler";
+import { rgUri } from "../../src/tr-uri";
 
 export const DB = env.ARSIV_SICAK;
 export const SAAT = new Date("2027-01-20T12:00:00.000Z");
@@ -20,6 +22,11 @@ export async function temizle(): Promise<void> {
   // `parca` önce: silme tetikleyicisi FTS girdilerini de siler.
   await DB.batch([DB.prepare("DELETE FROM parca"), DB.prepare("DELETE FROM belge"), DB.prepare("DELETE FROM kota"), DB.prepare("DELETE FROM is_durumu")]);
 }
+
+/** Yeni `is_durumu` satırı; `deger` olduğu gibi yazılır (bozuk kayıt da sınanır). */
+export const durumYaz = (ad: string, deger: string) => DB.prepare("INSERT INTO is_durumu (ad, deger_json, guncelleme) VALUES (?1, ?2, '2026-12-27T00:00:00Z')").bind(ad, deger).run();
+/** Gece takibi bugüne kadar bakmış, bekleyeni yok: arşivden alıntı tek başına `bayat_veri` getirmez (`araclar/alinti-tazeligi.ts`). */
+export const takibiGuncelle = () => durumYaz(TAKIP_SON_GUN_ADI, JSON.stringify({ gun: new Date().toISOString().slice(0, 10) }));
 
 export async function sha256Hex(s: string): Promise<string> {
   const ozet = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
@@ -134,6 +141,7 @@ export function sahteBaglam(ozel: { env?: Env; saat?: () => Date } = {}): SahteB
       // Sonu gelmeyen yeniden deneme testi asmasın: sınırdan sonra bekleme düşer, çağrı ve bekleme sayıları iddiada görünür.
       if (beklemeler.push(ms) > SAHTE_BEKLEME_AZAMI) throw new Error("sahte_bekleme_siniri");
     },
+    yeterliKanun: 0, // birkaç kanunluk arşiv eksik sayılmaz; eksikliğin kendisi `mevzuat-araclari.workers.test.ts`te
     depo,
     gomulenler,
     gomme,
@@ -336,6 +344,16 @@ export async function eskiSeriKanunYaz(baglam: ArsivBaglami, no: string, tertip:
   const sonuc = await yazBelge(baglam, kanun(no), metin, ozel);
   await DB.prepare("UPDATE belge SET kunye_json = json_set(kunye_json, '$.tertip', ?1) WHERE kimlik = ?2").bind(tertip, `tr://kanun/${no}`).run();
   return sonuc;
+}
+
+/** Arşivdeki Resmî Gazete kalemi, gece takibinin yazdığı gibi: başlık düzeyinde. `id`: `rg:20261224-1`, mükerrerde `rg:20261224M2-5`. */
+export async function rgKalemiYaz(id: string, baslik: string): Promise<void> {
+  const [, yil, ay, gun, m, sira] = /^rg:(\d{4})(\d\d)(\d\d)(?:M(\d+))?-(\d+)$/.exec(id)!;
+  const tarih = `${yil}-${ay}-${gun}`;
+  const mukerrer = m === undefined ? null : Number(m);
+  const resmi_link = `https://www.resmigazete.gov.tr/eskiler/${yil}/${ay}/${id.slice(3)}.htm`;
+  const kalem = RGKalemi.parse({ tip: "rg", kaynak: "resmi_gazete", kimlik: id, tarih, mukerrer, sira: Number(sira), baslik, url: resmi_link, bicim: "htm", resmi_link, tr_uri: rgUri(tarih, mukerrer, Number(sira)) });
+  await yazBelge(sahteBaglam(), kalem, baslik, { tamlik: "kismi", vektorle: false });
 }
 
 /** Bir belgeyi, çağıranın verdiği bağlamla `belgeYaz` ile yazar (varsayılanlar: canlı kaynak, tam, vektörlenecek). */

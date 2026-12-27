@@ -229,7 +229,7 @@
     },
     "resmi_gazete": {
       "fihrist": {
-        "description": "Resmî Gazete fihrist gövdesi = adaptör `fihrist` parametreleri. gun YYYY-AA-GG metnidir (satır sonu kabul edilmez). Bugünden (İstanbul) sonraki ve 1920-01-01'den önceki günleri adaptör kaynağa gitmeden reddeder (ayristirma/gecersiz_tarih). Çağrı başına tam olarak bir istek atılır: `/eskiler/YYYY/AA/YYYYAAGG.htm`. mukerrer verilmezse ve gün sayfası aynı güne ait mükerrer sayı fihristlerine (YYYYAAGGM<n>.htm) bağlanıyorsa o sayfalar istenmez; sonuca `mukerrer_sayi_var:<n>` uyarısı eklenir. mukerrer=n (1–999999 tamsayı; bool, metin, 0 ve negatif reddedilir: ayristirma/gecersiz_mukerrer) verilirse `/eskiler/YYYY/AA/YYYYAAGGM<n>.htm` istenir ve yalnız mükerrer numarası n olan kalemler döner. Bir sayfadan en çok 2000 eşleşen bağlantı işlenir (aşılırsa sonuc_tavani_kesildi); en çok 20 farklı mükerrer sayı uyarı olur (fazlası için de sonuc_tavani_kesildi). Gün sayfasında kalem yok ama mükerrer fihristi bağlantısı varsa sonuç boş dönmez: ayristirma/yalniz_mukerrer_fihristi:<n1,n2,…> (sayılar artan, en çok 20).",
+        "description": "Resmî Gazete fihrist gövdesi = adaptör `fihrist` parametreleri. gun YYYY-AA-GG metnidir (satır sonu kabul edilmez). Bugünden (İstanbul) sonraki ve 1920-01-01'den önceki günleri adaptör kaynağa gitmeden reddeder (ayristirma/gecersiz_tarih). Çağrı başına tam olarak bir istek atılır: `/eskiler/YYYY/AA/YYYYAAGG.htm`. mukerrer verilmezse ve gün sayfası aynı güne ait mükerrer sayı fihristlerine (YYYYAAGGM<n>.htm) bağlanıyorsa o sayfalar istenmez; sonuca `mukerrer_sayi_var:<n>` uyarısı eklenir. mukerrer=n (1–999999 tamsayı; bool, metin, 0 ve negatif reddedilir: ayristirma/gecersiz_mukerrer) verilirse `/eskiler/YYYY/AA/YYYYAAGGM<n>.htm` istenir ve yalnız mükerrer numarası n olan kalemler döner. Bir sayfadan en çok 2000 eşleşen bağlantı işlenir (aşılırsa sonuc_tavani_kesildi); en çok 20 farklı mükerrer sayı uyarı olur (fazlası için de sonuc_tavani_kesildi). Gün sayfasında kalem yok ama mükerrer fihristi bağlantısı varsa sonuç boş dönmez: ayristirma/yalniz_mukerrer_fihristi:<n1,n2,…> (sayılar artan, en çok 20). Günün dizininde, adı günün sekiz hanesiyle başlayan ama YYYYAAGG[M<n>][-<N>].(htm|pdf) biçimine uymayan bağlantı varsa ayristirma_kaymasi_olasi ve okunamayan_satir (farklı dosya sayısı) yazılır.",
         "type": "object",
         "additionalProperties": false,
         "required": ["gun"],
@@ -239,14 +239,14 @@
         }
       },
       "kalem_getir": {
-        "description": "Resmî Gazete kalem metni gövdesi = adaptör `kalem_getir` parametreleri. url bir fihrist sonucundaki RGKalemi.url'dir; yalnız https://www.resmigazete.gov.tr/eskiler/YYYY/AA/YYYYAAGG[M<n>][-<N>].(htm|pdf) biçimi kabul edilir (sorgu, parça, kullanıcı bilgisi, bağlantı noktası, `..` ve yüzde kodlaması yok; satır sonu kabul edilmez). Dizin yılı/ayı dosya gününe uymalı, gün takvimde var olmalı ve 1920-01-01 ile bugün (İstanbul) arasında olmalıdır: bunları adaptör kaynağa gitmeden denetler (ayristirma/gecersiz_url).",
+        "description": "Resmî Gazete kalem metni gövdesi = adaptör `kalem_getir` parametreleri. url bir fihrist sonucundaki RGKalemi.url'dir; yalnız https://www.resmigazete.gov.tr/eskiler/YYYY/AA/YYYYAAGG[M<n>][-<N>].(htm|pdf) biçimi kabul edilir (M harfi ve uzantı harf boyu ayırmaz; sorgu, parça, kullanıcı bilgisi, bağlantı noktası, `..` ve yüzde kodlaması yok; satır sonu kabul edilmez). Dizin yılı/ayı dosya gününe uymalı, gün takvimde var olmalı ve 1920-01-01 ile bugün (İstanbul) arasında olmalıdır: bunları adaptör kaynağa gitmeden denetler (ayristirma/gecersiz_url).",
         "type": "object",
         "additionalProperties": false,
         "required": ["url"],
         "properties": {
           "url": {
             "type": "string",
-            "pattern": "^https://www\\.resmigazete\\.gov\\.tr/eskiler/([0-9]{4})/([0-9]{2})/([0-9]{8})(?:M[0-9]{1,6})?(?:-[0-9]{1,6})?\\.(?:htm|pdf)(?![\\s\\S])"
+            "pattern": "^https://www\\.resmigazete\\.gov\\.tr/eskiler/([0-9]{4})/([0-9]{2})/([0-9]{8})(?:[Mm][0-9]{1,6})?(?:-[0-9]{1,6})?\\.(?:[Hh][Tt][Mm]|[Pp][Dd][Ff])(?![\\s\\S])"
           }
         }
       }

@@ -5,7 +5,7 @@
 //   `https://<ACCESS_TAKIM_ALANI>/cdn-cgi/access/certs` adresine yanıt verir; başka her adres hata fırlatır.
 // - Sır yok: bağlamalar `vitest.config.ts` içindeki sahte değerlerdir.
 
-import { createExecutionContext } from "cloudflare:test";
+import { createExecutionContext, runInDurableObject } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { LATEST_PROTOCOL_VERSION } from "@modelcontextprotocol/sdk/types.js";
 import { exportJWK, generateKeyPair, SignJWT, type JWK } from "jose";
@@ -14,9 +14,9 @@ import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vi
 import { araclariKaydet } from "../src/araclar";
 import { kurumKarariAra, kurumKarariGetir } from "../src/araclar/kurum-karari";
 import { sahibiDogrula } from "../src/erisim";
-import calisan, { ISTEMCI_KAYIT_OMRU_SN } from "../src/index";
+import calisan, { HukukMCP, ISTEMCI_KAYIT_OMRU_SN, OAUTH_GOVDE_AZAMI_BAYT } from "../src/index";
 import manifestler from "../src/uretilen/manifestler.json";
-import { SUNUCU_YONERGESI } from "../src/yonerge";
+import { SUNUCU_YONERGESI, sunucuYonergesi } from "../src/yonerge";
 import { LISTE_KURUMLARI } from "../src/kurumlar";
 import { Zarf } from "../src/zarf";
 import kaynakAktifDegilFixture from "../../contract/fixtures/zarf/gecerli_kaynak_aktif_degil.json";
@@ -282,6 +282,17 @@ async function ortamla(degisiklik: Record<string, unknown>, istek: Request): Pro
 // ========================================================================================
 
 describe("MCP", () => {
+  // Eski protokolle (`initialize`) bağlanan istemci yönergeyi Durable Object'in kurduğu sunucudan alır; yeni protokolün yolu `yeni-protokol.workers.test.ts`tedir.
+  test("arşivi olmayan kurulumda eski protokolün yönergesi de konu araması önermez", async () => {
+    const kapi = env.MCP_OBJECT.get(env.MCP_OBJECT.idFromName("streamable-http:arsivsiz-yonerge"));
+    const [arsivli, arsivsiz] = await runInDurableObject(kapi, (_nesne: unknown, durum: DurableObjectState) =>
+      [env, { ...env, ARSIV_SICAK: undefined }].map((ortam) => (new HukukMCP(durum as never, ortam as never).server.server as unknown as { _instructions: string })._instructions),
+    );
+    expect(arsivli).toBe(sunucuYonergesi(manifestler as never, true));
+    expect(arsivsiz).toBe(sunucuYonergesi(manifestler as never, false));
+    expect(arsivsiz).not.toBe(arsivli);
+  });
+
   test("test_mcp_initialize_ve_araclar_listelenir", async () => {
     // Araçların tam listesi (11 + `kunye_dogrula` + `kaynak_saglik` + `uyum_kontrol` + `sema_tara` + `hesapla` + `toplu_sorgu` + `karsi_tez_tara`). Girdi şemaları `araclar.workers.test.ts`'te ve `contract/araclar.json`'da.
     const { oturum, baslangic } = await oturumAc();
@@ -655,6 +666,73 @@ describe("/oauth/register: Access yapılandırılmamışken kapalı", () => {
     expect(govde.error).toBe("access_denied");
     expect(govde.error_description).toMatch(/^İstemci kaydı kapalı: .*Cloudflare Access.* yapılandırılmamış\. .*docs\/kurulum\.md §A\.7.*yeniden yayımla.*§A\.10.*anahtarla bağlanır\.$/);
     expect(cagrilar).toEqual([]);
+  });
+
+  // İki uç da girişsizdir. Kayıt KV'de 90 gün kalır: sınır olmasaydı tek istek 1 MiB'a kadar yer tutardı. Belirteç isteğini kütüphane, istemciyi tanımadan bütünüyle belleğe okur.
+  describe("gövde sınırı", () => {
+    const boyda = (bayt: number): string => {
+      const bos = JSON.stringify({ client_name: "", redirect_uris: [YONLENDIRME], token_endpoint_auth_method: "none" });
+      return bos.replace('"client_name":""', `"client_name":"${"a".repeat(bayt - bos.length)}"`);
+    };
+    const govdeli = (body: BodyInit, ek: Record<string, string> = {}, uc = "register"): Request =>
+      new Request(`https://hukuk.test/oauth/${uc}`, { method: "POST", headers: { "content-type": uc === "token" ? "application/x-www-form-urlencoded" : "application/json", ...ek }, body });
+
+    test("sınırdaki kayıt geçer; bir bayt fazlası ve 100 KB 413 alır, KV'ye hiç dokunulmaz", async () => {
+      expect(OAUTH_GOVDE_AZAMI_BAYT).toBe(16 * 1024);
+      expect((await ortamla({}, govdeli(boyda(OAUTH_GOVDE_AZAMI_BAYT)))).status).toBe(201);
+      for (const bayt of [OAUTH_GOVDE_AZAMI_BAYT + 1, 100_000]) {
+        const { kv, cagrilar } = sayanKv();
+        const yanit = await ortamla({ OAUTH_KV: kv }, govdeli(boyda(bayt), { origin: ORIGIN }));
+        expect(yanit.status, String(bayt)).toBe(413);
+        expect(await yanit.json()).toEqual({ error: "invalid_request", error_description: expect.stringContaining("16 KiB") });
+        expect(yanit.headers.get("access-control-allow-origin")).toBe(ORIGIN);
+        expect(cagrilar).toEqual([]);
+      }
+    });
+
+    test("boyu bildirilmeyen gövde okunurken sayılır: sınırdan sonrası okunmaz", async () => {
+      const { kv, cagrilar } = sayanKv();
+      let verilen = 0;
+      const akis = new ReadableStream<Uint8Array>({
+        pull(d) {
+          verilen += 4096;
+          if (verilen > 1_000_000) d.close();
+          else d.enqueue(new Uint8Array(4096).fill(0x61));
+        },
+      });
+      const istek = govdeli(akis);
+      expect(istek.headers.get("content-length")).toBeNull();
+      expect((await ortamla({ OAUTH_KV: kv }, istek)).status).toBe(413);
+      expect(verilen).toBeLessThan(64 * 1024);
+      expect(cagrilar).toEqual([]);
+    });
+
+    test("belirteç isteği de sınırlıdır: sınırdaki istek kütüphaneye gider, bir bayt fazlası 413 alır", async () => {
+      const belirtec = (bayt: number): string => "grant_type=authorization_code&code=".padEnd(bayt, "a");
+      const sigan = await ortamla({}, govdeli(belirtec(OAUTH_GOVDE_AZAMI_BAYT), {}, "token"));
+      expect([sigan.status, ((await sigan.json()) as Json).error]).toEqual([401, "invalid_client"]);
+      const { kv, cagrilar } = sayanKv();
+      const yanit = await ortamla({ OAUTH_KV: kv }, govdeli(belirtec(OAUTH_GOVDE_AZAMI_BAYT + 1), { origin: ORIGIN }, "token"));
+      expect(yanit.status).toBe(413);
+      expect(await yanit.json()).toEqual({ error: "invalid_request", error_description: expect.stringContaining("16 KiB") });
+      expect(yanit.headers.get("access-control-allow-origin")).toBe(ORIGIN);
+      expect(cagrilar).toEqual([]);
+    });
+
+    test.each([["register"], ["token"]])("%s: yarıda kopan gövde istisna olmaz, 400 invalid_request döner", async (uc) => {
+      const { kv, cagrilar } = sayanKv();
+      const kopan = new ReadableStream<Uint8Array>({
+        start: (d) => d.enqueue(new TextEncoder().encode('{"client_name":')),
+        pull: (d) => d.error(new Error("bağlantı koptu")),
+      });
+      const yanit = await ortamla({ OAUTH_KV: kv }, govdeli(kopan, {}, uc));
+      expect([yanit.status, ((await yanit.json()) as Json).error]).toEqual([400, "invalid_request"]);
+      expect(cagrilar).toEqual([]);
+    });
+
+    test("kapalı kayıt ucu büyük gövdeye de 403 verir", async () => {
+      expect((await ortamla({ ACCESS_AUD: "" }, govdeli(boyda(100_000)))).status).toBe(403);
+    });
   });
 
   test("ret metni hangi ayarın eksik olduğunu ve ayar değerlerini söylemez (her durumda aynı gövde)", async () => {

@@ -9,6 +9,7 @@ import { expect } from "vitest";
 
 import type { AracBaglami } from "../../src/araclar/baglam";
 import { TopluSorguGirdisi, ZARF_AZAMI_KARAKTER } from "../../src/araclar/toplu-sorgu";
+import { tarihceModulu } from "../../src/araclar/tarihce-yukle";
 import type { ArsivBaglami } from "../../src/arsiv/baglam";
 import type { MevzuatKolu } from "../../src/arsiv/mevzuat-kolu";
 import { OkumaKotasiDolu, OKUMA_KOTASI_UYARISI, okumaKotasiyla } from "../../src/arsiv/okuma-kotasi";
@@ -30,6 +31,9 @@ Object.defineProperty(crypto.subtle, "digest", {
 
 export const BAS = Date.UTC(2026, 11, 24, 9, 0, 0);
 /** Sıradaki işlere yer açar. `setImmediate`: Windows'ta `setTimeout(0)` 15 ms sürer. */
+// Alıntının tazeliğine bakan modül ilk aramada yüklenir; vitest onu o anda derler ve `durul`un turları derlemeyi beklemez. Burada önceden yüklenir.
+await tarihceModulu();
+
 export const nefes = (ms = 0) => new Promise<void>((coz) => void (ms === 0 ? setImmediate(coz) : setTimeout(coz, ms)));
 /** Sahte işlerin hepsi durulana kadar döner. Ölçü tur sayısıdır, süre değil: gerçek milisaniye beklenseydi yüklü makinede iş yetişmezdi. Tur, en uzun istek zincirinden çoktur. */
 export async function durul(tur = 300): Promise<void> {
@@ -225,6 +229,8 @@ export class Arsiv {
   kararlar = new Map<string, Partial<ArsivKolu>>();
   /** Aramadan önce çalışır: gecikme, hata ya da asılı kalma buradan verilir. */
   once: (ifade: string) => Promise<void> = async () => undefined;
+  /** Soğuk künyedeki en yeni Yargıtay kararının günü; `null`: okunamıyor. Okunan gün bir saat bellekte kalır (`karsi-tez/aday.ts`): başka gün isteyen test saati ileri alır. */
+  sonGun: string | null = "2021-11-02";
   /** Karar numarasının sahibi soğuk künyeden sorulurken; fırlatırsa D1 hatasıdır. */
   sahipSorulunca: () => Promise<void> = async () => undefined;
   private async oku(ab: ArsivBaglami, ifade: string, kol: Partial<ArsivKolu> | undefined): Promise<ArsivKolu> {
@@ -303,6 +309,10 @@ export function duzen({ kanunlar = [], kararlar = [], arsivKararlari = [], topla
       const deyim = {
         bind: (...b: unknown[]) => ((bag = b), deyim),
         all: async () => {
+          if (sql.startsWith("SELECT karar_tarihi FROM kunye ")) {
+            if (arsiv.sonGun === null) throw new Error("sahte_d1_hatasi");
+            return { results: [{ karar_tarihi: arsiv.sonGun }], meta: { rows_read: 1 } };
+          }
           const sahip = sql.includes("INDEXED BY kunye_daire_karar");
           if (sahip) await arsiv.sahipSorulunca();
           const results = satirlar.filter((k) => bag.includes(k.normal) && bag.includes(k.source) && bag.includes(k.karar_no) && (sahip || bag.includes(k.esas_no)));

@@ -36,6 +36,8 @@ const IKINCI_6706 = "Konularda Uluslararası İş Birliği Kanunu";
 const UC_ISTEK = [{ ad: AD_6706 }, { phrase: AD_6706 }, { phrase: IKINCI_6706 }];
 
 const DAR = "sorgu_dar_olabilir";
+const BELIRSIZ = "eslesme_belirsiz";
+const TASIMAZ = "kaynak bazı kaldırılmış kanunları taşımıyor, kanunun hiç olmadığı anlamına gelmez";
 const SAPKA = "sapka: kaynak şapkalı harfi (â, î, û) ayrı harf sayar; Cezai, Adli çıkarılarak yeniden";
 
 // --- ikinci metin isteği ------------------------------------------------------------------------------------------------
@@ -111,7 +113,7 @@ describe("`hükûmet`: üç yazımın üçü de belgeyi getirir, kayıt hangi ya
     for (const yazim of ["Hükümeti", "Hükûmeti", "Hükumeti"]) {
       const r = await ara({ ifade: `Türkiye Cumhuriyeti ${yazim} ile ${ulke}` }, { bedesten: kaynak([ANAN, K7523, K7453]) });
       expect(r.nolar[0], yazim).toBe(no);
-      expect(r.zarf.uyari, yazim).toEqual([]);
+      expect(r.zarf.uyari, yazim).toEqual(["konu_aranmadi"]); // arşiv burada kapalı
     }
   });
 
@@ -229,7 +231,7 @@ describe("0 sonuç «mevzuat yok» demek olmayabilir: sorgu_dar_olabilir", () =>
   test("ifadeyi biz değiştirdiysek düşer (karar_ara kuralının aynısı)", async () => {
     for (const [ifade, numarayla] of [["e-ticaret yönetmeliği", false], ["Türk Borçlar Kanunu'nun", true], ["Lâyiha Usûlü Kanunu", true]] as const) {
       const r = await ara({ ifade }, { bedesten: kaynak([]) });
-      expect(r.zarf, ifade).toMatchObject({ durum: "sonuc_yok", toplam: 0, uyari: [DAR], agent_action_hint: "proceed_with_caveat" });
+      expect(r.zarf, ifade).toMatchObject({ durum: "sonuc_yok", toplam: 0, uyari: numarayla ? [DAR, BELIRSIZ] : [DAR], agent_action_hint: "proceed_with_caveat" });
       expect(r.notlar(`${DAR}:`), ifade).toHaveLength(1);
       expect(r.notlar(`${DAR}:`)[0]!.includes("mevzuat_no"), ifade).toBe(numarayla); // yönetmeliğin bilinen numarası mevzuat_no değildir
     }
@@ -237,19 +239,62 @@ describe("0 sonuç «mevzuat yok» demek olmayabilir: sorgu_dar_olabilir", () =>
 
   test("şapka taşıyabilecek sözcük var ama onsuz arama yapılamadıysa da düşer: hata, ayırt edici sözcük yok, üç istek doldu", async () => {
     const hatali: Yanit = (istek, sira) => (sira < 3 ? kaynak([])(istek) : { tamam: false, sebep: "http_500" });
-    expect((await ara({ ifade: AD_6706 }, { bedesten: hatali })).zarf).toMatchObject({ durum: "sonuc_yok", uyari: [DAR] });
-    expect((await ara({ ifade: "İskan Kanunu" }, { bedesten: kaynak([]) })).zarf.uyari).toEqual([DAR]);
+    expect((await ara({ ifade: AD_6706 }, { bedesten: hatali })).zarf).toMatchObject({ durum: "sonuc_yok", uyari: [DAR, BELIRSIZ] });
+    expect((await ara({ ifade: "İskan Kanunu" }, { bedesten: kaynak([]) })).zarf.uyari).toEqual([DAR, BELIRSIZ]);
     expect((await ara({ ifade: AD_6706, mevzuat_no: "6706" }, { bedesten: kaynak([]) })).zarf.uyari).toContain(DAR);
   });
 
   test("istekler yanıt verdiyse ve ifade değişmediyse düşmez; sonuç varsa (ifade değişse de) ve 0 kanıt değilse de düşmez", async () => {
-    expect((await ara({ ifade: "Türk Borçlar Kanunu" }, { bedesten: kaynak([]) })).zarf).toMatchObject({ durum: "sonuc_yok", uyari: [], agent_action_hint: "auto_proceed" });
-    expect((await ara({ ifade: AD_6706 }, { bedesten: kaynak([]) })).zarf.uyari).toEqual([]);
+    expect((await ara({ ifade: "Türk Borçlar Kanunu" }, { bedesten: kaynak([]) })).zarf).toMatchObject({ durum: "sonuc_yok", uyari: [BELIRSIZ], agent_action_hint: "proceed_with_caveat" });
+    expect((await ara({ ifade: AD_6706 }, { bedesten: kaynak([]) })).zarf.uyari).toEqual([BELIRSIZ]);
     expect((await ara({ ifade: "Adlî Sicil Kanunu" }, { bedesten: kaynak([K5352]) })).zarf.uyari).toEqual([]);
     expect((await ara({ ifade: "Adlî Sicil Kanunu" }, { bedesten: { tamam: false, sebep: "http_500" } })).zarf.uyari).toEqual([]);
-    expect((await ara({ mevzuat_no: "6706" }, { bedesten: kaynak([]) })).zarf.uyari).toEqual([]);
+    expect((await ara({ mevzuat_no: "6706" }, { bedesten: kaynak([]) })).zarf.uyari).toEqual([BELIRSIZ]);
     const ekli = await ara({ ifade: `${AD_6706}'nun` }, { bedesten: kaynak([K6706]) }); // ilk iki istek 0, belgeyi şapkasız istek getiriyor
     expect(ekli.istekler).toEqual(UC_ISTEK);
     expect(ekli.zarf).toMatchObject({ durum: "sonuc_var", uyari: [], agent_action_hint: "auto_proceed" });
+  });
+});
+
+describe("boş kanun yanıtı kanunun olmadığını söylemez (denetim, 27 Aralık 2026)", () => {
+  const VAR = (no: string, ad: string): string => `${no} sayılı ${ad} var, kaynak bu aramada döndürmedi: biraz sonra yeniden deneyin`;
+  const [IS, BORCLAR] = [VAR("4857", "İş Kanunu"), VAR("6098", "Türk Borçlar Kanunu")];
+  const NUMARASIYLA = `kaynakta bu numaralı kanunun ne yürürlükteki ne mülga kaydı var; ${TASIMAZ}`;
+  const ADIYLA = `kaynakta bu adla kanun bulunamadı; ${TASIMAZ}`;
+
+  test.each<[Record<string, unknown>, string]>([
+    [{ mevzuat_no: "9999" }, NUMARASIYLA],
+    [{ mevzuat_no: "5680" }, NUMARASIYLA], // gerçek kanun, kaynak taşımıyor
+    [{ mevzuat_no: "5680", tur: "Kanun" }, NUMARASIYLA],
+    [{ ifade: "818" }, NUMARASIYLA],
+    [{ ifade: "5680 sayılı Basın Kanunu" }, NUMARASIYLA],
+    [{ mevzuat_no: "4857" }, IS],
+    [{ ifade: "4857 madde 41" }, IS],
+    [{ ifade: "İŞ KANUNU" }, IS],
+    [{ ifade: "is kanunu" }, IS],
+    [{ ifade: "Türk Borçlar Kanunu" }, BORCLAR],
+    [{ ifade: "turk borclar kanunu" }, BORCLAR],
+    [{ ifade: "TBK" }, BORCLAR],
+    [{ ifade: "TBK kira bedelinin tespiti" }, BORCLAR],
+    [{ ifade: "Olmayan Örnek Kanunu" }, ADIYLA],
+  ])("%j: mevzuat_getir'in uyarısı ve nedeni", async (girdi, not) => {
+    const { zarf } = await ara(girdi, { bedesten: kaynak([]) });
+    expect(zarf).toMatchObject({ durum: "sonuc_yok", toplam: 0, agent_action_hint: "proceed_with_caveat" });
+    expect(zarf.uyari).toContain(BELIRSIZ);
+    expect(zarf.sorgu_yorumu.notlar.filter((n) => [IS, BORCLAR, NUMARASIYLA, ADIYLA].includes(n))).toEqual([not]);
+  });
+
+  test("birden çok kanun anıldıysa her biri için ayrı söylenir", async () => {
+    const { zarf } = await ara({ ifade: "818 ve 4857 sayılı Kanunlar" }, { bedesten: kaynak([]) });
+    expect(zarf.sorgu_yorumu.notlar.filter((n) => [IS, NUMARASIYLA].includes(n))).toEqual([NUMARASIYLA, IS]);
+  });
+
+  test("kanun aranmıyorsa, kaynak yanıt vermediyse ya da belge geldiyse söylenmez", async () => {
+    const soz = (z: { sorgu_yorumu: { notlar: string[] } }): string[] => z.sorgu_yorumu.notlar.filter((n) => n.includes(TASIMAZ) || n.includes("bu aramada döndürmedi"));
+    for (const girdi of [{ ifade: "e-ticaret yönetmeliği" }, { ifade: "375 sayılı KHK" }, { mevzuat_no: "4857", tur: "Yönetmelik" }, { ifade: "kıdem tazminatı" }, { ifade: "kanun yolu süresi" }, { mevzuat_no: "46293" }, { mevzuat_no: "4857", sayfa: 2 }, { ifade: '"İş Kanunu" +fesih' }, { mevzuat_no: "4857", ifade: "kira", icerik: true }]) {
+      expect(soz((await ara(girdi, { bedesten: kaynak([]) })).zarf), JSON.stringify(girdi)).toEqual([]);
+    }
+    expect(soz((await ara({ mevzuat_no: "4857" }, { bedesten: { tamam: false, sebep: "http_500" } })).zarf)).toEqual([]);
+    expect(soz((await ara({ mevzuat_no: "5352" }, { bedesten: kaynak([K5352]) })).zarf)).toEqual([]);
   });
 });

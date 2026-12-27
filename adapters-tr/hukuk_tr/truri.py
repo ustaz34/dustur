@@ -173,18 +173,22 @@ def _mevzuat_uri(tur: str, no: str, madde: str | None) -> str:
     return f"{maddeli}-{harf_kati}"
 
 
-def rg_uri(tarih: date, mukerrer: int | None, sira: int) -> str:
-    """`tr://rg/<YYYY-AA-GG>[/M<n>]/<sira>`. PDF kaleminde `sira = 0`; mükerrer değilse `mukerrer=None`.
+def rg_uri(tarih: date, mukerrer: int | None, sira: int, bolum: int | None = None) -> str:
+    """`tr://rg/<YYYY-AA-GG>[/M<n>]/<sira>[/b<k>]`. PDF kaleminde `sira = 0`; mükerrer değilse `mukerrer=None`.
+    `bolum` uzun kalemin okunacak bölümüdür (2 ya da büyük); verilmezse kalemin kanonik adresi üretilir (ilk bölüm odur).
 
     Raises:
-        ValueError: `mukerrer` 1'den küçükse ya da `sira` negatifse.
+        ValueError: `mukerrer` 1'den, `bolum` 2'den küçükse ya da `sira` negatifse.
     """
     if mukerrer is not None and (isinstance(mukerrer, bool) or not isinstance(mukerrer, int) or mukerrer < 1):
         raise ValueError(f"mükerrer sayı numarası en az 1 olmalı (mükerrer değilse None): {mukerrer!r}")
     if isinstance(sira, bool) or not isinstance(sira, int) or sira < 0:
         raise ValueError(f"sıra negatif olmayan bir tamsayı olmalı: {sira!r}")
+    if bolum is not None and (isinstance(bolum, bool) or not isinstance(bolum, int) or bolum < 2):
+        raise ValueError(f"bölüm en az 2 olmalı (ilk bölüm için None): {bolum!r}")
     parca = f"/M{mukerrer}" if mukerrer is not None else ""
-    return f"tr://rg/{tarih.isoformat()}{parca}/{sira}"
+    son = f"/b{bolum}" if bolum is not None else ""
+    return f"tr://rg/{tarih.isoformat()}{parca}/{sira}{son}"
 
 
 def aym_uri(tip: str, no: str) -> str | None:

@@ -234,10 +234,11 @@ const TAKVIM_DAYANAKLARI = [
   d("657/m99/f2", "Bu süre Cumartesi ve Pazar günleri tatil olmak üzere düzenlenir."),
 ];
 
-/** 1–7'nin bağlandığı uyum kuralları. Yalnız `sureCoz`un baktığı alanlar doludur. */
-type OrnekKural = Pick<Katalog["kurallar"][number], "kimlik" | "durum" | "parametreler" | "dayanaklar">;
+/** 1–7'nin bağlandığı uyum kuralları. Yalnız `sureCoz`un ve nöbetin baktığı alanlar doludur. */
+type OrnekKural = Pick<Katalog["kurallar"][number], "kimlik" | "surum" | "durum" | "parametreler" | "dayanaklar">;
 const uyumKurali = (kimlik: string, sayilar: [ad: string, deger: number, birim?: string][], dayanaklar: Dayanak[]): OrnekKural => ({
   kimlik,
+  surum: 1,
   durum: "ajan_incelemeli",
   parametreler: sayilar.map(([ad, deger, birim = "gun"]) => ({ ad, deger, birim, olcum_baslangici: null })),
   dayanaklar,
@@ -292,13 +293,19 @@ export const ornekKurallar = (): Katalog => structuredClone({ katalog_surumu: "0
 export const dayanakBul = (k: SureKatalogu, adres: string): Dayanak[] => katalogDayanaklari(k, []).filter((x) => x.tr_uri.startsWith(`tr://kanun/${adres}`));
 
 /**
- * Örnek kataloğun maddelerini taşıyan sahte arşiv. Deyimleri çalıştırmaz: `belge` okuyan deyime istenen kanunları, `parca` okuyana maddeleri döner. `degistir`: madde metnini değiştirir.
+ * Örnek kataloğun maddelerini taşıyan sahte arşiv. Deyimleri çalıştırmaz: `belge` okuyan deyime istenen kanunları, `parca` okuyana maddeleri, `is_durumu` okuyana `satirlar`ı (adı → değeri; dizge olduğu gibi) döner.
+ * `degistir`: madde metnini değiştirir. `alinma`: metinlerin günü; işlevse kanunun adresine göre. `deyimler`: çalışan deyimler buraya yazılır.
  * Gerçek D1'le karşılaştırma `karsilastir.workers.test.ts`tedir.
  */
-export function ornekArsiv(degistir: (m: { tr_uri: string; madde: string; metin: string }) => string = (m) => m.metin): ArsivBaglami {
+export function ornekArsiv(
+  degistir: (m: { tr_uri: string; madde: string; metin: string }) => string = (m) => m.metin,
+  { satirlar: durumlar = {}, alinma = "2026-12-20T09:00:00+03:00", deyimler = [] }: { satirlar?: Record<string, unknown>; alinma?: string | ((tr_uri: string) => string); deyimler?: string[] } = {},
+): ArsivBaglami {
   const maddeler = [...ornekMaddeler(katalogDayanaklari(ornek, KURALLAR)).values()];
   const belgeler = new Map(maddeler.map((m) => [m.belge, m]));
   const satirlar = (sql: string, degerler: unknown[]): unknown[] => {
+    deyimler.push(sql);
+    if (/FROM is_durumu\b/u.test(sql)) return degerler.flatMap((ad) => (Object.hasOwn(durumlar, String(ad)) ? [{ ad, deger_json: typeof durumlar[String(ad)] === "string" ? durumlar[String(ad)] : JSON.stringify(durumlar[String(ad)]) }] : []));
     const istenen = JSON.parse(String(degerler[0] ?? "[]")) as string[];
     if (/FROM belge\b/u.test(sql))
       return istenen.flatMap((kimlik) => {
@@ -306,7 +313,7 @@ export function ornekArsiv(degistir: (m: { tr_uri: string; madde: string; metin:
         if (m === undefined) return [];
         const eski = m.tertip === "3";
         const kunye = { tip: "mevzuat", kaynak: "bedesten", kimlik: eski ? kimlik : "bedesten_mevzuat:1", mevzuat_no: m.tr_uri.split("/").at(-1), ad: "ÖRNEK KANUN", tur: "KANUN", tertip: m.tertip, resmi_link: "https://ornek.invalid/", tr_uri: eski ? null : m.tr_uri };
-        return [{ kimlik, kunye_json: JSON.stringify(kunye), tamlik: "tam", kaynak_kolu: "canli", alinma_zamani: "2026-12-20T09:00:00+03:00", goruntu_tarihi: null }];
+        return [{ kimlik, kunye_json: JSON.stringify(kunye), tamlik: "tam", kaynak_kolu: "canli", alinma_zamani: typeof alinma === "string" ? alinma : alinma(m.tr_uri), goruntu_tarihi: null }];
       });
     if (/FROM parca\b/u.test(sql)) return maddeler.filter((m) => istenen.includes(m.belge)).map((m) => ({ belge_kimlik: m.belge, madde_no: m.madde, sira: 1, ham: degistir(m) }));
     return [];

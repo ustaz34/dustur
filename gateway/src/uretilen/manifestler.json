@@ -696,6 +696,7 @@
       ],
       "kanarya": {
         "beklenen_en_az": 1,
+        "beklenen_toplam": 200,
         "elle_dogrulandi": "2026-12-21",
         "govde": {
           "boyut": 3,
@@ -760,6 +761,7 @@
       ],
       "kanarya": {
         "beklenen_en_az": 1,
+        "beklenen_toplam": 1700,
         "elle_dogrulandi": "2026-12-21",
         "govde": {
           "boyut": 3,
@@ -1259,7 +1261,7 @@
         "kurum": "Çalışma ve Sosyal Güvenlik Bakanlığı",
         "metin": "yok",
         "numara_uzakligi": 600,
-        "sabit_not": "csgb: sözleşmeler büyük taranmış dosyalardır, metni verilmez; resmî bağlantıdan açın",
+        "sabit_not": "csgb: 2020–2021 dönemi kurumun sayfasında yoktu (Aralık 2026), hakem kurulu kararları listeye alınmaz. Sözleşmeler büyük taranmış dosyalardır, metni verilmez; resmî bağlantıdan açın",
         "sayfa_parametresi": null,
         "sayfa_satiri": null,
         "sinif": null,
@@ -1331,6 +1333,14 @@
         "metin": "yok",
         "numara_uzakligi": 120,
         "sabit_not": "cte_istatistik: verinin günü listede yazmıyor; dosya adındaki damga yükleme anıdır, günü belgeden okuyun. Metin verilmez: açılan dosya «hizmete özel» hazırlandığını, Resmî İstatistik Programı kapsamında olmadığını yazıyor; tablonun sütunları da metinde karışıyor",
+        "satir_sayaci": {
+          "alan_bas": "<div class=\"document\">",
+          "alan_son": "</div>",
+          "bas": "<a ",
+          "iceren": null,
+          "icermeyen": null,
+          "son": "</a>"
+        },
         "sayfa_parametresi": null,
         "sayfa_satiri": null,
         "sinif": null,
@@ -1952,6 +1962,12 @@
         "metin": "tam",
         "numara_uzakligi": 120,
         "sabit_not": null,
+        "satir_sayaci": {
+          "bas": "<div class=\"document-baslik\">",
+          "iceren": "<a ",
+          "icermeyen": null,
+          "son": "</div>"
+        },
         "sayfa_parametresi": null,
         "sayfa_satiri": null,
         "sinif": "genelge",
@@ -2025,6 +2041,14 @@
         "metin": "tam",
         "numara_uzakligi": 120,
         "sabit_not": null,
+        "satir_sayaci": {
+          "alan_bas": "icicerik",
+          "alan_son": "temizle",
+          "bas": "<a ",
+          "iceren": "ilke kararı",
+          "icermeyen": null,
+          "son": "</a>"
+        },
         "sayfa_parametresi": null,
         "sayfa_satiri": null,
         "sinif": "karar",
@@ -2303,6 +2327,7 @@
       ],
       "kanarya": {
         "beklenen_en_az": 1,
+        "beklenen_toplam": 300,
         "elle_dogrulandi": "2026-12-20",
         "govde": {},
         "islem": "ara"
@@ -2511,6 +2536,7 @@
       ],
       "kanarya": {
         "beklenen_en_az": 10,
+        "beklenen_toplam": 6000,
         "elle_dogrulandi": "2026-12-24",
         "govde": {},
         "islem": "ara"
@@ -2628,10 +2654,10 @@
         "resmigazete.gov.tr"
       ],
       "kanarya": {
-        "beklenen_en_az": 2,
+        "beklenen_en_az": 1,
         "elle_dogrulandi": "2026-12-23",
         "govde": {
-          "gun": "2026-12-18"
+          "gun": "dun"
         },
         "islem": "fihrist"
       },
@@ -3064,7 +3090,7 @@
         "kurum": "Türkiye İnsan Hakları ve Eşitlik Kurumu",
         "metin": "tam",
         "numara_uzakligi": 120,
-        "sabit_not": "tihek: listede karar tarihi yazmaz, metni okunan kararda belgeden alınır. daire alanındaki özet kurumun kendi kapatmasıyla («…») gelir, süzülmez; uzunu «[kısaltıldı]» ile biter. Metin süzülür: taraf ve imza verilmez, […] gizlenen sözdür (ad ya da sözlükte olmayan). Tam metin resmî bağlantıda",
+        "sabit_not": "tihek: listede karar tarihi yazmaz, metni okunan kararda belgeden alınır. Özet ve metin süzülür: «…» kurumun kapattığı addır, […] gizlenen sözdür (ad ya da sözlükte olmayan); uzun özet «[kısaltıldı]» ile biter. Metinde taraf ve imza verilmez. Tam metin resmî bağlantıda",
         "sayfa_parametresi": "start",
         "sayfa_satiri": 10,
         "sinif": "karar",
@@ -3087,6 +3113,7 @@
       ],
       "kanarya": {
         "beklenen_en_az": 10,
+        "beklenen_toplam": 3000,
         "elle_dogrulandi": "2026-12-25",
         "govde": {},
         "islem": "ara"
@@ -3454,7 +3481,7 @@
         "kurum": "Yükseköğretim Kurulu",
         "metin": "tam",
         "numara_uzakligi": 120,
-        "sabit_not": null,
+        "sabit_not": "yuksekogretim: yalnız usul ve esaslar, tüzük ve yönetmelikler alınır; yönerge, ilke ve kılavuz gibi öbür belgeler resmî sayfadadır",
         "sayfa_parametresi": null,
         "sayfa_satiri": null,
         "sinif": null,

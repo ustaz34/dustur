@@ -11,7 +11,7 @@ Ajan yerine sabit adımlar koşar; seçilen aday hep ilk adaydır:
     bugun   kunye_dogrula(metin); hükmü eksik atıf kaldıkça yalnız onlar yeniden; `aday` beklenen ve kapının «yok» dediği her atıf için konusunda 1 arama; her adayın metni için 1 okuma; adaylar için 1 son doğrulama.
     toplu   toplu_sorgu(atiflar); `kalanlar` doldukça aynen yeniden; adaylar `atiflar`, metinleri `belgeler` olarak 1 çağrı; `kalanlar` doldukça aynen yeniden.
 
-İş bitti: her atıfın hükmü var (kaynak ya da süre yüzünden yanıtsız kalan yok), `aday` beklenenlerin metni okundu ve yeni atıf doğrulandı. Hükmün beklenenden farklı çıkması tek başına işi bitmemiş yapmaz;
+İş bitti: her atfın hükmü var (kaynak ya da süre yüzünden yanıtsız kalan yok), `aday` beklenenlerin metni okundu ve yeni atıf doğrulandı. Hükmün beklenenden farklı çıkması tek başına işi bitmemiş yapmaz;
 `uyusmazlik`a yazılır. Yalnız `aday` beklenene kapı «yok» demezse aday aranmaz ve taslak iki yolda da `aday_hukmu_farkli` ile bitmez.
 
 Bitmeyen taslak atılmaz, nedeniyle yazılır. İki türü vardır:
@@ -222,7 +222,7 @@ def ilk_aday(kayitlar: list[dict], konu: str) -> Aday | None:
 
 # --- iki yol -------------------------------------------------------------------------------------------------------------
 
-Olcum = tuple[dict[str, str], list[str]]  # atıfın adı → hüküm; bitmeme nedenleri
+Olcum = tuple[dict[str, str], list[str]]  # atfın adı → hüküm; bitmeme nedenleri
 
 
 # Setteki kısa adlar (ilk sözcük). Numarayla yazılan kanun kendi numarasıdır.
@@ -245,7 +245,7 @@ def _dogrula(s: Sayac, girdi: dict, yazimlar: list[str]) -> list[str]:
     while True:
         s.tur += 1
         sonuclar = s.cagir("kunye_dogrula", girdi).get("sonuclar") or []
-        # Sıra kayarsa hüküm yanlış atıfa yazılır: yanıttaki atıfın numarası sorulanınki olmalı.
+        # Sıra kayarsa hüküm yanlış atfa yazılır: yanıttaki atfın numarası sorulanınki olmalı.
         if len(sonuclar) != len(sorulan) or not all(_ayni_atif(d["atif"], yazimlar[i]) for i, d in zip(sorulan, sonuclar)):
             raise Bitmedi("yanit_eslesmedi")
         for i, d in zip(sorulan, sonuclar):
@@ -315,7 +315,7 @@ def toplu_yolu(s: Sayac, taslak: dict) -> Olcum:
     nedenler = [] if all(gelen.get(a["ad"], "yanitsiz") != "yanitsiz" for a in atiflar) else ["hukum_eksik"]
 
     def kayitlar(a: dict) -> list[dict]:
-        """Atıfın kendi satırındaki adaylar; sığmadıysa `kalanlar`ın arama olarak yazdığı işin kayıtları (atıfına konusundan bağlanır: set konuları taslakta tekildir)."""
+        """Atfın kendi satırındaki adaylar; sığmadıysa `kalanlar`ın arama olarak yazdığı işin kayıtları (atfına konusundan bağlanır: set konuları taslakta tekildir)."""
         kendi = [k for _, i in isler if i["ad"] == a["ad"] for k in (i.get("adaylar") or {}).get("kayitlar") or []]
         return kendi or [k for is_, i in isler if any(isinstance(v, str) and v.strip('"') == a["konu"] for v in (is_.get("girdi") or {}).values()) for k in i.get("kayitlar") or []]
 

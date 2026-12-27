@@ -211,7 +211,7 @@ describe("sıra: adında geçenler, eşleşen maddesi olanlar, öbür canlı kay
     const r = await ara({ ifade: "kıdem tazminatı" }, { bedesten: sahteBedesten(ANANLAR) }, { arsiv: true });
     expect(r.nolar).toEqual(["1475", "4857", ...ANANLAR.map((b) => b.mevzuat_no)]);
     expect(r.zarf.toplam).toBe(8);
-    expect(r.zarf).toMatchObject({ uyari: ["bayat_veri"], agent_action_hint: "proceed_with_caveat" });
+    expect(r.zarf).toMatchObject({ uyari: [], agent_action_hint: "auto_proceed" }); // canlı arama yanıt verdi, takip güncel
   });
 
   test("adında yan yana geçen canlı kayıtlar baştadır, en çok 3; fazlası öbür canlı kayıtlarla, yerinde", async () => {
@@ -305,7 +305,7 @@ describe("uyarı ve notlar", () => {
     expect(yok.zarf).toMatchObject({ durum: "sonuc_yok", uyari: [] });
     arsiv.kol = kol(ESKI_IS);
     const maddeli = await ara({ ifade: "kıdem tazminatı" }, { bedesten: sahteBedesten(ANANLAR) }, { arsiv: true });
-    expect(maddeli.zarf.uyari).toEqual(["bayat_veri"]);
+    expect(maddeli.zarf.uyari).toEqual([]);
   });
 
   test("yalnız anlam yakınlığıyla bulunan madde, kanunu canlıda da varken de bildirilir ve ifadenin geçtiği madde sayılmaz", async () => {
@@ -337,6 +337,14 @@ describe("uyarı ve notlar", () => {
     const kapali = await ara({ ifade: "kıdem tazminatı" }, { bedesten: sahteBedesten(ANANLAR) });
     expect(kapali.nolar).toEqual(canli);
     expect(kapali.notlar("konu:")).toEqual(["konu: arşiv bu ortamda kapalı; madde araması yapılamadı"]);
+    expect([kapali.zarf.uyari, kapali.zarf.agent_action_hint]).toEqual([["konu_aranmadi", BELIRSIZ], "proceed_with_caveat"]);
+    // Kaynakta da belge yoksa «konu düzenlenmemiş» diye okunmasın; adıyla aranan mevzuat konu değildir.
+    for (const g of [{ ifade: "kiracının tahliyesi" }, { ifade: "tüketici hakem heyti" }, { ifade: "kiracının tahliyesi", icerik: true }]) expect((await ara(g, { bedesten: sahteBedesten([]) })).zarf.uyari, JSON.stringify(g)).toContain("konu_aranmadi");
+    for (const g of [{ ifade: "4857" }, { ifade: "Olmayan Örnek Kanunu" }, { ifade: "Olmayan Örnek Yönetmeliği" }]) expect((await ara(g, { bedesten: sahteBedesten([]) })).zarf.uyari, JSON.stringify(g)).not.toContain("konu_aranmadi");
+    arsiv.kol = { ...BOS, uyarilar: ["arsiv_kolu_atlandi/okuma_kotasi"] };
+    const dolu = await ara({ ifade: "kıdem tazminatı" }, { bedesten: sahteBedesten(ANANLAR) }, { arsiv: true });
+    expect(dolu.zarf.uyari).toContain("konu_aranmadi");
+    expect(dolu.notlar("konu_aranmadi")).toEqual(["konu_aranmadi: arşivin okuma hakkı doldu, konu kanun maddelerinde aranamadı; konunun kanununu biliyorsanız adıyla ya da numarasıyla arayın"]);
     for (const [uyari, sebep] of [["arsiv_kolu_hata/zaman_asimi", "zaman_asimi"], ["arsiv_kolu_hata/kota", "hiz_siniri"], ["arsiv_kolu_hata/beklenmeyen", "baglanti_kesildi"]] as const) {
       arsiv.kol = { ...BOS, uyarilar: [uyari], basarisiz: sebep };
       const r = await ara({ ifade: "kıdem tazminatı" }, { bedesten: sahteBedesten(ANANLAR) }, { arsiv: true });

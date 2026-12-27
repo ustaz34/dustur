@@ -2,7 +2,8 @@
 //
 //   skeleton  ~150 token (sert tavan 200): künye satırı, kararın KENDİ sonucu (`hukum-ozeti.ts`), karşı oy imi, incelenen (alt mahkeme) kararı, içindekiler, atıf listesi. Mevzuatın içindekileri bölümleri ve madde
 //             aralıklarıdır, bölümü yoksa madde başlıkları (`mevzuat-derinlik.ts`).
-//   extract   sorgu terimlerini içeren TAM paragraflar, özgün sırayla, toplam ≤ 2100 karakter. Maddeleri olan mevzuatta sorguyla en ilgili MADDELER (`mevzuat-derinlik.ts`), ilgi sırasıyla, aynı tavanla.
+//   extract   sorgu terimlerini içeren TAM paragraflar, özgün sırayla, toplam ≤ 2100 karakter; belgede bitişik olmayanların arasında "[…]", kararda çoğunluğun sözü olmayan paragrafın başında görüşün adı
+//             ("[karşı oy] …", `hukum-ozeti.ts` `ayriGorusler`). Maddeleri olan mevzuatta sorguyla en ilgili MADDELER (`mevzuat-derinlik.ts`), ilgi sırasıyla, aynı tavanla.
 //             Gerekçe ve mülga derleme ikisinde de mevzuat dışı belge gibi okunur (`maddeliKunye`).
 //   full      metnin tamamı.
 //
@@ -27,12 +28,12 @@
 //   korumaz). Bağlanan kanonik dizge, çıktı metnini gerçekten belirleyen girdilerin JSON dizisidir:
 //     full                                  ["full"]                       (sorgu ve atıflar çıktıyı etkilemez)
 //     skeleton                              ["skeleton", iskelet metni]           (metnin kendisi: künye, özet, başlıklar ve atıflar bağa girmiş olur)
-//     extract (eşleşme var)                 ["extract", terimler]                 (terimler: Türkçe küçük harfli, noktalaması atılmış, tekrarsız, sıralı)
+//     extract (eşleşme var)                 ["extract", terimler, özüt metni]     (terimler: Türkçe küçük harfli, noktalaması atılmış, tekrarsız, sıralı; etiketler künyenin tarihine de bağlıdır)
 //     extract (mevzuatın maddeleri)         ["extract", "madde", özüt metni]      (çıktı sorgunun sözcük sırasına ve mevzuatın adına da bağlıdır)
 //     extract (sorgusuz ya da eşleşmesiz)   ["extract", terimler, iskelet metni]  (çıktı skeleton'dır)
 //   Terim sırası, büyük/küçük harf ve noktalama aynı isteği verir; farklı terim kümesi farklı istektir. İskelet `sha` ile bağlanmaz: aynı ham belge farklı künyeyle ya da
 //   özet kuralları değişmiş yeni bir sürümle sunulabilir ve o zaman ofsetler kayar. Bu yüzden iskeletin METNİ bağa girer: metin bir karakter bile değiştiyse eski imleç
-//   yeni metne uygulanmaz (`devam_imleci_baska_istek`). `full` ve eşleşen paragraflardan oluşan `extract` çıktısı yalnızca belge metninden kurulur.
+//   yeni metne uygulanmaz (`devam_imleci_baska_istek`). `full` çıktısı yalnızca belge metninden kurulur.
 //
 // Kesim noktası (sayfalama)
 //   Bütçeyi dolduran son noktadan geriye bakılır; bütçenin son %25'lik diliminde (kesilen parçanın en az %75'i korunur) önce paragraf
@@ -54,10 +55,12 @@
 //   extract_sorgusuz            extract istendi ama kullanılabilir sorgu terimi yok: skeleton döner
 //   extract_eslesme_yok         sorgu terimlerini içeren paragraf yok: skeleton döner
 //   extract_paragraf_kirpildi   seçilen paragraflardan biri (mevzuatta en ilgili madde) tek başına 2100 karakteri aştı: eşleşmenin çevresi verildi
+//   extract_kesildi             sorgudaki sözlerin geçtiği yerlerin bir bölümü 2100 karaktere sığmadı: paragraf verilmedi ya da uzun paragrafın bir penceresi verildi (`notlar` söyler). İpucunu değiştirmez.
+//   karsi_oy_paragrafi          verilen paragraflardan biri çoğunluğun sözü değil (etiketli) ya da kararda karşı oy var ama yeri ayrılamadı, metni bulunamadı (etiketsiz, `notlar` söyler)
 //   skeleton_kunye_tavani_asti  künye satırı tek başına 200 tokeni aşıyor (künye asla kırpılmaz; öbür bölümler atıldı)
 //   devam_imleci_verilemedi     metin kesildi ama belgede geçerli `ham_sha256` yok: imleç verilemez, kalanı okunamaz
 
-import { hukumCoz, isaretleriSinirla, kararBasliklari, type KararOzeti } from "./hukum-ozeti";
+import { arindir, gorusleriOku, hukumCoz, isaretleriSinirla, kararBasliklari, kendiSozuMu, GORUSU_DEGIL, KENDI_SOZU_OLABILIR, YERI_AYRILAMADI, type AyriGorus, type KararOzeti } from "./hukum-ozeti";
 import { kirp, pencere, tekSatir, vekilCiftiOrtasi } from "./metin-kesimi";
 import { maddeAyiklaDetay, maddeDizini, maddeNoTam, maddeNoYaz, sorgudakiMaddeler } from "./araclar/madde-ayikla";
 import { maddeOzutu, mevzuatIcindekiler, type AyniAdli } from "./mevzuat-derinlik";
@@ -84,6 +87,8 @@ export type DerinlikSecenekleri = {
    * İşlevin istisnası olduğu gibi yayılır: çağıran onu yakalamalıdır (bkz. `karar.ts`).
    */
   atiflar?: string[] | (() => string[]);
+  /** `extract`a sığmayan paragrafların nasıl isteneceği (not); verilmezse `depth: full`. */
+  tamami?: string;
   /** Belge, künyesindeki mevzuatın kendisi değil gerekçesidir: içindeki `MADDE N` satırları kanunun maddeleri değildir (madde seçilmez, içindekiler maddelerden kurulmaz). */
   gerekce?: boolean;
 };
@@ -107,6 +112,8 @@ export type DerinlikSonucu = MaddeSecimi & {
   /** Yalnız metin kesildiyse. */
   devam_imleci?: string;
   uyarilar: string[];
+  /** `extract`ın neyi dışarıda bıraktığı ve verilen paragrafın kimin sözü olduğu; yanıtın notlarına yazılır. */
+  notlar: string[];
 };
 
 export type DerinlikHatasiKodu =
@@ -174,7 +181,7 @@ function ekle(uyarilar: string[], uyari: string): void {
 }
 
 /** `baglam`: çıktı metnini belirleyen isteğin kanonik dizgesi (bkz. "İstek bağı"). */
-type Govde = { metin: string; uyarilar: string[]; baglam: string; secim?: MaddeSecimi };
+type Govde = { metin: string; uyarilar: string[]; baglam: string; secim?: MaddeSecimi; notlar?: string[] };
 
 // --- künye satırı --------------------------------------------------------------------------------------------------
 
@@ -394,21 +401,29 @@ function sorguTerimleri(sorgu: unknown): string[] {
   return terimler;
 }
 
-/** Boş satırla ayrılmış paragraflar; boş satır yoksa ama satır sonu varsa her satır bir paragraftır. */
-function paragraflaraBol(metin: string): string[] {
-  const temizle = (parcalar: string[]) => parcalar.map((p) => p.trim()).filter((p) => p !== "");
-  const paragraflar = temizle(metin.split(/\r?\n[ \t]*\r?\n/));
-  return paragraflar.length <= 1 && /\n/.test(metin) ? temizle(metin.split(/\r?\n/)) : paragraflar;
+type Paragraf = { metin: string; gorus: AyriGorus | undefined };
+/** Boş satırla ayrılmış paragraflar; boş satır yoksa her satır bir paragraftır. Sahibi ortasında değişen paragraf orada bölünür. */
+function paragraflaraBol(metin: string, gorusler: readonly AyriGorus[]): Paragraf[] {
+  const bosSatir = /\r?\n[ \t]*\r?\n/;
+  const ayrac = bosSatir.test(metin.trim()) ? bosSatir : /\r?\n/;
+  const bol = (parca: string, gorus?: AyriGorus): Paragraf[] => parca.split(ayrac).flatMap((p) => (p.trim() === "" ? [] : [{ metin: p.trim(), gorus }]));
+  let bas = 0;
+  const c = gorusler.flatMap((g) => {
+    const once = metin.slice(bas, g.bas);
+    bas = g.son;
+    return [...bol(once), ...bol(metin.slice(g.bas, g.son), g)];
+  });
+  return [...c, ...bol(metin.slice(bas))];
 }
 
 /**
- * Bütçeden uzun tek paragraf için ilk eşleşmenin çevresinden pencere: en çok `EXTRACT_TAVAN_KARAKTER` karakter ("…" işaretleri dahil).
+ * Bütçeden uzun tek paragraf için ilk eşleşmenin çevresinden pencere: en çok `azami` karakter ("…" işaretleri dahil).
  * `n` = `eslemeNormali(paragraf)`, `k` = `eslemeKatlanmis(n)`: ikisi AYNI UTF-16 uzunluğundadır (yapı gereği), bu yüzden `k` içinde bulunan
  * ofsetler `n` içinde de aynı yeri gösterir. Çıktı `n`den kesilir (paragraftaki `i`/`İ` üstü birleşik noktalar çıktıda yoktur).
  */
-function paragrafPenceresi(n: string, k: string, terimler: readonly string[]): string {
+function paragrafPenceresi(n: string, k: string, terimler: readonly string[], azami: number): string {
   const eslesmeler = terimler.map((t) => ({ i: k.indexOf(t), uzunluk: t.length })).filter((e) => e.i >= 0);
-  return pencere(n, eslesmeler.reduce((en, e) => (e.i < en.i ? e : en)), EXTRACT_TAVAN_KARAKTER);
+  return pencere(n, eslesmeler.reduce((en, e) => (e.i < en.i ? e : en)), azami);
 }
 
 /** Mevzuatın sorguyla ilgili maddeleri (`mevzuat-derinlik.ts`); metinde madde yoksa ya da sorgu hiçbirinde geçmiyorsa `null`. */
@@ -469,32 +484,69 @@ function sozlerinOzutu(b: Belge, opts: DerinlikSecenekleri, terimsiz = "extract_
   const maddeler = ad === null ? null : maddeOzutMetni(b, ad, sorgu!);
   if (maddeler !== null) return maddeler;
 
-  type Birim = { sira: number; metin: string; skor: number; kirpildi: boolean };
+  /** `disarida`: uzun paragrafın verilmeyen yerinde de eşleşme var. */
+  type Birim = { sira: number; metin: string; skor: number; kirpildi: boolean; disarida: boolean; gorus: AyriGorus | undefined };
   const birimler: Birim[] = [];
-  paragraflaraBol(typeof b.metin === "string" ? b.metin : "").forEach((p, sira) => {
+  const { metin: belgeMetni, gorusler, not: gorusNotu } = metniOku(b);
+  paragraflaraBol(belgeMetni, gorusler).forEach(({ metin: p, gorus }, sira) => {
     const n = eslemeNormali(p);
-    const k = eslemeKatlanmis(n); // |k| = |n|: pencere ofsetleri iki dizgide aynı yeri gösterir
+    const k = eslemeKatlanmis(n); // |k| = |n|: pencere ofsetleri iki dizgede aynı yeri gösterir
     const skor = terimler.filter((t) => k.includes(t)).length;
     if (skor === 0) return;
-    if (p.length <= EXTRACT_TAVAN_KARAKTER) birimler.push({ sira, metin: p, skor, kirpildi: false });
-    else birimler.push({ sira, metin: paragrafPenceresi(n, k, terimler), skor, kirpildi: true });
+    const etiket = gorus == null || gorus.ad === null ? "" : `[${gorus.ad}] `;
+    const azami = EXTRACT_TAVAN_KARAKTER - etiket.length;
+    const kirpildi = p.length > azami;
+    const verilen = kirpildi ? paragrafPenceresi(n, k, terimler, azami) : p;
+    const verilenK = kirpildi ? eslemeKatlanmis(eslemeNormali(verilen)) : k;
+    birimler.push({ sira, metin: etiket + verilen, skor, kirpildi, disarida: kirpildi && terimler.some((t) => k.split(t).length > verilenK.split(t).length), gorus });
   });
 
   if (birimler.length === 0) return iskeleteDus("extract_eslesme_yok");
 
-  // Çok terim eşleşen önce; eşitlikte belgede önce gelen. Sığmayan paragraf atlanır, sonrakiler denenir.
+  // Çok terim eşleşen önce; eşitlikte belgede önce gelen. Sığmayan paragraf atlanır, sonrakiler denenir. `secilen` belgedeki sırayla durur.
+  const aralik = (once: Birim | undefined, sonra: Birim | undefined): string => (once === undefined || sonra === undefined ? "" : sonra.sira === once.sira + 1 ? "\n\n" : ATLAMA);
   const secilen: Birim[] = [];
-  let toplam = 0;
+  let boy = 0;
   for (const birim of [...birimler].sort((x, y) => y.skor - x.skor || x.sira - y.sira)) {
-    const eklenecek = birim.metin.length + (secilen.length > 0 ? 2 : 0); // "\n\n" ayracı
-    if (toplam + eklenecek > EXTRACT_TAVAN_KARAKTER) continue;
-    secilen.push(birim);
-    toplam += eklenecek;
+    if (boy + birim.metin.length - 3 > EXTRACT_TAVAN_KARAKTER) continue; // en az bu kadar uzar: "[…]"in yerine giren paragraf 7 karakterlik aralığı 4'e indirir
+    const yer = secilen.findLastIndex((x) => x.sira < birim.sira) + 1;
+    const [once, sonra] = [secilen[yer - 1], secilen[yer]];
+    const yeniBoy = boy + birim.metin.length + aralik(once, birim).length + aralik(birim, sonra).length - aralik(once, sonra).length;
+    if (yeniBoy > EXTRACT_TAVAN_KARAKTER) continue;
+    secilen.splice(yer, 0, birim);
+    boy = yeniBoy;
   }
-  secilen.sort((x, y) => x.sira - y.sira);
-  const uyarilar: string[] = [];
-  if (secilen.some((s) => s.kirpildi)) uyarilar.push("extract_paragraf_kirpildi");
-  return { metin: secilen.map((s) => s.metin).join("\n\n"), uyarilar, baglam: JSON.stringify(["extract", [...terimler].sort()]) };
+  const metin = secilen.map((x, i) => aralik(secilen[i - 1], x) + x.metin).join("");
+  const adlar = [...new Set(secilen.flatMap((x) => x.gorus?.ad ?? []))];
+  const ayrilamadi = secilen.some((x) => x.gorus?.ad === null);
+  const kendiSozu = secilen.some((x) => x.gorus === undefined && kendiSozuMu(x.metin));
+  const kusku = ayrilamadi ? YERI_AYRILAMADI : (gorusNotu ?? (kendiSozu ? KENDI_SOZU_OLABILIR : null));
+  const eksik = secilen.length < birimler.length;
+  const disarida = secilen.some((x) => x.disarida);
+  const tamami = opts.tamami ?? "tamamı için depth: full";
+  return {
+    metin,
+    uyarilar: [...(secilen.some((s) => s.kirpildi) ? ["extract_paragraf_kirpildi"] : []), ...(eksik || disarida ? ["extract_kesildi"] : []), ...(adlar.length > 0 || kusku !== null ? ["karsi_oy_paragrafi"] : [])],
+    notlar: [
+      ...(eksik ? [`sorgudaki sözlerden en az biri geçen ${birimler.length} paragraftan ${secilen.length} tanesi verildi; ${tamami}`] : []),
+      ...(disarida ? [`uzun paragrafın yalnız bir bölümü verildi; ${tamami}`] : []),
+      ...(adlar.length === 0 ? [] : [`${adlar.map((ad) => `[${ad}]`).join(", ")} ile başlayan paragraf ${GORUSU_DEGIL}`]),
+      ...(kusku === null ? [] : [kusku]),
+    ],
+    baglam: JSON.stringify(["extract", [...terimler].sort(), metin]),
+  };
+}
+
+/** Belgede bitişik olmayan iki paragrafın arası: peş peşe dursalardı tek parça alıntı gibi kopyalanırlardı. */
+const ATLAMA = "\n\n[…]\n\n";
+
+/** Belgenin metni ve kararsa çoğunluğa ait olmayan yerleri. Künyesiz belge ve Resmî Gazete kalemi karar metni olabilir; öbür belgelerde aranmaz. Görüşü olan metin arındırılmış verilir (`arindir`). */
+function metniOku({ kunye, metin }: Belge): { metin: string; gorusler: AyriGorus[]; not: string | null } {
+  if (typeof metin !== "string") return { metin: "", gorusler: [], not: null };
+  if (kunye !== null && kunye.tip !== "karar" && kunye.tip !== "rg") return { metin, gorusler: [], not: null };
+  const arinmis = arindir(metin);
+  const { gorusler, not } = gorusleriOku(arinmis, kunye?.tip === "karar" ? kunye.karar_tarihi : null);
+  return { metin: gorusler.length > 0 ? arinmis : metin, gorusler, not };
 }
 
 // --- imleç ---------------------------------------------------------------------------------------------------------
@@ -601,6 +653,7 @@ export function derinlikUygula(b: Belge, d: Derinlik, opts: DerinlikSecenekleri 
   }
   const { metin } = govde;
   const uyarilar = [...govde.uyarilar];
+  const notlar = govde.notlar ?? [];
   const secim = govde.secim ?? {};
 
   const sha = typeof b.ham_sha256 === "string" && SHA256_KALIBI.test(b.ham_sha256) ? b.ham_sha256 : null;
@@ -624,14 +677,14 @@ export function derinlikUygula(b: Belge, d: Derinlik, opts: DerinlikSecenekleri 
   const butce = opts.json_azami === undefined ? karakter : jsonaSigan(metin, baslangic, karakter, opts.json_azami);
   if (metin.length - baslangic <= butce) {
     const parca = metin.slice(baslangic);
-    return { metin: parca, token_tahmini: tokenTahmini(parca), uyarilar, ...secim };
+    return { metin: parca, token_tahmini: tokenTahmini(parca), uyarilar, notlar, ...secim };
   }
 
   const kesim = kesimNoktasi(metin, baslangic, butce);
   const parca = metin.slice(baslangic, kesim);
   if (sha === null) {
     ekle(uyarilar, "devam_imleci_verilemedi");
-    return { metin: parca, token_tahmini: tokenTahmini(parca), uyarilar, ...secim };
+    return { metin: parca, token_tahmini: tokenTahmini(parca), uyarilar, notlar, ...secim };
   }
-  return { metin: parca, token_tahmini: tokenTahmini(parca), devam_imleci: imlecKodla(kesim, sha, bag), uyarilar, ...secim };
+  return { metin: parca, token_tahmini: tokenTahmini(parca), devam_imleci: imlecKodla(kesim, sha, bag), uyarilar, notlar, ...secim };
 }

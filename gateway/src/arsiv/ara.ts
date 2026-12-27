@@ -85,7 +85,7 @@ export const ARSIV_KOLU_UYARILARI = [
 ] as const;
 export type ArsivKoluUyarisi = (typeof ARSIV_KOLU_UYARILARI)[number];
 
-/** Her sıcak kolun getirdiği en çok parça (spec §5.4: "ilk 50"). */
+/** Her sıcak kolun getirdiği en çok parça (spec §5.4: "ilk 50"); karar aramasının kelime kolunda en çok karar (`kararBasina`). */
 export const ADAY_SAYISI = Math.min(50, ANLAM_TOPK_AZAMI);
 /**
  * `arsivAra`'nın döndürdüğü en çok belge, iki kümenin her biri için: sözcük ya da atıfla bulunanlar ve yalnız anlamla bulunanlar. Birlikte sayılsalardı, çoğu gösterilmeyecek olan anlam sonuçları
@@ -349,10 +349,21 @@ const suzgecliEslesmeler = (kume: string): string => `SELECT rowid AS rid, ${FTS
     WHERE parca_fts MATCH ?1 AND (rowid IN (
       ${kume}
     )) = ?3`;
-const suzgecliFtsSql = (kume: string): string => `SELECT p.belge_kimlik AS belge_kimlik, p.sira AS sira, p.madde_no AS madde_no, substr(p.ham, 1, ?5) AS ham, b.kaynak_kolu AS kaynak_kolu, b.indeks_durumu = 'tamam' AS vektorlu, s.puan AS puan
+/** Karar aramasında belge başına en iyi parça seçilirken bakılan parça sayısı, aday sayısının katı olarak. */
+export const KARAR_HAVUZ_KATI = 8;
+/**
+ * Karar aramasında adaylar belge başına tek parçadır: uzun bir karar 50 parçasıyla listeyi tek başına doldurup öbür kararları dışarıda bırakabiliyordu. Belgelerin sırası değişmez (`rrf` da belgenin ilk parçasına bakar).
+ * En iyi parça ilk `KARAR_HAVUZ_KATI` × aday sayısı eşleşmeden seçilir; bütün eşleşmelerden seçilseydi her birinin `parca` satırı okunurdu. Ölçüldü (yerel, 12.000–14.000 parça, 6 konu): 50 parça 24–41 karar veriyordu,
+ * havuz 50 karar veriyor; ek süre çoğunlukla 5–30 ms, ek okuma yaklaşık 2.100 satır. `havuz`: havuzdaki parça sayısı; doluysa dışarıda uyan karar kalmış olabilir (`ArsivAramaSonucu.havuzDolu`).
+ */
+const kararBasina = (eslesmeler: string): string => `SELECT rid, puan, havuz FROM (
+      SELECT e.rid AS rid, e.puan AS puan, count(*) OVER () AS havuz, row_number() OVER (PARTITION BY q.belge_kimlik ORDER BY e.puan, e.rid) AS n
+      FROM (${eslesmeler} ORDER BY puan, rowid LIMIT ?4 * ${KARAR_HAVUZ_KATI}) e CROSS JOIN parca q ON q.rowid = e.rid
+    ) WHERE n = 1 ORDER BY puan, rid`;
+const suzgecliFtsSql = (kume: string, karar = false): string => `SELECT p.belge_kimlik AS belge_kimlik, p.sira AS sira, p.madde_no AS madde_no, substr(p.ham, 1, ?5) AS ham, b.kaynak_kolu AS kaynak_kolu, b.indeks_durumu = 'tamam' AS vektorlu, s.puan AS puan${karar ? ", s.havuz AS havuz" : ""}
   FROM (
-    ${suzgecliEslesmeler(kume)}
-    ORDER BY puan, rowid
+    ${karar ? kararBasina(suzgecliEslesmeler(kume)) : `${suzgecliEslesmeler(kume)}
+    ORDER BY puan, rowid`}
     LIMIT ?4
   ) s
   JOIN parca p ON p.rowid = s.rid
@@ -372,6 +383,8 @@ const MAHKEME_DISI_ARALIKLAR = ((sinirlar: string[]) => JSON.stringify(sinirlar.
 const TUR_KUMESI = `SELECT pp.rowid FROM json_each('${MAHKEME_DISI_ARALIKLAR}') a CROSS JOIN belge bb ON bb.kimlik >= json_extract(a.value, '$[0]') AND bb.kimlik < json_extract(a.value, '$[1]')
       CROSS JOIN parca pp ON pp.belge_kimlik = bb.kimlik WHERE (bb.tur = ?2) = ?3`;
 export const FTS_SQL_TUR = suzgecliFtsSql(TUR_KUMESI);
+/** `FTS_SQL_TUR`un karar aramasındaki hâli: belge başına tek parça (`kararBasina`). @internal */
+export const FTS_SQL_KARAR = suzgecliFtsSql(TUR_KUMESI, true);
 
 /**
  * `FTS_SQL_TUR`un listesi (`kanunun` = 0) ve bir kanunun kendi parçalarının ilk `?7`si (`kanunun` = 1), aynı puanla. Kanunun parçaları genel sıranın ilk `ADAY_SAYISI`nda olmayabilir; ikinci bir FTS sorgusu ise aramanın
@@ -434,19 +447,19 @@ export function kimlikAraliklari(mahkemeler: readonly string[]): { yon: 0 | 1; a
 
 /**
  * `mahkemeler` VARKEN (yalnız karar). Küme girdisi: aralık JSON'u, yönüyle birlikte `kimlikAraliklari`ndan. Küme `UNIQUE(belge_kimlik, sira)` dizininden kimlik aralıklarıyla toplanır (`belge` okunmaz); öneki bir şey
- * söylemeyen belgelerin türü `belge`den gelir. Sonuç, `tur: "karar"` sonucunun istenen mahkemelere süzülmüş hâlidir.
+ * söylemeyen belgelerin türü `belge`den gelir. Sonuç, `FTS_SQL_KARAR` sonucunun istenen mahkemelere süzülmüş hâlidir.
  * @internal
  */
 export const FTS_SQL_MAHKEME = suzgecliFtsSql(`SELECT pp.rowid FROM json_each(?2) a CROSS JOIN parca pp ON pp.belge_kimlik >= json_extract(a.value, '$[0]') AND pp.belge_kimlik < json_extract(a.value, '$[1]')
       UNION ALL
       SELECT pp.rowid FROM belge bb CROSS JOIN parca pp ON pp.belge_kimlik = bb.kimlik WHERE bb.kimlik < 'tr://' AND bb.kimlik NOT GLOB '${KORPUS_EMSAL_ONEKI}*' AND (bb.tur = 'karar') = ?3
       UNION ALL
-      SELECT pp.rowid FROM belge bb CROSS JOIN parca pp ON pp.belge_kimlik = bb.kimlik WHERE bb.kimlik >= 'tr:/0' AND (bb.tur = 'karar') = ?3`);
+      SELECT pp.rowid FROM belge bb CROSS JOIN parca pp ON pp.belge_kimlik = bb.kimlik WHERE bb.kimlik >= 'tr:/0' AND (bb.tur = 'karar') = ?3`, true);
 
-type FtsSatiri = { belge_kimlik: string; sira: number; madde_no: string | null; ham: string; kaynak_kolu: KaynakKolu; vektorlu?: 0 | 1; puan: number }; // `vektorlu` türsüz aramada (`FTS_SQL_ILK`) okunmaz
+type FtsSatiri = { belge_kimlik: string; sira: number; madde_no: string | null; ham: string; kaynak_kolu: KaynakKolu; vektorlu?: 0 | 1; puan: number; havuz?: number }; // `vektorlu` türsüz aramada (`FTS_SQL_ILK`) okunmaz, `havuz` yalnız kararda okunur
 type D1Maliyeti = { rows_read: number | null; ms: number | null };
 /** `kanunun`: `FTS_SQL_KANUN`un seçtiği, anılan kanunun parçaları; `istenen`: istenen maddeninkiler (eşleşenler önce, eşleşmeyenin puanı 0) ve kanunların ilk parçaları. `kanunIci`: `ArsivAramaSonucu.kanunIci`. `vektorsuz`: vektörleri tamamlanmamış belgeler. */
-type KolCiktisi = { liste: ArsivIsabeti[]; kanunun?: ArsivIsabeti[]; istenen?: ArsivIsabeti[]; kanunIci?: ReadonlyMap<string, readonly string[]>; vektorsuz?: ReadonlySet<string>; maliyet: D1Maliyeti };
+type KolCiktisi = { liste: ArsivIsabeti[]; kanunun?: ArsivIsabeti[]; istenen?: ArsivIsabeti[]; kanunIci?: ReadonlyMap<string, readonly string[]>; vektorsuz?: ReadonlySet<string>; havuzDolu?: boolean; maliyet: D1Maliyeti };
 
 const sayiOlarak = (d: unknown): number | null => (typeof d === "number" && Number.isFinite(d) ? d : null);
 const maliyetOku = (meta: { rows_read?: unknown; duration?: unknown } | undefined): D1Maliyeti => ({ rows_read: sayiOlarak(meta?.rows_read), ms: sayiOlarak(meta?.duration) });
@@ -456,7 +469,7 @@ function ftsDeyimi(db: D1Database, ifade: string, { tur, mahkemeler, kanun, iste
   if (kanun !== undefined) return db.prepare(FTS_SQL_KANUN).bind(ifade, tur, 1, ADAY_SAYISI, alinti, kanun, KANUN_PARCA_AZAMI, JSON.stringify(istenenMadde?.kanunlar ?? []), istenenMadde?.no ?? null);
   if (kanunIci) return db.prepare(FTS_SQL_KANUN_ICI).bind(ifade, tur, 1, ADAY_SAYISI, alinti, KANUN_ICI_KANUN_AZAMI, KANUN_ICI_PARCA_AZAMI);
   if (tur === undefined) return db.prepare(FTS_SQL_ILK).bind(ifade, ADAY_SAYISI, alinti);
-  if (mahkemeler === undefined) return db.prepare(FTS_SQL_TUR).bind(ifade, tur, tur === "karar" ? 0 : 1, ADAY_SAYISI, alinti);
+  if (mahkemeler === undefined) return db.prepare(tur === "karar" ? FTS_SQL_KARAR : FTS_SQL_TUR).bind(ifade, tur, tur === "karar" ? 0 : 1, ADAY_SAYISI, alinti);
   const { yon, araliklar } = kimlikAraliklari(mahkemeler);
   return db.prepare(FTS_SQL_MAHKEME).bind(ifade, JSON.stringify(araliklar), yon, ADAY_SAYISI, alinti);
 }
@@ -502,7 +515,7 @@ async function ftsSorgula(ab: ArsivBaglami, ifade: string, suzgec: AramaSuzgeci)
     const maddeler = kanunIci.get(s.belge_kimlik) ?? [];
     if (!maddeler.includes(s.madde_no)) kanunIci.set(s.belge_kimlik, [...maddeler, s.madde_no]); // bölünmüş maddenin yeri en iyi parçasınınkidir
   }
-  return { liste: dali(0), kanunun: dali(1), istenen: [...dali(2), ...dali(3)], kanunIci, vektorsuz, maliyet: maliyetOku(sonuc.meta) };
+  return { liste: dali(0), kanunun: dali(1), istenen: [...dali(2), ...dali(3)], kanunIci, vektorsuz, havuzDolu: (sonuc.results[0]?.havuz ?? 0) >= ADAY_SAYISI * KARAR_HAVUZ_KATI, maliyet: maliyetOku(sonuc.meta) };
 }
 
 // --- atıf anahtar araması -------------------------------------------------------------------------------
@@ -615,6 +628,8 @@ export type ArsivAramaSonucu = {
   uyarilar: string[];
   notlar?: string[];
   yalnizAnlam?: ReadonlySet<string>;
+  /** Yalnız `tur: "karar"`: eşleşen parçalar havuzu doldurdu (`KARAR_HAVUZ_KATI`); `isabetler` aday sayısından az olsa da uyan başka karar olabilir. */
+  havuzDolu?: true;
   /**
    * Yalnız `tur: "mevzuat"`: `isabetler`deki kanunların aynı aramada gelen öbür parçaları (`rrf` belge başına tek parça bırakır; ek okuma yoktur). Önce başlıklı maddenin yerinden ettiği parçalar (`basligiOneAl`), kanunun birleşik
    * puanıyla; sonra kelime listesindekiler, kendi sırasıyla. Kelime listesindekinin `skor`u parçanın sırasından RRF payıdır (`1 / (RRF_K + sıra)`). Hiçbiri kanunun `isabetler`deki skorundan büyük değildir; bir parça bir kez geçer.
@@ -812,6 +827,7 @@ export async function arsivAra(ab: ArsivBaglami, g: ArsivAramaGirdisi, butceMs?:
     sogukKunyeler,
     uyarilar,
     ...(kesilen > 0 ? { notlar: [terimKesmeNotu(kesilen)] } : {}),
+    ...(fts?.durum === "tamam" && fts.deger.havuzDolu ? { havuzDolu: true as const } : {}),
     ...(anlamla.length > 0 ? { yalnizAnlam: new Set(anlamla.map((i) => i.belge_kimlik)) } : {}),
     ...(digerParcalar.length > 0 ? { digerParcalar } : {}),
     ...(kanunParcalari.length > 0 ? { kanunParcalari } : {}),

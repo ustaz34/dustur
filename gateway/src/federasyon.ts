@@ -75,7 +75,7 @@ import { z } from "zod";
 
 import { aramaIfadesi, dislananlarsiz, hukumetNotu, ifadeNotu, konuIfadeleri, okunusNotu, TIRNAK } from "./arama-ifadesi";
 import { arsivBaglami, type ArsivBaglami } from "./arsiv/baglam";
-import { arsivdenKararGetir, arsivKararAra, korpusKimligiCoz, onbellegeUygunKunye, TUR_DUZEYLERI } from "./arsiv/karar-kolu";
+import { arsivdenKararGetir, arsivKararAra, korpusKimligiCoz, METIN_SICAKTA_NOTU, onbellegeUygunKunye, TUR_DUZEYLERI } from "./arsiv/karar-kolu";
 import { hamYazVeKuyrukla } from "./arsiv/kuyruk";
 import { daireAnahtari } from "./atif-ayikla";
 import type { BekciDurumu, CagriIstegi } from "./bekci";
@@ -104,7 +104,7 @@ import { GERCEK_SAAT, type Saat } from "./saat";
 import { AramaSonucu, Belge, istanbulZamani, sebepGecerliMi, Tarih, type CagriSonucu, type KaynakSonucu, type Sebep, type Sonuc } from "./tipler";
 import { ASAMA2_TURLERI, ayristir, DIGER_MEVZUAT_TURLERI, slug, uret, type TrUri } from "./tr-uri";
 import { trKucuk } from "./turkce";
-import { ajanIpucu, ARSIV_KAYNAGI, engelYakin, ISTEMCI_SUZME_NOTU, kunyeleriTekillestir, tekillestirmeAnahtari, zarflariBirlestir, Zarf, type ArsivKolu, type KapsamNotuDegeri, type Sayfalama } from "./zarf";
+import { ajanIpucu, ARSIV_KAYNAGI, engelYakin, ISTEMCI_SUZME_NOTU, kunyeleriTekillestir, parcaKarari, tekillestirmeAnahtari, zarflariBirlestir, Zarf, type ArsivKolu, type KapsamNotuDegeri, type Sayfalama } from "./zarf";
 
 // --- sabitler ------------------------------------------------------------------------------------------------------------
 
@@ -777,11 +777,18 @@ export function yonlendirmeDetayi(g: KararAraGirdisi, m: FederasyonManifestleri)
     notlar.push(`${tekSayfalilar.join(", ")}: yalnız ilk sayfa istenebilir, bu sayfada sorgulanmadı`);
   };
 
-  /** Plan kesinleşince: istekle kesişen pasif kaynaklar için TEK `kapsam_disi` notu (R3 M-4) ve çok parçalı kaynaklar için `kaynaklar_durumu` notu (R3 M-3). */
-  const planNotlari = (kesisenPasifler: readonly (readonly [string, FederasyonManifesti])[]) => {
+  /** Plan kesinleşince: istekle kesişen pasif kaynaklar için TEK `kapsam_disi` notu (R3 M-4; Yargıtay'ınki ayrı olabilir) ve çok parçalı kaynaklar için `kaynaklar_durumu` notu (R3 M-3). */
+  const planNotlari = (pasifKalanlar: readonly (readonly [string, FederasyonManifesti])[], sorulanKapsam: (k: KapsamKaydi) => boolean = () => true) => {
+    // Yargıtay'ın kararları Bedesten'de de vardır: orada arandıysa «sorgulanmadı» sözü Yargıtay'ın hiç aranmadığı sanılmasın diye yazılmaz. Sitenin ilk derece kararları da istendiyse genel söz kalır.
+    const bedestende = (kimlik: string, man: FederasyonManifesti): boolean =>
+      kimlik === "yargitay" &&
+      plan.some((p) => p.kaynak === "bedesten" && (p.parametreler["turler"] as readonly string[] | undefined)?.includes("YARGITAYKARARI") === true) &&
+      man.kapsam.filter(sorulanKapsam).every((k) => k.mahkeme_duzeyi === "yuksek_yargi");
+    const kesisenPasifler = pasifKalanlar.filter(([kimlik, man]) => !bedestende(kimlik, man));
     if (kesisenPasifler.length > 0) {
       notlar.push(`kapsam_disi: ${kesisenPasifler.map(([kimlik, man]) => `${kimlik} (${man.durum})`).join(", ")}: kaynak aktif olmadığı için sorgulanmadı`);
     }
+    for (const [kimlik, man] of pasifKalanlar) if (bedestende(kimlik, man)) notlar.push(`kapsam_disi: ${kimlik} (${man.durum}): ${YARGITAY_SITESI_NOTU}; Yargıtay kararları Bedesten'de arandı`);
     for (const [kimlik, etiketler] of parcaEtiketleri) {
       if (etiketler.length > 1) notlar.push(`kaynaklar_durumu: ${kimlik} ${etiketler.length} girdi taşır (plan sırasıyla: ${etiketler.join(", ")})`);
     }
@@ -867,7 +874,7 @@ export function yonlendirmeDetayi(g: KararAraGirdisi, m: FederasyonManifestleri)
     }),
     ...turKayitlari.filter((k) => !tamKapsanir(k.mahkeme_duzeyi!, k.alan)).map((k) => `${k.mahkeme_duzeyi} × ${k.alan}`),
   ]);
-  planNotlari(pasifler.filter(([, man]) => man.kapsam.some(uyar)));
+  planNotlari(pasifler.filter(([, man]) => man.kapsam.some(uyar)), uyar);
   // Bir şey arandıysa `kamuya_acik_kaynak_yok` "hiç kaynak yok" gibi okunmasın: neyin eksik olduğu yazılır.
   if (plan.length > 0 && eksikler.length > 0) notlar.push(`kapsam_boslugu: kamuya açık kaynak yok ya da eksik: ${eksikler.join(", ")}; istenen öbür düzey ve alanlar arandı`);
   // Alan yazılmadıysa düzeyin bir bölümünün eksikliği yalnız bilgidir. `mahkeme_turu` verildiyse ya da düzeyi `daire` belirlediyse düşmez: istenen alanı onlar söyler.
@@ -953,12 +960,13 @@ export async function bekciCagir(ctx: FederasyonBaglami, kova: string, istek: Ca
   try {
     const sonuc: unknown = await bekciUcu(ctx, kova).cagir(istek);
     if (typeof sonuc !== "object" || sonuc === null) return BEKCI_RPC_HATASI;
-    const s = sonuc as { tamam?: unknown; sebep?: unknown; ayrinti?: unknown; retryAfterSn?: unknown };
+    const s = sonuc as { tamam?: unknown; sebep?: unknown; ayrinti?: unknown; retryAfterSn?: unknown; kanaryaSirasi?: unknown };
     if (s.tamam === true) return sonuc as CagriSonucu;
     if (s.tamam === false && sebepGecerliMi(s.sebep)) {
       // `retryAfterSn` (yalnız kanarya sonucunda gelir; N-3) geçerli bir süreyse korunur, aksi halde ayıklanır.
       const retry = typeof s.retryAfterSn === "number" && Number.isFinite(s.retryAfterSn) && s.retryAfterSn >= 0 ? { retryAfterSn: s.retryAfterSn } : {};
-      return typeof s.ayrinti === "string" ? { tamam: false, sebep: s.sebep, ayrinti: s.ayrinti, ...retry } : { tamam: false, sebep: s.sebep, ...retry };
+      const sira = s.kanaryaSirasi === null || Number.isInteger(s.kanaryaSirasi) ? { kanaryaSirasi: s.kanaryaSirasi as number | null } : {};
+      return typeof s.ayrinti === "string" ? { tamam: false, sebep: s.sebep, ayrinti: s.ayrinti, ...retry, ...sira } : { tamam: false, sebep: s.sebep, ...retry, ...sira };
     }
     return { tamam: false, sebep: "ayristirma", ayrinti: "bekci_cevap_semasi" };
   } catch {
@@ -1247,8 +1255,8 @@ async function planiCalistir(ctx: FederasyonBaglami, plan: readonly PlanOgesi[],
     if (!r.tamam) return { kaynak: p.kaynak, tamam: false, sebep: r.sebep, ...(r.ayrinti === undefined ? {} : { ayrinti: r.ayrinti }) };
     if (r.islem !== "ara") return { kaynak: p.kaynak, tamam: false, sebep: "ayristirma", ayrinti: "islem_ara_degil" };
     if (r.alinma !== undefined) onbellekten[p.kaynak] = r.alinma;
-    const { ogeler, toplam, uyarilar, guncelleme_tarihi, okunamayan_satir } = r.veri;
-    return { kaynak: p.kaynak, tamam: true, ogeler, toplam, uyarilar, ...(guncelleme_tarihi == null ? {} : { guncelleme_tarihi }), ...(okunamayan_satir === undefined ? {} : { okunamayan_satir }) };
+    const { ogeler, toplam, uyarilar, guncelleme_tarihi, okunamayan_satir, okunamayan_adlar } = r.veri;
+    return { kaynak: p.kaynak, tamam: true, ogeler, toplam, uyarilar, ...(guncelleme_tarihi == null ? {} : { guncelleme_tarihi }), ...(okunamayan_satir === undefined ? {} : { okunamayan_satir }), ...(okunamayan_adlar === undefined ? {} : { okunamayan_adlar }) };
   };
   const aranan = await Promise.all(
     plan.map(async (p): Promise<{ parca: KaynakSonucu; yol?: KonuYolu }> => (p.konu === undefined ? { parca: await cagir(p, p.parametreler) } : konuAra(p, p.konu, (parametreler) => cagir(p, parametreler)))),
@@ -1277,6 +1285,8 @@ async function planiCalistir(ctx: FederasyonBaglami, plan: readonly PlanOgesi[],
 
 // --- federasyon araması ------------------------------------------------------------------------------------------------------------
 
+/** Boş aramada ayrı not değildir, `bos_arama` söyler (`karsi-tez/arsiv-sonu.ts`). */
+export const YARGITAY_SITESI_NOTU = "Yargıtay'ın kendi sitesi sorulmadı";
 const DAR_SORGU_NOTU =
   'sorgu_dar_olabilir: canlı kaynakta sonuç çıkmadı, ama giden ifade yazdığınızdan farklı (sorgu_dili notu: sözcükler zorunlu tutuldu ya da yazımı değişti); bu «karar yok» demek değildir. 2–4 ayırt edici sözcükle ya da kısa bir "tam ifade" ile yeniden arayın';
 /** `filtre_yok_sayildi` ile birlikte: arşive ve `DISLAMASIZ_KAYNAKLAR`a dışlanan terimler çıkarılmış metin gider (`dislananlarsiz`), bulduklarında o sözcük yine geçebilir. İlkini `mevzuat_ara` da kullanır. */
@@ -1503,7 +1513,10 @@ export async function federasyonAra(ctx: FederasyonBaglami, g: KararAraGirdisi):
   const [esas, karar] = [uyusmazlikNumarasi(girdi.esas_no), uyusmazlikNumarasi(girdi.karar_no)];
   const sakli = yavas && esas !== null && karar !== null ? await tekBasinaKunye(ctx, `uyusmazlik:${esas}:${karar}`) : null;
   const zarf = sonucuAcikla(birlesik, yon, sade, parcalar, uyusmazlikHali(ctx.manifestler), yavas, sakli?.tip === "karar" ? sakli : null);
-  if (ab !== null && zarf.durum === "sonuc_yok") zarf.sorgu_yorumu.notlar.push(...(await (await import("./karsi-tez/arsiv-sonu")).arsivSonuNotu(ab, yon.arsivGirdisi)));
+  if (zarf.durum === "sonuc_yok" || (girdi.nereden === "arsiv" && zarf.sonuclar.length === 0))
+    zarf.sorgu_yorumu.notlar = await (await import("./karsi-tez/arsiv-sonu")).bosAramaNotlari(ab, arsiv, yon.arsivGirdisi, saatAl(ctx).simdi(), zarf.sorgu_yorumu.notlar);
+  // Dolu listeye arşivin eklediği yoksa nerede aradığı da yazılmaz: her konu aramasında yinelenen not okunmaz olur.
+  else if (zarf.sonuclar.length >= (girdi.boyut ?? VARSAYILAN_BOYUT) && !zarf.sonuclar.some(yalnizArsivden)) zarf.sorgu_yorumu.notlar = zarf.sorgu_yorumu.notlar.filter((n) => n !== METIN_SICAKTA_NOTU);
   const ogeler = parcalar.flatMap((p) => (p.tamam ? p.ogeler : []));
   // Arşiv-only (canlıda dönmeyen) sonuçlardan, sıcak anahtarı künye kimliğinden FARKLI (türetilen `tr://` adresi) olanların künyesi de önbelleğe girer (sunum alanları atılmış): `karar_getir{kimlik}` bu künyeden sıcak anahtarına
   // ulaşır. Sıcak anahtarı künye kimliğinin kendisi olanlar doğrudan bulunur, canlıda dönenleri canlı yazar: ikisi de yazılmaz (KV yazma/okuma maliyeti yalnız gereken künyeler için). Canlı künye aynı kimlikte kazanır.
@@ -1950,6 +1963,30 @@ export function eslesenKunyeler(adaylar: readonly Sonuc[], ayr: TrUri): { eslese
   return { eslesen, tekil, belirsiz: ayriKararlarMi(eslesen) || tekil.length > 1 };
 }
 
+/**
+ * Tek parçanın "kesin boş" (yani "kayıt yok" için kanıt) olup olmadığı: hata, istemci süzmesi, tavan, sayfa dışı kayıt, yakın engel ve bozuk kanarya kesin değildir.
+ * BOŞ parça için karar `zarf.ts`'in `degerlendir` kurallarıdır (süzme > tavan > toplam > engel > bozuk kanarya; sebep etiketi de oradan). ÖĞE DÖNEN ama çağıranın
+ * aradığı kaydı içermeyen parça `degerlendir`de "sonuc" sayılır; "yok" kanıtı olarak aynı kurallar aynı sırayla uygulanır (öğe dönmesi kaynağı sağlıklı kılmaz:
+ * kanarya bozuksa biçim kayması, yakın engel varsa eksik yanıt olabilir). Yanıt önbelleğinden gelen parçada şimdiki engel sayılmaz: engelsiz alınmıştır (`tekCagri`), sonraki engel
+ * onu eksiltmez. Bozuk kanarya sayılır: biçim, parça alındığında da kaymış olabilir. `karar_getir` (`kunyeAra`) ve `kunye_dogrula` aynı ölçütü kullanır.
+ */
+export function parcaKesinMi(p: KaynakSonucu, s: ParcaSonuclari, simdi: number): { kesin: true } | { kesin: false; sebep: Sebep } {
+  if (!p.tamam) return { kesin: false, sebep: p.sebep };
+  if (p.ogeler.length === 0) {
+    const d = zarflariBirlestir([p], s.engeller, s.bozukKanaryalar, { simdi });
+    return d.durum === "kaynak_erisilemedi" ? { kesin: false, sebep: d.sebep ?? "ayristirma" } : { kesin: true };
+  }
+  if (p.uyarilar.includes("istemci_tarafi_suzme")) return { kesin: false, sebep: "indeks_yok" };
+  if (p.uyarilar.includes("sonuc_tavani_kesildi")) return { kesin: false, sebep: "http_400" };
+  if (p.toplam > p.ogeler.length) return { kesin: false, sebep: "indeks_yok" };
+  if (s.onbellekten?.[p.kaynak] === undefined && engelYakin(s.engeller[p.kaynak], simdi)) return { kesin: false, sebep: "hiz_siniri" };
+  if (s.bozukKanaryalar.has(p.kaynak)) return { kesin: false, sebep: "ayristirma_kaymasi" };
+  return { kesin: true };
+}
+
+/** Listenin eksik olduğunu söyleyen uyarılar: aranan tek karar bulunduysa yanıtı ilgilendirmezler. */
+const LISTE_EKSIK_UYARILARI: readonly string[] = ["istemci_tarafi_suzme", "sonuc_tavani_kesildi", "boyut_kirpildi"];
+
 /** (c) `tr_uri` önbellekte yoksa künye araması (plan: `kunyeAramaPlani`; eşleştirme: `eslesenKunyeler`). */
 async function kunyeAra(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, ayr: TrUri): Promise<{ tamam: true; kunye: KararKunyesi } | { tamam: false; sebep: Sebep }> {
   const plan = kunyeAramaPlani(ctx, ayr);
@@ -1958,25 +1995,38 @@ async function kunyeAra(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, ayr:
     return { tamam: false, sebep: "kaynak_aktif_degil" };
   }
 
-  const { parcalar } = await parcalariCalistir(ctx, plan, butce);
-  for (const parca of parcalar) kaydet(gidis, parca.kaynak, parca);
+  const s = await parcalariCalistir(ctx, plan, butce);
+  const { parcalar, engeller, bozukKanaryalar } = s;
+  const simdi = saatAl(ctx).simdi();
+  const kararlar = parcalar.map((parca, i) => ({ parca, ...parcaKarari(parca, engeller, bozukKanaryalar, simdi, sayfalamaOku(plan[i]!) ?? undefined) }));
+  for (const { parca } of kararlar) kaydet(gidis, parca.kaynak, parca);
   const adaylar = parcalar.flatMap((x) => (x.tamam ? x.ogeler : []));
   // Tek eşleşme (kurallar `eslesenKunyeler`de): belirsizlikte hiçbiri seçilmez ve önbelleğe yazılmaz (ikinci çağrı birini kesinmiş gibi bulurdu).
   const { eslesen, tekil, belirsiz } = eslesenKunyeler(adaylar, ayr);
   const yazilacak = belirsiz ? [] : adaylar.filter((k) => esasVeDaireyeUyar(k, ayr));
   if (yazilacak.length > 0) await arkaPlanda(ctx, () => kunyeKaydet(ctx.env, yazilacak), "onbellek_hatasi");
-  if (!belirsiz && tekil.length === 1) return { tamam: true, kunye: tekil[0]! };
+  const bulundu = !belirsiz && tekil.length === 1;
+  for (const u of kararlar.flatMap((k) => k.uyarilar)) if (!bulundu || !LISTE_EKSIK_UYARILARI.includes(u)) uyariEkle(gidis, u);
+  if (bulundu) return { tamam: true, kunye: tekil[0]! };
   if (eslesen.length === 0) {
-    const ilkHata = parcalar.find((x) => !x.tamam);
-    if (ilkHata !== undefined && !ilkHata.tamam) return { tamam: false, sebep: ilkHata.sebep }; // kaynak sağlıksız: "yok" demek doğru olmaz
-    // Kaynak yalnız tek sayfayı istemcide süzdü ve boş döndü: yokluğun kanıtı değil (federasyon aramasındaki `indeks_yok` ile aynı).
-    const suzulen = parcalar.find((x) => x.tamam && x.ogeler.length === 0 && x.uyarilar.includes("istemci_tarafi_suzme"));
-    if (suzulen !== undefined) {
-      gidis.durumlar.set(suzulen.kaynak, { durum: "erisilemedi", sebep: "indeks_yok" });
-      uyariEkle(gidis, "eslesme_belirsiz");
-      gidis.notlar.push(ISTEMCI_SUZME_NOTU(suzulen.kaynak));
-      return { tamam: false, sebep: "indeks_yok" };
+    // Yanıtsız ya da eksik yanıt veren kaynak varken "yok" denmez (`parcaKesinMi`); boş yanıtın sebebi `karar_ara`nınkiyle aynıdır (`parcaKarari`). Hiç yanıt vermeyen kaynak önce gelir.
+    const hatalar = kararlar.flatMap((k) => {
+      const h = parcaKesinMi(k.parca, s, simdi);
+      return h.kesin ? [] : [{ parca: k.parca, notlar: k.notlar, sebep: k.tur === "hata" ? k.sebep : h.sebep }];
+    });
+    for (const { parca, sebep, notlar } of hatalar) {
+      gidis.durumlar.set(parca.kaynak, { durum: "erisilemedi", sebep });
+      if (!parca.tamam) continue;
+      const { kaynak, ogeler, toplam } = parca;
+      notEkle(gidis, ...notlar);
+      if (sebep !== "indeks_yok") notEkle(gidis, `tr_uri ile künye araması: ${kaynak} yanıtı eksik olabilir, biraz sonra yeniden deneyin`);
+      else {
+        uyariEkle(gidis, "eslesme_belirsiz"); // kaynağın listesi eksik geldi: yeniden denemek değiştirmez
+        notEkle(gidis, toplam > ogeler.length ? `tr_uri ile künye araması: ${kaynak} ${toplam} kayıttan ${ogeler.length} tanesini verdi, aranan karar öbürlerinde olabilir` : ISTEMCI_SUZME_NOTU(kaynak));
+      }
     }
+    const ilkHata = hatalar.find((k) => !k.parca.tamam) ?? hatalar[0];
+    if (ilkHata !== undefined) return { tamam: false, sebep: ilkHata.sebep };
   }
   uyariEkle(gidis, "eslesme_belirsiz");
   gidis.notlar.push(`tr_uri ile künye araması ${eslesen.length === 0 ? "eşleşme bulamadı" : "birden fazla eşleşme buldu"}`);

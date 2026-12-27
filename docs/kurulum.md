@@ -60,7 +60,7 @@ npm run kisa-yapilandirma
 
 PowerShell «running scripts is disabled» derse bu rehberdeki komutlarda `npm` yerine `npm.cmd`, `npx` yerine `npx.cmd` yazın. wrangler'ın «use `cf`» önerisini geçin: rehber wrangler 4.176 ile yazıldı.
 
-Son komut git dışı `wrangler.yerel-kisa.jsonc` dosyasını `wrangler.jsonc`'den üretir; dosya varsa üstüne yazmaz.
+Son komut git dışı `wrangler.yerel-kisa.jsonc` dosyasını `wrangler.jsonc`'den üretir; dosya varsa üstüne yazmaz. Günlük kaynak denemesinin saatini rastgele seçip ekrana yazar: bütün kurulumlar aynı siteye aynı dakikada gitmesin.
 
 **2. İlk yayın.** Hesabınızda `workers.dev` alt alanı yoksa wrangler açmanızı ister. KV kimliklerini dosyaya yazmayı önerirse kabul edin.
 
@@ -92,7 +92,7 @@ npx wrangler deploy -c wrangler.yerel-kisa.jsonc --var MCP_RESOURCE:https://usta
 
 PowerShell'de `--var` değerlerini çift tırnak içine alın. Üç değeri her yeniden yayında verin: verilmezse kapı kapanır.
 
-**5. Bağlayın.** Aynı terminalden (anahtar ortam değişkenindedir) projenizde `.mcp.json` dosyasını README'deki «Claude Code'a bağla» örneğiyle yazın ve `claude` komutunu açın; `/mcp` bağlantıyı gösterir. İlk soru: «kaynak_saglik aracını çağır». İlk gün `kanarya_yok` uyarısı olağandır: günlük deneme 09.17'de (İstanbul) koşar.
+**5. Bağlayın.** Aynı terminalden (anahtar ortam değişkenindedir) projenizde `.mcp.json` dosyasını README'deki «Claude Code'a bağla» örneğiyle yazın ve `claude` komutunu açın; `/mcp` bağlantıyı gösterir. İlk soru: «kaynak_saglik aracını çağır». İlk gün `kanarya_yok` uyarısı olağandır: günlük deneme, 1. adımda ekrana yazılan saatte koşar.
 
 `401` alıyorsanız §A.8'deki tabloya bakın. En sık nedenler: `MCP_RESOURCE` bağlandığınız adresle aynı değil, `ORTAM:gelistirme` verilmemiş ya da terminal yeni açıldığı için anahtar boş.
 
@@ -106,10 +106,11 @@ PowerShell'de `--var` değerlerini çift tırnak içine alın. Üç değeri her 
 | Kanunun geçmişi ve değişiklik takibi | `mevzuat_tarihce` ve `mevzuat_takip`: `kaynak_aktif_degil`, notu «bu kurulumda arşiv yok» |
 | Makale künyeleri | `karsi_tez_tara` yanıtında `doktrin` kapalı görünür |
 | Sürelerin dayanağını güncel metinle karşılaştırma | `hesapla` tarihi verir, `metin_karsilastirilamadi` uyarısı ekler |
+| Kaynak nöbeti (uyum kurallarının dayandığı kanunların haftalık okunması) | `uyum_kontrol` ve `sema_tara` yanıtında `nobet_guncel_degil` hep kalır |
 
 Anahtar tek ve ortaktır, süresi dolmaz: kimseyle paylaşmayın, ayda bir yenileyin (§A.10, 5. adım). Tam kurulum aynı Worker adını kullanır; ona geçince bu kapının üstüne yayımlanır.
 
-**Güncelleme.** `git pull` ve `npm ci`den sonra `wrangler.yerel-kisa.jsonc` dosyasının adını değiştirin, `npm run kisa-yapilandirma` ile yenisini üretin. Eski dosyada KV `id`leri varsa yenisine taşıyın, sonra 4. adımı yineleyin.
+**Güncelleme.** Kapıyı 13 Haziran 2027'ye kadar güncelleyin: sürelerin doğrulaması 180 gün geçerlidir, o günden sonra `hesapla` tarih vermez (`kural_bayat`). `git pull` ve `npm ci`den sonra `wrangler.yerel-kisa.jsonc` dosyasının adını değiştirin, `npm run kisa-yapilandirma` ile yenisini üretin. Eski dosyada KV `id`leri varsa yenisine taşıyın, sonra 4. adımı yineleyin.
 
 **Kaldırma.** Kapı durdukça kaynaklara her gün sizin adresinizle deneme isteği gider. `npx wrangler delete -c wrangler.yerel-kisa.jsonc` kapıyı ve günlük denemeyi kaldırır; iki KV alanı kalırsa panelden silin. (Canlıda denenmedi.)
 
@@ -124,7 +125,7 @@ Kuru koşu (`--dry-run`) hesabı denetlemez: sıra yanlışsa hata ancak canlı 
 | 2 | Bağımlılıklar ve Cloudflare girişi | `cd gateway && npm ci`, `npx wrangler login`, `npx wrangler whoami` (§A.2) | `whoami` doğru hesabı yazar |
 | 3 | `UA_ILETISIM` değerine karar verin (kaynaklara giden isteklerin iletişim adresi) | §A.3 | adres hazır (henüz yazılmaz) |
 | 4 | **Kaynakları açın:** D1 ×2 · Vectorize `arsiv-vektor` (256 boyut, kosinüs) **ve** metadata dizinleri `tur`, `mahkeme_duzeyi`, `yil` (**ilk vektör yazılmadan önce**) · kuyruk `ustaz-arsiv-ici` + ölü mektup kuyruğu `ustaz-arsiv-ici-olu` · R2 `loop-hukuk-arsiv` **ve** `loop-hukuk-ham` | §D.2 (1–4. adım) | §D.2 sonundaki `list` komutları her kaynağı gösterir |
-| 5 | **Yerel yapılandırmayı türetin:** `cp wrangler.jsonc wrangler.yerel.jsonc`; iki `database_id` ve `UA_ILETISIM` yalnız bu git dışı dosyaya yazılır | §A.4, §D.3 | `git check-ignore -v wrangler.yerel.jsonc` kural satırını yazar |
+| 5 | **Yerel yapılandırmayı türetin:** `cp wrangler.jsonc wrangler.yerel.jsonc`; iki `database_id`, `UA_ILETISIM` ve günlük denemenin dakikası yalnız bu git dışı dosyaya yazılır | §A.4, §D.3 | `git check-ignore -v wrangler.yerel.jsonc` kural satırını yazar |
 | 6 | **D1 göçlerini uygulayın** (iki veritabanı) | §D.3 («Göçler») | göç komutları hatasız biter |
 | 7 | **AI Gateway** (panel): `hukuk-arsiv`, *Logging* kapalı, *Cache* kapalı, aylık 1 $ sınır | §D.2 («AI Gateway») | §D.2 onay listesi işaretli |
 | 8 | **TLS köprüsünü deploy edin** (Docker açık, Workers Paid): `cd gateway/kaplar/tls-koprusu && npx wrangler deploy`. Köprü istemiyorsanız **köprüsüz yol** | §A.12 | `npx wrangler containers list` köprü uygulamasını gösterir |
@@ -134,7 +135,7 @@ Kuru koşu (`--dry-run`) hesabı denetlemez: sıra yanlışsa hata ancak canlı 
 | 12 | **Access** (`/authorize` yol bazlı), `ACCESS_TAKIM_ALANI`, `ACCESS_AUD`, yeniden deploy. Zero Trust'sız geçici yol: §A.10 | §A.7 | §A.8 doğrulama komutları |
 | 13 | **Doğrulama** ve ilk canlı deneme (KVKK köprüsünün ilk çağrısı dâhil) | §A.8, §A.9 | `kaynak_saglik` (`kaynak="hepsi"`) ilk kanaryadan sonra `saglikli` |
 | 14 | *(Yalnız eski kurulumdan geçiyorsanız)* eski TR işçisi secret'larını silin — **yeni sürüm yayında ve 13. adım geçtikten sonra** | §A.13 | `secret list` çıktısında `TR_ISCI_*` yok |
-| 15 | *(İsteğe bağlı)* arşiv içe aktarma Worker'ı — kapı çalıştıktan **sonra** | §D.4 | `workflows instances list` |
+| 15 | *(İsteğe bağlı)* arşiv içe aktarma Worker'ı — kapı çalıştıktan **sonra**. Kanun maddelerinde konu araması için en az `mevzuat-tohum` gerekir; yüklenmezse arşiv boştur | §D.4 | `workflows instances list` |
 
 Maliyet: Workers Paid taban ücreti sabittir; arşiv kalemleri ve köprü Container süresi kullanıma göre faturalanır. Dahil kotanın üstündeki kalemler ve kod tavanının **dışında** kalanlar §D.1'de, ham depo saklama politikası §D.7'dedir.
 
@@ -198,12 +199,26 @@ Copy-Item wrangler.jsonc wrangler.yerel.jsonc
 1. `vars.UA_ILETISIM` (§A.3);
 2. `d1_databases` içindeki iki girdiye `database_id` (§D.2'de `d1 create` açınca; §D.3);
 3. isterseniz `vars.MCP_RESOURCE` ve Access değerleri (yoksa deploy'da `--var`, §A.5);
-4. **KV için `id` yazmayın:** `wrangler deploy` KV kaynaklarını kendisi açar (otomatik sağlama). Wrangler kimlikleri bir yapılandırma dosyasına yazmayı önerirse **yalnız yerel kopyaya** yazılmasını kabul edin (`-c wrangler.yerel.jsonc` verdiğiniz için hedef budur); izlenen `wrangler.jsonc`'yi değiştirmeyin.
+4. `triggers.crons` içindeki **ilk** ifadeye (`17 6 * * *`) kendi dakikanızı yazın: `<dakika> <saat> * * *`. `<dakika>` 0–59 arası kendi sayınız, öbür üç Cron'un dakikaları dışında; `<saat>` 3–20 arası (UTC). Burada hazır örnek yoktur: herkes onu kopyalardı, bütün kurulumlar aynı dakikada giderse kaynak siteler topluca engelleyebilir. Öbür üç ifadeyi değiştirmeyin: kod onları yazıldığı gibi tanır;
+5. **KV için `id` yazmayın:** `wrangler deploy` KV kaynaklarını kendisi açar (otomatik sağlama). Wrangler kimlikleri bir yapılandırma dosyasına yazmayı önerirse **yalnız yerel kopyaya** yazılmasını kabul edin (`-c wrangler.yerel.jsonc` verdiğiniz için hedef budur); izlenen `wrangler.jsonc`'yi değiştirmeyin.
 
 - `gateway/wrangler.yerel*.jsonc` `.gitignore`'dadır: `git status` bu dosyayı **göstermez**. Doğrulamak için `gateway/` dizininde `git check-ignore -v wrangler.yerel.jsonc` (kural satırını yazar). Dosya hesap kimlikleri taşır ve `UA_ILETISIM` kişisel olabilir: yedeğe, paylaşıma ve ekran görüntüsüne girmesin.
 - Bu kopyayı `-c` (`--config`) bayrağıyla verin (`wrangler deploy --help`: `-c, --config  Path to Wrangler configuration file`; her `wrangler` komutunda geçerlidir): `npx wrangler deploy -c wrangler.yerel.jsonc ...` (§A.6–§A.7). `wrangler secret put` Worker adını (`ustaz-hukuk`) yalnız bulmak için yapılandırma okur; izlenen dosyayla da çalışır, `-c` vermeniz gerekmez.
-- İzlenen `wrangler.jsonc` depodan güncellenince (`git pull`) önce yerel kopyanın eskisini saklayın (eski sürüme dönüş ona dayanır: §D.8), sonra kopyayı **yeniden oluşturup** (yukarıdaki türetme + 1–3. maddeler) kendi değerlerinizi tekrar yazın; kopya kendiliğinden güncellenmez. Bayat kopya tehlikelidir: eski bir kopyayla deploy, hata vermeden **arşivsiz, köprüsüz ya da OAuth hız sınırsız** bir kapı yayına alır (sonradan eklenen Cron'lar, kuyruk tüketicisi, servis bağlaması ya da `ratelimits` bağlaması sessizce düşer; kvkk `ayristirma/kopru_yok` verir). `OAUTH_HIZ_SINIRI` bağlaması kodda isteğe bağlıdır (`env.ts`): kopyada yoksa kapı hata vermez, `/oauth/register` ve `/oauth/token` hız sınırını **sessizce kaybeder** (bir güvenlik denetimi kalkar). Eski bir kurulumdan geliyorsanız kopyada `vpc_services` bölümü varsa silin (kapıda artık VPC bağlaması yoktur).
+- İzlenen `wrangler.jsonc` depodan güncellenince (`git pull`) önce yerel kopyanın eskisini saklayın (eski sürüme dönüş ona dayanır: §D.8), sonra kopyayı **yeniden oluşturup** (yukarıdaki türetme + 1–4. maddeler) kendi değerlerinizi tekrar yazın; kopya kendiliğinden güncellenmez. Bayat kopya tehlikelidir: eski bir kopyayla deploy, hata vermeden **arşivsiz, köprüsüz ya da OAuth hız sınırsız** bir kapı yayına alır (sonradan eklenen Cron'lar, kuyruk tüketicisi, servis bağlaması ya da `ratelimits` bağlaması sessizce düşer; kvkk `ayristirma/kopru_yok` verir). `OAUTH_HIZ_SINIRI` bağlaması kodda isteğe bağlıdır (`env.ts`): kopyada yoksa kapı hata vermez, `/oauth/register` ve `/oauth/token` hız sınırını **sessizce kaybeder** (bir güvenlik denetimi kalkar). Eski bir kurulumdan geliyorsanız kopyada `vpc_services` bölümü varsa silin (kapıda artık VPC bağlaması yoktur).
 - İzlenen dosyada bir Workers `ratelimits` (hız sınırı) bağlaması varsa (`/oauth/*` yolları için; §A.7), `namespace_id` değeri **hesabınızdaki** başka bir Worker'ın hız sınırıyla aynı olmamalıdır: aynı `namespace_id`'yi kullanan bağlamalar sayaçları paylaşır (Cloudflare Rate Limiting belgesi). Çakışma varsa yalnız yerel kopyada değiştirin.
+
+**Zamanlanmış işler kime gider.** Hepsi sizin iletişim adresinizle çıkar; saatler UTC'dir (İstanbul: +3).
+
+| Cron | Ne yapar | Dışarı giden istek |
+|---|---|---|
+| `17 6 * * *` (kendi dakikanız) | Günlük kaynak denemesi | etkin her kaynağa bir deneme sorgusu; geçici hatada bir kez daha |
+| `30 0 * * *` | Vektörü yarım kalan belgeler, değişiklik takibi, kaynak nöbeti | takip: gecede en çok 10 istek, en çok 5'i Resmî Gazete'ye, kalanı Bedesten'e; nöbet: Bedesten'e en çok 20 istek |
+| `3,13,23,33,43,53 * * * *` | Vektör kuyruğunu doldurur | kaynak sitelere istek yok |
+| `50 2 * * *` | Makale künyeleri (§D.10) | ayda bir gece Crossref ve DOAJ'a, en çok 10 dakika; öbür geceler OpenAIRE'ye en çok 40 istek |
+
+Değişiklik takibi kurduğunuz günden değil, 1 Aralık 2026'dan başlar ve birikmiş günleri gecelere yayar: altı ay sonra kurulan kapı bugüne yaklaşık 50 gecede yetişir (hesap). O zamana kadar `mevzuat_takip` yalnız gelinen güne dek bakmış olur; günü `kaynak_saglik` gösterir (`takip.son_gun`).
+
+**Güncelleme.** Kapıyı 13 Haziran 2027'ye kadar güncelleyin (depoyu çekip yeniden yayımlayarak): sürelerin doğrulaması 180 gün geçerlidir, o günden sonra `hesapla` hiçbir süre için tarih vermez (`kural_bayat`).
 
 **Bağlama denetimi (her yeniden oluşturmadan sonra, deploy'dan ÖNCE).** İki adımdır; ikisi de hesaba dokunmaz ve ağa çıkmaz.
 
@@ -230,7 +245,7 @@ cd gateway
 npx wrangler deploy --dry-run -c wrangler.jsonc 2>/dev/null | grep -o '^env\.[A-Za-z_0-9]*' | sort > /tmp/izlenen.txt
 npx wrangler deploy --dry-run -c wrangler.yerel.jsonc 2>/dev/null | grep -o '^env\.[A-Za-z_0-9]*' | sort > /tmp/yerel.txt
 diff /tmp/izlenen.txt /tmp/yerel.txt && echo ESIT
-grep -n '"triggers"' wrangler.yerel.jsonc     # tek satır, dört Cron ifadesi: "17 6 * * *", "30 0 * * *", "3,13,23,33,43,53 * * * *", "50 2 * * *"
+grep -n '"triggers"' wrangler.yerel.jsonc     # tek satır, dört Cron ifadesi: kendi dakikanız, "30 0 * * *", "3,13,23,33,43,53 * * * *", "50 2 * * *"
 ```
 
 ```powershell
@@ -289,8 +304,8 @@ npx wrangler deploy -c wrangler.yerel.jsonc --var "MCP_RESOURCE:https://ustaz-hu
 
 (`UA_ILETISIM` yerel kopyada yazılı değilse `--var UA_ILETISIM:<adres>` de ekleyin; §A.3.)
 
-Çıktının sonunda `workers.dev` adresi, dört Cron (`17 6 * * *`, `30 0 * * *`, `3,13,23,33,43,53 * * * *`, `50 2 * * *`), iki kuyruk üreticisi ve bir kuyruk tüketicisi yazmalıdır. `Worker Startup Time` 1 sn'nin altında olmalıdır.
-Ölçümü `npm run paket-denetimi -- --kontrol` verir. 27 Aralık 2026'da toplam yaklaşık 6.490 KiB'dir (sınır 6.500 KiB; sınırı aşan katkı CI'da düşer). Eski yayınlar: ilk yayında (2026-12-22) paket gzip ile 1.574 KiB, başlangıç süresi 515 ms. 2026-12-23'te paket 8.160 KiB, gzip ile 1.793 KiB (`a885e676`); o günkü yayınlarda başlangıç süresi 335–607 ms (`a885e676`da 527 ms). `hesapla` aracının süre kataloğu pakete gömülüdür; onu taşıyan ilk yayında (2026-12-24, `3fc31957`) paket 8.527 KiB, gzip ile 1.876 KiB, başlangıç süresi 414 ms.
+Çıktının sonunda `workers.dev` adresi, dört Cron (günlük denemenin sizin yazdığınız dakikası, `30 0 * * *`, `3,13,23,33,43,53 * * * *`, `50 2 * * *`), iki kuyruk üreticisi ve bir kuyruk tüketicisi yazmalıdır. `Worker Startup Time` 1 sn'nin altında olmalıdır.
+Ölçümü `npm run paket-denetimi -- --kontrol` verir. 27 Aralık 2026'da toplam yaklaşık 6.050 KiB'dir (sınır 6.500 KiB; sınırı aşan katkı CI'da düşer). Eski yayınlar: ilk yayında (2026-12-22) paket gzip ile 1.574 KiB, başlangıç süresi 515 ms. 2026-12-23'te paket 8.160 KiB, gzip ile 1.793 KiB (`a885e676`); o günkü yayınlarda başlangıç süresi 335–607 ms (`a885e676`da 527 ms). `hesapla` aracının süre kataloğu pakete gömülüdür; onu taşıyan ilk yayında (2026-12-24, `3fc31957`) paket 8.527 KiB, gzip ile 1.876 KiB, başlangıç süresi 414 ms.
 
 **Açılış süresi.** Deploy «Script startup exceeded CPU time limit» (kod 10021) ile reddedilirse canlıdaki sürüm değişmemiştir; süre Cloudflare'in makinesine göre oynar, komutu bir kez yeniden verin. İkincisi de reddedilirse önce `npm run yapilandirma-esitligi` koşun (yerel kopyada `rules`, `alias` ya da `minify` eksikse kapı çalışır ama yavaş açılır), sonra `npm run paket-denetimi`: paketin boyunu, sınırları ve en büyük parçaları yazar. Sürenin nereye gittiğini `npx wrangler check startup` gösterir; yazdığı `.cpuprofile` dosyası Chrome DevTools'ta (Performance) ya da VS Code'da açılır: `startup`ın kendi süresi betiğin derlenmesidir ve boyla büyür, altındakiler açılışta çalışan koddur, `(idle)` sayılmaz. Açılışta gerekmeyen kod `await import` ile (`src/index.ts`), büyük JSON `?raw` ile (`src/gomulu-json.ts`) ertelenir.
 
@@ -350,7 +365,7 @@ Kapı Access JWT'sini (`Cf-Access-Jwt-Assertion`) kendisi doğrular (imza, `aud`
 
 *(**Doğrulanmadı:** `authorize` yol kalıbının `/authorize?...` sorgulu isteklerle eşleştiği ve `/authorized` gibi yolları kapsamadığı bu rehber yazılırken denenmedi; deploy sonrası §A.8'deki denemeyle doğrulayın.)*
 
-**Hız sınırı.** `/oauth/register` (dinamik istemci kaydı) ve `/oauth/token` kimlik doğrulamasızdır. `workers.dev` adresinde Cloudflare WAF hız sınırı kuralı **tanımlanamaz**; bu yüzden kapı bu iki yolu kodda, Workers `ratelimits` bağlamasıyla IP başına küçük bir sınırla korur (aşımda `429`). IPv6 istemcileri tek adresle değil `/64` önekiyle sayılır: aynı `/64` içinde adres değiştirmek sayacı sıfırlamaz. Bağlama eksikse sınır uygulanmaz ve kapı bunu günlüğe bir kez `hiz_siniri_baglamasi_yok` olayıyla yazar (`npx wrangler tail`). Bağlama panelde görünmez, ek ücreti yoktur. Sınır istemci kaydı denetiminden önce gelir: reddedilen kayıtlar da sayılır. Kayıtlar 90 günde silinir.
+**Hız sınırı.** `/oauth/register` (dinamik istemci kaydı) ve `/oauth/token` kimlik doğrulamasızdır. `workers.dev` adresinde Cloudflare WAF hız sınırı kuralı **tanımlanamaz**; bu yüzden kapı bu iki yolu kodda, Workers `ratelimits` bağlamasıyla IP başına küçük bir sınırla korur (aşımda `429`). IPv6 istemcileri tek adresle değil `/64` önekiyle sayılır: aynı `/64` içinde adres değiştirmek sayacı sıfırlamaz. Bağlama eksikse sınır uygulanmaz ve kapı bunu günlüğe bir kez `hiz_siniri_baglamasi_yok` olayıyla yazar (`npx wrangler tail`). Bağlama panelde görünmez, ek ücreti yoktur. Sınır istemci kaydı denetiminden önce gelir: reddedilen kayıtlar da sayılır. Kayıtlar 90 günde silinir. İki uçta da gövdesi 16 KiB'ı aşan istek `413` alır, KV'ye yazılmaz.
 
 Sınır **yaklaşıktır** (Cloudflare Rate Limiting belgesi): sayaç konum başınadır ve ayrı bağlantılardan gelen istekler aynı sayaca düşmeyebilir. Canlıda (2026-12-22) `/oauth/register` tek bağlantıdan gelen 9 istekten sonra 429 verdi; ayrı bağlantılarla atılan 15 istekte hiç 429 gelmedi.
 
@@ -405,7 +420,7 @@ Testler hiçbir canlı siteye çıkmaz: kaynaklar **sahte `fetch`/adaptörlerle*
 3. **Büyük belgeler sınırlara sığıyor mu?** Ayrıştırma (HTML → metin, PDF → metin) kova bekçisi Durable Object'inin içinde çalışır; Workers'ın bellek ve CPU sınırlarına tabidir. Uzun bir kanunu bütünüyle okutun: `mevzuat_getir`, `mevzuat_no: "6102"`, `depth: "skeleton"` (`madde` verilmeyince kapı kanunun tam metnini işler). Beklenen: sonuç ya da sabit bir hata kodu (`govde_cok_buyuk`, `zaman_asimi`). Worker'ın bellek aşımıyla düşmesi bir kapı hatasıdır, bunu bildirin.
 
    *Canlıda:* tam metin (≈ 4 MB) işlendi. Çağrı 7–9 sn sürdü, bekçinin CPU süresi en çok 281 ms oldu. Resmî Gazete fihristi 23 Aralık 2026'da okundu (2. madde); PDF kaleminin metni canlıda denenmedi.
-4. **Günlük kanarya cron'u çalışıyor mu?** Deploy'dan sonraki ilk 06:17 UTC'de (İstanbul 09:17) `kaynak_saglik` (`kaynak="hepsi"`) çıktısında `son_kanarya.zaman` güncellenmelidir. Beklenen: etkin kaynaklar `saglikli`, uyarı yok. Bir kaynak `bozuk` çıkarsa nedeni yalnız günlüktedir (§B, «Kanarya nedeni»).
+4. **Günlük kanarya cron'u çalışıyor mu?** Deploy'dan sonra, §A.4'te yazdığınız dakika ilk geldiğinde (değiştirmediyseniz 06:17 UTC, İstanbul 09:17) `kaynak_saglik` (`kaynak="hepsi"`) çıktısında `son_kanarya.zaman` güncellenmelidir. Beklenen: etkin kaynaklar `saglikli`, kaynaklar için uyarı yok. Arşivin iki uyarısı yeni kurulumda olağandır: `arsiv_bos` (arşiv 15. adımda ya da okunan belgelerle dolar) ve `takip_geride:<gün>` (gece takibi eski günleri birkaç gecede okur); ikisi de geçer (§D.11). Bir kaynak `bozuk` çıkarsa nedeni `son_kanarya.neden`dedir (§B, «Kanarya nedeni»). Kanarya kaynağın yalnız arama ya da liste işlemini sınar: `saglikli`, belge metninin de okunduğunu göstermez.
    Geçici bir hatada (zaman aşımı, köprü ısınması, `http_5xx`, kapının kendi sırasının reddi) kanarya 60 sn sonra **bir kez** yeniden dener. Kaynak `Retry-After` ile 60 sn'den uzun süre istediyse denemez; sonuç ertesi güne kadar `erisilemedi` kalır.
 
    *Canlıda:* ilk koşu üç etkin kaynağı da `saglikli` buldu (AYM 0,7 sn, Bedesten 1,0 sn, KVKK 4,6 sn). Yeniden deneme canlıda görülmedi.
@@ -416,7 +431,7 @@ Testler hiçbir canlı siteye çıkmaz: kaynaklar **sahte `fetch`/adaptörlerle*
    - (a) FTS5 göçü ve tetikleyiciler hatasız uygulandı (§D.3).
    - (b) Canlıdan okunan bir karar ya da kanun maddesi arşive giriyor: `kaynak_saglik`'in `arsiv` bölümünde `sicak_parca` artar, `vektor_bekleyen` sonunda düşer; aynı kararın sonraki okuması arşivden gelir.
    - (c) `arsiv.dlq` sayısı okunuyor. `null` ve `dlq_sayisi_okunamadi` notu görürseniz `metrics()` çalışmıyor demektir (§D.2 notu).
-   - (d) Kuyruk işleyicisi gün içinde `arsiv_kuyruk_olu_mektup` günlüğü üretmiyor.
+   - (d) `kaynak_saglik` (`kaynak="arsiv"`) `arsiv_olu_ileti` uyarısı vermiyor.
    - (e) Kapının başlangıç süresi 1 sn sınırının altında (§A.6).
    - (f) Aynı kanun maddesini iki kez okumak aynı `ham_sha256` değerini veriyor: `wrangler tail`'de ikinci `arsiv_kuyruk_isledi` satırı `durum: "atlandi"` yazar. Aksi hâlde her okuma tam yazım ve yeniden gömme yakar.
    - (g) Korpus içe aktarıldıktan sonra (§D.4) AYM kararları korpus kopyasından okunuyor. `karar_ara` ile (`mahkeme_duzeyi: ["anayasa"]`) 2026'dan önce verilmiş, kapıdan daha önce okunmamış bir bireysel başvuru ve bir norm denetimi kararı bulun; birkaç dakika sonra ikisini de sonuçtaki `aym:` kimliğiyle `karar_getir`'den okuyun. Beklenen: `kaynak: arsiv` ve künyede `kaynak_kolu: arsiv_soguk`.
@@ -695,9 +710,9 @@ PowerShell'de komutlar aynıdır. Her komut onay ister; var olmayan bir secret i
 - **Günlüklere sorgu metni, istek gövdesi, URL sorgu dizgisi, başlıklar ve kişi adı girmez.** Kapı çağrı başına yalnız `{zaman, kova, kaynak, islem, olay, durum, sebep?, sure_ms}` gibi sabit alanlar yazar.
 - **Workers günlükleri (observability) kapalıdır: bilinçli karar.** `gateway/wrangler.jsonc` bir `observability` bloğu taşımaz (kapı Workers Logs'u açmaz); TLS köprüsünde `observability.enabled: false` yazılıdır. Gerekçe: kalıcı günlük platformu, kapının kendi sabit alanlı satırlarının yanında kütüphane/SDK günlüklerini ve istek adreslerini de saklayabilir; bunlar denetlenemez ve sorgu terimleri taşıyabilir (kapının kendi satırları ise yukarıdaki gibi yalnız sabit alanlardır).
   Canlı izleme için kalıcı olmayan `npx wrangler tail` kullanılır. Panelden de Workers Logs/Traces'i **açmayın**; açıksa kapatın (*Workers & Pages → ustaz-hukuk → Observability*: menü adı sürümden sürüme değişebilir, **doğrulanmadı**; bu depo paneli göremez). Kanarya nedenleri için kalıcı günlük gerekirse bu bir **kullanıcı kararıdır** (sorgu terimi sızıntısı değerlendirilmeden açılmaz).
-- **Kanarya nedeni günlüktedir (`neden`).** `kaynak_saglik` çıktısı `bozuk` kanaryanın nedenini taşımaz (sözleşme alanı değil). Neden Worker günlüğünde sabit bir kodla yazılır: kanarya cron satırı `{zaman, kova, kaynak, islem: "kanarya", olay: "kanarya_bozuk", sure_ms, neden}` ve bekçi satırı `{zaman, kova, kaynak, islem: "kanarya", olay: "kanarya_bozuk", neden}`.
-  `neden` değerleri: `yanit_bicimi` (yanıt arama sonucu biçiminde değil), `esik_toplam` (kaynağın bildirdiği toplam `beklenen_en_az`'ın altında), `kayma_uyarisi` (adaptör ayrıştırma kayması uyarısı verdi), `esik_oge` (ayrıştırılıp dönen öğe sayısı `beklenen_en_az`'ın altında), `alan_kaybi` (adaptörün bildirdiği künye alanı, örneklenen kayıtların yarısından fazlasında boş; n=3'te 2, KVKK n=10'da 6: kaynak bir alanı yeniden adlandırmış olabilir).
-  Bir kaynak `bozuk` görününce ilk bakılacak yer budur: `wrangler tail` / günlük araması `olay: "kanarya_bozuk"`.
+- **Kanarya nedeni (`neden`).** `bozuk` kanaryanın nedeni sabit bir koddur; `kaynak_saglik` onu `son_kanarya.neden`de verir. Aynı kod Worker günlüğündedir: kanarya cron satırı `{zaman, kova, kaynak, islem: "kanarya", olay: "kanarya_bozuk", sure_ms, neden}` ve bekçi satırı `{zaman, kova, kaynak, islem: "kanarya", olay: "kanarya_bozuk", neden}`.
+  `neden` değerleri: `yanit_bicimi` (yanıt arama sonucu biçiminde değil), `esik_toplam` (kaynağın bildirdiği toplam `beklenen_en_az`'ın ya da, yazılıysa, `beklenen_toplam`'ın altında), `kayma_uyarisi` (adaptör ayrıştırma kayması uyarısı verdi), `esik_oge` (ayrıştırılıp dönen öğe sayısı `beklenen_en_az`'ın altında), `alan_kaybi` (adaptörün bildirdiği künye alanı, örneklenen kayıtların yarısından fazlasında boş; n=3'te 2, KVKK n=10'da 6: kaynak bir alanı yeniden adlandırmış olabilir), `aralik_disi` (dönen kararlardan birinin tarihi sorulan aralığın dışında: kaynak tarih süzgecini uygulamamış olabilir).
+  Günlükte arama: `olay: "kanarya_bozuk"`.
   `olay: "kanarya_erisilemedi"`, `sebep: "hiz_siniri"` satırında `neden: "jeton_yok"` ya da `"kuyruk_dolu"` varsa kaynak bozuk değildir: kanarya 60 sn arayla iki kez kapının kendi sırasına takılmış, kaynağa hiç gitmemiştir. `kaynak_saglik` (`kaynak="hepsi"`) önceki ölçümü göstermeyi sürdürür; ölçüm 36 saati aşınca `kanarya_eski` uyarısı gelir.
 - **Devre açılınca günlüğe tek satır düşer:** `olay: "devre_acildi"`, `sebep`, `sure_sn` (uygulanan süre) ve `kaynak_retry_after_sn` (kaynağın istediği ham süre; `null` = kaynak süre vermedi).
 
@@ -752,7 +767,7 @@ Arşiv temeli (`gateway/src/arsiv/`) kapıya ikinci bir arama kolu ekler. İzlen
 | `ARSIV_SOGUK` | D1 | `arsiv-soguk` (göçler: `gateway/migrations/arsiv_soguk/`) |
 | `ARSIV_VEKTOR` | Vectorize | `arsiv-vektor` (256 boyut, kosinüs; metadata dizinleri `tur`, `mahkeme_duzeyi`, `yil`) |
 | `AI` | Workers AI | AI Gateway `hukuk-arsiv` üzerinden (`AI_GATEWAY_KIMLIGI`) |
-| `ARSIV_KUYRUK` | Queue | `ustaz-arsiv-ici` (ölü mektup kuyruğu `ustaz-arsiv-ici-olu`, `max_retries: 3`, `max_batch_size: 5`, `max_concurrency: 5`: 30 sn CPU sınırı ve D1/Workers AI yükü için açıkça sabit, gerekçe `wrangler.jsonc`ta). Tüketici kapı Worker'ının `queue` işleyicisidir (`src/arsiv/kuyruk.ts`); gece 03:30 İstanbul Cron'u (`30 0 * * *`) vektörü yarım kalan belgeleri (rowid imleciyle, gece en çok 1000; yalnız kuyruk boşken) bu kuyruğa yeniden atar; on dakikada bir çalışan üçüncü Cron bekleyen belge varken kuyruğu doldurur (§D.8) |
+| `ARSIV_KUYRUK` | Queue | `ustaz-arsiv-ici` (ölü mektup kuyruğu `ustaz-arsiv-ici-olu`, `max_retries: 3`, `max_batch_size: 5`, `max_concurrency: 5`: 30 sn CPU sınırı ve D1/Workers AI yükü için açıkça sabit, gerekçe `wrangler.jsonc`ta). Tüketici kapı Worker'ının `queue` işleyicisidir (`src/arsiv/kuyruk.ts`); gece 03:30 İstanbul Cron'u (`30 0 * * *`; öbür işleri §A.4'tedir) vektörü yarım kalan belgeleri (rowid imleciyle, gece en çok 1000; yalnız kuyruk boşken) bu kuyruğa yeniden atar; on dakikada bir çalışan üçüncü Cron bekleyen belge varken kuyruğu doldurur (§D.8) |
 | `ARSIV_KUYRUK_OLU` | Queue (üretici) | `ustaz-arsiv-ici-olu` (`ARSIV_KUYRUK`'un ölü mektup kuyruğu). Bu bağlama YALNIZ `metrics()` ile bekleyen ileti sayısını okur (`kaynak_saglik` arşiv ögesinin `dlq` alanı, `src/arsiv/saglik.ts`); hiçbir kod buraya ileti göndermez (tip `send`i açmaz, testle korunur) ve DLQ'nun tüketicisi yoktur. Yeni kuyruk ya da ek maliyet doğurmaz: kuyruk aşağıda (adım 3) zaten oluşturulur. |
 | `ARSIV_PAKET` | R2 | `loop-hukuk-arsiv` (soğuk katman: gzip metin paketleri; aylık makale künyesi deposu, §D.10; karar sayımının ürünleri, §D.4) |
 | `HAM` | R2 | `loop-hukuk-ham` (**ayrı kova**: canlıdan okunan belgelerin özgün baytları; arşiv kuyruğu metni buradan okur; saklama politikası §D.7). `loop-hukuk-arsiv` ile **karıştırmayın**, ikisi de açılmalıdır |
@@ -832,7 +847,7 @@ npx wrangler r2 bucket list                                 # loop-hukuk-arsiv V
 ```
 
 **Ölü mektup kuyruğu (DLQ) kurulum notu.** `ustaz-arsiv-ici-olu` (adım 3) iki ayrı yerden bağlanır; ikisi de `wrangler.jsonc`'dedir ve ek komut gerektirmez: tüketicinin `dead_letter_queue` girdisi (ileti 3 yeniden denemeden sonra buraya düşer) ve yukarıdaki tabloda `ARSIV_KUYRUK_OLU` üretici bağlaması (yalnız sayım). İki şeye dikkat edin:
-(1) DLQ'ya düşen iletiler kuyruğun saklama süresi dolunca silinir (Workers Paid'de varsayılan 4 gündür, 14 güne kadar ayarlanabilir: Cloudflare Queues fiyat sayfası, 2026-12-21'de okundu; yine de panelden kontrol edin). `kaynak_saglik` `arsiv.dlq: 0` bu yüzden "geçmişte hiç hata olmadı" demek değildir; kalıcı iz, kapının her son başarısız teslimatta yazdığı `arsiv_kuyruk_olu_mektup` günlük olayıdır (kimlik ve deneme sayısı; metin yok).
+(1) DLQ'ya düşen iletiler kuyruğun saklama süresi dolunca silinir (Workers Paid'de varsayılan 4 gündür, 14 güne kadar ayarlanabilir: Cloudflare Queues fiyat sayfası, 2026-12-21'de okundu; yine de panelden kontrol edin). `kaynak_saglik` `arsiv.dlq: 0` bu yüzden "geçmişte hiç hata olmadı" demek değildir; kalıcı iz, kapının her son başarısız teslimatta sıcak D1'e yazdığı `is_durumu` satırıdır (`kuyruk_olu_iletiler`: son 50 iletinin kimliği, türü, nedeni ve zamanı; neden başına toplam; metin yok). `kaynak_saglik` notu son 30 günün nedenlerini bu 50 iletiden sayar (50'si de yeniyse «en az» der) ve baştan beri olan toplamı ayrıca yazar. Satır elle bozulursa bir sonraki ölü iletide sıfırdan başlar: `sifirlandi` alanı günü tutar, not toplamı o günden sayar. D1'e yazılamadığı için düşen iletinin izi yalnız `arsiv_kuyruk_olu_mektup` günlük olayındadır.
 (2) `metrics()` çağrısı canlıda çalışıyor (2026-12-22: `dlq: 0` okundu). Çağrı düşerse ya da bağlama yoksa araç `dlq: null` ve `dlq_sayisi_okunamadi: <sebep>` notu verir; uydurma 0 yazmaz.
 
 **AI Gateway (panel).** Cloudflare panelinde *AI → AI Gateway → Create gateway* ile `hukuk-arsiv` adlı bir gateway oluşturun ve **1 $ harcama sınırı** koyun. Gateway kimliği `wrangler.jsonc` `vars.AI_GATEWAY_KIMLIGI`'dir (sır değildir). Kimlik boşsa ya da gateway yoksa gömme çağrısı hiç yapılmaz (kapalı başarısız).
@@ -891,7 +906,7 @@ Komut bekleyen göçleri listeler ve onay ister (etkileşimsiz ortamda onay atla
 Sebep: Workflow adımları 5 dk CPU ve çok sayıda alt istek ister; `limits` Worker'ın **tüm** çağrılarına uygulandığından kapıya konsaydı kimlik doğrulamalı MCP yüzeyi de açılırdı. Kapıda `limits` ve Workflow bağlaması yoktur (`dagitim-yapilandirma.test.ts` denetler);
 kapı paketi hyparquet/fzstd ve içe aktarma modüllerini taşımaz. İçe aktarma Worker'ının genel yüzeyi sıfırdır: `workers_dev: false`, rota/tetikleyici/Durable Object yok, `fetch` yalnız 404 döner. İş bitince silinebilir.
 
-**İsteğe bağlıdır ve sırada sonuncudur** («Kurulum sırası» 15. adım): kapı çalışıp §A.8 doğrulaması geçtikten, kaynaklar (§D.2) ve göçler (§D.3) hazır olduktan **sonra** kurulur. İçe aktarma olmadan arşiv boş başlar ve yalnızca canlıdan okunan belgelerle (read-through) dolar; Hugging Face'ten veri çekmek (`UA_ILETISIM` verilmişse) yalnız bu Worker'dandır. **Veri dağıtılmaz:** her kurulum kendi arşivini kendisi çeker.
+**İsteğe bağlıdır ve sırada sonuncudur** («Kurulum sırası» 15. adım): kapı çalışıp §A.8 doğrulaması geçtikten, kaynaklar (§D.2) ve göçler (§D.3) hazır olduktan **sonra** kurulur. İçe aktarma olmadan arşiv boş başlar ve yalnızca canlıdan okunan belgelerle (read-through) dolar: kanun maddelerinde konu araması ancak `mevzuat-tohum` yüklenince çalışır (canlıda 6 dakika sürdü); Hugging Face'ten veri çekmek (`UA_ILETISIM` verilmişse) yalnız bu Worker'dandır. **Veri dağıtılmaz:** her kurulum kendi arşivini kendisi çeker.
 
 - **Bağlamalar:** yalnız `ARSIV_SICAK`, `ARSIV_SOGUK` (D1), `ARSIV_PAKET` (R2) ve `UA_ILETISIM` (Hugging Face isteklerinin User-Agent iletişim adresi; boşken HF'ye hiç istek çıkmaz). Gömme/vektör bağlaması yoktur: içe aktarma vektör yazmaz.
   D1 ve R2 adları kapıdakilerle aynıdır (aynı veritabanları ve kova).
@@ -1055,13 +1070,13 @@ Arşiv, her belgenin hangi işleme sürümüyle yazıldığını saklar (`ISLEME
 
 Tohumla yüklenen kanunları beklemeden, topluca yenilemek için kapıyı ve içe aktarma Worker'ını birlikte yeniden deploy edin (sürüm sabiti ikisine ayrı ayrı derlenir), sonra `mevzuat-tohum`u yeni bir kimlikle yeniden başlatın (§D.4). Tohum, canlıdan okunmuş tam kopyayı ezmez; o belgeler canlıdan yeniden okununca işlenir. Yanıt önbelleğinden (12 saat) gelen okuma sayılmaz. Beklememek için `mevzuat_getir` ile kanunun olmayan bir maddesini isteyin (`madde: "99999"`): metin canlıdan yeniden alınır.
 
-Kapıya derlenen iki dosya da tohumun metninden üretilir: `src/uretilen/kenar-basliklari.json` (madde başlıkları) ve `src/uretilen/konu-sozlugu.json` (konu sözlüğü). Sabitlenen tohum değişince sıra şudur: `npm run kenar-basliklari`, sonra `npm run konu-sozlugu`; ikincisi her adresi ve kanıtı yeni metne karşı sınar, tutmayan varsa dosyayı yazmaz. Tutmayan girişi `sozluk/konu-sozlugu.yaml`de düzeltin; maddesi değişen girişi, yazandan başka biri metinden yeniden okur (`npm run konu-sozlugu -- --oku <kanun no>`) ve `sozluk/konu-sozlugu.inceleme.md`ye yazar.
+Kapıya derlenen iki dosya da tohumun metninden üretilir: `src/uretilen/kenar-basliklari.json` (madde başlıkları; kapıya onun sıkıştırılmış kopyası `kenar-basliklari.sikisik.json` girer, aynı komut yazar) ve `src/uretilen/konu-sozlugu.json` (konu sözlüğü). Sabitlenen tohum değişince sıra şudur: `npm run kenar-basliklari`, sonra `npm run konu-sozlugu`; ikincisi her adresi ve kanıtı yeni metne karşı sınar, tutmayan varsa dosyayı yazmaz. Tutmayan girişi `sozluk/konu-sozlugu.yaml`de düzeltin; maddesi değişen girişi, yazandan başka biri metinden yeniden okur (`npm run konu-sozlugu -- --oku <kanun no>`) ve `sozluk/konu-sozlugu.inceleme.md`ye yazar.
 
 Canlıda (2026-12-23, mevzuat 3'ten 4'e geçerken) yeniden yükleme 918 belge için 6 dakika sürdü; canlıdan okunmuş 64 belge bu yolla tek tek yeniden okundu.
 
 ### D.10 Makale künyelerinin toplanması (kendiliğinden)
 
-Makale listesini `karsi_tez_tara` kullanır (`docs/yayin-notlari.md`, §2). Liste ayda bir yenilenen bir künye deposundan gelir. Kapı her gece 02:50 UTC'de (İstanbul 05:50; `50 2 * * *`; `doktrinDeposunuTazele`, `gateway/src/doktrin/topla.ts`) bu ayın deposuna bakar; yoksa 66 hukuk dergisinin künyelerini Crossref'ten (ana kaynak) ve DOAJ'dan (ek kaynak) toplar.
+Makale listesini `karsi_tez_tara` kullanır (`docs/yayin-notlari.md`, §2). Liste ayda bir yenilenen bir künye deposundan gelir. Kapı her gece 02:50 UTC'de (İstanbul 05:50; `50 2 * * *`; `doktrinDeposunuTazele`, `gateway/src/doktrin/topla.ts`) bu ayın deposuna bakar; yoksa 66 hukuk dergisinin künyelerini Crossref'ten (ana kaynak) ve DOAJ'dan (ek kaynak) toplar. Deponun hazır olduğu gecelerde OpenAIRE'den (`api.openaire.eu`) bir yıl dilimi alır, gecede en çok 40 istekle; o da aynı kovaya yazılır.
 Yeni kurulumda makale listesi ilk toplamaya kadar yoktur. Elle başlatılmaz; dördüncü Cron'un yerel kopyada yazılı olması yeter (§A.4). Canlıdaki ilk koşu (25 Aralık 2026, 05.50) 10 dakikaya sığmadı ve depo yazmadı; düzeltilmiş hâli 26 Aralık 05.50'de 66 dergiden 11.068 künyeyi 126 saniyede yazdı.
 
 - **Ön koşul:** `UA_ILETISIM` bir site adresi olmalıdır (§A.3). Boşsa, geçersizse ya da e-posta taşıyorsa istek çıkmaz ve depo oluşmaz (günlükte `doktrin_ua_iletisim_gecersiz`).
@@ -1074,4 +1089,21 @@ Yeni kurulumda makale listesi ilk toplamaya kadar yoktur. Elle başlatılmaz; d�
   - Crossref dergilerinin onda birinden çoğunun hiç kaydı gelmedi (`cok_dergi_dustu`).
   - Önceki depoda kaydı olmayan bir dergi ayın ilk yedi gününde alınamadı (`ilk_hafta`).
 - **Alınamayan derginin** önceki depodaki kayıtları korunur, adı deponun `eksik_dergiler` alanına yazılır. DOAJ'ın tümüyle kapalı olması depoyu engellemez.
-- **Neye bakılır:** günlükte başarılı toplama `doktrin_yazildi` (`kayit`, `dusen`), beklenmeyen hata `doktrin_toplama_hatasi` satırıdır. `doktrin_yazildi` ve `doktrin_yetersiz` şunları da yazar: okunan Crossref sayfası (`crossref_sayfa`), istek sayısı (`istek`), süre (`sure_ms`), Crossref'ten gelip atılan satırlardan dergisi listede bulunamayanlar (`sahipsiz`) ve DOI'si olmayanlar (`doisiz`). Son ikisi olağan koşuda 0 olmalıdır. Crossref listesi en çok binde bir eksikle bittiyse depo yazılır, eksik kayıt sayısı `doktrin_crossref_fark` satırındadır (`adet`). Araç yanıtındaki `depo_tarihi` toplamanın gününü gösterir.
+- **Neye bakılır:** günlükte başarılı toplama `doktrin_yazildi` (`kayit`, `dusen`), beklenmeyen hata `doktrin_toplama_hatasi` satırıdır. `doktrin_yazildi` ve `doktrin_yetersiz` şunları da yazar: okunan Crossref sayfası (`crossref_sayfa`), istek sayısı (`istek`), süre (`sure_ms`), Crossref'ten gelip atılan satırlardan dergisi listede bulunamayanlar (`sahipsiz`) ve DOI'si olmayanlar (`doisiz`). Son ikisi olağan koşuda 0 olmalıdır. Crossref listesi en çok binde bir eksikle bittiyse depo yazılır, eksik kayıt sayısı `doktrin_crossref_fark` satırındadır (`adet`). Araç yanıtındaki `depo_tarihi` toplamanın gününü gösterir. Günlüğe bakmadan: `kaynak_saglik` notu deponun gününü, alınamayan dergi sayısını ve eksik OpenAIRE yıl dilimini yazar; `karsi_tez_tara` bunları yalnız eksik varken ya da depo 45 günden eskiyken söyler ve doktrin bölümünü «kısmi» sayar.
+
+### D.11 Arşiv uyarıları: ne yapılır
+
+`kaynak_saglik` arşivin düşen işini ve dolan kotasını uyarı olarak verir; ayrıntı aynı yanıtın notundadır. Sağlıklı kurulumda hiçbiri çıkmaz.
+
+| Uyarı | Ne demek | Ne yapılır |
+|---|---|---|
+| `arsiv_bos` | Arşivde hiç metin yok; konu araması sonuç vermez. Yeni kurulumda olağandır. | `mevzuat-tohum`u yükleyin (§D.4). |
+| `takip_geride:<gün>` | Gece takibi o günün Resmî Gazete'sini okumadı ya da üç günden çok geride. Takip 1 Aralık 2026'dan başlar; sonra yapılan kurulum aradaki günleri gecelere yayarak okur (23 gün ≈ 6 gece). | Yeni kurulumda bekleyin. Gün ilerlemiyorsa Resmî Gazete'nin durumuna bakın (`kaynak_saglik`, `kaynak="resmi_gazete"`; devre açıksa §B). O günden sonrası için `resmi_gazete_ara` kullanın. |
+| `arsiv_is_dustu:<iş>` | İş 50 saattir (`vektor_doldurma` 36 saattir, `doktrin` ve `openaire` 35 gündür) başarıyla bitmedi. Not son başarıyı ve son nedeni yazar. Gecede bir koşan işin tek düşmesi uyarı vermez, yalnız nottur. | Yerel kopyada dört Cron'un da yazılı olduğuna bakın (§A.4), sonra işin bölümüne: `gece_vektor` §D.6; `vektor_doldurma` §D.8; `doktrin`, `openaire` §D.10; `kanarya` §A.9 4. madde; `takip`, `nobet` için Resmî Gazete ve Bedesten'in durumu; `sinir_gunu` için `npx wrangler tail`de `sinir_gunu_hatasi`. |
+| `arsiv_yukleme_durdu` | Karar ya da kanun yüklemesi durdu ya da bir gündür ilerlemiyor. Kotanın yenilenmesini bekleyen yükleme (`beklemede:kota`) bu uyarıyı vermez. | `npx wrangler workflows instances describe` ile nedenine bakın, giderip yeni kimlikle yeniden başlatın (§D.4); biten bölümler atlanır. `durdu:sicak_tavan` depolama tavanıdır, yeniden başlatmak çözmez (§D.1). |
+| `arsiv_olu_ileti:<sayı>` | O kadar arka plan işi dört denemede bitmedi ve ölü mektup kuyruğunda duruyor (§D.2). Belge eksik olmayabilir. | Nottaki nedene bakın. Eksik vektörü gece işi yeniden dener (§D.6); arşive giremeyen belge canlıdan yeniden okununca yazılır. Uyarı, iletilerin saklama süresi dolunca ya da `npx wrangler queues purge ustaz-arsiv-ici-olu` ile kalkar. |
+| `kota_dolu:<kalem>` | Kalemin tavanı doldu; sonucunu not yazar. Canlı kaynaklar etkilenmez. | Aylık kalemler ayın 18'inde, `vektor_sorgu_gunluk` UTC gece yarısı kendiliğinden açılır. `vektor_saklanan` ve `r2_bayt` sıfırlanmaz: tavanı yükseltmek maliyet kararıdır (§D.1). |
+| `nobet_guncel_degil` | `uyum_kontrol` kurallarının dayandığı kanunlardan biri 14 günden uzun süredir okunmadı. | `arsiv_is_dustu:nobet` de varsa önce onu giderin; yoksa Bedesten'in durumuna bakın. O zamana kadar kuralın dayandığı maddeyi `mevzuat_getir` ile okuyun. |
+
+İşin notu «`UA_ILETISIM` eksik ya da geçersiz» diyorsa iş düşmemiştir, ayar yazılmamıştır: §A.3. «Koştuğu bilinmeyen iş» notu yayından sonraki ilk geceye kadar olağandır; `openaire` ilk kez makale deposu yazıldıktan sonraki gece koşar.
+Parça sayımı beş dakika tutulur: yükleme bittikten hemen sonra eski sayıyı görebilirsiniz. Uyarılar ve işlerin durumu her çağrıda yeniden okunur.

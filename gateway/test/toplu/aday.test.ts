@@ -1,4 +1,4 @@
-// Tutmayan atıfın adayları (`src/toplu/aday.ts`): nerede ve kaç istekle aranır, ne zaman aranmadan `kalanlar`a kalır, ilk adayın metni ne zaman gelir. Hangi atıfa aday aranacağını `kunyeDogrulaDetay` söyler
+// Tutmayan atfın adayları (`src/toplu/aday.ts`): nerede ve kaç istekle aranır, ne zaman aranmadan `kalanlar`a kalır, ilk adayın metni ne zaman gelir. Hangi atfa aday aranacağını `kunyeDogrulaDetay` söyler
 // (`aday-isareti.test.ts`); ikisinin birleştiği yer `yurut.test.ts`tedir.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -98,7 +98,7 @@ describe("ilk adayın metni", () => {
     expect([a!.liste!.arama, a!.liste!.kayitlar.length, a!.belge, a!.kalan, a!.neden]).toEqual(["tam", 2, null, null, null]);
   });
 
-  // Metin önce istenseydi üç karar isteğinden ikisi ilk atıfa gider, ikinci atıf adaysız kalırdı.
+  // Metin önce istenseydi üç karar isteğinden ikisi ilk atfa gider, ikinci atıf adaysız kalırdı.
   test("once_butun_aramalar_sonra_metinler", async () => {
     const d = duzen({ kararlar: [...kararlar(1), ...kararlar(1, "tahliye taahhüdü").map((k) => ({ ...k, esas: "2018/9" }))] });
     const s = await kos(d, [istek({ atif: kararAtfi() }), istek({ ad: "a2", atif: kararAtfi(), konu: "tahliye taahhüdü" })]);
@@ -137,7 +137,7 @@ describe("sınırlar", () => {
     expect(d.arsiv.enCokAcik).toBe(3); // arşive aynı anda en çok üç arama
   });
 
-  // Aranmayan atıf, aynı konulu öbür atıfın adaylarını da almaz: aldığı hâlde `kalanlar`da kalsaydı döküm «tam» derken iş eksik görünürdü.
+  // Aranmayan atıf, aynı konulu öbür atfın adaylarını da almaz: aldığı hâlde `kalanlar`da kalsaydı döküm «tam» derken iş eksik görünürdü.
   test("altinci_atif_konusu_ayniysa_da_kalanlara_gider", async () => {
     const d = duzen();
     const konular = [..."abcdea"].map((h) => `sentetik konu ${h}bc`);

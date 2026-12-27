@@ -84,6 +84,7 @@ BEKLENEN_GECERLI_ZARF = {
     "gecerli_hesap",
     "gecerli_kurum_belgesi",
     "gecerli_resmi_veri",
+    "gecerli_rg_bolumu",
     "gecerli_toplu",
     "gecerli_toplu_erisilemedi",
     "gecerli_toplu_kayit_gelmedi",
@@ -1387,6 +1388,21 @@ def test_arama_sonucu_okunamayan_satir():
     for n, gecerli in ((1, True), (162, True), (0, False), (-1, False), (1.5, False), ("1", False), (None, False), (True, False)):
         veri = {**arama, "okunamayan_satir": n}
         assert (_model_kabul(AramaSonucu, veri), _tanim_dogrulayici("AramaSonucu").is_valid(veri)) == (gecerli, gecerli), repr(n)
+
+
+def test_arama_sonucu_okunamayan_adlar():
+    """En çok beş kısa dosya adı; bağlantı kuracak karakter yok; yoksa yazılmaz. TS testi aynı adı taşır (`zarf-sozlesme.test.ts`)."""
+    arama = {"ogeler": [], "toplam": 0, "uyarilar": [], "okunamayan_satir": 6}
+    assert AramaSonucu.model_validate(arama).model_dump(mode="json") == arama
+    ad = "20261218-1-1.pdf"
+    dolu = {**arama, "okunamayan_adlar": [ad]}
+    assert AramaSonucu.model_validate(dolu).model_dump(mode="json") == dolu
+    ornekler = (([ad], True), ([ad] * 5, True), (["x" * 80], True), ([], False), ([ad] * 6, False), (["x" * 81], False), (["a b"], False), (["ğ.htm"], False), (["20261218_dosyalar/20261218-3.htm"], True), (["20261218%09-3.htm"], True), (["a](b"], False), (["<b>"], False), (["a`b"], False), (["a|b"], False), (["a:b"], False), (["a//b"], False), (["//a"], False), (["a/b/"], True), ([""], False), ([1], False), (ad, False), (None, False), (["x\n"], False))
+    for adlar, gecerli in ornekler:
+        veri = {**arama, "okunamayan_adlar": adlar}
+        assert _model_kabul(AramaSonucu, veri) is gecerli, repr(adlar)
+        if adlar != ["x\n"]:  # Python `jsonschema` `$`ı satır sonundan önce de eşler; kapının doğrulayıcısı eşlemez
+            assert _tanim_dogrulayici("AramaSonucu").is_valid(veri) is gecerli, repr(adlar)
 
 
 BILINEN_ALAN_FARKLARI = {

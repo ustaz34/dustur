@@ -240,7 +240,7 @@ const yili = (hedef: KurumKimligi): number => Number(hedef.sayi!.split("/")[0]);
 export const yilSayfasiNotu = (yil: number, simdi: number): string => (yil > Number(istanbulZamani(simdi).slice(0, 4)) ? `${yil} yılının listesi yok` : `${yil} yılının liste sayfası açılmadı`);
 
 /** Liste sayfasının okura gösterilen adresi. */
-export function listeAdresi(hedef: KurumKimligi, ayar: ListeBelgeAyari, sayfa = 1): string {
+export function listeAdresi(hedef: Pick<KurumKimligi, "sayi">, ayar: ListeBelgeAyari, sayfa = 1): string {
   const adres = ayar.adres.replaceAll("{yil}", hedef.sayi?.split("/")[0] ?? "");
   if (sayfa === 1 || ayar.sayfa_parametresi === null) return adres;
   const url = new URL(adres);

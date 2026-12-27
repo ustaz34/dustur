@@ -51,10 +51,11 @@ describe("büyük gömülü JSON'lar", () => {
 
   test("yalnız `?raw` ile içe aktarılır", () => {
     const buyukler = readdirSync(join(GATEWAY, "src", "uretilen")).filter((ad) => ad.endsWith(".json") && Buffer.byteLength(JSON.stringify(JSON.parse(readFileSync(join(GATEWAY, "src", "uretilen", ad), "utf-8")))) > SINIR);
-    expect(buyukler.sort()).toEqual(["kenar-basliklari.json", "konu-sozlugu.json", "kurallar.json", "manifestler.json", "sureler.json"]);
+    expect(buyukler.sort()).toEqual(["kenar-basliklari.json", "kenar-basliklari.sikisik.json", "konu-sozlugu.json", "kurallar.json", "manifestler.json", "sureler.json"]);
     const metinler = KAYNAKLAR.map((d) => [relative(GATEWAY, d), icerik(d)] as const);
     for (const ad of buyukler) {
-      expect(metinler.filter(([, m]) => m.includes(`uretilen/${ad}?raw"`)).length, ad).toBe(1);
+      // `kenar-basliklari.json` depoda okunmak içindir: kapı onun sıkıştırılmış kopyasını okur.
+      expect(metinler.filter(([, m]) => m.includes(`uretilen/${ad}?raw"`)).length, ad).toBe(ad === "kenar-basliklari.json" ? 0 : 1);
       expect(metinler.filter(([, m]) => m.includes(`uretilen/${ad}"`)).map(([d]) => d), ad).toEqual([]);
     }
   });
@@ -64,7 +65,7 @@ describe("büyük gömülü JSON'lar", () => {
     const metinler = KAYNAKLAR.map((d) => ({ d, m: icerik(d) }));
     const hamlar = metinler.flatMap(({ d, m }) => [...m.matchAll(/^import \w+ from "(\.[^"]+\.json)\?raw";$/gmu)].map((x) => relative(GATEWAY, resolve(dirname(d), x[1]!)).replaceAll("\\", "/")));
     // Dördü bir sözlüğün parçasıdır: `karar-sozluk.json` ve `spk-sozluk.json` `reklam-sozluk.json`a, `tihek-sozluk.json` ikisine ektir; aynı dosya birden çok yerden okunur.
-    expect([...new Set(hamlar)].sort()).toEqual(["src/doktrin/dergiler.json", "src/i-kokleri.json", "src/kaynak/karar-sozluk.json", "src/kaynak/reklam-sozluk.json", "src/kaynak/spk-sozluk.json", "src/kaynak/tihek-sozluk.json", "src/kucuk-kanun-nolari.json", ...["html-varliklari", "kenar-basliklari", "konu-sozlugu", "kurallar", "manifestler", "sapka-sozlugu", "sureler"].map((ad) => `src/uretilen/${ad}.json`)]);
+    expect([...new Set(hamlar)].sort()).toEqual(["src/doktrin/dergiler.json", "src/i-kokleri.json", "src/kaynak/karar-sozluk.json", "src/kaynak/reklam-sozluk.json", "src/kaynak/spk-sozluk.json", "src/kaynak/tihek-sozluk.json", "src/kucuk-kanun-nolari.json", ...["html-varliklari", "kenar-basliklari.sikisik", "konu-sozlugu", "kurallar", "manifestler", "sapka-sozlugu", "sureler"].map((ad) => `src/uretilen/${ad}.json`)]);
     for (const yol of hamlar) {
       const meta = { inputs: { "src/index.ts": { imports: [] }, [yol]: { imports: [] } }, outputs: { "index.js": { entryPoint: "src/index.ts", inputs: { "src/index.ts": { bytesInOutput: 1 }, [yol]: { bytesInOutput: 1 } } } } };
       expect(paketSorunlari({ meta, toplam: 2, betik: 2 }), yol).toEqual([expect.stringContaining(yol)]);

@@ -877,6 +877,8 @@ GECERSIZ_LISTE_AYARLARI = {
     "sayac_kisa": _liste_ayari(satir_sayaci=_sayac(bas="<l")),
     "sayac_uzun": _liste_ayari(satir_sayaci=_sayac(bas="x" * 201)),
     "sayac_bos_soz": _liste_ayari(satir_sayaci=_sayac(iceren="")),
+    "sayac_kisa_alan": _liste_ayari(satir_sayaci=_sayac(alan_bas="<m")),
+    "sayac_bos_alan_sonu": _liste_ayari(satir_sayaci=_sayac(alan_bas="<main", alan_son="")),
     "bos_kimlik_kalibi": _liste_ayari(kimlik_kalibi=""),
     "uzaklik_sifir": _liste_ayari(numara_uzakligi=0),
     "uzaklik_cok": _liste_ayari(numara_uzakligi=3001),
@@ -914,7 +916,7 @@ def test_genel_adaptor_semasi_gecersizi_reddeder(ad):
         {"alinan": "Nolu Genelge", "benzeri": "[iİ]lke|" + "x" * 192},
         {"alinan": "Nolu Genelge", "benzeri": None},
         {"alanlar": NUMARASIZ, "kimlik_dosya_adindan": True, "baslik": "{metin}", "sinif": "yonetmelik"},
-        {"kimlik_dosya_adindan": True, "http_duzelt": True, "sinif": "genel_emir", "satir_sayaci": _sayac(iceren=".20", icermeyen="mevzuat.gov.tr")},
+        {"kimlik_dosya_adindan": True, "http_duzelt": True, "sinif": "genel_emir", "satir_sayaci": _sayac(iceren=".20", icermeyen="mevzuat.gov.tr", alan_bas="<main", alan_son="</main>")},
         {"kimlik_dosya_adindan": False, "kimlik_kalibi": "/([0-9]{10})", "http_duzelt": False},
         {"belge_ana_makineleri": None, "http_duzelt": None, "kimlik_dosya_adindan": None, "satir_sayaci": None},
     ],
@@ -1091,7 +1093,7 @@ def test_veri_blogu_ile_liste_tipi_birbirini_tutar(tmp_path):
         assert ipucu in hatalar[0]
 
 
-@pytest.mark.parametrize("alan", ["bas", "son", "iceren", "icermeyen"])
+@pytest.mark.parametrize("alan", ["bas", "son", "iceren", "icermeyen", "alan_bas"])
 @pytest.mark.parametrize("soz", ['<a href="', "<A HREF=", ".pdf", ".PDF<", ".doc", ".docx", ".xls", ".zip", "https://dosya", "HTTP:", '"//dosya.'])
 def test_satir_sayaci_baglantiya_bakmaz(tmp_path, alan, soz):
     """Bağlantıya ya da dosya uzantısına bakan sayaç, bağlantısı bozulan satırı saymaz: eksik satır görünmezdi."""
@@ -1106,6 +1108,13 @@ def test_satir_sayaci_duz_metindir(tmp_path, soz):
     hatalar = politika_hatalari(_manifest(genel_adaptor=_liste_ayari(satir_sayaci=_sayac(iceren=soz))), tmp_path)
     assert _kodlar(hatalar) == {"genel_adaptor"} and len(hatalar) == 1, hatalar
     assert "satir_sayaci düz metindir" in hatalar[0]
+
+
+def test_satir_sayaci_alan_sonu_tek_basina_yazilmaz(tmp_path):
+    """Yalnız sonu yazılan alan yok sayılırdı: sayaç bütün sayfada sayar, manifesti yazan bunu görmezdi."""
+    hatalar = politika_hatalari(_manifest(genel_adaptor=_liste_ayari(satir_sayaci=_sayac(alan_son="</main>"))), tmp_path)
+    assert _kodlar(hatalar) == {"genel_adaptor"} and len(hatalar) == 1, hatalar
+    assert "alan_bas" in hatalar[0]
 
 
 def test_belge_ana_makinesi_izinli_hostlarla_ayni_kumedir(tmp_path):
@@ -1364,7 +1373,7 @@ BEKLENEN_KANARYA = {
     ),
     "yargitay": ("ara", {"metin": "kira", "boyut": 1}, 1),
     "aym": ("ara", {"tip": "BireyselBasvuru", "sorgu": "kira", "boyut": 3}, 1),  # R-M1 (bedesten ile aynı)
-    "resmi_gazete": ("fihrist", {"gun": "2026-12-18"}, 2),
+    "resmi_gazete": ("fihrist", {"gun": "dun"}, 1),  # göreli gün: kapı çözer (`gateway/src/kaynak/kanarya-govdesi.ts`)
     "mevzuat_gov": ("ara", {"ifade": "Türk Borçlar Kanunu", "tur": 1, "boyut": 3}, 1),
 }
 # Global Constraints hız kovaları tablosu: (kova, istek, saniye, eşzamanlılık)
@@ -1581,13 +1590,17 @@ def test_test_manifestleri_gercekten_yalniz_politika_alanlarinda_ayrilir(kimlik)
     """Test kopyası gerçek manifestin kopyasıdır; yalnız aktif olmak için gereken alanlar farklıdır.
 
     Bu test kırılırsa gerçek manifest değişmiş demektir: `tests/manifestler/<kimlik>.yaml` dosyasını
-    aynı değişiklikle güncelleyin (politika alanları hariç).
+    aynı değişiklikle güncelleyin (politika alanları hariç). Kanaryanın iki farkı kalıcıdır: kopyada toplam tabanı
+    yoktur (sahte yanıtların toplamı küçüktür), Resmî Gazete kopyası kayıtlı fihristin gününü sorar.
     """
     beklenen = _ayarla(_gercek(kimlik), "kanarya.elle_dogrulandi", TEST_KANARYA_TARIHI)
     beklenen.update(durum="aktif", egress="tr", robots="izinli", kosullar="izinli")
     boyut = beklenen["kanarya"]["govde"].get("boyut")
     if boyut is not None:  # aktif olmanın şartı: örneklem tabanı (`kanarya_boyut`)
         beklenen["kanarya"]["govde"]["boyut"] = max(boyut, mf.KANARYA_AKTIF_ASGARI_BOYUT)
+    beklenen["kanarya"].pop("beklenen_toplam", None)
+    if kimlik == "resmi_gazete":
+        beklenen["kanarya"].update(govde={"gun": "2026-12-18"}, beklenen_en_az=2)
     assert _test_kopyasi(kimlik) == beklenen
 
 

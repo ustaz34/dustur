@@ -9,6 +9,7 @@ import io
 
 from pypdf import PdfReader
 
+from hukuk_tr.kodlama import gorunmezsiz
 from hukuk_tr.yurutucu import SinirliYurutucu
 from hukuk_tr.zarf import AdaptorHatasi
 
@@ -20,7 +21,7 @@ def _metne_cevir(b: bytes) -> str:
     okuyucu = PdfReader(io.BytesIO(b))
     if okuyucu.is_encrypted and not okuyucu.decrypt(""):  # boş parolayla açılmayan PDF okunamaz
         raise AdaptorHatasi("pdf_donusturulemedi", "sifreli")
-    sayfalar = [sayfa.extract_text() or "" for sayfa in okuyucu.pages]
+    sayfalar = [gorunmezsiz(sayfa.extract_text() or "") for sayfa in okuyucu.pages]
     metin = "\n".join(s.strip() for s in sayfalar if s.strip())
     if not metin:
         raise AdaptorHatasi("pdf_donusturulemedi", "metin_katmani_yok")  # taranmış (görüntü) PDF: OCR yapılmaz

@@ -119,5 +119,5 @@ Yayımlanmış karar metinlerinin andığı başka kararlar esas numarasıyla ar
 | | | | 2026 Aralık (22 gün) | 1 | |
 
 - Mayıs ile Haziran birlikte alınınca iki yıl aynı düzeyde (57.875 ve 55.092); Kurban Bayramı 2025'te Haziran'da, 2026'da Mayıs'taydı. Altı ay önceki kararlar tamamlanmış görünüyor, üç ay öncekiler eksik.
-- `kunye_dogrula` bu yüzden 180 günlük bir pay bırakır: atıfın karar tarihi, tarih verilmemişse karar yılının son günü, bugünden en az 180 gün eskiyse «bulunamadı» «yok» sayılabilir.
+- `kunye_dogrula` bu yüzden 180 günlük bir pay bırakır: atfın karar tarihi, tarih verilmemişse karar yılının son günü, bugünden en az 180 gün eskiyse «bulunamadı» «yok» sayılabilir.
 - Ölçülmeyen: kararların türüne ve dairesine göre gecikme; geçen yılın sayılarının sonradan artıp artmadığı.

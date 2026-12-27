@@ -171,7 +171,7 @@ export const INSAN_INCELEMESI_UYARILARI: readonly string[] = ["kaynaklar_celisiy
  *
  * `karar_getir`, `karsi_tez_tara`: `underlying_norm_amended` (kararın andığı maddeye karardan sonraki tarihli bir değişiklik notu düşülmüş: karar eski metne göre verilmiş olabilir).
  *
- * `hesapla`: `metin_karsilastirilamadi` (sürenin maddeleri arşivdeki güncel metinle karşılaştırılamadı: araç yeni bir değişikliği görmemiş olabilir). Yanıtta `hukuki_gorus_degildir` hep vardır.
+ * `hesapla`: `metin_karsilastirilamadi` (sürenin maddeleri arşivdeki metinle karşılaştırılamadı: araç yeni bir değişikliği görmemiş olabilir), `metin_eski_olabilir` (maddeler arşivdekiyle aynı, ama birine 14 gündür kaynakta da arşivde de bakılmamış ya da kaynakta değişiklik görülüp görülmediği okunamadı). Yanıtta `hukuki_gorus_degildir` hep vardır.
  *
  * `toplu_sorgu`: `toplu_eksik` (en az bir iş yapılamadı ya da yarım kaldı: o işlerde boş sonuç "yok" demek değildir; hangileri olduğunu `dokum` yazar).
  *
@@ -212,26 +212,40 @@ export const CAVEAT_UYARILARI: readonly string[] = [
   "toplu_eksik",
   "kimlik_dogrulanamadi",
   "sorgu_genisletildi",
+  "karsi_oy_paragrafi",
+  "konu_aranmadi",
+  "arsiv_bos",
+  "arsiv_yukleme_durdu",
 ];
 
 /**
  * `<önek><değer>` biçiminde gelen caveat uyarıları: `mukerrer_sayi_var:2` (mükerrer sayı fihristi ayrıca sorulmalı) ve
  * `bilinmeyen_tur:YENITUR` (Bedesten'de tanınmayan `itemType`: künye eksik kurulmuş olabilir).
  */
-export const CAVEAT_UYARI_ONEKLERI: readonly string[] = ["mukerrer_sayi_var:", "bilinmeyen_tur:", "arsiv_kolu_hata/", "arsiv_kolu_kesildi/"];
+export const CAVEAT_UYARI_ONEKLERI: readonly string[] = [
+  "mukerrer_sayi_var:",
+  "bilinmeyen_tur:",
+  "arsiv_kolu_hata/",
+  "arsiv_kolu_kesildi/",
+  "takip_geride:",
+  "arsiv_is_dustu:",
+  "arsiv_olu_ileti:",
+  "kota_dolu:",
+];
 
 /**
  * `agent_action_hint` kuralı (Global Constraints):
  * 1. `INSAN_INCELEMESI_UYARILARI`'ndan bir uyarı varsa → `require_human_review`.
  * 2. Değilse; bir parça erişilemediyse (`kaynaklar_durumu`nda `erisilemedi`), `CAVEAT_UYARILARI`/`CAVEAT_UYARI_ONEKLERI`'nden bir
  *    uyarı varsa ya da `kapsam_notu === "kamuya_acik_kaynak_yok"` ise (spec §5.7.1(4): kapsam tam değil) → `proceed_with_caveat`.
- *    `durum === "kaynak_erisilemedi"` her zaman buraya girer (hiç parçası olmayan boş plan dahil).
+ *    `durum === "kaynak_erisilemedi"` her zaman buraya girer (hiç parçası olmayan boş plan dahil). `sonuc_yok` da girer: boş arama yokluk kanıtı değildir, ajan «yok» deyip geçmesin (denetim, 27 Aralık 2026). İstisna `durumBilgisi`: boş liste bir aramanın değil durum sorusunun yanıtıdır (`kaynak_saglik`: sorunlu kaynak yok).
  * 3. Aksi halde → `auto_proceed`.
  */
-export function ajanIpucu(z: Pick<Zarf, "durum" | "uyari" | "kaynaklar_durumu"> & Partial<Pick<Zarf, "kapsam_notu">>): AjanIpucu {
+export function ajanIpucu(z: Pick<Zarf, "durum" | "uyari" | "kaynaklar_durumu"> & Partial<Pick<Zarf, "kapsam_notu">>, { durumBilgisi = false }: { durumBilgisi?: boolean } = {}): AjanIpucu {
   if (z.uyari.some((u) => INSAN_INCELEMESI_UYARILARI.includes(u))) return "require_human_review";
   if (
     z.durum === "kaynak_erisilemedi" ||
+    (z.durum === "sonuc_yok" && !durumBilgisi) ||
     z.kapsam_notu === "kamuya_acik_kaynak_yok" ||
     z.kaynaklar_durumu.some((k) => k.durum === "erisilemedi") ||
     z.uyari.some((u) => CAVEAT_UYARILARI.includes(u) || CAVEAT_UYARI_ONEKLERI.some((onek) => u.startsWith(onek)))
@@ -363,6 +377,8 @@ export type ArsivKolu = {
   readonly yalnizAnlam?: { readonly ogeler: readonly (KararKunyesi | MevzuatKunyesi)[]; readonly kesildi: boolean };
   /** Yukarıdaki `ogeler`den eşleşen bölümü madde dışında (cetvel, ek) olanlar (nesnenin kendisi, `kosullu` gibi); yanıtta kalanlarını `mevzuat_ara` notta anar. */
   readonly maddeDisi?: readonly MevzuatKunyesi[];
+  /** Aramaya uyan kararların hepsi `ogeler`de değildir: gösterilmeyenler toplama da girmez, bunu `arsivToplamNotu` söyler. */
+  readonly kesildi?: boolean;
 };
 
 /**
@@ -382,7 +398,8 @@ export function anlamBildirimi(arsiv: ArsivKolu | null, sonuclar: readonly Sonuc
 }
 
 /** `toplam` arşivden eklenen sonuçları yalnız 1. sayfada içerir (arşiv kolu sonraki sayfalarda sorgulanmaz): sayfalar arası tutarsızlık sessiz kalmasın (Görev 12a düzeltme 1, M8). */
-export const arsivToplamNotu = (eklenen: number): string => `toplam, arşivden eklenen ${eklenen} sonucu yalnız 1. sayfada içerir; sonraki sayfalarda yalnız canlı kaynakların toplamı bildirilir`;
+export const arsivToplamNotu = (eklenen: number, kesildi = false): string =>
+  `toplam, arşivden eklenen ${eklenen} sonucu yalnız 1. sayfada içerir; sonraki sayfalarda yalnız canlı kaynakların toplamı bildirilir${kesildi ? "; arşivin gösterilmeyen kararları toplamda yoktur" : ""}`;
 
 /** Arşivin kaynak adı (`zarf.kaynak` listesinde ve `kaynaklar_durumu`nda). */
 export const ARSIV_KAYNAGI = "arsiv";
@@ -617,7 +634,7 @@ export function zarflariBirlestir(
     ...(arsiv?.notlar ?? []),
     ...(kosullu?.notlar ?? []),
     ...anlam.notlar,
-    ...((birlesik?.eklenen ?? 0) > 0 ? [arsivToplamNotu(birlesik?.eklenen ?? 0)] : []),
+    ...((birlesik?.eklenen ?? 0) > 0 ? [arsivToplamNotu(birlesik?.eklenen ?? 0, arsiv?.kesildi)] : []),
   ]);
 
   // Toplam canlı kaynakların bildirdiği toplamdır (tekilleştirme öncesi); canlıda olmayıp arşivden eklenen sonuçlar üstüne yazılır (yalnız 1. sayfada: arşiv kolu sonraki sayfalarda sorgulanmaz).
@@ -643,4 +660,31 @@ export function zarflariBirlestir(
   };
   const hint = ajanIpucu({ durum, uyari, kaynaklar_durumu: kaynaklarDurumu.map((k) => ({ ...k, sebep: k.sebep ?? null })), kapsam_notu: taslak.kapsam_notu });
   return Zarf.parse({ ...taslak, agent_action_hint: hint });
+}
+
+/**
+ * Zincir adımının tek parçasının değerlendirmesi. Kural `zarflariBirlestir`le AYNIDIR (tek kural kaynağı): öğe vermeyen başarılı parça yokluğun kanıtı
+ * sayılmaz; `toplam > 0`, `sonuc_tavani_kesildi`, `istemci_tarafi_suzme`, kovada yakın engel ve bozuk kanarya `hata` olur.
+ *   - `dolu`: en az bir öğe var. `bos`: öğe yok VE yokluğu çürüten bir işaret yok (kanıtlı boş). `hata`: başarısız ya da kanıtsız boş.
+ * `uyarilar` parçanın kendi uyarıları (+ bozuk kanaryada `ayristirma_kaymasi_olasi`); `notlar` hata ayrıntılarıdır (`ayrinti.<kaynak>: …`, `toplam.<kaynak>: …`).
+ */
+export type ParcaKarari =
+  | { tur: "dolu" | "bos"; uyarilar: string[]; notlar: string[] }
+  | { tur: "hata"; sebep: Sebep; ayrinti?: string; uyarilar: string[]; notlar: string[] };
+
+export function parcaKarari(
+  parca: KaynakSonucu,
+  engeller: Readonly<Record<string, string | undefined>>,
+  bozukKanaryalar: ReadonlySet<string>,
+  simdi: number,
+  sayfalama?: Sayfalama,
+): ParcaKarari {
+  const z = zarflariBirlestir([parca], engeller, bozukKanaryalar, { simdi, ...(sayfalama === undefined ? {} : { sayfalama: [sayfalama] }) });
+  const uyarilar = [...z.uyari];
+  const notlar = z.sorgu_yorumu.notlar.filter((n) => n !== KAYNAKLAR_ARASI_TEKRAR_NOTU);
+  if (z.durum === "sonuc_var") return { tur: "dolu", uyarilar, notlar };
+  if (z.durum === "sonuc_yok") return { tur: "bos", uyarilar, notlar };
+  const onek = `ayrinti.${parca.kaynak}: `;
+  const ayrinti = notlar.find((n) => n.startsWith(onek))?.slice(onek.length);
+  return { tur: "hata", sebep: z.sebep ?? "ayristirma", ...(ayrinti === undefined ? {} : { ayrinti }), uyarilar, notlar };
 }

@@ -15,7 +15,7 @@ import { KAYNAKTA_ORTAK_NOLAR } from "../../src/ortak-numarali-kanunlar";
 import { MevzuatKunye, type CagriSonucu, type Sonuc } from "../../src/tipler";
 import type { Zarf } from "../../src/zarf";
 import aktifJson from "../manifestler/aktif.json";
-import { DB, eskiSeriKanunYaz, kanun, sahteBaglam, temizle, yazBelge } from "./sicak-ortak";
+import { DB, eskiSeriKanunYaz, kanun, sahteBaglam, takibiGuncelle, temizle, yazBelge } from "./sicak-ortak";
 
 const ab = sahteBaglam();
 const bekleyenler: Promise<unknown>[] = [];
@@ -54,6 +54,7 @@ const ozet = (z: Zarf): string[] => kunyeleri(z).map((k) => [k.ad.split(" ")[0],
 
 beforeEach(async () => {
   await temizle();
+  await takibiGuncelle();
   for (const { name } of (await env.KUNYE_KV.list({ prefix: "y" })).keys) await env.KUNYE_KV.delete(name);
   vi.spyOn(console, "log").mockImplementation(() => undefined);
 });

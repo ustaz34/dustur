@@ -79,8 +79,8 @@ let ab: SahteBaglam;
 let kuyruk: SahteKuyruk;
 let logSpy: MockInstance<typeof console.log>;
 let errSpy: MockInstance<typeof console.error>;
-const doldur = (): Promise<number> => vektorKuyrugunuDoldur(ortam(kuyruk), ab);
-const gece = (): Promise<number> => geceYenidenKuyrukla(ortam(kuyruk), ab);
+const doldur = (): Promise<number | string> => vektorKuyrugunuDoldur(ortam(kuyruk), ab);
+const gece = (): Promise<number | string> => geceYenidenKuyrukla(ortam(kuyruk), ab);
 const olaylar = (olay: string): Array<Record<string, unknown>> => logSpy.mock.calls.map((c) => JSON.parse(String(c[0])) as Record<string, unknown>).filter((o) => o.olay === olay);
 
 beforeEach(async () => {
@@ -98,7 +98,7 @@ describe("vektorKuyrugunuDoldur: kuyruk boşaldıkça dolar", () => {
   test("birikim_tek_gecede_biter_her_belge_bir_kez_gomulur_sonra_kendiliginden_durur", async () => {
     await bekleyenler("karar", 1200);
     await bekleyenler("kanun", 3, { tur: "mevzuat" }); // en son yüklendi, yine de önde
-    const turlar: number[] = [];
+    const turlar: (number | string)[] = [];
     for (let i = 0; i < 20 && (await bekleyenSayisi()) > 0; i++) {
       turlar.push(await doldur());
       expect(kuyruk.bekleyen.length).toBeLessThanOrEqual(BEKLEYEN_AZAMI);
@@ -146,8 +146,8 @@ describe("vektorKuyrugunuDoldur: kuyruk boşaldıkça dolar", () => {
     ];
     for (const olcu of bozuk) {
       kuyruk.olcu = olcu;
-      expect(await doldur()).toBe(0);
-      expect(await gece()).toBe(0); // gece işi de ölçüsüz atmaz
+      expect(await doldur()).toBe("kuyruk_olculemedi"); // 0 değil: 0 başarıdır, iş izine başarı yazılırdı
+      expect(await gece()).toBe("kuyruk_olculemedi"); // gece işi de ölçüsüz atmaz
     }
     expect(kuyruk.gonderilen).toEqual([]);
     expect(olaylar("vektor_doldurma_atlandi").map((o) => o.neden)).toEqual(bozuk.map(() => "kuyruk_olculemedi"));
@@ -271,6 +271,7 @@ describe("vektorKuyrugunuDoldur: başarısız belge", () => {
     }
     expect(kuyruk.gonderilen).toHaveLength(BEKLEYEN_AZAMI); // ilk dilim başarısız oldu, ikincisi hiç atılmadı
     expect(olaylar("vektor_doldurma_atlandi").at(-1)).toMatchObject({ neden: "basarisiz_birikti", basarisiz: BEKLEYEN_AZAMI });
+    expect(await doldur()).toBe("basarisiz_birikti");
     // Tur içinde sayaçtan belge düşmez: düşen belge «hiç atılmamış» sayılıp aynı gün yeniden gömülürdü.
     expect(DOLDURMA_BASARISIZ_AZAMI + BEKLEYEN_AZAMI).toBeLessThanOrEqual(GECE_SAYAC_AZAMI);
   }, 120_000);
@@ -280,10 +281,10 @@ describe("vektorKuyrugunuDoldur: tavanlar", () => {
   test("gomme_ya_da_vektor_tavanina_pay_kalmadiysa_atilmaz", async () => {
     await bekleyenler("karar", 2);
     await kotaKur("gomme_parca_aylik", GOMME_PARCA_TAVANI_AYLIK - DOLDURMA_KOTA_PAYI + 1);
-    expect(await doldur()).toBe(0);
+    expect(await doldur()).toBe("kota:gomme_parca_aylik");
     await kotaKur("gomme_parca_aylik", 0);
     await kotaKur("vektor_saklanan", VEKTOR_TAVANI - DOLDURMA_KOTA_PAYI + 1);
-    expect(await doldur()).toBe(0);
+    expect(await doldur()).toBe("kota:vektor_saklanan");
     expect(olaylar("vektor_doldurma_atlandi").map((o) => o.neden)).toEqual(["gomme_kotasi", "vektor_kotasi"]);
     expect(await kayit()).toBeNull();
     await kotaKur("vektor_saklanan", VEKTOR_TAVANI - DOLDURMA_KOTA_PAYI);
@@ -313,7 +314,7 @@ describe("gece işi ve gün içi doldurma", () => {
       });
       await zamanlanmisKur({ bekci, arsiv: sahteBaglam({ env: ortam(kuyruk) }) })({ cron: DOLDURMA_CRONU, scheduledTime: 0 } as unknown as ScheduledController, ortam(kuyruk), ctx);
       expect(isler).toHaveLength(1);
-      await expect(isler[0]).resolves.toBeUndefined();
+      await isler[0]; // düşen tur fırlatmaz
       expect(bekci).not.toHaveBeenCalled();
     };
     kuyruk.dusmeSirasi = 1;

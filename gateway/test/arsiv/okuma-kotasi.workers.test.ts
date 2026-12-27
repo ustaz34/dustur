@@ -12,7 +12,7 @@ import { donemBasi, kotaAyir } from "../../src/arsiv/kota";
 import { arsivdenKararKunyesi } from "../../src/arsiv/kunye-kolu";
 import { ftsSorgusu } from "../../src/arsiv/normal";
 import { OKUMA_KOTASI_UYARISI, OkumaKotasiDolu, okumaKotasiyla } from "../../src/arsiv/okuma-kotasi";
-import { arsivSagligiOku } from "../../src/arsiv/saglik";
+import { arsivSagligiOku, saglikSayimlariniBosalt } from "../../src/arsiv/saglik";
 import { daireNormal, sogukSorguKur } from "../../src/arsiv/soguk";
 import {
   D1_OKUMA_TAHMINI_FTS,
@@ -31,6 +31,7 @@ const DONEM = donemBasi("d1_okunan_satir", SAAT); // 2027-01-18
 
 let ab: SahteBaglam;
 beforeEach(async () => {
+  saglikSayimlariniBosalt();
   await temizle();
   await SOGUK.prepare("DELETE FROM kunye").run();
   ab = sahteBaglam();
@@ -364,7 +365,7 @@ describe("N-1: bütçeyi aşıp terk edilen sorgunun okuma kotası mutabakatı",
         get(hedef, ad) {
           if (ad === "prepare")
             return (sql: string) =>
-              sql === "SELECT COUNT(*) AS n FROM parca"
+              sql.includes("COUNT(*) FROM parca)")
                 ? { all: () => new Promise((coz) => setTimeout(() => coz({ results: [{ n: 1 }], meta: { rows_read: 900_000 } }), 400)) }
                 : hedef.prepare(sql);
           const v = Reflect.get(hedef, ad, hedef);

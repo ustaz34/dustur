@@ -790,6 +790,13 @@ describe("korpusKunyesi", () => {
     expect(korpusKunyesi(ornekKunye(1, { karar_tarihi: null })).karar_tarihi).toBeNull();
   });
 
+  test("künyedeki görünmez karakter atılır: adres kurulur, yanıta sızmaz", () => {
+    const temiz = korpusKunyesi(ornekKunye(1, { source: "yargitay", corpus_id: "yargitay:x", daire: "3. Hukuk Dairesi", esas_no: "2023/555", karar_no: "2024/42" }));
+    const kirli = korpusKunyesi(ornekKunye(1, { source: "yargitay", corpus_id: "yargitay:x", daire: "3. Hukuk\u200e Dairesi", esas_no: "2023/\u200e555", karar_no: "2024/42\u{e0061}" }));
+    expect(kirli).toEqual(temiz);
+    expect(kirli.tr_uri).toBe("tr://yargitay/3-hukuk-dairesi/2023-555/2024-42");
+  });
+
   test("resmi_link_kurali_belge_linki_yalniz_bedesten_kaynaklarinda", () => {
     expect(KORPUS_LINK_KURALI).toEqual({ yargitay: "arama_sayfasi", danistay: "arama_sayfasi", emsal: "arama_sayfasi", aym_norm: "arama_sayfasi", aym_bb: "arama_sayfasi" });
     expect(Object.isFrozen(KORPUS_LINK_KURALI)).toBe(true);

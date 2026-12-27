@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Env } from "../../../src/env";
 import { kanaryaBeklenenAlanlar } from "../../../src/kanarya-alanlari";
 import { kanaryaSonucuNedenli } from "../../../src/kanarya-sonucu";
-import { duzMetin, kararKunyesi, listeBelgeAdaptoru, satirlariOku, satirYerleri, trTarihOku, veriListesiAdaptoru, yaridaKesik, type KurumEki, type ListeSatiri } from "../../../src/kaynak/adaptorler/liste-belge";
+import { duzMetin, kararKunyesi, listeBelgeAdaptoru, satirlariOku, satirYerleri, sonrakiSayfaVarMi, trTarihOku, veriListesiAdaptoru, yaridaKesik, type KurumEki, type ListeSatiri } from "../../../src/kaynak/adaptorler/liste-belge";
 import { istemcileriKapat, kaynakCagirAyrintili, type CagirManifestleri } from "../../../src/kaynak/cagir";
 import { AdaptorHatasi } from "../../../src/kaynak/hata";
 import { saatKaynaginiAyarla } from "../../../src/kaynak/saat-tr";
@@ -438,6 +438,41 @@ describe("ara", () => {
     expect((await ara("rekabet", html(SAYFA.rekabet), {}, { toplam: () => 2 }).sonuc).toplam).toBe(2);
   });
 
+  // Sayfa beklenenden az satırla gelse de site sonraki sayfaya bağlıyorsa liste orada bitmemiştir.
+  describe("sonraki sayfanın bağlantısı", () => {
+    const SPK = "/spk-bultenleri/2026-yili-spk-bultenleri";
+    const sayfali = (...adresler: string[]): string => `${SAYFA.spk}<nav>${adresler.map((a) => `<a href="${a}">Örnek</a>`).join("")}</nav>`;
+    const uyarilar = async (govde: string, g: Record<string, unknown> = {}): Promise<string[]> => (await ara("spk", html(govde), g).sonuc).uyarilar;
+    beforeEach(() => saat("2026-12-27T12:00:00Z"));
+
+    test.each([
+      ["sonraki sayfa", {}, [`${SPK}?s=2`]],
+      ["göreli, son sayfaya atlayan", {}, ["?s=4"]],
+      ["tam adres, ikinci sayfadan", { sayfa: 2 }, [`${SPK}?s=1`, `https://spk.gov.tr${SPK}?s=3`]],
+      ["başka parametreyle, HTML varlığıyla", {}, [`${SPK}?sira=1&amp;s=2`]],
+    ])("tavan uyarısı düşer: %s", async (_ad, g, adresler) => {
+      expect(await uyarilar(sayfali(...adresler), g)).toEqual(["sonuc_tavani_kesildi"]);
+    });
+
+    test.each([
+      ["bağlantı yok", {}, []],
+      ["son sayfa: yalnız önceki sayfalar ve kendisi", { sayfa: 4 }, [`${SPK}?s=1`, `${SPK}?s=3`, `${SPK}?s=4`]],
+      ["başka yılın sayfası", {}, ["/spk-bultenleri/2025-yili-spk-bultenleri?s=2"]],
+      ["başka site", {}, [`https://ornek.test${SPK}?s=2`]],
+      ["başka parametre", {}, [`${SPK}?p=2`]],
+      ["sayı değil", {}, [`${SPK}?s=son`, `${SPK}?s=`, "http://[bozuk?s=2"]],
+    ])("düşmez: %s", async (_ad, g, adresler) => {
+      expect(await uyarilar(sayfali(...adresler), g)).not.toContain("sonuc_tavani_kesildi");
+    });
+
+    test("aramada yalnız aynı aramanın sayfasına bakılır", () => {
+      const acilan = "https://ornek.test/kararlar?konu=%C3%BCcret&yil=0&page=2";
+      const bak = (adres: string): boolean => sonrakiSayfaVarMi(`<a class=x href="${adres}">3</a>`, acilan, "page", 2);
+      expect(["/kararlar?konu=ücret&amp;yil=0&amp;page=3", "?yil=0&page=9&konu=%C3%BCcret"].map(bak)).toEqual([true, true]);
+      expect(["/kararlar?page=3", "/kararlar?konu=vekalet&yil=0&page=3", "/kararlar?konu=ücret&yil=0&page=2"].map(bak)).toEqual([false, false, false]);
+    });
+  });
+
   test("kurumun künyesi: numarası okunamayan satır atılmaz", async () => {
     const sayfa = degis(SAYFA.rekabet, "26-31/900-380", "26-31/900");
     const gelen: (string | null)[] = [];
@@ -530,6 +565,15 @@ describe("ara", () => {
       const yeni = ara("spk", yeniYil(() => html("<p>Bülten No : 2027/1</p>")));
       expect(await hata(yeni.sonuc)).toEqual(["ayristirma_kaymasi", "liste_ogeleri_okunamadi"]);
       expect(yeni.ag.cagri).toBe(1);
+    });
+
+    test("kanarya yılbaşında sağlıklıdır: sayfa yokken, boşken ve yalnız ilk bülten varken", async () => {
+      const ILK = (): Response => html(SAYFA.spk.replaceAll("2026/92", "2027/1").replace(/<a class="link" href="[^"]*2026-91\.pdf">[^]*?<\/a>/, ""));
+      for (const [an, ilk] of [["2027-01-01T03:17:00Z", YOK], ["2027-01-05T03:17:00Z", BOS], ["2027-01-12T03:17:00Z", () => html(SAYFA.spk.replaceAll("2026/", "2027/"))], ["2027-01-10T03:17:00Z", ILK]] as const) {
+        saat(an);
+        const s = await ara("spk", yeniYil(ilk)).sonuc;
+        expect(kanaryaSonucuNedenli("spk", manifestler.kaynaklar.spk.kanarya, { tamam: true, veri: s }, 0, kanaryaBeklenenAlanlar("spk", {})), an).toMatchObject({ neden: null, sonuc: { durum: "saglikli" } });
+      }
     });
 
     test("yıl açıkça verilirse yedek yok", async () => {
@@ -690,7 +734,8 @@ describe("getir", () => {
 // Tur 17: dokuz kurumun getirdiği yetenekler. Kalıplar manifesttekilerdir; sayfalar ve adlar uydurmadır.
 describe("ikinci dilimin ekleri", () => {
   const belge = (href: string, onceki: string, metin = "Aç"): string => `<li>${onceki} <a href="${href}">${metin}</a></li>`;
-  const genelge = (sayi: string, no: number, ad = `${sayi} Nolu Genelge`): string => belge(`/Resimler/SayfaDokuman/2026010112000${no}.pdf`, "", ad);
+  /** HİGM'in satırı `document-baslik` kutusundadır (`satir_sayaci`); öbür dairelerde kutu etkisizdir. */
+  const genelge = (sayi: string, no: number, ad = `${sayi} Nolu Genelge`): string => `<div class="document-baslik">${belge(`/Resimler/SayfaDokuman/2026010112000${no}.pdf`, "", ad)}</div>`;
   const rtukSatiri = (toplanti: string, karar: string, no: number, konu = "Örnek Kanal hakkında karar"): string =>
     belge(`/UstKurulKarar/Detay/${no}`, `Toplantı No : ${toplanti} Toplantı Tarihi : 08.10.2026 Karar No : ${karar}`, konu);
   const tbbSatiri = (esas: string, karar: string, no: number, konu: string): string => belge(`/disiplin-kararlari/${no}`, `Tarih : 8 Ekim 2026 Esas No : ${esas} Karar No : ${karar} ${konu}`, "Karar metni");
@@ -1293,7 +1338,7 @@ describe("ikinci dilimin ekleri", () => {
   test.each<[ListeKurumu, string]>([
     ["rtuk", rtukSatiri("2026/45", "5", 1)],
     ["tbb", tbbSatiri("2026/11", "2026/907", 1, "Örnek konu")],
-    ["hsk", HSK(1) + HSK(2)],
+    ["hsk", `<div class=icicerik>${HSK(1)}${HSK(2)}<div class=temizle></div></div>`],
     ["csgb", belge("/Media/ornek.pdf", "2026 - 2027 Dönemi Örnek Kamu Toplu Sözleşme *.XLS", "")],
     ["cigm", genelge("169", 1)],
     ["higm", genelge("169", 1)],
@@ -1483,6 +1528,22 @@ describe("belge ana makinesi, dosya adından kimlik, satır sayacı (Tur 18)", (
       expect(satirYerleri(sayac("<tr", { iceren: "iki" }), sayfa)).toEqual([sayfa.indexOf("<tr><td>İki")]);
     });
 
+    test("alan: yalnız alan_bas ile alan_son arasında sayılır; orada boşluk, &nbsp; ve etiket sözü bölmez", () => {
+      const SATIRLAR = "<a>Örnek  Söz</a><a><b>Örnek</b>&nbsp;Söz</a><a>Örnek\nSözlük</a><a>Örnek</a>";
+      const sayfa = `<nav><a>Örnek Söz</a></nav><div id=liste>${SATIRLAR}</div><p><a>Örnek Söz</a></p>`;
+      const say = (ek: Partial<SatirSayaci>, s = sayfa): number => satirYerleri(sayac("<a>", { son: "</a>", ...ek }), s).length;
+      const ALAN = { alan_bas: "<div id=liste>", alan_son: "</div>" };
+      expect(say(ALAN)).toBe(4);
+      expect(say({ ...ALAN, alan_son: null })).toBe(5);
+      expect(say({ ...ALAN, iceren: "örnek söz" })).toBe(3);
+      expect(say({ ...ALAN, iceren: "örnek söz", icermeyen: "örnek sözlük" })).toBe(2);
+      expect(say(ALAN, sayfa + sayfa)).toBe(8); // alan birden çok kez açılabilir
+      expect(say(ALAN, sayfa.replace("id=liste", "id=baska"))).toBe(0); // alanı bulunmayan sayfada satır sayılmaz: uyuşmazlık söylenir
+      expect(satirYerleri(sayac("<a>", ALAN), sayfa)[0]).toBe(sayfa.indexOf(SATIRLAR));
+      // Alansız sayaç sayfadaki yazıya olduğu gibi bakar: `&nbsp;` boşluk sayılmaz (ankara_bim yinelenen satırı bununla ayırır).
+      expect(say({ iceren: "örnek söz" })).toBe(2);
+    });
+
     test("aynı belgeyi yazan ikinci satır okunmuştur; aynı satırdaki ikinci bağlantı satır değildir", async () => {
       const ikili = (n: number): string => `<li class="satir"><a href="${D}/${n}.pdf">${n}. Örnek Yönetmelik</a> <a href='${D}/${n}.pdf'>İndir</a></li>`;
       const [bozuk, yinelenen] = [satir("javascript:ac(3)", "3. Örnek Yönetmelik"), satir(`${D}/1.pdf`, "1. Örnek Yönetmelik")];
@@ -1557,12 +1618,15 @@ describe("belge ana makinesi, dosya adından kimlik, satır sayacı (Tur 18)", (
         ["başlık kutusu", sayac('<div class="title">')],
         ["kalın hücre", sayac('<td class="fw-bolder">')],
         ["rapor adı", sayac("yılı faaliyet rapor")],
+        ["alandaki bağlantı", sayac("<a ", { alan_bas: "icicerik", alan_son: "temizle", son: "</a>", iceren: "ilke kararı" })],
+        ["alansız kalan sayfa", sayac("<a ", { alan_bas: '<div class="document">', alan_son: "</div>", son: "</a>" })],
       ];
       const BOY = 2_000_000;
       for (const [ad, s] of SAYACLAR) {
         // Yarım kalan söz, kapanmayan satır, satırda yinelenen söz, tek uzun satır.
-        for (const birim of [s.bas, s.bas.slice(0, -1), `${s.bas} ${s.iceren ?? "x"} `, `${s.bas}${(s.son ?? "<").slice(0, -1)}`, s.iceren ?? s.icermeyen ?? "<", "<"]) {
-          const sayfa = (s.bas + birim.repeat(Math.ceil(BOY / birim.length))).slice(0, BOY);
+        for (const birim of [s.bas, s.bas.slice(0, -1), `${s.bas} ${s.iceren ?? "x"} `, `${s.alan_bas ?? ""}${s.bas}`, `${s.alan_bas ?? ""}${s.alan_son ?? ""}`, "&nbsp;", " ", `${s.bas}${(s.son ?? "<").slice(0, -1)}`, s.iceren ?? s.icermeyen ?? "<", "<"]) {
+          if (birim === "") continue;
+          const sayfa = ((s.alan_bas ?? "") + s.bas + birim.repeat(Math.ceil(BOY / birim.length))).slice(0, BOY);
           let sure = Infinity;
           for (let deneme = 0; deneme < 3 && sure >= 200; deneme++) {
             const bas = performance.now();
@@ -1601,6 +1665,7 @@ describe("resmî veri listesi (`veri` bloğu olan kaynak, Tur 18)", () => {
     baglanti: "^https://arsiv\\.example\\.com/[^?#]+\\.pdf$",
     alinan: null,
     benzeri: null,
+    satir_sayaci: null,
     kimlik_kalibi: "/([^/]+)\\.pdf$",
     alanlar: { sayi: null, esas: null, tarih: "\\(([0-9]{1,2} \\p{L}+ [0-9]{4})\\)", konu: null },
   };
@@ -1743,7 +1808,7 @@ describe("resmî veri listesi (`veri` bloğu olan kaynak, Tur 18)", () => {
         alanlar: ["tarih", "baslik"],
       },
       cte_istatistik: {
-        sayfa: `<p><a href="/Resimler/Dokuman/20261203095724519ornek.pdf">Örnek Yaş Dağılımı</a></p><p><a href="/Resimler/Dokuman/20261203095801001.pdf">Örnek Öğrenim Durumu</a></p><p><a href="/Resimler/baska.pdf">Alınmayan</a></p>`,
+        sayfa: `<div class="document"><a href="/Resimler/Dokuman/20261203095724519ornek.pdf"><i class="fas fa-file-alt"></i>Örnek Yaş Dağılımı</a><a href="/Resimler/Dokuman/20261203095801001.pdf"><i class="fas fa-file-alt"></i>Örnek Öğrenim Durumu</a></div><p><a href="/Resimler/baska.pdf">Alınmayan</a></p>`,
         beklenen: [["cte_istatistik:20261203095724519", "Örnek Yaş Dağılımı", null], ["cte_istatistik:20261203095801001", "Örnek Öğrenim Durumu", null]],
         alanlar: ["baslik"],
       },

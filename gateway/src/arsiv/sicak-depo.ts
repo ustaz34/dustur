@@ -44,6 +44,7 @@
 // Günlük: yalnız kimlik ve sayılar; metin, alıntı ve sorgu ASLA yazılmaz.
 
 import { BUYUK_MADDE_ONEKI, MADDE_HARFI, MADDE_ONEKI, MADDE_TIRESI } from "../araclar/madde-ayikla";
+import { gorunmezsiz } from "../gorunmez";
 import { govdeEksikMi } from "../govde-resim";
 import { Sonuc, istanbulZamani, type Belge, type Kunye } from "../tipler";
 import { kunyedenUri } from "../tr-uri";
@@ -202,9 +203,9 @@ export function karakterSayisi(s: string): number {
   return n;
 }
 
-/** Bir parçanın görüntü alıntısı: boşluklar tek boşluğa iner, kırpılır, en çok `ALINTI_AZAMI_KARAKTER` kod birimi (vekil çifti bölünmez). */
+/** Bir parçanın görüntü alıntısı: görünmez karakterler atılır, boşluklar tek boşluğa iner, kırpılır, en çok `ALINTI_AZAMI_KARAKTER` kod birimi (vekil çifti bölünmez). */
 export function alintiYap(ham: string): string {
-  const t = ham.replace(/\s+/g, " ").trim();
+  const t = gorunmezsiz(ham).replace(/\s+/g, " ").trim();
   if (t.length <= ALINTI_AZAMI_KARAKTER) return t;
   let son = ALINTI_AZAMI_KARAKTER;
   const c = t.charCodeAt(son - 1);
@@ -265,11 +266,12 @@ function metniHazirla(metin: string, tur: ParcaTuru): { parcalar: ReturnType<typ
 /**
  * Bir kaynak metninin SICAK katmanda göründüğü hâl: maskeli parçaların `"\n\n"` ile birleşimi (`sicakBelgeGetir` `metin`iyle BİREBİR aynı kurulum). Soğuk katmandan okunan kararın kapıda bu biçimde
  * sunulması, aynı kararın soğuk ve (sıcağa alındıktan sonra) sıcak okumalarının aynı `metin` ve aynı `ham_sha256`'yı vermesini sağlar (`devam_imleci` bir ofset ve özet taşır; Görev 12a düzeltme turu 1, I1).
+ * Görünmez karakterler PARÇALADIKTAN sonra atılır, sıcak okumadaki gibi: önce atılsaydı parça sınırları ve özet ayrılabilirdi.
  * `kesildi: true` ise sıcakta `kismi` yazılır (çağıran bu metni tam diye sunmamalıdır); metin boşsa `null`.
  */
 export function arsivMetni(metin: string, tur: ParcaTuru): { metin: string; kesildi: boolean } | null {
   const h = metniHazirla(metin, tur);
-  return h === null ? null : { metin: h.parcalar.map((p) => p.ham).join("\n\n"), kesildi: h.kesildi };
+  return h === null ? null : { metin: gorunmezsiz(h.parcalar.map((p) => p.ham).join("\n\n")), kesildi: h.kesildi };
 }
 
 /** Saf hazırlık. Metin yoksa `{ bos }`. Geçersiz girdi (künye yok/desteklenmiyor, boş kimlik/kaynak/zaman) `RangeError`. */
@@ -688,7 +690,7 @@ export type SicakBelge = { kunye: Sonuc; metin: string; tamlik: Tamlik; kaynak_k
 
 /**
  * Kimliği verilen belgeyi okur; yoksa (ya da künyesi bozuksa) `null`. `metin` parçaların (maskeli) `ham` değerlerinin `"\n\n"` ile birleşimidir: özgün metnin bire bir kopyası DEĞİL,
- * parçalama sınırlarını koruyan yeniden kurulumudur (`tamlik: "kismi"` ise eksiktir). Karar künyesinin `es_kimlikler` alanı sütundakilerle tamamlanır (`sunulanEsKimlikler`).
+ * parçalama sınırlarını koruyan, görünmez karakterleri atılmış yeniden kurulumudur (`tamlik: "kismi"` ise eksiktir). Karar künyesinin `es_kimlikler` alanı sütundakilerle tamamlanır (`sunulanEsKimlikler`).
  * Kimlik yalnız BİRİNCİL ANAHTAR ile eşleşir (`belgeYaz` sonucundaki `kimlik`, ya da künyeden `belgeKimligi`); başka kaynak kaydıyla birleşen belge `es_kimlikler` kimliğiyle ARANAMAZ.
  */
 export async function sicakBelgeGetir(ab: ArsivBaglami, kimlik: string): Promise<SicakBelge | null> {
@@ -702,7 +704,7 @@ export async function sicakBelgeGetir(ab: ArsivBaglami, kimlik: string): Promise
   if (satir === undefined) return null;
   let ham: unknown;
   try {
-    ham = JSON.parse(satir.kunye_json);
+    ham = JSON.parse(gorunmezsiz(satir.kunye_json));
   } catch {
     ham = null;
   }
@@ -715,7 +717,7 @@ export async function sicakBelgeGetir(ab: ArsivBaglami, kimlik: string): Promise
   const sonuc: Sonuc = k.tip === "karar" ? { ...k, es_kimlikler: sunulanEsKimlikler(kimlik, k, kimlikListesi(satir.es_kimlikler_json)) } : k;
   return {
     kunye: sonuc,
-    metin: (parcalar?.results ?? []).map((p) => String(p.ham)).join("\n\n"),
+    metin: gorunmezsiz((parcalar?.results ?? []).map((p) => String(p.ham)).join("\n\n")),
     tamlik: satir.tamlik,
     kaynak_kolu: satir.kaynak_kolu,
     alinma_zamani: satir.alinma_zamani,

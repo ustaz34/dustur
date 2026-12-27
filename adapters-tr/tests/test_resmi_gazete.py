@@ -202,10 +202,8 @@ BICIMSEL_GECERSIZ_URLLER = [
     f"{KALEM_URL}\r\n",
     f"{TABAN}/eskiler/2026/12/20261218-1.htm\n.pdf",
     # dosya adı biçimi
-    f"{TABAN}/eskiler/2026/12/20261218-1.HTM",
     f"{TABAN}/eskiler/2026/12/20261218-1.html",
     f"{TABAN}/eskiler/2026/12/20261218-1.doc",
-    f"{TABAN}/eskiler/2026/12/20261218m1-1.htm",  # küçük `m`: ölçülen biçim büyük `M`
     f"{TABAN}/eskiler/2026/12/20261218M-1.htm",
     f"{TABAN}/eskiler/2026/12/20261218-.htm",
     f"{TABAN}/eskiler/2026/12/20261218--1.htm",
@@ -462,11 +460,9 @@ YOK_SAYILANLAR = [
     "20251218-1.htm",
     "2026121-1.htm",
     "202612181-1.htm",
-    "20261218-1.HTM",
     "20261218-1.html",
     "20261218-1.doc",
     "20261218-1.htm.bak",
-    "20261218m1-1.htm",
     "20261218-1234567.htm",
     "20261218M1234567-1.htm",
     "x20261218-1.htm",
@@ -488,24 +484,153 @@ YOK_SAYILANLAR = [
     "//kotu.example/eskiler/2026/12/20261218-1.htm",
     "https://kotu.example/eskiler/2026/12/20261218-1.htm",
     "https://www.resmigazete.gov.tr.kotu.example/eskiler/2026/12/20261218-1.htm",
-    "https://resmigazete.gov.tr/eskiler/2026/12/20261218-1.htm",  # `www`suz host: kalem adresleri `www`'dadır
+    "https://ornek.resmigazete.gov.tr/eskiler/2026/12/20261218-1.htm",  # başka alt alan adı
+    "http://www.resmigazete.gov.tr:443/eskiler/2026/12/20261218-1.htm",  # varsayılan port değil
     "https://www.resmigazete.gov.tr:8443/eskiler/2026/12/20261218-1.htm",
     "https://kullanici@www.resmigazete.gov.tr/eskiler/2026/12/20261218-1.htm",
     "ftp://www.resmigazete.gov.tr/eskiler/2026/12/20261218-1.htm",
-    "https://www.resmigazete.gov.tr/Eskiler/2026/12/20261218-1.htm",
     "2026121\n8-1.htm",  # gömülü denetim karakteri
     "20261218 -1.htm",
     "https://[bozuk/eskiler/2026/12/20261218-1.htm",  # çözülemeyen adres: `ValueError` yutulur
     "\u0662\u0660\u0662\u0666\u0661\u0662\u0661\u0668-1.htm",  # Arap-Hint rakamları
     "\uff12\uff10\uff12\uff16\uff11\uff12\uff11\uff18-1.htm",  # tam genişlikli rakamlar
+    "20261218-5.htm;p",  # `;params` yola eklenir: dosya adı `;` taşır, eşleşmez
 ]
+# Günün dizininde, günün sekiz hanesiyle başlayan ama okunamayan bağlantılar: listeye girmez, eksik olabileceği söylenir. Öbürleri ilgisizdir (TS sınamasındaki kümeyle aynı).
+OKUNAMAYANLAR = {
+    "20261218-0.htm", "20261218-0.pdf", "20261218M1-0.htm", "20261218M0-1.htm", "20261218M0.pdf", "202612181-1.htm", "20261218-1.html", "20261218-1.doc", "20261218-1.htm.bak",
+    "20261218-1234567.htm", "20261218M1234567-1.htm", "20261218-%31.htm", "20261218-1.htm/", "2026121\n8-1.htm", "20261218 -1.htm",  # "20261218-5.htm;p" değil: 5. kalem listede
+}  # fmt: skip
 
 
 @pytest.mark.parametrize("href", YOK_SAYILANLAR, ids=lambda h: repr(h)[:70])
 async def test_fihrist_yok_sayilan_baglantilar(hat_yap, href):
     hat = hat_yap(html_yanit(sayfa(a(href, "Kötü"), a("20261218-5.htm", "Geçerli"))))
     sonuc = await resmi_gazete.fihrist(hat.istemci, gun=GUN)
-    assert [(k.sira, k.baslik) for k in sonuc.ogeler] == [(5, "Geçerli")]  # yalnız geçerli bağlantı; fihrist 'kayma' vermez
+    assert [(k.sira, k.baslik) for k in sonuc.ogeler] == [(5, "Geçerli")]  # yalnız geçerli bağlantı
+    okunamayan = href in OKUNAMAYANLAR
+    assert ("ayristirma_kaymasi_olasi" in sonuc.uyarilar) is okunamayan
+    assert sonuc.okunamayan_satir == (1 if okunamayan else None)
+    assert len(sonuc.okunamayan_adlar or []) == (1 if okunamayan else 0)
+
+
+def test_okunamayan_baglanti_kumesindeki_her_ornek_yukarida_sinanir():
+    assert OKUNAMAYANLAR <= set(YOK_SAYILANLAR)
+
+
+async def test_okunamayan_baglantilar_tekil_sayilir_ve_mukerrer_fihristinde_de_soylenir(hat_yap):
+    hat = hat_yap(
+        html_yanit(sayfa(a("20261218-1.htm"), a("20261218-2.html"), a("./20261218-2.html#x"), a("20261218-3.docx"), a("20261218M1.html"))),
+        html_yanit(sayfa(a("20261218M1-1.htm"), a("20261218M1-2.html"), a("20261218.htm"), a("20261218-4.htm"), a("20261218M2-1.htm"))),
+    )
+    gunluk = await resmi_gazete.fihrist(hat.istemci, gun=GUN)
+    assert (gunluk.toplam, gunluk.uyarilar, gunluk.okunamayan_satir) == (1, ["ayristirma_kaymasi_olasi"], 3)
+    mukerrer = await resmi_gazete.fihrist(hat.istemci, gun=GUN, mukerrer=1)
+    assert (mukerrer.toplam, mukerrer.uyarilar, mukerrer.okunamayan_satir) == (1, ["ayristirma_kaymasi_olasi"], 1)  # gün fihristi ve öbür sayıların kalemleri tanınır
+
+
+async def test_kalem_yokken_okunamayan_baglanti_varsa_mukerrer_sayilari_da_okunamayan_da_soylenir(hat_yap):
+    hat = hat_yap(
+        html_yanit(sayfa(a("20261218M2.htm"), a("20261218M1.htm"), a("20261218-1.html"), a("20261218M2-1-1.pdf"))),
+        html_yanit(sayfa(a("20261218-1.html"), a("20261218 -2.htm"))),
+    )
+    s = await resmi_gazete.fihrist(hat.istemci, gun=GUN)  # ne «yalnız mükerrer» denir ne sayılar kaybolur
+    assert (s.toplam, s.ogeler, s.uyarilar) == (0, [], ["mukerrer_sayi_var:1", "mukerrer_sayi_var:2", "ayristirma_kaymasi_olasi"])
+    assert (s.okunamayan_satir, s.okunamayan_adlar) == (2, ["20261218-1.html", "20261218M2-1-1.pdf"])
+    with pytest.raises(AdaptorHatasi) as e:  # mükerrer fihristi de yoksa sayfa okunamamıştır; adlar ayrıntıdadır
+        await resmi_gazete.fihrist(hat.istemci, gun=GUN)
+    assert (e.value.sebep, e.value.ayrinti) == ("ayristirma_kaymasi", "fihrist_kalemi_yok:20261218-1.html,20261218%20-2.htm")
+
+
+async def test_ust_kalemi_listede_olan_ek_eksik_kalem_sayilmaz(hat_yap):
+    ekler = [a(x) for x in ("20261218-1-1.pdf", "20261218-1-2.htm", "20261218-1_1.pdf", "20261218-1.doc", "20261218-1.zip", "20261218-1_dosyalar/image001.jpg", "20261218M1-4-1.pdf")]
+    gorsel = [a(x) for x in ("20261218_dosyalar/image001.jpg", "20261218M1_files/image002.PNG")]
+    hat = hat_yap(
+        html_yanit(sayfa(*ekler, a("20261218-1.htm"), a("20261218M1-4.htm"), *gorsel)),
+        html_yanit(sayfa(*ekler, a("20261218-9.htm"), a("20261218M1-5.htm"), *gorsel)),
+        html_yanit(sayfa(a("20261218-1a.htm"), a("20261218-1.htm"), a("20261218-0.htm"), a("20261218.pdf"), a("20261218-12-1.pdf"), a("20261218_dosyalar/20261218-3.htm"))),
+    )
+    listede = await resmi_gazete.fihrist(hat.istemci, gun=GUN)
+    assert (listede.toplam, listede.uyarilar) == (2, [])
+    assert not {"okunamayan_satir", "okunamayan_adlar"} & set(listede.model_dump(mode="json"))
+    degil = await resmi_gazete.fihrist(hat.istemci, gun=GUN)
+    assert (degil.toplam, degil.uyarilar, degil.okunamayan_satir) == (2, ["ayristirma_kaymasi_olasi"], 7)
+    assert degil.okunamayan_adlar == ["20261218-1-1.pdf", "20261218-1-2.htm", "20261218-1_1.pdf", "20261218-1.doc", "20261218-1.zip"]  # en çok beş ad, sayfadaki sırayla
+    ucuncu = await resmi_gazete.fihrist(hat.istemci, gun=GUN)
+    assert ucuncu.okunamayan_adlar == ["20261218-1a.htm", "20261218-0.htm", "20261218-12-1.pdf", "20261218_dosyalar/20261218-3.htm"]
+
+
+async def test_mukerrer_fihristinde_baska_sayinin_eki_sayilmaz(hat_yap):
+    hat = hat_yap(html_yanit(sayfa(a("20261218M1-1.htm"), a("20261218M1-1-1.pdf"), a("20261218M1-2-1.pdf"), a("20261218-4-1.pdf"), a("20261218M2-1-1.pdf"))))
+    s = await resmi_gazete.fihrist(hat.istemci, gun=GUN, mukerrer=1)
+    assert (s.toplam, s.okunamayan_satir, s.okunamayan_adlar) == (1, 1, ["20261218M1-2-1.pdf"])
+
+
+async def test_okunamayan_ad_notta_baglanti_kuramaz(hat_yap):
+    """Ad sayfadan gelir ve ajanın okuduğu nota girer: Markdown/HTML işareti, `//` ve `www.` kalmaz; gerçek adlar değişmez."""
+    kotu = [
+        "20261218-1](http://kotu.example)<b>.htm",
+        "http://www.resmigazete.gov.tr/eskiler/2026/12/20261218-2//kotu.example/x.htm",
+        "20261218-(WWW.kotu.example/x.htm",
+        "20261218-`a|b`[c]!.htm",
+        "20261218_dosyalar/20261218-3.htm",
+    ]
+    temiz = [
+        "20261218-1__http_/kotu.example__b_.htm",
+        "20261218-2_kotu.example/x.htm",
+        "20261218-_WWW_kotu.example/x.htm",
+        "20261218-_a_b__c__.htm",
+        "20261218_dosyalar/20261218-3.htm",
+    ]
+    hat = hat_yap(
+        html_yanit(sayfa(a("20261218-7.htm"), *map(a, kotu))),
+        html_yanit(sayfa(*map(a, kotu[:2]))),
+        html_yanit(sayfa(a("20261218-7.htm"), a("20261218-1-1.pdf"), a("20261218\t-3.htm"))),
+    )
+    assert (await resmi_gazete.fihrist(hat.istemci, gun=GUN)).okunamayan_adlar == temiz
+    with pytest.raises(AdaptorHatasi) as e:
+        await resmi_gazete.fihrist(hat.istemci, gun=GUN)
+    assert e.value.ayrinti == "fihrist_kalemi_yok:" + ",".join(temiz[:2])  # ayrıntı da nota girer
+    assert (await resmi_gazete.fihrist(hat.istemci, gun=GUN)).okunamayan_adlar == ["20261218-1-1.pdf", "20261218%09-3.htm"]
+
+
+async def test_okunamayan_adlar_kisadir_ve_yalniz_dosya_adi_karakteri_tasir(hat_yap):
+    hat = hat_yap(
+        html_yanit(sayfa(a("20261218-7.htm"), a("20261218-ğ😀&quot;x.htm"), a(f"20261218-{'9' * 200}.htm"), a("20261218\t-3.htm"))),
+        html_yanit(sayfa(*[a(f"20261218-{i}{'8' * 90}.htm") for i in range(1, 7)])),
+    )
+    s = await resmi_gazete.fihrist(hat.istemci, gun=GUN)
+    assert s.okunamayan_adlar == ["20261218-___x.htm", f"20261218-{'9' * 71}", "20261218%09-3.htm"]
+    with pytest.raises(AdaptorHatasi) as e:
+        await resmi_gazete.fihrist(hat.istemci, gun=GUN)
+    assert e.value.sebep == "ayristirma_kaymasi" and e.value.ayrinti.startswith("fihrist_kalemi_yok:20261218-1888")
+    assert len(e.value.ayrinti) == _ortak.AYRINTI_AZAMI_KARAKTER
+
+
+async def test_m_harfi_ve_uzanti_harf_boyu_ayirmaz_kimlikte_M_adres_sitenin_yazdigi(hat_yap):
+    hat = hat_yap(html_yanit(sayfa(a("20261218-1.HTM"), a("20261218-2.Pdf"), a("20261218m1-3.htm"), a("20261218m1.PDF"), a("20261218m2.HTM"), a("20261218.HTM"))))
+    sonuc = await resmi_gazete.fihrist(hat.istemci, gun=GUN)
+    assert [(k.kimlik, k.bicim, k.url.rsplit("/", 1)[1], k.tr_uri) for k in sonuc.ogeler] == [
+        ("rg:20261218-1", "htm", "20261218-1.HTM", "tr://rg/2026-12-18/1"),
+        ("rg:20261218-2", "pdf", "20261218-2.Pdf", "tr://rg/2026-12-18/2"),
+        ("rg:20261218M1-0", "pdf", "20261218m1.PDF", "tr://rg/2026-12-18/M1/0"),
+        ("rg:20261218M1-3", "htm", "20261218m1-3.htm", "tr://rg/2026-12-18/M1/3"),
+    ]
+    assert sonuc.uyarilar == ["mukerrer_sayi_var:2"]
+    for k in sonuc.ogeler:  # `kalem_getir` de kabul eder
+        assert resmi_gazete._url_denetle(k.url) == k.bicim
+        assert not dogrula("kalem_getir", {"url": k.url})
+
+
+@pytest.mark.parametrize("yeni_ad", ["20261218-2.html", "20261218-2.docx", "20261218-2-1.htm", "20261218_2.htm"])
+async def test_gercek_fihristte_adi_taninmayan_kalem_soylenir(hat_yap, yeni_ad):
+    """Kayıtlı gerçek sayfa (TS: `gercek-yanit.test.ts`): olduğu gibi uyarısızdır; bir bağlantının adı değişince eksik olduğu söylenir."""
+    govde = (KOK / "gateway" / "test" / "kaynak" / "olculen" / "rg-fihrist-20261218.htm").read_bytes()
+    hat = hat_yap(html_yanit(govde), html_yanit(govde.replace(b'"20261218-2.htm"', f'"{yeni_ad}"'.encode())))
+    oldugu_gibi = await resmi_gazete.fihrist(hat.istemci, gun=GUN)
+    assert (oldugu_gibi.toplam, oldugu_gibi.uyarilar, oldugu_gibi.okunamayan_satir) == (6, [], None)
+    degisik = await resmi_gazete.fihrist(hat.istemci, gun=GUN)
+    assert (degisik.toplam, degisik.uyarilar, degisik.okunamayan_satir, degisik.okunamayan_adlar) == (5, ["ayristirma_kaymasi_olasi"], 1, [yeni_ad])
 
 
 @pytest.mark.parametrize(
@@ -519,6 +644,12 @@ async def test_fihrist_yok_sayilan_baglantilar(hat_yap, href):
         ("HTTPS://WWW.RESMIGAZETE.GOV.TR/eskiler/2026/12/20261218-5.htm", f"{TABAN}/eskiler/2026/12/20261218-5.htm"),
         ("http://www.resmigazete.gov.tr/eskiler/2026/12/20261218-5.htm", f"{TABAN}/eskiler/2026/12/20261218-5.htm"),  # https'e yazılır
         ("//www.resmigazete.gov.tr/eskiler/2026/12/20261218-5.htm", f"{TABAN}/eskiler/2026/12/20261218-5.htm"),
+        # aynı sitenin öbür yazılışları: `www`suz, varsayılan portlu, dizinin harf boyu farklı
+        ("https://resmigazete.gov.tr/eskiler/2026/12/20261218-5.htm", f"{TABAN}/eskiler/2026/12/20261218-5.htm"),
+        ("http://ResmiGazete.gov.tr:80/eskiler/2026/12/20261218-5.htm", f"{TABAN}/eskiler/2026/12/20261218-5.htm"),
+        ("https://www.resmigazete.gov.tr:443/eskiler/2026/12/20261218-5.htm", f"{TABAN}/eskiler/2026/12/20261218-5.htm"),
+        ("http://www.resmigazete.gov.tr:80/Eskiler/2026/12/20261218-5.htm", f"{TABAN}/eskiler/2026/12/20261218-5.htm"),
+        ("/ESKILER/2026/12/20261218-5.htm", f"{TABAN}/eskiler/2026/12/20261218-5.htm"),
         ("20261218-5.htm#ust", f"{TABAN}/eskiler/2026/12/20261218-5.htm"),  # parça atılır
         ("  20261218-5.htm  ", f"{TABAN}/eskiler/2026/12/20261218-5.htm"),
         ("20261218-5.htm?x=1", f"{TABAN}/eskiler/2026/12/20261218-5.htm"),  # sorgu atılır: adres kalem_getir kalıbına uyar
@@ -821,7 +952,10 @@ def test_kalem_getir_govde_semasi_eksik_ya_da_fazla_alani_reddeder(govde):
 def test_manifestteki_kanarya_govdesi_fihrist_govde_semasina_uyar(manifest_yolu):
     manifest = manifest_yukle(manifest_yolu)
     assert manifest.kanarya.islem == "fihrist"
-    hatalar = dogrula("fihrist", manifest.kanarya.govde)
+    govde = dict(manifest.kanarya.govde)
+    if govde == {"gun": "dun"}:  # göreli günü kapı çözer (`gateway/src/kaynak/kanarya-govdesi.ts`)
+        govde["gun"] = "2026-12-18"
+    hatalar = dogrula("fihrist", govde)
     assert not hatalar, [h.message for h in hatalar]
 
 
@@ -875,7 +1009,7 @@ async def test_mukerrer_fihristinde_baska_sayilarin_kalemi_yoksa_ayristirma_kaym
     hat = hat_yap(html_yanit(sayfa(a("20230508-1.htm"), a("20230508M2-1.htm"), a("20230508M1.htm"), a("20230508M1-0.htm"), a("20230508M0-1.htm"))))
     with pytest.raises(AdaptorHatasi) as e:
         await resmi_gazete.fihrist(hat.istemci, gun=MUKERRER_GUN, mukerrer=1)
-    assert (e.value.sebep, e.value.ayrinti) == ("ayristirma_kaymasi", "fihrist_kalemi_yok")
+    assert (e.value.sebep, e.value.ayrinti) == ("ayristirma_kaymasi", "fihrist_kalemi_yok:20230508M1-0.htm")
     assert len(hat.istekler) == 1
 
 
@@ -915,9 +1049,7 @@ async def test_gun_sayfasindaki_mukerrer_kalemleri_yine_listelenir_uyari_yalniz_
         "20261219M1.htm",
         "20261218M0.htm",  # mükerrer 0 yok
         "20261218M1234567.htm",  # 6 haneden uzun
-        "20261218M1.PDF",
         "20261218M1.html",
-        "20261218m1.htm",  # küçük `m`: ölçülen biçim büyük `M`
         "20261218M.htm",
         "20261218M1-.htm",
         "../11/20261118M1.htm",  # başka dizin
@@ -932,7 +1064,8 @@ async def test_gun_sayfasindaki_mukerrer_kalemleri_yine_listelenir_uyari_yalniz_
 async def test_mukerrer_uyarisi_yalniz_ayni_gunun_mukerrer_fihrist_baglantisindan(hat_yap, href):
     hat = hat_yap(html_yanit(sayfa(a(href, "Kötü"), a("20261218-1.htm", "Bir"))))
     sonuc = await resmi_gazete.fihrist(hat.istemci, gun=GUN)
-    assert sonuc.uyarilar == [] and [k.sira for k in sonuc.ogeler] == [1]
+    assert sonuc.uyarilar == (["ayristirma_kaymasi_olasi"] if href.startswith("20261218M") else [])  # günün dizininde okunamayan bağlantı: sayı uydurulmaz, eksik söylenir
+    assert [k.sira for k in sonuc.ogeler] == [1]
 
 
 async def test_yalniz_mukerrer_fihristi_baglantisi_olan_gun_sayfasi_yalniz_mukerrer_fihristi_hatasi(hat_yap):
@@ -964,15 +1097,18 @@ async def test_yalniz_mukerrer_fihristi_hatasi_20_sayiya_kadar_eksiksiz(hat_yap,
 
 
 @pytest.mark.parametrize(
-    "govde",
-    [sayfa(), sayfa(a("20261218.htm", "Fihristin kendisi"), a("20261217M1.htm"), a("https://kotu.example/eskiler/2026/12/20261218M1.htm"), a("20261218M0.htm"))],
+    ("ayrinti", "govde"),
+    [
+        ("fihrist_kalemi_yok", sayfa()),
+        ("fihrist_kalemi_yok:20261218M0.htm", sayfa(a("20261218.htm", "Fihristin kendisi"), a("20261217M1.htm"), a("https://kotu.example/eskiler/2026/12/20261218M1.htm"), a("20261218M0.htm"))),
+    ],
     ids=["bos", "yalniz_ilgisiz_baglantilar"],
 )
-async def test_kalem_de_mukerrer_fihristi_de_yoksa_ayristirma_kaymasi(hat_yap, govde):
+async def test_kalem_de_mukerrer_fihristi_de_yoksa_ayristirma_kaymasi(hat_yap, ayrinti, govde):
     hat = hat_yap(html_yanit(govde))
     with pytest.raises(AdaptorHatasi) as e:
         await resmi_gazete.fihrist(hat.istemci, gun=GUN)
-    assert (e.value.sebep, e.value.ayrinti) == ("ayristirma_kaymasi", "fihrist_kalemi_yok")
+    assert (e.value.sebep, e.value.ayrinti) == ("ayristirma_kaymasi", ayrinti)
 
 
 async def test_mukerrer_fihristinde_yalniz_baska_fihrist_baglantilari_ayristirma_kaymasi_kalir(hat_yap):

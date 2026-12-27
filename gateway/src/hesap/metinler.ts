@@ -10,6 +10,7 @@ import { adresMaddesi, maddeNoCoz, maddeNoYaz } from "../araclar/madde-ayikla";
 import { ayristir, uret } from "../tr-uri";
 import { trBuyuk } from "../turkce";
 import { gunAdi, haftaGunu } from "./gun";
+import type { BekleyenKalem } from "./izleme";
 import { ESKI_SERI_BELGELERI } from "./karsilastir";
 import { kendiKanunu } from "./katalog";
 import { maddeAdi } from "./madde-izi";
@@ -274,7 +275,12 @@ export const NOT = {
     }`,
   yonlendirildi: (kanun_no: string, sure: HesapSuresi): string => `${kanun_no} sayılı Kanundan verilen ceza için «${SURE_BILGISI[sure].ad}» süresine bakıldı (sure: ${sure}).`,
   karsilastirilamadi: (tr_uri: string, dogrulama: Gun): string =>
-    `Maddeler, arşivdeki güncel metinle bugün karşılaştırılamadı: araç, ${gunYaz(dogrulama)} gününden sonraki bir değişikliği görmemiş olabilir. Süreyi yazan maddeyi okuyun: ${okumaCagrisi(tr_uri)}`,
+    `Maddeler, arşivdeki metinle bugün karşılaştırılamadı: araç, ${gunYaz(dogrulama)} gününden sonraki bir değişikliği görmemiş olabilir. Süreyi yazan maddeyi okuyun: ${okumaCagrisi(tr_uri)}`,
+  /** «Aynı» sözünün sınırı. `okuma`: maddelerin hepsine kaynakta bakılan gün, biliniyorsa. `eskiler`: uzun süredir bakılmamış maddeler; süreyi yazan madde (`tr_uri`) aralarındaysa yalnız o okutulur. */
+  ayni: (metinGunu: Gun | null, okuma: Gun | "okunamadi" | null, eskiler: readonly string[], tr_uri: string): string =>
+    `${metinGunu === null ? "Dayanak maddeler arşivdeki metinle aynı, ama o metnin günü bilinmiyor" : `Dayanak maddeler, arşivin ${gunYaz(metinGunu)} günlü metniyle aynı`}; ${okuma === "okunamadi" ? "kaynakta değişiklik görülüp görülmediğine bakılamadı." : `${okuma === null ? "" : `kaynakta en son ${gunYaz(okuma)} günü bakıldı, `}sonraki değişiklik görülmez.`}${eskiler.length === 0 ? "" : eskiler.some((u) => maddeAdi(u) === maddeAdi(tr_uri)) ? ` Süreyi yazan maddeyi okuyun: ${okumaCagrisi(tr_uri)}` : ` ${okuyun(eskiler)}`}`,
+  bekleyen: (kalemler: readonly BekleyenKalem[]): string =>
+    `Resmî Gazete'de yayımlanan, arşive daha işlenmemiş bir düzenleme dayanak kanunu anıyor: ${kalemler.map((k) => `${k.kanun_no} (${gunYaz(k.gun)})`).join(", ")}. Maddeyi değiştirip değiştirmediği bilinmiyor; o günün sayısına bakın: ${[...new Set(kalemler.map((k) => `resmi_gazete_ara ${JSON.stringify({ tarih: k.gun })}`))].join("; ")}`,
 } as const;
 
 // --- hesaplanamadi: `ne_yapmali` ------------------------------------------------------------------------------------------
@@ -282,7 +288,10 @@ export const NOT = {
 /** Her `ne_yapmali` bununla biter: maddeyi gören ajan günü elle saymasın (Karar 13), tarih yokluğu iki tarafı da yanıltmasın. */
 const BEKLEMEYIN = "Günü kendiniz saymayın; madde okuduysanız onu ve resmî bağlantısını kullanıcıya verin. Tarih verilmemesi, sürenin işlemediği ya da bittiği anlamına gelmez: işi yapacak olan beklemesin, karşı tarafı bekleyen sürenin bittiğini varsaymasın.";
 const yap = (metin: string, ek = ""): string => `${metin}${metin.endsWith("}") ? "." : ""}${ek} ${BEKLEMEYIN}`;
-const okuyun = (adresler: readonly string[]): string => `${adresler.length > 1 ? "Maddeleri" : "Maddeyi"} okuyun: ${[...new Set(adresler.map(okumaCagrisi))].join("; ")}`;
+const okuyun = (adresler: readonly string[]): string => {
+  const cagrilar = [...new Set(adresler.map(okumaCagrisi))];
+  return `${cagrilar.length > 1 ? "Maddeleri" : "Maddeyi"} okuyun: ${cagrilar.join("; ")}`;
+};
 
 const GENEL_SURE = "Genel süreyi varsaymayın";
 const cezaKanunu = (c: CezaYolu): string => `${c.kanun_no} sayılı Kanun (${c.ad})`;
@@ -376,9 +385,10 @@ export const NE_YAPMALI = {
     yap(
       `${yil} yılının dini bayram günleri araçta yok; hesap o yılın günlerine de baktığı için tarih verilmedi. ${eldekiler.length === 0 ? "Listede hiçbir yıl yok" : `Listedeki yıllar: ${eldekiler.join(", ")}`}. O yılın bayram günleri için resmî takvime bakın. ${okuyun([tr_uri])}`,
     ),
-  degismis: (degisen: readonly string[], adresler: readonly string[]): string =>
+  /** `arsivde`: arşivdeki metni farklı maddeler; `kaynakta`: yalnız haftalık kaynak okumasında değişmiş görünenler (`uyum/nobet.ts`). */
+  degismis: (arsivde: readonly string[], kaynakta: readonly string[], adresler: readonly string[]): string =>
     yap(
-      `Arşivdeki metin, kuralın yazıldığı metinden farklı: ${degisen.join(", ")}. Süre ya da sayım kuralı değişmiş olabilir, fark yalnız biçimde de olabilir; bu yüzden tarih verilmedi. ${okuyun(adresler)}`,
+      `${arsivde.length === 0 ? "" : `Arşivdeki metin, kuralın yazıldığı metinden farklı: ${arsivde.join(", ")}. `}${kaynakta.length === 0 ? "" : `Kaynaktaki metin, kuralın yazıldığı metinden farklı görünüyor: ${kaynakta.join(", ")}. `}Süre ya da sayım kuralı değişmiş olabilir, fark yalnız biçimde de olabilir; bu yüzden tarih verilmedi. ${okuyun(adresler)}`,
     ),
 } as const;
 

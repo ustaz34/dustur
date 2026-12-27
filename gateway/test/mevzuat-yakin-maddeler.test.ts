@@ -18,7 +18,7 @@ import { belge, kunyeler, mevzuatAraDene, sahteBedesten, type Belge, type Ozel, 
 
 const BOS: MevzuatKolu = { ogeler: [], uyarilar: [], notlar: [], basarisiz: null };
 /** `dil`: `DIL` ifadesiyle yapılan ikinci aramanın kolu. */
-const sahte = vi.hoisted(() => ({ istekler: [] as unknown[], sureler: [] as unknown[], kol: null as unknown, dil: null as unknown, sozlukHatasi: false, uzunBaslik: false }));
+const sahte = vi.hoisted(() => ({ istekler: [] as unknown[], sureler: [] as unknown[], kol: null as unknown, dil: null as unknown, sozlukHatasi: false, baslikHatasi: false, uzunBaslik: false }));
 const DIL = "mal rejiminin tasfiyesi";
 vi.mock("../src/arsiv/mevzuat-kolu", async (asil) => ({
   ...(await asil<typeof import("../src/arsiv/mevzuat-kolu")>()),
@@ -46,12 +46,18 @@ vi.mock("../src/konu-sozlugu", async (asil) => {
 });
 vi.mock("../src/kenar-basliklari", async (asil) => {
   const gercek = await asil<typeof import("../src/kenar-basliklari")>();
-  return { ...gercek, kenarBasligi: (kimlik: string, madde: string) => (sahte.uzunBaslik ? "b".repeat(60) : gercek.kenarBasligi(kimlik, madde)) };
+  return {
+    ...gercek,
+    kenarBasligi: (kimlik: string, madde: string) => {
+      if (sahte.baslikHatasi) throw new Error("gizli ayrıntı"); // sıkıştırılmış veri açılamadı
+      return sahte.uzunBaslik ? "b".repeat(60) : gercek.kenarBasligi(kimlik, madde);
+    },
+  };
 });
 
 let hatalar: unknown[][];
 beforeEach(() => {
-  Object.assign(sahte, { istekler: [], sureler: [], kol: BOS, dil: BOS, sozlukHatasi: false, uzunBaslik: false });
+  Object.assign(sahte, { istekler: [], sureler: [], kol: BOS, dil: BOS, sozlukHatasi: false, baslikHatasi: false, uzunBaslik: false });
   hatalar = [];
   vi.spyOn(console, "log").mockImplementation(() => undefined);
   vi.spyOn(console, "error").mockImplementation((...a) => void hatalar.push(a));
@@ -175,6 +181,13 @@ describe("asıl yanıt", () => {
     // `kanun_dili` de boşa gitti: ajan arandığını ama madde gelmediğini bilir.
     sahte.dil = TMK_KOLU;
     expect((await ara({ ifade: "kira tespit davası", kanun_dili: DIL })).notlar("kanun_dili")).toEqual(["kanun_dili yeni madde eklemedi"]);
+  });
+
+  test("kenar_basligi_hatasi_aramayi_bozmaz: başlık verisi açılamazsa yanıt alansızdır, hata içeriği yazılmaz", async () => {
+    Object.assign(sahte, { baslikHatasi: true, kol: TBK_KOLU });
+    const { zarf } = await ara({ ifade: "kira tespit davası" });
+    expect(hatalar).toEqual([[JSON.stringify({ olay: "yakin_madde_hatasi" })]]);
+    expect(JSON.stringify(zarf)).toBe(JSON.stringify((await kapali({ ifade: "kira tespit davası" })).zarf));
   });
 
   test("sözleşmeye uymayan öge (altı haneli kanun numarası) yanıtı düşürmez", async () => {

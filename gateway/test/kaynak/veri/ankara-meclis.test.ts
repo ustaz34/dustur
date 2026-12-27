@@ -28,7 +28,7 @@ const sayfa = (kararlar: readonly Karar[]): string =>
   `<!DOCTYPE html><html><body><ul><li><a href="/meclis/kararlar">Meclis Kararları ve Özetler</a></li><li><a href="https://s.ankara.bel.tr/files/2026/ornek-rapor.pdf">Örnek Rapor</a></li></ul><h1>Meclis Kararları ve Özetler</h1>` +
   `<form method="post" action=""><input name="date" placeholder="Karar Tarihi"><input name="decision_number"><input name="summary"></form>` +
   `<table class="table"><thead><tr><th>Karar Tarihi</th><th>Karar No</th><th>Karar Özeti</th><th></th></tr></thead><tbody>${kararlar.map(satir).join("\n")}</tbody></table>` +
-  `<ul class="pagination"><li class="page-item"><a class="page-link" href="/meclis/kararlar?page=2">2</a></li><li class="page-item"><a class="page-link" href="/meclis/kararlar?page=1226">Son</a></li></ul><footer><a href="/iletisim">İletişim</a></footer></body></html>`;
+  `${kararlar.length < 20 ? "" : '<ul class="pagination"><li class="page-item"><a class="page-link" href="/meclis/kararlar?page=2">2</a></li><li class="page-item"><a class="page-link" href="/meclis/kararlar?page=1226">Son</a></li></ul>'}<footer><a href="/iletisim">İletişim</a></footer></body></html>`;
 
 const GUNLER = ["11.12.2026", "13.11.2026", "09.10.2026"];
 /** Yeniden eskiye üç dolu sayfa: 1724–1705, 1704–1685, 1684–1665. */
@@ -342,10 +342,10 @@ describe("hangi_sayfada_arandigi_soylenir", () => {
     const z = await site([SAYFALAR[0]!.map((k, i) => (i === 3 ? { ...k, href: "#" } : k))]).sor({ sorgu: "tahsis" });
     expect(z).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "indeks_yok" });
     expect(z.uyari).toEqual(expect.arrayContaining([KAYMA, "okunamayan_satir/1"]));
-    expect(notlar(z)).toContain("listede 20 satır var, 1'i okunamadı");
+    expect(notlar(z)).toContain("bu sayfada 20 satır var, 1'i okunamadı");
     const k = await site([SAYFALAR[0]!.map((x, i) => (i === 3 ? { ...x, href: "#" } : x))]).sor({ kimlik: KIMLIK(1721) });
     expect(k).toMatchObject({ sebep: "indeks_yok" });
-    expect(notlar(k)).toContain("listede 20 satır var, 1'i okunamadı");
+    expect(notlar(k)).toContain("bu sayfada 20 satır var, 1'i okunamadı");
   });
 
   test("sonu kesilen özette kesilen yerin aranmadığı söylenir", async () => {

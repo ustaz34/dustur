@@ -80,7 +80,7 @@ Bu depo kaynak veri **dağıtmaz**. Aşağıdaki veri setleri yalnız kod içind
 
 **Depodaki türev: şapkalı sözcük listesi.** `gateway/src/uretilen/sapka-sozlugu.json` (621 sözcük), `Deniz1923/turk-hukuku-endeksi`nin `mevzuat/maddeler.parquet` dosyasından (yukarıdaki sabit commit, CC0-1.0) `gateway/scripts/sapka-sozlugu.mjs` ile üretilir. Madde metni taşımaz; yalnız mevzuatta şapkalı harfle (`â`, `î`, `û`) yazılan sözcükleri sıralar. `mevzuat_ara` ada göre aramada kullanır.
 
-**Depodaki türev: kanun maddelerinin kenar başlıkları.** `gateway/src/uretilen/kenar-basliklari.json` (915 kanun, 19.204 başlık, hükmü kalmamış 5.133 maddenin numarası), aynı dosyadan (aynı sabit commit, CC0-1.0) `gateway/scripts/kenar-basliklari.mjs` ile üretilir. Madde metni taşımaz; başlıklar kanunun kendi kenar başlıklarıdır, üst başlık numaralandırmadan türetilir. `mevzuat_ara` konu aramasında önerdiği maddelerin yanına yazar.
+**Depodaki türev: kanun maddelerinin kenar başlıkları.** `gateway/src/uretilen/kenar-basliklari.json` (915 kanun, 19.282 başlık, hükmü kalmamış 5.133 maddenin numarası), aynı dosyadan (aynı sabit commit, CC0-1.0) `gateway/scripts/kenar-basliklari.mjs` ile üretilir; yanındaki `kenar-basliklari.sikisik.json` aynı dosyanın sıkıştırılmış kopyasıdır. Madde metni taşımaz; başlıklar kanunun kendi kenar başlıklarıdır, üst başlık numaralandırmadan türetilir. `mevzuat_ara` konu aramasında önerdiği maddelerin yanına yazar.
 
 **Kullanılmayanlar.** `mvdelibas/tr-mevzuat-kulliyat` kaynağı kodda tanımlıdır ama **kapalıdır**: commit ve dosya listesi sabitlenmemiştir (`commit: null`), kullanıcı kararıyla kanun seri kuralına bağlanmadan açılmaz. `morfagen/*` veri setleri CC BY-NC lisanslıdır (ticari kullanım yasak); hiçbir yerde kullanılmaz ve alınmaz.
 

@@ -13,6 +13,9 @@ export function takvimdeVarMi(yyyyAaGg: string): boolean {
 /** `YYYY-AA-GG`, takvimde var olan bir gün (`tipler.ts` `Tarih` ile aynı ölçüt). */
 export const gunMu = (s: unknown): s is string => typeof s === "string" && TARIH_KALIBI.test(s) && takvimdeVarMi(s);
 
+/** `a`dan `b`ye kaç gün. */
+export const gunFarki = (a: string, b: string): number => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+
 /** `Europe/Istanbul` (UTC+3; Türkiye'de yaz saati uygulaması yoktur), `+03:00` ekli ISO 8601 (milisaniyeli). */
 export function istanbulZamani(simdi: Date | number = new Date()): string {
   const ms = typeof simdi === "number" ? simdi : simdi.getTime();

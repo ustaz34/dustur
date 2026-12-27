@@ -186,10 +186,10 @@ export const kararGetirZarfi = neredenli(async (ctx, girdi) => {
   const dayanakAlani = ilkSayfa ? { dayanak_durumu: dayanakDurumu } : {};
   // Boyu sınırlı görünümde (toplu iş) metin bu alana yer bırakır; alan kısalmaz.
   const metinAzami = ctx.gorunumAzami === undefined ? undefined : ctx.gorunumAzami - JSON.stringify(dayanakAlani).length;
-  const { gorunum, uyarilar, iskelet } = belgeGorunumu(belge, "ana", { depth, sorgu: g.sorgu, max_tokens: g.max_tokens, devam_imleci: g.devam_imleci, atiflar: atif?.saglayici, json_azami: metinAzami });
+  const { gorunum, uyarilar, notlar: ozutNotlari, iskelet } = belgeGorunumu(belge, "ana", { depth, sorgu: g.sorgu, max_tokens: g.max_tokens, devam_imleci: g.devam_imleci, atiflar: atif?.saglayici, json_azami: metinAzami });
   const dayanakNotu = ilkSayfa && dayanakDurumu === null ? [dayanakYokNotu(ab === null ? "arşiv kapalı" : "madde metinlerine bakılamadı")] : [];
   const uyari = benzersiz([...zarf.uyari, ...uyarilar, ...(dayanak?.uyarilar ?? [])]);
-  const notlar = benzersiz([...zarf.sorgu_yorumu.notlar, ...(iskelet ? [TAM_METIN_IPUCU] : []), ...(atif?.notlar ?? []), ...(dayanak?.notlar ?? []), ...dayanakNotu]);
+  const notlar = benzersiz([...zarf.sorgu_yorumu.notlar, ...ozutNotlari, ...(iskelet ? [TAM_METIN_IPUCU] : []), ...(atif?.notlar ?? []), ...(dayanak?.notlar ?? []), ...dayanakNotu]);
   return Zarf.parse({
     ...zarf,
     sorgu,

@@ -39,8 +39,8 @@ Hüküm «K1: …» satırında ve çıktının `ozet.k1` alanındadır. Bu sat�
 
 - 20 dilekçe metninin hepsi **uydurmadır**. Kişi, şirket, dosya adı ve karar metni içermez.
 - Gerçek kararların içeriği bilinmiyor: elimizde yalnız daire, esas no, karar no ve tarih vardı. Metin hiçbir gerçek karara söz yüklemez; künyeler yalnız «İçtihat listesi» satırında durur. O atıfların `konu`su kararın değil, dilekçenin konusudur.
-- `konu`, atıf tutmazsa aday aramasında kullanılacak sözdür. Taslak içinde tekildir: sayaç, aday aramasını atıfına konusundan bağlar.
-- `atif` kısa yazımdır, metinde aynı atıf başka yazımla da geçer. İkisi kapının ayıklayıcısıyla aynı atıfa çözülür; sıra da aynıdır.
+- `konu`, atıf tutmazsa aday aramasında kullanılacak sözdür. Taslak içinde tekildir: sayaç, aday aramasını atfına konusundan bağlar.
+- `atif` kısa yazımdır, metinde aynı atıf başka yazımla da geçer. İkisi kapının ayıklayıcısıyla aynı atfa çözülür; sıra da aynıdır.
 
 ## Dağılım
 
@@ -127,8 +127,8 @@ Bir numaranın gerçek bir karara denk gelmediği yerelden **kesin** bilinemez. 
 - Arşivde olmayan yeni kararın maliyeti (yukarıda).
 - Aynı esasta uzak başka kararı olan uydurma atıf (tasarım §7, 2. durum). Uydurmaların esası da uydurmadır; hepsi 1. duruma düşer.
 - Yanlış yazılmış ama kanunda var olan madde numarası. Araç bunu yakalamaz (tasarım §7, «Sınır»).
-- Gerçek dilekçelerde bozuk atıfın sıklığı ve türü. Dağılım planda belirlendi, ölçülmedi.
+- Gerçek dilekçelerde bozuk atfın sıklığı ve türü. Dağılım planda belirlendi, ölçülmedi.
 
 ## Sürüm notları
 
-- 2026-12-24: ilk sürüm. `beklenen`ler ağsız sınandı: 20 metin kapının gerçek `kunyeDogrula`sından geçirildi (sahte kaynak; yerel tohumdaki kanun metinleri ve yukarıdaki 60 künye). 215 atıfın 215'inde hüküm `beklenen`le aynı çıktı. Bu sınama kanun maddelerini ve kuralları doğrular; 60 künyenin canlıda bulunduğunu doğrulamaz. Canlı kaynağa istek atılmadı. Aynı gün künye özeti ve beklenen sayı eklendi; set değişmedi. İlk canlı koşuda `tutar` beklenip tutmayan atıf set hatasıdır: düzeltilir ve buraya yazılır.
+- 2026-12-24: ilk sürüm. `beklenen`ler ağsız sınandı: 20 metin kapının gerçek `kunyeDogrula`sından geçirildi (sahte kaynak; yerel tohumdaki kanun metinleri ve yukarıdaki 60 künye). 215 atfın 215'inde hüküm `beklenen`le aynı çıktı. Bu sınama kanun maddelerini ve kuralları doğrular; 60 künyenin canlıda bulunduğunu doğrulamaz. Canlı kaynağa istek atılmadı. Aynı gün künye özeti ve beklenen sayı eklendi; set değişmedi. İlk canlı koşuda `tutar` beklenip tutmayan atıf set hatasıdır: düzeltilir ve buraya yazılır.

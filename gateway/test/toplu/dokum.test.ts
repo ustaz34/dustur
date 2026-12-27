@@ -4,7 +4,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { ARSIV_SON_KARAR, DOKUM_AZAMI, SATIR_AZAMI, dokumYaz, type Dokum } from "../../src/toplu/dokum";
+import { DOKUM_AZAMI, SATIR_AZAMI, dokumYaz, type Dokum } from "../../src/toplu/dokum";
 import { atifHukmu, type Hukum, type IsOzeti, type Kosu, type Neden } from "../../src/toplu/is";
 import type { FederasyonBaglami, FederasyonManifestleri } from "../../src/federasyon";
 import { kunyeDogrula } from "../../src/kunye-dogrula";
@@ -69,6 +69,8 @@ function rastgele(tohum: number): () => number {
 const uzunAd = (i: number): string => `is_${String(i * 7 + 11).padStart(4, "0")}_abcdefgh`.slice(0, 16);
 
 /** Dökümü dar biçime geçiren 33 iş: her biri ayrı sözle kendi satırındadır ve beş işaret taşır. */
+/** Arşivin son günü, arşivden okunmuş hâliyle; ikincisi en uzun yazılandır. */
+const [GUN, UZUN_GUN] = ["2 Kasım 2021", "22 Ağustos 2021"];
 const DOLGU = Array.from({ length: 33 }, (_, i) =>
   is(uzunAd(i), { arac: ["karar_ara", "mevzuat_ara", "kurum_karari_ara", "karar_getir"][i % 4]!, kosu: "yarim", neden: TOPLU_NEDENLERI[Math.floor(i / 4)]!, gosterilen: 5, toplam: 1000 + i, uyari: ["bayat_veri"], arsivAtlandi: true, kirpildi: true, yalnizArsiv: "karar" }),
 );
@@ -197,14 +199,17 @@ describe("yapılamayan iş", () => {
   // Canlıya soruldu, kayıt vermedi; gösterilenler arşivdendir: «yalnız arşivde arandı» yanlış olurdu, arşivin son günü yine söylenir.
   test("canlisi_kayit_vermeyen_arsiv_sonucu", () => {
     const o = { kosu: "yarim", neden: "kayit_gelmedi", yalnizArsiv: "karar", gosterilen: 2, toplam: 2 } as const;
-    expect(dokumYaz([is("k1", o)]).satirlar).toEqual([
+    expect(dokumYaz([is("k1", o)], undefined, GUN).satirlar).toEqual([
       "k1: YARIM (canlı kaynaktan kayıt gelmedi; yokluk kanıtı değil).",
-      "k1: kayıtlar arşivden; arşivdeki son Yargıtay kararı 2 Kasım 2021. Bu konularda «yok» denemez.",
+      "k1: kayıtlar arşivden; arşivde Yargıtay 2 Kasım 2021 gününe kadar. Bu konularda «yok» denemez.",
       KAPANIS,
     ]);
-    const dar = dokumYaz([is("k1", o), ...DOLGU]).satirlar.join("\n");
+    // Gün okunamadıysa yazılmaz, öbür söz durur.
+    expect(dokumYaz([is("k1", o)]).satirlar[1]).toBe("k1: kayıtlar arşivden. Bu konularda «yok» denemez.");
+    expect(dokumYaz([is("k1", o), ...DOLGU]).satirlar.join("\n")).toMatch(/\[r\] arşivden[;.]/);
+    const dar = dokumYaz([is("k1", o), ...DOLGU], undefined, GUN).satirlar.join("\n");
     expect(dar).toContain("k1[r]: YARIM (canlı kaynaktan kayıt gelmedi).");
-    expect(dar).toContain("[r] arşivden, son Yargıtay kararı 2 Kasım 2021");
+    expect(dar).toContain("[r] arşivden, Yargıtay 2 Kasım 2021 gününe kadar");
   });
 
   test("ayri_arac_ve_neden_ayri_satirdadir", () => {
@@ -280,7 +285,7 @@ describe("yarım, geçersiz ve tutmayan iş", () => {
       "a6: tutmadı; aday aranamadı (nedeni belirsiz). Aday için «yok» denemez.",
       KAPANIS,
     ]);
-    // Atıfın kendisi tam koşmuştur: yalnız adayı aranamadı.
+    // Atfın kendisi tam koşmuştur: yalnız adayı aranamadı.
     expect(d).toMatchObject({ tam: 6, yarim: 0, yapilamayan: 0 });
     // Yarım aramadan aday geldiyse ikisi de yazar; eksik kalan arama kapanış sözünü yine getirir.
     expect(dokumYaz([atif("a1", { hukum: "tutmadi", adayVar: true, adayArama: "yarim", adayNeden: "sure" })]).satirlar).toEqual([
@@ -307,7 +312,7 @@ describe("esas numarası denetlenemeyen atıf", () => {
       `a5: Aday için «yok» denemez. ${ESAS}`,
       KAPANIS,
     ]);
-    // Hükmü tutmayan atıfın sözüdür: tutan, belirsiz ya da yarım kalan atıfta yazılmaz.
+    // Hükmü tutmayan atfın sözüdür: tutan, belirsiz ya da yarım kalan atıfta yazılmaz.
     const oteki = [atif("a1", { esasDenetlenemedi: true }), atif("a2", { ...e, hukum: "belirsiz" }), atif("a3", { ...e, kosu: "yarim", neden: "sure" })];
     expect(dokumYaz(oteki).satirlar.join("\n")).not.toMatch(/esas/i);
     expect(dokumYaz(oteki).satirlar).toContain("Sorunsuz: a1.");
@@ -335,7 +340,7 @@ describe("esas numarası denetlenemeyen atıf", () => {
   });
 });
 
-describe("atıfın hükmü", () => {
+describe("atfın hükmü", () => {
   test("yalniz_tutan_atif_sorunsuzdur", () => {
     const d = dokumYaz([
       atif("a1"),
@@ -356,7 +361,7 @@ describe("atıfın hükmü", () => {
       "Sorunsuz: a1, k1.",
       KAPANIS,
     ]);
-    // Hükmü yazılmamış atıf doğrulanmış sayılmaz; aslına gönderilen (`ayni`) atıfın hükmü aslındadır.
+    // Hükmü yazılmamış atıf doğrulanmış sayılmaz; aslına gönderilen (`ayni`) atfın hükmü aslındadır.
     expect(dokumYaz([atif("a1", { hukum: null })]).satirlar).toEqual(["a1: doğrulanamadı; var da yok da denemez, notunu okuyun.", KAPANIS]);
     expect(dokumYaz([atif("a1"), atif("a2", { ayni: "a1", hukum: null })]).satirlar).toEqual(["a2: a1 ile aynı iş; sayıları toplamayın.", "Sorunsuz: a1."]);
   });
@@ -391,7 +396,7 @@ describe("atıfın hükmü", () => {
     }
   });
 
-  /** Tek atıfı gerçek `kunyeDogrula` ile, sahte kaynağa karşı doğrular. `yanitlar`: `kaynak/işlem` → ögeler; yazılmayan işlem boş döner. */
+  /** Tek atfı gerçek `kunyeDogrula` ile, sahte kaynağa karşı doğrular. `yanitlar`: `kaynak/işlem` → ögeler; yazılmayan işlem boş döner. */
   async function gercek(atifi: Record<string, unknown>, yanitlar: Record<string, unknown[]> = {}) {
     const ctx: FederasyonBaglami = {
       env: { KUNYE_KV: { get: async () => null, getWithMetadata: async () => ({ value: null, metadata: null }), put: async () => undefined } as unknown as KVNamespace, HAM: { head: async () => null, put: async () => ({}) } as unknown as R2Bucket },
@@ -476,7 +481,7 @@ describe("sayı, uyarı ve arşiv", () => {
     ]);
   });
 
-  // Hükmün satırı nota zaten gönderir; tutan atıfın uyarısını ise yalnız bu satır söyler.
+  // Hükmün satırı nota zaten gönderir; tutan atfın uyarısını ise yalnız bu satır söyler.
   test("atifin_uyarisi_hukum_satirini_yinelemez", () => {
     const uyari = ["olumsuz_bulgu_var", "eslesme_belirsiz"];
     for (const hukum of ["tutmadi", "belirsiz", "notlu", "mulga", "kapsam_eksik"] as const) {
@@ -533,24 +538,32 @@ describe("sayı, uyarı ve arşiv", () => {
     }
   });
 
+  test("arsivin_gosterilmeyen_kararlari_arsive_bakilamadi_sayilmaz", () => {
+    const { satirlar } = dokumYaz([is("k1", { uyari: ["arsiv_kolu_kesildi/boyut"] })]);
+    expect(satirlar.join("\n")).toContain("uyarı: arsiv_kolu_kesildi/boyut");
+    expect(satirlar.join("\n")).not.toContain("arşive tam bakılamadı");
+  });
+
   test("kararda_yalniz_arsivse_son_tarih_yazar", () => {
-    expect(ARSIV_SON_KARAR.yargitay).toBe("2 Kasım 2021");
-    const d = dokumYaz([is("k5", { yalnizArsiv: "karar" }), is("m1", { arac: "mevzuat_ara", yalnizArsiv: "mevzuat" })]);
+    const isler = [is("k5", { yalnizArsiv: "karar" }), is("m1", { arac: "mevzuat_ara", yalnizArsiv: "mevzuat" })];
+    const d = dokumYaz(isler, undefined, GUN);
     // Arşivde bulunmamak son tarihten öncesi için de yokluk kanıtı değildir: «sonrası için» denmez.
     expect(d.satirlar).toEqual([
       "m1: yalnız arşivde arandı, canlı kaynağa sorulmadı. Bu konularda «yok» denemez.",
-      "k5: yalnız arşivde arandı; arşivdeki son Yargıtay kararı 2 Kasım 2021. Bu konularda «yok» denemez.",
+      "k5: yalnız arşivde arandı; arşivde Yargıtay 2 Kasım 2021 gününe kadar. Bu konularda «yok» denemez.",
     ]);
+    expect(dokumYaz(isler).satirlar[1]).toBe("k5: yalnız arşivde arandı. Bu konularda «yok» denemez."); // gün okunamadı
+    for (const bos of [false, true]) for (const s of dokumYaz([is(uzunAd(0), { yalnizArsiv: "karar", bos })], undefined, UZUN_GUN).satirlar) expect(s.length, s).toBeLessThanOrEqual(SATIR_AZAMI);
     // Boş çıktığı da yazar.
-    expect(dokumYaz([is("k5", { yalnizArsiv: "karar", bos: true }), is("m1", { yalnizArsiv: "mevzuat", bos: true, toplam: 0 })]).satirlar).toEqual([
+    expect(dokumYaz([is("k5", { yalnizArsiv: "karar", bos: true }), is("m1", { yalnizArsiv: "mevzuat", bos: true, toplam: 0 })], undefined, GUN).satirlar).toEqual([
       "m1: yalnız arşivde arandı, kayıt gelmedi; canlı kaynağa sorulmadı. Bu konularda «yok» denemez.",
-      "k5: yalnız arşivde arandı, kayıt gelmedi; arşivdeki son Yargıtay kararı 2 Kasım 2021.",
+      "k5: yalnız arşivde arandı, kayıt gelmedi; arşivde Yargıtay 2 Kasım 2021 gününe kadar.",
       "Bu konularda «yok» denemez.",
     ]);
   });
 
   test("bos_sonuc_yalniz_tam_iste_ve_ayri_yazilir", () => {
-    expect(dokumYaz([is("k1", { bos: true, toplam: 0 }), is("k2", { bos: true }), is("k3")]).satirlar).toEqual(["k1, k2: koştu, sonucu boş.", "Sorunsuz: k3."]);
+    expect(dokumYaz([is("k1", { bos: true, toplam: 0 }), is("k2", { bos: true }), is("k3")]).satirlar).toEqual(["k1, k2: koştu, sonucu boş. Bu konularda «yok» denemez.", "Sorunsuz: k3."]);
     // Arşivden başka yere bakılamadıysa ya da arşive bakılamadıysa «sonucu boş» denmez.
     expect(dokumYaz([is("k1", { bos: true, yalnizArsiv: "karar" }), is("k2", { bos: true, arsivAtlandi: true })]).satirlar.join("\n")).not.toMatch(YOK_SOZU);
   });
@@ -739,7 +752,7 @@ describe("boy", () => {
       return yapilamadi(uzunAd(i), TOPLU_NEDENLERI[i % TOPLU_NEDENLERI.length]!, { arac });
     });
     expect(isler.every((i) => i.ad.length === 16) && new Set(isler.map((i) => i.ad)).size === 35).toBe(true);
-    const d = dokumYaz(isler);
+    const d = dokumYaz(isler, undefined, UZUN_GUN);
     expect(JSON.stringify(d).length).toBeLessThanOrEqual(DOKUM_AZAMI);
     for (const { ad } of isler) expect(adiGecen(d, ad), ad).toEqual([expect.stringMatching(/: YAPILAMADI \(/)]);
     expect(DOKUM_AZAMI).toBe(4_000);
@@ -748,7 +761,7 @@ describe("boy", () => {
 
   test("otuz_bes_ayri_aciklama_kesilmeden_sigar", () => {
     const isler = Array.from({ length: 35 }, (_, i) => is(uzunAd(i), { kosu: "gecersiz", neden: "girdi_hatasi", aciklama: `${String(i).padStart(2, "0")} ${"x".repeat(57)}` }));
-    const d = dokumYaz(isler);
+    const d = dokumYaz(isler, undefined, UZUN_GUN);
     expect(JSON.stringify(d).length).toBeLessThanOrEqual(DOKUM_AZAMI);
     for (const i of isler) expect(d.satirlar.some((s) => s.startsWith(`${i.ad}: GEÇERSİZ (${i.aciklama})`)), i.ad).toBe(true);
   });
@@ -841,7 +854,7 @@ describe("boy", () => {
     Object.assign(otekiler[2]!, { yalnizArsiv: "mevzuat" });
     const isler = [...atiflar.map((o, n) => atif(uzunAd(n), { ...dolu, ...o })), ...otekiler.map((o, n) => is(uzunAd(20 + n), { ...dolu, ...o }))];
     expect(isler).toHaveLength(35);
-    const d = dokumYaz(isler);
+    const d = dokumYaz(isler, undefined, UZUN_GUN);
     expect(JSON.stringify(d).length).toBeLessThanOrEqual(DOKUM_AZAMI);
     for (const { ad } of isler) {
       expect(adiGecen(d, ad), ad).toHaveLength(1);
@@ -851,10 +864,10 @@ describe("boy", () => {
 
   test("dar_bicim_isaretleri_ve_kisa_nedenleri_yazar", () => {
     const isler = enPahali();
-    const d = dokumYaz(isler);
+    const d = dokumYaz(isler, undefined, GUN);
     const metin = d.satirlar.join("\n");
     expect(metin).toContain(`${uzunAd(21)}[suyaok]`);
-    for (const soz of ["[s] sayı toplam değil", "[u] uyarısı satırında", "[y] yalnız arşivde arandı, son Yargıtay kararı 2 Kasım 2021", "[a] arşive tam bakılamadı", "[e] başka işin aynısı", "[o] kaydı başka işte de var", "[k] kısaltıldı", "[m] yalnız arşivde arandı"]) expect(metin).toContain(soz);
+    for (const soz of ["[s] sayı toplam değil", "[u] uyarısı satırında", "[y] yalnız arşivde arandı, Yargıtay 2 Kasım 2021 gününe kadar", "[a] arşive tam bakılamadı", "[e] başka işin aynısı", "[o] kaydı başka işte de var", "[k] kısaltıldı", "[m] yalnız arşivde arandı"]) expect(metin).toContain(soz);
     // Ne yapılacağı kısa nedende de durur.
     expect(metin).toContain("YAPILAMADI (kaynak yanıt vermiyor; hemen göndermeyin)");
     expect(metin).toContain("YARIM (istek payı bitti; hemen gönderin)");
@@ -975,7 +988,7 @@ describe("boy", () => {
       for (const ad of sorunsuz) {
         const i = isler.find((x) => x.ad === ad)!;
         expect(i).toMatchObject({ kosu: "tam", arsivAtlandi: false, kirpildi: false, yalnizArsiv: null, uyari: [] });
-        expect(i.hukum, "atıfın hükmü yazılmadıysa sorunsuz değildir").toBe(i.arac === "kunye_dogrula" ? "tuttu" : i.hukum === "tuttu" ? "tuttu" : null);
+        expect(i.hukum, "atfın hükmü yazılmadıysa sorunsuz değildir").toBe(i.arac === "kunye_dogrula" ? "tuttu" : i.hukum === "tuttu" ? "tuttu" : null);
       }
     }
   });

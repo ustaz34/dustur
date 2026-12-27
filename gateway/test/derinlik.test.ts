@@ -322,7 +322,7 @@ describe("skeleton", () => {
     const kunye = (tip: object) => Sonuc.parse({ kaynak: "k", kimlik: "k:1", kurum: "Kurum", baslik: "Örnek", metin_durumu: "acilabilir", resmi_link: "https://ornek.invalid/b", ...tip });
     const al = (k: Sonuc | null) => derinlikUygula(belge(metin, { kunye: k }), "extract", { sorgu: "madde 2" });
     expect(al(kunye({ tip: "resmi_veri", veri_turu: "istatistik", tarih: null, bilgi: {} }))).toMatchObject({ metin: "Madde 2\nİki.\nÜç.", numarayla: { bulunan: ["2"], olmayan: [], yinelenen: [] } });
-    for (const k of [null, kunye({ tip: "kurum_belgesi", tur: "ORNEK" })]) expect(al(k)).toEqual({ metin: "Madde 1\n\nMadde 2", token_tahmini: 5, uyarilar: [] });
+    for (const k of [null, kunye({ tip: "kurum_belgesi", tur: "ORNEK" })]) expect(al(k)).toEqual({ metin: "Madde 1\n\n[…]\n\nMadde 2", token_tahmini: 6, uyarilar: [], notlar: [] });
   });
 
   test("resmî veride (antlaşma) hüküm özeti yok; künye satırı kimliği yazar, tarih yalnız varsa", () => {
@@ -883,9 +883,10 @@ describe("extract", () => {
     ].join("\n\n");
     const s = derinlikUygula(belge(metin), "extract", { sorgu: "tahliye kira" });
     const parcalar = s.metin.split("\n\n");
-    expect(parcalar).toHaveLength(2);
+    expect(parcalar).toHaveLength(3);
     expect(parcalar[0]).toMatch(/^Kira sözleşmesinin feshi/);
-    expect(parcalar[1]).toMatch(/^Tahliye istemi/);
+    expect(parcalar[1]).toBe("[…]"); // aralarında verilmeyen paragraf var
+    expect(parcalar[2]).toMatch(/^Tahliye istemi/);
     expect(s.metin.length).toBeLessThanOrEqual(EXTRACT_TAVAN_KARAKTER);
     expect(s.uyarilar).toEqual([]);
   });
@@ -1017,7 +1018,7 @@ describe("extract", () => {
 
   test("paragraf bölme: boş satır yoksa tek satır sonuna göre bölünür; CRLF desteklenir", () => {
     const tekSatir = ["bir kira satırı", "ikinci satır", "üçüncü kira satırı"].join("\n");
-    expect(derinlikUygula(belge(tekSatir), "extract", { sorgu: "kira" }).metin).toBe("bir kira satırı\n\nüçüncü kira satırı");
+    expect(derinlikUygula(belge(tekSatir), "extract", { sorgu: "kira" }).metin).toBe("bir kira satırı\n\n[…]\n\nüçüncü kira satırı");
     const crlf = ["bir kira paragrafı", "ikinci", "üçüncü"].join("\r\n\r\n");
     expect(derinlikUygula(belge(crlf), "extract", { sorgu: "kira" }).metin).toBe("bir kira paragrafı");
   });

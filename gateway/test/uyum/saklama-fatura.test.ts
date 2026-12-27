@@ -275,7 +275,7 @@ describe("yanıtın boyu ve eski kurallar", { timeout: 120_000 }, () => {
    * Soru sorulmayan yanıtta grup, alan başına en çok 12 ad ve atlanan öncelikli kuralları yazar, kalanını `sayi` söyler (`GRUP_KIMLIK_AZAMI`). Üç uzun kural yer kaplayınca tam kaydı gruba inen,
    * önceliği düşük bir kural listenin dışında kalabilir: yanıttan düşmez ama adı yazmaz. Bugün yalnız bu hâllerde olur; liste uzarsa test düşer.
    */
-  const ADI_YAZMAYAN = ["p10 esnaf_serbest_meslek -", `p10 esnaf_serbest_meslek ${VERI_YERI}`, "p10 sirket -", `p10 sirket ${VERI_YERI}`, "p10 tacir_sahis -", `p10 tacir_sahis ${VERI_YERI}`];
+  const ADI_YAZMAYAN = ["p10 esnaf_serbest_meslek -", `p10 esnaf_serbest_meslek ${VERI_YERI}`, `p10 sirket ${VERI_YERI}`, `p10 tacir_sahis ${VERI_YERI}`];
 
   test("eski_kurallarin_hicbiri_yanittan_dusmez: yirmi profil, işletme türü yazılmamış ve dört değeriyle; soru sorulsun ya da sorulmasın", async () => {
     const adsizlasan: string[] = [];

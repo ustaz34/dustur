@@ -119,6 +119,15 @@ BILINEN_UYARILAR = (
     "sorgu_genisletildi",
     # liste_belge: satır sayacı sayfadaki belgelerden azını saydı, sayfaya uymuyor; eksik satır olabilir (kapı: kurum_karari_ara)
     "satir_sayaci_uyusmuyor",
+    # verilen paragraf ya da alıntı kararın kapanışından sonradır: karşı oy, çoğunluğun sözü değil (kapı: karar_getir, kunye_dogrula)
+    "karsi_oy_paragrafi",
+    # sorguya uyan paragrafların bir bölümü özüte sığmadı (kapı: karar_getir)
+    "extract_kesildi",
+    # konu kanun maddelerinde aranamadı: arşiv yok ya da boş (kapı: mevzuat_ara)
+    "konu_aranmadi",
+    # arşiv boş; yükleme durdu (kapı: kaynak_saglik)
+    "arsiv_bos",
+    "arsiv_yukleme_durdu",
 )
 """`uyari` ve `uyarilar` serbest dizgi listesidir; bunlar bilinen değerlerdir.
 
@@ -142,6 +151,11 @@ BILINEN_UYARI_ONEKLERI = (
     "arsiv_kolu_kesildi/",
     "kota_yuzde_80:",
     "okunamayan_satir/",
+    # arşivin sağlığı (kapı: kaynak_saglik)
+    "takip_geride:",
+    "arsiv_is_dustu:",
+    "arsiv_olu_ileti:",
+    "kota_dolu:",
 )
 """`<önek><değer>` biçiminde gelen bilinen uyarılar (ör. `bilinmeyen_tur:YENITUR`: Bedesten'de tanınmayan `itemType`;
 `mukerrer_sayi_var:2`: Resmî Gazete gün fihristi 2. mükerrer sayının fihristine bağlanıyor, `fihrist(gun, mukerrer=2)` ile sorulur).
@@ -386,7 +400,7 @@ class _ArsivAlanlari(_Taban):
         """Boş (None) arşiv alanları çıktıya YAZILMAZ: bu alanlar şemada isteğe bağlıdır ve Python adaptörleri onları hiç doldurmaz.
         Yazılsaydı her künye çıktısı altı `null` taşırdı (mevcut sabit çıktılar ve `additionalProperties: false` olan gömülü künyeler bozulurdu). Dolu alan yazılır."""
         veri = isleyici(self)
-        for ad in ("kaynak_kolu", "alinma_zamani", "arsiv_skoru", "tamlik", "resmi_link_turu", "dogrulama_kaynagi", "eslesen_maddeler", "eslesen_bolumler"):
+        for ad in ("kaynak_kolu", "alinma_zamani", "arsiv_skoru", "tamlik", "resmi_link_turu", "dogrulama_kaynagi", "eslesen_maddeler", "eslesen_bolumler", "sonraki_bolum"):
             if veri.get(ad, 0) is None:
                 del veri[ad]
         return veri
@@ -506,7 +520,8 @@ YakinMadde = Annotated[Union[YakinMaddeSozluk, YakinMaddeKanunDili, YakinMaddeKa
 
 
 class RGKalemi(_ArsivAlanlari, _Ayrilmis):
-    """Resmî Gazete kalemi (`tip: "rg"`). PDF kaleminde `sira == 0`."""
+    """Resmî Gazete kalemi (`tip: "rg"`). PDF kaleminde `sira == 0`.
+    `sonraki_bolum`: yalnız kapıda, uzun kalemin metni okunurken sıradaki bölümün adresi; yoksa çıktıya yazılmaz."""
 
     tip: Literal["rg"]
     kaynak: str
@@ -519,6 +534,7 @@ class RGKalemi(_ArsivAlanlari, _Ayrilmis):
     bicim: Literal[*RG_BICIMLERI]
     resmi_link: ResmiLink
     tr_uri: TrUri | None = None
+    sonraki_bolum: TrUri | None = None
 
 
 METIN_DURUMLARI = ("acilabilir", "izinli_bolumler", "verilmiyor", "okunamadi")
@@ -1397,7 +1413,7 @@ TopluKaydi = Annotated[Union[Kunye, MevzuatKunye, KurumBelgesi], Field(discrimin
 
 
 class TopluAday(_Taban):
-    """Tutmayan atıfa konusundan bulunan adaylar. `arama` `tam` değilse «aday yok» denemez; adayın sözü desteklediği doğrulanmamıştır."""
+    """Tutmayan atfa konusundan bulunan adaylar. `arama` `tam` değilse «aday yok» denemez; adayın sözü desteklediği doğrulanmamıştır."""
 
     arama: Literal[*TOPLU_ADAY_ARAMALARI]
     soz: str
@@ -1408,7 +1424,7 @@ class TopluAday(_Taban):
 class TopluIs(_Taban):
     """`toplu_sorgu`nun koşan bir işi (`tip: "toplu_is"`). Yapılamayan ve geçersiz işin satırı yoktur, onları `dokum` söyler.
 
-    Null olabilen alan da yazılır. Yarım iş `neden` taşır, tam iş taşımaz; hükmü `bilinmiyor` olan atıfa aday yazılmaz.
+    Null olabilen alan da yazılır. Yarım iş `neden` taşır, tam iş taşımaz; hükmü `bilinmiyor` olan atfa aday yazılmaz.
     `belge_sirasi` zarfın `belgeler` dizisindeki yerdir (0'dan başlar).
     """
 
@@ -1433,7 +1449,7 @@ class TopluIs(_Taban):
         if (self.kosu == "yarim") != (self.neden is not None):
             raise ValueError(f"kosu={self.kosu} iken neden {'dolu' if self.kosu == 'yarim' else 'null'} olmalı")
         if self.dogrulama is not None and self.dogrulama.var == "bilinmiyor" and self.adaylar is not None:
-            raise ValueError("hükmü bilinmiyor olan atıfa aday yazılmaz")
+            raise ValueError("hükmü bilinmiyor olan atfa aday yazılmaz")
         return self
 
 
@@ -1468,7 +1484,8 @@ class AramaSonucu(_Taban):
     """Her adaptörün arama ve listeleme işleminin dönüşü.
 
     `guncelleme_tarihi` madde ağacının baskı günüdür (kökün tarihi; tam metin daha yeni olabilir): yalnız kapının `madde_agaci`sı doldurur, boşsa çıktıya yazılmaz.
-    `okunamayan_satir` listede sayılan ama verilemeyen satırdır: yalnız kapının `liste_belge`si doldurur, eksik yoksa yazılmaz ve null olamaz.
+    `okunamayan_satir` listede sayılan ama verilemeyen satırdır: kapının `liste_belge`si ve Resmî Gazete fihristi (adı tanınmayan bağlantı) doldurur, eksik yoksa yazılmaz ve null olamaz.
+    `okunamayan_adlar` fihristteki o bağlantıların ilk beş dosya adıdır (yalnız `A-Z a-z 0-9 . _ % / -`, `//` yok).
     """
 
     ogeler: list[Sonuc]
@@ -1476,11 +1493,12 @@ class AramaSonucu(_Taban):
     uyarilar: list[str] = Field(default_factory=list)
     guncelleme_tarihi: Tarih | None = None
     okunamayan_satir: Annotated[int, Field(ge=1)] = None  # varsayılan denetlenmez; açıkça yazılan null reddedilir
+    okunamayan_adlar: Annotated[list[Annotated[str, Field(min_length=1, max_length=80, pattern=r"^/?(?:[A-Za-z0-9._%-]/?)*$")]], Field(min_length=1, max_length=5)] = None
 
     @model_serializer(mode="wrap")
     def _bos_alanlari_yazma(self, isleyici: Any) -> dict[str, Any]:
         veri = isleyici(self)
-        for ad in ("guncelleme_tarihi", "okunamayan_satir"):
+        for ad in ("guncelleme_tarihi", "okunamayan_satir", "okunamayan_adlar"):
             if veri.get(ad, 0) is None:
                 del veri[ad]
         return veri

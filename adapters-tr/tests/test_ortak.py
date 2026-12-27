@@ -9,6 +9,23 @@ import pytest
 from hukuk_tr.adaptorler import _ortak, bedesten_mevzuat, mevzuat_gov
 
 
+GORUNMEZ_VAKALARI = [
+    ("Karar\U000e0049\U000e007f metni", "Karar metni"),
+    ("a \u202e b\u202c", "a b"),
+    ("\u2066\u061c\U000e0041", ""),
+    ("hâkim i\u0307şçi kâ\xadğıt a\u0302 x\u200dy", "hâkim i\u0307şçi kâ\xadğıt a\u0302 x\u200dy"),
+]
+"""`gateway/test/kaynak/ortak.test.ts`teki `GORUNMEZ_VAKALARI` ile aynı."""
+
+
+@pytest.mark.parametrize(("girdi", "beklenen"), GORUNMEZ_VAKALARI)
+def test_gorunmez_yonerge_karakterleri_duz_alana_girmez(girdi, beklenen):
+    assert _ortak.temiz_metin(girdi) == beklenen
+    ham = _ortak.metin_ya_da_none(girdi)
+    assert (ham is None) == (beklenen == "")
+    assert " ".join((ham or "").split()) == beklenen
+
+
 @pytest.mark.parametrize(
     ("no", "beklenen"),
     [("6698", "6698"), ("06698", "6698"), ("006698", "6698"), ("10", "10"), ("100", "100"), ("1", "1"), ("0001", "1"), ("9" * 9, "9" * 9), ("0" * 500 + "6698", "6698")],

@@ -20,7 +20,7 @@ import calisan, { yeniSurumMu } from "../src/index";
 import { manifestler } from "../src/manifestler";
 import { YENI_SURUM, yeniProtokolYaniti } from "../src/yeni-protokol";
 import { YETENEKLER } from "../src/yetenekler";
-import { SUNUCU_YONERGESI } from "../src/yonerge";
+import { SUNUCU_YONERGESI, sunucuYonergesi } from "../src/yonerge";
 
 type Json = any;
 
@@ -206,6 +206,12 @@ describe("aynı ham isteğe resmî sunucuyla aynı yanıt", () => {
     if (b?.error === undefined) expect(a).toEqual(b);
     else expect({ id: a.id, code: a.error.code, supported: a.error.data?.supported }).toEqual({ id: b.id, code: b.error.code, supported: b.error.data?.supported });
   });
+});
+
+test("arşivi olmayan kurulumda yönerge konu aramasını önermez", async () => {
+  const sor = async (ortam: Partial<typeof env>) => (await ileti(await calisan.fetch(ham("server/discover"), { ...env, ...ortam }, createExecutionContext()))).result.instructions;
+  expect(await sor({})).toBe(SUNUCU_YONERGESI);
+  expect(await sor({ ARSIV_SICAK: undefined } as never)).toBe(sunucuYonergesi(manifestler, false));
 });
 
 describe("eski sürümle bağlananın yolu", () => {

@@ -1,7 +1,7 @@
 // Madde izi (tasarım §7): dayanak adresinden arşivdeki parça anahtarı, arşiv parçalarından madde metni ve metnin parmak izi. Saftır: ağ, D1 ve saat yok.
 //
-// İzi hesaplayan tek yer burasıdır; süre dosyalarının doğrulayıcısı (`scripts/sureler-dogrula.mjs`) da bu işlevleri kullanır. Uyum kurallarının `metin_sha256`sı da bu izdir;
-// yalnız `scripts/kural-dogrula.mjs` maddenin sonundaki bölüm başlığını atmaz (bugünkü 55 maddenin hiçbirinde yok).
+// İzi hesaplayan tek yer burasıdır; süre dosyalarının doğrulayıcısı (`scripts/sureler-dogrula.mjs`) da bu işlevleri kullanır. Uyum kurallarının `metin_sha256`sı da bu izdir
+// (`scripts/kural-dogrula.mjs`); kaynak nöbeti (`uyum/nobet.ts`) canlı metni ikisiyle de bu yoldan karşılaştırır.
 
 import { baslikOlabilir } from "../araclar/kenar-basligi";
 import { adresMaddesi, maddeDizini, maddeNoCoz } from "../araclar/madde-ayikla";

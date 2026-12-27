@@ -12,6 +12,8 @@
 //
 // Tanınmayan bir ifade (örn. `wrangler dev --test-scheduled`, bunların dışında bir cron) kanaryayı çalıştırır: bu, tek cron'luk eski davranıştır.
 //
+// Her iş bitince `is_durumu`na izini yazar (`arsiv/is-izi.ts`): son koşu, son başarı, düştüyse sabit adı. Uzun süredir başarmayan işi `kaynak_saglik` söyler.
+//
 // İşler `ctx.waitUntil` altında çalışır ve işleyici beklemeden döner: kovalardaki hız aralıkları (3,5 sn'ye kadar) yüzünden bütün kanaryaların bitmesi onlarca saniye sürebilir; Workers çalışma zamanı
 // `waitUntil` sözü bitene kadar isolate'i canlı tutar. `kanaryaCalistir` istisna fırlatmaz; sonuçları bekçilerde saklanır ve günlüğe kaynak başına bir satır yazılır (`kanarya.ts`). Gece adımlarının hatası
 // yakalanır ve yalnız sabit bir satır yazar (`{olay:"gece_yeniden_kuyruk_hatasi"}` / `{olay:"gunluk_takip_hatasi"}` / `{olay:"kaynak_nobeti_hatasi"}` / `{olay:"sinir_gunu_hatasi"}`; doktrinde `{olay:"doktrin_toplama_hatasi"}` / `{olay:"openaire_toplama_hatasi"}`); kuyruğa girmeyen belgeler ve tamamlanmayan takip günleri ertesi gece yeniden denenir.
@@ -23,6 +25,7 @@
 // `index.ts` bu işleyiciyi Worker'ın varsayılan dışa aktarımına (OAuth sağlayıcısının `fetch`'i yanına) bağlar.
 
 import { arsivBaglami, type ArsivBaglami } from "./arsiv/baglam";
+import { hataAdi, isIziYaz, type ZamanliIs } from "./arsiv/is-izi";
 import { geceYenidenKuyrukla, vektorKuyrugunuDoldur } from "./arsiv/kuyruk";
 import { gunlukTakip } from "./arsiv/takip";
 import { openaireDiliminiTazele } from "./doktrin/openaire-topla";
@@ -47,17 +50,48 @@ export const DOKTRIN_CRONU = "50 2 * * *";
 /** `arsiv` yalnız testler içindir (sahte gömme/Vectorize bağlamı); üretimde `geceYenidenKuyrukla` kendi bağlamını kurar. */
 export type ZamanlanmisDikisi = KanaryaDikisi & { arsiv?: ArsivBaglami };
 
-/** Sabit tanı satırı (`console.log`); günlük yazılamasa bile istisna fırlatmaz. */
-function tanilamaSatiri(satir: Record<string, unknown>): void {
+/** Sabit tanı satırı; günlük yazılamasa bile istisna fırlatmaz. */
+function tanilamaSatiri(satir: Record<string, unknown>, tur: "log" | "error" = "log"): void {
   try {
-    console.log(JSON.stringify(satir));
+    console[tur](JSON.stringify(satir));
   } catch {
     // günlük yazılamadı: yapılacak bir şey yok
   }
 }
 
+/** İşin izi (`arsiv/is-izi.ts`); `neden` null: başarı. */
+function izYaz(env: Env, dikis: ZamanlanmisDikisi, ad: ZamanliIs, neden: string | null): Promise<void> {
+  const arsivEnv: Partial<Env> | undefined = dikis.arsiv?.env; // testte eksik bağlam verilebilir
+  const db: D1Database | undefined = arsivEnv?.ARSIV_SICAK ?? env.ARSIV_SICAK;
+  return isIziYaz(db, ad, neden, (dikis.saat ?? GERCEK_SAAT).simdi());
+}
+
 /**
- * Kanarya turu: `kanaryaCalistir` (istisna fırlatmaz) + başlangıç/bitiş tanı satırları. Dönen değer `kanaryaCalistir`'ınkiyle aynıdır.
+ * İşin hiçbir şey yapmadığını söyleyen sonuçlar: nöbetin ve toplamaların (`atlandi`, `yetersiz`, eksik ayar), vektör işlerinin (`kuyruk.ts` `AtlamaNedeni`) dönüşü; takibin hiç koşmadığını ya da yarıda kaldığını
+ * söyleyen uyarıları (öbür uyarıları tek belgenin ya da günündür).
+ */
+const DUSME_SONUCU = /^(atlandi|yetersiz|takip_beklenmeyen_hata|takip_kaynak_kapali|kuyruk_olculemedi|basarisiz_birikti|(ayar|kota):\w+)$/;
+
+/**
+ * İşi koşar ve izini yazar; istisna fırlatmaz (sabit günlük satırı `hataOlayi`). İş fırlatmadan da düşebilir: sonucu ya da uyarılarından biri `DUSME_SONUCU` ise.
+ * Sonucu, düşen işte `undefined` döner.
+ */
+async function izli<T>(env: Env, dikis: ZamanlanmisDikisi, ad: ZamanliIs, hataOlayi: string, is: () => Promise<T>): Promise<T | undefined> {
+  let sonuc: T | undefined;
+  let neden: string | null;
+  try {
+    sonuc = await is();
+    neden = [sonuc].flat().map(String).find((s) => DUSME_SONUCU.test(s)) ?? null;
+  } catch (e) {
+    hataSatiri(hataOlayi);
+    neden = hataAdi(e);
+  }
+  await izYaz(env, dikis, ad, neden);
+  return sonuc;
+}
+
+/**
+ * Kanarya turu: `kanaryaCalistir` (istisna fırlatmaz) + başlangıç/bitiş tanı satırları ve iz. Dönen değer `kanaryaCalistir`'ınkiyle aynıdır.
  */
 async function kanaryaTuru(env: Env, dikis: ZamanlanmisDikisi): Promise<Record<string, KanaryaSonucu>> {
   const saat = dikis.saat ?? GERCEK_SAAT;
@@ -76,61 +110,37 @@ async function kanaryaTuru(env: Env, dikis: ZamanlanmisDikisi): Promise<Record<s
     bozuk: say("bozuk"),
     erisilemedi: say("erisilemedi"),
   });
+  await izYaz(env, dikis, "kanarya", null); // yarıda kesilen tur buraya ulaşmaz: izi eski kalır
   return sonuclar;
 }
 
-/** Sabit hata satırı; günlük yazılamasa bile istisna fırlatmaz. */
+/** Sabit hata satırı. */
 function hataSatiri(olay: string): void {
-  try {
-    console.error(JSON.stringify({ olay }));
-  } catch {
-    // günlük yazılamadı: yapılacak bir şey yok
-  }
+  tanilamaSatiri({ olay }, "error");
 }
 
 /**
- * Gece adımı: istisna fırlatmaz. Adımlar birbirinden bağımsızdır (her biri kendi `try`'ında): biri düşse de sonrakiler çalışır. Takip (`gunlukTakip`) ve nöbet (`kaynakNobeti`) kendi içinde de istisna
- * fırlatmaz; buradaki `catch` yalnız o sözün ötesindeki beklenmedik bir düşüşe (örn. bağlam kurulumu) karşıdır.
+ * Gece adımı: istisna fırlatmaz. Adımlar birbirinden bağımsızdır (`izli`): biri düşse de sonrakiler çalışır. Takip (`gunlukTakip`) ve nöbet (`kaynakNobeti`) kendi içinde de istisna
+ * fırlatmaz: düştükleri dönen sonuçtan okunur.
  */
 async function geceAdimi(env: Env, dikis: ZamanlanmisDikisi): Promise<void> {
-  try {
-    await geceYenidenKuyrukla(env, dikis.arsiv);
-  } catch {
-    hataSatiri("gece_yeniden_kuyruk_hatasi");
-  }
-  try {
-    await gunlukTakip(env, dikis.arsiv, undefined, {
-      ...(dikis.manifestler === undefined ? {} : { manifestler: dikis.manifestler }),
-      ...(dikis.bekci === undefined ? {} : { bekci: dikis.bekci }),
-    });
-  } catch {
-    hataSatiri("gunluk_takip_hatasi");
-  }
-  try {
-    await kaynakNobeti(env, {
-      ...(dikis.manifestler === undefined ? {} : { manifestler: dikis.manifestler }),
-      ...(dikis.bekci === undefined ? {} : { bekci: dikis.bekci }),
-      ...(dikis.saat === undefined ? {} : { saat: dikis.saat }),
-    });
-  } catch {
-    hataSatiri("kaynak_nobeti_hatasi");
-  }
+  await izli(env, dikis, "gece_vektor", "gece_yeniden_kuyruk_hatasi", () => geceYenidenKuyrukla(env, dikis.arsiv));
+  const ortak = {
+    ...(dikis.manifestler === undefined ? {} : { manifestler: dikis.manifestler }),
+    ...(dikis.bekci === undefined ? {} : { bekci: dikis.bekci }),
+  };
+  await izli(env, dikis, "takip", "gunluk_takip_hatasi", async () => (await gunlukTakip(env, dikis.arsiv, undefined, ortak)).uyarilar);
+  await izli(env, dikis, "nobet", "kaynak_nobeti_hatasi", () => kaynakNobeti(env, { ...ortak, ...(dikis.saat === undefined ? {} : { saat: dikis.saat }) }));
+  let sinirNedeni: string | null = null;
   for (const mahkeme of ["yargitay", "danistay"] as const) {
     try {
       await sonTarihiTazele(dikis.arsiv ?? arsivBaglami(env), mahkeme);
-    } catch {
+    } catch (e) {
       hataSatiri("sinir_gunu_hatasi");
+      sinirNedeni ??= hataAdi(e);
     }
   }
-}
-
-/** Doldurma adımı: istisna fırlatmaz; düşen tur on dakika sonra yeniden denenir. */
-async function doldurmaAdimi(env: Env, dikis: ZamanlanmisDikisi): Promise<void> {
-  try {
-    await vektorKuyrugunuDoldur(env, dikis.arsiv);
-  } catch {
-    hataSatiri("vektor_doldurma_hatasi");
-  }
+  await izYaz(env, dikis, "sinir_gunu", sinirNedeni); // iki mahkeme tek iş: biri düşse düşmüştür
 }
 
 /**
@@ -141,24 +151,15 @@ async function doktrinAdimi(env: Env, dikis: ZamanlanmisDikisi): Promise<void> {
   const saat = dikis.saat ?? GERCEK_SAAT;
   // `fetch` nesne üyesi olarak çağrılırsa Workers "Illegal invocation" verir: sarılır.
   const ortam: DoktrinOrtami = { env, getir: (girdi, secenek) => fetch(girdi, secenek), saat, bekle: (ms) => saat.bekle(ms) };
-  try {
-    if ((await doktrinDeposunuTazele(ortam)) !== "guncel") return;
-  } catch {
-    hataSatiri("doktrin_toplama_hatasi");
-    return;
-  }
-  try {
-    await openaireDiliminiTazele(ortam);
-  } catch {
-    hataSatiri("openaire_toplama_hatasi");
-  }
+  if ((await izli(env, dikis, "doktrin", "doktrin_toplama_hatasi", () => doktrinDeposunuTazele(ortam))) !== "guncel") return;
+  await izli(env, dikis, "openaire", "openaire_toplama_hatasi", () => openaireDiliminiTazele(ortam));
 }
 
 /** `dikis` yalnız testler içindir (sahte bekçi, manifest, saat, arşiv bağlamı); üretimde varsayılanlar kullanılır (`zamanlanmis`). */
 export function zamanlanmisKur(dikis: ZamanlanmisDikisi = {}): ExportedHandlerScheduledHandler<Env> {
   return async (denetleyici, env, ctx) => {
     if (denetleyici.cron === GECE_CRONU) ctx.waitUntil(geceAdimi(env, dikis));
-    else if (denetleyici.cron === DOLDURMA_CRONU) ctx.waitUntil(doldurmaAdimi(env, dikis));
+    else if (denetleyici.cron === DOLDURMA_CRONU) ctx.waitUntil(izli(env, dikis, "vektor_doldurma", "vektor_doldurma_hatasi", () => vektorKuyrugunuDoldur(env, dikis.arsiv))); // düşen tur on dakika sonra yeniden denenir
     else if (denetleyici.cron === DOKTRIN_CRONU) ctx.waitUntil(doktrinAdimi(env, dikis));
     else ctx.waitUntil(kanaryaTuru(env, dikis));
   };

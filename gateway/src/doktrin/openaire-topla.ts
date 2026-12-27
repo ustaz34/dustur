@@ -167,17 +167,18 @@ async function anaDepoSuzgeci(kova: R2Bucket, ay: string): Promise<() => EkSuzge
 /**
  * Bu ay tazelenmemiş bir OpenAIRE dilimini toplar ve yazar (bkz. dosya başı). Bu ayın ana deposu yazılmış olmalıdır.
  * - `guncel`: dilim yok (kapalı), hepsi bu ay tazelendi ya da aynı anda başka bir koşu yazdı. `yazildi`: bir dilim yazıldı.
- * - `atlandi`: `UA_ILETISIM` yok, geçersiz ya da e-posta taşıyor; ya da R2 kotasında yer yok. `yetersiz`: dilim eksik geldi ya da eskisinin yarısından aza düştü. İkisinde de hiçbir şey yazılmadı.
+ * - `ayar:UA_ILETISIM`: iletişim adresi yok, geçersiz ya da e-posta taşıyor. `atlandi`: R2 kotasında yer yok. `yetersiz`: dilim eksik geldi ya da eskisinin yarısından aza düştü. Üçünde de hiçbir şey yazılmadı.
  * `dilimler` yalnız testler içindir.
  * @throws R2 ve D1 hataları, ana deponun okunamaması (çağıran yakalar; ertesi gece yeniden denenir).
  */
-export async function openaireDiliminiTazele(o: DoktrinOrtami, dilimler: readonly OpenaireDilimi[] = OPENAIRE_DILIMLERI): Promise<"yazildi" | "guncel" | "atlandi" | "yetersiz"> {
+export async function openaireDiliminiTazele(o: DoktrinOrtami, dilimler: readonly OpenaireDilimi[] = OPENAIRE_DILIMLERI): Promise<"yazildi" | "guncel" | "atlandi" | "yetersiz" | "ayar:UA_ILETISIM"> {
   if (dilimler.length === 0) return "guncel";
   const kova = o.env.ARSIV_PAKET;
   const baslangic = o.saat.simdi();
   const bugun = istanbulZamani(baslangic).slice(0, 10);
   const ay = bugun.slice(0, 7);
-  const sira = await siradakiDilim(kova, dilimler, ay, Number(bugun.slice(8)));
+  // Başlamamış yılın dilimi boş gelir, geceyi boşa harcardı.
+  const sira = await siradakiDilim(kova, dilimler.filter((d) => d.bas <= Number(ay.slice(0, 4))), ay, Number(bugun.slice(8)));
   if (sira === null) return "guncel";
   const { dilim, eski, eskiKayitlar } = sira;
 
@@ -190,7 +191,7 @@ export async function openaireDiliminiTazele(o: DoktrinOrtami, dilimler: readonl
   }
   if (ua === null) {
     gunluk("openaire_ua_iletisim_gecersiz");
-    return "atlandi";
+    return "ayar:UA_ILETISIM";
   }
   const { r2_bayt: yer } = await kotaDurumu(o.env.ARSIV_SICAK, new Date(baslangic));
   if (yer.kullanilan + DILIM_YERI_BAYT > yer.tavan) {

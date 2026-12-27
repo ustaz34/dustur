@@ -23,13 +23,13 @@ const TAKIP_BUTCESI_MS = 15_000;
 const ZARF_PAYI = 4_200;
 /** Yanıtta sayılan en çok bekleyen Resmî Gazete kalemi (gece takibinin listesi 300'e çıkabilir). */
 const BEKLEYEN_AZAMI = 40;
-const GUN_MS = 86_400_000;
+export const GUN_MS = 86_400_000;
 /** Günü son bakıştan bu kadar eskiyse değişiklik yeni olmayabilir: metin başka kaynaktan okununca eski notlar da yeni görünür. */
 const ESKI_GUN = 90;
 /** Gece takibinin atladığı gün ve kalem, en eski son bakıştan bu kadar gün öncesine dek söylenir: gazete ile arşivdeki metnin yenilenmesi arasında haftalar geçebilir. */
-const BOSLUK_GUNU = 30;
+export const BOSLUK_GUNU = 30;
 /** Kaynak, kanun metnini Resmî Gazete'den günler, kimi zaman bir haftadan uzun süre sonra günceller: bu süre içinde okunan metin değişikliği taşımayabilir. */
-const ISLENME_GUNU = 14;
+export const ISLENME_GUNU = 14;
 
 // --- kayıt ---------------------------------------------------------------------------------------------------------------
 
@@ -96,38 +96,201 @@ const maddeCoz = (madde: string | null): MaddeNo | null => (madde === null ? nul
 
 // --- gece takibinin durumu ---------------------------------------------------------------------------------------------------
 
-type GeceTakibi = { sonGun: string | null; bekleyenler: TakipSonucu["bekleyenler"]; /** Torba kanunun andığı ama metni o gece yenilenmeyen kanunlar. */ disarida: TakipSonucu["bekleyenler"]; /** Hangi kanunu değiştirdiği daha okunmamış Resmî Gazete kalemleri. */ belirsiz: number; /** Fihristi okunamadan geçilen günler. */ atlananGunler: string[]; /** İşlenemeden bırakılan kalemler. */ birakilan: number };
+export type Kalem = { rg_gunu: string; rg_kimlik: string };
+/** `g`: numara kanunun değil KHK ya da CBK'nındır. */
+export type Bekleyen = TakipSonucu["bekleyenler"][number] & { g?: string };
+type GeceTakibi = {
+  sonGun: string | null;
+  bekleyenler: Bekleyen[];
+  /** Bir kalemin andığı, değiştirip değiştirmediğine bakılamayan mevzuat. */
+  disarida: Bekleyen[];
+  /** Kaynağın, son bakışta da değişikliği işlemediği mevzuat. `sha`: o gün okunan metin. */
+  islenmeyen: (Bekleyen & { sha: string })[];
+  /** Metni daha okunmamış kanunlar: hangi kanunları değiştirdikleri bilinmiyor. */
+  okunmamis: Kalem[];
+  /** Değiştirdiği kanunun adı ne takiptekilere ne numarası bilinen başka bir kanuna uyan kanunlar; metni okunmamış kararnameler. */
+  taninmayan: number;
+  /** Fihristi okunamadan geçilen günler. */
+  atlananGunler: string[];
+  /** İşlenemeden bırakılan kalemlerden kanun olanlar ile başlığı arşivde bulunamayanlar. */
+  birakilan: number;
+  /** Kendisi kanun olan bekleyen kalemin numarası (`rg_kimlik` → `7599`). */
+  kanunNolari: Map<string, string>;
+};
 
-/** Bekleyen kalemin hedefi numarasıyla (`t:"no"`, `g`siz) ya da değiştirilen kanunun adı ve numarasıyla (`r:"temel"`) yazılıdır. */
-async function geceTakibi(ab: ArsivBaglami, nolar: ReadonlySet<string>, esik = "9999"): Promise<GeceTakibi> {
+/** Her gece yeniden denenen günler; `sonGun` bunları geçmiştir, eşikten eski olan da söylenir. `kismen`: kalemleri işlendi, fihristinde tanınmayan bağlantı kaldı. `eksikOzet`: listeden çıkmış, artık denenmeyen kısmen okunmuş sayfalar. */
+type BekleyenGunler = { bekleyenGunler: string[]; kismen: string[]; eksikOzet: { sayfa: number; ilk: string; son: string } | null };
+
+/** Gece takibinin `is_durumu` satırları ve işlenemeden bırakılan kalemlerin başlıkları (`rg:…` kimliğiyle). */
+export type TakipDurumu = { satirlar: ReadonlyMap<string, Record<string, unknown>>; basliklar: ReadonlyMap<string, string> };
+
+/** Takip bundan çok gün gerideyse arada yayımlanan değişiklik görünmüyor demektir. Olağan hâlde bir gün geridedir. */
+export const GERIDE_AZAMI = 3;
+
+const kayitMi = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+const dizi = (x: unknown): Record<string, unknown>[] => (Array.isArray(x) ? x.map((y) => Object(y) as Record<string, unknown>) : []);
+const metinler = (x: unknown): string[] => (Array.isArray(x) ? x.filter(metinMi) : []);
+/** `kendi`: bulunamayan yalnız yeni kanunun kendisidir, değiştirdikleri bellidir. */
+const birakilanlar = (hatalar: Record<string, unknown>): string[] => [...new Set([...metinler(hatalar.atlanan), ...metinler(hatalar.kesilen), ...dizi(hatalar.bulunamayan).flatMap((b) => (metinMi(b.id) && b.kendi !== true ? [b.id] : []))])];
+/** `rg:20261218-4` → `2026-12-18`. */
+const kimligininGunu = (id: string): string | null => /^rg:(\d{4})(\d\d)(\d\d)/.exec(id)?.slice(1).join("-") ?? null;
+
+/** Satır yoksa takip onu daha yazmamıştır; satır var ama biçimi bozuksa fırlatır: boş kuyruk sanılmasın. */
+export async function takipDurumuOku(ab: ArsivBaglami): Promise<TakipDurumu> {
   const { TAKIP_SON_GUN_ADI, TAKIP_BEKLEYEN_ADI, TAKIP_HATALAR_ADI } = kapi;
-  const { results } = await ab.env.ARSIV_SICAK.prepare("SELECT ad, deger_json FROM is_durumu WHERE ad IN (?1, ?2, ?3)").bind(TAKIP_SON_GUN_ADI, TAKIP_BEKLEYEN_ADI, TAKIP_HATALAR_ADI).all<{ ad: string; deger_json: string }>();
-  const deger = (ad: string): Record<string, unknown> => JSON.parse(results.find((r) => r.ad === ad)?.deger_json ?? "{}") as Record<string, unknown>;
+  const db = ab.env.ARSIV_SICAK;
+  const { results } = await db.prepare("SELECT ad, deger_json FROM is_durumu WHERE ad IN (?1, ?2, ?3)").bind(TAKIP_SON_GUN_ADI, TAKIP_BEKLEYEN_ADI, TAKIP_HATALAR_ADI).all<{ ad: string; deger_json: string }>();
+  const satirlar = new Map(results.map(({ ad, deger_json }) => {
+    const deger: unknown = JSON.parse(deger_json);
+    if (!kayitMi(deger) || (ad === TAKIP_BEKLEYEN_ADI && !Array.isArray(deger.liste))) throw new Error("takip_durumu_bozuk");
+    return [ad, deger] as const;
+  }));
+  const basliklar = new Map<string, string>();
+  const kimlikler = new Map(birakilanlar(satirlar.get(TAKIP_HATALAR_ADI) ?? {}).flatMap((id) => {
+    const gun = kimligininGunu(id);
+    return gun === null ? [] : [[rgAdresi({ rg_gunu: gun, rg_kimlik: id }), id] as const];
+  }));
+  if (kimlikler.size > 0) {
+    // Başlıklar okunamazsa kalemlerin hepsi kanun olabilirmiş gibi sayılır.
+    const okunan = await db.prepare("SELECT kimlik, json_extract(kunye_json, '$.baslik') AS baslik FROM belge WHERE tur = 'rg' AND kimlik IN (SELECT value FROM json_each(?1))").bind(JSON.stringify([...kimlikler.keys()])).all<{ kimlik: string; baslik: unknown }>().catch(() => null);
+    for (const { kimlik, baslik } of okunan?.results ?? []) if (metinMi(baslik)) basliklar.set(kimlikler.get(kimlik)!, baslik);
+  }
+  return { satirlar, basliklar };
+}
+
+/** Adın önünde başlığın başı, bir numara, bağlaç ya da başka bir mevzuatın adı durur: `Deniz İş Kanununda …` 4857'yi (`İş Kanunu`) anmaz. */
+const ADIN_ONU = /(?:^|\s)(?:\d+|sayılı|ve|veya|ile|kanun\p{L}*|kararname\p{L}*)\s$/u;
+const ADIN_SONU = /^(?!l[ae]r)\p{L}{0,5}(?:\s|$)/u;
+/** Bu sözü taşıyan ad belgeyi tanıtmaz: birçok kanun aynı adı taşır. */
+const DEGISIKLIK_SOZU = /değişikli[kğ]|^bazı /u;
+/** Başka kanunu değiştirmesi beklenmeyen kanunların adı (`baslikAnahtari` biçiminde): metinleri okunmasa da uyarı düşmez. Uygun bulma kanununun adındaki «değişiklik» anlaşmanındır. */
+const DEGISTIRMEYEN_AD = /uygun bulun(?:duğuna|masına) dair kanun$|(?:bütçe|kesin ?hesap) kanunu$/u;
+/** Başlık, mevzuatı adıyla anıyor mu? İkisi de `baslikAnahtari` biçimindedir. */
+function adiniAniyor(baslik: string, ad: string): boolean {
+  if (!ad.includes(" ") || DEGISIKLIK_SOZU.test(ad)) return false;
+  for (let i = baslik.indexOf(ad); i >= 0; i = baslik.indexOf(ad, i + 1)) {
+    if ((i === 0 || ADIN_ONU.test(baslik.slice(0, i))) && ADIN_SONU.test(baslik.slice(i + ad.length))) return true;
+  }
+  return false;
+}
+
+/**
+ * Bekleyen kalemin hedefi numarasıyla (`t:"no"`) ya da değiştirilen kanunun adıyla (`r:"temel"`) yazılıdır; başlık numarayı söylemiyorsa kanun adından tanınır. Metni daha okunmamış kanunun hedefleri eksiktir: başlığında
+ * adı geçen de bekliyor sayılır (`İş Kanunu ile Bazı Kanunlarda …`). Metni okunmuş olanın başlığına bakılmaz: adı geçen kanun yenilenip listeden düşmüş olabilir.
+ *
+ * Kanunun metni, takip kayda `okundu` ya da `taranan` yazdıysa okunmuştur; numaralı hedef başlıktan da gelir, bunu göstermez. Okunmamış kanun neyi değiştirdiği bilinmediğinden `okunmamis`tır. İki istisna: adı tek bir kanunu
+ * değiştirdiğini söyleyen (`X Kanununda Değişiklik …`) ve `DEGISTIRMEYEN_AD`.
+ */
+export function geceTakibi({ satirlar, basliklar }: TakipDurumu, takipler: readonly (Pick<Takip, "no" | "ad"> & { g?: string })[], esik = "9999"): GeceTakibi & BekleyenGunler {
+  const anahtar = (no: string, g?: unknown): string => `${metinMi(g) ? g : ""}:${no}`;
+  const aranan = new Map(takipler.map(({ no, g }) => [anahtar(no, g), { mevzuat_no: no, ...(g === undefined ? {} : { g }) }]));
+  const adlari = takipler.map(({ no, ad, g }) => ({ no, g, anahtar: anahtar(no, g), ad: kapi.baslikAnahtari(ad) }));
+  const { TAKIP_SON_GUN_ADI, TAKIP_BEKLEYEN_ADI, TAKIP_HATALAR_ADI } = kapi;
+  const deger = (ad: string): Record<string, unknown> => satirlar.get(ad) ?? {};
+  const bul = (anilan: Iterable<string>, k: Kalem): Bekleyen[] => [...new Set(anilan)].flatMap((a) => (aranan.has(a) ? [{ ...aranan.get(a)!, ...k }] : []));
+  /** `kendiNo`: kalemin kendisi kanunsa numarası; kanun kendini değiştirmez. */
+  const anilanlar = (baslik: string, kendiNo?: unknown): string[] => adlari.filter((x) => !(x.g === undefined && x.no === kendiNo) && adiniAniyor(baslik, x.ad)).map((x) => x.anahtar);
+
   const { gun: sonGun } = deger(TAKIP_SON_GUN_ADI);
-  const sonuc: GeceTakibi = { sonGun: gunMu(sonGun) ? sonGun : null, bekleyenler: [], disarida: [], belirsiz: 0, atlananGunler: [], birakilan: 0 };
   const hatalar = deger(TAKIP_HATALAR_ADI);
-  const dizi = (x: unknown): Record<string, unknown>[] => (Array.isArray(x) ? x.map((y) => Object(y) as Record<string, unknown>) : []);
-  const metinler = (x: unknown): string[] => (Array.isArray(x) ? x.filter(metinMi) : []);
-  sonuc.atlananGunler = [...metinler(hatalar.gunler_yok), ...dizi(hatalar.mukerrer_yok).flatMap((m) => (gunMu(m.gun) ? [`${m.gun} (mükerrer)`] : []))].filter((g) => g >= esik).sort();
-  const kalemler = new Set([...metinler(hatalar.atlanan), ...metinler(hatalar.kesilen), ...dizi(hatalar.bulunamayan).flatMap((b) => (metinMi(b.id) ? [b.id] : []))]);
-  // Kimlik `rg:20261218-4`: günü okunamayan kalem de sayılır.
-  sonuc.birakilan = [...kalemler].filter((id) => !((/^rg:(\d{8})/.exec(id)?.[1] ?? "99999999") < esik.replace(/-/g, ""))).length;
-  sonuc.disarida = dizi(hatalar.disarida).flatMap(({ id, gun, nolar: anilan }) => (metinMi(id) && gunMu(gun) ? metinler(anilan).flatMap((no) => (nolar.has(no) ? [{ mevzuat_no: no, rg_gunu: gun, rg_kimlik: id }] : [])) : []));
-  const liste = deger(TAKIP_BEKLEYEN_ADI).liste;
-  for (const oge of Array.isArray(liste) ? liste : []) {
-    const { id, gun, hedefler: ilk, tekrar } = Object(oge) as Record<string, unknown>;
+  const gunYaz = ({ gun, sayi }: Record<string, unknown>): string => (typeof sayi === "number" ? `${gun as string} (${sayi}. mükerrer)` : (gun as string));
+  const gunler = dizi(hatalar.gunler_okunamadi).filter((g) => gunMu(g.gun));
+  const { sayfa, ilk, son } = Object(hatalar.eksik_ozet) as Record<string, unknown>;
+  const sonuc: GeceTakibi & BekleyenGunler = {
+    sonGun: gunMu(sonGun) ? sonGun : null,
+    bekleyenler: [],
+    disarida: dizi(hatalar.disarida).flatMap(({ id, gun, nolar }) => (metinMi(id) && gunMu(gun) ? bul(metinler(nolar).map((no) => (no.includes(":") ? no : anahtar(no))), { rg_gunu: gun, rg_kimlik: id }) : [])),
+    islenmeyen: dizi(hatalar.islenmeyen).flatMap(({ id, gun, no, sha, g }) => (metinMi(id) && gunMu(gun) && metinMi(no) && metinMi(sha) ? bul([anahtar(no, g)], { rg_gunu: gun, rg_kimlik: id }).map((b) => ({ ...b, sha })) : [])),
+    okunmamis: [],
+    taninmayan: 0,
+    atlananGunler: [...metinler(hatalar.gunler_yok), ...dizi(hatalar.mukerrer_yok).flatMap((m) => (gunMu(m.gun) ? [`${m.gun} (mükerrer)`] : []))].filter((g) => g >= esik).sort(),
+    birakilan: 0,
+    kanunNolari: new Map(),
+    bekleyenGunler: gunler.filter((g) => g.eksik === undefined).map(gunYaz).sort(),
+    kismen: gunler.filter((g) => g.eksik !== undefined).map(gunYaz).sort(),
+    eksikOzet: typeof sayfa === "number" && gunMu(ilk) && gunMu(son) ? { sayfa, ilk, son } : null,
+  };
+
+  /** Kararname kanunu değiştirmez: neyi değiştirdiği bilinmeyen kararname ancak KHK ya da CBK sorulmuşsa sayılır. */
+  const kararnameli = takipler.some((t) => t.g !== undefined);
+  const birakilan = new Set(birakilanlar(hatalar));
+  for (const oge of dizi(deger(TAKIP_BEKLEYEN_ADI).liste)) {
+    const { id, gun, grup, hedefler: ilkler, tekrar, kanun_no, taranan, okundu } = oge;
     if (!metinMi(id) || !gunMu(gun)) continue;
-    const hedefler = [ilk, tekrar].flatMap((l) => (Array.isArray(l) ? l.map((x) => Object(x) as Record<string, unknown>) : []));
-    if (hedefler.some((h) => h.t === "metin")) sonuc.belirsiz++;
-    const anilan = new Set(hedefler.flatMap((h) => (typeof h.no === "string" && ((h.t === "no" && h.g === undefined) || (h.t === "ad" && h.r === "temel")) ? [h.no] : [])));
-    for (const no of anilan) if (nolar.has(no)) sonuc.bekleyenler.push({ mevzuat_no: no, rg_gunu: gun, rg_kimlik: id });
+    const kalem = { rg_gunu: gun, rg_kimlik: id };
+    const hedefler = [...dizi(ilkler), ...dizi(tekrar)];
+    const kendisi = hedefler.filter((h) => h.t === "ad" && h.r === undefined);
+    const kendiNo = [kanun_no, ...(grup === "kanun" ? kendisi.map((h) => h.no) : [])].find(metinMi);
+    if (kendiNo !== undefined) sonuc.kanunNolari.set(id, kendiNo);
+    const anilan = hedefler.flatMap((h) => (metinMi(h.no) && (h.t === "no" || (h.t === "ad" && h.r === "temel")) ? [anahtar(h.no, h.g)] : []));
+    const basliklari = [...new Set([...kendisi.map((h) => h.ad), ...hedefler.map((h) => (Object(h.kalem) as Record<string, unknown>).baslik)].filter(metinMi))];
+    const adlar = basliklari.map((b) => kapi.baslikAnahtari(b));
+    const metinBekler = hedefler.some((h) => h.t === "metin");
+    const okunmus = okundu === true || (Array.isArray(taranan) && taranan.length > 0);
+    const tekKanunu = hedefler.some((h) => h.r === "temel") || (!birakilan.has(id) && basliklari.some((b) => kapi.degisiklikTemeli(b) !== null)); // bırakılmışsa adın söylediği kanun bulunamamıştır
+    const metniOkunmadi = grup === "kanun" ? !adlar.some((b) => DEGISTIRMEYEN_AD.test(b)) && (metinBekler || !(okunmus || tekKanunu)) : metinBekler;
+    let taninmayan = false;
+    for (const { t, r, no, ad } of grup === "kanun" ? hedefler : []) {
+      if (t !== "ad" || r !== "temel" || no !== undefined || !metinMi(ad)) continue;
+      const bilinen = kapi.adiylaKanun(ad)?.no;
+      const adi = kapi.baslikAnahtari(ad);
+      const uyan = adlari.filter((x) => x.g === undefined && (x.no === bilinen || x.ad === adi));
+      anilan.push(...uyan.map((x) => x.anahtar));
+      taninmayan ||= uyan.length === 0 && bilinen === undefined;
+    }
+    if ((grup === "kanun" || grup === "khk" || grup === "cbk") && (metniOkunmadi || !adlar.some((b) => DEGISIKLIK_SOZU.test(b)))) anilan.push(...adlar.flatMap((b) => anilanlar(b, kendiNo)));
+    if (metniOkunmadi && grup === "kanun") {
+      sonuc.okunmamis.push(kalem);
+      birakilan.delete(id); // metni okunamayan kanun bırakılanlarda da yazılıdır; bir kez söylenir
+    } else if (taninmayan || (metniOkunmadi && kararnameli)) sonuc.taninmayan++;
+    sonuc.bekleyenler.push(...bul(anilan, kalem));
+  }
+
+  for (const id of birakilan) {
+    const gun = kimligininGunu(id);
+    if (gun !== null && gun < esik) continue; // günü okunamayan kalem de sayılır
+    const baslik = basliklar.get(id);
+    const grup = baslik === undefined ? "kanun" : kapi.mevzuatGrubu(baslik);
+    if (grup !== "kanun" && grup !== "khk" && grup !== "cbk") continue;
+    const adi = kapi.baslikAnahtari(baslik ?? "");
+    if (gunMu(gun)) sonuc.disarida.push(...bul(anilanlar(adi), { rg_gunu: gun, rg_kimlik: id }));
+    // Tek bir kararnamenin adını taşıyan başlık neyi değiştirdiğini söyler.
+    if (grup === "kanun" || (kararnameli && adi.includes("kararnameler"))) sonuc.birakilan++;
   }
   return sonuc;
 }
 
 // --- işlemler ------------------------------------------------------------------------------------------------------------
 
-const gunFarki = (a: string, b: string): number => (Date.parse(b) - Date.parse(a)) / GUN_MS;
+export const gunFarki = (a: string, b: string): number => (Date.parse(b) - Date.parse(a)) / GUN_MS;
+
+const sonGunler = (gunler: readonly string[]): string => `${gunler.slice(-10).join(", ")}${gunler.length > 10 ? ` ve daha eski ${gunler.length - 10} gün` : ""}`;
+
+export const ozetGunleri = ({ ilk, son }: { ilk: string; son: string }): string => (ilk === son ? `${ilk} gününde` : `${ilk} – ${son} arasında`);
+
+/** Gece takibi nereye kadar baktı? `ihtiyat`: geride kaldı ya da arada okunamayan, kısmen okunan gün var. */
+function takibinGunu({ sonGun, bekleyenGunler, kismen, eksikOzet }: Pick<GeceTakibi, "sonGun"> & BekleyenGunler, bugun: string): { notlar: string[]; ihtiyat: boolean } {
+  const bekleyen = bekleyenGunler.length > 0 || kismen.length > 0 || eksikOzet !== null;
+  const geride = sonGun === null ? null : gunFarki(sonGun, bugun);
+  return {
+    notlar: [
+      sonGun === null
+        ? "gece takibi bu arşivde daha hiçbir günü tamamlamadı: değişiklik görünmemesi bir şey göstermez"
+        : `Resmî Gazete'ye ${sonGun} gününe kadar bakıldı (bu gün dâhil${bekleyen ? ", aşağıda yazılı günler dışında" : ""}); sonrasındaki değişiklik burada görünmez`,
+      ...(geride !== null && geride > GERIDE_AZAMI ? [`gece takibi ${geride} gün geride`] : []),
+      ...(bekleyenGunler.length > 0 ? [`şu günlere henüz bakılamadı, yeniden denenecek: ${sonGunler(bekleyenGunler)}`] : []),
+      ...(kismen.length > 0 ? [`şu günler kısmen okundu, eksikleri yeniden denenecek: ${sonGunler(kismen)}`] : []),
+      ...(eksikOzet === null ? [] : [`${ozetGunleri(eksikOzet)} ${eksikOzet.sayfa} sayfa kısmen okundu, eksikleri artık denenmiyor`]),
+    ],
+    ihtiyat: geride === null || geride > GERIDE_AZAMI || bekleyen,
+  };
+}
+
+/** `rg:20261224-1` → `tr://rg/2026-12-24/1`, `rg:20261224M2-5` → `tr://rg/2026-12-24/M2/5`. */
+export const rgAdresi = ({ rg_gunu, rg_kimlik }: Kalem): string => `tr://rg/${rg_gunu}/${rg_kimlik.slice("rg:20261224".length).replace(/^-/, "").replace("-", "/")}`;
+
+/** `7599 sayılı Kanun (tr://rg/2026-12-24/1)`; numara bilinmiyorsa `2026-12-24 günlü düzenleme (…)`. */
+export const kalemYaz = (k: Kalem, kanunNolari: ReadonlyMap<string, string>): string => `${kanunNolari.has(k.rg_kimlik) ? `${kanunNolari.get(k.rg_kimlik)} sayılı Kanun` : `${k.rg_gunu} günlü düzenleme`} (${rgAdresi(k)})`;
 
 /** `sonraki`: okundu sayılırsa yazılacak kayıt. */
 type Degisen = { t: Takip; k: OkunanKanun; yeni: Kayit[]; notsuz: boolean; sonraki: Takip };
@@ -173,7 +336,7 @@ async function degisenleriVer(ab: ArsivBaglami, kv: KVNamespace, takipler: reado
   const basla = Date.now();
   const kalanMs = (): number => TAKIP_BUTCESI_MS - (Date.now() - basla);
   const esik = new Date(Math.min(...takipler.map((t) => Date.parse(t.bakis))) - BOSLUK_GUNU * GUN_MS).toISOString().slice(0, 10);
-  const durum = await arsivdenOku(ab, () => Promise.all([geceTakibi(ab, new Set(takipler.map((t) => t.no)), esik), damgalar(ab, takipler.map((t) => t.kimlik))]), TAKIP_BUTCESI_MS);
+  const durum = await arsivdenOku(ab, () => Promise.all([takipDurumuOku(ab).then((d) => geceTakibi(d, takipler, esik)), damgalar(ab, takipler.map((t) => t.kimlik))]), TAKIP_BUTCESI_MS);
   if ("sebep" in durum) return arsivsizZarf(sorgu, durum, simdi);
   const [gece, damga] = durum.deger;
   const { degisen, ayni, bakilamayan } = await bak(ab, takipler, damga, bugun, kalanMs);
@@ -182,7 +345,9 @@ async function degisenleriVer(ab: ArsivBaglami, kv: KVNamespace, takipler: reado
   const takibi = new Map(takipler.map((t) => [t.no, t]));
   // Metin torbadan yeterince sonra yeniden okunduysa kanun artık beklemiyor.
   const disarida = gece.disarida.filter((d) => !(gunFarki(d.rg_gunu, damga.get(takibi.get(d.mevzuat_no)!.kimlik)?.gun ?? d.rg_gunu) > ISLENME_GUNU));
-  const bekleyenler = [...gece.bekleyenler, ...disarida];
+  // Arşivdeki metin son bakıştan sonra değiştiyse kayıt eskimiştir: gelen değişiklik `degisenler`dedir. Kayıt, yayımdan `BOSLUK_GUNU` gün sonraki son bakışta açılır: eşik o kadar geri gider.
+  const islenmeyen = gece.islenmeyen.flatMap(({ sha, ...d }) => (gunFarki(d.rg_gunu, esik) <= BOSLUK_GUNU && damga.get(takibi.get(d.mevzuat_no)!.kimlik)?.sha === sha ? [d] : []));
+  const bekleyenler = [...gece.bekleyenler, ...disarida, ...islenmeyen];
   sonuc.bekleyenler = bekleyenler.slice(-BEKLEYEN_AZAMI);
   // Bütün takipler `bakilamayan`a düşse de sığsın.
   const { jsonBayt } = kapi;
@@ -216,23 +381,24 @@ async function degisenleriVer(ab: ArsivBaglami, kv: KVNamespace, takipler: reado
   }
   sonuc.bakilamayan = [...bakilamayan.map(etiket), ...bozuk];
 
-  const geride = gece.sonGun === null ? null : gunFarki(gece.sonGun, bugun);
+  const takip = takibinGunu(gece, bugun);
   notlar.unshift(
-    gece.sonGun === null
-      ? "gece takibi bu arşivde daha hiçbir günü tamamlamadı: değişiklik görünmemesi bir şey göstermez"
-      : `Resmî Gazete'ye ${gece.sonGun} gününe kadar bakıldı (bu gün dâhil); sonrasındaki değişiklik burada görünmez`,
+    ...takip.notlar,
     ...(verilen.length === 0 && sonuc.bakilamayan.length === 0 ? ["takiptekilerin arşivdeki metninde yeni değişiklik görülmedi; bu, değişiklik olmadığını göstermez"] : []),
-    `bir torba kanun için en çok ${kapi.ATIF_AZAMI} kanunun metni yenilenir, takiptekiler öne alınır: öbürlerindeki değişiklik burada geç görünebilir ya da hiç görünmeyebilir`,
+    `bir torba kanunun değiştirdiği kanunların metni gecelere yayılarak yenilenir (en çok ${kapi.DEGISTIRILEN_AZAMI}), takiptekiler öne alınır: değişiklik burada geç görünebilir, değiştirildiği torbanın metninden anlaşılmayan kanunda hiç görünmeyebilir`,
   );
-  if (geride !== null && geride > 3) notlar.push(`gece takibi ${geride} gün geride`);
   if (gece.atlananGunler.length > 0) notlar.push(`şu günlerin Resmî Gazetesi okunamadı: ${gece.atlananGunler.slice(-10).join(", ")}; o günlerin değişiklikleri burada görünmez`);
-  if (gece.birakilan > 0) notlar.push(`${gece.birakilan} Resmî Gazete kalemi işlenemeden bırakıldı: takiptekilerden birini değiştirmiş olabilirler (türleri burada bilinmiyor: kanun değiştirmeyen yönetmelik ve tebliğler de sayılır)`);
-  if (gece.belirsiz > 0) notlar.push(`${gece.belirsiz} Resmî Gazete kaleminin hangi kanunları değiştirdiği daha okunmadı`);
-  if (disarida.length > 0) {
-    const adlar = [...new Set(disarida.map((d) => `${d.mevzuat_no} ${kisalt(takibi.get(d.mevzuat_no)!.ad, 60)}`))];
-    notlar.push(`takipteki şu kanunlar bir torba kanunda anılıyor ama metinleri gece takibinde yenilenmedi, bekleyenler'de yazılı: ${adlar.slice(0, 10).join("; ")}${adlar.length > 10 ? ` ve ${adlar.length - 10} kanun daha` : ""}`);
-  }
-  if (bekleyenler.length > 0) notlar.push("bekleyenler: kanunu anan düzenleme Resmî Gazete'de yayımlandı ama arşivdeki metin o günden beri yenilenmedi ya da değişikliği daha taşımıyor olabilir; kalemi resmi_gazete aracıyla okuyun");
+  if (gece.birakilan > 0) notlar.push(`kanun olan ya da başlığı okunamayan ${gece.birakilan} Resmî Gazete kalemi işlenemeden bırakıldı: takiptekilerden birini değiştirmiş olabilirler`);
+  const belirsiz = gece.okunmamis.length + gece.taninmayan;
+  if (belirsiz > 0) notlar.push(`${belirsiz} Resmî Gazete kaleminin takipteki kanunları değiştirip değiştirmediği daha bilinmiyor${gece.okunmamis.length === 0 ? "" : `; metni okunmamış yeni kanun: ${gece.okunmamis.slice(-10).map((k) => kalemYaz(k, gece.kanunNolari)).join(", ")}`}`);
+  const adlariyla = (liste: TakipSonucu["bekleyenler"]): string => {
+    const adlar = [...new Set(liste.map((d) => `${d.mevzuat_no} ${kisalt(takibi.get(d.mevzuat_no)!.ad, 60)}`))];
+    return `${adlar.slice(0, 10).join("; ")}${adlar.length > 10 ? ` ve ${adlar.length - 10} kanun daha` : ""}`;
+  };
+  if (disarida.length > 0) notlar.push(`takipteki şu kanunlar bir torba kanunda anılıyor ama metinleri gece takibinde yenilenmedi, bekleyenler'de yazılı: ${adlariyla(disarida)}`);
+  if (islenmeyen.length > 0) notlar.push(`kaynak kanunun metnini yenilemedi, yayımdan ${BOSLUK_GUNU} gün sonra da değişiklik metinde yoktu ve artık bakılmıyor; bekleyenler'de yazılı: ${adlariyla(islenmeyen)}`);
+  const [son] = bekleyenler.slice(-1);
+  if (son !== undefined) notlar.push(`bekleyenler: kanunu anan düzenleme Resmî Gazete'de yayımlandı ama arşivdeki metin o günden beri yenilenmedi ya da değişikliği daha taşımıyor olabilir; o günün fihristi resmi_gazete_ara(tarih: "${son.rg_gunu}"), kalemin metni ${rgAdresi(son)} gibi okunur`);
   if (bekleyenler.length > BEKLEYEN_AZAMI) notlar.push(`${bekleyenler.length} bekleyenin son ${BEKLEYEN_AZAMI} tanesi yazıldı`);
   const cizelgeden = verilen.some((d) => d.yeni.some((x) => x.degisiklikler.length === 0));
   if (cizelgeden) notlar.push("degisiklikler alanı boş olan kayıt yalnız kanunun sonundaki yürürlük çizelgesinde yazıyor: neyi değiştirdiğini degistiren alanındaki düzenlemeden okuyun");
@@ -250,7 +416,7 @@ async function degisenleriVer(ab: ArsivBaglami, kv: KVNamespace, takipler: reado
     notlar.push(dusen === 0 ? "bakılanlar okundu sayıldı" : `${dusen} takip okundu sayılamadı (kaydı okunamadı, yazılamadı ya da bu arada çıkarıldı): takipte duruyorsa değişiklikleri yeniden gelir`);
   } else if (verilen.length > 0) notlar.push("okundu: true verilene kadar aynı değişiklikler yeniden gelir");
 
-  const ihtiyat = geride === null || geride > 3 || gece.belirsiz > 0 || gece.atlananGunler.length > 0 || gece.birakilan > 0 || bekleyenler.length > 0 || sonuc.bakilamayan.length > 0 || eskiGunlu || cizelgeden || verilen.some((d) => d.notsuz);
+  const ihtiyat = takip.ihtiyat || belirsiz > 0 || gece.atlananGunler.length > 0 || gece.birakilan > 0 || bekleyenler.length > 0 || sonuc.bakilamayan.length > 0 || eskiGunlu || cizelgeden || verilen.some((d) => d.notsuz);
   return kapi.zarfKur({ durum: "sonuc_var", kaynaklarDurumu: [{ kaynak: "arsiv", durum: "tamam", toplam: verilen.length }], sorgu, notlar, toplam: verilen.length, sonuclar: [sonuc], ihtiyat, simdi });
 }
 
@@ -281,7 +447,7 @@ export async function mevzuatTakipZarfi(ctx: FederasyonBaglami, g: z.infer<typeo
   const sorgu = { ...g };
   const kv = ctx.env.KUNYE_KV;
   const ab = kapi.arsivAl(ctx);
-  if (ab === null && islem !== "listele" && islem !== "cikar") return arsivsizZarf(sorgu, ARSIV_KAPALI, simdi);
+  if (ab === null && islem !== "cikar") return arsivsizZarf(sorgu, ARSIV_KAPALI, simdi);
   const okunanlar = await takipleriOku(kv).catch(() => null);
   if (okunanlar === null) return arsivsizZarf(sorgu, { sebep: "baglanti_kesildi", not: "takip listesi okunamadı, boş demek değildir; biraz sonra yeniden deneyin" }, simdi);
   const { takipler: hepsi, bozuk } = okunanlar;
@@ -338,8 +504,10 @@ export async function mevzuatTakipZarfi(ctx: FederasyonBaglami, g: z.infer<typeo
     }
   } else if (gosterilen.length === 0) return yok(`${h === null ? "takipte kanun yok" : `${etiket({ no: h.no, madde })} takipte değil`} (${GEC})`);
 
-  const durum = ab === null ? ARSIV_KAPALI : await arsivdenOku(ab, () => Promise.all([geceTakibi(ab, new Set()), damgalar(ab, gosterilen.map((t) => t.kimlik))]), TAKIP_BUTCESI_MS);
+  const durum = await arsivdenOku(ab!, () => Promise.all([takipDurumuOku(ab!).then((d) => geceTakibi(d, [])), damgalar(ab!, gosterilen.map((t) => t.kimlik))]), TAKIP_BUTCESI_MS);
   const [gece, damga] = "deger" in durum ? durum.deger : [null, null];
+  const takip = gece === null ? { notlar: [], ihtiyat: true } : takibinGunu(gece, bugun);
+  if (takip.ihtiyat) notlar.push(...takip.notlar);
   if (gece === null) notlar.push(`metin_gunu ve bakilan_son_gun okunamadı: ${(durum as { not: string }).not}`);
   const sonuc = bosSonuc(islem, toplam, gece?.sonGun ?? null);
   // 100 takip de 24 KB'a sığsın: kalabalık listede adlar kısalır.
@@ -353,5 +521,5 @@ export async function mevzuatTakipZarfi(ctx: FederasyonBaglami, g: z.infer<typeo
     son_bakis: t.bakis,
     metin_gunu: damga?.get(t.kimlik)?.gun ?? metinGunu,
   }));
-  return zarfKur({ durum: "sonuc_var", kaynaklarDurumu: [{ kaynak: "arsiv", durum: "tamam", toplam: gosterilen.length }], sorgu, notlar, toplam: gosterilen.length, sonuclar: [sonuc], ihtiyat: digerleri.length > 0, simdi });
+  return zarfKur({ durum: "sonuc_var", kaynaklarDurumu: [{ kaynak: "arsiv", durum: "tamam", toplam: gosterilen.length }], sorgu, notlar, toplam: gosterilen.length, sonuclar: [sonuc], ihtiyat: digerleri.length > 0 || takip.ihtiyat, simdi });
 }

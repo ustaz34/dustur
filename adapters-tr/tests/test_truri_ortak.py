@@ -31,7 +31,7 @@ _SLUG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 _NUMARA = rf"{_YIL}-{_SAYI}"
 _MADDE = rf"(?:(?:ek|gecici|muvakkat|mukerrer|ek-gecici)-)?m{_SAYI}(?:-[a-z]+)?"
 _KANUN = re.compile(rf"kanun/{_SAYI}(?:/{_MADDE}(?:/f{_SAYI}(?:/b-{_SLUG})?)?)?")
-_RG = re.compile(rf"rg/(?P<yil>{_YIL})-(?P<ay>[0-9]{{2}})-(?P<gun>[0-9]{{2}})(?:/M(?P<muk>{_SAYI}))?/{_SAYI}")
+_RG = re.compile(rf"rg/(?P<yil>{_YIL})-(?P<ay>[0-9]{{2}})-(?P<gun>[0-9]{{2}})(?:/M(?P<muk>{_SAYI}))?/{_SAYI}(?:/b(?:[2-9]|[1-9][0-9]+))?")
 _KARAR = re.compile(rf"(?:yargitay|danistay|yerel|istinaf)/{_SLUG}/{_NUMARA}/{_NUMARA}")
 _AYM = re.compile(rf"aym/(?:norm|bireysel)/{_NUMARA}")
 
@@ -167,9 +167,9 @@ def test_rg_uri_ortak_ornekler(o):
     if o.get("hata"):
         assert o["uri"] is None
         with pytest.raises(ValueError):
-            rg_uri(gun, o["mukerrer"], o["sira"])
+            rg_uri(gun, o["mukerrer"], o["sira"], o.get("bolum"))
     else:
-        assert rg_uri(gun, o["mukerrer"], o["sira"]) == o["uri"]
+        assert rg_uri(gun, o["mukerrer"], o["sira"], o.get("bolum")) == o["uri"]
 
 
 @pytest.mark.parametrize("o", ORNEKLER["aym"], ids=[_kimlik(o) for o in ORNEKLER["aym"]])

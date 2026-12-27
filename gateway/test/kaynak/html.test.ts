@@ -958,6 +958,10 @@ describe("sınırlı çıkarım: süzgeç ve üst sınır", () => {
 describe("htmlBaglantiSatirlari", () => {
   const pdf = (href: string): boolean => href.endsWith(".pdf");
 
+  test("görünmez yönerge karakterleri iki metne de girmez", () => {
+    expect(htmlBaglantiSatirlari('<p>12.12.2026&#xE0049; &#x202E;Sayı</p><a href="1.pdf">Mil&#xE0041;lî &#x2066; i&#x307;ş</a>', pdf)).toEqual([{ href: "1.pdf", metin: "Millî i\u0307ş", onceki: "12.12.2026 Sayı" }]);
+  });
+
   test("onceki_metin_kabul_edilen_baglantidan_sonra_baslar", () => {
     const html =
       '<p>Baş <a href="/giris">Giriş</a></p><p>Birinci <a href="1.pdf">Bir</a> kuyruk</p>' + // reddedilen bağlantının metni `onceki`de kalır

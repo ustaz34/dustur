@@ -173,7 +173,9 @@ async function dayanakDogrula(dayanak, ctx, tercihKaynak = null) {
   if (!belirtecDizisiVar(aranan, normAlinti)) {
     return { ok: false, kod: daraltildi && belirtecDizisiVar(normMadde, normAlinti) ? "alinti_baska_fikrada" : "alinti_bulunamadi", normAlinti };
   }
-  return { ok: true, sha: sha256Hex(normMadde), kaynak: madde.kaynak, normAlinti, bilgi };
+  // İz yalnız maddenin kendisinindir: kapı metnin üstüne kenar başlığını koyar, kaynak nöbeti ve `hesapla` ise maddeyi kendi satırından okur (src/hesap/madde-izi.ts).
+  const sha = sha256Hex(g.normalMetin(g.maddeMetni([{ sira: 0, ham: maddeMetni }]) ?? maddeMetni));
+  return { ok: true, sha, kaynak: madde.kaynak, normAlinti, bilgi };
 }
 
 // --- tek kural --------------------------------------------------------------------------------------------------------

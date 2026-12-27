@@ -22,12 +22,12 @@ export type BitenIs = Pick<IsOzeti, "ad" | "neden" | "aciklama" | "ayni" | "aday
   satir: IsSatiri | null;
   belge: BelgeGorunumu | null;
   adayBelge: BelgeGorunumu | null;
-  /** Atıfın bitmeyen aday araması. */
+  /** Atfın bitmeyen aday araması. */
   kalanAday: AdayAramasi | null;
 };
 
-/** Çağrının bütün koşusu. `zarflar`: tekli araçların yanıtları; uyarılar, kaynak durumları ve ipucu onlardan toplanır. `notlar`: tek bir işe ait olmayan notlar. */
-export type Kosulanlar = { isler: BitenIs[]; zarflar: Zarf[]; notlar: string[] };
+/** Çağrının bütün koşusu. `zarflar`: tekli araçların yanıtları; uyarılar, kaynak durumları ve ipucu onlardan toplanır. `notlar`: tek bir işe ait olmayan notlar. `sonGun`: Yargıtay arşivinin son günü (`dokumYaz`). */
+export type Kosulanlar = { isler: BitenIs[]; zarflar: Zarf[]; notlar: string[]; sonGun?: string | null };
 
 /** Satırı olmayan iş: yapılamadı ya da geçersiz. */
 export const kosmayan = (ad: string, arac: TopluArac, neden: Neden, aciklama: string | null = null): BitenIs => ({
@@ -155,7 +155,7 @@ const OLCU_PAYI = 200;
 /** İçeriksiz yanıtın notları önce buna, sonra `NOT_KISA`ya iner. */
 const NOT_ORTA = 300;
 
-/** Satırları ve metinleri dizer: metin, satırıyla birlikte durur ya da birlikte gider. İki atıfın aynı adayı tek metindir. */
+/** Satırları ve metinleri dizer: metin, satırıyla birlikte durur ya da birlikte gider. İki atfın aynı adayı tek metindir. */
 function diz(isler: readonly BitenIs[]): { satirlar: IsSatiri[]; belgeler: BelgeGorunumu[] } {
   const belgeler: BelgeGorunumu[] = [];
   const sirasi = (b: BelgeGorunumu | null): number | null => {
@@ -280,7 +280,7 @@ export function yanitiKur(g: TopluSorguGirdisi, k: Kosulanlar, simdi: number): Z
     const ozetler = isler.map((i) => ozetle(i, satiri.get(i.ad), kirpilan));
     const eksik = isler.some((i) => i.kosu !== "tam" || adayEksik(i));
     const taslak = taslakKur(g, { ...k, isler, notlar: [...k.notlar, ...notlar] }, { satirlar: sigan, belgeler, eksik, kirpildi: ozetler.some((o) => o.kirpildi), simdi });
-    return Zarf.parse({ dokum: dokumYaz(ozetler), ...taslak });
+    return Zarf.parse({ dokum: dokumYaz(ozetler, undefined, k.sonGun), ...taslak });
   }
 }
 

@@ -24,6 +24,7 @@
 
 import { gomuluJson } from "../gomulu-json";
 import varliklarJson from "../uretilen/html-varliklari.json?raw";
+import { gorunmezsiz } from "../gorunmez";
 import { AdaptorHatasi } from "./hata";
 
 // --- sabitler (kodlama.py 291–303) ------------------------------------------------------------------
@@ -1121,7 +1122,7 @@ class BaglantiAyrisici extends Ayrisici {
   private baglantiKapat(): void {
     if (this.acik === null) return;
     this.dugumKes();
-    this.baglantilar.push([this.acik, pyBoslukBirlestir(this.dugumler.join(" "))]);
+    this.baglantilar.push([this.acik, pyBoslukBirlestir(gorunmezsiz(this.dugumler.join(" ")))]);
     this.acik = null;
     this.dugumler = [];
   }
@@ -1210,7 +1211,7 @@ function satirlariBirlestir(kok: Parca[]): string {
   const satirlar: string[] = []; // blok olmamış biten satırlar (hepsi boş olmayan)
   let satirlarKarakter = 0;
   const bitir = (ham: string): void => {
-    const temiz = pyKirp(ham.replace(YATAY_BOSLUK_DIZGESI, " "));
+    const temiz = pyKirp(gorunmezsiz(ham).replace(YATAY_BOSLUK_DIZGESI, " "));
     if (temiz === "") return;
     satirlar.push(temiz);
     satirlarKarakter += temiz.length;
@@ -1444,7 +1445,7 @@ class SatirAyrisici extends Ayrisici {
   /** Biriken metni verir ve sıfırlar. */
   private metniAl(): string {
     this.yazici.bosalt();
-    const metin = pyBoslukBirlestir(this.parcalar.join(""));
+    const metin = pyBoslukBirlestir(gorunmezsiz(this.parcalar.join("")));
     this.parcalar.length = 0;
     return metin;
   }

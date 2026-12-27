@@ -189,13 +189,13 @@ describe("ne_kadar_saklanir sorusu", () => {
       vi.mocked(saklamaYaniti).mockReturnValue({ saklama: saklama(yer), insanIncelemesi: false });
       const z = await uyumKontrolZarfi(baglam({ saat: { simdi: () => gun, bekle: async () => undefined } }), { profil: PAZARYERI, ...(alanlar === undefined ? {} : { alanlar }), sorular }, kaynak(ek));
       const nobete = vi.mocked(nobetYaniti).mock.calls.at(-1)![1].filter((r) => r.kimlik === SAHTE);
-      return { z, nobete: nobete.map(({ kimlik, surum }) => ({ kimlik, surum })), kapsam: z.sorgu_yorumu.notlar.find((n) => n.startsWith("katalog kapsamı"))! };
+      return { z, nobete: nobete.map((r) => r.kimlik), kapsam: z.sorgu_yorumu.notlar.find((n) => n.startsWith("katalog kapsamı"))! };
     };
     const ESKIDI = Date.UTC(2028, 0, 10);
 
     test.each(["sureler", "kurallar"] as const)("nobete_bayatliga_ve_nota_girer: %s", async (yer) => {
       const taze = await sor(yer, ["kvkk"]);
-      expect(taze.nobete).toEqual([{ kimlik: SAHTE, surum: 7 }]);
+      expect(taze.nobete).toEqual([SAHTE]);
       expect(taze.z.uyari).not.toContain(`bayat_kural:${SAHTE}`);
       expect(taze.kapsam).toContain("Dayanılan kanunlar: 6698; yükümlülük listesi için bu listede olmayan hiçbir düzenleme değerlendirilmedi.");
       expect(taze.kapsam).toContain("saklama süzgeçten bağımsızdır: bütün kurallara bakıldı; süzgeç dışından 1 kural kullanıldı (Dayanılan kanunlar: 9999).");
@@ -206,7 +206,7 @@ describe("ne_kadar_saklanir sorusu", () => {
     test("yanitta_zaten_donen_kural_yinelenmez", async () => {
       for (const alanlar of [undefined, ["e_ticaret"]]) {
         const s = await sor("sureler", alanlar, { gun: ESKIDI });
-        expect(s.nobete, String(alanlar)).toEqual([{ kimlik: SAHTE, surum: 7 }]);
+        expect(s.nobete, String(alanlar)).toEqual([SAHTE]);
         expect(s.z.uyari.filter((u) => u === `bayat_kural:${SAHTE}`), String(alanlar)).toHaveLength(1);
         expect(s.kapsam).not.toContain("süzgeç dışından");
         expect(s.kapsam.includes("saklama süzgeçten bağımsızdır: bütün kurallara bakıldı.")).toBe(alanlar !== undefined);
@@ -216,7 +216,7 @@ describe("ne_kadar_saklanir sorusu", () => {
     test("veri_yeri_gerekcesi_de_olan_kural_bir_kez_verilir_ve_bayatligi_yine_yazilir", async () => {
       const s = await sor("sureler", ["ticari_ileti"], { gun: ESKIDI, ek: { veri_yeri_etkisi: "kosullu" }, sorular: ["veri_nerede_durabilir", "ne_kadar_saklanir"] });
       expect(sonuc(s.z).veri_yeri!.gerekce).toContain(SAHTE);
-      expect(s.nobete).toEqual([{ kimlik: SAHTE, surum: 7 }]);
+      expect(s.nobete).toEqual([SAHTE]);
       expect(s.z.uyari).toContain(`bayat_kural:${SAHTE}`);
       expect(s.kapsam).toContain("veri_yeri süzgeçten bağımsızdır");
       expect(s.kapsam).toContain("saklama süzgeçten bağımsızdır");
@@ -276,13 +276,13 @@ describe("kaynak nöbeti bağlantısı", () => {
     expect(z.uyari.filter((u) => u === "nobet_guncel_degil")).toHaveLength(1);
     expect(z.sorgu_yorumu.notlar.filter((n) => n === "TEST nöbet notu")).toHaveLength(1);
 
-    // nöbete yalnız yanıtta dönen kurallar verilir: tam, özet ve grup ayırt edilmeden hepsi, sürümüyle
+    // nöbete yalnız yanıtta dönen kurallar verilir: tam, özet ve grup ayırt edilmeden hepsi
     const [verilen, kurallar] = vi.mocked(nobetYaniti).mock.calls[0]!;
     expect(verilen).toBe(okuma);
-    const donen = [...s.yukumlulukler, ...s.kosullu, ...s.yukumlulukler_ozeti, ...s.kosullu_ozeti].map((r) => [r.kimlik, r.surum] as const);
+    const donen = [...s.yukumlulukler, ...s.kosullu, ...s.yukumlulukler_ozeti, ...s.kosullu_ozeti].map((r) => r.kimlik);
     const gruplu = [...s.kosullu_gruplari, ...s.yukumlulukler_gruplari].reduce((t, g) => t + g.sayi, 0);
-    const verilenler = new Map(kurallar.map((r) => [r.kimlik, r.surum]));
-    for (const [kimlik, surum] of donen) expect(verilenler.get(kimlik), kimlik).toBe(surum);
+    const verilenler = kurallar.map((r) => r.kimlik);
+    expect(verilenler).toEqual(expect.arrayContaining(donen));
     expect(kurallar).toHaveLength(donen.length + gruplu);
   });
 

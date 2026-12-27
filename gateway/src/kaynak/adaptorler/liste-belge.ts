@@ -16,7 +16,7 @@
 
 import { govdeEksikMi, METIN_RESIMDE, NUMARA_RESIMDE } from "../../govde-resim";
 import { adrestenKimlikli, belgeKimligi, DAMGA_GORULEMEZ, HIZMETE_OZEL, kurumKimligiCoz, listeAyari, listeKurumuMu, OBUR_ADI, type ListeBelgeAyari, type SatirSayaci } from "../../kurumlar";
-import { dokumUyarisi } from "../../liste-bilgisi";
+import { dokumUyarisi, listeBilgisi } from "../../liste-bilgisi";
 import { kirp, tekSatir } from "../../metin-kesimi";
 import { veriAyari, veriKimligiMi, type VeriAyari } from "../../resmi-veri/kaynaklar";
 import { KurumBelgesi, Kunye, ResmiVeri, type MetinDurumu, type Sonuc } from "../../tipler";
@@ -58,8 +58,11 @@ export type KurumEki = {
   aramaAlanlari?: (govde: Record<string, unknown>) => Record<string, string>;
   /** Listesi sayfada değil, sayfanın betiğinin çağırdığı uçta (JSON) olan kurum: `ara` hep oraya gider, `ayar.adres` yalnız okura gösterilir. */
   uc?: ListeUcu;
-  /** Her satırın tarihi (`alanlar.tarih`) bağlantısından önce yazar: satırlar tarihten sayılır, hiçbiri sessiz düşmez (`satirDokumu`). `bas`: satırın açılışı, tarihi okunamayan satır onunla bulunur; `son`: listenin ardındaki öğe. */
-  satirTarihli?: { bas: string; son: string };
+  /** Her satırın tarihi (`alanlar.tarih`) bağlantısından önce yazar: satırlar tarihten sayılır, hiçbiri sessiz düşmez (`satirDokumu`). `bas`: satırın açılışı, tarihi okunamayan satır onunla bulunur; `son`: listenin ardındaki öğe;
+   * `yilSecimi`: listenin önündeki yıl kutusu. Sayfa yalnız o yılı gösterir: ocak ve şubatta duyurusuz olması bozukluk değildir (`yilinIlkSayfasiMi`). */
+  satirTarihli?: { bas: string; son: string; yilSecimi: string };
+  /** Satır sayacı (`ayar.satir_sayaci`) kurumun bilerek almadığı belgenin satırını saymaz. Yoksa sayar: o satır okunamamış görünür. */
+  suzulenSayilmaz?: boolean;
   /** Liste ve belge isteğinde yönlendirme izlenmez: istemci hedefin yalnız ana makinesini denetler, site kapıyı `robots.txt`nin yasakladığı yola götürebilirdi. */
   yonlendirmesiz?: boolean;
 };
@@ -174,25 +177,48 @@ export function dosyaAdi(adres: string): string {
 const adAnahtari = (ad: string): string => trKucuk(ad).replace(/\s+/g, " ").trim();
 
 /** `atlanan`: sayfada satır olduğu bilinen ama listeye girmeyen bağlantılar. `baskaAdli`: bunlardan, bağlantısı başka adla yazılmış bir satırınkiyle aynı olanlar. */
-type Sayfa = { satirlar: ListeSatiri[]; uyarilar: string[]; atlanan: number; baskaAdli: number };
+/** `atlanan`: verilmeyen satırlar, yinelenenler de; `okunamayan`: yalnız okunamayanlar; `suzulen`: kurumun bilerek almadığı belgelerin adresleri. */
+type Sayfa = { satirlar: ListeSatiri[]; uyarilar: string[]; atlanan: number; okunamayan: number; baskaAdli: number; suzulen: ReadonlySet<string> };
 
 /** `trKucuk`ten iki farkı vardır: boyu değiştirmez (bulunan yer özgün sayfadadır) ve `ı`yı da `i` yapar; yoksa `YILI` ile `yılı` eşleşir ama `<LI` ile `<li` eşleşmezdi. */
 const kucult = (s: string): string => s.replaceAll("İ", "i").toLowerCase().replaceAll("ı", "i");
+/** Satırların sayılacağı aralıklar: `alan_bas`tan `alan_son`a, alansız sayaçta sayfanın tamamı. */
+function sayacAlanlari({ alan_bas, alan_son }: SatirSayaci, html: string): [number, number][] {
+  if (!alan_bas) return [[0, html.length]];
+  const [sayfa, bas, son] = [html, alan_bas, alan_son ?? ""].map(kucult) as [string, string, string];
+  const alanlar: [number, number][] = [];
+  for (let yer = sayfa.indexOf(bas); yer >= 0; yer = sayfa.indexOf(bas, alanlar.at(-1)![1])) {
+    const bitis = son === "" ? -1 : sayfa.indexOf(son, yer + bas.length);
+    alanlar.push([yer + bas.length, bitis < 0 ? sayfa.length : bitis]);
+  }
+  return alanlar;
+}
 /** `satir_sayaci` ile sayılan satırların sayfadaki yerleri. Her karaktere en çok birkaç kez bakılır: süre bozuk sayfada da boyla doğru orantılıdır. */
 export function satirYerleri(sayac: SatirSayaci, html: string): number[] {
-  const [sayfa, bas, iceren] = [html, sayac.bas, sayac.iceren ?? ""].map(kucult) as [string, string, string];
+  const [butun, bas, iceren] = [html, sayac.bas, sayac.iceren ?? ""].map(kucult) as [string, string, string];
   const [son, icermeyen] = [sayac.son, sayac.icermeyen].map((s) => s && kucult(s)) as [string | null, string | null];
   const yerler: number[] = [];
-  for (let yer = sayfa.indexOf(bas); yer >= 0; ) {
-    const sonraki = sayfa.indexOf(bas, yer + bas.length);
-    const uzun = sayfa.slice(yer + bas.length, sonraki < 0 ? undefined : sonraki);
-    const bitis = son === null ? -1 : uzun.indexOf(son);
-    const parca = bitis < 0 ? uzun : uzun.slice(0, bitis);
-    if (parca.includes(iceren) && (icermeyen === null || !parca.includes(icermeyen))) yerler.push(yer);
-    yer = sonraki;
+  for (const [alanBasi, alanSonu] of sayacAlanlari(sayac, html)) {
+    const sayfa = butun.slice(alanBasi, alanSonu);
+    for (let yer = sayfa.indexOf(bas); yer >= 0; ) {
+      const sonraki = sayfa.indexOf(bas, yer + bas.length);
+      const uzun = sayfa.slice(yer + bas.length, sonraki < 0 ? undefined : sonraki);
+      const bitis = son === null ? -1 : uzun.indexOf(son);
+      const ham = bitis < 0 ? uzun : uzun.slice(0, bitis);
+      const parca = !sayac.alan_bas ? ham : ham.replace(/(?:<[^<>]*>|\s|&nbsp;)+/g, " ");
+      if (parca.includes(iceren) && (icermeyen === null || !parca.includes(icermeyen))) yerler.push(alanBasi + yer);
+      yer = sonraki;
+    }
   }
   return yerler;
 }
+
+/** ASCII dışı sayılı varlıklar harf olur (`&#304;lke` → `İlke`): satır sayacının sözü sayfada iki biçimde de yazabilir. İşaretleme değişmez. */
+const varlikCoz = (html: string): string =>
+  html.replace(/&#(?:x([0-9a-f]{2,5})|([0-9]{3,6}));/gi, (varlik, onalti: string | undefined, on: string) => {
+    const kod = onalti === undefined ? Number(on) : parseInt(onalti, 16);
+    return kod < 160 || (kod >= 0xd800 && kod <= 0xdfff) ? varlik : String.fromCodePoint(kod);
+  });
 
 const hrefOku = (deger: string): string => deger.trim().replaceAll("&amp;", "&");
 /** Bağlantının adresi; eşleşme, ardından gelen etikete kadar sürer: bağlantının sözü de içindedir. */
@@ -234,15 +260,15 @@ export function yaridaKesik(html: string, belgeMi: (href: string) => boolean): b
 /**
  * Bağlantılarının hepsi önceki satırlarda da AYNI SÖZLE yazan belgelere giden satırların sayısı: ikinci kez yazılan belge okunamamış değildir. Aynı dosyayı başka adla yazan satırda bağlantı yanlış yapıştırılmıştır, belgesi okunamamıştır
  * (sözü «İndir» olan bağlantıda satırın adına bakılır: `Sayfa.baskaAdli`). Listede olmayan her bağlantı (bozuk, başka sitede, paylaş) satırı yinelenen olmaktan
- * çıkarır: yanında listedeki bir belgeye atıf duran bozuk satır sessiz kalmasın. İlk satırdan önceki bağlantılar (menü) satır sayılmaz. Aynı dosyayı iki numarayla veren satırlar zaten iki ögedir, düşülür.
+ * çıkarır: yanında listedeki bir belgeye atıf duran bozuk satır sessiz kalmasın. İlk satırdan önceki (menü) ve sayacın alanından sonraki bağlantılar (altlık) satır sayılmaz. Aynı dosyayı iki numarayla veren satırlar zaten iki ögedir, düşülür.
  */
-function yinelenenSatirlar(ayar: ListeBelgeAyari, { html, sonUrl, yerler }: { html: string; sonUrl: string; yerler: readonly number[] }, ogeler: readonly Sonuc[]): number {
+function yinelenenSatirlar(ayar: ListeBelgeAyari, { html, sonUrl, yerler, listeSonu }: { html: string; sonUrl: string; yerler: readonly number[]; listeSonu: number }, ogeler: readonly Sonuc[]): number {
   const oku = baglantiOkuyucu(ayar);
   const belgeler = new Set(ogeler.map((o) => ("resmi_link" in o ? o.resmi_link : null)));
   const satirlar = new Map<number, Set<string>>();
   let sira = 0;
-  for (const m of html.matchAll(HREF)) {
-    while (sira < yerler.length && yerler[sira]! < m.index) sira += 1;
+  for (const m of html.slice(0, listeSonu).matchAll(HREF)) {
+    while (sira < yerler.length && yerler[sira]! <= m.index + m[0].length) sira += 1; // satırın işareti bağlantının sözü ya da içindeki ilk öğe de olabilir
     if (sira === 0) continue;
     const b = oku(hrefOku(m[1] ?? m[2] ?? m[3]!), sonUrl);
     const soz = m[0].slice(m[0].indexOf(m[1] ?? m[2] ?? m[3]!) + (m[1] ?? m[2] ?? m[3]!).length).replace(/(?:\s|&nbsp;)+/g, " ").trim(); // öznitelikler de: `title` belgenin adı olabilir
@@ -257,11 +283,23 @@ function yinelenenSatirlar(ayar: ListeBelgeAyari, { html, sonUrl, yerler }: { ht
   return Math.max(0, yinelenen - (ogeler.length - belgeler.size));
 }
 
+/** Sayılan satırlardan, bağlantısı alınmayan bir belgeye gidenler çıkarılır. Satır, işaretinden sonraki ilk bağlantınındır. */
+function alinanYerler(ayar: ListeBelgeAyari, html: string, sonUrl: string, yerler: readonly number[], suzulen: ReadonlySet<string>): number[] {
+  const oku = baglantiOkuyucu(ayar);
+  const baglantilar = [...html.matchAll(HREF)];
+  let i = 0;
+  return yerler.filter((yer) => {
+    while (i < baglantilar.length && baglantilar[i]!.index < yer) i += 1;
+    const m = baglantilar[i];
+    return m === undefined || !suzulen.has(oku(hrefOku(m[1] ?? m[2] ?? m[3]!), sonUrl)?.adres ?? "");
+  });
+}
+
 /**
  * `yil`: sayfa bir yılınsa o yıl; numaralar da yılla başlar (SPK) ve başka yılın numarası sayfanın kayıp satırı değildir. `numarasizKalir`: numarası okunamayan satırın da kimliği vardır (`adrestenKimlikli` ya da kurumun
- * kendi künyesi).
+ * kendi künyesi). `ayricaSayilir`: bağlantısı belge olmayan satırı kurumun kendi sayımı söyler (`satirTarihli`, `satir_sayaci`), burada okunamamış sayılmaz: bağlantı menünün de olabilir.
  */
-function sayfaOku(kurum: string, html: string, ayar: ListeBelgeAyari, sayfaAdresi: string, yil: number | null, numarasizKalir: boolean): Sayfa {
+function sayfaOku(kurum: string, html: string, ayar: ListeBelgeAyari, sayfaAdresi: string, yil: number | null, numarasizKalir: boolean, ayricaSayilir = false): Sayfa {
   const baglantiOku = baglantiOkuyucu(ayar);
   const [sayiKalibi, esasKalibi, tarihKalibi, konuKalibi] = [ayar.alanlar.sayi, ayar.alanlar.esas, ayar.alanlar.tarih, ayar.alanlar.konu].map(kalipKur) as [RegExp | null, RegExp | null, RegExp | null, RegExp | null];
   const alinanKalibi = ayar.alinan === null ? null : new RegExp(ayar.alinan, "iu");
@@ -300,11 +338,12 @@ function sayfaOku(kurum: string, html: string, ayar: ListeBelgeAyari, sayfaAdres
   const uyarilar: string[] = [];
   const gorulen = new Set<string>(); // numaralar, numarasız belgelerin kimlikleri, adresler ve "numara adres" çiftleri
   const adlar = new Map<string, { satir: ListeSatiri; adlar: string[] }>(); // adres → satırı ve o adresi yazan satırların adları
-  let atlanan = 0;
-  let baskaAdli = 0;
+  const suzulen = new Set<string>();
+  let [atlanan, okunamayan, baskaAdli] = [0, 0, 0];
   const okunamadi = (): void => {
     ekle(uyarilar, "ayristirma_kaymasi_olasi");
     atlanan += 1;
+    okunamayan += 1;
   };
   for (const { adres, uyar, alinir, satirYeri, onceki, baglantiMetni, metin, numaralar, kendi, belirsiz, uzaklik } of baglantilar) {
     if (!uyar || !alinir) continue;
@@ -378,6 +417,7 @@ function sayfaOku(kurum: string, html: string, ayar: ListeBelgeAyari, sayfaAdres
   for (const { adres, uyar, alinir, benzer, numaralar, kendi, numarasizAd, uzaklik } of baglantilar) {
     if (numarasizAd) okunamadi();
     if (!alinir) {
+      if (uyar && !benzer) suzulen.add(adres);
       if (uyar && benzer && !gorulen.has(adres)) {
         gorulen.add(adres);
         okunamadi();
@@ -388,15 +428,20 @@ function sayfaOku(kurum: string, html: string, ayar: ListeBelgeAyari, sayfaAdres
     // Belgeye benzeyen bağlantının kendi numarası, anıldığı yerden başka bir belgeye yazılmış olsa da kayıptır.
     const kayipNumara = uyar || adres === SAYFA_SONU_ADRESI || uzaklik > enUzak ? undefined : numaralar[kendi];
     if (kayipNumara !== undefined) kayip.add(kayipNumara.sayi);
+    // Adı istenen belgelerinki, bağlantısı belgeye yalnız benziyor (başka tür, başka dizin): okunamayan satırdır.
+    else if (!uyar && !ayricaSayilir && alinanKalibi !== null && adres !== SAYFA_SONU_ADRESI && !gorulen.has(adres)) {
+      gorulen.add(adres);
+      okunamadi();
+    }
   }
   for (const n of kayip) if (yil === null || n.startsWith(`${yil}/`)) okunamadi();
-  return { satirlar, uyarilar, atlanan, baskaAdli };
+  return { satirlar, uyarilar, atlanan, okunamayan, baskaAdli, suzulen };
 }
 
 /**
  * Liste sayfasının numaralı satırları, sayfadaki sırayla. `sayfaAdresi`: göreli bağlantıların çözüleceği adres. Uyarılar:
  *
- * - `ayristirma_kaymasi_olasi`: bir satır okunamadı (`alinan`a uymayan, `benzeri`ne uyan belge; numarasız bülten; numaranın bağlantısı belge kalıbına uymuyor, uzakta ya da yok; satırda iki ayrı numara var). Aynı sayfada bir belgeye yazılan numaranın başka yerde anılması uyarı vermez.
+ * - `ayristirma_kaymasi_olasi`: bir satır okunamadı (`alinan`a uymayan, `benzeri`ne uyan belge; adı `alinan`a uyup bağlantısı belge kalıbına uymayan satır; numarasız bülten; numaranın bağlantısı belge kalıbına uymuyor, uzakta ya da yok; satırda iki ayrı numara var). Aynı sayfada bir belgeye yazılan numaranın başka yerde anılması uyarı vermez.
  *   Bilinen sınır: numarayı bağlantının önünde yazan sayfada, bağlantısı belgeye benzemeyen satırın ardından `numara_uzakligi` içinde numarasız bir belge gelirse numara uyarısız o belgeye yazılır.
  *   Böyle bir satırın numarası sayfada başka bir belgeye de yazıldıysa anmadan ayırt edilemez, uyarı düşmez. Yıl sayfasında (SPK) bağlantısı bozuk, başka yıldan satır da uyarısız düşer.
  * - `eslesme_belirsiz`: aynı numara ya da aynı kimlik iki ayrı belgede; iki satır da kalır. Aynı belgenin yinelenen bağlantısı tek satırdır, uyarı vermez.
@@ -415,7 +460,7 @@ function ucOku(uc: ListeUcu, yanit: string, ayar: ListeBelgeAyari, arama: Readon
   const baglantiOku = baglantiOkuyucu(ayar);
   const okunan = satirlar.filter((s) => baglantiOku(s.adres)?.uyar === true);
   const atlanan = satirlar.length - okunan.length;
-  return { satirlar: okunan, uyarilar: [...(atlanan === 0 ? [] : ["ayristirma_kaymasi_olasi"]), ...uyarilar], atlanan, baskaAdli: 0, toplam };
+  return { satirlar: okunan, uyarilar: [...(atlanan === 0 ? [] : ["ayristirma_kaymasi_olasi"]), ...uyarilar], atlanan, okunamayan: atlanan, baskaAdli: 0, suzulen: new Set(), toplam };
 }
 
 // --- künye -----------------------------------------------------------------------------------------------------------
@@ -578,6 +623,14 @@ function satirDokumu(kurum: string, ayar: ListeBelgeAyari, { bas, son }: NonNull
   return { ogeler, okunamayan, uyarilar: [...(okunamayan > 0 || baglantisiz * 2 > ogeler.length ? ["ayristirma_kaymasi_olasi"] : []), dokum] };
 }
 
+/** Yılın ilk iki ayında, tanınan ama verilecek duyurusu olmayan sayfa mı? Yıl kutusu ile altlık yerindedir; satırı yoksa aralarında belge bağlantısı da yoktur (satırın yapısı değişmiş olurdu). */
+function yilinIlkSayfasiMi(ayar: ListeBelgeAyari, { son, yilSecimi }: NonNullable<KurumEki["satirTarihli"]>, { html, sonUrl }: { html: string; sonUrl: string }, satir: number): boolean {
+  if (!["01", "02"].includes(bugun().slice(5, 7))) return false;
+  const [bas, bitis] = [html.indexOf(yilSecimi), html.lastIndexOf(son)];
+  const oku = baglantiOkuyucu(ayar);
+  return bas >= 0 && bitis > bas && (satir > 0 || ![...html.slice(bas, bitis).matchAll(HREF)].some((m) => oku(hrefOku(m[1] ?? m[2] ?? m[3]!), sonUrl)?.uyar === true));
+}
+
 /** Belgenin kurumda verilecek metni, bölünmeden: yalnız T.C. kimlik no, telefon, e-posta gibi kişisel numaralar maskelenir. Kişi adı MASKELENMEZ. */
 export const duzMetin = numaralariGizle;
 
@@ -605,6 +658,20 @@ function istenenListe(istenen: string, acilan: string): boolean {
   return [...new URL(istenen).searchParams].every(([ad, deger]) => searchParams.get(ad) === deger);
 }
 
+/** Sayfada aynı listenin (`acilan`ın öbür parametrelerini taşıyan) daha büyük numaralı bir sayfasına bağlantı var mı? */
+export function sonrakiSayfaVarMi(html: string, acilan: string, parametre: string, sayfa: number): boolean {
+  const liste = new URL(acilan);
+  liste.searchParams.delete(parametre);
+  for (const m of html.matchAll(HREF)) {
+    const href = hrefOku(m[1] ?? m[2] ?? m[3]!);
+    if (!href.includes(`${parametre}=`) || !URL.canParse(href, acilan)) continue;
+    const url = new URL(href, acilan);
+    const no = url.searchParams.get(parametre) ?? "";
+    if (/^[0-9]{1,6}$/.test(no) && Number(no) > sayfa && url.origin === liste.origin && url.pathname === liste.pathname && istenenListe(liste.href, url.href)) return true;
+  }
+  return false;
+}
+
 const yonlendirme = (ek: KurumEki): { yonlendirmeAzami?: number } => (ek.yonlendirmesiz === true ? { yonlendirmeAzami: 0 } : {});
 
 /** Liste ya da arama sayfasının isteği. */
@@ -628,7 +695,7 @@ async function ara(kurum: string, ayar: ListeBelgeAyari, ek: KurumEki, istemci: 
   if (sayfa > 1 && ayar.sayfa_parametresi === null) throw new AdaptorHatasi("http_400", "sayfa_toplamin_otesinde"); // liste tek sayfadır: ilk sayfa ikinci diye dönmesin
   const numarasizKalir = adrestenKimlikli(ayar) || ek.kunye !== undefined;
   const sayac = ayar.satir_sayaci ?? null;
-  type Okunan = Sayfa & { html: string; sonUrl: string; yerler: number[]; toplam?: number | null };
+  type Okunan = Sayfa & { html: string; sonUrl: string; yerler: number[]; listeSonu: number; toplam?: number | null };
   const satirsiz = (o: Okunan): boolean => o.satirlar.length === 0 && o.atlanan === 0 && o.yerler.length === 0;
   const oku = async (y: number): Promise<Okunan> => {
     const { uc } = ek;
@@ -640,8 +707,11 @@ async function ara(kurum: string, ayar: ListeBelgeAyari, ek: KurumEki, istemci: 
       throw yilli && e instanceof AdaptorHatasi && e.ayrinti === "sahte_basari" ? new AdaptorHatasi("http_404") : e;
     });
     if (!istenenListe(adres, yanit.sonUrl)) throw new AdaptorHatasi("ayristirma", "arama_yonlendirildi");
-    const okunan = uc === undefined ? sayfaOku(kurum, yanit.metin, ayar, yanit.sonUrl, yilli ? y : null, numarasizKalir) : ucOku(uc, yanit.metin, ayar, arama ?? {});
-    return { ...okunan, html: yanit.metin, sonUrl: yanit.sonUrl, yerler: sayac === null ? [] : satirYerleri(sayac, yanit.metin) };
+    const okunan = uc === undefined ? sayfaOku(kurum, yanit.metin, ayar, yanit.sonUrl, yilli ? y : null, numarasizKalir, ek.satirTarihli !== undefined || sayac !== null) : ucOku(uc, yanit.metin, ayar, arama ?? {});
+    const html = sayac === null ? yanit.metin : varlikCoz(yanit.metin);
+    const yerler = sayac === null ? [] : satirYerleri(sayac, html);
+    const listeSonu = sayac === null ? 0 : (sayacAlanlari(sayac, html).at(-1)?.[1] ?? 0);
+    return { ...okunan, html, sonUrl: yanit.sonUrl, listeSonu, yerler: ek.suzulenSayilmaz === true ? alinanYerler(ayar, html, yanit.sonUrl, yerler, okunan.suzulen) : yerler };
   };
 
   // Yeni yılın sayfası ocakta henüz açılmamış ya da boş olabilir: önceki yılınki okunur. Öbür aylarda eksik ya da boş sayfa kaymadır, gizlenmez.
@@ -668,7 +738,8 @@ async function ara(kurum: string, ayar: ListeBelgeAyari, ek: KurumEki, istemci: 
   }
   const fark = sayac === null ? 0 : s.yerler.length - ogeler.length;
   const bilinen = s.baskaAdli + (s.satirlar.length - ogeler.length); // bağlantısı listedeki bir belgeye gitse de okunamadığı bilinen satırlar: yinelenen sayılmaz
-  let okunamayan = fark <= 0 ? 0 : Math.max(0, fark - Math.max(0, yinelenenSatirlar(ayar, s, ogeler) - bilinen));
+  // Sayacı olmayan sayfada yalnız ayrıştırıcının gördüğü satırlar sayılır.
+  let okunamayan = sayac === null ? s.okunamayan + (s.satirlar.length - ogeler.length) : fark <= 0 ? 0 : Math.max(0, fark - Math.max(0, yinelenenSatirlar(ayar, s, ogeler) - bilinen));
   if (okunamayan > 0 || fark < 0) ekle(uyarilar, "ayristirma_kaymasi_olasi");
   if (fark < 0) ekle(uyarilar, "satir_sayaci_uyusmuyor"); // sayfaya uymayan sayaç düşen satırı da göstermezdi; kaç satırın eksik olduğu bilinmez, sayı yazılmaz
 
@@ -681,6 +752,8 @@ async function ara(kurum: string, ayar: ListeBelgeAyari, ek: KurumEki, istemci: 
   const okunanToplam = (ek.uc === undefined ? ek.toplam?.(s.html) : s.toplam) ?? null;
   const yazan = okunanToplam !== null && okunanToplam >= ogeler.length ? okunanToplam : null;
   if (ogeler.length === 0) {
+    const { dokum, kalan } = listeBilgisi(uyarilar);
+    if (dokum !== null && kalan.length === 0 && yilinIlkSayfasiMi(ayar, ek.satirTarihli!, s, dokum.satir)) return AramaSonucu.parse({ ogeler, toplam: 0, uyarilar });
     const satirVar = !satirsiz(s);
     if (!satirVar && sayfa > 1) throw new AdaptorHatasi("http_400", "sayfa_toplamin_otesinde");
     if (satirVar || arama === null || (yazan ?? 0) > 0) throw new AdaptorHatasi("ayristirma_kaymasi", satirVar ? "liste_ogeleri_okunamadi" : "liste_bos");
@@ -693,7 +766,9 @@ async function ara(kurum: string, ayar: ListeBelgeAyari, ek: KurumEki, istemci: 
   if (toplam === null) {
     const boy = ayar.sayfa_satiri;
     toplam = (boy === null ? 0 : (sayfa - 1) * boy) + ogeler.length;
-    if (boy !== null && Math.max(s.satirlar.length + s.atlanan, s.yerler.length) >= boy) ekle(uyarilar, "sonuc_tavani_kesildi"); // dolu sayfa: toplam alt sınırdır
+    const dolu = boy !== null && Math.max(s.satirlar.length + s.atlanan, s.yerler.length) >= boy;
+    const formlu = ek.uc !== undefined || (arama !== null && ayar.arama?.yontem === "post"); // formla arayan sayfanın bağlantıları aramasız listenindir
+    if (dolu || (ayar.sayfa_parametresi !== null && !formlu && sonrakiSayfaVarMi(s.html, sonUrl, ayar.sayfa_parametresi, sayfa))) ekle(uyarilar, "sonuc_tavani_kesildi"); // toplam alt sınırdır
   }
   return AramaSonucu.parse({ ogeler, toplam, uyarilar, ...(okunamayan === 0 ? {} : { okunamayan_satir: okunamayan }) });
 }

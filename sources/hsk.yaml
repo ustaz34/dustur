@@ -54,6 +54,8 @@ genel_adaptor:
   # Yükleme anı (12 hane) yetmez: aynı dakikada yüklenen belgeler var; dosya adının ilk sözcükleri ayırır.
   kimlik_kalibi: '/Eklentiler/([0-9]{12}[a-z]+(?:-[a-z]+){0,2})'
   numara_uzakligi: 120
+  # Satır, liste kutusunda adı «İlke Kararı» yazan bağlantıdır; bağlantının nereye gittiğine bakılmaz. Menüdeki ve altlıktaki bağlantılar sayılmaz.
+  satir_sayaci: { alan_bas: icicerik, alan_son: temizle, bas: '<a ', son: '</a>', iceren: 'ilke kararı', icermeyen: null }
   alanlar:
     sayi: null
     esas: null

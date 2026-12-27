@@ -4,10 +4,11 @@
 // aynı yanıttan aynı sonucu üretir: değerlendirme tek yerde durur ki ikisi ayrışmasın. Saf hesap; çalışma zamanından bağımsızdır (düz Node'da yüklenir).
 //
 // Sağlık ölçütü (çağrı TAMAM iken) dört şartın birleşimidir; biri tutmazsa durum `bozuk`:
-//   1. `toplam` (kaynağın bildirdiği sayı) ≥ manifestin `beklenen_en_az`;
+//   1. `toplam` (kaynağın bildirdiği sayı) ≥ manifestin `beklenen_en_az` ve (yazılıysa) `beklenen_toplam`: ilk sayfası düzgün ama gerisi görünmeyen liste sağlıklı sayılmaz;
 //   2. ayrıştırılıp DÖNEN öğe sayısı (`ogeler.length`) ≥ `beklenen_en_az`;
 //   3. ayrıştırma kayması uyarısı yok (`KAYMA_UYARILARI` ve `KAYMA_UYARI_ONEKLERI`);
 //   4. kaynağın BEKLENEN künye alanları (adaptörün bildirdiği küme: `kanarya-alanlari.ts`) dönen öğelerin yarısından fazlasında boş OLMAMALIDIR (alan kaybı: boş > n/2; n=3'te 2, KVKK n=10'da 6 kayıt; uyarı yazılmasa da kaymadır).
+// Beşincisi yalnız sorusu tarih aralığı taşıyan kaynaktadır (bedesten): dönen tarihler aralığın içindedir, değilse kaynak süzgeci uygulamamıştır.
 // Yalnız `toplam`a bakmak yetmez: adaptör kaynağın bütün öğelerini ayrıştıramadığında (Bedesten `itemType` olayı, 2026-12-21: `toplam` 3470, 0 öğe,
 // `ayristirma_kaymasi_olasi`) kaynak sayıyı bildirdiği için kanarya canlıda "saglikli" görünürdü. Yanıt `AramaSonucu` biçiminde değilse (`AramaSonucu.safeParse` başarısız:
 // `ogeler` dizi değil ya da öğesi künye değil, `uyarilar` dizi/metin değil, `toplam` yok ...) de `bozuk`: ayrıştırma ölçülemiyorsa sağlıklı denmez.
@@ -45,6 +46,7 @@
 //     (`neden: kayma_uyarisi`) görünür, bu yüzden tek kayıt için eşik gevşetilmez.
 //   - Her kaynağın `beklenen_en_az` değeri döndürebileceği öğe sayısını (`boyut`) aşmamalıdır; `test/kanarya-alanlari.test.ts` bunu manifestlerde denetler (B-M6).
 
+import { listeBilgisi } from "./liste-bilgisi";
 import { AramaSonucu, istanbulZamani, type CagriSonucu, type Sebep } from "./tipler";
 
 /** Ayrıştırma/numara kaymasını gösteren uyarılar (tam eşleşme). Her ad `tipler.ts` `BILINEN_UYARILAR`'da kayıtlıdır (`test/kanarya-sonucu.test.ts` denetler). */
@@ -54,11 +56,14 @@ export const KAYMA_UYARILARI = ["ayristirma_kaymasi_olasi", "eksik_esas_no", "es
 export const KAYMA_UYARI_ONEKLERI = ["bilinmeyen_tur:"] as const;
 
 /**
- * `bozuk` nedeni (günlük kodu; metinsiz, sabit küme). Değerlendirme sırası: biçim → toplam eşiği → kayma uyarısı → öğe sayısı eşiği → alan kaybı; ilk tutmayan şart nedendir
+ * `bozuk` nedeni (günlük kodu; metinsiz, sabit küme). Değerlendirme sırası: biçim → toplam eşiği → kayma uyarısı → öğe sayısı eşiği → alan kaybı → tarih aralığı; ilk tutmayan şart nedendir
  * (0 öğe + kayma uyarısı: kök neden kaymadır).
  */
-export const KANARYA_BOZUK_NEDENLERI = ["yanit_bicimi", "esik_toplam", "kayma_uyarisi", "esik_oge", "alan_kaybi"] as const;
+export const KANARYA_BOZUK_NEDENLERI = ["yanit_bicimi", "esik_toplam", "kayma_uyarisi", "esik_oge", "alan_kaybi", "aralik_disi"] as const;
 export type KanaryaBozukNedeni = (typeof KANARYA_BOZUK_NEDENLERI)[number];
+
+/** Manifestin `kanarya` bloğundan bakılanlar; `beklenen_toplam` yalnız `toplam`a uygulanır. */
+export type KanaryaOlcutu = { readonly beklenen_en_az: number; readonly beklenen_toplam?: number | null; readonly govde?: Readonly<Record<string, unknown>> | undefined };
 
 export type KanaryaSonucu = {
   kaynak: string;
@@ -100,14 +105,14 @@ export function kayipAlanlar(ogeler: readonly unknown[], alanlar: readonly strin
  * Kanarya çağrısının sonucunu `KanaryaSonucu`na çevirir. `simdi` epoch ms. `beklenenAlanlar`: kaynağın adaptörünün bildirdiği beklenen künye alanları
  * (`kanaryaBeklenenAlanlar`, `kanarya-alanlari.ts`); verilmezse alan denetimi yapılmaz.
  */
-export function kanaryaSonucu(kaynak: string, beklenenEnAz: number, sonuc: CagriSonucu, simdi: number, beklenenAlanlar: readonly string[] = []): KanaryaSonucu {
-  return kanaryaSonucuNedenli(kaynak, beklenenEnAz, sonuc, simdi, beklenenAlanlar).sonuc;
+export function kanaryaSonucu(kaynak: string, olcut: number | KanaryaOlcutu, sonuc: CagriSonucu, simdi: number, beklenenAlanlar: readonly string[] = []): KanaryaSonucu {
+  return kanaryaSonucuNedenli(kaynak, olcut, sonuc, simdi, beklenenAlanlar).sonuc;
 }
 
 /** `kanaryaSonucu` ve `bozuk` ise nedeni (`KanaryaBozukNedeni`); `saglikli` ve `erisilemedi` için `neden` null (erişilemezliğin nedeni `sonuc.sebep`tir). */
 export function kanaryaSonucuNedenli(
   kaynak: string,
-  beklenenEnAz: number,
+  olcut: number | KanaryaOlcutu,
   sonuc: CagriSonucu,
   simdi: number,
   beklenenAlanlar: readonly string[] = [],
@@ -117,19 +122,23 @@ export function kanaryaSonucuNedenli(
   const veri = sonuc.veri;
   const ham = typeof veri === "object" && veri !== null ? (veri as { toplam?: unknown }).toplam : undefined;
   const toplam = typeof ham === "number" && Number.isInteger(ham) && ham >= 0 ? ham : null;
-  const neden = bozukNedeni(veri, beklenenEnAz, beklenenAlanlar);
+  const neden = bozukNedeni(veri, typeof olcut === "number" ? { beklenen_en_az: olcut } : olcut, beklenenAlanlar);
   return { sonuc: { kaynak, zaman, durum: neden === null ? "saglikli" : "bozuk", toplam }, neden };
 }
 
-/** Dört şartın (dosya başı) ilk tutmayanı; hepsi tutuyorsa `null`. `veri` `AramaSonucu` biçimli olmalı (öğeler künye, `uyarilar` yoksa uyarı yok). */
-function bozukNedeni(veri: unknown, beklenenEnAz: number, beklenenAlanlar: readonly string[]): KanaryaBozukNedeni | null {
+/** Şartların (dosya başı) ilk tutmayanı; hepsi tutuyorsa `null`. `veri` `AramaSonucu` biçimli olmalı (öğeler künye, `uyarilar` yoksa uyarı yok). */
+function bozukNedeni(veri: unknown, { beklenen_en_az: beklenenEnAz, beklenen_toplam, govde = {} }: KanaryaOlcutu, beklenenAlanlar: readonly string[]): KanaryaBozukNedeni | null {
   const arama = AramaSonucu.safeParse(veri);
   if (!arama.success) return "yanit_bicimi";
   const { ogeler, toplam, uyarilar } = arama.data;
-  if (toplam < beklenenEnAz) return "esik_toplam";
+  if (toplam === 0 && ogeler.length === 0 && listeBilgisi(uyarilar).dokum !== null && !uyarilar.some(kaymaUyarisiMi)) return null; // tanınan ama yılın ilk duyurusunu bekleyen sayfa (KGK, ocak–şubat)
+  if (toplam < Math.max(beklenenEnAz, beklenen_toplam ?? 0)) return "esik_toplam";
   if (uyarilar.some(kaymaUyarisiMi)) return "kayma_uyarisi";
   if (ogeler.length < beklenenEnAz) return "esik_oge";
   if (kayipAlanlar(ogeler, beklenenAlanlar).length > 0) return "alan_kaybi";
+  const { tarih_bas: bas, tarih_bit: bit } = govde;
+  const disarida = (gun: string): boolean => (typeof bas === "string" && gun < bas) || (typeof bit === "string" && gun > bit);
+  if (ogeler.some((o) => o.tip === "karar" && o.karar_tarihi !== null && disarida(o.karar_tarihi))) return "aralik_disi";
   return null;
 }
 

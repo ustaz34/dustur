@@ -174,6 +174,21 @@ def test_gecersiz_arsiv_alanlari_reddedilir(uretici, alan, deger):
     assert not _model_ok(zarf), f"pydantic kabul etti {alan}={deger!r}"
 
 
+def test_sonraki_bolum_yalniz_rg_kaleminde_tr_adresi():
+    adres = "tr://rg/2026-12-19/1/b2"
+    for kunye, gecerli in (
+        (_rg(sonraki_bolum=adres), True),
+        (_rg(sonraki_bolum=None), True),
+        (_rg(sonraki_bolum="https://www.resmigazete.gov.tr/x"), False),
+        (_rg(sonraki_bolum=2), False),
+        (_karar(sonraki_bolum=adres), False),
+    ):
+        assert (_sema_ok(_zarf([kunye])), _model_ok(_zarf([kunye]))) == (gecerli, gecerli), kunye
+    # Dolu alan yazılır, boş alan çıktıya hiç yazılmaz (kalemin eski çıktısı değişmez).
+    assert RGKalemi.model_validate(_rg(sonraki_bolum=adres)).model_dump(mode="json")["sonraki_bolum"] == adres
+    assert "sonraki_bolum" not in RGKalemi.model_validate(_rg()).model_dump(mode="json")
+
+
 def test_bilinmeyen_kunye_alani_reddedilir():
     zarf = _zarf([_karar(arsiv_kolu="x")])
     assert not _sema_ok(zarf)

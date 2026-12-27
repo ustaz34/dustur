@@ -1,0 +1,51 @@
+{
+  "durum": "sonuc_var",
+  "uyari": [
+    "boyut_kirpildi"
+  ],
+  "kaynak": "resmi_gazete",
+  "kaynaklar_durumu": [
+    {
+      "kaynak": "resmi_gazete",
+      "durum": "tamam"
+    }
+  ],
+  "sorgu": {
+    "tr_uri": "tr://rg/2026-12-10/1/b2",
+    "depth": "full",
+    "max_tokens": 8000
+  },
+  "sorgu_yorumu": {
+    "notlar": [
+      "metin 4 bölüm, bu 2. bölüm; devamı: tr://rg/2026-12-10/1/b3"
+    ]
+  },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [],
+  "belgeler": [
+    {
+      "kunye": {
+        "tip": "rg",
+        "kaynak": "resmi_gazete",
+        "kimlik": "rg:20261210-1",
+        "tarih": "2026-12-10",
+        "mukerrer": null,
+        "sira": 1,
+        "baslik": "Sentetik uzun kanun",
+        "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261210-1.htm",
+        "bicim": "htm",
+        "resmi_link": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261210-1.htm",
+        "tr_uri": "tr://rg/2026-12-10/1",
+        "sonraki_bolum": "tr://rg/2026-12-10/1/b3"
+      },
+      "mime": "text/html",
+      "metin": "MADDE 12- Sentetik ikinci bölüm metni.",
+      "token_tahmini": 11,
+      "devam_imleci": null,
+      "rol": "ana"
+    }
+  ],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-19T10:00:00+03:00"
+}

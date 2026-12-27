@@ -7,6 +7,7 @@ import { kanaryaBeklenenAlanlar } from "../../../src/kanarya-alanlari";
 import { kanaryaSonucuNedenli } from "../../../src/kanarya-sonucu";
 import "../../../src/kaynak/adaptorler/index";
 import { tihekEki, tihekEkiKur, tihekMetni } from "../../../src/kaynak/adaptorler/tihek";
+import { tihekKunyesiniSuz } from "../../../src/kaynak/tihek-karari";
 import { listeBelgeAdaptoru } from "../../../src/kaynak/adaptorler/liste-belge";
 import { kaynakCagirAyrintili, type CagirManifestleri } from "../../../src/kaynak/cagir";
 import { AdaptorHatasi } from "../../../src/kaynak/hata";
@@ -27,7 +28,7 @@ const KARARLAR = "https://www.tihek.gov.tr/public/images/kararlar";
 const oge = (yil: number, sayi: number, ek: Record<string, unknown> = {}) => ({
   id: sayi,
   baslik: `${yil}/${sayi} Sayılı Kurul Kararı`,
-  aciklama: `Örnek özet ${sayi}.\r\n`,
+  aciklama: `Ayrımcılık iddiası ${sayi}.\r\n`, // büyük sayı gizlenir
   konu: "İhlal Yapıldığına",
   yil: String(yil),
   sayi,
@@ -73,7 +74,7 @@ describe("tihek_listesi", () => {
       kimlik: "tihek:2026-1200",
       tur: "TIHEK_KARARI",
       mahkeme: "Türkiye İnsan Hakları ve Eşitlik Kurumu",
-      daire: "İhlal Yapıldığına: Örnek özet 1200.",
+      daire: "İhlal Yapıldığına: Ayrımcılık iddiası […].",
       esas_no: "",
       karar_no: "2026/1200",
       karar_tarihi: null,
@@ -87,28 +88,57 @@ describe("tihek_listesi", () => {
     const s = await ara(
       yanit(
         5,
-        oge(2026, 5, { aciklama: "<p>&Ouml;rnek &amp; deneme</p>", konu: "&#304;hlal Yap&#305;ld&#305;ğına" }),
-        oge(2026, 4, { aciklama: "Örnek, ornek@ornek.test" }),
-        oge(2026, 3, { aciklama: "örnek ".repeat(200) }),
+        oge(2026, 5, { aciklama: "<p>K&ouml;t&uuml; muamele &amp; ayr&#305;mc&#305;l&#305;k iddias&#305;</p>", konu: "&#304;hlal Yap&#305;ld&#305;ğına" }),
+        oge(2026, 4, { aciklama: "Başvuru, ornek@ornek.test" }),
+        oge(2026, 3, { aciklama: "başvuru ".repeat(200) }),
         oge(2026, 2, { aciklama: null }),
         oge(2026, 1, { konu: "" }),
       ),
     ).sonuc;
     const daireler = (s.ogeler as Kunye[]).map((k) => k.daire!);
-    expect([daireler[0], daireler[1], daireler[3], daireler[4]]).toEqual(["İhlal Yapıldığına: Örnek & deneme", "İhlal Yapıldığına: Örnek, [EPOSTA]", "İhlal Yapıldığına", "Örnek özet 1."]);
+    expect([daireler[0], daireler[1], daireler[3], daireler[4]]).toEqual(["İhlal Yapıldığına: Kötü muamele & ayrımcılık iddiası", "İhlal Yapıldığına: Başvuru, […]", "İhlal Yapıldığına", "Ayrımcılık iddiası 1."]);
     expect(daireler[2]!.length).toBeLessThanOrEqual(400);
     expect(s.uyarilar).toEqual([]);
   });
 
   // Kurum kapattığı adın yerine «…» yazar: kısaltma onunla karışmasın.
   test("kısaltılan özet bunu söyler, sözcüğün ortasından kesilmez; sığan özet ve kurumun kendi imi olduğu gibi kalır", async () => {
-    const sigan = `${"örnek ".repeat(60)}… A.Ş.`;
-    const s = await ara(yanit(2, oge(2026, 3, { aciklama: "örnek ".repeat(200) }), oge(2026, 2, { aciklama: sigan }))).sonuc;
+    const sigan = `${"başvuru ".repeat(40)}… tarafından`;
+    const s = await ara(yanit(2, oge(2026, 3, { aciklama: "başvuru ".repeat(200) }), oge(2026, 2, { aciklama: sigan }))).sonuc;
     const [uzun, kisa] = (s.ogeler as Kunye[]).map((k) => k.daire!);
-    expect(uzun).toMatch(/^İhlal Yapıldığına: (?:örnek )+\[kısaltıldı\]$/);
+    expect(uzun).toMatch(/^İhlal Yapıldığına: (?:başvuru )+\[kısaltıldı\]$/);
     expect(uzun!.length).toBeGreaterThan(380);
     expect(kisa).toBe(`İhlal Yapıldığına: ${sigan}`);
     expect(listeAyari("tihek", manifestler)!.sabit_not).toMatch(/«…».*«\[kısaltıldı\]»/);
+  });
+
+  // Kurum adı «…» ile kapatmayı unutabilir: özet kararın metniyle aynı kapalı sözlükten geçer. Karar türü geçmez, sözlük «İhlal» sözünü de gizlerdi.
+  test("özette kalan kişi ve kuruluş adı gizlenir, kurumun kapattığı yer ve konu kalır", async () => {
+    const ozet = "Örnekad UYDURMASOY tarafından … hakkında yapılan, Uydurmaca Örnek A.Ş. işyerinde engellilik temelinde ayrımcılık iddiasına ilişkin başvuru.";
+    const [k] = (await ara(yanit(1, oge(2026, 5, { aciklama: ozet }))).sonuc).ogeler as Kunye[];
+    expect(k!.daire).toBe("İhlal Yapıldığına: […] tarafından … hakkında yapılan, […] işyerinde engellilik temelinde ayrımcılık iddiasına ilişkin başvuru.");
+    // Süzgeçten önce saklanmış künye okunurken süzülür; süzülmüşü ve yalnız türü taşıyanı değişmez.
+    expect(tihekKunyesiniSuz(`İhlal Yapıldığına: ${ozet}`)).toBe(k!.daire);
+    const uzun = `İhlal Yapıldığına: […] ${"başvuru ".repeat(40)}[kısaltıldı]`;
+    for (const ayni of [k!.daire!, uzun, "İhlal Yapıldığına", "2026/5 Sayılı Kurul Kararı"]) expect(tihekKunyesiniSuz(ayni)).toBe(ayni);
+    expect(tihekKunyesiniSuz(ozet)).not.toMatch(/Örnekad|UYDURMASOY|Uydurmaca/);
+    expect(tihekKunyesiniSuz("İhlal Yapıldığına: Başvuru, [EPOSTA]")).toBe("İhlal Yapıldığına: Başvuru, […]");
+  });
+
+  // Yalnız kurumun yazdığı türler açık kalır: kısa ya da iki noktalı olması bir sözü tür yapmaz.
+  test("karar türü sanılan ad da gizlenir; bilinen türler olduğu gibi kalır", async () => {
+    const AD = "Örnekad Uydurmasoy'un başvurusu";
+    for (const daire of [AD, `${AD}: ayrımcılık iddiası`, `İhlal Yapıldığına ${AD}`, `İncelenemezlik: ${AD}`, `2026/5 Sayılı Kurul Kararı: ${AD}`, "Örnekad Uydurmasoy: İhlal Yapıldığına"]) {
+      const suzulen = tihekKunyesiniSuz(daire);
+      expect(suzulen).not.toMatch(/Örnekad|Uydurmasoy/);
+      expect(tihekKunyesiniSuz(suzulen), daire).toBe(suzulen);
+    }
+    for (const tur of ["İhlal Yapıldığına", "İhlal Yapılmadığına", "İncelenemezlik", "Karar Verilmesine Yer Olmadığına"]) {
+      for (const daire of [tur, `${tur}: Ayrımcılık iddiası`]) expect(tihekKunyesiniSuz(daire)).toBe(daire);
+    }
+    const [k] = (await ara(yanit(1, oge(2026, 5, { konu: AD, aciklama: "Ayrımcılık iddiası" }))).sonuc).ogeler as Kunye[];
+    expect(k!.daire).toBe(tihekKunyesiniSuz(`${AD}: Ayrımcılık iddiası`));
+    expect(k!.daire).not.toMatch(/Örnekad|Uydurmasoy/);
   });
 
   // Özette ad çıkarsa kapatan tek satır `tihek.ts: OZET_VERILIR`dir (izin belgesi §6).
@@ -118,7 +148,7 @@ describe("tihek_listesi", () => {
       return ((await listeBelgeAdaptoru("tihek", listeAyari("tihek", manifestler)!, ek).islemler["ara"]!(istemci, {})) as AramaSonucu).ogeler.map((o) => (o as Kunye).daire);
     };
     expect(await oku(tihekEkiKur(false))).toEqual(["İhlal Yapıldığına", "2026/1 Sayılı Kurul Kararı"]);
-    expect(await oku(tihekEki)).toEqual(["İhlal Yapıldığına: Örnek özet 2.", "Örnek özet 1."]);
+    expect(await oku(tihekEki)).toEqual(["İhlal Yapıldığına: Ayrımcılık iddiası 2.", "Ayrımcılık iddiası 1."]);
   });
 
   test("numara: başlıkta yoksa yıl ve sayı alanından; ikisi de yoksa satır verilmez, söylenir", async () => {
@@ -244,7 +274,7 @@ describe("araç", () => {
 
   test("konu araması sayfalanır; neyin arandığı yazar", async () => {
     const d = aracDuzeni("tihek", site);
-    const [ilk, son] = [await d.ara({ sorgu: "Örnek özet" }), await d.ara({ sorgu: "Örnek özet", sayfa: 3 })];
+    const [ilk, son] = [await d.ara({ sorgu: "Ayrımcılık iddiası" }), await d.ara({ sorgu: "Ayrımcılık iddiası", sayfa: 3 })];
     expect([ilk.toplam, kimlikler(ilk).length, kimlikler(son)]).toEqual([25, 10, [80, 79, 78, 77, 76].map((n) => `tihek:2024-${n}`)]);
     expect(notlar(ilk)).toContain("tihek: sitenin aramasında arandı; karar metinlerine bakılıp bakılmadığı bilinmiyor");
     expect(notlar(ilk)).toContain("listede karar tarihi yazmaz");
@@ -253,9 +283,9 @@ describe("araç", () => {
 
   test("sonraki sayfa söylenir, son sayfada söylenmez", async () => {
     const d = aracDuzeni("tihek", site);
-    expect(notlar(await d.ara({ sorgu: "Örnek özet" }))).toContain("tihek: toplam 25 karar; sonrası için sayfa: 2");
+    expect(notlar(await d.ara({ sorgu: "Ayrımcılık iddiası" }))).toContain("tihek: toplam 25 karar; sonrası için sayfa: 2");
     expect(notlar(await d.ara({ sayfa: 2 }))).toContain("tihek: toplam 25 karar; sonrası için sayfa: 3");
-    for (const z of [await d.ara({ sorgu: "Örnek özet", sayfa: 3 }), await d.ara({ sorgu: "özet 95" })]) expect(notlar(z)).not.toContain("sonrası için");
+    for (const z of [await d.ara({ sorgu: "Ayrımcılık iddiası", sayfa: 3 }), await d.ara({ sorgu: "iddiası 95" })]) expect(notlar(z)).not.toContain("sonrası için");
   });
 
   test("tarih süzgeci yıl olarak uygulanır ve bu yazar", async () => {
@@ -264,9 +294,9 @@ describe("araç", () => {
     expect(kimlikler(z)).toEqual(Array.from({ length: 10 }, (_, n) => `tihek:2025-${90 - n}`));
     expect(notlar(z)).toContain("tihek: tarih süzgeci yıl olarak uygulandı (2025); listede gün yazmaz, aralığın dışında kalan karar da gelebilir");
     expect(z.uyari).not.toContain("filtre_yok_sayildi");
-    expect(notlar(await d.ara({ sorgu: "Örnek", tarih_baslangic: "2025-01-01" }))).toContain("uygulandı (2025 ve sonrası)");
-    expect(notlar(await d.ara({ sorgu: "Örnek", tarih_bitis: "2025-01-01" }))).toContain("uygulandı (2025 ve öncesi)");
-    expect(notlar(await d.ara({ sorgu: "Örnek", tarih_baslangic: "2024-01-01", tarih_bitis: "2025-01-01" }))).toContain("uygulandı (2024–2025)");
+    expect(notlar(await d.ara({ sorgu: "iddiası", tarih_baslangic: "2025-01-01" }))).toContain("uygulandı (2025 ve sonrası)");
+    expect(notlar(await d.ara({ sorgu: "iddiası", tarih_bitis: "2025-01-01" }))).toContain("uygulandı (2025 ve öncesi)");
+    expect(notlar(await d.ara({ sorgu: "iddiası", tarih_baslangic: "2024-01-01", tarih_bitis: "2025-01-01" }))).toContain("uygulandı (2024–2025)");
   });
 
   test("numarayla: yalnız o karar; başka numara döndüyse «yok» denmez", async () => {

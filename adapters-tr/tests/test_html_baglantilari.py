@@ -23,6 +23,11 @@ def test_bosluklar_teke_iner_href_kirpilir():
     assert html_baglantilari('<a href="  x.htm \n"> çok \t\n boşluk\u00a0\u00a0var </a>') == [("x.htm", "çok boşluk var")]
 
 
+def test_gorunmez_yonerge_karakterleri_baglanti_metnine_girmez():
+    html = '<a href="/a">Karar&#xE0049;&#xE007F; <b>met&#x202E;ni</b></a><a href="/b">x &#x2066; y</a><a href="/c">&rlm;&#xE0041;</a><a href="/d">millî i&#x307;ş</a>'
+    assert html_baglantilari(html) == [("/a", "Karar metni"), ("/b", "x y"), ("/c", ""), ("/d", "millî i\u0307ş")]
+
+
 @pytest.mark.parametrize(
     "html",
     ["<a>href yok</a>", "<a href>değersiz</a>", '<a href="">boş</a>', '<a href="   ">boşluk</a>', '<a name="x" id="y">çapa</a>', "", "yalnız metin"],

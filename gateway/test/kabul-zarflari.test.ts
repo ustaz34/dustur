@@ -20,7 +20,7 @@ const DOSYA = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "tools",
 const SIMDI = Date.UTC(2026, 11, 22, 9, 0, 0);
 
 const kunye = (no: number, ek: Record<string, unknown> = {}) =>
-  Kunye.parse({ ...ornekOge("bedesten", no), esas_no: `2020/${no}`, karar_no: `2021/${no}`, tr_uri: `tr://yargitay/9-hukuk-dairesi/2020-${no}/2021-${no}`, ...ek });
+  Kunye.parse({ ...ornekOge("bedesten", no), karar_tarihi: "2021-03-15", esas_no: `2020/${no}`, karar_no: `2021/${no}`, tr_uri: `tr://yargitay/9-hukuk-dairesi/2020-${no}/2021-${no}`, ...ek });
 const tamam = (ogeler: Kunye[], toplam: number): KaynakSonucu => ({ kaynak: "bedesten", tamam: true, ogeler, toplam, uyarilar: [] });
 const hata = (sebep: Sebep, ayrinti?: string): KaynakSonucu => ({ kaynak: "bedesten", tamam: false, sebep, ...(ayrinti === undefined ? {} : { ayrinti }) });
 

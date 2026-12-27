@@ -43,6 +43,7 @@ import {
   tarihCoz,
   temizMetin,
 } from "../../src/kaynak/ortak";
+import { tekSatir } from "../../src/metin-kesimi";
 import * as tipler from "../../src/tipler";
 import * as trUri from "../../src/tr-uri";
 import { KANUN_NO_AZAMI_HANE } from "../../src/tr-uri";
@@ -297,6 +298,23 @@ test("ekle: aynı uyarı bir kez yazılır, sıra korunur", () => {
   ekle(u, "filtre_yok_sayildi");
   ekle(u, "boyut_kirpildi");
   expect(u).toEqual(["boyut_kirpildi", "filtre_yok_sayildi"]);
+});
+
+// Etiketsiz (düz metin) alanlar `htmlMetne`den geçmez: süzgeç ortak yardımcılardadır. Vakalar Python `test_ortak.py`dekilerle aynıdır.
+describe("görünmez yönerge karakterleri düz alana girmez", () => {
+  const GORUNMEZ_VAKALARI = [
+    ["Karar\u{e0049}\u{e007f} metni", "Karar metni"],
+    ["a \u202e b\u202c", "a b"],
+    ["\u2066\u061c\u{e0041}", ""],
+    ["hâkim i\u0307şçi kâ\xadğıt a\u0302 x\u200dy", "hâkim i\u0307şçi kâ\xadğıt a\u0302 x\u200dy"],
+  ] as const;
+  test.each(GORUNMEZ_VAKALARI)("%j → %j", (girdi, beklenen) => {
+    expect(temizMetin(girdi)).toBe(beklenen);
+    expect(tekSatir(girdi)).toBe(beklenen);
+    const ham = metinYaDaNone(girdi);
+    expect(ham === null).toBe(beklenen === "");
+    expect((ham ?? "").replace(/ +/g, " ")).toBe(beklenen);
+  });
 });
 
 describe("temizMetin", () => {

@@ -124,7 +124,7 @@ describe("sıra ve notlar", () => {
     const r = await ara("TBK kira bedelinin tespiti");
     expect(r.nolar).toEqual(["6098", "193"]);
     expect(r.zarf.sonuclar[0]).toMatchObject({ kimlik: "bedesten_mevzuat:6098", kaynak_kolu: "canli", eslesen_maddeler: [{ tr_uri: "tr://kanun/6098/m344" }, { tr_uri: "tr://kanun/6098/m345" }] });
-    expect(r.zarf).toMatchObject({ toplam: 2, uyari: ["bayat_veri"], durum: "sonuc_var" });
+    expect(r.zarf).toMatchObject({ toplam: 2, uyari: [], durum: "sonuc_var" });
     expect(r.notlar("arama_yolu:")).toEqual(["arama_yolu: ifadede anılan kanun numarayla arandı (6098 = TÜRK BORÇLAR KANUNU), konusu arşivin kanun maddelerinde («kira bedelinin tespiti»); ilk sonuç anılan kanundur, öbürleri aynı konuyu düzenleyen kanunlar"]);
     expect(r.notlar("eslesen_maddeler")).toEqual(["eslesen_maddeler alıntıları arşiv kopyasındandır (alınma tarihi 2026-12-15); yürürlükteki metin için mevzuat_getir(tr_uri: tr://kanun/6098/m344, depth: full)"]);
   });
@@ -212,7 +212,7 @@ describe("sıra ve notlar", () => {
 
   test("arşiv kapalıysa ya da düştüyse kanun yine gelir", async () => {
     const kapali = await ara("TBK kira bedelinin tespiti", KAYNAK, { arsiv: false });
-    expect([kapali.nolar, kapali.zarf.uyari]).toEqual([["6098"], [BELIRSIZ]]);
+    expect([kapali.nolar, kapali.zarf.uyari]).toEqual([["6098"], ["konu_aranmadi", BELIRSIZ]]);
     expect(kapali.notlar("konu:")).toEqual(["konu: arşiv bu ortamda kapalı; madde araması yapılamadı"]);
     arsiv.kol = { ...BOS, uyarilar: ["arsiv_kolu_hata/zaman_asimi"], basarisiz: "zaman_asimi" };
     const dustu = await ara("TBK kira bedelinin tespiti");

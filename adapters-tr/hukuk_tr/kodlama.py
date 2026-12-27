@@ -214,6 +214,14 @@ _BLOK = frozenset(
 _HUCRE = frozenset({"td", "th"})
 _BOSLUK = re.compile(r"\s+")
 _YATAY_BOSLUK = re.compile(r"[^\S\n]+")
+_GORUNMEZ = re.compile("[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\U000e0000-\U000e007f]")
+"""Ekranda görünmeyen ama metinde okunan karakterler: etiket harfleri ve yön imleri. Belgeye gizli yönerge yazmaya yarar, Türkçe metinde işi yoktur."""
+
+
+def gorunmezsiz(metin: str) -> str:
+    """Kaynaktan gelen metinden görünmez karakterleri atar (HTML metni, bağlantı metni, PDF sayfası ve `_ortak`taki düz alan yardımcıları)."""
+    return _GORUNMEZ.sub("", metin)
+
 
 _BOS = frozenset(
     "area base basefont bgsound br col embed frame hr img input keygen link meta param source track wbr".split()
@@ -719,7 +727,7 @@ class _MetinAyrisici(_Ayrisici):
         if self._bekleyen:
             self._bekleyeni_yaz()
         metin = "".join(_duzlestir(self._parcalar))
-        satirlar = (_YATAY_BOSLUK.sub(" ", satir).strip() for satir in metin.split("\n"))
+        satirlar = (_YATAY_BOSLUK.sub(" ", gorunmezsiz(satir)).strip() for satir in metin.split("\n"))
         return "\n".join(satir for satir in satirlar if satir)
 
 
@@ -751,7 +759,7 @@ class _BaglantiAyrisici(_Ayrisici):
         if self._acik is None:
             return
         self._dugum_kes()
-        self.baglantilar.append((self._acik, " ".join(" ".join(self._dugumler).split())))
+        self.baglantilar.append((self._acik, " ".join(gorunmezsiz(" ".join(self._dugumler)).split())))
         self._acik = None
         self._dugumler = []
 

@@ -206,7 +206,7 @@ export function yuzIs(kimlik: (k: Karar) => string): TekliIs[] {
 
 // --- K6: işaretli girdi ------------------------------------------------------------------------------------------------------
 
-/** Girdinin ve kaynağın her alanına konan işaretler; günlükte hiçbiri geçmemelidir. Sayılar atıfın numaralarıdır. */
+/** Girdinin ve kaynağın her alanına konan işaretler; günlükte hiçbiri geçmemelidir. Sayılar atfın numaralarıdır. */
 export const ISARETLER = ["isaretad", "isaretatif", "isaretkonu", "isaretgirdi", "isaretsorgu", "isaretkimlik", "isaretmetin", "isaretkunye", "isarethata", "774411", "774412"];
 export const ISARETLI_KANUN: Kanun = { no: "6098", ad: "İSARETKUNYE BORÇLAR KANUNU", maddeler: ["344", "649"], metin: "MADDE 344 – isaretmetin hükmü isaretsorgu.\n\nMADDE 649 – isaretmetin." };
 export const ISARETLI_KARAR: Karar = { daire: "9. Hukuk Dairesi", esas: "2018/774411", karar: "2019/774412", konular: ["isaretgirdi", "isaretkonu"], metin: "isaretmetin gerekçesi, isaretkonu ve isaretsorgu geçer." };

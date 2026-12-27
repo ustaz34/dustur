@@ -25,6 +25,7 @@
 //   * Görülmeyen: resimle doldurulmuş eski şekil (`v:fill`), eski WordArt yazısı (`v:textpath`), dar resim, aralarında çok yazı olan küçük resimler.
 
 import { GOVDE_RESIM_UYARISI } from "../govde-resim";
+import { gorunmezsiz } from "../gorunmez";
 import { AdaptorHatasi } from "./hata";
 import { ResimKumesi, resimPayi } from "./pdf-resim";
 
@@ -772,7 +773,8 @@ export async function docxOku(b: Uint8Array): Promise<{ metin: string; resim: nu
  *   Metni olmayan belgede büyük resim bulunduysa uyarı hatadan önce yazılmıştır.
  */
 export async function docxMetne(b: Uint8Array, uyarilar: string[]): Promise<string> {
-  const { metin, buyukResim, gomulu } = await docxOku(b);
+  const { metin: ham, buyukResim, gomulu } = await docxOku(b);
+  const metin = gorunmezsiz(ham);
   if (buyukResim + gomulu > 0) uyarilar.push(GOVDE_RESIM_UYARISI);
   if (metin === "") throw new AdaptorHatasi("pdf_donusturulemedi", "metin_katmani_yok");
   return metin;

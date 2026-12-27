@@ -338,7 +338,8 @@ export async function ara(istemci: KaynakIstemcisi, govde: Record<string, unknow
   const liste = listeAyristir(y.metin, sayfaNo, adres);
   const uyarilar: string[] = [];
   // Okunamayan ya da tanınmayan öğe (kısmi kayma) ve okunamayan sayfalama (kaç sayfa olduğu bilinmiyor: `toplam` kesin değil): okunan döner ama sessizce değil.
-  if (liste.atlanan > 0 || liste.sayfalamaBelirsiz) ekle(uyarilar, "ayristirma_kaymasi_olasi");
+  // Sorgusuz liste çok sayfalıdır: sayfa bağlantısı hiç görünmüyorsa sayfalamanın yapısı değişmiştir, ilk sayfanın sayısı toplam sanılmasın.
+  if (liste.atlanan > 0 || liste.sayfalamaBelirsiz || (sorgu === null && liste.sonSayfa === null)) ekle(uyarilar, "ayristirma_kaymasi_olasi");
 
   if (liste.ogeler.length === 0) {
     // Bölüm var, öğe yok, sayfa sonuç gösterdiğine dair kanıt yok (kanıt varsa `listeAyristir` zaten kayma fırlattı). Sonraki sayfada: sayfa toplamın ötesindedir.

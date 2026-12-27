@@ -119,6 +119,7 @@ const BEKLENEN_GECERLI_ZARF = [
   "gecerli_kaynak_kapali",
   "gecerli_kurum_belgesi",
   "gecerli_resmi_veri",
+  "gecerli_rg_bolumu",
   "gecerli_sonuc_var",
   "gecerli_sonuc_yok",
   "gecerli_takip",
@@ -374,6 +375,19 @@ test("test_arama_sonucu_okunamayan_satir (Tur 18: sayılan ama verilemeyen satı
   for (const [n, gecerli] of [[1, true], [162, true], [0, false], [-1, false], [1.5, false], ["1", false], [null, false]] as const) {
     const veri = { ...arama, okunamayan_satir: n };
     expect([AramaSonucu.safeParse(veri).success, semaKabul(veri)], String(n)).toEqual([gecerli, gecerli]);
+  }
+});
+
+test("test_arama_sonucu_okunamayan_adlar (en çok beş kısa dosya adı; bağlantı kuracak karakter yok; yoksa yazılmaz)", () => {
+  const ajv = new Ajv2020({ strict: false, validateFormats: false });
+  const sema = json(join(SEMALAR, "zarf.schema.json"));
+  const semaKabul = ajv.addSchema(sema).compile({ $ref: `${sema.$id}#/$defs/AramaSonucu` });
+  const arama = { ogeler: [], toplam: 0, uyarilar: [], okunamayan_satir: 6 };
+  expect(AramaSonucu.parse(arama)).not.toHaveProperty("okunamayan_adlar");
+  const ad = "20261218-1-1.pdf";
+  for (const [adlar, gecerli] of [[[ad], true], [Array(5).fill(ad), true], [["x".repeat(80)], true], [[], false], [Array(6).fill(ad), false], [["x".repeat(81)], false], [["a b"], false], [["ğ.htm"], false], [["20261218_dosyalar/20261218-3.htm"], true], [["20261218%09-3.htm"], true], [["a](b"], false], [["<b>"], false], [["a`b"], false], [["a|b"], false], [["a:b"], false], [["a//b"], false], [["//a"], false], [["a/b/"], true], [[""], false], [[1], false], [ad, false], [null, false]] as const) {
+    const veri = { ...arama, okunamayan_adlar: adlar };
+    expect([AramaSonucu.safeParse(veri).success, semaKabul(veri)], JSON.stringify(adlar)).toEqual([gecerli, gecerli]);
   }
 });
 

@@ -21,6 +21,9 @@
 //     olabilecekse `sorgu_dar_olabilir` düşer. Bulunamayan ifade açılmamış bir kısaltma taşıyor ya da hiç Türkçe karakter taşımıyorsa `yazim:` notu ne yazılacağını söyler.
 //   - Konu aramasının 1. sayfasında, bitmiş zarfa en sonda `yakin_maddeler` eklenir (`yakin-maddeler.ts`): kanunların öbür eşleşen maddeleri arşivin aynı sorgusundan gelir (`kanunIci`), `kanun_dili` verildiyse asıl
 //     arşiv araması bittikten sonra ikinci bir arama yapılır: D1 sorguları sıraya koyar, koşut başlasaydı asıl aramanın süresini yerdi. `sonuclar`, `uyari` ve ipucu bunlardan etkilenmez; alan yazılmayan yanıt, alan hiç yokmuş gibidir.
+//   - Bilinmeyen söylenir: konu maddelerde aranamadıysa (arşiv kapalı, aranan türden metin yok ya da az, okuma hakkı dolu) `konu_aranmadi` (`konuAranmadi`); kanun araması boş döndüyse `mevzuat_getir`in sözü ve `eslesme_belirsiz`
+//     (`bosKanunNotlari`); canlı arama künye vermeyip arşiv başka belgeler verdiyse `eslesme_belirsiz` (`arananGelmedi`); arşivdeki kayıt kısmiyse, gece takibi bekleyen değişiklik gördüyse ya da bakamadıysa `bayat_veri`
+//     (`arsivinTazeligi`, `alinti-tazeligi.ts`). Metnin yaşı ölçüt değildir: takip yalnız değiştiğini gördüğü mevzuatı yeniler.
 //
 // --- mevzuat_getir (zincir) --------------------------------------------------------------------------------------------------
 // Hedef tür: `tr://kanun/…` (ve `mevzuat_no` girdisi) Kanun'dur; `tr://yonetmelik|teblig|cbk|khk/<mevzuat_no>[/m<madde>]` Task 6'da eklendi. Kanun dışı türlerde adım 1 numarayı tür
@@ -112,7 +115,8 @@ import { adiniSoyledigi } from "../arsiv/kanun-numarasi";
 import { eskiSeriKanunuMu, guncelKanunTertibiMi } from "../arsiv/kanun-seri";
 import { cagrisiYaniltir, kanunNoNormal as numaraNormal, maddeAlani } from "../arsiv/madde-yazimi";
 import type { ArsivKoluUyarisi } from "../arsiv/ara";
-import { arsivMevzuatAra, arsivMevzuatGetir, ayniMevzuat, KISMI_KANUN_NOTU, MEVZUAT_ARA_BUTCESI_MS, MEVZUAT_SAYFA_NOTU, type ArsivMevzuatAraGirdisi, type MevzuatKolu } from "../arsiv/mevzuat-kolu";
+import { arsivMevzuatAra, arsivMevzuatGetir, ayniMevzuat, eksikBelgeSayisi, eksikKanunSayisi, KISMI_KANUN_NOTU, MEVZUAT_ARA_BUTCESI_MS, MEVZUAT_SAYFA_NOTU, type ArsivMevzuatAraGirdisi, type MevzuatKolu } from "../arsiv/mevzuat-kolu";
+import { OKUMA_KOTASI_UYARISI } from "../arsiv/okuma-kotasi";
 import { maddeDagilimi, sayimBilgisi, sayimHatasi } from "../arsiv/sayim/oku";
 import { KAPSAM_SINIRLARI } from "../arsiv/sayim/toplama";
 import { gunluk } from "../arsiv/sicak-depo";
@@ -152,6 +156,9 @@ import { ASAMA2_TURLERI, ayristir, DIGER_MEVZUAT_TURLERI, KANUN_NO_AZAMI_HANE, k
 import { trKucuk } from "../turkce";
 import { ajanIpucu, anlamBildirimi, ARSIV_KAYNAGI, arsivToplamNotu, engelYakin, zarflariBirlestir, Zarf, type ArsivKolu, type BelgeGorunumu, type Sayfalama } from "../zarf";
 import type { AracBaglami } from "./baglam";
+import { gecmisModulu } from "./gecmis-modulu";
+import type { Alinti } from "./alinti-tazeligi";
+import type { TakipDurumu } from "./mevzuat-takip-govde";
 import { dipnotBlogu, dipnotlariBul, dipnotluMetin, type DipnotSonucu } from "./dipnot";
 import { baslikOlabilir, duzImleriAyracla, kenarBasligi, sonrakiBasliklariAt } from "./kenar-basligi";
 import {
@@ -321,7 +328,7 @@ const GOV_METIN_NO_KALIBI = new RegExp(`^[0-9]{1,${GOV_METIN_NO_AZAMI_HANE}}$`);
 const GOV_KIMLIK_KALIBI = new RegExp(`^mevzuat_gov:([0-9]{1,2})\\.([0-9]{1,2})\\.([0-9]{1,${GOV_METIN_NO_AZAMI_HANE}})$`);
 
 /** Künye bir Kanun mu? `tr://kanun/` adresi (iki adaptör de yalnız Kanun için üretir), yoksa tür metni `Kanun` ya da kod `1`. */
-function kanunMu(k: MevzuatKunye): boolean {
+function kanunMu(k: Pick<MevzuatKunye, "tur" | "tr_uri">): boolean {
   return (k.tr_uri !== null && k.tr_uri.startsWith("tr://kanun/")) || trKucuk(k.tur.trim()) === "kanun" || k.tur.trim() === "1";
 }
 
@@ -392,7 +399,7 @@ export function mevzuatTekillestir(ogeler: readonly Sonuc[]): { ogeler: Sonuc[];
 }
 
 /** `tur` girdisinin arşiv künyelerine süzgeci: tür adı (slug), Bedesten tür kodları ya da Kanun için `kanunMu`. `tur` verilmezse süzgeç yok. */
-function arsivTurSuzgeci(tur: string | undefined): ((k: MevzuatKunye) => boolean) | undefined {
+function arsivTurSuzgeci(tur: string | undefined): ((k: Pick<MevzuatKunye, "tur" | "tr_uri">) => boolean) | undefined {
   if (tur === undefined) return undefined;
   const ad = slug(tur);
   const kodlar = (bedestenTurKodlari(tur) ?? []).map((k) => slug(k));
@@ -419,16 +426,52 @@ function alintiNotu(sonuclar: readonly Sonuc[]): string[] {
   ];
 }
 
+const alintisiVar = (a: MevzuatKunye): boolean => (a.eslesen_maddeler ?? []).length > 0;
+
+/** Arama bittikten sonra gece takibinin durumu en çok bu kadar beklenir. */
+const TAKIP_DURUMU_BUTCESI_MS = 1_000;
+type Tazelik = { eski: boolean; not: string };
+/** Gece takibi kanunu, KHK'yı ve Cumhurbaşkanlığı kararnamesini izler. */
+const takibi = (k: MevzuatKunye): Pick<Alinti, "izlenir" | "g"> => {
+  if (kanunMu(k)) return { izlenir: true };
+  const g = (["khk", "cbk"] as const).find((t) => hedefTuruMu(k.tur, t));
+  return g === undefined ? { izlenir: false } : { izlenir: true, g };
+};
+/**
+ * Yanıtın arşivden aldığı metinler (canlı künyeye eklenen alıntı, `canlilar`da olmayan kayıt) bugün de geçerli mi; öyle metin yoksa `null`. Kısmi kayıtta maddenin ne zamanki metin olduğu bilinmez: takibe sorulmaz, canlı künye
+ * de kaydın `tamlik`ını taşımaz. Öbürlerine gece takibinin bakıp bakmadığını `alinti-tazeligi.ts` söyler; `okuma` aramayla birlikte başlatılmıştır.
+ */
+async function arsivinTazeligi(ab: ArsivBaglami, okuma: Promise<TakipDurumu>, kol: ArsivKolu, canlilar: readonly Sonuc[], simdi: number): Promise<Tazelik | null> {
+  const okunanlar = kol.ogeler.filter(mevzuatKunyesiMi).filter((k) => alintisiVar(k) || !canlilar.some((s) => mevzuatKunyesiMi(s) && ayniMevzuat(s, k)));
+  if (okunanlar.length === 0) return null;
+  const kismiler = okunanlar.filter((k) => k.tamlik === "kismi").map((k) => k.mevzuat_no);
+  const kismi = kismiler.length === 0 ? [] : [`arşivdeki kayıt kısmi, gösterilen madde eksik ya da eski olabilir, eşleşen başka maddeler de olabilir: ${benzersiz(kismiler).join(", ")}`];
+  const yaz = (eski: boolean, sozler: readonly string[]): Tazelik => ({ eski: eski || kismi.length > 0, not: `arşiv metinlerinin güncelliği: ${[...kismi, ...sozler].join("; ")}` });
+  const alintilar = okunanlar.filter((k) => k.tamlik !== "kismi").map((k) => ({ no: numaraNormal(k.mevzuat_no), ad: k.ad, kimlik: k.kimlik, gun: k.alinma_zamani?.slice(0, 10) ?? null, ...takibi(k) }));
+  if (alintilar.length === 0) return yaz(true, []);
+  try {
+    const durum = await butceyle<TakipDurumu | null>(ab, () => okuma, TAKIP_DURUMU_BUTCESI_MS, () => null);
+    if (durum !== null) {
+      const { eski, sozler } = await (await gecmisModulu()).alintiTazeligi(ab, durum, alintilar, istanbulZamani(new Date(simdi)).slice(0, 10), kismi.length > 0);
+      return yaz(eski, sozler);
+    }
+  } catch {
+    // D1 yanıt vermedi ya da kayıt bozuk: aşağıdaki söz
+  }
+  return yaz(true, ["Resmî Gazete takibinin durumu okunamadı, metinler sonradan değişmiş olabilir"]);
+}
+
 /** Eşleşen maddelerden önce duran canlı kayıtların en çoğu. */
 const ONDEKI_AZAMI = 3;
 
 /** `boyut` ve `icerik` yazılmamış konu aramasında, canlı künye de varken arşivden kalan kanunların en çoğu. Ölçüldü (tur 6, 164 konu): 10 yerine 5 ile doğru madde ilk 5 kayıtta aynı kalır, yanıt üçte bir kısalır. */
 const KONU_KANUN_AZAMI = 5;
 
-const konuyaKisalt = (kol: ArsivKolu): ArsivKolu => {
+const konuyaKisalt = (kol: MevzuatKolu): MevzuatKolu => {
   const kesilen = kol.ogeler.length - KONU_KANUN_AZAMI;
   if (kesilen <= 0) return kol;
-  return { ...kol, ogeler: kol.ogeler.slice(0, KONU_KANUN_AZAMI), notlar: [...kol.notlar, `arşivden ${kesilen} mevzuatın eşleşen maddeleri gösterilmedi; hepsi için icerik: true ya da boyut yazın`] };
+  const { kesim, ...kalan } = kol; // iki kesim tek notta
+  return { ...kalan, ogeler: kol.ogeler.slice(0, KONU_KANUN_AZAMI), notlar: [...kol.notlar, `arşivden ${kesim === undefined ? "" : "en az "}${kesilen} mevzuatın eşleşen maddeleri gösterilmedi; hepsi için icerik: true ya da boyut yazın`] };
 };
 
 /** Eşleşen bölümü madde dışında olan mevzuatın notu. Kesimden sonraki kola bakar: yanıtta kalmayan mevzuat anılmaz. */
@@ -467,13 +510,13 @@ function konuUyarisi(zarf: Zarf, ifade: string, kol: ArsivKolu | null): Zarf {
 
 /**
  * Arşiv kolunun mevzuat künyelerini canlı `mevzuat_ara` zarfına katar (içerik araması; bkz. `arsiv/mevzuat-kolu.ts`). CANLI KAZANIR: aynı mevzuat (`ayniMevzuat`: aynı künye kimliği ya da aynı numara ve
- * tür; Kanun'da iki künyenin de tertibi güncel seride olmalı) canlıda varsa o künyeye `eslesen_maddeler`, `alinma_zamani` ve `arsiv_skoru` yazılır ve `kaynak_kolu: "canli"` kalır; canlıda olmayanlar
- * `bayat_veri` uyarısı getirir (canlı kaynak doğrulamadı). SIRA: `onde` (`ondeDuranlar`), eşleşen maddesi olanlar arşivin isabet sırasıyla, öbür canlı kayıtlar, eşleşen maddesi olmayan arşiv kayıtları (cetvel,
+ * tür; Kanun'da iki künyenin de tertibi güncel seride olmalı) canlıda varsa o künyeye `eslesen_maddeler`, `alinma_zamani` ve `arsiv_skoru` yazılır ve `kaynak_kolu: "canli"` kalır. `bayat_veri`: arşivden okunan
+ * bir metin kısmi kayıttansa ya da gece takibi ona güncel diyemiyorsa (`tazelik`), canlıda olmayan kayıt varken canlı kaynak okunamadıysa veya hiç sorulmadıysa (`nereden: "arsiv"`) düşer. SIRA: `onde` (`ondeDuranlar`), eşleşen maddesi olanlar arşivin isabet sırasıyla, öbür canlı kayıtlar, eşleşen maddesi olmayan arşiv kayıtları (cetvel,
  * kanunun adı); hiçbir kayıt düşmez. `onde` `null` ise (mevzuatı anan ifade, canlıda hiç künyesi yok) ya da eşleşen madde yoksa kaynakların kendi sırası kalır. `zarf.ts` `arsivleBirlestir` kullanılmaz: o yalnız kimlik/adrese bakar; burada eşleşme (tür, numara) ile de yapılır ve arşivin
  * `eslesen_maddeler`i canlı künyeye yazılır. Canlı künyenin `tr_uri`si eski seri (tertip 1–3) ya da tertipsiz Kanun için artık `null`dur (adres yalnız güncel seriyi gösterir; `contract/tr-uri.md`), bu yüzden
  * seri riski adres eşitliğinde değil numara eşitliğindedir: `ayniMevzuat` Kanun'da iki tertibi de denetler. Arşiv hiçbir şey vermediyse ve hata yoksa zarf DEĞİŞMEZ.
  */
-function arsivliAraZarfi(zarf: Zarf, kol: ArsivKolu, onde: readonly number[] | null): Zarf {
+function arsivliAraZarfi(zarf: Zarf, kol: MevzuatKolu, onde: readonly number[] | null, tazelik: Tazelik | null): Zarf {
   const arsivKunyeleri = kol.ogeler.filter(mevzuatKunyesiMi);
   if (arsivKunyeleri.length === 0 && kol.basarisiz === null && kol.uyarilar.length === 0 && kol.notlar.length === 0) return zarf;
 
@@ -504,18 +547,20 @@ function arsivliAraZarfi(zarf: Zarf, kol: ArsivKolu, onde: readonly number[] | n
   const anlam = anlamBildirimi(kol.yalnizAnlam === undefined ? kol : { ...kol, ogeler: kol.ogeler.map(sonHali), yalnizAnlam: { ...kol.yalnizAnlam, ogeler: kol.yalnizAnlam.ogeler.map(sonHali) } }, sonuclar);
 
   const durum: Zarf["durum"] = sonuclar.length > 0 ? "sonuc_var" : zarf.durum;
+  const dogrulanmadi = eklenen.length > 0 && (zarf.durum === "kaynak_erisilemedi" || zarf.kaynaklar_durumu.some((k) => k.durum === "erisilemedi"));
   const kaynaklarDurumu = [...zarf.kaynaklar_durumu];
   if (arsivKunyeleri.length > 0) kaynaklarDurumu.push({ kaynak: ARSIV_KAYNAGI, durum: "tamam", sebep: null, toplam: arsivKunyeleri.length });
   else if (kol.basarisiz !== null) kaynaklarDurumu.push({ kaynak: ARSIV_KAYNAGI, durum: "erisilemedi", sebep: kol.basarisiz, toplam: null });
-  const uyari = benzersiz([...zarf.uyari, ...kol.uyarilar, ...(eklenen.length > 0 ? ["bayat_veri"] : []), ...anlam.uyarilar]);
+  const uyari = benzersiz([...zarf.uyari, ...kol.uyarilar, ...(dogrulanmadi || tazelik?.eski === true ? ["bayat_veri"] : []), ...anlam.uyarilar]);
   const notlar = benzersiz([
     ...zarf.sorgu_yorumu.notlar,
     ...kol.notlar,
     ...maddeDisiNotu(kol),
     ...alintiNotu(sonuclar),
+    ...(tazelik === null ? [] : [tazelik.not]),
     ...(arsivKunyeleri.length === 0
       ? []
-      : [`arşiv içerik araması: ${arsivKunyeleri.length} mevzuat (${yeri.size} canlı kayıtla eşleşti, ${eklenen.length} yalnız arşivde; yalnız arşivdekiler canlı kaynakça doğrulanmadı ve güncel olmayabilir)`]),
+      : [`arşiv içerik araması: ${arsivKunyeleri.length} mevzuat (${yeri.size} canlı kayıtla eşleşti, ${eklenen.length} yalnız arşivde${eklenen.length === 0 ? "" : dogrulanmadi ? "; yalnız arşivdekiler canlı kaynakça doğrulanmadı" : "; yalnız arşivdekileri canlı arama getirmedi"}${kol.kesim === undefined ? "" : `; daha çok mevzuat eşleşti, ${kol.kesim === "boyut" ? "boyut ile isteyin" : "ifadeyi daraltın"}`})`]),
     ...anlam.notlar,
     ...(eklenen.length > 0 ? [arsivToplamNotu(eklenen.length)] : []),
   ]);
@@ -552,6 +597,9 @@ const NUMARA_SAYFASI: Sayfalama = { sayfa: 1, boyut: BEDESTEN_AZAMI_BOYUT };
 const NUMARAYLA_ANILAN_TURLER: readonly string[] = ["KANUN", "KHK", "CB_KARARNAME", "MULGA"];
 /** Karar sayısı bu türün `mevzuat_no`sudur; aynı numaralı kanun ya da tebliğ kararın yerine geçmez. */
 const KARAR_TURU = "CB_KARAR";
+
+/** Kaynakta binlercesi olan türler: arşivdeki birkaçı aranınca konu aranmış sayılmaz. */
+const COK_BELGELI_TURLER: ReadonlySet<string> = new Set([...HEDEF_TUR_KODLARI.yonetmelik, ...HEDEF_TUR_KODLARI.teblig]);
 
 type TamamParca = Extract<KaynakSonucu, { tamam: true }>;
 /** Tek Bedesten isteğinin sonucu (`parcaKarari`): `bos` kanıtlı 0'dır, `sayfa_otesi` ajanın sayfası toplamın ötesinde demektir. */
@@ -1228,6 +1276,7 @@ const MADDE_NOTU: Readonly<Record<"zayif" | "tasimiyor" | "yok", (madde: string,
   zayif: (madde, soz, cagri) => ` madde ${madde}: arşivdeki metni «${soz}» konusuyla zayıf eşleşiyor; maddeyi açıp doğrulayın: ${cagri}`,
   yok: (madde, _, cagri) => `: arşivdeki metinde madde ${madde} yok; numara eski kanunun olabilir, doğrulamak için ${cagri}`,
 };
+const KISMIDE_YOK = (madde: string, _: string, cagri: string): string => `: arşivdeki kayıt kısmi ve onda madde ${madde} yok; madde kayıtta eksik ya da numara eski kanunun olabilir, doğrulamak için ${cagri}`;
 /**
  * Anılan kanunda konuyla eşleşen madde gelmediyse ilk sonuç yanıtın kendisi değil yalnız kanundur: ajan aradığı maddeyi kanunun metninde arasın. `madde` de yazılmışsa metnini getirecek çağrı ancak madde konuyu tutuyorsa yanıt diye
  * yazılır; tutmuyorsa numara başka kanunun ya da yanlış olabilir (`İş Kanunu m. 14 kıdem tazminatı`), kenar başlığı metinde olmayan doğru madde de olabilir (`TCK 141 hırsızlık`): çağrı doğrulamak içindir. Arşivin `istenen` için
@@ -1244,7 +1293,7 @@ function adliBildirimi(zarf: Zarf, kanun: MevzuatKunye, madde: string | undefine
   const maddeli = zarf.sonuclar.some((k) => mevzuatKunyesiMi(k) && k.kimlik === kanun.kimlik && (k.eslesen_maddeler ?? []).length > 0);
   const dogrulama = madde === undefined || eslesme !== undefined ? "" : `madde ${madde} doğrulanmadı, doğrulamak için ${cagri}`; // kanun arşivde yok, arşiv aranamadı ya da eşleşme başka kanunun
   const notlar = [
-    ...(madde === undefined || eslesme === undefined || eslesme === "tutuyor" ? [] : [`${adi}${MADDE_NOTU[eslesme](madde, soz, cagri)}`]),
+    ...(madde === undefined || eslesme === undefined || eslesme === "tutuyor" ? [] : [`${adi}${(istenen!.kismi === true ? KISMIDE_YOK : MADDE_NOTU[eslesme])(madde, soz, cagri)}`]),
     ...(!maddeli ? [`${adi} içinde «${soz}» ile eşleşen madde gelmedi (arşivde bu kanunun metni olmayabilir); kanunun ${yaniltir ? `metni için ${baglanti}` : `metninde aramak için mevzuat_getir(${adres}, depth: extract, sorgu: ${soz})`}${dogrulama === "" ? "" : `; ${dogrulama}`}`] : dogrulama === "" ? [] : [`${adi}: ${dogrulama}`]),
   ];
   return notlar.length === 0 ? zarf : arsivBilgisiEkle(zarf, { uyarilar: ["eslesme_belirsiz"], notlar: notlar.map((n) => `eslesme_belirsiz: ${n}`) });
@@ -1462,6 +1511,63 @@ async function arsivdekiIstenen(ab: ArsivBaglami, g: MevzuatAraGirdisi, ifade: s
   return { ogeler: [...new Map(ogeler.map((k) => [k.kimlik, k])).values()], uyarilar: [], notlar, basarisiz: ogeler.length > 0 ? null : basarisiz };
 }
 
+/** Konunun kanun maddelerinde neden aranamadığı ya da eksik arandığı; arandıysa boş. `eksikSayi`: `eksikKanunSayisi`, süzgeç kanunu dışlıyorsa (`kanunda` değil) `eksikBelgeSayisi`. Anılan kanunun maddesi geldiyse arşivin eksiği bu aramayı etkilemez. */
+function konuAranmadi(kol: ArsivKolu | null, eksikSayi: number | null, anilanNo: string | null, kanunda: boolean): string[] {
+  const kota = kol !== null && kol.ogeler.length === 0 && kol.uyarilar.includes(OKUMA_KOTASI_UYARISI);
+  if (!kota && (eksikSayi === null || (anilanNo !== null && kol?.ogeler.some((k) => mevzuatKunyesiMi(k) && numaraNormal(k.mevzuat_no) === anilanNo) === true))) return [];
+  if (!kota && !kanunda) {
+    const neden = eksikSayi === 0 ? "arşivde bu türden belge metni yok, konu aranamadı" : `arşivde bu türden yalnız ${eksikSayi} belgenin metni var, konu öbürlerinde aranmadı`;
+    return [`konu_aranmadi: ${neden}; aradığınız belgeyi biliyorsanız adıyla arayın`];
+  }
+  const neden = kota
+    ? "arşivin okuma hakkı doldu, konu kanun maddelerinde aranamadı"
+    : eksikSayi === 0
+      ? "arşivde kanun metni yok, konu kanun maddelerinde aranamadı"
+      : `arşivde yalnız ${eksikSayi} kanunun metni var, konu öbür kanunların maddelerinde aranmadı`;
+  return [`konu_aranmadi: ${neden}; konunun kanununu biliyorsanız adıyla ya da numarasıyla arayın`];
+}
+
+/** İfadenin okunan mevzuatının kesin numarası; bilinmiyorsa `null`. */
+const okunanNo = (o: AdOkumasi, adli: AdliKonu | null): string | null => o.numaralar.find((n) => n.olasi === undefined)?.no ?? (o.kalkmis === null ? o.tablo?.girdi.no : null) ?? adli?.no ?? null;
+
+/**
+ * Boş dönen aramada her aranan kanun için `mevzuat_getir`in sözü; kanun aranmıyorsa boş. İşleçli ifadede ve tek belgenin içinde aramada (`icerik` + `mevzuat_no`) boşluk kanunu değil sözcükleri anlatır.
+ */
+function bosKanunNotlari({ ifade, mevzuat_no: verilen, icerik }: MevzuatAraGirdisi, adli: AdliKonu | null): string[] {
+  if (ifade !== undefined && (islecli(ifade) || (verilen !== undefined && icerik === true))) return [];
+  if (verilen !== undefined) return numaraNormal(verilen).length > 4 ? [] : [kanunYokNotu(verilen)]; // beş haneli numara yönetmeliğin ya da tebliğindir
+  const ayri = ayriKanunlar(ifade!);
+  return benzersiz(
+    (ayri.length > 0 ? ayri : [adOku(ifade!)]).flatMap((o) => {
+      if (o.oburTur !== null || (o.tur !== null && !o.tur.kodlar.includes("KANUN"))) return [];
+      const no = okunanNo(o, adli);
+      if (no !== null) return [kanunYokNotu(no)];
+      return o.tur !== null && o.ad !== null && ifadeTuru(ifade!) === "ad" ? [ADIYLA_YOK_NOTU] : [];
+    }),
+  );
+}
+
+/**
+ * Canlı arama hiç künye vermedi, arşivin madde araması ise başka belgeler verdi: ajan ilk sonucu aradığı mevzuat sanmasın. Aranan (numarasıyla ve türüyle, numarası bilinmiyorsa adıyla) gelenlerin arasındaysa `null`. `yanitsiz`: canlı
+ * kaynak yanıt vermedi, orada olup olmadığı bilinmiyor.
+ */
+function arananGelmedi(gelenler: readonly MevzuatKunye[], ifade: string, adli: AdliKonu | null, kanunKapsamda: boolean, yanitsiz: boolean): string | null {
+  const ayri = ayriKanunlar(ifade);
+  const arananlar = (ayri.length > 0 ? ayri : [adOku(ifade)]).map((o) => {
+    const no = okunanNo(o, adli);
+    return { o, no, kanun: o.oburTur === null && (o.tur === null ? no !== null : o.tur.kodlar.includes("KANUN")) };
+  });
+  const odur = (k: MevzuatKunye, { o, no }: (typeof arananlar)[number]): boolean =>
+    no === null ? adiylaDa(k, o.ad ?? ifade) : numaraNormal(k.mevzuat_no) === numaraNormal(no) && (bedestenTurId(k.tur) === undefined || turuTutuyor(k, o) || kalkmisKaydi(k, o));
+  if (arananlar.some((a) => (a.kanun && !kanunKapsamda) || gelenler.some((k) => odur(k, a)))) return null;
+  const kanun = arananlar.every((a) => a.kanun);
+  const ne = kanun ? "kanun" : arananlar.every((a) => a.o.tur?.kodlar.includes("KHK")) ? HEDEF_TUR_ADLARI.khk : "mevzuat";
+  const nedenler = yanitsiz
+    ? ["canlı kaynak yanıt vermedi, biraz sonra yeniden deneyin"]
+    : arananlar.map((a) => (!a.kanun ? "kaynak bu aramada döndürmedi, olmadığı anlamına gelmez" : a.no === null ? ADIYLA_YOK_NOTU : kanunYokNotu(a.no)));
+  return `eslesme_belirsiz: aradığınız ${ne} ${yanitsiz ? "bu yanıtta yok" : "bulunamadı"}, gelenler başka ${kanun && gelenler.every(kanunMu) ? "kanunlardır" : "mevzuattır"}; ${benzersiz(nedenler).join("; ")}`;
+}
+
 async function araZarfi(ctx: FederasyonBaglami, g: MevzuatAraGirdisi, temiz: AramaIfadesi | null, butce: Butce, yakinIstenir: boolean): Promise<Zarf> {
   const sayfa = g.sayfa ?? 1;
   const boyut = g.boyut ?? VARSAYILAN_BOYUT;
@@ -1525,8 +1631,17 @@ async function araZarfi(ctx: FederasyonBaglami, g: MevzuatAraGirdisi, temiz: Ara
       return sure < DIL_SURE_PAYI_MS ? { neden: "süre yetmedi" } : { arama: arsivMevzuatAra(ab, istek, sure) };
     });
   };
-  const arsivBaslat = (azami = boyut, kanun?: AnilanKanun): Promise<MevzuatKolu> =>
-    arsivMevzuatAra(ab!, {
+  let takipDurumu: Promise<TakipDurumu> | null = null;
+  const takibiOku = (): Promise<TakipDurumu> => {
+    if (takipDurumu === null) {
+      takipDurumu = gecmisModulu().then((m) => m.takipDurumuOku(ab!));
+      takipDurumu.catch(() => undefined); // alıntı çıkmazsa hiç beklenmez
+    }
+    return takipDurumu;
+  };
+  const arsivBaslat = (azami = boyut, kanun?: AnilanKanun): Promise<MevzuatKolu> => {
+    void takibiOku();
+    return arsivMevzuatAra(ab!, {
       ifade: kanun === undefined ? arsivIfadesi! : soz, // maddenin numarası ayrıca bildirilir: her maddenin metninde kendi numarası yazar, sorguya girerse konuyla ilgisiz madde de eşleşir
       mevzuat_no: g.mevzuat_no,
       boyut: azami,
@@ -1534,7 +1649,12 @@ async function araZarfi(ctx: FederasyonBaglami, g: MevzuatAraGirdisi, temiz: Ara
       ...(kanun === undefined ? {} : { kanun: { ...kanun, ...(madde === undefined ? {} : { madde }), ...(adli!.obur === undefined ? {} : { obur: adli!.obur.no }) } }),
       ...(uretilir && kanun === undefined && okunan !== "ad" ? { kanunIci: true } : {}),
     });
+  };
+  let maddeIstendi = false;
+  let eksikSayi: Promise<number | null> | null = null;
   const maddeAra = (neden: "icerik" | "konu", kanun?: AnilanKanun): Promise<MevzuatKolu> | null => {
+    maddeIstendi = true;
+    if (ab !== null && sayfa === 1) eksikSayi ??= kanunKapsamda ? eksikKanunSayisi(ab) : eksikBelgeSayisi(ab, arsivTurSuzgeci(g.tur)!, turKodlari?.some((k) => COK_BELGELI_TURLER.has(k)) === true ? "cok" : "az");
     if (ab !== null && sayfa === 1) return arsivBaslat(kanun !== undefined && neden === "konu" && g.boyut === undefined ? KONU_KANUN_AZAMI : boyut, kanun); // kanun anılmadan aranan konuyu canlı yanıttan sonra `konuyaKisalt` kısaltır
     notlar.push(ab === null ? `${neden}: arşiv bu ortamda kapalı; madde araması yapılamadı` : MEVZUAT_SAYFA_NOTU);
     return null;
@@ -1619,11 +1739,26 @@ async function araZarfi(ctx: FederasyonBaglami, g: MevzuatAraGirdisi, temiz: Ara
     // Eski seri kanunun arşivdeki güncel adaşı (3201: Emniyet Teşkilat Kanunu, öbürü yurt dışı borçlanma) anılan kanun değildir.
     const adasMi = (k: Sonuc): boolean => kanun?.tr_uri === null && mevzuatKunyesiMi(k) && numaraNormal(k.mevzuat_no) === numaraNormal(kanun.mevzuat_no) && !ayniMevzuat(k, kanun);
     const onde = kanun !== undefined ? (kanun === null ? [] : Array.from({ length: basta }, (_, i) => i)) : konu || g.icerik === true ? ondeDuranlar(canli.sonuclar, arsivIfadesi!, g.mevzuat_no) : null;
-    canli = arsivliAraZarfi(canli, { ...uyarili, ogeler: uyarili.ogeler.filter((k) => !adasMi(k)) }, onde);
+    const sunulan = { ...uyarili, ogeler: uyarili.ogeler.filter((k) => !adasMi(k)) };
+    canli = arsivliAraZarfi(canli, sunulan, onde, sunulan.ogeler.length === 0 ? null : await arsivinTazeligi(ab!, takibiOku(), sunulan, canli.sonuclar, saatAl(ctx).simdi()));
     if (ifade !== undefined) canli = ortakNumaraUyarisi(canli, ifade, !ogeler.some(mevzuatKunyesiMi), oburununAdi);
   }
   if (kol?.ortakNumara === true && !kanun && !canli.uyari.includes("eslesme_belirsiz")) {
     canli = arsivBilgisiEkle(canli, { uyarilar: ["eslesme_belirsiz"], notlar: [`eslesme_belirsiz: ${adli?.no} numarasını iki kanun taşıyor (1960 öncesi ve sonrası), canlı kaynaktan ayırt edilemedi; ilk sonuç aradığınız değilse kanunu adıyla arayın`] });
+  }
+  if (maddeIstendi) {
+    const aranmadi = konuAranmadi(kol, await eksikSayi, adli?.no ?? null, kanunKapsamda);
+    if (ab === null || aranmadi.length > 0) canli = arsivBilgisiEkle(canli, { uyarilar: ["konu_aranmadi"], notlar: aranmadi }); // arşiv kapalıysa nedeni `maddeAra` yazdı
+  }
+  const adiyla = ifade !== undefined && g.mevzuat_no === undefined && (!konu || adli !== null) && !islecli(ifade);
+  if (adiyla && canli.durum === "sonuc_var" && sayfa === 1 && g.nereden !== "arsiv" && !ogeler.some(mevzuatKunyesiMi) && !canli.sorgu_yorumu.notlar.some((n) => n.startsWith("eslesme_belirsiz"))) {
+    const not = arananGelmedi(canli.sonuclar.filter(mevzuatKunyesiMi), ifade, adli, kanunKapsamda, zarf.kaynaklar_durumu.some((k) => k.durum === "erisilemedi"));
+    if (not !== null) canli = arsivBilgisiEkle(canli, { uyarilar: ["eslesme_belirsiz"], notlar: [not] });
+  }
+  // Boş ikinci sayfa ilk sayfadaki kanunu yok saymaz; süzgeç kanunu dışlıyorsa kanun aranmamıştır.
+  if (canli.durum === "sonuc_yok" && sayfa === 1 && kanunKapsamda) {
+    const yok = bosKanunNotlari(g, adli);
+    if (yok.length > 0) canli = arsivBilgisiEkle(canli, { uyarilar: ["eslesme_belirsiz"], notlar: yok });
   }
   // Adresi olmayan kanunda arşivin baktığı madde aynı numaralı güncel kanunundur (tertibi okunamayan künye) ya da olabilir (1960 öncesi): kimlik de tutmalıdır
   const istenen = kol?.istenenMadde;
@@ -2473,7 +2608,14 @@ function metninTarihiniSoyle(gidis: Gidis, tur: MevzuatHedefTuru, { liste, tamMe
 /** «Dayanak gösterilemez» denmez: HMK geçici m.3 1086'nın 427–444., 5320 m.8 1412'nin 305–326. maddelerini bugün de uygulatıyor. */
 const MULGA_NOTU = "yürürlükten kaldırılmış mevzuat: metin yürürlükte değildir; geçiş hükümleri bazı maddelerini uygulatmayı sürdürebilir (ör. HMK geçici m.3, 5320 m.8), bu denetlenmedi";
 /** ÖLÇÜLDÜ (2026-12-22): 3182, 4389 ve 5680 gerçek kanunlardır, kaynakta hiç kayıtları yok; `kunye_dogrula` aynı durumda "bilinmiyor" der. `eslesme_belirsiz` ile birlikte düşer. */
-const KAYITSIZ_KANUN_NOTU = "kaynakta bu numaralı kanunun ne yürürlükteki ne mülga kaydı var; kaynak bazı kaldırılmış kanunları taşımıyor, kanunun hiç olmadığı anlamına gelmez";
+const KANUN_TASIMAZ = "kaynak bazı kaldırılmış kanunları taşımıyor, kanunun hiç olmadığı anlamına gelmez";
+const ADIYLA_YOK_NOTU = `kaynakta bu adla kanun bulunamadı; ${KANUN_TASIMAZ}`;
+const KAYITSIZ_KANUN_NOTU = `kaynakta bu numaralı kanunun ne yürürlükteki ne mülga kaydı var; ${KANUN_TASIMAZ}`;
+/** Kapının tablosundaki kanunların hepsi kaynakta vardır: biri boş dönerse eksik olan kanun değil yanıttır. */
+function kanunYokNotu(no: string): string {
+  const kanun = KANUN_ADLARI.find((k) => k.no === numaraNormal(no));
+  return kanun === undefined ? KAYITSIZ_KANUN_NOTU : `${kanun.no} sayılı ${kanun.ad} var, kaynak bu aramada döndürmedi: biraz sonra yeniden deneyin`;
+}
 const MULGA_KISA_ADLARI: Readonly<Record<MulgaAsilTuru, string>> = { kanun: "kanun", khk: "KHK", cbk: "CBK", diger: "mevzuat" };
 
 /** `extract`in seçtiği maddeyi numarasıyla isteyen çağrı. Adres maddeyi açmıyorsa (`53/Ç` → `m53-c`) ya da kanunun adresi yoksa (1960 öncesi) madde alanı yazılır. */
@@ -2604,7 +2746,7 @@ async function zincir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, g: Mev
     if (adaylar.length === 0) {
       if (kanunMuHedef) {
         gidis.uyar("eslesme_belirsiz"); // yalnız ipucuna bakan ajan da gerçek bir kanunu yok saymasın
-        gidis.notlar.push(`Bedesten'de ${hedef.no} numaralı kanun bulunamadı; mevzuat.gov.tr numarayla aranamaz`, KAYITSIZ_KANUN_NOTU);
+        gidis.notlar.push(`Bedesten'de ${hedef.no} numaralı kanun bulunamadı; mevzuat.gov.tr numarayla aranamaz`, kanunYokNotu(hedef.no));
       } else {
         gidis.notlar.push(`Bedesten'de ${hedef.no} numaralı ${turAdi} bulunamadı (${turKodlari.join(", ")} türlerinde arandı); mevzuat.gov.tr numarayla aranamaz`);
       }
@@ -2706,18 +2848,19 @@ async function zincir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, g: Mev
   const derinlikUyarilari: string[] = [];
   const istek = { sorgu: g.sorgu, max_tokens: g.max_tokens, json_azami: ctx.gorunumAzami };
   if (ana !== null) {
-    const { gorunum, uyarilar, iskelet, secim } = belgeGorunumu({ ...ana.belge, kunye }, "ana", { ...istek, depth: derinlik.ana, devam_imleci: gerekceDevam ? undefined : g.devam_imleci });
+    const { gorunum, uyarilar, notlar, iskelet, secim } = belgeGorunumu({ ...ana.belge, kunye }, "ana", { ...istek, depth: derinlik.ana, devam_imleci: gerekceDevam ? undefined : g.devam_imleci });
     belgeler.push(gorunum);
     derinlikUyarilari.push(...uyarilar);
     if (iskelet) gidis.notlar.push(TAM_METIN_IPUCU);
     const ozut = ozutNotlari(secim, kunye, tur, hedef);
-    gidis.notlar.push(...ozut.notlar);
+    gidis.notlar.push(...notlar, ...ozut.notlar);
     derinlikUyarilari.push(...ozut.uyarilar);
   }
   if (gerekce !== null) {
-    const { gorunum, uyarilar, iskelet } = belgeGorunumu(gerekce, "gerekce", { ...istek, depth: derinlik.gerekce, devam_imleci: gerekceDevam ? g.devam_imleci : undefined });
+    const { gorunum, uyarilar, notlar, iskelet } = belgeGorunumu(gerekce, "gerekce", { ...istek, depth: derinlik.gerekce, devam_imleci: gerekceDevam ? g.devam_imleci : undefined });
     belgeler.push(gorunum);
     derinlikUyarilari.push(...uyarilar);
+    gidis.notlar.push(...notlar);
     if (derinlik.gerekce !== depth) gidis.notlar.push(`gerekçe depth=${derinlik.gerekce} ile döndü (tek madde isteği gerekçenin tamamını getirmez); tamamı için depth="full" yazın`);
     else if (iskelet) gidis.notlar.push(TAM_METIN_IPUCU);
   }
@@ -2789,7 +2932,7 @@ async function arsivYedegi(ctx: FederasyonBaglami, gidis: Gidis, g: MevzuatGetir
       if (madde !== null) gidis.kanundaki = kanundakiNo(maddeNoCoz(hedef.madde)!, madde);
       const dipnotlu = madde === null ? { metin: s.metin, notlar: [] } : dipnotluMadde(madde.metin, maddeninDipnotlari(madde, s.ayiklama!.tam), "arşiv kopyasında belirlenemedi");
       const belge: Belge = { kunye: s.kunye, mime: "text/plain", metin: dipnotlu.metin, ham_sha256: s.ham_sha256, ham_b64: null, uyarilar: [] };
-      const { gorunum, uyarilar: derinlikUyarilari, iskelet, secim } = belgeGorunumu(belge, "ana", { depth: derinlikSec(g, hedef.madde !== undefined), sorgu: g.sorgu, max_tokens: g.max_tokens, devam_imleci: g.devam_imleci, json_azami: ctx.gorunumAzami });
+      const { gorunum, uyarilar: derinlikUyarilari, notlar: derinlikNotlari, iskelet, secim } = belgeGorunumu(belge, "ana", { depth: derinlikSec(g, hedef.madde !== undefined), sorgu: g.sorgu, max_tokens: g.max_tokens, devam_imleci: g.devam_imleci, json_azami: ctx.gorunumAzami });
       const ozut = ozutNotlari(secim, s.kunye, hedef.tur, hedef);
       const eskiyebilir = GUNCEL_TUTULMAYANLAR.has(hedef.tur);
       const uyari = [...canli.uyari, "bayat_veri", ...derinlikUyarilari, ...ozut.uyarilar];
@@ -2813,6 +2956,7 @@ async function arsivYedegi(ctx: FederasyonBaglami, gidis: Gidis, g: MevzuatGetir
         ...(madde === null ? [] : ayiklamaNotlari({ tur: hedef.tur, no: hedef.no, madde: hedef.madde!, adressiz }, madde, metindeAyni(s.ayiklama!.tam, madde))),
         ...dipnotlu.notlar,
         ...(iskelet ? [TAM_METIN_IPUCU] : []),
+        ...derinlikNotlari,
         ...ozut.notlar,
       ];
       return zarfKur({
@@ -2951,7 +3095,7 @@ export const MEVZUAT_ARA_TANIMI = {
     "Sıra: adında ifade geçenler (en çok 3), eşleşen maddesi olanlar, öbürleri. " +
     "yakin_maddeler (varsa) konuya yakın olabilecek maddelerdir: eşleşmiş sayılmaz, metnini açmadan dayanak göstermeyin. " +
     "Arşivden gelen künyede kaynak_kolu, alinma_zamani ve " +
-    "tamlik (tam ya da kismi) görünür; yalnız arşivden dönen sonuçlar bayat_veri uyarısı taşır (agent_action_hint en az proceed_with_caveat): metin güncel olmayabilir, mevzuat_getir ile doğrulayın. " +
+    "tamlik (tam ya da kismi) görünür; arşiv metnine güncel denemiyorsa ya da canlı kaynaktan yanıt yoksa bayat_veri uyarısı gelir (agent_action_hint en az proceed_with_caveat): mevzuat_getir ile doğrulayın. " +
     "Yürürlükten kaldırılmış mevzuatın künyesi tr://mulga/<no> adresini taşır (yalnız bunlar için tur=Mülga); aynı numaralı yürürlükteki kanundan ayrı kayıttır. " +
     "Kanun serisi: Kanun numarası 1960'ta yeniden başladı; tr_uri (tr://kanun/<no>) yalnız güncel seriyi (Düstur tertibi 4 ve 5) gösterir. 1960 öncesi (tertip 1–3) ya da tertibi okunamayan Kanun künyesinde " +
     "tr_uri null olur: o kanunu mevzuat_no ile çağırın (numara güncel bir kanunda da varsa önce o döner), numaradan adres türetmeyin. Tertibi hiç okunamayan Kanun için ayrıca uyari=tertip_bilinmiyor gelir (agent_action_hint en az proceed_with_caveat).",

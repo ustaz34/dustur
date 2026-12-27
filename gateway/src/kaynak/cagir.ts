@@ -46,6 +46,7 @@ import { semaYukle } from "./govde-semasi";
 import { AdaptorHatasi } from "./hata";
 import { KaynakIstemcisi, uaOlustur, type IstemciManifesti } from "./istemci";
 import { adaptorBul, type Adaptor, type AdaptorIslemi } from "./kayit";
+import { kanaryaGovdeleri, oGunYokMu, yinelemeSirasi } from "./kanarya-govdesi";
 import { kopruBaglamasi, kopruFetch } from "./kopru";
 
 /**
@@ -265,6 +266,8 @@ function sonucYaniti(sonuc: unknown): TrIsciYaniti {
 }
 
 type GunlukBilgisi = { kova?: string; kaynak?: string; islem?: string; istisna?: string };
+/** `kanaryaSirasi`: birden çok güne bakan kanaryada son sorulan gün (`yinelemeSirasi`). */
+type CagriBilgisi = GunlukBilgisi & { kanaryaSirasi?: number | null };
 
 // --- çağırıcı --------------------------------------------------------------------------------------
 
@@ -280,7 +283,7 @@ export async function kaynakCagirAyrintili(
   secenekler: CagirSecenekleri = {},
 ): Promise<TrIsciYaniti> {
   const baslangic = Date.now();
-  const bilgi: GunlukBilgisi = {};
+  const bilgi: CagriBilgisi = {};
   let yanit: TrIsciYaniti;
   try {
     yanit = await isle(env, kaynak, islem, govde, secenekler, bilgi);
@@ -293,11 +296,12 @@ export async function kaynakCagirAyrintili(
       yanit = ayristirma("ic_hata");
     }
   }
+  if (!yanit.sonuc.tamam && bilgi.kanaryaSirasi !== undefined) yanit = { ...yanit, sonuc: { ...yanit.sonuc, kanaryaSirasi: bilgi.kanaryaSirasi } };
   gunlukYaz(secenekler.gunluk, bilgi, yanit, Date.now() - baslangic);
   return yanit;
 }
 
-async function isle(env: Env, kaynak: string, islem: string, govde: unknown, secenekler: CagirSecenekleri, bilgi: GunlukBilgisi): Promise<TrIsciYaniti> {
+async function isle(env: Env, kaynak: string, islem: string, govde: unknown, secenekler: CagirSecenekleri, bilgi: CagriBilgisi): Promise<TrIsciYaniti> {
   // 1. Tanımlayıcı kalıbı: adres parçası olarak başka bir şey girmez (ve ad `__proto__` gibi şeyler içermez).
   if (!TANIMLAYICI.test(kaynak) || !TANIMLAYICI.test(islem)) return ayristirma("bilinmeyen_islem");
 
@@ -313,9 +317,9 @@ async function isle(env: Env, kaynak: string, islem: string, govde: unknown, sec
   // 3. Aktif olmayan kaynak: ağ yok.
   if (manifest.durum !== "aktif") return kapaliKaynakYaniti(manifest);
 
-  // 4. Kanarya: işlem ve gövde manifestten gelir (arayanın gövdesi yok sayılır).
+  // 4. Kanarya: işlem ve gövde manifestten gelir (arayanın gövdesi yok sayılır); göreli günlü gövde birden çok güne açılır, arayandan yalnız yeniden denenecek günün sırası okunur (`kanarya-govdesi.ts`).
   const adaptorIslemi = kanarya ? manifest.kanarya.islem : islem;
-  const hamGovde: unknown = kanarya ? manifest.kanarya.govde : govde;
+  const hamGovdeler: readonly unknown[] = kanarya ? kanaryaGovdeleri(manifest.kanarya.govde, (govde as { sira?: unknown } | null | undefined)?.sira) : [govde];
   if (adaptorIslemi === "getir" && manifest.metin === "yok") return ayristirma("metin_verilmiyor");
 
   // Kayıt ve gövde şeması uyumu (Python açılışta denetlerdi).
@@ -328,18 +332,32 @@ async function isle(env: Env, kaynak: string, islem: string, govde: unknown, sec
   if (!semaVarMi(kaynak, adaptorIslemi, genel)) return ayristirma("sema_yok");
 
   // 5. Gövde: JSON nesnesi ve şemaya uygun. Şemayı geçemeyen gövde adaptöre ulaşmaz.
-  const nesne = govdeNesnesi(hamGovde);
-  if (nesne === null || !govdeGecerliMi(kaynak, adaptorIslemi, nesne, genel)) return ayristirma("gecersiz_govde");
+  const nesneler: Record<string, unknown>[] = [];
+  for (const ham of hamGovdeler) {
+    const nesne = govdeNesnesi(ham);
+    if (nesne === null || !govdeGecerliMi(kaynak, adaptorIslemi, nesne, genel)) return ayristirma("gecersiz_govde");
+    nesneler.push(nesne);
+  }
 
   // 6. Tarih alanları (`tarihAlanlari` düz nesnedir: `constructor`/`toString` gibi işlem adları kalıtılmış işlev bulmamalı).
   const tarihAlanlari = adaptor.tarihAlanlari;
-  tarihleriDenetle(nesne, tarihAlanlari !== undefined && Object.hasOwn(tarihAlanlari, adaptorIslemi) ? tarihAlanlari[adaptorIslemi] : undefined);
+  for (const nesne of nesneler) tarihleriDenetle(nesne, tarihAlanlari !== undefined && Object.hasOwn(tarihAlanlari, adaptorIslemi) ? tarihAlanlari[adaptorIslemi] : undefined);
 
   // 7. İstemci (kaynak başına tek örnek). UA geçersizse AdaptorHatasi("ayristirma", "yapilandirma") fırlar.
   const istemci = istemciAl(env, kaynak, manifest, secenekler.fetchFn);
 
   // 8. Adaptör, toplam süre sınırıyla.
-  const sonuc = await sureliCagir((iptal) => islev(istemci.iptalGorunumu(iptal), nesne), secenekler.zamanAsimiMs ?? ISLEM_ZAMAN_ASIMI_MS);
+  const sonuc = await sureliCagir(async (iptal) => {
+    for (const [i, nesne] of nesneler.entries()) {
+      if (nesneler.length > 1) bilgi.kanaryaSirasi = yinelemeSirasi(i);
+      try {
+        return await islev(istemci.iptalGorunumu(iptal), nesne);
+      } catch (hata) {
+        if (i === nesneler.length - 1 || !oGunYokMu(hata)) throw hata;
+      }
+    }
+    return undefined; // gövde listesi boş olmaz
+  }, secenekler.zamanAsimiMs ?? ISLEM_ZAMAN_ASIMI_MS);
 
   // 9. Sonuç şeması.
   return sonucYaniti(sonuc);

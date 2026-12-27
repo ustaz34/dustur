@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { TopluSorguGirdisi } from "../../src/araclar/toplu-sorgu";
 import type { ArsivMevzuatSonucu } from "../../src/arsiv/mevzuat-kolu";
-import { YALNIZ_ARSIV_NOTU } from "../../src/nereden";
+import { ARSIV_YOK_NOTU, YALNIZ_ARSIV_NOTU } from "../../src/nereden";
 import { aramaCoz, belgeCoz } from "../../src/toplu/coz";
 import { topluYurut } from "../../src/toplu/yurut";
 import type { Zarf } from "../../src/zarf";
@@ -86,6 +86,22 @@ describe("aramalar", () => {
     expect(dokumu(z)).toMatch(/k1.*yalnız arşivde arandı, canlı kaynağa sorulmadı/u);
     expect(dokumu(z)).not.toContain("canlı kaynaktan kayıt gelmedi");
     expect(z.kalanlar).toBeNull(); // aynı girdi aynı yanıtı alır
+  });
+
+  test("arşivi olmayan kurulum: iş «sonra yeniden gönder» diye bekletilmez, satır tekli araçtaki notu taşır", async () => {
+    const d = duzen({ kararlar: [KARAR] });
+    d.ctx.arsiv = null;
+    const g = { aramalar: [kararIsi("k1", "kira"), kararIsi("k4", "zürafa", "arsiv"), mevzuatIsi("m1", "kıdem tazminatı", "arsiv")], belgeler: [{ ad: "b1", tr_uri: "tr://kanun/6098", nereden: "arsiv" }] };
+    const z = await kos(d, g);
+    expect(satiri(z, "k1").kayitlar).toHaveLength(1);
+    for (const ad of ["k4", "m1", "b1"]) {
+      expect(satiri(z, ad), ad).toMatchObject({ kosu: "yarim", neden: "kayit_gelmedi", kayitlar: [], notlar: [ARSIV_YOK_NOTU] });
+      expect(dokumu(z), ad).toMatch(new RegExp(`\\b${ad}\\b.*YARIM \\(bu kurulumda arşiv yok`, "u"));
+    }
+    expect(dokumu(z)).not.toMatch(/yanıt vermiyor|yalnız arşivde arandı|bağlı değil/u);
+    expect(z.kalanlar).toBeNull();
+    // Yalnız bu iş istendiyse satır yoktur, not işin adıyla zarfa geçer.
+    expect((await kos(d, { aramalar: [g.aramalar[1]] })).sorgu_yorumu.notlar.join(" ")).toContain(ARSIV_YOK_NOTU);
   });
 
   test("arsiv: süren canlı işi beklemez", async () => {

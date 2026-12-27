@@ -27,7 +27,7 @@ Son iki satır yayından önce, 24 Aralık akşamı yerel vekilde ölçüldü (o
 
 - **Aynı iş ortanca 6 çağrı yerine 2 çağrıda bitiyor;** yirmi taslağın toplamı 120 çağrıdan 42'ye iniyor (iki sıcak koşu).
 - Süre neredeyse aynı: ortanca 26,0 saniyeden 22,7'ye. Kazanç çağrı ve tur sayısındadır, hızda değil.
-- Üç koşuda da hiçbir atıfın hükmü beklenenden farklı çıkmadı.
+- Üç koşuda da hiçbir atfın hükmü beklenenden farklı çıkmadı.
 - Üçüncü çağrı gereken taslaklar: soğukta 4, sıcakta 2. Nedeni bir çağrının payına (istek, karar ya da süre) sığmayan işlerin `kalanlar`la yeniden istenmesidir.
 - **Kazancın sınırı:** bir ajan tekli çağrıları koşut gönderebiliyorsa beklediği şey çağrı sayısı değil tur sayısıdır. Tekli yolda tur ortancası 4, toplu yolda 2. Süre sütunu betiğin art arda gönderdiği çağrıların toplamıdır; koşut gönderen ajan tekli yolda bundan az bekler.
 

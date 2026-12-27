@@ -374,6 +374,9 @@ describe("listeAyari", () => {
     expect(dogrula(Object.fromEntries(Object.entries(AYAR).filter(([ad]) => ZORUNLU.includes(ad))))).toBe(true);
     for (const [taban, gecerli] of [["https://ornek.gov.tr/", true], ["http://ornek.gov.tr/", false], ["/belgeler", false], ["", false]] as const) expect(dogrula({ ...AYAR, taban }), taban).toBe(gecerli);
     const SAYAC: SatirSayaci = { bas: "<tr", son: "</tr>", iceren: ".20", icermeyen: null };
+    for (const [alan, gecerli] of [[{ alan_bas: "<main", alan_son: "</main>" }, true], [{ alan_bas: "<main", alan_son: null }, true], [{ alan_bas: null }, true], [{ alan_bas: "<m" }, false], [{ alan_bas: "<main", alan_son: "" }, false]] as const) {
+      expect(dogrula({ ...AYAR, satir_sayaci: { ...SAYAC, ...alan } }), JSON.stringify(alan)).toBe(gecerli);
+    }
     expect(dogrula({ ...AYAR, sinif: "genel_emir", belge_ana_makineleri: ["dosya.x.bel.tr"], http_duzelt: true, satir_sayaci: SAYAC, kimlik_dosya_adindan: true })).toBe(true);
     for (const ek of [{ belge_ana_makineleri: [] }, { belge_ana_makineleri: ["https://x.bel.tr"] }, { belge_ana_makineleri: ["*.x.bel.tr"] }, { belge_ana_makineleri: ["x.bel.tr", "x.bel.tr"] }, { http_duzelt: "evet" }, { satir_sayaci: "<tr" }, { satir_sayaci: { bas: "<tr" } }, { satir_sayaci: { ...SAYAC, bas: "<l" } }, { satir_sayaci: { ...SAYAC, bas: "x".repeat(201) } }, { satir_sayaci: { ...SAYAC, iceren: "" } }, { satir_sayaci: { ...SAYAC, ek: 1 } }, { kimlik_dosya_adindan: 1 }]) expect(dogrula({ ...AYAR, ...ek }), JSON.stringify(ek).slice(0, 60)).toBe(false);
     for (const [benzeri, gecerli] of [["x".repeat(200), true], ["x".repeat(201), false], ["", false], [5, false]] as const) expect(dogrula({ ...AYAR, benzeri }), String(benzeri).slice(0, 5)).toBe(gecerli);

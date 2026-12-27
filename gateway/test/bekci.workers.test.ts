@@ -2069,6 +2069,49 @@ describe("kanarya", () => {
     expect(son_kanarya.mevzuat_gov!.durum).toBe("saglikli");
   });
 
+  // Kanarya tek işte birkaç istek atabilir (Resmî Gazete: gazetesiz günde geriye bakar). Kova Cumhurbaşkanlığı'nındır: üç saniyede birden sık istek iki siteyi de bize kapatabilir.
+  test("kanaryanın son isteğinden sonraki iş de kova aralığını (3 sn) bekler; bekçi yeniden oluşsa da", async () => {
+    for (const m of [paketliManifestler, testManifestleri]) for (const k of ["resmi_gazete", "mevzuat_gov"] as const) expect(m.kaynaklar[k].hiz).toMatchObject({ istek: 1, saniye: 3 });
+    let stub = await bekciAl("cumhurbaskanligi");
+    let sonIstek = 0;
+    yanitlayici = (i) => {
+      if (i.islem !== "kanarya") return ARAMA(1, i.kaynak);
+      sonIstek = saatim.now += 6000; // üçüncü istek ilkinden 6 sn sonra gider
+      saatim.now += 300;
+      return ARAMA(2, i.kaynak);
+    };
+    await tamamlat(saatim, stub.cagir(kanarya("resmi_gazete")), stub.cagir(istek("mevzuat_gov", "ara", { govde: { ifade: "borçlar", tur: 1 } })));
+    expect(istekler.map((i) => i.kaynak)).toEqual(["resmi_gazete", "mevzuat_gov"]);
+    expect(istekler[1]!.zaman - sonIstek).toBeGreaterThanOrEqual(3000);
+
+    await tamamlat(saatim, stub.cagir(kanarya("resmi_gazete")));
+    stub = await bekciYenidenOlustur("cumhurbaskanligi");
+    await tamamlat(saatim, stub.cagir(istek("mevzuat_gov", "ara", { govde: { ifade: "borçlar", tur: 1 } })));
+    expect(istekler.at(-1)!.zaman - sonIstek).toBeGreaterThanOrEqual(3000);
+  });
+
+  test("istisna fırlatan kanaryadan sonra da aralık korunur", async () => {
+    const stub = await bekciAl("cumhurbaskanligi");
+    let sonIstek = 0;
+    yanitlayici = (i) => {
+      if (i.islem !== "kanarya") return ARAMA(1, i.kaynak);
+      sonIstek = saatim.now += 6000;
+      throw new Error("çağırıcı düştü");
+    };
+    await tamamlat(saatim, stub.cagir(kanarya("resmi_gazete")), stub.cagir(istek("mevzuat_gov", "ara", { govde: { ifade: "borçlar", tur: 1 } })));
+    expect(istekler.at(-1)!.zaman - sonIstek).toBeGreaterThanOrEqual(3000);
+  });
+
+  test("yeniden denenen kanaryadan kaynağa yalnız günün sırası geçer; düşen günün sırası çağırana döner", async () => {
+    const stub = await bekciAl("cumhurbaskanligi");
+    yanitlayici = () => ({ sonuc: { tamam: false, sebep: "http_503", kanaryaSirasi: 1 }, retryAfterSn: 5 });
+    const [sonuc] = await tamamlat(saatim, stub.cagir(istek("resmi_gazete", "kanarya", { govde: { sira: 1, sizinti: "x" } })));
+    expect(istekler.map((i) => i.govde)).toEqual([{ sira: 1 }]);
+    expect(sonuc).toStrictEqual({ tamam: false, sebep: "http_503", kanaryaSirasi: 1, retryAfterSn: 5 });
+    await tamamlat(saatim, stub.cagir(istek("resmi_gazete", "kanarya", { govde: { sira: "1" } })));
+    expect(istekler.at(-1)!.govde).toEqual({});
+  });
+
   test("test_kanarya_sonucu_bekci_yeniden_olusunca_depodan_gelir", async () => {
     yanitlayici = (i) => ARAMA(3, i.kaynak);
     let stub = await bekciAl("bedesten");
@@ -2165,8 +2208,26 @@ describe("şema ve gizlilik", () => {
       expect(bozuk!.zaman).toBe(istanbulZamani(saatim.now));
       expect(KANARYA_BOZUK_NEDENLERI as readonly string[]).toContain(bozuk!.neden);
       expect(yazilan.join("\n")).not.toMatch(/daire|tr_uri|3470|sentetik|Yargıtay/); // kaynaktan gelen metin/sayı günlüğe girmez
-      // Saklanan sonuç ve `durum()` çıktısı değişmez: neden alanı yok.
-      expect(Object.keys((await stub.durum()).son_kanarya.bedesten!).sort()).toEqual(["durum", "kaynak", "toplam", "zaman"]);
+      // Neden saklanır: `kaynak_saglik` gösterir, günlüğe bakmak gerekmez.
+      expect((await stub.durum()).son_kanarya.bedesten).toEqual({ kaynak: "bedesten", zaman: istanbulZamani(saatim.now), durum: "bozuk", toplam: expect.toSatisfy((x: unknown) => x === null || typeof x === "number"), neden });
+
+      yanitlayici = () => ARAMA(3);
+      await tamamlat(saatim, stub.cagir(kanarya("bedesten")));
+      expect(Object.keys((await stub.durum()).son_kanarya.bedesten!).sort()).toEqual(["durum", "kaynak", "toplam", "zaman"]); // düzelen kanaryada eski neden kalmaz
+    });
+
+    // Manifestin kanarya bloğu bekçiye bütün geçer: yalnız en az öge sayısı geçseydi bu iki yanıt sağlıklı görünürdü.
+    test.each([
+      ["toplam, beklenen_toplam'ın altında", 5, 900, "esik_toplam"],
+      ["tarih, sorulan aralığın dışında", 5, 3470, "aralik_disi"],
+      ["toplam yeterli, tarih aralıkta", 5, 3470, null],
+    ] as const)("manifestteki ölçütlerin hepsine bakılır: %s", async (_ad, n, toplam, neden) => {
+      const yazilan = gunlukTut();
+      const stub = await bekciAl("bedesten", manifestDegistir((m) => Object.assign(m.kaynaklar.bedesten.kanarya, { beklenen_toplam: 1700, ...(neden === "aralik_disi" ? { govde: { ...m.kaynaklar.bedesten.kanarya.govde, tarih_bas: "2026-01-01", tarih_bit: "2026-12-31" } } : {}) })));
+      yanitlayici = () => basari(ornekArama("bedesten", n, toplam));
+      await tamamlat(saatim, stub.cagir(kanarya("bedesten")));
+      expect((await stub.durum()).son_kanarya.bedesten!.durum).toBe(neden === null ? "saglikli" : "bozuk");
+      expect(yazilan.map((s) => (JSON.parse(s) as { neden?: string }).neden).filter((x) => x !== undefined)).toEqual(neden === null ? [] : [neden]);
     });
 
     test("test_gunluk_kanarya_saglikli_ve_erisilemedi_ek_satir_yazmaz", async () => {
@@ -2220,8 +2281,8 @@ const depoyaYaz = (stub: Stub, anahtar: string, deger: unknown) =>
 const depodanOku = (stub: Stub, anahtar: string) =>
   runInDurableObject(stub, (_bekci: KovaBekcisi, durum) => durum.storage.get<unknown>(anahtar));
 
-/** Gönderimden önceki yazma mı (write-ahead: `son_gonderim`, jeton isteyen işte `jeton` ile birlikte)? Sonuç yazmaları (devre, kanarya) onu taşımaz. */
-const yazmaOnceMi = (girdi: unknown): boolean => girdi === "son_gonderim" || (typeof girdi === "object" && girdi !== null && "son_gonderim" in girdi);
+/** Gönderimden önceki yazma mı (write-ahead: `son_gonderim`, jeton isteyen işte `jeton` ile birlikte)? Sonuç yazmaları (devre, kanarya) bu değildir; kanaryanınki ikinci damgayı da taşır. */
+const yazmaOnceMi = (girdi: unknown): boolean => girdi === "son_gonderim" || (typeof girdi === "object" && girdi !== null && "son_gonderim" in girdi && !("son_kanarya" in girdi));
 
 /** `put`'u bozar: yazma-önce kaydı `yazmaOnceGecer` ise gerçekten yapılır; öbür yazmalar (devre, kanarya) hata verir. */
 async function depoBozKoy(stub: Stub, yazmaOnceGecer: boolean): Promise<{ mockRestore(): void }> {

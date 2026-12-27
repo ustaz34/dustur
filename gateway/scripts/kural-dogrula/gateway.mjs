@@ -1,4 +1,4 @@
-// kural-dogrula: gateway'in TypeScript kaynağından yalnız `normalMetin` (src/arsiv/normal.ts) ve `ayristir`/`uret` (src/tr-uri.ts) kullanılır; ikinci bir kopya YAZILMAZ.
+// kural-dogrula: gateway'in TypeScript kaynağından yalnız `normalMetin` (src/arsiv/normal.ts), `maddeMetni` (src/hesap/madde-izi.ts) ve `ayristir`/`uret` (src/tr-uri.ts) kullanılır; ikinci bir kopya YAZILMAZ.
 // `esbuild` bunları tek dosyaya paketler (araclar-sozlesme.mjs ile aynı yaklaşım); çıktı `node_modules/.cache/kural-dogrula/` altına kaynağın özetiyle adlandırılarak yazılır
 // (aynı kaynak → aynı dosya: paralel çalışmalar birbirini bozmaz; yazım geçici dosya + yeniden adlandırma ile yapılır).
 import { createHash } from "node:crypto";
@@ -14,7 +14,7 @@ const ESKI_DOSYA_MS = 60 * 60 * 1000;
 
 let yuklenen = null;
 
-/** @returns {Promise<{ normalMetin: (s: string) => string, ayristir: (u: string) => ({ tur: string, parcalar: Record<string, string> } | null), uret: (k: object) => string }>} */
+/** @returns {Promise<{ normalMetin: (s: string) => string, maddeMetni: (p: { sira: number, ham: string }[]) => string | null, ayristir: (u: string) => ({ tur: string, parcalar: Record<string, string> } | null), uret: (k: object) => string }>} */
 export function gatewayIslevleri() {
   yuklenen ??= yukle();
   return yuklenen;

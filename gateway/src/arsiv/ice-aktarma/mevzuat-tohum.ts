@@ -163,7 +163,7 @@ export const MVDELIBAS_PARTI_KARAKTER = 6_000_000;
 export const GUNLUK_KIMLIK_AZAMI = 100;
 /** `kaynak_veri` içindeki her ham alanın (değişiklik tablosu, dipnotlar) en çok karakteri (UTF-16 kod birimi); D1 satırı 2 MB'ı aşmasın. */
 export const KAYNAK_ALAN_AZAMI = 400_000;
-/** `kaynak_veri`ye alınan en çok atıf sayısı ve her atıfın en çok karakteri (mvdelibas). */
+/** `kaynak_veri`ye alınan en çok atıf sayısı ve her atfın en çok karakteri (mvdelibas). */
 export const ATIF_AZAMI_ADET = 5;
 export const ATIF_AZAMI_KARAKTER = 500;
 

@@ -1,6 +1,6 @@
 # Bedesten madde ağacı ve kanun metni (22 Aralık 2026)
 
-Ölçüm günü yayımlı sürümde (`75c26b7c`) `mevzuat_getir` (tek madde) ve `kunye_dogrula` (kanun atıfı) Bedesten'in madde ağacına dayanıyordu. Bu ölçüm ağacın gerçek biçimini ve iki aracın o sürümdeki sonucunu gösterir. Sonuç: iki araç da artık önce kanunun tam metnine bakar, ağaç yedektir. İstekler Cloudflare çıkışından, tek tek ve en az 5 saniye arayla gitti. Doğru yanıt için 15 Aralık 2026 görüntülü yerel kanun metinleri (CC0) kullanıldı.
+Ölçüm günü yayımlı sürümde (`75c26b7c`) `mevzuat_getir` (tek madde) ve `kunye_dogrula` (kanun atfı) Bedesten'in madde ağacına dayanıyordu. Bu ölçüm ağacın gerçek biçimini ve iki aracın o sürümdeki sonucunu gösterir. Sonuç: iki araç da artık önce kanunun tam metnine bakar, ağaç yedektir. İstekler Cloudflare çıkışından, tek tek ve en az 5 saniye arayla gitti. Doğru yanıt için 15 Aralık 2026 görüntülü yerel kanun metinleri (CC0) kullanıldı.
 
 ## Ağacın biçimi
 

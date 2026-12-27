@@ -21,6 +21,7 @@ import { korpusKunyesi, numaraNormal, sogukKarariGetir } from "../arsiv/soguk";
 import { D1_OKUMA_TAHMINI_SOGUK_KUCUK, type SogukKunye } from "../arsiv/tipler";
 import { arsivEtiketleri, daireCoz, daireNormal } from "../daire-normal";
 import { arkaPlanda, BOYUT_AZAMI, sabitHataGunlugu } from "../federasyon";
+import { gorunmezsiz } from "../gorunmez";
 import { KANUN_ADLARI } from "../kanun-adlari";
 import { YANIT_OKUMA_MS } from "../kaynak-onbellek";
 import { istanbulZamani, SONUC_TURLERI, Tarih, type Kunye, type SonucTuru } from "../tipler";
@@ -284,6 +285,13 @@ export async function sogukSonTarih(ab: ArsivBaglami, kaynak: Mahkeme): Promise<
   return Promise.race([okunan.catch(() => kvden), kvden]);
 }
 
+/** Yanıta yazılacak ya da hükme girecek sınır günü. Süresinde (`YANIT_OKUMA_MS`) okunamadıysa ya da arşivde o mahkemenin kararı yoksa `null`: tarih yazılmaz, arşiv o güne kadar tam sayılmaz. */
+export const arsivinSonGunu = (ab: ArsivBaglami, kaynak: Mahkeme): Promise<string | null> =>
+  butceyle(ab, () => sogukSonTarih(ab, kaynak), YANIT_OKUMA_MS, () => null).then(
+    (son) => son?.sinir ?? null,
+    () => null,
+  );
+
 /**
  * Sınır günü D1'den. Gelecek tarihli ve bozuk kayıtlar sayılmaz. `BOYUT_AZAMI`den az kararı varsa sınır en yeni gündür.
  * @throws OkumaKotasiDolu okuma kotası doluysa; D1 hataları da yayılır. Kayıt var ama bakılanların hiçbirinin tarihi takvimde yoksa da fırlatır: «kararı yok» demek yanlış olur.
@@ -407,7 +415,7 @@ const ESZAMANLI_OKUMA = 6;
 /** Karar metninin arşivdeki (maskeli) hâli. Kesilecek kadar uzunsa ya da boş kalıyorsa olduğu gibi (`arsivdenKararGetir` ile aynı kural). */
 export function sunulanMetin(ham: string): string {
   const a = arsivMetni(ham, "karar");
-  return a === null || a.kesildi ? ham : a.metin;
+  return a === null || a.kesildi ? gorunmezsiz(ham) : a.metin;
 }
 
 /** `sicak`, `soguk`: kararın arşivdeki kopyaları. İkisi de yoksa metin, künyenin kendi adresiyle sıcakta aranır. */

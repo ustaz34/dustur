@@ -1,26 +1,36 @@
-// Kaynak nöbeti (uyum katmanı ikinci tur, tasarım 2026-12-23 §6): dönebilen kuralların dayandığı kanunlar haftada bir canlı kaynaktan (Bedesten) okunur, dayanılan madde değiştiyse kural işaretlenir.
-// Sonuç D1'de tek satırda durur (`is_durumu`, `nobet:uyum`); `uyum_kontrol` ve `sema_tara` onu yanıt başına bir kez okur. Hiçbir dışa açık işlev fırlatmaz: nöbet düşse de iki araç tam yanıt verir.
+// Kaynak nöbeti (uyum katmanı ikinci tur, tasarım 2026-12-23 §6): dönebilen kuralların ve süre dosyalarının (`sureler/`) dayandığı kanunlar haftada bir canlı kaynaktan (Bedesten) okunur, dayanılan madde
+// değiştiyse kural ya da süre dosyası işaretlenir. Sonuç D1'de tek satırda durur (`is_durumu`, `nobet:uyum`); `uyum_kontrol`, `sema_tara` ve `hesapla` onu yanıt başına bir kez okur. Hiçbir dışa açık işlev
+// fırlatmaz: nöbet düşse de üç araç yanıt verir. Uyum yanıtının «güncel mi» sorusu yalnız uyum kurallarının kanunlarına bakar; işaretli maddeye dayanan süre için `hesapla` tarih vermez.
 //
 // GECE TURU (`zamanlanmis.ts`, takipten sonra): son okunması `NOBET_ARALIK_GUN` günü bulan kanunlar, en eskisi önce. İlk okumada künye araması ve metin (2 istek), sonrakilerde yalnız metin; künye 28 günde
 // bir yeniden aranır (kanun kaldırılınca metni aynı kimlikte kalabilir).
 //   - Metin bekçiden doğrudan istenir: arşivdeki kopya ve yanıt önbelleği bu yolda yoktur. Maddeler tam metinden ayıklanır, madde ağacı kullanılmaz (eski baskı verebiliyor).
-//   - Kanun, numarası aynı ve yeni seriden TEK Kanun künyesiyle okunur. 1960 öncesi serinin aynı numaralı kanunu elenir: `tr://kanun/<no>` yeni seridir (`arsiv/kanun-seri.ts`).
+//   - Kanun, numarası aynı ve yeni seriden TEK Kanun künyesiyle okunur. 1960 öncesi serinin aynı numaralı kanunu elenir: `tr://kanun/<no>` yeni seridir (`arsiv/kanun-seri.ts`). Süre dosyalarının dayandığı iki eski
+//     kanun (2004, 7201) yalnız bilinen belge kimliğiyle okunur (`ESKI_SERI_BELGELERI`).
+//   - Dayanılan madde ya kuralın yazıldığı metindir ya işaretlidir. İkisi de değilse (dosyaya yeni girdi, yeniden doğrulandı, işareti bozuk satırda kayboldu) kanunu haftayı beklemez, ertesi gece okunur.
+//   - Yeni işaret konan kanun ertesi gece bir kez daha okunur: tek gecelik bozuk metin süreleri bir hafta durdurmasın. İkinci okuma yeni işaret koymazsa kanun olağan sırasına döner.
 //   - Düşen kanunun `son_okuma`sı ilerlemez, ertesi gece yeniden denenir. Hep düşerse yanıt 14 gün sonra «güncel değil» der. Yürütme maddesi görülmeyen metin yarımdır, okunmuş sayılmaz.
-//   - Kaynak bizi durdurursa (doğrulama sayfası, 403, 429 …) tur o gece biter.
+//   - Kaynak bizi durdurursa (doğrulama sayfası, 403, 429 …) tur o gece biter; durdurulan kanun okunana kadar sona alınır, yoksa hep engellenen tek kanun öbürlerini aç bırakırdı.
 //
-// İŞARET, maddesi değişen kuralda durur ve üç yolla kalkar: kuralın sürümü artar; madde işaretten önceki metnine döner ve alıntılar yerindedir; satır elle silinir (`docs/uyum-bakim.md` §4).
+// NEYLE KARŞILAŞTIRILIR. Her okumada madde, kuralın yazıldığı metinle (dayanağın `metin_sha256`sı; `hesap/madde-izi.ts` `izTutuyor`) karşılaştırılır. Yalnız önceki okumayla karşılaştırılsaydı ilk okumadan ya da yeniden
+// doğrulamadan önce yapılmış değişiklik görülmezdi. O metni verdiği görülen maddenin kendi izi saklanır (`dogrulanan`) ve sonraki okumalar ona bakar, çünkü `metin_sha256` iki yerde yanılır: ondan çok kaymış dipnot
+// numarasını değişiklik sayar, kaldırılan sayının yerine konan aynı numaralı dipnotu (`15 gün` → `(…)[15] gün`) sayının kendisi sanır.
+//
+// İŞARET, maddesi kuralın yazıldığı metinden farklı olan kuralda ya da süre dosyasında durur ve iki yolla kalkar: madde o metne döner ve alıntılar yerindedir; kural kaynakta son okunan metne göre yeniden doğrulanır
+// (dayanağın `metin_sha256`sı o metnin izi olur). Sürüm ve doğrulama günü işareti kaldırmaz: sabit metin kaynaktan geri kaldıysa ikisi de eski metinle ilerler. Kuralı etkilemediği elle görülen değişikliğin işaretine
+// `bakildi` yazılır (`docs/uyum-bakim.md` §4): madde yeniden değişene kadar yanıtlarda görünmez.
 //
 // SÜRE SINIRI. Zamanlanmış iş en çok 15 dakika koşar. Takip 10 isteği (istek başına en çok 45 sn işlem, `ISLEM_ZAMAN_ASIMI_MS`, + 3,5 sn aralık) ≈ 8 dakikada bitirir, 9. dakikada durur. Kalanın
-// 4 dakikası nöbetindir. Olağan ilk tur 20 istekle bir iki dakika sürer; sınır yalnız takılan kaynağa karşıdır. Süre ya da istek hakkı dolunca okunanlar yazılır, kalanı ertesi geceye kalır.
+// 4 dakikası nöbetindir. Yirmi isteklik olağan tur bir iki dakika sürer; sınır yalnız takılan kaynağa karşıdır. Süre ya da istek hakkı dolunca okunanlar yazılır, kalanı ertesi geceye kalır.
 //
 // DİPNOTLAR kanun boyunca numaralanır: başa bir dipnot eklenince arkadaki maddelerin metni aynı kalır, numaraları kayar. Bu yüzden numara ize girmez, dipnotun YERİ girer: eklenen ya da kalkan dipnot değişikliktir
 // (iptal kararı önce dipnotla duyurulur).
 //
 // BİÇİM DEĞİŞİKLİĞİ: dayanılan maddelerin yarısından çoğu aynı gece değişmiş, alıntılar yerinde ve değişen maddelerin hiçbirine yeni değişiklik notu ya da dipnot gelmemişse kaynağın yazımı değişmiştir; uyarı
-// çıkmaz, yeni metin temel alınır. Tek kanun da maddelerin yarısından çoğuna dokunabilir (6518 sayılı Kanun, 5651'in 7 maddesinin 6'sı), ama ardında not bırakır. Karar satıra günüyle yazılır (`bicim`), ayda bir bakılır.
+// çıkmaz, yeni yazım doğrulanmış metin sayılır. Tek kanun da maddelerin yarısından çoğuna dokunabilir (6518 sayılı Kanun, 5651'in 7 maddesinin 6'sı), ama ardında not bırakır. Karar satıra günüyle yazılır (`bicim`), ayda bir bakılır.
 //
 // GÖRMEDİKLERİ: yönetmelik, tebliğ, Kurul kararı, içtihat, ileri tarihli değişiklik; yeri aynı kalan dipnotun açıklaması («iptal edilmiştir» diye değişse de); `normalMetin`in eşitlediği yazımlar (kesme işaretinden
-// sonraki ek, şapka, noktalama: `%5` → `‰5`); kuralın doğrulanmasıyla sonraki okuma arasında yapılan ve alıntıya dokunmayan değişiklik (iki okumanın arası `NOBET_ESKI_GUN`ü aşarsa görülür).
+// sonraki ek, şapka, noktalama: `%5` → `‰5`); biçim değişikliğiyle aynı haftaya düşen, not bırakmamış değişiklik.
 //
 // GÜNLÜK: gecede tek satır, yalnız sayılar. Kural kimliği, madde, metin ve hata ayrıntısı yazılmaz.
 
@@ -35,6 +45,10 @@ import { normalMetin } from "../arsiv/normal";
 import { bekciReddi } from "../bekci-reddi";
 import { cagriAnahtari } from "../cagri-anahtari";
 import type { Env } from "../env";
+import { gomuluSureler } from "../hesap/gomulu-sureler";
+import { ESKI_SERI_BELGELERI } from "../hesap/karsilastir";
+import { izTutuyor, maddeIzi as dogrulamaIzi, maddeMetni } from "../hesap/madde-izi";
+import type { SureKatalogu } from "../hesap/tipler";
 import { bekciCagir, type FederasyonBaglami, type FederasyonManifestleri } from "../federasyon";
 import { istanbulGunu } from "../kaynak/saat-tr";
 import { manifestler as paketliManifestler } from "../manifestler";
@@ -44,7 +58,7 @@ import { GERCEK_SAAT, type Saat } from "../saat";
 import { AramaSonucu, Belge, istanbulZamani, NOBET_NEDENLERI, Tarih, type KaynakNobeti, type NobetNedeni } from "../tipler";
 import { ayristir } from "../tr-uri";
 import { gomuluKurallar } from "./gomulu-kurallar";
-import { DONEN_DURUMLAR, type Katalog, type Kural } from "./tipler";
+import { DONEN_DURUMLAR, type Dayanak, type Katalog, type Kural } from "./tipler";
 
 // --- sabitler ----------------------------------------------------------------------------------------------------------------------
 
@@ -53,11 +67,11 @@ export const NOBET_ADI = "nobet:uyum";
 export const NOBET_ARALIK_GUN = 7;
 /** Künye bu kadar günde bir yeniden aranır; ilk turda ve o gece kanun başına iki istek gider (`NOBET_ISTEK_AZAMI`). */
 export const NOBET_KUNYE_ARALIK_GUN = 28;
-/** En eski okuma bundan eskiyse yanıt «güncel değil» der; önceki okuması bundan eski kanunda yeni doğrulanan kural da işaretlenir. */
+/** En eski okuma bundan eskiyse yanıt «güncel değil» der. */
 export const NOBET_ESKI_GUN = 14;
 /**
- * Bir gecede kaynağa giden en çok istek. Takibin 10'undan ayrıdır. Bugünkü on kanun ilk turda bunu doldurur (20 istek): on birincisi ertesi geceye kalır ve okunana dek yanıtlar «güncel değil» der. Kataloğa
- * kanun eklenirken bu sınıra da bakılır.
+ * Bir gecede kaynağa giden en çok istek. Takibin 10'undan ayrıdır. Bugünkü 19 kanunun ilk turu 38 istektir ve iki gecede biter; sığmayan kanun ertesi geceye kalır (`nobet.workers.test.ts` altmış geceyi sayar). Kataloğa
+ * uyum kuralının dayandığı yeni bir kanun girerse o okunana dek uyum yanıtları «güncel değil» der.
  */
 export const NOBET_ISTEK_AZAMI = 20;
 /** Bütün turun süresi (bkz. dosya başı). */
@@ -78,8 +92,17 @@ const BICIM_EN_AZ_MADDE = 3;
 
 // --- tipler ------------------------------------------------------------------------------------------------------------------------
 
-/** Maddenin okunmuş hâli. `iz`: metnin izi (`maddeIzi`). `notlar`: metindeki tarih ve kanun numarası çiftleri; `dipnot`: dipnot sayısı. Son ikisi gerçek değişikliği biçim farkından ayırır. */
-const MaddeKaydi = z.object({ iz: z.string(), notlar: z.array(z.string()), dipnot: z.number().int() });
+/**
+ * Maddenin okunmuş hâli. `iz`: metnin izi (`maddeIzi`). `notlar`: metindeki tarih ve kanun numarası çiftleri; `dipnot`: dipnot sayısı. İkisi gerçek değişikliği biçim farkından ayırır.
+ * `metin`: aynı metnin `metin_sha256` yöntemiyle alınmış izi (`izAnahtari`). `dogrulanan`: kuralın yazıldığı metin (`izAnahtari`) → kaynağın o metni verdiği okumadaki `iz`; daha vermediyse `null`.
+ */
+const MaddeKaydi = z.object({
+  iz: z.string(),
+  notlar: z.array(z.string()),
+  dipnot: z.number().int(),
+  metin: z.string().nullable().default(null),
+  dogrulanan: z.record(z.string(), z.string().nullable()).default({}),
+});
 const KanunKaydi = z.object({
   mevzuat_id: z.string().nullable(),
   /** Künyenin son arandığı gün. */
@@ -87,36 +110,61 @@ const KanunKaydi = z.object({
   son_okuma: Tarih.nullable(),
   /** Son biçim değişikliği kararı: günü ve değişen madde sayısı. */
   bicim: z.object({ gun: Tarih, madde: z.number().int() }).nullable().default(null),
+  /** Kaynağın bizi bu kanunda durdurduğu son gece; kanun okununca silinir. */
+  engel: Tarih.nullable().default(null),
+  /** Son okuma yeni işaret koydu, ertesi gece bir kez daha okunur. İşaretin `ilk_gorulme`si bunu söylemez: kural başınadır, başka kanundaki eski işaretten kalmış olabilir. */
+  teyit: z.boolean().optional(),
   /** Okunamayan kayıt (notları olmayan eski biçim) izi yok sayılır: madde ilk kez okunur gibi olur. */
   maddeler: z.record(z.string(), MaddeKaydi.nullable().catch(null)),
 });
-/** `maddeler`: maddenin adı → nedeni ve işaretten önceki izi (ilk okumada yoktur). */
+/**
+ * İşaretteki madde. `metin`: kuralın o gün dayandığı metin (`izAnahtari`). Eski satırlarda yoktur: o işaret, madde yeniden okunana kadar durur.
+ * `bakildi`: elle yazılır (dosya başı).
+ */
+const IsaretliMadde = z.object({ neden: z.enum(NOBET_NEDENLERI), metin: z.string().optional(), bakildi: z.boolean().optional() });
+/** `maddeler`: maddenin adı → işareti. `ilk_gorulme`: işaretin konduğu gün. */
 const Isaret = z.object({
-  kural_surumu: z.number().int().min(1),
-  maddeler: z.record(z.string(), z.object({ neden: z.enum(NOBET_NEDENLERI), onceki_iz: z.string().nullable() })).refine((m) => Object.keys(m).length > 0),
+  maddeler: z.record(z.string(), IsaretliMadde).refine((m) => Object.keys(m).length > 0),
   ilk_gorulme: Tarih,
 });
 const NobetDurumuSemasi = z.object({ surum: z.literal(1), kanunlar: z.record(z.string(), KanunKaydi), degisenler: z.record(z.string(), Isaret) });
 type MaddeKaydi = z.infer<typeof MaddeKaydi>;
 type KanunKaydi = z.infer<typeof KanunKaydi>;
-/** D1 satırının içeriği. `degisenler`: kural kimliği → işaret; kuralın sürümü `kural_surumu`nu geçince düşer. */
+/** D1 satırının içeriği. `degisenler`: kural kimliği → işaret (dosya başı). */
 export type NobetDurumu = z.infer<typeof NobetDurumuSemasi>;
 /** `durum: null`: satır yok ya da okunamadı. */
 export type NobetOkumasi = { durum: NobetDurumu | null; simdi: number };
-/** Test dikişleri; üretimde varsayılanlar kullanılır. */
-export type NobetDikisi = { bekci?: FederasyonBaglami["bekci"]; manifestler?: FederasyonManifestleri; saat?: Saat; katalog?: Katalog };
+/** Test dikişleri; üretimde varsayılanlar kullanılır. `katalog` verilip `sureler` verilmezse süre dosyaları okunmaz. */
+export type NobetDikisi = { bekci?: FederasyonBaglami["bekci"]; manifestler?: FederasyonManifestleri; saat?: Saat; katalog?: Katalog; sureler?: SureKatalogu };
 
-type KuralAlintisi = { kimlik: string; surum: number; alinti: string; dogrulama: string | null };
+type KuralAlintisi = { kimlik: string; alinti: string; metin_sha256: string | null };
 /** Dayanılan madde (`8/A`, `ek 4`) ve onu gösteren kuralların alıntıları. */
 export type DayanilanMadde = { madde: string; alintilar: KuralAlintisi[] };
-export type NobetBulgusu = { kimlik: string; surum: number; madde: string; neden: NobetNedeni };
-/** `degisen`: metni önceki okumadan farklı madde sayısı. */
-type Karsilastirma = { yeni: KanunKaydi["maddeler"]; bulgular: NobetBulgusu[]; bicimDegisikligi: boolean; degisen: number };
+/** `metin`: `IsaretliMadde`deki gibi. */
+export type NobetBulgusu = { kimlik: string; madde: string; neden: NobetNedeni; metin: string };
+/** `degisen`: metni önceki okumadan farklı maddeler. */
+type Karsilastirma = { yeni: KanunKaydi["maddeler"]; bulgular: NobetBulgusu[]; bicimDegisikligi: boolean; degisen: string[] };
 
 // --- katalog -----------------------------------------------------------------------------------------------------------------------
 
 const donenKurallar = (k: Katalog): Kural[] => k.kurallar.filter((r) => (DONEN_DURUMLAR as readonly string[]).includes(r.durum));
 const dayanaklari = (r: Kural): Kural["dayanaklar"] => [...r.dayanaklar, ...(r.istisnalar ?? []).map((i) => i.dayanak)];
+
+/** İşaretlenebilen kayıt: uyum kuralı ya da süre dosyası. Doğrulama kaydı bütünüyle yeniler: aynı maddeyi gösteren dayanaklarının `metin_sha256`sı aynıdır. */
+type Dayanan = { kimlik: string; dayanaklar: readonly Dayanak[] };
+/** İlk yedi sürenin sayısı uyum kuralındadır; o madde kuralın kendi işaretiyle izlenir. */
+const sureDosyalari = ({ sureler, sayim, takvim }: SureKatalogu): Dayanan[] => [
+  ...sureler.map((s) => ({ kimlik: `sure:${s.sure}`, dayanaklar: s.dayanaklar })),
+  { kimlik: "sure:sayim", dayanaklar: [...sayim.rejimler.flatMap((r) => r.dayanaklar), ...sayim.elektronik_teblig.genel, ...sayim.elektronik_teblig.vergi] },
+  { kimlik: "sure:tatil-gunleri", dayanaklar: takvim.dayanaklar },
+];
+const dayananlar = (k: Katalog, s: SureKatalogu | null): Dayanan[] => [...donenKurallar(k).map((r) => ({ kimlik: r.kimlik, dayanaklar: dayanaklari(r) })), ...(s === null ? [] : sureDosyalari(s))];
+
+/** Kuralın yazıldığı metnin satırdaki adı. */
+const izAnahtari = ({ metin_sha256 }: { metin_sha256: string | null }): string => (metin_sha256 ?? "").slice(0, 16);
+/** Maddenin kaynakta son okunan metni, kuralın yazıldığı metin mi? Yeniden doğrulanan madde daha okunmadıysa izlerin kendisi karşılaştırılır. */
+const kuralinMetni = (kayit: MaddeKaydi | null | undefined, anahtar: string): boolean =>
+  kayit != null && (Object.hasOwn(kayit.dogrulanan, anahtar) ? kayit.dogrulanan[anahtar] === kayit.iz : kayit.metin === anahtar);
 
 /** `tr://kanun/5651/m8-a/f1` → `5651`, `8/A`. Kanun maddesi göstermeyen adres `null`dur. */
 function kanunMaddesi(tr_uri: string): { no: string; madde: string } | null {
@@ -126,15 +174,22 @@ function kanunMaddesi(tr_uri: string): { no: string; madde: string } | null {
   return no === undefined || madde === null ? null : { no, madde: maddeNoYaz(madde) };
 }
 
-/** Dönebilen kuralların dayandığı kanunlar (numara sırasıyla) ve maddeleri; istisna dayanakları dâhil. Liste katalogdan çıkar, elle yazılmaz. */
-export function dayanilanKanunlar(k: Katalog): Map<string, DayanilanMadde[]> {
+/** `6563 m.11`, `5651 ek m.4`: işaretin anahtarı. `hesap/madde-izi.ts` `maddeAdi` ile aynı yazılır. */
+const maddeAdi = (no: string, madde: string): string => madde.replace(/^(\D*)/, `${no} $1m.`);
+const dayanakAdi = (tr_uri: string): string | null => {
+  const yer = kanunMaddesi(tr_uri);
+  return yer === null ? null : maddeAdi(yer.no, yer.madde);
+};
+
+/** Dönebilen kuralların ve (verilirse) süre dosyalarının dayandığı kanunlar, numara sırasıyla, ve maddeleri; istisna dayanakları dâhil. Liste katalogdan çıkar, elle yazılmaz. */
+export function dayanilanKanunlar(k: Katalog, s: SureKatalogu | null = null): Map<string, DayanilanMadde[]> {
   const kanunlar = new Map<string, Map<string, KuralAlintisi[]>>();
-  for (const r of donenKurallar(k)) {
-    for (const d of dayanaklari(r)) {
+  for (const r of dayananlar(k, s)) {
+    for (const d of r.dayanaklar) {
       const yer = kanunMaddesi(d.tr_uri);
       if (yer === null) continue;
       const maddeler = kanunlar.get(yer.no) ?? new Map<string, KuralAlintisi[]>();
-      kanunlar.set(yer.no, maddeler.set(yer.madde, [...(maddeler.get(yer.madde) ?? []), { kimlik: r.kimlik, surum: r.surum, alinti: d.alinti, dogrulama: d.dogrulama_tarihi ?? null }]));
+      kanunlar.set(yer.no, maddeler.set(yer.madde, [...(maddeler.get(yer.madde) ?? []), { kimlik: r.kimlik, alinti: d.alinti, metin_sha256: d.metin_sha256 }]));
     }
   }
   const sira = new Intl.Collator("tr", { numeric: true }).compare;
@@ -146,8 +201,11 @@ export function dayanilanKanunlar(k: Katalog): Map<string, DayanilanMadde[]> {
 /** Dönebilen kuralların nöbetin okumadığı dayanakları: kanun dışı düzenleme ya da maddesi yazılmamış kanun. */
 export const okunmayanDayanaklar = (k: Katalog): number => donenKurallar(k).flatMap(dayanaklari).filter((d) => kanunMaddesi(d.tr_uri) === null).length;
 
-let gomuluKanunlar: readonly string[] | undefined;
-const dayanilanNolar = (): readonly string[] => (gomuluKanunlar ??= [...dayanilanKanunlar(gomuluKurallar()).keys()]);
+let uyumKanunlari: ReturnType<typeof dayanilanKanunlar> | undefined;
+const gomuluUyumKanunlari = () => (uyumKanunlari ??= dayanilanKanunlar(gomuluKurallar()));
+let gomuluNolar: readonly string[] | undefined;
+/** Kuralların ya da süre dosyalarının dayandığı kanunların numaraları. */
+export const dayanilanNolar = (): readonly string[] => (gomuluNolar ??= [...dayanilanKanunlar(gomuluKurallar(), gomuluSureler()).keys()]);
 
 // --- karşılaştırma (saf) -------------------------------------------------------------------------------------------------------------
 
@@ -168,9 +226,10 @@ const DIPNOT_IMI = new RegExp(`(?!${IM}${BIRIM_GELIR})(?:(?<=[.)”"’'»\\]])$
 /** Cümle sonuna bitişik, ayraçsız dipnot numarası; satır orada biter (6502 m.48: `… belirlenir.13`). */
 const DUZ_IM = new RegExp(`(?<=\\p{Ll}{4}\\.)[1-9][0-9]{0,2}${SATIR_BITER}`, "gu");
 
-/** Dipnot imleri `yerine` konmuş madde. Ayraçsız numara ancak kanunda ayraçlısı da varsa (`nolar`) imdir. */
-const dipnotlariDegistir = (madde: string, nolar: ReadonlySet<string>, yerine: string): string =>
-  madde.replace(DUZ_IM, (no) => (nolar.has(no) ? `[${no}]` : no)).replace(DIPNOT_IMI, yerine);
+/** Ayraçsız dipnot numarası ayraca alınır. Numara ancak kanunda ayraçlısı da varsa (`nolar`) imdir. */
+const duzImleriAyracla = (madde: string, nolar: ReadonlySet<string>): string => madde.replace(DUZ_IM, (no) => (nolar.has(no) ? `[${no}]` : no));
+/** Dipnot imleri `yerine` konmuş madde. */
+const dipnotlariDegistir = (madde: string, nolar: ReadonlySet<string>, yerine: string): string => duzImleriAyracla(madde, nolar).replace(DIPNOT_IMI, yerine);
 
 /** Gün/ay/yıl: `06/02/2014` ile `6/2/2014` aynı yazılır. */
 const tarihleriDuzle = (madde: string): string => madde.replace(/(?<![\d./])0?(\d{1,2})([/.])0?(\d{1,2})\2(\d{4})(?!\d)/g, "$1$2$3$2$4");
@@ -188,8 +247,8 @@ const notCiftleri = (madde: string): string[] =>
 const notEklendi = (eski: MaddeKaydi, yeni: MaddeKaydi): boolean => yeni.dipnot > eski.dipnot || yeni.notlar.some((n) => !eski.notlar.includes(n));
 
 /**
- * Madde metninin izi: `normalMetin`in SHA-256'sının ilk 32 hanesi (satır 32 KiB'ı aşmasın). Dipnotun numarası değil, yeri girer; numara başka bir sayıyla değil sabit bir sözle değiştirildiği için, kaldırılan sayının yerine konan dipnot
- * (`15 gün` → `(…)[18] gün`) o sayı sanılmaz. İm sayılmayan ayraçlı sayının ayracı da girer (`15 gün` ile `[15] gün` ayrıdır). Arşiv ve kural dosyalarındaki izlerle karşılaştırılamaz: onlar numarayı da taşır.
+ * Madde metninin izi: `normalMetin`in SHA-256'sının ilk 32 hanesi (satır küçük kalsın). Dipnotun numarası değil, yeri girer; numara başka bir sayıyla değil sabit bir sözle değiştirildiği için, kaldırılan sayının yerine konan dipnot
+ * (`15 gün` → `(…)[18] gün`) o sayı sanılmaz. İm sayılmayan ayraçlı sayının ayracı da girer (`15 gün` ile `[15] gün` ayrıdır). `metin_sha256` ile karşılaştırılamaz: o, numarayı da taşır.
  */
 const maddeIzi = async (madde: string, nolar: ReadonlySet<string>): Promise<string> =>
   (await sha256Hex(normalMetin(dipnotlariDegistir(madde, nolar, " dipnotimi ").replace(/\[(?=[0-9]{1,3}\])/g, " ayraclisayi ")))).slice(0, 32);
@@ -205,56 +264,68 @@ function maddeGovdesi(metin: string, dizin: MaddeDizini, ofset: number): string 
   return sonrakiBasliklariAt(metin.slice(bas, baslikliOfset(metin, dizin.basliklar, i + 1)), false);
 }
 
+/** Bu okumada bulunan madde. `ham`: `metin_sha256`nın hesaplandığı yazımıyla (ayraç izi değiştirmez, `izTutuyor` yalnız ayraçlı numaranın kaymasını tanır); `normal`: içinde alıntı aranan hâli. */
+type OkunanMadde = { ham: string; normal: string; kayit: MaddeKaydi; eski: MaddeKaydi | null };
+
 /**
- * Kanunun tam metnini dayanılan maddelerle karşılaştırır. `onceki` ve `yeni`: madde → kaydı; bulunamayan maddenin eski kaydı `yeni`de durur. Kaydı olmayan maddede (ilk okuma) yalnız alıntıya bakılır.
- * `sonOkuma`: `onceki`nin okunduğu gün. O günden sonra doğrulanan dayanağın alıntısı yerindeyse kural yeni metne göre yazılmıştır, «metin değişti» denmez; `null` ise her kurala denir.
- * `bicimDegisikligi` (dosya başı): bulgu yazılmaz, yeni metin temel alınır.
+ * `MaddeKaydi.dogrulanan`ın değeri. Bir kez görülen doğrulanmış metin yerinde kalır; `bicim` ise yeni yazım onun yerini alır. İzi yazılmamış dayanakta (derleyici kabul etmez) ilk okunan metin doğrulanmış sayılır.
+ */
+async function dogrulananIz({ ham, kayit, eski }: OkunanMadde, metin_sha256: string | null, bicim: boolean): Promise<string | null> {
+  const gorulen = eski?.dogrulanan[izAnahtari({ metin_sha256 })] ?? null;
+  if (gorulen !== null) return bicim && gorulen === eski!.iz ? kayit.iz : gorulen;
+  return metin_sha256 === null || (await izTutuyor(ham, metin_sha256)) ? kayit.iz : null;
+}
+
+/**
+ * Kanunun tam metnini dayanılan maddelerle karşılaştırır (neyle: dosya başı). `onceki` ve `yeni`: madde → kaydı; bulunamayan maddenin eski kaydı `yeni`de durur.
  * `null`: metin yarım (yürütme maddesi görülmedi), taranamadı ya da dayanılan maddelerin hiçbiri yok; bu, kanunun metni değildir.
  */
-export async function kanunuKarsilastir(
-  metin: string,
-  maddeler: readonly DayanilanMadde[],
-  onceki: Readonly<KanunKaydi["maddeler"]>,
-  sonOkuma: string | null = null,
-): Promise<Karsilastirma | null> {
+export async function kanunuKarsilastir(metin: string, maddeler: readonly DayanilanMadde[], onceki: Readonly<KanunKaydi["maddeler"]>): Promise<Karsilastirma | null> {
   const dizin = maddeDizini(metin);
   if (dizin.kanunSonu === null || dizin.taramaSonu !== null) return null; // görülmeyen kısımdaki madde «kaldırılmış» sanılırdı
   const nolar = new Set(Array.from(metin.matchAll(/\[([0-9]{1,3})\]/g), (m) => m[1]!));
+  const okunanlar = new Map<string, OkunanMadde>();
+  for (const { madde } of maddeler) {
+    const s = maddeAyiklaDetay(metin, madde);
+    if (s.tur !== "bulundu") continue;
+    const kaynakta = maddeGovdesi(metin, dizin, s.baslik.ofset);
+    const ham = duzImleriAyracla(maddeMetni([{ sira: 0, ham: kaynakta }]) ?? kaynakta, nolar);
+    const govde = tarihleriDuzle(kaynakta);
+    const kayit: MaddeKaydi = {
+      iz: await maddeIzi(govde, nolar),
+      notlar: notCiftleri(govde),
+      dipnot: govde.match(/\[[0-9]{1,3}\]/g)?.length ?? 0,
+      metin: izAnahtari({ metin_sha256: await dogrulamaIzi(ham) }),
+      dogrulanan: {},
+    };
+    okunanlar.set(madde, { ham, normal: normalMetin(dipnotlariDegistir(govde, nolar, "")), kayit, eski: onceki[madde] ?? null });
+  }
+  if (okunanlar.size === 0) return null;
+
+  const degisenler = [...okunanlar].filter(([, { kayit, eski }]) => eski !== null && eski.iz !== kayit.iz);
+  const alintilarYerinde = maddeler.every(({ madde, alintilar }) => alintilar.every((a) => alintiVar(okunanlar.get(madde)?.normal ?? "", a.alinti)));
+  const bicimDegisikligi = degisenler.length >= BICIM_EN_AZ_MADDE && degisenler.length * 2 > okunanlar.size && !degisenler.some(([, { kayit, eski }]) => notEklendi(eski!, kayit)) && alintilarYerinde;
+
   const yeni: KanunKaydi["maddeler"] = {};
   const bulgular: NobetBulgusu[] = [];
-  let bulunan = 0;
-  let degisen = 0;
-  let yeniNot = false;
   for (const { madde, alintilar } of maddeler) {
-    const s = maddeAyiklaDetay(metin, madde);
-    const eski = onceki[madde] ?? null;
-    let nedeni: (a: KuralAlintisi) => NobetNedeni | null = () => "madde_yok";
-    if (s.tur === "bulundu") {
-      bulunan++;
-      const govde = tarihleriDuzle(maddeGovdesi(metin, dizin, s.baslik.ofset));
-      const kayit: MaddeKaydi = { iz: await maddeIzi(govde, nolar), notlar: notCiftleri(govde), dipnot: govde.match(/\[[0-9]{1,3}\]/g)?.length ?? 0 };
-      const farkli = eski !== null && eski.iz !== kayit.iz;
-      if (farkli) {
-        degisen++;
-        yeniNot ||= notEklendi(eski, kayit);
-      }
-      yeni[madde] = kayit;
-      const normal = normalMetin(dipnotlariDegistir(govde, nolar, ""));
-      const yeniDogrulandi = (a: KuralAlintisi): boolean => sonOkuma !== null && a.dogrulama !== null && a.dogrulama > sonOkuma;
-      nedeni = (a) => (!alintiVar(normal, a.alinti) ? "alinti_yok" : farkli && !yeniDogrulandi(a) ? "metin_degisti" : null);
-    } else if (eski !== null) {
-      yeni[madde] = eski;
-    }
+    const okunan = okunanlar.get(madde);
+    const kayit = okunan?.kayit ?? onceki[madde] ?? null;
+    if (kayit !== null) yeni[madde] = kayit;
     const kurallar = new Map<string, NobetBulgusu>();
     for (const a of alintilar) {
-      const neden = nedeni(a);
-      if (neden !== null) kurallar.set(a.kimlik, { kimlik: a.kimlik, surum: a.surum, madde, neden: agirNeden(kurallar.get(a.kimlik)?.neden, neden) });
+      const anahtar = izAnahtari(a);
+      let neden: NobetNedeni | null = "madde_yok";
+      if (okunan !== undefined) {
+        const { kayit, normal } = okunan;
+        if (!Object.hasOwn(kayit.dogrulanan, anahtar)) kayit.dogrulanan[anahtar] = await dogrulananIz(okunan, a.metin_sha256, bicimDegisikligi);
+        neden = !alintiVar(normal, a.alinti) ? "alinti_yok" : kuralinMetni(kayit, anahtar) ? null : "metin_degisti";
+      }
+      if (neden !== null) kurallar.set(a.kimlik, { kimlik: a.kimlik, madde, metin: anahtar, neden: agirNeden(kurallar.get(a.kimlik)?.neden, neden) });
     }
     bulgular.push(...kurallar.values());
   }
-  if (bulunan === 0) return null;
-  const bicimDegisikligi = degisen >= BICIM_EN_AZ_MADDE && degisen * 2 > bulunan && !yeniNot && bulgular.every((b) => b.neden === "metin_degisti");
-  return { yeni, bulgular: bicimDegisikligi ? [] : bulgular, bicimDegisikligi, degisen };
+  return { yeni, bulgular, bicimDegisikligi, degisen: degisenler.map(([madde]) => madde) };
 }
 
 /** İkisinden ağır olanı: `NOBET_NEDENLERI` sırasıyla (alıntının kaybolması en ağırıdır). */
@@ -273,13 +344,17 @@ function okunabilenler<T>(kayitlar: unknown, sema: z.ZodType<T>): Record<string,
   );
 }
 
-/** Satır yoksa `durum: null`; D1 hatası fırlar. `bozuk`: satır bu biçimde değil. Okunabilen kanunları ve işaretleri durur; okunamayan kanun hiç okunmamış sayılır, okunamayan işaret düşer. */
+/** Satır yoksa `durum: null`; D1 hatası fırlar. */
 async function satirOku(db: D1Database): Promise<{ durum: NobetDurumu | null; bozuk: boolean }> {
   const satir = await db.prepare("SELECT deger_json FROM is_durumu WHERE ad = ?1").bind(NOBET_ADI).first<{ deger_json: string }>();
-  if (satir === null) return { durum: null, bozuk: false };
+  return satir === null ? { durum: null, bozuk: false } : satirCoz(satir.deger_json);
+}
+
+/** `bozuk`: satır bu biçimde değil. Okunabilen kanunları ve işaretleri durur; okunamayan kanun hiç okunmamış sayılır, okunamayan işaret düşer. */
+function satirCoz(deger_json: string): { durum: NobetDurumu; bozuk: boolean } {
   let ham: unknown = null;
   try {
-    ham = JSON.parse(satir.deger_json);
+    ham = JSON.parse(deger_json);
   } catch {
     // aşağıda bozuk sayılır
   }
@@ -326,23 +401,37 @@ export async function nobetOku(ab: ArsivBaglami | null, simdi: number): Promise<
 const gunFarki = (a: string, b: string): number => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 const gun = (an: number): string => istanbulGunu(new Date(an));
 
+/**
+ * Kanunun, dayanılan bütün maddeleriyle okunduğu gün. Bir maddenin ne izi ne işareti saklıysa `null`: kanun o madde listeye girmeden önce okunmuştur. Kanunda bulunamayan maddenin izi olmaz, işareti olur.
+ * Gelecekteki gün (saat ya da veri bozulmuş) de `null`dur.
+ */
+function okumaGunu(no: string, maddeler: readonly { madde: string }[], kayit: KanunKaydi | undefined, degisenler: NobetDurumu["degisenler"], bugun: string): string | null {
+  const bakildi = (madde: string): boolean => (kayit?.maddeler[madde] ?? null) !== null || Object.values(degisenler).some((i) => Object.hasOwn(i.maddeler, maddeAdi(no, madde)));
+  const son = kayit?.son_okuma ?? null;
+  return son !== null && son <= bugun && maddeler.every((m) => bakildi(m.madde)) ? son : null;
+}
+/** En eski gün; biri bilinmiyorsa `null`. */
+export const enEski = (gunler: readonly (string | null)[]): string | null => gunler.reduce((a, b) => (a === null || b === null ? null : a < b ? a : b), gunler[0] ?? null);
+
 // Yanıtta yer dardır (`kabul.test.ts`: en dar yanıtın payı 191 bayt): notlar kısa kalmalıdır.
 const guncelNotu = (kanun: number, tarih: string): string => `kaynak nöbeti: ${kanun} kanunda en eski okuma ${tarih}; yönetmelik, tebliğ, karar, ileri tarihli hüküm okunmaz.`;
 const ESKI_NOTU = "kaynak nöbeti güncel değil: maddeyi kaynaktan okuyun; yönetmelik, tebliğ, karar okunmaz.";
 const DEGISTI_NOTU = "kaynagi_degisti: dayanılan maddenin metni kuralın yazıldığı hâlinden farklı, kural henüz düzeltilmedi; maddeyi kaynağından okuyun.";
 
 /**
- * Yanıtın nöbet bölümü; `kurallar` yanıtta dönen kurallardır (tam, özet ya da grup). `son_denetim` dayanılan kanunların EN ESKİ okumasıdır; biri hiç okunmadıysa `null`. Kanun listesi gömülü
- * katalogdan gelir: kataloğa yeni giren kanun, okunana kadar yanıtı «güncel değil» yapar.
+ * Yanıtın nöbet bölümü; `kurallar` yanıtta dönen kurallardır (tam, özet ya da grup). `son_denetim` kuralların dayandığı kanunların EN ESKİ okumasıdır; biri hiç okunmadıysa `null`. Kanun listesi gömülü
+ * katalogdan gelir: kataloğa yeni giren kanun ya da madde, okunana kadar yanıtı «güncel değil» yapar.
  */
-export function nobetYaniti({ durum, simdi }: NobetOkumasi, kurallar: readonly { kimlik: string; surum: number }[]): { kaynak_nobeti: KaynakNobeti; uyarilar: string[]; notlar: string[] } {
-  const okumalar = dayanilanNolar().map((no) => durum?.kanunlar[no]?.son_okuma ?? null);
-  const son_denetim = okumalar.reduce((a, b) => (a === null || b === null ? null : a < b ? a : b), okumalar[0] ?? null);
-  const guncel = son_denetim !== null && gunFarki(son_denetim, gun(simdi)) <= NOBET_ESKI_GUN;
+export function nobetYaniti({ durum, simdi }: NobetOkumasi, kurallar: readonly { kimlik: string }[]): { kaynak_nobeti: KaynakNobeti; uyarilar: string[]; notlar: string[] } {
+  const [kanunlar, degisenler, bugun] = [durum?.kanunlar ?? {}, durum?.degisenler ?? {}, gun(simdi)];
+  const okumalar = [...gomuluUyumKanunlari()].map(([no, maddeler]) => okumaGunu(no, maddeler, kanunlar[no], degisenler, bugun));
+  const son_denetim = enEski(okumalar);
+  const guncel = son_denetim !== null && gunFarki(son_denetim, bugun) <= NOBET_ESKI_GUN;
+  const isaretler = gecerliIsaretler({ kanunlar, degisenler }, gomuluKurallar(), null, true);
   const degisen: KaynakNobeti["degisen"] = [];
-  for (const { kimlik, surum } of [...kurallar].sort((a, b) => (a.kimlik < b.kimlik ? -1 : 1))) {
-    const isaret = durum?.degisenler[kimlik];
-    if (isaret !== undefined && isaret.kural_surumu >= surum) degisen.push({ kimlik, maddeler: Object.keys(isaret.maddeler), neden: Object.values(isaret.maddeler).map((m) => m.neden).reduce(agirNeden), ilk_gorulme: isaret.ilk_gorulme });
+  for (const { kimlik } of [...kurallar].sort((a, b) => (a.kimlik < b.kimlik ? -1 : 1))) {
+    const isaret = isaretler[kimlik];
+    if (isaret !== undefined) degisen.push({ kimlik, maddeler: Object.keys(isaret.maddeler), neden: Object.values(isaret.maddeler).map((m) => m.neden).reduce(agirNeden), ilk_gorulme: isaret.ilk_gorulme });
   }
   return {
     kaynak_nobeti: { durum: guncel ? "guncel" : "guncel_degil", son_denetim, degisen },
@@ -351,11 +440,44 @@ export function nobetYaniti({ durum, simdi }: NobetOkumasi, kurallar: readonly {
   };
 }
 
-/** Bugünkü sürümü hâlâ işaretli olan, dönebilen kurallar. */
-const gecerliIsaretler = (degisenler: NobetDurumu["degisenler"], katalog: Katalog): NobetDurumu["degisenler"] => {
-  const surumler = new Map(donenKurallar(katalog).map((r) => [r.kimlik, r.surum]));
-  return Object.fromEntries(Object.entries(degisenler).filter(([kimlik, i]) => i.kural_surumu >= (surumler.get(kimlik) ?? Infinity)));
-};
+/**
+ * Dönebilen kuralların ve süre dosyalarının duran işaretleri. Dayanağı işaretten sonra başka metinle doğrulanmış madde, kaynakta son okunan metin o değilse işaretli kalır: iki değişikliğin arasında yapılmış doğrulama
+ * ikincisini görmemiştir. `yanitta`: elle bakılmış olanlar dışında.
+ */
+function gecerliIsaretler({ kanunlar, degisenler }: Pick<NobetDurumu, "kanunlar" | "degisenler">, katalog: Katalog, sureler: SureKatalogu | null, yanitta: boolean): NobetDurumu["degisenler"] {
+  const bugunku = new Map(dayananlar(katalog, sureler).map((d) => [d.kimlik, d.dayanaklar]));
+  return Object.fromEntries(
+    Object.entries(degisenler).flatMap(([kimlik, isaret]) => {
+      const dayaniyor = (ad: string, metin: string | undefined): boolean =>
+        (bugunku.get(kimlik) ?? []).some((d) => {
+          const yer = kanunMaddesi(d.tr_uri);
+          if (yer === null || maddeAdi(yer.no, yer.madde) !== ad) return false;
+          return metin === undefined || metin === izAnahtari(d) || !kuralinMetni(kanunlar[yer.no]?.maddeler[yer.madde], izAnahtari(d));
+        });
+      const maddeler = Object.fromEntries(Object.entries(isaret.maddeler).filter(([ad, m]) => dayaniyor(ad, m.metin) && !(yanitta && m.bakildi === true)));
+      return Object.keys(maddeler).length === 0 ? [] : [[kimlik, { ...isaret, maddeler }]];
+    }),
+  );
+}
+
+/**
+ * `hesapla`nın sorusu. `degisen`: verilen dayanaklardan nöbetin değişmiş gördükleri (`7201 m.7/A`; işaret hangi kuralın ya da süre dosyasının olursa olsun). `okumalar`: dayanakların sırasıyla, maddenin doğrulanmış
+ * metniyle kaynakta son görüldüğü gün; hiç görülmediyse, satır yoksa ya da bozuksa `null`. `okunamadi`: satır bozuk, okunamayan bir işaret taşıyor olabilir. `satir`: `nobet:uyum` satırının `deger_json`ı.
+ */
+export function dayanakNobeti(satir: string | null, dayanaklar: readonly Pick<Dayanak, "tr_uri" | "metin_sha256">[], katalog: Katalog, sureler: SureKatalogu): { degisen: string[]; okumalar: (string | null)[]; okunamadi: boolean } {
+  const { durum, bozuk } = satir === null ? { durum: { surum: 1 as const, kanunlar: {}, degisenler: {} }, bozuk: false } : satirCoz(satir);
+  const isaretli = new Set(Object.values(gecerliIsaretler(durum, katalog, sureler, true)).flatMap((i) => Object.keys(i.maddeler)));
+  const okuma = (d: (typeof dayanaklar)[number]): string | null => {
+    const yer = kanunMaddesi(d.tr_uri);
+    const kanun = yer === null ? undefined : durum.kanunlar[yer.no];
+    return kanun !== undefined && kuralinMetni(kanun.maddeler[yer!.madde], izAnahtari(d)) ? kanun.son_okuma : null;
+  };
+  return {
+    degisen: [...new Set(dayanaklar.flatMap((d) => dayanakAdi(d.tr_uri) ?? []))].filter((ad) => isaretli.has(ad)),
+    okumalar: dayanaklar.map((d) => (bozuk ? null : okuma(d))),
+    okunamadi: bozuk,
+  };
+}
 
 // --- gece turu ----------------------------------------------------------------------------------------------------------------------
 
@@ -365,7 +487,8 @@ type Cevap = { tur: "veri"; veri: unknown } | { tur: "hata"; sebep: string } | {
 class Tur {
   /** Kaynağa giden istek. Bekçinin sırada yer olmadığı için geri çevirdiği sayılmaz; devre nöbetten önce açılmışsa ilk ret ayırt edilemez, sayılır. */
   istek = 0;
-  #engel = false;
+  /** Kaynak bu gece bizi durdurdu. */
+  engel = false;
   readonly #ctx: FederasyonBaglami;
   readonly #bitis: number;
   constructor(
@@ -377,7 +500,7 @@ class Tur {
   }
 
   /** Bu gece bir istek daha atılabilir mi? */
-  bitti = (): boolean => this.#engel || this.istek >= NOBET_ISTEK_AZAMI || this.saat.simdi() >= this.#bitis;
+  bitti = (): boolean => this.engel || this.istek >= NOBET_ISTEK_AZAMI || this.saat.simdi() >= this.#bitis;
 
   /** Kaynağa sorar. Bekçiye yalnız `bekciCagir` ile gidilir (ucu `bekciUcu`dan alır). */
   async sor(islem: string, govde: Record<string, unknown>): Promise<Cevap> {
@@ -389,18 +512,18 @@ class Tur {
     if (s === null) return this.saat.simdi() >= this.#bitis ? { tur: "yarida" } : { tur: "hata", sebep: "zaman_asimi" };
     if (s.tamam) return { tur: "veri", veri: s.veri };
     if (bekciReddi(s) !== null) this.istek--;
-    else if (ENGEL_SEBEPLERI.has(s.sebep)) this.#engel = true;
+    else if (ENGEL_SEBEPLERI.has(s.sebep)) this.engel = true;
     return { tur: "hata", sebep: s.sebep };
   }
 }
 
-/** Arama yanıtındaki tek yeni seri Kanun künyesinin belge kimliği; yoksa ya da birden çoksa `null` (hangisinin doğru olduğu bilinemez). */
+/** Arama yanıtındaki tek yeni seri Kanun künyesinin belge kimliği; yoksa ya da birden çoksa `null` (hangisinin doğru olduğu bilinemez). 1960 öncesi kanunda yalnız bilinen belge kabul edilir. */
 function belgeKimligi(veri: unknown, no: string): string | null {
   const arama = AramaSonucu.safeParse(veri);
   if (!arama.success) return null;
-  const kimlikler = new Set(
-    arama.data.ogeler.flatMap((k) => (k.tip === "mevzuat" && k.mevzuat_no === no && hedefTuruMu(k.tur, "kanun") && guncelKanunTertibiMi(k.tertip) && k.kimlik.startsWith(KIMLIK_ONEKI) ? [k.kimlik] : [])),
-  );
+  const eskiBelge = ESKI_SERI_BELGELERI[no];
+  const arananMi = (k: { kimlik: string; tertip?: string | null | undefined }): boolean => (eskiBelge === undefined ? guncelKanunTertibiMi(k.tertip) && k.kimlik.startsWith(KIMLIK_ONEKI) : k.kimlik === eskiBelge);
+  const kimlikler = new Set(arama.data.ogeler.flatMap((k) => (k.tip === "mevzuat" && k.mevzuat_no === no && hedefTuruMu(k.tur, "kanun") && arananMi(k) ? [k.kimlik] : [])));
   return kimlikler.size === 1 ? [...kimlikler][0]!.slice(KIMLIK_ONEKI.length) : null;
 }
 
@@ -420,44 +543,40 @@ async function kanunuOku(tur: Tur, no: string, maddeler: readonly DayanilanMadde
     return "dustu";
   }
   const belge = Belge.safeParse(cevap.veri);
-  // önceki okuma eskiyse kanun, kuralın doğrulanmasından sonra da değişmiş olabilir: yeni doğrulanan kural da işaretlenir
-  const sonOkuma = kayit.son_okuma !== null && gunFarki(kayit.son_okuma, bugun) <= NOBET_ESKI_GUN ? kayit.son_okuma : null;
-  const sonuc = belge.success ? await kanunuKarsilastir(belge.data.metin, maddeler, kayit.maddeler, sonOkuma) : null;
+  const sonuc = belge.success ? await kanunuKarsilastir(belge.data.metin, maddeler, kayit.maddeler) : null;
   if (sonuc === null) return "dustu";
   kayit.maddeler = sonuc.yeni;
   kayit.son_okuma = bugun;
-  if (sonuc.bicimDegisikligi) kayit.bicim = { gun: bugun, madde: sonuc.degisen };
+  kayit.engel = null;
+  if (sonuc.bicimDegisikligi) kayit.bicim = { gun: bugun, madde: sonuc.degisen.length };
   return sonuc;
 }
 
-/** `6563 m.11`, `5651 ek m.4`. */
-const maddeAdi = (no: string, madde: string): string => madde.replace(/^(\D*)/, `${no} $1m.`);
-
 /**
- * Kanunun okumasını işaretlere işler, bulgusu yazılan kuralları döndürür. Madde işaretten önceki izine dönmüş ve kuralın alıntısı yerindeyse işaret o madde için kalkar; aynı okumanın «metin değişti» bulgusu bu
- * dönüşün kendisidir, yazılmaz. `onceki`: maddelerin bu okumadan önceki kayıtları.
+ * Kanunun okumasını işaretlere işler: bulgusu kalmayan maddenin işareti kalkar, kalanın konduğu gün ve ağır nedeni durur. Elle bakılmışlık, metin değişince ya da alıntı kaybolunca düşer. Yeni işaretlenen kuralları
+ * döndürür.
  */
-function isaretleriIsle(degisenler: NobetDurumu["degisenler"], no: string, onceki: KanunKaydi["maddeler"], s: Karsilastirma, bugun: string): string[] {
-  const kayip = new Set(s.bulgular.flatMap((b) => (b.neden === "metin_degisti" ? [] : [`${b.kimlik} ${b.madde}`])));
-  const donen = new Set<string>();
-  for (const [kimlik, isaret] of Object.entries(degisenler)) {
-    for (const [madde, kayit] of Object.entries(s.yeni)) {
-      const ad = maddeAdi(no, madde);
-      if (kayit === null || isaret.maddeler[ad]?.onceki_iz !== kayit.iz || kayip.has(`${kimlik} ${madde}`)) continue;
-      delete isaret.maddeler[ad];
-      donen.add(`${kimlik} ${madde}`);
-    }
-    if (Object.keys(isaret.maddeler).length === 0) delete degisenler[kimlik];
-  }
-  const yazilan = s.bulgular.filter((b) => !donen.has(`${b.kimlik} ${b.madde}`));
-  for (const { kimlik, surum, madde, neden } of yazilan) {
-    const isaret = (degisenler[kimlik] ??= { kural_surumu: surum, maddeler: {}, ilk_gorulme: bugun });
+function isaretleriIsle(degisenler: NobetDurumu["degisenler"], no: string, { bulgular, degisen }: Karsilastirma, bugun: string): string[] {
+  const yeniler: string[] = [];
+  for (const { kimlik, madde, neden, metin } of bulgular) {
+    const { maddeler } = (degisenler[kimlik] ??= { maddeler: {}, ilk_gorulme: bugun });
     const ad = maddeAdi(no, madde);
-    const ilk = isaret.maddeler[ad];
-    isaret.maddeler[ad] = { neden: agirNeden(ilk?.neden, neden), onceki_iz: ilk === undefined ? (onceki[madde]?.iz ?? null) : ilk.onceki_iz };
+    const ilk = maddeler[ad];
+    if (ilk === undefined) yeniler.push(kimlik);
+    const bakildi = ilk?.bakildi === true && neden === "metin_degisti" && !degisen.includes(madde);
+    maddeler[ad] = { neden: agirNeden(ilk?.neden, neden), metin, ...(bakildi ? { bakildi } : {}) };
   }
-  return yazilan.map((b) => b.kimlik);
+  const duran = new Set(bulgular.map((b) => `${b.kimlik} ${maddeAdi(no, b.madde)}`));
+  for (const [kimlik, { maddeler }] of Object.entries(degisenler)) {
+    for (const ad of Object.keys(maddeler)) if (ad.startsWith(`${no} `) && !duran.has(`${kimlik} ${ad}`)) delete maddeler[ad];
+    if (Object.keys(maddeler).length === 0) delete degisenler[kimlik];
+  }
+  return yeniler;
 }
+
+/** Madde, ona dayanan her kural için ya kuralın yazıldığı metin ya da işaretli (dosya başı). */
+const bilinir = (no: string, { madde, alintilar }: DayanilanMadde, kayit: KanunKaydi, degisenler: NobetDurumu["degisenler"]): boolean =>
+  alintilar.every((a) => kuralinMetni(kayit.maddeler[madde], izAnahtari(a)) || degisenler[a.kimlik]?.maddeler[maddeAdi(no, madde)]?.metin === izAnahtari(a));
 
 /** Günlük satırı; yazılamasa da tur bozulmaz. */
 function gunluk(saat: Saat, olay: string, sayilar: Record<string, number> = {}): void {
@@ -482,33 +601,38 @@ export async function kaynakNobeti(env: Env, dikis: NobetDikisi = {}): Promise<"
       return "atlandi";
     }
     const katalog = dikis.katalog ?? gomuluKurallar();
-    const hedefler = dayanilanKanunlar(katalog);
+    const sureler = dikis.sureler ?? (dikis.katalog === undefined ? gomuluSureler() : null);
+    const hedefler = dayanilanKanunlar(katalog, sureler);
     const { durum: eski, bozuk } = await satirOku(db);
     if (bozuk) gunluk(saat, "kaynak_nobeti_satir_bozuk", { korunan: Object.keys(eski?.degisenler ?? {}).length });
     const eskiJson = JSON.stringify(eski);
     const bugun = gun(saat.simdi());
 
-    const kanunlar = Object.fromEntries([...hedefler.keys()].map((no): [string, KanunKaydi] => [no, { ...(eski?.kanunlar[no] ?? { mevzuat_id: null, kunye_gunu: null, son_okuma: null, bicim: null, maddeler: {} }) }]));
-    const sirada = [...hedefler.keys()]
-      .filter((no) => gunFarki(kanunlar[no]!.son_okuma ?? "1970-01-01", bugun) >= NOBET_ARALIK_GUN)
-      .sort((a, b) => (kanunlar[a]!.son_okuma ?? "").localeCompare(kanunlar[b]!.son_okuma ?? "")); // hiç okunmayan, sonra en eski okunan
+    const kanunlar = Object.fromEntries([...hedefler.keys()].map((no): [string, KanunKaydi] => [no, { ...(eski?.kanunlar[no] ?? { mevzuat_id: null, kunye_gunu: null, son_okuma: null, bicim: null, engel: null, maddeler: {} }) }]));
+    const degisenler = gecerliIsaretler({ kanunlar, degisenler: eski?.degisenler ?? {} }, katalog, sureler, false);
+    const sirada = [...hedefler]
+      .map(([no, maddeler]) => ({ no, maddeler, engel: kanunlar[no]!.engel ?? "", son: okumaGunu(no, maddeler, kanunlar[no], degisenler, bugun) ?? "1970-01-01" }))
+      .filter(({ no, maddeler, son }) => gunFarki(son, bugun) >= NOBET_ARALIK_GUN || kanunlar[no]!.teyit === true || !maddeler.every((m) => bilinir(no, m, kanunlar[no]!, degisenler)))
+      .sort((a, b) => a.engel.localeCompare(b.engel) || a.son.localeCompare(b.son)); // engele takılanlar sonda; hiç okunmayan, sonra en eski okunan
     if (sirada.length === 0) return "guncel";
 
-    const degisenler = gecerliIsaretler(eski?.degisenler ?? {}, katalog);
     const tur = new Tur({ env, manifestler, ...(dikis.bekci === undefined ? {} : { bekci: dikis.bekci }) }, saat);
     const isaretlenen = new Set<string>();
     let [okunan, dusen, bicim] = [0, 0, 0];
-    for (const no of sirada) {
-      const onceki = kanunlar[no]!.maddeler;
-      const s = await kanunuOku(tur, no, hedefler.get(no)!, kanunlar[no]!, bugun);
+    for (const { no, maddeler } of sirada) {
+      const s = await kanunuOku(tur, no, maddeler, kanunlar[no]!, bugun);
       if (s === "yarida") break;
       if (s === "dustu") {
         dusen++;
+        if (tur.engel) kanunlar[no]!.engel = bugun;
         continue;
       }
       okunan++;
       if (s.bicimDegisikligi) bicim++;
-      for (const kimlik of isaretleriIsle(degisenler, no, onceki, s, bugun)) isaretlenen.add(kimlik);
+      const yeniler = isaretleriIsle(degisenler, no, s, bugun);
+      if (yeniler.length > 0) kanunlar[no]!.teyit = true;
+      else delete kanunlar[no]!.teyit;
+      for (const kimlik of yeniler) isaretlenen.add(kimlik);
     }
 
     const yeni: NobetDurumu = { surum: 1, kanunlar, degisenler };

@@ -1,4 +1,4 @@
-// Süre hesabının akışı (tasarım §5–§7): girdi → süre ve ceza yolu → kural denetimleri → sayım (`oku`) → arşivdeki madde metniyle karşılaştırma → açıklamalı sonuç.
+// Süre hesabının akışı (tasarım §5–§7): girdi → süre ve ceza yolu → kural denetimleri → sayım (`oku`) → arşivdeki madde metniyle ve kaynak nöbetinin son okumasıyla karşılaştırma → açıklamalı sonuç.
 //
 // Tarih verilmeyen durumların nedenlerine §6.5'teki sırayla bakılır, ilk tutan döner. Önce saf hesap, sonra arşiv (Karar 12): arşiv yalnız hesap başarılıysa okunur.
 // Kaynak siteye istek gitmez; sonuç bugünle karşılaştırılmaz (`bugun` yalnız kuralın doğrulama yaşı içindir). Cümleler `metinler.ts`tedir.
@@ -11,9 +11,11 @@ import { GirdiHatasi } from "../girdi-hatasi";
 import type { UyumDayanagi } from "../tipler";
 import { DOGRULAMA_TAZELIK_GUN, HUKUKI_GORUS_UYARISI } from "../uyum/motor";
 import { dayanakBaglantisi } from "../uyum/resmi-link";
+import { enEski } from "../uyum/nobet";
 import type { Dayanak, Katalog } from "../uyum/tipler";
 import { cezaYolu, enEskiDogrulama, kendiKanunu, sureCoz, type CozulmusSure } from "./katalog";
 import { gunAdi, gunEkle } from "./gun";
+import { izlemeOku } from "./izleme";
 import { maddeleriKarsilastir } from "./karsilastir";
 import { maddeAdi } from "./madde-izi";
 import { adimlariYaz, BELIRSIZLIK, cezaKanunuNotu, GIRDI_SORUNU, INCELEME_NOTU, KURALSIZ_INCELEME_NOTU, NE_YAPMALI, nitelikYaz, NOT, secenekAdi, SURE_BILGISI, VARSAYIM, type AdimBaglami } from "./metinler";
@@ -34,6 +36,12 @@ export type HesapYaniti = { sonuc: HesapCiktisi; uyarilar: string[]; notlar: str
 export const IKI_TARIH_UYARISI = "iki_tarih";
 export const HESAPLANAMADI_UYARISI = "hesaplanamadi";
 export const METIN_KARSILASTIRILAMADI_UYARISI = "metin_karsilastirilamadi";
+/**
+ * Maddeler arşivdekiyle aynı, ama birine `METIN_ESKI_GUN` gündür bakılmamış (ne arşiv metninin günü ne nöbetin kaynakta son baktığı gün daha yeni) ya da nöbetin gördüğü okunamamış. Yalnız arşivin günü sayılsaydı
+ * uyarı, haftada bir okunan ve değişmeyen kanunda da iki hafta sonra hep çıkardı.
+ */
+export const METIN_ESKI_UYARISI = "metin_eski_olabilir";
+export const METIN_ESKI_GUN = 14;
 
 // --- girdi -------------------------------------------------------------------------------------------------------------
 
@@ -263,15 +271,27 @@ export async function sureHesapla(g: HesapGirdisi, { katalog, kurallar, bugun, a
   const r = oku(sayim.okuma, katalog.takvim);
   if (r.tur === "liste_yok") return durdu({ neden: "tatil_listesi_yok", ne_yapmali: NE_YAPMALI.listeYok(r.yil, Object.keys(katalog.takvim.dini), s.uzunluk.tr_uri) });
 
-  const { durum, degisen, arsiv_metin_tarihi } = await maddeleriKarsilastir(
-    ab,
-    dayanaklar.map(({ tr_uri, metin_sha256, tertip }) => ({ tr_uri, metin_sha256: metin_sha256!, tertip })),
-  );
-  const metin_karsilastirma = { durum, arsiv_metin_tarihi };
-  if (durum === "degismis") return durdu({ neden: "madde_degismis", ne_yapmali: NE_YAPMALI.degismis(degisen, adresler(dayanaklar).filter((u) => degisen.includes(maddeAdi(u)))) }, metin_karsilastirma);
+  const [arsiv, izleme] = await Promise.all([
+    maddeleriKarsilastir(
+      ab,
+      dayanaklar.map(({ tr_uri, metin_sha256, tertip }) => ({ tr_uri, metin_sha256: metin_sha256!, tertip })),
+    ),
+    izlemeOku(ab, dayanaklar, { kurallar, katalog }),
+  ]);
+  const { arsiv_metin_tarihi } = arsiv;
+  const kaynakta = izleme.degisen.filter((ad) => !arsiv.degisen.includes(ad));
+  const degisen = [...arsiv.degisen, ...kaynakta];
+  if (degisen.length > 0) {
+    const ne_yapmali = NE_YAPMALI.degismis(arsiv.degisen, kaynakta, adresler(dayanaklar).filter((u) => degisen.includes(maddeAdi(u))));
+    return durdu({ neden: "madde_degismis", ne_yapmali }, { durum: "degismis", arsiv_metin_tarihi });
+  }
 
   const ikiTarih = r.en_erken.gun !== r.en_gec.gun;
-  const karsilastirilamadi = durum === "karsilastirilamadi";
+  const karsilastirilamadi = arsiv.durum === "karsilastirilamadi";
+  /** Gelecekteki gün (saat ya da veri bozulmuş) tazelik göstermez. */
+  const taze = (gun: Gun | null | undefined): boolean => gun !== null && gun !== undefined && gun <= bugun && gunEkle(gun, METIN_ESKI_GUN) >= bugun;
+  const eskiler = adresler(dayanaklar).filter((_, i) => izleme.okunamadi || !(taze(arsiv.gunler[i]) || taze(izleme.okumalar[i])));
+  const bakilan = enEski(izleme.okumalar.map((gun) => (gun !== null && gun > bugun ? null : gun)));
   const dogrulama = enEskiDogrulama(dayanaklar)!; // bayat dayanak yok: hepsi dolu
   const cezaNotu = cezaKanunuNotu(hedef.satir);
   return {
@@ -294,10 +314,15 @@ export async function sureHesapla(g: HesapGirdisi, { katalog, kurallar, bugun, a
       surum: s.surum,
       dogrulama_tarihi: dogrulama,
       inceleme_notu: INCELEME_NOTU,
-      metin_karsilastirma,
+      metin_karsilastirma: { durum: arsiv.durum, arsiv_metin_tarihi },
       tatil_listesi: { yillar: r.bakilan_yillar, kaynak: katalog.takvim.kaynak, alinma_tarihi: katalog.takvim.alinma_tarihi },
     },
-    uyarilar: [HUKUKI_GORUS_UYARISI, ...(ikiTarih ? [IKI_TARIH_UYARISI] : []), ...(karsilastirilamadi ? [METIN_KARSILASTIRILAMADI_UYARISI] : [])],
-    notlar: [...notlar, ...kullanilmayanNotlari(s, g), ...(karsilastirilamadi ? [NOT.karsilastirilamadi(s.uzunluk.tr_uri, dogrulama)] : [])],
+    uyarilar: [HUKUKI_GORUS_UYARISI, ...(ikiTarih ? [IKI_TARIH_UYARISI] : []), ...(karsilastirilamadi ? [METIN_KARSILASTIRILAMADI_UYARISI] : eskiler.length > 0 ? [METIN_ESKI_UYARISI] : [])],
+    notlar: [
+      ...notlar,
+      ...kullanilmayanNotlari(s, g),
+      karsilastirilamadi ? NOT.karsilastirilamadi(s.uzunluk.tr_uri, dogrulama) : NOT.ayni(arsiv_metin_tarihi, izleme.okunamadi ? "okunamadi" : bakilan, eskiler, s.uzunluk.tr_uri),
+      ...(izleme.bekleyen.length === 0 ? [] : [NOT.bekleyen(izleme.bekleyen)]),
+    ],
   };
 }

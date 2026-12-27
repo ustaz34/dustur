@@ -340,7 +340,8 @@ describe("1c: konunun yanına yazılan sonuç isteği ve daire adı aranmaz (kur
       expect(zarf.durum, metin).toBe("sonuc_yok");
       expect(zarf.uyari, metin).toContain("sorgu_dar_olabilir");
       expect(zarf.agent_action_hint, metin).not.toBe("auto_proceed");
-      expect(notlar("sorgu_dar_olabilir:"), metin).toEqual([`sorgu_dar_olabilir: canlı kaynakta sonuç çıkmadı, ama arama metninizden kurulan süzgeçle daraltıldı (${suzgec}; metin: notu); bu «karar yok» demek değildir. Daire ya da mahkeme adını metinden çıkarıp yeniden arayın`]);
+      expect(notlar("sorgu_dar_olabilir:"), metin).toEqual([`sorgu_dar_olabilir: canlı kaynakta sonuç çıkmadı, ama arama metninizden kurulan süzgeçle daraltıldı (${suzgec}; metin: notu). Daire ya da mahkeme adını metinden çıkarıp yeniden arayın`]);
+      expect(notlar("bos_arama: 0 sonuç böyle bir karar olmadığını göstermez"), metin).toHaveLength(1); // yokluk sözü başta bir kez durur
     }
     // Aynı daireyi ajan da yazdıysa süzgeç onundur: ifade değişmediği sürece 0 sonuç bugünkü gibidir.
     expect((await ara({ metin: "HGK ecrimisil", daire: "HGK" })).notlar("sorgu_dar_olabilir:")).toEqual([]);
@@ -508,7 +509,7 @@ describe("AYM dışlamayı (-) uygulamaz (ölçüldü: `+tutukluluk` ile `+tutuk
   });
 
   test("AYM sonuç vermediyse, sorulmadıysa ya da dışlama yoksa uyarı düşmez; geniş sorguda 0 sonuç gerçek yokluktur", async () => {
-    expect((await ara({ metin: "tutukluluk -tazminat", mahkeme_duzeyi: ["anayasa"] })).zarf).toMatchObject({ durum: "sonuc_yok", uyari: [], agent_action_hint: "auto_proceed" });
+    expect((await ara({ metin: "tutukluluk -tazminat", mahkeme_duzeyi: ["anayasa"] })).zarf).toMatchObject({ durum: "sonuc_yok", uyari: [], agent_action_hint: "proceed_with_caveat" });
     expect((await ara({ metin: "tutukluluk -tazminat" }, { bedesten: arama([HUKUK]) })).zarf.uyari).toEqual([]);
     expect((await ara({ metin: "tutukluluk", ...IKISI }, { aym: arama([AYM_KARARI]) })).zarf.uyari).toEqual([]);
   });
@@ -544,7 +545,7 @@ describe("A2: sorgu_dar_olabilir", () => {
   test("daraltan biz değilsek uyarı yok: tek sözcük, ajanın kendi işaretleri, metinsiz arama", async () => {
     for (const girdi of [{ metin: "kira" }, { metin: "+kira +tahliye" }, { metin: "kira -tahliye" }, { metin: '"itirazın iptali"' }, { esas_no: "2021/6946" }]) {
       const { zarf } = await ara({ ...girdi, mahkeme_duzeyi: ["yuksek_yargi"] }); // varsayılan düzey de daraltır (kendi sınamaları aşağıda)
-      expect(zarf, JSON.stringify(girdi)).toMatchObject({ durum: "sonuc_yok", uyari: [], agent_action_hint: "auto_proceed" });
+      expect(zarf, JSON.stringify(girdi)).toMatchObject({ durum: "sonuc_yok", uyari: [], agent_action_hint: "proceed_with_caveat" });
     }
   });
 
@@ -687,7 +688,7 @@ describe("varsayılan alan: alan verilmezse alan süzgeci yoktur", () => {
     ] satisfies [KararAraGirdisi["mahkeme_duzeyi"], string[], string][]) {
       const r = await ara({ metin: "kira", mahkeme_duzeyi });
       expect(turler(r), not).toEqual([beklenen]);
-      expect(r.zarf, not).toMatchObject({ durum: "sonuc_yok", uyari: [], agent_action_hint: "auto_proceed", kapsam_notu: null });
+      expect(r.zarf, not).toMatchObject({ durum: "sonuc_yok", uyari: [], agent_action_hint: "proceed_with_caveat", kapsam_notu: null });
       expect(r.notlar("kapsam_boslugu:"), not).toEqual([]);
       expect(r.notlar("kapsam_bilgisi:")).toEqual([not]);
     }
@@ -819,7 +820,8 @@ describe("A4: daire kaynağın tam adıyla gider", () => {
       expect(r.govdeler("bedesten")[0]!["birim_adi"]).toBe(daire);
       expect(r.arsivGirdisi.daire).toBe(daire);
       expect(r.zarf, daire).toMatchObject({ durum: "sonuc_yok", uyari: ["eslesme_belirsiz"], agent_action_hint: "proceed_with_caveat" });
-      expect(r.notlar("daire: 0 sonuç karar olmadığını göstermez: kaynak dairenin tam adını ister")).toHaveLength(1);
+      expect(r.notlar("daire: kaynak dairenin tam adını ister")).toHaveLength(1);
+      expect(r.zarf.sorgu_yorumu.notlar[0]).toContain("0 sonuç böyle bir karar olmadığını göstermez");
     }
     const bulundu = await ara({ metin: "kira", daire: "İstanbul 3. Asliye Ticaret Mahkemesi" }, { bedesten: arama([YEREL]) });
     expect(bulundu.zarf.uyari).toEqual([]);
@@ -840,9 +842,9 @@ describe("A4: daire kaynağın tam adıyla gider", () => {
     for (const daire of ["Hukuk Daireleri Başkanlar Kurulu", "Yargıtay Ceza Daireleri Başkanlar Kurulu"]) {
       const r = await ara({ metin: "kira", daire });
       expect(r.zarf, daire).toMatchObject({ durum: "sonuc_yok", uyari: ["eslesme_belirsiz"], agent_action_hint: "proceed_with_caveat" });
-      expect(r.notlar("daire: 0 sonuç")[0], daire).toContain("kaynaktaki yazımı doğrulanmadı");
+      expect(r.notlar("daire: kaynak dairenin tam adını ister")[0], daire).toContain("kaynaktaki yazımı doğrulanmadı");
     }
-    for (const daire of ["HGK", "CGK", "İDDK", "VDDK"]) expect((await ara({ metin: "kira", daire })).zarf, daire).toMatchObject({ durum: "sonuc_yok", uyari: [], agent_action_hint: "auto_proceed" });
+    for (const daire of ["HGK", "CGK", "İDDK", "VDDK"]) expect((await ara({ metin: "kira", daire })).zarf, daire).toMatchObject({ durum: "sonuc_yok", uyari: [], agent_action_hint: "proceed_with_caveat" });
   });
 
   test("kapatılan daire öbür tanınan daireler gibidir: önek atılarak sorulur, 0 sonuç sonuc_yok'tur", async () => {
@@ -850,14 +852,14 @@ describe("A4: daire kaynağın tam adıyla gider", () => {
       const r = await ara({ esas_no: "2019/1022", daire });
       expect(r.govdeler("bedesten")[0]!["birim_adi"], daire).toBe("15. Ceza Dairesi");
       expect(r.arsivGirdisi, daire).toMatchObject({ daire: "15. Ceza Dairesi", alan: ["ceza"] });
-      expect(r.zarf, daire).toMatchObject({ durum: "sonuc_yok", uyari: [], agent_action_hint: "auto_proceed" });
+      expect(r.zarf, daire).toMatchObject({ durum: "sonuc_yok", uyari: [], agent_action_hint: "proceed_with_caveat" });
       expect(r.notlar("daire:"), daire).toEqual(["daire: kaynağın tam adına çevrildi: 15. Ceza Dairesi"]);
     }
   });
 
   test("tanınan ve aranan dairede 0 sonuç gerçek sonuc_yok'tur; AYM bölümü için daire uyarısı düşmez", async () => {
     for (const girdi of [{ metin: "kira", daire: "9. HD" }, { metin: "kira", daire: "12. Ceza Dairesi" }, { metin: "kira", daire: "6. Daire" }]) {
-      expect((await ara(girdi)).zarf, girdi.daire).toMatchObject({ durum: "sonuc_yok", uyari: [], agent_action_hint: "auto_proceed" });
+      expect((await ara(girdi)).zarf, girdi.daire).toMatchObject({ durum: "sonuc_yok", uyari: [], agent_action_hint: "proceed_with_caveat" });
     }
     const aym = await ara({ metin: "kira", daire: "Birinci Bölüm", mahkeme_duzeyi: ["anayasa"] });
     expect(aym.zarf.uyari).toEqual(["filtre_yok_sayildi"]);
@@ -919,7 +921,8 @@ describe("varsayılan düzey: mahkeme_duzeyi verilmezse yalnız Yargıtay ve Dan
       const r = await ara(girdi);
       expect(r.zarf, JSON.stringify(girdi)).toMatchObject({ durum: "sonuc_yok", uyari: ["sorgu_dar_olabilir"], agent_action_hint: "proceed_with_caveat" });
       expect(kapsam(r), JSON.stringify(girdi)).toHaveLength(1);
-      expect(kapsam(r)[0]).toContain("öbür düzeyler aranmadı, 0 sonuç böyle bir karar olmadığını göstermez");
+      expect(kapsam(r)[0]).toContain("öbür düzeyler aranmadı; ");
+      expect(r.notlar("bos_arama: 0 sonuç böyle bir karar olmadığını göstermez")).toHaveLength(1);
       expect(kapsam(r)[0]).toContain("alan" in girdi ? "kamuya açık kaynak yok" : 'mahkeme_duzeyi: ["istinaf","ilk_derece"]');
       expect(kapsam(r)[0]).not.toContain("daraltmak"); // 0 sonucu daraltmak işe yaramaz
       expect(r.notlar("sorgu_dar_olabilir:")).toEqual([]); // ifade değişmedi: neden yalnız kapsam
@@ -952,7 +955,7 @@ describe("varsayılan düzey: mahkeme_duzeyi verilmezse yalnız Yargıtay ve Dan
       const r = await ara(girdi);
       expect(turler(r), JSON.stringify(girdi)).toEqual(beklenen);
       expect(kapsam(r), JSON.stringify(girdi)).toEqual([]);
-      expect(r.zarf, JSON.stringify(girdi)).toMatchObject({ durum: "sonuc_yok", uyari: [], agent_action_hint: "auto_proceed" });
+      expect(r.zarf, JSON.stringify(girdi)).toMatchObject({ durum: "sonuc_yok", uyari: [], agent_action_hint: "proceed_with_caveat" });
     }
   });
 
@@ -962,7 +965,7 @@ describe("varsayılan düzey: mahkeme_duzeyi verilmezse yalnız Yargıtay ve Dan
       expect(turler(r), daire).toEqual(beklenen);
       expect(r.arsivGirdisi.mahkeme_duzeyi, daire).toEqual(["yuksek_yargi"]);
       expect(kapsam(r), daire).toEqual([]);
-      expect(r.zarf, daire).toMatchObject({ durum: "sonuc_yok", uyari: [], agent_action_hint: "auto_proceed" });
+      expect(r.zarf, daire).toMatchObject({ durum: "sonuc_yok", uyari: [], agent_action_hint: "proceed_with_caveat" });
     }
   });
 

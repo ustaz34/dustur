@@ -1,9 +1,9 @@
 """Resmî Gazete bağlantı çözümü altını (Cloudflare çıkışı, Task 10): `resmi_gazete._dosya_adi` (Python `urljoin`/`urlsplit`) çıktıları.
 
-TS adaptörü (`gateway/src/kaynak/adaptorler/resmi-gazete.ts`) WHATWG `URL` yerine Python'un `urllib.parse` davranışını taşır (ters bölü, `:443`, `%2e%2e`,
+TS adaptörü (`gateway/src/kaynak/adaptorler/resmi-gazete.ts`) WHATWG `URL` yerine Python'un `urllib.parse` davranışını taşır (ters bölü, `%2e%2e`,
 `;params`, `HTTP:` şeması vb. WHATWG'de farklıdır). Bu betik çok sayıda `href` kombinasyonunu gerçek Python işleviyle çözer ve her `ORNEKLEME`'nci vakayı
 (+ az raslanan biçimler için tüm eşleşen vakaların bir kısmını) `gateway/test/kaynak/altin/rg-url.json`'a yazar; TS testi aynı vakaları `dosyaAdi` ile çözüp
-karşılaştırır. (Geliştirme sırasında 50 389 vakanın TAMAMI karşılaştırıldı: 0 fark; depoya yalnız örneklem girer.)
+karşılaştırır. (Geliştirme sırasında 66 549 vakanın TAMAMI karşılaştırıldı: 0 fark; depoya yalnız örneklem girer.)
 
 Çalıştırma:
     adapters-tr/.venv/Scripts/python.exe -X utf8 adapters-tr/tools/altin_rg_url.py
@@ -29,13 +29,13 @@ ORNEKLEME = 97  # asal: dönüşümlü eksenlerle çakışıp bir boyutu atlamas
 SEMALAR = ["", "http:", "https:", "HTTPS:", "ftp:", "javascript:", "//", "http://", "https://", "https:\\\\", "https:///", "HTTP://", "mailto:", "x1:", "1x:", ":"]
 KONAKLAR = [
     "", "www.resmigazete.gov.tr", "WWW.RESMIGAZETE.GOV.TR", "www.resmigazete.gov.tr:443", "user@www.resmigazete.gov.tr", "kotu.example", "[::1]", "[bozuk", "bozuk]",
-    "www.resmigazete.gov.tr.", "ＷＷＷ.resmigazete.gov.tr",
+    "www.resmigazete.gov.tr.", "ＷＷＷ.resmigazete.gov.tr", "resmigazete.gov.tr", "resmigazete.gov.tr:80", "www.resmigazete.gov.tr:8443",
 ]
 YOLLAR = [
     "", "/", "/eskiler/2026/12/20261218-5.htm", "20261218-5.htm", "./20261218-5.htm", "../12/20261218-5.htm", "../../2026/12/20261218-5.htm",
     "/eskiler/2026/12/../12/20261218-5.htm", "%2e%2e/12/20261218-5.htm", "20261218-5.htm;p", ";p", "..;p", "a/../20261218-5.htm", "/./eskiler/2026/12/20261218-5.htm",
     "//x", "20261218M1-1.htm", "x/y/z", "20261218.pdf", "20261218M1.htm", "/eskiler/2026/12/", "..", ".", "./", "../", "\\20261218-5.htm", "/eskiler\\2026/12/20261218-5.htm",
-    "20261218-5.htm/", "a//b/../20261218-5.htm", "/eskiler//2026/12/20261218-5.htm",
+    "20261218-5.htm/", "a//b/../20261218-5.htm", "/eskiler//2026/12/20261218-5.htm", "/Eskiler/2026/12/20261218-5.htm",
 ]
 SONEKLER = ["", "?q", "#f", "?q#f", "#f?q", "?", "#", ";z", "?a=b/c", "#/x/../y"]
 

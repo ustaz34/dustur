@@ -19,6 +19,7 @@ import { maddeDizini, maddeNoCoz, maddeNoYaz } from "../araclar/madde-ayikla";
 import type { ArsivBaglami } from "../arsiv/baglam";
 import { numaraninKanunlari } from "../arsiv/kanun-numarasi";
 import { okumaKotasiyla } from "../arsiv/okuma-kotasi";
+import { gorunmezsiz } from "../gorunmez";
 import { KAYNAKTA_ORTAK_NOLAR } from "../ortak-numarali-kanunlar";
 import { kanunUri } from "../tr-uri";
 import { trKucuk } from "../turkce";
@@ -99,7 +100,8 @@ export async function maddeleriOku(ab: ArsivBaglami, istekler: readonly { kanun_
   );
   const metinler = new Map<string, string[]>();
   const belgeler = new Map<string, { kayit: ParcaSatiri; kuyruk: string[]; tanimlar: Map<number, string> }>();
-  for (const r of results) {
+  for (const p of results) {
+    const r = { ...p, ham: gorunmezsiz(p.ham) };
     if (!belgeler.has(r.belge_kimlik)) belgeler.set(r.belge_kimlik, { kayit: r, kuyruk: [], tanimlar: new Map() });
     if (r.madde_no !== null) biriktir(metinler, `${r.belge_kimlik}/${r.madde_no}`, r.ham);
     if (r.madde_no === null || /^\[/m.test(r.ham)) belgeler.get(r.belge_kimlik)!.kuyruk.push(r.ham);
@@ -122,7 +124,7 @@ export async function maddeleriOku(ab: ArsivBaglami, istekler: readonly { kanun_
   }
   if (tohumlar.length > 0) {
     const { results: satirlar } = await db.prepare(DIPNOT_SQL).bind(JSON.stringify(tohumlar)).all<{ kimlik: string; dipnotlar: string | null }>();
-    for (const { kimlik, dipnotlar } of satirlar) for (const [no, tanim] of tanimlariCoz(dipnotlar ?? "")) belgeler.get(kimlik)!.tanimlar.set(no, tanim);
+    for (const { kimlik, dipnotlar } of satirlar) for (const [no, tanim] of tanimlariCoz(gorunmezsiz(dipnotlar ?? ""))) belgeler.get(kimlik)!.tanimlar.set(no, tanim);
   }
   for (const { anahtar, kimlik, tr_uri, metin: ham, belge: { kayit, tanimlar } } of bulunan) {
     const metin = kayit.tohum === 1 ? ham : ham.split(BLOK_BASI)[0]!;

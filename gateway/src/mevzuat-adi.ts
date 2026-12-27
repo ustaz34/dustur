@@ -591,7 +591,7 @@ function onundekiAd(metin: string, hepsi: readonly Sozcuk[]): Pick<AdSinifi, "si
   for (let i = Math.min(hepsi.length, ilk + 8) - 1; ilk >= 0 && i >= ilk; i--) {
     const { sinif, girdi } = adSinifi(parca(i));
     if (sinif === "tablo") return { sinif, girdi, son: i }; // `T.C.K. 141`, `İş K. 17`, `Anayasanın 90. maddesi`
-    const numarali = hepsi[i]!.ham.length > 1 ? numarasiylaKanun(metin.slice(0, hepsi[i]!.bit)) : undefined; // tek harf atıfındır (`m.`), ad okunurken düşer
+    const numarali = hepsi[i]!.ham.length > 1 ? numarasiylaKanun(metin.slice(0, hepsi[i]!.bit)) : undefined; // tek harf atfındır (`m.`), ad okunurken düşer
     if (numarali !== undefined) return { sinif: "tablo", girdi: numarali, son: rakamli(hepsi[i]) ? i - 1 : i }; // `vergi usul 213 359`: numara ada değil ardına aittir, yoksa 359 tek sayı sanılır
   }
   const adi = hepsi[ilk];

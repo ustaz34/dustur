@@ -20,8 +20,10 @@ import { z } from "zod";
 import { DerinlikHatasi, derinlikUygula, type Derinlik, type DerinlikHatasiKodu, type MaddeSecimi } from "../derinlik";
 import { GirdiHatasi } from "../federasyon";
 import { sunulanKunye } from "../govde-resim";
-import { istanbulZamani, type Belge, type KaynakSonucu, type Sebep, type Sonuc } from "../tipler";
-import { ajanIpucu, KAYNAKLAR_ARASI_TEKRAR_NOTU, zarflariBirlestir, Zarf, type BelgeGorunumu, type KapsamNotuDegeri, type Sayfalama } from "../zarf";
+import { istanbulZamani, type Belge, type Sebep, type Sonuc } from "../tipler";
+import { ajanIpucu, Zarf, type BelgeGorunumu, type KapsamNotuDegeri } from "../zarf";
+
+export { parcaKarari, type ParcaKarari } from "../zarf";
 
 export const ANOTASYONLAR = { readOnlyHint: true, idempotentHint: true, openWorldHint: true } as const;
 
@@ -205,6 +207,8 @@ export type ZarfGirdisi = {
   belgeler?: readonly BelgeGorunumu[];
   /** Uyarı adı olmayan, yalnız notta söylenen bir bilgi ihtiyat gerektiriyor (iptal bildiren dipnot): ipucu `auto_proceed` olamaz. */
   ihtiyat?: boolean;
+  /** Boş liste bir aramanın sonucu değil, durum bilgisidir (`ajanIpucu`). */
+  durumBilgisi?: boolean;
   simdi: number;
 };
 
@@ -214,7 +218,7 @@ export function zarfKur(g: ZarfGirdisi): Zarf {
   const uyari = benzersiz(g.uyari ?? []);
   const kapsamNotu = g.kapsamNotu ?? null;
   const durum = g.durum;
-  const ipucu = ajanIpucu({ durum, uyari, kaynaklar_durumu: kaynaklarDurumu, kapsam_notu: kapsamNotu });
+  const ipucu = ajanIpucu({ durum, uyari, kaynaklar_durumu: kaynaklarDurumu, kapsam_notu: kapsamNotu }, { durumBilgisi: g.durumBilgisi === true });
   return Zarf.parse({
     durum,
     sebep: durum === "kaynak_erisilemedi" ? (g.sebep ?? null) : null,
@@ -245,35 +249,6 @@ export function aktifDegilZarfi(g: { kaynak: string; sorgu: Record<string, unkno
   });
 }
 
-// --- parça değerlendirmesi --------------------------------------------------------------------------------------------------
-
-/**
- * Zincir adımının tek parçasının değerlendirmesi. Kural `zarflariBirlestir`le AYNIDIR (tek kural kaynağı): öğe vermeyen başarılı parça yokluğun kanıtı
- * sayılmaz; `toplam > 0`, `sonuc_tavani_kesildi`, `istemci_tarafi_suzme`, kovada yakın engel ve bozuk kanarya `hata` olur.
- *   - `dolu`: en az bir öğe var. `bos`: öğe yok VE yokluğu çürüten bir işaret yok (kanıtlı boş). `hata`: başarısız ya da kanıtsız boş.
- * `uyarilar` parçanın kendi uyarıları (+ bozuk kanaryada `ayristirma_kaymasi_olasi`); `notlar` hata ayrıntılarıdır (`ayrinti.<kaynak>: …`, `toplam.<kaynak>: …`).
- */
-export type ParcaKarari =
-  | { tur: "dolu" | "bos"; uyarilar: string[]; notlar: string[] }
-  | { tur: "hata"; sebep: Sebep; ayrinti?: string; uyarilar: string[]; notlar: string[] };
-
-export function parcaKarari(
-  parca: KaynakSonucu,
-  engeller: Readonly<Record<string, string | undefined>>,
-  bozukKanaryalar: ReadonlySet<string>,
-  simdi: number,
-  sayfalama?: Sayfalama,
-): ParcaKarari {
-  const z = zarflariBirlestir([parca], engeller, bozukKanaryalar, { simdi, ...(sayfalama === undefined ? {} : { sayfalama: [sayfalama] }) });
-  const uyarilar = [...z.uyari];
-  const notlar = z.sorgu_yorumu.notlar.filter((n) => n !== KAYNAKLAR_ARASI_TEKRAR_NOTU);
-  if (z.durum === "sonuc_var") return { tur: "dolu", uyarilar, notlar };
-  if (z.durum === "sonuc_yok") return { tur: "bos", uyarilar, notlar };
-  const onek = `ayrinti.${parca.kaynak}: `;
-  const ayrinti = notlar.find((n) => n.startsWith(onek))?.slice(onek.length);
-  return { tur: "hata", sebep: z.sebep ?? "ayristirma", ...(ayrinti === undefined ? {} : { ayrinti }), uyarilar, notlar };
-}
-
 // --- derinlik -------------------------------------------------------------------------------------------------------------
 
 /**
@@ -288,14 +263,16 @@ export type DerinlikIstegi = {
   atiflar?: string[] | (() => string[]) | undefined;
   /** Görünümün (künyesi ve metni) JSON'unun en çok boyu: `FederasyonBaglami.gorunumAzami`. */
   json_azami?: number | undefined;
+  /** `DerinlikSecenekleri.tamami`: aracın `depth` alanı yoksa. */
+  tamami?: string;
 };
 
 /** Görünümde künye ve metin dışındaki alanların (imleç, tür, token sayısı) JSON'daki payı ve künyesi uzun belgenin metnine yine de kalacak en az yer. */
 const GORUNUM_PAYI = 300;
 const GORUNUM_METNI_ASGARI = 500;
 
-/** `iskelet`: dönen metin künye ve özettir (`skeleton` ya da sorgusu eşleşmeyen `extract`). */
-export type BelgeCiktisi = { gorunum: BelgeGorunumu; uyarilar: string[]; iskelet: boolean; secim: MaddeSecimi };
+/** `iskelet`: dönen metin künye ve özettir (`skeleton` ya da sorgusu eşleşmeyen `extract`). `notlar`: özütün notları (`DerinlikSonucu.notlar`), yanıta yazılır. */
+export type BelgeCiktisi = { gorunum: BelgeGorunumu; uyarilar: string[]; notlar: string[]; iskelet: boolean; secim: MaddeSecimi };
 
 /**
  * `belge`yi istenen derinlikte `BelgeGorunumu`ne çevirir. Gövdesi resim olan belgenin künyesi `tamlik: "kismi"` taşır (`sunulanKunye`). Çıktı metni asla boş değildir: imleç belgenin tam sonunu gösterirse (okunacak bir şey
@@ -309,12 +286,14 @@ export function belgeGorunumu(belge: Belge, rol: BelgeGorunumu["rol"], istek: De
     ...(istek.max_tokens === undefined ? {} : { max_tokens: istek.max_tokens }),
     ...(istek.devam_imleci === undefined ? {} : { devam_imleci: istek.devam_imleci }),
     ...(istek.atiflar === undefined ? {} : { atiflar: istek.atiflar }),
+    ...(istek.tamami === undefined ? {} : { tamami: istek.tamami }),
     ...(istek.json_azami === undefined ? {} : { json_azami: Math.max(GORUNUM_METNI_ASGARI, istek.json_azami - JSON.stringify(kunye).length - GORUNUM_PAYI) }),
   });
   if (sonuc.metin.trim() === "") throw new GirdiHatasi(["devam_imleci: belgenin sonuna ulaşıldı; okunacak metin kalmadı"]);
   return {
     gorunum: { kunye, mime: belge.mime, metin: sonuc.metin, token_tahmini: sonuc.token_tahmini, devam_imleci: sonuc.devam_imleci ?? null, rol },
     uyarilar: sonuc.uyarilar,
+    notlar: sonuc.notlar,
     iskelet: istek.depth === "skeleton" || sonuc.uyarilar.includes("extract_sorgusuz") || sonuc.uyarilar.includes("extract_eslesme_yok"),
     secim: { madde: sonuc.madde, ekte: sonuc.ekte, ayniAdli: sonuc.ayniAdli, numarayla: sonuc.numarayla, bolumNotu: sonuc.bolumNotu },
   };

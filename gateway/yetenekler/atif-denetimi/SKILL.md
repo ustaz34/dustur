@@ -17,13 +17,13 @@ Elde atıf taşıyan hazır bir metin varken. Metni siz yazıyorsanız ve teslim
 
 ## Düşünme sırası
 
-1. Her atıfı, desteklediği cümleyle eşleyin. Denetlenecek olan bu çifttir.
+1. Her atfı, desteklediği cümleyle eşleyin. Denetlenecek olan bu çifttir.
 2. Atıf var mı: numara, daire, madde gerçekten böyle mi?
 3. Var olan kaynak bugün yürürlükte mi, olay tarihinde hangi metin geçerliydi?
 4. Kaynak, cümlenin söylediğini söylüyor mu? Cümle kaynaktan daha geniş ya da daha kesin mi?
 5. Alıntı mahkemenin görüşü mü, tarafın iddiası ya da karşı oy mu?
-6. Karşı taraf bu atıfa ne der: olay farklı mı, karar aşılmış mı?
-7. Yanlış atıfın yerine ne konabilir ve bu değişiklik savı ayakta tutuyor mu?
+6. Karşı taraf bu atfa ne der: olay farklı mı, karar aşılmış mı?
+7. Yanlış atfın yerine ne konabilir ve bu değişiklik savı ayakta tutuyor mu?
 
 ## Araç sırası
 
@@ -48,5 +48,5 @@ Elde atıf taşıyan hazır bir metin varken. Metni siz yazıyorsanız ve teslim
 2. Çizelge, sorunlular üstte: atıf, durum, cümleyi destekliyor mu (evet, kısmen, hayır, okunmadı), yapılacak iş, `resmi_link`.
 3. Önerilen düzeltmeler, eski ve yeni cümle yan yana.
 4. Karşı tarafın saldırabileceği atıflar.
-5. Emin olunmayanlar: istinaf, ilk derece, içtihadı birleştirme ve kurul kararı atıfları bu araçla doğrulanmaz, `karar_ara` ya da `kurum_karari_ara` ile ayrıca aranır. Kitap ve makale atıfı «denetlenmedi» diye yazılır.
+5. Emin olunmayanlar: istinaf, ilk derece, içtihadı birleştirme ve kurul kararı atıfları bu araçla doğrulanmaz, `karar_ara` ya da `kurum_karari_ara` ile ayrıca aranır. Kitap ve makale atfı «denetlenmedi» diye yazılır.
 6. «Bu denetim hukukçu incelemesinden geçmedi.»

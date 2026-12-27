@@ -712,15 +712,16 @@ describe("resmî veri kaynağının yanıtları (`veri` bloğu, Tur 18)", () => 
   });
 
   test("okunamayan satır sayısı parçada durur; eksik liste saklanmaz", async () => {
-    const eksik: CagriSonucu = { tamam: true, veri: { ogeler: [oge("a1")], toplam: 1, uyarilar: ["ayristirma_kaymasi_olasi"], okunamayan_satir: 3 } };
+    const eksik: CagriSonucu = { tamam: true, veri: { ogeler: [oge("a1")], toplam: 1, uyarilar: ["ayristirma_kaymasi_olasi"], okunamayan_satir: 3, okunamayan_adlar: ["x-1.pdf"] } };
     const d = await veriDuzeni({ ara: eksik });
     const plan = [{ kaynak: "ornek_veri", islem: "ara", parametreler: {} }];
     const { parcalar } = await parcalariCalistir({ ...d.ctx, yanitOnbellegi: yanitOnbellegi() }, plan);
-    expect(parcalar).toEqual([{ kaynak: "ornek_veri", tamam: true, ogeler: [oge("a1")], toplam: 1, uyarilar: ["ayristirma_kaymasi_olasi"], okunamayan_satir: 3 }]);
+    expect(parcalar).toEqual([{ kaynak: "ornek_veri", tamam: true, ogeler: [oge("a1")], toplam: 1, uyarilar: ["ayristirma_kaymasi_olasi"], okunamayan_satir: 3, okunamayan_adlar: ["x-1.pdf"] }]);
     await d.bitir();
     expect(d.kv.yanitlar).toEqual([]);
     const tam = await veriDuzeni();
     expect((await parcalariCalistir(tam.ctx, plan)).parcalar[0]).not.toHaveProperty("okunamayan_satir");
+    expect((await parcalariCalistir(tam.ctx, plan)).parcalar[0]).not.toHaveProperty("okunamayan_adlar");
   });
 });
 
@@ -793,7 +794,7 @@ test("YANIT_SURUMU beş işlemin çıktısına kilitlidir: özet değiştiyse s�
     await mevzuatMetni(istemciYap("bedesten", jsonYanit({ data: { content: Buffer.from(govdesiResimPdf()).toString("base64"), mimeType: "application/pdf" }, metadata: { FMTY: "SUCCESS", FMTE: "" } })).istemci, { mevzuat_id: "1" }),
     altinHtml.map((v) => htmlMetne(v.girdi)),
   ];
-  expect({ surum: YANIT_SURUMU, ozet: await sha256Hex(JSON.stringify(ciktilar)) }).toEqual({ surum: 6, ozet: "2fed58477a148aa1dd9c644c4c257ad5ec88aa5cef8c919a42f5798eb857874d" });
+  expect({ surum: YANIT_SURUMU, ozet: await sha256Hex(JSON.stringify(ciktilar)) }).toEqual({ surum: 7, ozet: "4d8e51aac264edd7846712bc3b7401ce0df3d6b49ff3e8194738eec56af452c5" });
 });
 
 // Reklam metninin özeti ayrıdır: gerekçe süzgeci (`reklam-bulteni.ts`) öbürlerinden bağımsız değişir. Kaynağı manifestte hiç `aktif` olmamış kurumun saklanmış yanıtı da yoktur: o hâlde yalnız özet güncellenir, sürüm artmaz.
@@ -828,7 +829,7 @@ test("YANIT_SURUMU üç kurumun çıktısına da kilitlidir: özet değiştiyse 
   const resimliPdf = pdfKur([satirYaz(["Toplantı Sayısı : 336", ...kararlar]), { resimler: [["Govde", 40, 60, 515, 700]] }], { Govde: { en: 1937, boy: 2600 } });
   const resimli = await cagirTek("reklam", "getir", bayt(resimliPdf), { adres, sayi: "336" });
   expect(resimli.uyarilar).toEqual(["govde_resim_olabilir"]);
-  expect({ surum: YANIT_SURUMU, kurumlar: await sha256Hex(JSON.stringify([reklam, rekabet, spk, kararMetni])), reklam_metni: await sha256Hex(bultenMetni), reklam_resimli: await sha256Hex(resimli.metin), spk_metni: await sha256Hex(spkMetin) }).toEqual({ surum: 6, kurumlar: "4974e03182f7e4ab9a3e248cc40cf4741dc58f66002ce179b4c3c985db8d4368", reklam_metni: "d6d355168c2d718ae33b844a00b7810738ecc6add05172ee347445edf45750f6", reklam_resimli: "a0590423782b80f80a73720327d778dbe2b22f976f7faa01afdcd5b951e77ae1", spk_metni: "fc3427405a5a4a0affa7a1ef5ea9ae6eee0a8d4d005a8c2f900315d63301cdf1" });
+  expect({ surum: YANIT_SURUMU, kurumlar: await sha256Hex(JSON.stringify([reklam, rekabet, spk, kararMetni])), reklam_metni: await sha256Hex(bultenMetni), reklam_resimli: await sha256Hex(resimli.metin), spk_metni: await sha256Hex(spkMetin) }).toEqual({ surum: 7, kurumlar: "4974e03182f7e4ab9a3e248cc40cf4741dc58f66002ce179b4c3c985db8d4368", reklam_metni: "d6d355168c2d718ae33b844a00b7810738ecc6add05172ee347445edf45750f6", reklam_resimli: "a0590423782b80f80a73720327d778dbe2b22f976f7faa01afdcd5b951e77ae1", spk_metni: "fc3427405a5a4a0affa7a1ef5ea9ae6eee0a8d4d005a8c2f900315d63301cdf1" });
 });
 
 // --- mevzuat_getir ------------------------------------------------------------------------------------------------------------
@@ -1281,7 +1282,7 @@ describe("kunye_dogrula", () => {
     });
   });
 
-  test("kaynak düşükken önbellekteki metinde olmayan maddeye «yok» denmez; sonraki atıfın maddesi metinde duruyorsa yine doğrulanır", async () => {
+  test("kaynak düşükken önbellekteki metinde olmayan maddeye «yok» denmez; sonraki atfın maddesi metinde duruyorsa yine doğrulanır", async () => {
     const d = duzen();
     await okunmus(d, atif("6098"));
     for (const islem of ["mevzuat_ara", "mevzuat_metni", "madde_agaci"]) d.kaynak.yanit(islem, YANITSIZ);

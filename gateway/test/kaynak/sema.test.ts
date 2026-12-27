@@ -16,6 +16,7 @@ import { afterAll, describe, expect, test } from "vitest";
 import type { Env } from "../../src/env";
 import "../../src/kaynak/adaptorler/index";
 import { istemcileriKapat, kaynakCagirAyrintili, type CagirManifestleri } from "../../src/kaynak/cagir";
+import { kanaryaGovdeleri } from "../../src/kaynak/kanarya-govdesi";
 import { govdeDogrulayici, govdeGecerliMi, ortakSema, SemaHatasi, semaVarMi } from "../../src/kaynak/sema";
 import { manifestler } from "../../src/manifestler";
 import * as uretilen from "../../src/uretilen/isci-dogrulayici.mjs";
@@ -135,7 +136,7 @@ describe("kapsam", () => {
   test("her_manifestin_kanarya_govdesi_kendi_semasina_uyar", () => {
     // Kanarya gövdesi de şemadan geçer (cagir.ts); Python'da geçmezdi (manifest güvenilirdi). Uyuşmazlık canlı kanaryayı sessizce öldürürdü.
     for (const [kimlik, m] of Object.entries(manifestler.kaynaklar)) {
-      expect(govdeGecerliMi(kimlik, m.kanarya.islem, m.kanarya.govde, ortakSema(m)), `${kimlik}.${m.kanarya.islem}`).toBe(true);
+      for (const govde of kanaryaGovdeleri(m.kanarya.govde)) expect(govdeGecerliMi(kimlik, m.kanarya.islem, govde, ortakSema(m)), `${kimlik}.${m.kanarya.islem}`).toBe(true);
     }
   });
 
@@ -613,7 +614,7 @@ describe("fark testi", () => {
       // Her işlemin geçerli örnekleri (tablo + kanarya): kararın `true` tarafı da karşılaştırılsın.
       for (const [anahtar, [kur, gecerli]] of Object.entries(DOLAR_ALANLARI)) if (anahtar.startsWith(`${kaynak}.${islem}.`)) adaylar.push(kur(gecerli));
       const kanarya = (manifestler.kaynaklar as Record<string, any>)[kaynak]?.kanarya;
-      if (kanarya?.islem === islem) adaylar.push(kanarya.govde);
+      if (kanarya?.islem === islem) adaylar.push(...kanaryaGovdeleri(kanarya.govde));
       for (const aday of adaylar) {
         expect(govdeGecerliMi(kaynak, islem, aday), `${kaynak}.${islem} ${JSON.stringify(aday)}`).toBe(runtime(aday) === true);
         karsilastirilan++;

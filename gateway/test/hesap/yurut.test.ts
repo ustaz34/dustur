@@ -2,10 +2,12 @@
 
 import { beforeAll, describe, expect, test, vi } from "vitest";
 
+import type { ArsivBaglami } from "../../src/arsiv/baglam";
 import { GirdiHatasi } from "../../src/girdi-hatasi";
 import { kisaAtif } from "../../src/hesap/metinler";
 import { HESAP_SURELERI, type Gun, type HesapGirdisi } from "../../src/hesap/tipler";
 import { girdiSorunlari, sureHesapla, type HesapBaglami } from "../../src/hesap/yurut";
+import { dayanilanKanunlar } from "../../src/uyum/nobet";
 import { BUGUN, DOGRULAMA, dayanakBul, dosya, gercekKatalog, gercekKurallar, ornekArsiv, ornekKatalog, ornekKurallar } from "./ornek-katalog";
 
 beforeAll(() => {
@@ -26,12 +28,14 @@ const varsayim = ({ sonuc }: Yanit): string => sonuc.varsayimlar.join("\n");
 /** Adli tatil ya da ara verme uzamasını anlatan adımın cümlesi. */
 const donemAdimi = ({ sonuc }: Yanit) => sonuc.adimlar.find((a) => a.dayanak === "6100 m.104" || a.dayanak === "2577 m.8/3")?.aciklama;
 const adimlar = ({ sonuc }: Yanit) => sonuc.adimlar.map((a) => [a.okuma, a.gun, a.dayanak]);
+/** Maddeler arşivle aynıyken hep yazan not: neyle karşılaştırıldığı. */
+const AYNI = "Dayanak maddeler, arşivin 20 Aralık 2026 günlü metniyle aynı; sonraki değişiklik görülmez.";
 
 describe("tek tarih", () => {
   test("ornek_yanit", async () => {
     const y = await hesapla({ sure: "kvkk_cezasina_dava", baslangic: "2026-10-28", teblig: "elektronik" });
     expect(y.uyarilar).toEqual(["hukuki_gorus_degildir"]);
-    expect(y.notlar).toEqual([]);
+    expect(y.notlar).toEqual([AYNI]);
     expect(y.sonuc).toMatchObject({
       sure: "kvkk_cezasina_dava",
       ad: "KVKK cezasına dava",
@@ -366,7 +370,7 @@ describe("notlar", () => {
     // yanıt günü yalnız Kurula şikâyette başvurudan sonra olmalıdır; başka sürede sıraya bakılmaz
     expect((await hesapla({ sure: "cayma", baslangic: "2026-12-02", yanit_tarihi: "2026-11-01" })).sonuc.neden).toBeNull();
     // «bilinmiyor» bir koşul vermek değildir
-    expect((await hesapla({ sure: "cayma", baslangic: "2026-12-02", teblig: "bilinmiyor", tatilde_gorulur: "bilinmiyor" })).notlar).toEqual([]);
+    expect((await hesapla({ sure: "cayma", baslangic: "2026-12-02", teblig: "bilinmiyor", tatilde_gorulur: "bilinmiyor" })).notlar).toEqual([AYNI]);
   });
 
   test("arsiv_yoksa_hesap_var_uyari_var", async () => {
@@ -377,6 +381,187 @@ describe("notlar", () => {
     expect(y.notlar.join("\n")).toMatch(/bugün karşılaştırılamadı.*15 Aralık 2026 gününden sonraki bir değişikliği görmemiş olabilir/);
     // 1960 öncesi seri `tr_uri` ile değil numarasıyla okunur
     expect(y.notlar.join("\n")).toContain('{"mevzuat_no":"2004","madde":"62"}');
+  });
+});
+
+describe("dayanak metninin günü", () => {
+  const ODEME: HesapGirdisi = { sure: "odeme_emrine_itiraz", baslangic: "2026-12-23", teblig: "fiziki" };
+  /** Örnek kataloğun bütün maddeleri verilen günde kaynaktan, doğrulanmış metinleriyle okunmuş; işaret yok. */
+  const nobet = (son_okuma: string, degisenler: object = {}) => ({
+    surum: 1,
+    kanunlar: Object.fromEntries([...dayanilanKanunlar(ornekKurallar(), ornekKatalog())].map(([no, m]) => [no, { mevzuat_id: "1", kunye_gunu: son_okuma, son_okuma, bicim: null, maddeler: Object.fromEntries(m.map((x) => [x.madde, { iz: "0", notlar: [], dipnot: 0, metin: null, dogrulanan: { [x.alintilar[0]!.metin_sha256!.slice(0, 16)]: "0" } }])) }])),
+    degisenler,
+  });
+
+  test("kaynaga_bakilan_gun_da_yazar", async () => {
+    const y = await hesapla(ODEME, { ab: ornekArsiv(undefined, { satirlar: { "nobet:uyum": nobet("2026-12-22") } }) });
+    expect(y.notlar).toEqual(["Dayanak maddeler, arşivin 20 Aralık 2026 günlü metniyle aynı; kaynakta en son 22 Aralık 2026 günü bakıldı, sonraki değişiklik görülmez."]);
+    expect(y.uyarilar).toEqual(["hukuki_gorus_degildir"]);
+  });
+
+  test("on_dort_gunden_eski_metin_uyarir_ve_maddeyi_okutur", async () => {
+    // 20 Aralık + 14 = 3 Ocak
+    const [on_dort, on_bes] = await Promise.all(["2027-01-03", "2027-01-04"].map((bugun) => hesapla(ODEME, { bugun })));
+    expect(on_dort).toMatchObject({ uyarilar: ["hukuki_gorus_degildir"], notlar: [AYNI] });
+    expect(on_bes!.uyarilar).toEqual(["hukuki_gorus_degildir", "metin_eski_olabilir"]);
+    expect(on_bes!.notlar).toEqual([`${AYNI} Süreyi yazan maddeyi okuyun: mevzuat_getir {"mevzuat_no":"2004","madde":"62"}`]);
+    expect(uclar(on_bes!)).toEqual(uclar(on_dort!)); // tarih değişmez
+  });
+
+  test("gunu_bilinmeyen_metin_eski_sayilir", async () => {
+    const y = await hesapla(ODEME, { ab: ornekArsiv(undefined, { alinma: "bozuk" }) });
+    expect(y.sonuc.metin_karsilastirma).toEqual({ durum: "ayni", arsiv_metin_tarihi: null });
+    expect(y.uyarilar).toEqual(["hukuki_gorus_degildir", "metin_eski_olabilir"]);
+    expect(y.notlar).toEqual([expect.stringMatching(/^Dayanak maddeler arşivdeki metinle aynı, ama o metnin günü bilinmiyor; sonraki değişiklik görülmez\. Süreyi yazan maddeyi okuyun: mevzuat_getir \{/)]);
+  });
+
+  describe("eskiliğin ölçütü, madde başına arşivin günü ile kaynağa son bakılan günün yenisidir", () => {
+    /** 2577, 6698 ve 7201 sayılı kanunların maddelerine dayanır. */
+    const DAVA: HesapGirdisi = { sure: "kvkk_cezasina_dava", baslangic: "2026-10-28" };
+    const ARSIV = "2026-12-15T09:00:00+03:00";
+    const sor = (satir: object | string | null, alinma: string | ((tr_uri: string) => string) = ARSIV) => hesapla(DAVA, { bugun: "2027-01-20", ab: ornekArsiv(undefined, { alinma, satirlar: satir === null ? {} : { "nobet:uyum": satir } }) });
+    const eskiMi = (y: Yanit): boolean => y.uyarilar.includes("metin_eski_olabilir");
+    const ayniNotu = (y: Yanit) => y.notlar.find((n) => n.startsWith("Dayanak maddeler"));
+    /** Kaynağa dün bakılmış, ama 7201 sayılı Kanunun kaydı `boz`uk. */
+    const tebligatsiz = (boz: (kanunlar: Record<string, any>) => void) => {
+      const satir = nobet("2027-01-19");
+      boz(satir.kanunlar);
+      return satir;
+    };
+
+    test("kaynaga_dun_bakildiysa_eski_arsiv_metni_uyarmaz", async () => {
+      const y = await sor(nobet("2027-01-19"));
+      expect(eskiMi(y)).toBe(false);
+      expect(ayniNotu(y)).toBe("Dayanak maddeler, arşivin 15 Aralık 2026 günlü metniyle aynı; kaynakta en son 19 Ocak 2027 günü bakıldı, sonraki değişiklik görülmez.");
+      expect(y.sonuc.metin_karsilastirma).toEqual({ durum: "ayni", arsiv_metin_tarihi: "2026-12-15" });
+      expect(eskiMi(await sor(null))).toBe(true); // nöbet satırı yoksa arşivin günü kalır
+    });
+
+    test("kaynaga_on_bes_gun_once_bakildiysa_uyarir", async () => {
+      const [on_dort, on_bes] = await Promise.all(["2027-01-06", "2027-01-05"].map((gun) => sor(nobet(gun))));
+      expect([eskiMi(on_dort!), eskiMi(on_bes!)]).toEqual([false, true]);
+      // not iki günü de yazar; hepsi eskiyse süreyi yazan madde okutulur
+      expect(ayniNotu(on_bes!)).toMatch(/^Dayanak maddeler, arşivin 15 Aralık 2026 günlü metniyle aynı; kaynakta en son 5 Ocak 2027 günü bakıldı, sonraki değişiklik görülmez\. Süreyi yazan maddeyi okuyun: mevzuat_getir \{"tr_uri":"tr:\/\/kanun\/2577\/m7"\}$/);
+      expect(uclar(on_bes!)).toEqual(uclar(on_dort!));
+    });
+
+    test("bir_dayanaga_hic_bakilmadiysa_uyarir_ve_o_maddeyi_okutur", async () => {
+      const bozuklar: ((k: Record<string, any>) => void)[] = [
+        (k) => void delete k["7201"],
+        (k) => void (k["7201"].maddeler = {}), // kanun okunmuş, madde listeye sonra girmiş
+        (k) => void Object.assign(k["7201"], { son_okuma: null, kunye_gunu: "2027-01-20" }), // denenmiş, okunamamış
+      ];
+      for (const boz of bozuklar) {
+        const y = await sor(tebligatsiz(boz));
+        expect(eskiMi(y), String(boz)).toBe(true);
+        expect(ayniNotu(y), String(boz)).toBe('Dayanak maddeler, arşivin 15 Aralık 2026 günlü metniyle aynı; sonraki değişiklik görülmez. Maddeyi okuyun: mevzuat_getir {"mevzuat_no":"7201","madde":"7/A"}');
+      }
+    });
+
+    test("okuma_denemesi_bakilmis_sayilmaz", async () => {
+      // künye bugün yenilenmiş, metin on beş gündür okunamamış
+      const y = await sor(tebligatsiz((k) => void Object.assign(k["7201"], { son_okuma: "2027-01-05", kunye_gunu: "2027-01-20" })));
+      expect(eskiMi(y)).toBe(true);
+      expect(ayniNotu(y)).toContain('kaynakta en son 5 Ocak 2027 günü bakıldı, sonraki değişiklik görülmez. Maddeyi okuyun: mevzuat_getir {"mevzuat_no":"7201","madde":"7/A"}');
+    });
+
+    test("her_maddenin_yeni_gunu_kendisininkidir", async () => {
+      const yenilenen = (no: string) => (tr_uri: string) => (tr_uri.endsWith(`/${no}`) ? "2027-01-18T09:00:00+03:00" : ARSIV);
+      const okunmamis = tebligatsiz((k) => void delete k["7201"]);
+      // 7201'in arşiv metni yeni, öbürlerine kaynakta dün bakılmış: hiçbiri eski değil
+      expect(eskiMi(await sor(okunmamis, yenilenen("7201")))).toBe(false);
+      // başka kanunun yeni metni 7201'i yenilemez
+      expect(eskiMi(await sor(okunmamis, yenilenen("2577")))).toBe(true);
+    });
+
+    test("arsiv_gunu_bilinmiyorsa_kaynaga_bakilan_gun_yeter", async () => {
+      const y = await sor(nobet("2027-01-19"), "bozuk");
+      expect(eskiMi(y)).toBe(false);
+      expect(ayniNotu(y)).toBe("Dayanak maddeler arşivdeki metinle aynı, ama o metnin günü bilinmiyor; kaynakta en son 19 Ocak 2027 günü bakıldı, sonraki değişiklik görülmez.");
+      expect(eskiMi(await sor(null, "bozuk"))).toBe(true);
+    });
+
+    test("okunamayan_nobet_satiri_gun_vermez", async () => {
+      for (const satir of ["{", { ...nobet("2027-01-19"), kanunlar: "bozuk" }]) expect(eskiMi(await sor(satir)), JSON.stringify(satir)).toBe(true);
+    });
+
+    test("gelecekteki_gun_eski_sayilir", async () => {
+      // saat ya da veri bozulmuş: ileri tarihli okuma da arşiv günü de tazelik göstermez, nota yazılmaz
+      const y = await sor(nobet("2027-06-01"));
+      expect(eskiMi(y)).toBe(true);
+      expect(ayniNotu(y)).toMatch(/^Dayanak maddeler, arşivin 15 Aralık 2026 günlü metniyle aynı; sonraki değişiklik görülmez\. Süreyi yazan maddeyi okuyun: /);
+      expect(eskiMi(await sor(nobet("2027-01-20")))).toBe(false); // bugün gelecek değildir
+      expect(eskiMi(await sor(null, "2027-06-01T09:00:00+03:00"))).toBe(true);
+    });
+  });
+
+  test("nobet_satiri_okunamazsa_uyarir_ve_bakilamadigini_yazar", async () => {
+    // inceleme I-2: satırda 2004 m.62 işaretli olabilir; arşiv metni yeni olsa da bu bilinmeden tarih uyarısız dönmemeli
+    const NOT = 'Dayanak maddeler, arşivin 20 Aralık 2026 günlü metniyle aynı; kaynakta değişiklik görülüp görülmediğine bakılamadı. Süreyi yazan maddeyi okuyun: mevzuat_getir {"mevzuat_no":"2004","madde":"62"}';
+    const saglam = ornekArsiv();
+    const izlemesiz = (all: () => Promise<unknown>): ArsivBaglami => {
+      const db = saglam.env.ARSIV_SICAK as D1Database;
+      return { ...saglam, env: { ARSIV_SICAK: { ...db, prepare: (sql: string) => (/FROM is_durumu\b/u.test(sql) ? { bind: () => ({ all }) } : db.prepare(sql)) } } } as unknown as ArsivBaglami;
+    };
+    const isaretiOkunamayan = { ...nobet("2026-12-22"), degisenler: { "sure:odeme_emrine_itiraz": "başka biçim" } };
+    for (const [ad, ab] of [
+      ["D1 hatası", izlemesiz(() => Promise.reject(new Error("D1 yok")))],
+      ["bozuk satır", ornekArsiv(undefined, { satirlar: { "nobet:uyum": "{" } })],
+      ["okunamayan işaret", ornekArsiv(undefined, { satirlar: { "nobet:uyum": isaretiOkunamayan } })],
+    ] as const) {
+      const y = await hesapla(ODEME, { ab });
+      expect(y.sonuc.durum, ad).toBe("tek_tarih");
+      expect(y.uyarilar, ad).toEqual(["hukuki_gorus_degildir", "metin_eski_olabilir"]);
+      expect(y.notlar, ad).toEqual([NOT]);
+    }
+    vi.useFakeTimers();
+    try {
+      const suren = hesapla(ODEME, { ab: izlemesiz(() => new Promise(() => undefined)) });
+      await vi.advanceTimersByTimeAsync(2_500);
+      expect(await suren).toMatchObject({ uyarilar: ["hukuki_gorus_degildir", "metin_eski_olabilir"], notlar: [NOT] });
+    } finally {
+      vi.useRealTimers();
+    }
+    // nöbetin hiç koşmadığı kurulum sessizdir
+    expect(await hesapla(ODEME, { ab: saglam })).toMatchObject({ uyarilar: ["hukuki_gorus_degildir"], notlar: [AYNI] });
+  });
+
+  test("bekleyen_kalem_gunuyle_ve_cagrisiyla_yazar", async () => {
+    const kalem = (gun: string, no: string) => ({ id: "rg:1", gun, grup: "kanun", hedefler: [{ t: "no", no }], tekrar: [] });
+    const notu = async (...liste: object[]) => (await hesapla({ sure: "kvkk_cezasina_dava", baslangic: "2026-10-28", teblig: "fiziki" }, { ab: ornekArsiv(undefined, { satirlar: { "takip:bekleyen": { liste } } }) })).notlar;
+    expect(await notu(kalem("2026-12-22", "2577"))).toEqual([AYNI, 'Resmî Gazete\'de yayımlanan, arşive daha işlenmemiş bir düzenleme dayanak kanunu anıyor: 2577 (22 Aralık 2026). Maddeyi değiştirip değiştirmediği bilinmiyor; o günün sayısına bakın: resmi_gazete_ara {"tarih":"2026-12-22"}']);
+    const iki = await notu(kalem("2026-12-22", "2577"), kalem("2026-12-23", "6698"), kalem("2026-12-23", "657"));
+    expect(iki[1]).toContain('6698 (23 Aralık 2026), 2577 (22 Aralık 2026), 657 (23 Aralık 2026).');
+    expect(iki[1]!.match(/resmi_gazete_ara \{"tarih":"[^"]+"\}/g)).toEqual(['resmi_gazete_ara {"tarih":"2026-12-23"}', 'resmi_gazete_ara {"tarih":"2026-12-22"}']);
+    expect(await notu(kalem("2026-12-22", "5237"))).toEqual([AYNI]);
+  });
+
+  test("tek_ek_d1_okumasi", async () => {
+    const deyimler: string[] = [];
+    await hesapla({ sure: "kvkk_cezasina_dava", baslangic: "2026-10-28" }, { ab: ornekArsiv(undefined, { satirlar: { "nobet:uyum": nobet("2026-12-22") }, deyimler }) });
+    expect(deyimler.map((d) => /FROM (\w+)/u.exec(d)![1]).sort()).toEqual(["belge", "is_durumu", "parca"]);
+  });
+
+  test("sayimi_etkilemeyen_hesaplanamadi_yanitinda_arsiv_okunmaz", async () => {
+    const deyimler: string[] = [];
+    expect((await hesapla({ sure: "listede_yok", baslangic: "2026-12-01" }, { ab: ornekArsiv(undefined, { deyimler }) })).notlar).toEqual([]);
+    expect(deyimler).toEqual([]);
+  });
+
+  test("nobetin_gordugu_degisiklikte_tarih_verilmez", async () => {
+    const isaret = (kimlik: string, ad: string) => ({ [kimlik]: { maddeler: { [ad]: { neden: "metin_degisti" } }, ilk_gorulme: "2026-12-22" } });
+    const sor = (g: HesapGirdisi, degisenler: object, degistir?: Parameters<typeof ornekArsiv>[0]) => hesapla(g, { ab: ornekArsiv(degistir, { satirlar: { "nobet:uyum": nobet("2026-12-22", degisenler) } }) });
+    const kendi = await sor(ODEME, isaret("sure:odeme_emrine_itiraz", "2004 m.62"));
+    expect(kendi).toMatchObject({ uyarilar: ["hukuki_gorus_degildir", "hesaplanamadi"], sonuc: { neden: "madde_degismis", en_erken: null, en_gec: null, metin_karsilastirma: { durum: "degismis", arsiv_metin_tarihi: "2026-12-20" } } });
+    expect(kendi.sonuc.ne_yapmali).toMatch(/^Kaynaktaki metin, kuralın yazıldığı metinden farklı görünüyor: 2004 m\.62\. .*mevzuat_getir \{"mevzuat_no":"2004","madde":"62"\}/);
+    expect(kendi.sonuc.ne_yapmali).not.toContain("Arşivdeki metin");
+    // sayının geldiği uyum kuralının işareti de durdurur
+    expect((await sor({ sure: "cayma", baslangic: "2026-12-02" }, isaret("e_ticaret.mesafeli_sozlesme.cayma_hakki", "6502 m.48"))).sonuc.neden).toBe("madde_degismis");
+    // bu hesabın dayanmadığı madde durdurmaz
+    expect((await sor(ODEME, isaret("sure:hukuk_cevap_dilekcesi", "6100 m.127"))).sonuc.neden).toBeNull();
+    // ikisi de değişmiş görüyorsa madde bir kez, arşivinkiler ve kaynağınkiler ayrı yazar
+    const iki = await sor(ODEME, { ...isaret("sure:odeme_emrine_itiraz", "2004 m.62"), ...isaret("sure:sayim", "2004 m.19") }, (m) => (m.tr_uri.endsWith("/2004") && m.madde === "62" ? `${m.metin} Ek cümle.` : m.metin));
+    expect(iki.sonuc.ne_yapmali).toMatch(/^Arşivdeki metin, kuralın yazıldığı metinden farklı: 2004 m\.62\. Kaynaktaki metin, kuralın yazıldığı metinden farklı görünüyor: 2004 m\.19\. /);
   });
 });
 

@@ -30,7 +30,7 @@ import { NUMARA_DOGRULANMADI } from "../kaynak/reklam-bulteni";
 import { LISTE_ISTEGI_AZAMI } from "../kurum-getir";
 import { bultenKurumuMu, kurumKimligiCoz, listeAyari, listeKurumuMu, type ListeBelgeAyari, type ListeKurumu } from "../kurumlar";
 import type { Manifestler } from "../manifestler";
-import type { KaynakSonucu, KurumBelgesi, Sebep } from "../tipler";
+import { istanbulZamani, type KaynakSonucu, type KurumBelgesi, type Sebep } from "../tipler";
 import { katla } from "../tr-uri";
 import { trKucuk } from "../turkce";
 import { engelYakin, type Zarf } from "../zarf";
@@ -140,12 +140,23 @@ async function bultenler(a: Arama, sayfa: number): Promise<Liste> {
   return { ...l, parca: { ...l.parca, uyarilar: l.parca.uyarilar.filter((u) => u !== "eslesme_belirsiz") }, satirlar: yeniOnce(tariheGore(a, l.satirlar)) };
 }
 
+/** Adresi yıl taşıyan listede toplam ve son sayfa yalnız o yılındır; yıl dönen numaradan okunur. Tarih süzgeci varsa yılı `sayfadaSuzme` söyler. */
+function yilNotu(a: Arama, satir: Satir | undefined): void {
+  if (!a.ayar.adres.includes("{yil}")) return;
+  a.ihtiyat = true;
+  if (tarihli(a) || satir === undefined) return;
+  const [yil, bu] = [Math.floor(sirasi(satir) / 10_000), Number(istanbulZamani(saatAl(a.ctx).simdi()).slice(0, 4))];
+  const yeni = yil < bu ? `; ${bu} listesi henüz açılmamış ya da boş` : "";
+  a.notlar.push(`${a.kurum}: yalnız ${yil} bültenleri listelendi, toplam o yılındır${yeni}; ${yil - 1} için tarih_bitis: ${yil - 1}-12-31`);
+}
+
 async function bultenListesi(a: Arama): Promise<Sonuclanan> {
   const { sayfa = 1, sayfa_boyutu = LISTE_BOYUTU } = a.g;
   const siteSayfali = a.ayar.sayfa_satiri !== null;
   if (siteSayfali) sayfaBoyuNotu(a);
   const suzme = sayfadaSuzme(a);
   const { parca, satirlar } = await bultenler(a, sayfa);
+  yilNotu(a, satirlar[0] ?? a.gorulen[0]);
   if (!parca.tamam) return { parca };
   if (siteSayfali) {
     if (parca.uyarilar.includes("sonuc_tavani_kesildi")) a.notlar.push(`${a.kurum}: toplam alt sınırdır; daha eski bültenler için sayfa: ${sayfa + 1}`);

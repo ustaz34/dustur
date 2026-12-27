@@ -8,11 +8,10 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
 import { arsivAl, girdiDogrula, saatAl, type FederasyonBaglami } from "../federasyon";
-import { gomuluJson } from "../gomulu-json";
-import { SURE_SECENEKLERI, type HesapGirdisi, type HesapKosulu, type SureKatalogu, type SureSecenegi } from "../hesap/tipler";
+import { gomuluSureler } from "../hesap/gomulu-sureler";
+import { SURE_SECENEKLERI, type HesapGirdisi, type HesapKosulu, type SureSecenegi } from "../hesap/tipler";
 import { girdiSorunlari, sureHesapla, type HesapBaglami } from "../hesap/yurut";
 import { istanbulZamani, type HesapSonucu } from "../tipler";
-import surelerJson from "../uretilen/sureler.json?raw";
 import type { Zarf } from "../zarf";
 import type { AracBaglami } from "./baglam";
 import { aracKaydet, guvenli, zarfKur, zarfSonucu } from "./ortak";
@@ -172,7 +171,6 @@ const eksikBilgi =
 
 /** Süre kataloğu ve 1–7'nin sayısının okunduğu uyum kuralları. Üretimde ikisi de gömülüdür; testler kendi nesnesini verir. */
 export type HesapKaynagi = Pick<HesapBaglami, "katalog" | "kurallar">;
-const gomuluSureler = gomuluJson<SureKatalogu>(surelerJson);
 const gomuluHesapKaynagi = (): HesapKaynagi => ({ katalog: gomuluSureler(), kurallar: gomuluUyumKaynagi().katalog });
 
 export async function hesaplaZarfi(ctx: FederasyonBaglami, girdi: unknown, kaynak: HesapKaynagi = gomuluHesapKaynagi()): Promise<Zarf> {

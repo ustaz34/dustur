@@ -6,7 +6,7 @@
 //   /authorize     → varsayılan işleyici: Cloudflare Access JWT'si + sahip e-postası + onay ekranı (bkz. authorize.ts)
 //   /oauth/*       → OAuthProvider (belirteç, istemci kaydı), /.well-known/* → keşif bilgileri
 //                    `/oauth/register` ve `/oauth/token` önce IP başına hız sınırından geçer (R3 I-1; bağlama `OAUTH_HIZ_SINIRI`, aşımda 429);
-//                    Access yapılandırılmamışken `/oauth/register` kapalıdır (403, KV'ye yazılmaz: `kayitKapaliYaniti`)
+//                    Access yapılandırılmamışken `/oauth/register` kapalıdır (403, KV'ye yazılmaz: `kayitKapaliYaniti`); ikisinin gövdesi 16 KiB ile sınırlıdır (413)
 //
 // Ölçüm Worker'ı (olcum-giris.ts) ayrıdır ve bu girişe bağlanmaz.
 //
@@ -26,7 +26,7 @@ import { varsayilanIsleyici } from "./authorize";
 import type { Env } from "./env";
 import { erisimAyari, gelistirmeAnahtariGecerliMi } from "./erisim";
 import { manifestler } from "./manifestler";
-import { SUNUCU_YONERGESI } from "./yonerge";
+import { sunucuYonergesi } from "./yonerge";
 
 export { KovaBekcisi } from "./bekci";
 export type { Env } from "./env";
@@ -44,9 +44,16 @@ export const ISTEMCI_KAYIT_OMRU_SN = 90 * 24 * 60 * 60;
 
 /** Dinamik istemci kaydı (DCR) ucu. */
 const KAYIT_YOLU = "/oauth/register";
+/**
+ * Girişsiz iki ucun gövde sınırı. Kütüphane kayıtta 1 MiB'a izin verir (tek adres dakikada 10 MB'ı KV'ye 90 günlüğüne yazabilirdi), belirteç isteğini ise istemciyi tanımadan sınırsız okur. İkisinin de olağan isteği
+ * birkaç KiB'ı geçmez.
+ */
+export const OAUTH_GOVDE_AZAMI_BAYT = 16 * 1024;
 
 /** Sürüm: package.json ile elle senkron tutulur. */
 const SUNUCU = { name: "loop-hukuk", version: "0.1.0" };
+/** Bağlama kısa kurulumda yoktur (tip var der). */
+const yonerge = (ortam: { ARSIV_SICAK?: unknown }): string => sunucuYonergesi(manifestler, ortam.ARSIV_SICAK !== undefined);
 
 /**
  * MCP sunucusu. Her MCP oturumu için bir Durable Object örneği.
@@ -54,7 +61,7 @@ const SUNUCU = { name: "loop-hukuk", version: "0.1.0" };
  * geçiş (createMcpHandler) ayrı bir karardır.
  */
 export class HukukMCP extends McpAgent<Env> {
-  server = new McpServer(SUNUCU, { instructions: SUNUCU_YONERGESI });
+  server = new McpServer(SUNUCU, { instructions: yonerge(this.env) });
 
   async init(): Promise<void> {
     const { araclariKaydet } = await import("./araclar");
@@ -79,7 +86,7 @@ async function yeniYol(istek: Request, ortam: Env, ctx: ExecutionContext): Promi
   const { araclariKaydet, YETENEKLER } = await import("./araclar");
   return yeniProtokolYaniti(istek, {
     sunucu: SUNUCU,
-    yonerge: SUNUCU_YONERGESI,
+    yonerge: yonerge(ortam),
     yetenekler: YETENEKLER,
     sunucuKur: () => {
       const server = new McpServer(SUNUCU);
@@ -198,13 +205,40 @@ const KAYIT_KAPALI_METNI =
  * @returns Kayıt kapalıysa 403 yanıtı; başka her istekte `null`.
  */
 function kayitKapaliYaniti(istek: Request, ortam: Env): Response | null {
-  if (istek.method !== "POST" || new URL(istek.url).pathname !== KAYIT_YOLU) return null;
-  if (erisimAyari(ortam).tamam) return null;
+  if (istek.method !== "POST" || new URL(istek.url).pathname !== KAYIT_YOLU || erisimAyari(ortam).tamam) return null;
   return oauthRetYaniti(istek, 403, "access_denied", KAYIT_KAPALI_METNI);
 }
 
+/**
+ * Kayıt ve belirteç isteğinin gövdesini kütüphaneden önce, sayarak okur (`Content-Length`e güvenilmez): sınır aşılınca okuma durur ve 413 döner, KV'ye dokunulmaz. Yarıda kopan gövde 400 alır: okuma hatası
+ * dışarı çıksaydı girişsiz uçta her yabancı 500 ve günlüğe istisna yazdırabilirdi.
+ *
+ * @returns Sığan istekte aynı isteğin okunmuş gövdelisi; başka her istek el değmeden döner.
+ */
+async function oauthGovdesiniSinirla(istek: Request): Promise<Request | Response> {
+  if (istek.method !== "POST" || istek.body === null || !HIZ_SINIRLI_YOLLAR.has(new URL(istek.url).pathname)) return istek;
+  const okuyucu = istek.body.getReader();
+  const parcalar: Uint8Array[] = [];
+  let bayt = 0;
+  try {
+    for (;;) {
+      const { done, value } = await okuyucu.read();
+      if (done) break;
+      bayt += value.byteLength;
+      if (bayt > OAUTH_GOVDE_AZAMI_BAYT) {
+        okuyucu.cancel().catch(() => undefined);
+        return oauthRetYaniti(istek, 413, "invalid_request", `İstek çok büyük: en çok ${OAUTH_GOVDE_AZAMI_BAYT / 1024} KiB`);
+      }
+      parcalar.push(value);
+    }
+  } catch {
+    return oauthRetYaniti(istek, 400, "invalid_request", "İstek gövdesi okunamadı");
+  }
+  return new Request(istek.url, { method: "POST", headers: istek.headers, body: new Blob(parcalar) });
+}
+
 /** Kapının kendi verdiği OAuth ret yanıtı (RFC 6749/7591 hata biçimi). İstek `Origin` taşıyorsa CORS başlıkları eklenir (yansıtma politikası `oauthHizSiniri`nda anlatılır). */
-function oauthRetYaniti(istek: Request, durum: 403 | 429, hata: string, aciklama: string, ek: Record<string, string> = {}): Response {
+function oauthRetYaniti(istek: Request, durum: 400 | 403 | 413 | 429, hata: string, aciklama: string, ek: Record<string, string> = {}): Response {
   const basliklar = new Headers({ "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...ek });
   const origin = istek.headers.get("origin");
   if (origin !== null && origin !== "") {
@@ -224,10 +258,13 @@ function sabitHataGunlugu(olay: "hiz_siniri_hatasi" | "hiz_siniri_baglamasi_yok"
   }
 }
 
-// Varsayılan dışa aktarım: HTTP isteklerini OAuth sağlayıcısı karşılar (kayıt ve belirteç uçları önce `oauthHizSiniri`'ndan, kayıt sonra `kayitKapaliYaniti`'ndan geçer); Cron Trigger'lar kanaryaları, gece arşiv bakımını ve vektör kuyruğunu doldurmayı çalıştırır (zamanlanmis.ts); `queue` canlıdan okunan belgeleri
+// Varsayılan dışa aktarım: HTTP isteklerini OAuth sağlayıcısı karşılar (kayıt ve belirteç uçları önce `oauthHizSiniri`'ndan, sonra `oauthGovdesiniSinirla`'dan, kayıt arada `kayitKapaliYaniti`'ndan geçer); Cron Trigger'lar kanaryaları, gece arşiv bakımını ve vektör kuyruğunu doldurmayı çalıştırır (zamanlanmis.ts); `queue` canlıdan okunan belgeleri
 // arşive alır (read-through kuyruğu: arsiv/kuyruk.ts; `ustaz-arsiv-ici`, ölü mektup kuyruğu `ustaz-arsiv-ici-olu`).
 export default {
-  fetch: async (istek: Request, ortam: Env, ctx: ExecutionContext) => (await oauthHizSiniri(istek, ortam)) ?? kayitKapaliYaniti(istek, ortam) ?? saglayici.fetch(istek, ortam, ctx),
+  fetch: async (istek: Request, ortam: Env, ctx: ExecutionContext) => {
+    const gecen = (await oauthHizSiniri(istek, ortam)) ?? kayitKapaliYaniti(istek, ortam) ?? (await oauthGovdesiniSinirla(istek));
+    return gecen instanceof Response ? gecen : saglayici.fetch(gecen, ortam, ctx);
+  },
   scheduled: async (denetleyici, ortam, ctx) => (await import("./zamanlanmis")).zamanlanmis(denetleyici, ortam, ctx),
   queue: async (parti: MessageBatch<ArsivMesaji>, ortam: Env) => (await import("./arsiv/kuyruk")).arsivKuyruguIsle(parti, ortam),
 } satisfies ExportedHandler<Env, ArsivMesaji>;

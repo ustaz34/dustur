@@ -350,13 +350,26 @@ export function derle({ kok = DEPO_KOKU, taslakDahil = false } = {}) {
 
 // --- komut satırı -----------------------------------------------------------------------------------------------------
 
-/** Gömülü süreyi çalışırken durduracak eksikler: bayat ya da boş doğrulama (bağlı uyum kurallarınınkiler dâhil), bu yılın ya da gelecek yılın bayram günleri. */
-function calisirkenDuranlar(katalog, kurallar) {
+/** Sürelerin dayandığı bütün maddeler, bağlı uyum kurallarınınkiler dâhil. */
+const butunDayanaklar = (katalog, kurallar) => [
+  ...dayanaklariBul(katalog).map(({ d }) => d),
+  ...katalog.sureler.flatMap((s) => [s.sayi_kaynagi, s.ikinci_sinir]).flatMap((k) => (k === undefined ? [] : kurallar.find((r) => r.kimlik === k.kural).dayanaklar)),
+];
+
+/** Doğrulama bu kadar gün kala `--hepsi` kalan günü yazar: CI, dolduğu gün kırmızıya döner. */
+const YAKLASTI_GUN = 45;
+/** Doğrulamanın dolmasına az kaldıysa tek satır; dolmuşsa `calisirkenDuranlar` söyler. */
+function kalanGun(dayanaklar) {
+  const enEski = Math.min(...dayanaklar.map((d) => Date.parse(d.dogrulama_tarihi ?? "")));
+  const son = enEski + TAZELIK_GUN * 86_400_000;
+  const kalan = (son - Date.parse(bugunIstanbul())) / 86_400_000;
+  return kalan >= 0 && kalan <= YAKLASTI_GUN ? `doğrulama: ${kalan} gün kaldı (son gün ${new Date(son).toISOString().slice(0, 10)}); yenilenmezse ertesi gün hiçbir süre hesaplanmaz` : null;
+}
+
+/** Gömülü süreyi çalışırken durduracak eksikler: bayat ya da boş doğrulama, bu yılın ya da gelecek yılın bayram günleri. */
+function calisirkenDuranlar(katalog, dayanaklar) {
   const bugun = bugunIstanbul();
-  const bagli = katalog.sureler.flatMap((s) => [s.sayi_kaynagi, s.ikinci_sinir]).flatMap((k) => (k === undefined ? [] : kurallar.find((r) => r.kimlik === k.kural).dayanaklar));
-  const bayat = [...dayanaklariBul(katalog).map(({ d }) => d), ...bagli].filter(
-    (d) => d.metin_sha256 === null || d.dogrulama_tarihi === null || Date.parse(bugun) - Date.parse(d.dogrulama_tarihi) > TAZELIK_GUN * 86_400_000,
-  );
+  const bayat = dayanaklar.filter((d) => d.metin_sha256 === null || d.dogrulama_tarihi === null || Date.parse(bugun) - Date.parse(d.dogrulama_tarihi) > TAZELIK_GUN * 86_400_000);
   const yil = Number(bugun.slice(0, 4));
   return [
     ...[...new Set(bayat.map((d) => d.tr_uri))].map((u) => `doğrulaması yok ya da ${TAZELIK_GUN} günden eski: ${u}`),
@@ -411,8 +424,11 @@ export function main(argumanlar, cikti = KONSOL) {
   const ozetSatiri = `gömülü süre: ${katalog.sureler.length}/${SURELER.length}`;
   if (kontrol || hepsi) {
     // uyarı veren süre de eksiktir: uyum kuralı yayında olmayan süre gömülür ama hesaplanmaz
-    const duranlar = hepsi ? calisirkenDuranlar(katalog, kurallariOku(kok).kurallar) : [];
+    const dayanaklar = hepsi ? butunDayanaklar(katalog, kurallariOku(kok).kurallar) : [];
+    const duranlar = hepsi ? calisirkenDuranlar(katalog, dayanaklar) : [];
     for (const d of duranlar) cikti.hata(`uyarı: ${d}`);
+    const kalan = kalanGun(dayanaklar);
+    if (kalan !== null) cikti.yaz(kalan);
     const eksik = hepsi && gomulmeyen.length + uyarilar.length + duranlar.length > 0;
     if (eksik) cikti.hata(`--hepsi: sürelerin hepsi hesaplanmıyor (${ozetSatiri}); nedenleri yukarıda`);
     const eski = existsSync(dosya) ? metinOku(dosya).replaceAll("\r\n", "\n") : null;

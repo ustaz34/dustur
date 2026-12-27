@@ -20,6 +20,7 @@ import type { BekciDurumu, CagriIstegi } from "../../src/bekci";
 import { arsivDaireAnahtari } from "../../src/daire-normal";
 import { doktrinOnbelleginiBosalt } from "../../src/doktrin/ara";
 import { DEPO_ONEKI, type DepoKaydi } from "../../src/doktrin/depo-tipi";
+import { ekDepoAnahtari, OPENAIRE_DILIMLERI } from "../../src/doktrin/openaire";
 import type { Env } from "../../src/env";
 import { ARAC_BUTCESI_MS, BOYUT_AZAMI, type FederasyonBaglami } from "../../src/federasyon";
 import { GirdiHatasi } from "../../src/girdi-hatasi";
@@ -175,10 +176,14 @@ const TBK = [
 const tbkYaz = () => yazBelge(ab, kanun("6098"), TBK, { vektorle: false });
 
 const makale = (baslik: string, i: number): DepoKaydi => ({ baslik, yazarlar: ["Deneme1 Yazar1"], dergi: "Deneme Hukuk Dergisi", yil: 2015 + i, cilt: "1", sayi: "2", doi: `10.99999/deneme.${i}`, link: `https://doi.org/10.99999/deneme.${i}`, lisans: null, kaynak: "crossref", kok: kokMetin(normalMetin(baslik)) });
-async function depoYaz(): Promise<void> {
-  const d = { surum: 1, ay: "2027-03", toplanma_tarihi: "2027-03-01", kokleyici_surumu: KOKLEYICI_SURUMU, eksik_dergiler: ["Deneme Hukuk Dergisi"], kayitlar: ["Tahliye Taahhüdünün Geçerliliği", "Marka Hakkına Tecavüz", "Kişisel Verilerin Korunması"].map(makale) };
+async function depoYaz(eksik_dergiler: string[] = [], toplanma_tarihi = "2027-03-01"): Promise<void> {
+  const d = { surum: 1, ay: "2027-03", toplanma_tarihi, kokleyici_surumu: KOKLEYICI_SURUMU, eksik_dergiler, kayitlar: ["Tahliye Taahhüdünün Geçerliliği", "Marka Hakkına Tecavüz", "Kişisel Verilerin Korunması"].map(makale) };
   const akis = new Blob([JSON.stringify(d)]).stream().pipeThrough(new CompressionStream("gzip"));
   await R2.put(`${DEPO_ONEKI}2027-03.json.gz`, await new Response(akis).arrayBuffer());
+  // Yıl dilimleri de yerindedir (boş): eksik dilim bölümü «kısmi» yapar.
+  const dilim = new Blob([JSON.stringify({ surum: 1, ay: "2027-03", toplanma_tarihi, kokleyici_surumu: KOKLEYICI_SURUMU, kayitlar: [] })]).stream().pipeThrough(new CompressionStream("gzip"));
+  const bayt = await new Response(dilim).arrayBuffer();
+  await Promise.all(OPENAIRE_DILIMLERI.map((d) => R2.put(ekDepoAnahtari(d), bayt)));
 }
 
 const TAHLIYE = { konu: "tahliye taahhüdü" };
@@ -1509,11 +1514,21 @@ describe("bölüm nedenleri", () => {
     const yalniz = await calistir({ ...TAHLIYE, bolumler: ["doktrin"] });
     expect(yalniz.zarf).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "kaynak_aktif_degil" });
     expect(yalniz.zarf.sorgu_yorumu.notlar.join(" ")).toMatch(/henüz toplanmadı.*dergipark\.org\.tr/);
-    await depoYaz();
+    const bugun = new Date(simdi()).toISOString().slice(0, 10); // her test ayrı gündedir: 45 günden eski depo da eksik sayılır
+    await depoYaz([], bugun);
     const makaleYok = await calistir({ konu: "hayvan bulunduranın sorumluluğu", bolumler: ["doktrin"] });
     expect(makaleYok.s.doktrin.durum).toBe("bos");
     expect(makaleYok.s.doktrin.neden).toContain("başlık");
     expect(makaleYok.s.doktrin.veri!.arama_sayfalari).toHaveLength(2);
+    // Son toplamada alınamayan dergi: arama eksiktir, bölüm bunu söyler.
+    doktrinOnbelleginiBosalt();
+    await depoYaz(["Deneme Hukuk Dergisi"], bugun);
+    for (const [konu, adet] of [["hayvan bulunduranın sorumluluğu", 0], ["tahliye taahhüdü", 1]] as const) {
+      const { s } = await calistir({ konu, bolumler: ["doktrin"] });
+      expect(s.doktrin).toMatchObject({ durum: "kismi", neden: expect.stringContaining("makale deposu eksik: 1 derginin son kayıtları yok"), veri: { depo_tarihi: bugun } });
+      expect(s.doktrin.veri!.makaleler).toHaveLength(adet);
+      expect(s.kapsam.join(" ")).toContain("Makaleler aylık depodaki başlıklarda arandı"); // kapsam cümlesi kısmi aramada da yazılır
+    }
   });
 
   test("aranamayan_konu_girdi_hatasidir_ve_istek_harcamaz", async () => {

@@ -5,15 +5,13 @@
 // Döküm kesilmez. Boy `DOKUM_AZAMI`yi aşarsa önce uyarı adları azalır (tam liste işin kendi satırındadır), sonra dar biçime geçilir: nedenler kısalır, durum dışı bilgiler harfle yazılır. Ad, durum ve neden
 // her biçimde durur.
 
+import { BOYUT_KESILDI_UYARISI } from "../arsiv/karar-kolu";
 import { kirp, tekSatir } from "../metin-kesimi";
 import { ARSIVDEN_GELMEDI } from "../nereden";
 import { isTuru, type Hukum, type IsOzeti, type IsTuru, type Kosu, type Metinsizlik, type Neden, type NedenHali } from "./is";
 
 export const DOKUM_AZAMI = 4_000;
 export const SATIR_AZAMI = 110;
-
-/** Arşivdeki en yeni kararın tarihi. Tabloda aramak milyonlarca satır okur; yeni karar yüklenince elle güncellenir. */
-export const ARSIV_SON_KARAR = { yargitay: "2 Kasım 2021" } as const;
 
 export type Dokum = { istenen: number; tam: number; yarim: number; yapilamayan: number; gecersiz: number; satirlar: string[] };
 
@@ -63,6 +61,7 @@ const HAL_SOZU: Readonly<Record<NedenHali, { neden: Neden; soz: string; dar: str
   kurum_bagli_degil: { neden: "kayit_gelmedi", soz: "bu kurum bağlı değil, aranmadı; yokluk kanıtı değil", dar: "bu kurum bağlı değil, aranmadı" },
   kaynak_bagli_degil: { neden: "kayit_gelmedi", soz: "bu kaynak bağlı değil, sorulmadı; yokluk kanıtı değil", dar: "bu kaynak bağlı değil, sorulmadı" },
   yalniz_arsiv: { neden: "kayit_gelmedi", soz: ARSIVDEN_GELMEDI, dar: ARSIVDEN_GELMEDI },
+  arsiv_yok: { neden: "kayit_gelmedi", soz: "bu kurulumda arşiv yok, canlı kaynağa da sorulmadı", dar: "bu kurulumda arşiv yok" },
   arsiv: { neden: "kaynak_engeli", soz: "arşiv yanıt vermiyor; hemen yeniden göndermek işe yaramaz", dar: "arşiv yanıt vermiyor; hemen göndermeyin" },
 };
 
@@ -152,7 +151,7 @@ function grupla(ogeler: Iterable<{ ad: string; soz: string; ek?: string; anahtar
   return [...gruplar.values()];
 }
 
-// --- durum: yapılamadı, yarım, geçersiz, atıfın hükmü ---------------------------------------------------
+// --- durum: yapılamadı, yarım, geçersiz, atfın hükmü ---------------------------------------------------
 
 /** Girdiden ya da kaynaktan gelen sözü tek satıra indirir. `atilan` karakterler boşluk olur; denetim, yön ve yalnız vekil karakterleri (`\p{C}`) her zaman atılır: JSON'da uzar ya da satırı bozarlar. */
 const temizle = (s: string, atilan: RegExp): string => tekSatir(s.replace(/[\p{C}"\\]/gu, " ").replace(atilan, " "));
@@ -191,10 +190,10 @@ function durumGruplari(isler: readonly IsOzeti[], ozel: OzelDurum | undefined, d
   ];
 }
 
-/** Atıfın hükmü yalnız tam koşan işte konuşur: metni yarım okunan kanunun maddesi var olabilir. Hükmü yazılmamış atıf belirsizdir; aslına gönderilen (`ayni`) atıfın hükmü aslındadır. */
+/** Atfın hükmü yalnız tam koşan işte konuşur: metni yarım okunan kanunun maddesi var olabilir. Hükmü yazılmamış atıf belirsizdir; aslına gönderilen (`ayni`) atfın hükmü aslındadır. */
 const hukmu = (i: IsOzeti): Hukum | null => (i.kosu !== "tam" ? null : (i.hukum ?? (isTuru(i.arac) === "atif" && i.ayni === null ? "belirsiz" : null)));
 
-/** Tutmayan atıfın aday araması bitmedi: aranamayan aday «aday yok» okunmasın. */
+/** Tutmayan atfın aday araması bitmedi: aranamayan aday «aday yok» okunmasın. */
 const adayEksikMi = (i: IsOzeti): boolean => hukmu(i) === "tutmadi" && (i.adayArama === "yapilamadi" || i.adayArama === "yarim");
 
 /** Karar numarası yakın bir esasın olabilir, buna bakılamadı: aday yazım yanlışını gizlemesin. */
@@ -244,11 +243,14 @@ const kayitGelmedi = (i: IsOzeti): boolean => i.bos && i.kosu === "tam" && i.ayn
 
 /** Arşiv kolunun atlandığını, düştüğünü ya da kesildiğini söyleyen uyarıların ortak başı (`arsiv/ara.ts` `ARSIV_KOLU_UYARI_ONEKLERI`). */
 const ARSIV_KOLU = "arsiv_kolu_";
-const arsivEksikMi = (i: IsOzeti): boolean => i.arsivAtlandi || i.uyari.some((u) => u.startsWith(ARSIV_KOLU));
+/** Bulduğunun bir bölümünü gösteren arşive tam bakılmıştır: onu uyarının adı söyler. */
+const arsivEksikMi = (i: IsOzeti): boolean => i.arsivAtlandi || i.uyari.some((u) => u.startsWith(ARSIV_KOLU) && u !== BOYUT_KESILDI_UYARISI);
 
 /** Canlıya da soruldu, kayıt vermedi; gösterilen kararlar arşivdendir. */
 const arsivdenGeldi = (i: IsOzeti): boolean => i.yalnizArsiv === "karar" && i.neden === "kayit_gelmedi";
 const yalnizArsivde = (i: IsOzeti): boolean => i.yalnizArsiv === "karar" && !arsivdenGeldi(i);
+/** `gun`: Yargıtay arşivinin son günü (`2 Kasım 2021`); okunamadıysa `null` ve gün yazılmaz. */
+const gunSozu = (ayirac: string, gun: string | null): string => (gun === null ? "" : `${ayirac}Yargıtay ${gun} gününe kadar`);
 
 /** «Sonucu boş» yalnız eksiksiz bakılan işte denir: yarım kalan, arşive tam bakılamayan, yalnız arşive ya da birkaç bültene bakılan işte ajan bunu «yok» okurdu. */
 const bosMu = (i: IsOzeti): boolean => kayitGelmedi(i) && i.yalnizArsiv === null && i.kapsam == null && !arsivEksikMi(i);
@@ -273,11 +275,11 @@ function sayiVeUyariGruplari(isler: readonly IsOzeti[], uyariAdi: number): Grup[
       const sayi = sayiSozu(i);
       const uyari = uyarisiYazilir(i) ? uyariSozu(i.uyari, uyariAdi) : null;
       // Sayı taşıyan satır başka işle birleşmez: «k1, k3: 5 kayıt» ikisinin toplamı gibi okunurdu.
-      const ilk = sayi !== null ? { ad, soz: sayi, anahtar: `sayi|${ad}` } : bosMu(i) ? { ad, soz: "koştu, sonucu boş" } : null;
+      const ilk = sayi !== null ? { ad, soz: sayi, anahtar: `sayi|${ad}` } : bosMu(i) ? { ad, soz: "koştu, sonucu boş", ek: YOK_DENEMEZ[isTuru(i.arac)] } : null;
       if (ilk === null) return uyari === null ? [] : [{ ad, soz: uyari }];
       if (uyari === null) return [ilk];
       const birlikte = `${ilk.soz}. ${uyari.replace(/^u/, "U")}`;
-      return `${ad}: ${birlikte}.`.length <= SATIR_AZAMI ? [{ ad, soz: birlikte, anahtar: `sayi|${ad}` }] : [ilk, { ad, soz: uyari }];
+      return `${ad}: ${birlikte}.`.length <= SATIR_AZAMI ? [{ ...ilk, soz: birlikte, anahtar: `sayi|${ad}` }] : [ilk, { ad, soz: uyari }];
     }),
   );
 }
@@ -303,7 +305,7 @@ function ortakKayitlar(isler: readonly IsOzeti[]): string[][] {
 }
 
 /** Durum dışı bilgilerin harfli biçimi. Bir işte hiçbiri yoksa, iş tam koşmuş ve (atıfsa) hükmü tutmuşsa iş sorunsuzdur. */
-const HARFLER: readonly { harf: string; anlam: string; var: (i: IsOzeti, ortak: ReadonlySet<string>) => boolean }[] = [
+const HARFLER: readonly { harf: string; anlam: string; gunlu?: true; var: (i: IsOzeti, ortak: ReadonlySet<string>) => boolean }[] = [
   { harf: "d", anlam: "esas numaranızı da denetleyin", var: esasEksikMi },
   { harf: "s", anlam: "sayı toplam değil", var: (i) => sayiSozu(i) !== null },
   { harf: "u", anlam: "uyarısı satırında", var: uyarisiYazilir },
@@ -313,26 +315,26 @@ const HARFLER: readonly { harf: string; anlam: string; var: (i: IsOzeti, ortak: 
   { harf: "v", anlam: `${METINSIZ_SOZU.verilmiyor}, adresi satırında`, var: (i) => i.metinsiz === "verilmiyor" },
   { harf: "t", anlam: `${METINSIZ_SOZU.okunamadi}, adresi satırında`, var: (i) => i.metinsiz === "okunamadi" },
   { harf: "m", anlam: "yalnız arşivde arandı", var: (i) => i.yalnizArsiv === "mevzuat" },
-  { harf: "y", anlam: `yalnız arşivde arandı, son Yargıtay kararı ${ARSIV_SON_KARAR.yargitay}`, var: yalnizArsivde },
-  { harf: "r", anlam: `arşivden, son Yargıtay kararı ${ARSIV_SON_KARAR.yargitay}`, var: arsivdenGeldi },
+  { harf: "y", anlam: "yalnız arşivde arandı", gunlu: true, var: yalnizArsivde },
+  { harf: "r", anlam: "arşivden", gunlu: true, var: arsivdenGeldi },
   { harf: "a", anlam: "arşive tam bakılamadı", var: arsivEksikMi },
   { harf: "e", anlam: "başka işin aynısı, toplamayın", var: (i) => i.ayni !== null },
   { harf: "o", anlam: "kaydı başka işte de var, toplamayın", var: (i, ortak) => ortak.has(i.ad) },
   { harf: "k", anlam: "kısaltıldı", var: (i) => i.kirpildi },
 ];
 
-function bilgiSatirlari(isler: readonly IsOzeti[], ortak: readonly string[][], uyariAdi: number): string[] {
+function bilgiSatirlari(isler: readonly IsOzeti[], ortak: readonly string[][], uyariAdi: number, sonGun: string | null): string[] {
   const secilen = (kosul: (i: IsOzeti) => boolean, soz: (i: IsOzeti) => string, ek: (i: IsOzeti) => string = () => "") => grupla(isler.filter(kosul).map((i) => ({ ad: i.ad, soz: soz(i), ek: ek(i) })));
   // Arşivde bulunmamak, son tarihten öncesi için de yokluk kanıtı değildir.
   const yokDenemez = (i: IsOzeti): string => YOK_DENEMEZ[isTuru(i.arac)];
-  const arsivde = (i: IsOzeti): string => `yalnız arşivde arandı${kayitGelmedi(i) ? ", kayıt gelmedi;" : i.yalnizArsiv === "karar" ? ";" : ","}`;
+  const arsivde = (i: IsOzeti): string => `yalnız arşivde arandı${kayitGelmedi(i) ? ", kayıt gelmedi" : ""}`;
   return [
     ...sayiVeUyariGruplari(isler, uyariAdi),
     ...secilen((i) => i.metinsiz != null, (i) => `${METINSIZ_SOZU[i.metinsiz!]}, resmî bağlantısı satırında`),
     ...secilen((i) => kapsamSozu(i) !== null, (i) => kapsamSozu(i)!, yokDenemez),
-    ...secilen((i) => i.yalnizArsiv === "mevzuat", (i) => `${arsivde(i)} canlı kaynağa sorulmadı`, yokDenemez),
-    ...secilen(arsivdenGeldi, () => `kayıtlar arşivden; arşivdeki son Yargıtay kararı ${ARSIV_SON_KARAR.yargitay}`, yokDenemez),
-    ...secilen(yalnizArsivde, (i) => `${arsivde(i)} arşivdeki son Yargıtay kararı ${ARSIV_SON_KARAR.yargitay}`, yokDenemez),
+    ...secilen((i) => i.yalnizArsiv === "mevzuat", (i) => `${arsivde(i)}${kayitGelmedi(i) ? ";" : ","} canlı kaynağa sorulmadı`, yokDenemez),
+    ...secilen(arsivdenGeldi, () => `kayıtlar arşivden${gunSozu("; arşivde ", sonGun)}`, yokDenemez),
+    ...secilen(yalnizArsivde, (i) => `${arsivde(i)}${gunSozu("; arşivde ", sonGun)}`, yokDenemez),
     ...secilen(arsivEksikMi, (i) => `${kayitGelmedi(i) ? "kayıt gelmedi; " : ""}${i.arsivAtlandi ? "arşive bakılamadı (okuma payı bitti)" : "arşive tam bakılamadı"}`, yokDenemez),
     ...secilen((i) => i.ayni !== null, (i) => `${i.ayni} ile aynı iş; sayıları toplamayın`),
     ...ortak.map((adlar) => ({ adlar, soz: "aynı kayıt birden çok işte; sayıları toplamayın", ek: "" })),
@@ -342,7 +344,7 @@ function bilgiSatirlari(isler: readonly IsOzeti[], ortak: readonly string[][], u
 
 // --- döküm ---------------------------------------------------------------------------------------------
 
-function satirlariYaz(isler: readonly IsOzeti[], ozel: OzelDurum | undefined, { uyariAdi, dar }: Bicim): string[] {
+function satirlariYaz(isler: readonly IsOzeti[], ozel: OzelDurum | undefined, sonGun: string | null, { uyariAdi, dar }: Bicim): string[] {
   const satirli = isler.filter((i) => i.kosu === "tam" || i.kosu === "yarim");
   const ortak = ortakKayitlar(satirli);
   const ortakAdlar = new Set(ortak.flat());
@@ -363,23 +365,23 @@ function satirlariYaz(isler: readonly IsOzeti[], ozel: OzelDurum | undefined, { 
           ...durum.flatMap((g) => grupSatirlari({ ...g, adlar: g.adlar.map(harfliAd), ek: "" })),
           ...diz(satirli.filter((i) => harfleri.get(i.ad)!.length > 0 && !durumlu.has(i.ad)).map((i) => harfliAd(i.ad)), "İşler: ", "."),
           ...DAR_EKLER,
-          ...diz(HARFLER.filter((h) => satirli.some((i) => harfleri.get(i.ad)!.includes(h))).map((h) => `[${h.harf}] ${h.anlam}`), "Ad ekleri: ", ".", "; "),
+          ...diz(HARFLER.filter((h) => satirli.some((i) => harfleri.get(i.ad)!.includes(h))).map((h) => `[${h.harf}] ${h.anlam}${h.gunlu ? gunSozu(", ", sonGun) : ""}`), "Ad ekleri: ", ".", "; "),
         ]
-      : [...durum.flatMap(grupSatirlari), ...bilgiSatirlari(satirli, ortak, uyariAdi)]),
+      : [...durum.flatMap(grupSatirlari), ...bilgiSatirlari(satirli, ortak, uyariAdi, sonGun)]),
     ...diz(adParcalari(sorunsuz.map((i) => i.ad), SATIR_AZAMI - "Sorunsuz: .".length), "Sorunsuz: ", "."),
     ...(eksik || isler.some((i) => i.kirpildi) ? [KAPANIS] : []),
   ];
 }
 
 /**
- * İşlerin dökümü. `ozel`: çağrı hiç koşmadıysa nedeni (oturumda başka toplu iş var ya da aylık arşiv okuma payı doldu); işlerin kendi neden sözünün yerine geçer.
+ * İşlerin dökümü. `ozel`: çağrı hiç koşmadıysa nedeni (oturumda başka toplu iş var ya da aylık arşiv okuma payı doldu); işlerin kendi neden sözünün yerine geçer. `sonGun`: `gunSozu`.
  * Boy ölçüsü `JSON.stringify` uzunluğudur. Girdi şemasının verdiği en çok 35 iş ve 16 karakterlik ad `DOKUM_AZAMI`ye her zaman sığar; sığmayan çağrı yanlıştır ve hata fırlatır.
  */
-export function dokumYaz(isler: readonly IsOzeti[], ozel?: OzelDurum): Dokum {
+export function dokumYaz(isler: readonly IsOzeti[], ozel?: OzelDurum, sonGun: string | null = null): Dokum {
   const say = (kosu: Kosu): number => isler.filter((i) => i.kosu === kosu).length;
   const sayilar = { istenen: isler.length, tam: say("tam"), yarim: say("yarim"), yapilamayan: say("yapilamadi"), gecersiz: say("gecersiz") };
   for (const bicim of BICIMLER) {
-    const dokum = { ...sayilar, satirlar: satirlariYaz(isler, ozel, bicim) };
+    const dokum = { ...sayilar, satirlar: satirlariYaz(isler, ozel, sonGun, bicim) };
     if (JSON.stringify(dokum).length <= DOKUM_AZAMI) return dokum;
   }
   throw new Error(`döküm ${DOKUM_AZAMI} karaktere sığmadı (${isler.length} iş)`);

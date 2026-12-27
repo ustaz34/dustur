@@ -136,7 +136,7 @@ describe("bitmeyen iş iç hata diye dönmez", () => {
   });
 
   test("yalniz_arsivi_atlanan_is", async () => {
-    // Kaynağın kararı var ama arşive bakılamadı: arama tamdır, atıfın hükmü yarımdır (numara başka bir kararın olabilir).
+    // Kaynağın kararı var ama arşive bakılamadı: arama tamdır, atfın hükmü yarımdır (numara başka bir kararın olabilir).
     const dusen = duzen({ kararlar: KARARLAR });
     dusen.arsiv.sahipSorulunca = () => Promise.reject(new Error("sahte"));
     const atif = await donen(dusen, { atiflar: [uyusmayan] });

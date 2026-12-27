@@ -19,6 +19,7 @@
 //   (Python'un sınırsız `int`'inden dar; gerçek sayfa/yıl/sıra değerlerini etkilemez).
 // - `belgeKur` ASENKRONDUR (SHA-256 `crypto.subtle` ile; Workers'ta eşzamanlı özet yoktur).
 
+import { gorunmezsiz } from "../gorunmez";
 import { PYTHON_BOSLUGU, pyKirp } from "../py-bosluk";
 import { Belge, HAM_B64_AZAMI_BAYT } from "../tipler";
 import { AdaptorHatasi } from "./hata";
@@ -67,10 +68,10 @@ export function pozitifSayi(deger: unknown): number | null {
   return null;
 }
 
-/** Kırpılmış metin; metin değilse ya da boşluktan ibaretse `null`. */
+/** Görünmez karakterleri atılmış, kırpılmış metin; metin değilse ya da boşluktan ibaretse `null`. */
 export function metinYaDaNone(deger: unknown): string | null {
   if (typeof deger !== "string") return null;
-  const k = pyKirp(deger);
+  const k = pyKirp(gorunmezsiz(deger));
   return k === "" ? null : k;
 }
 
@@ -96,9 +97,9 @@ function kodNoktasiKirp(metin: string, azami: number): string {
   return metin.slice(0, i);
 }
 
-/** Kaynağın serbest metnini güvenli kısaltır: denetim karakterleri boşluk olur, boşluklar teke iner, `azami` kod noktasına kırpılır. */
+/** Kaynağın serbest metnini güvenli kısaltır: görünmez karakterler atılır, denetim karakterleri boşluk olur, boşluklar teke iner, `azami` kod noktasına kırpılır. */
 export function temizMetin(deger: string, azami: number | null = null): string {
-  const metin = deger
+  const metin = gorunmezsiz(deger)
     .replace(DENETIM_GENEL, " ")
     .split(BOSLUK_DIZISI)
     .filter((p) => p !== "")

@@ -20,7 +20,7 @@ const BELGE = readFileSync(join(DEPO_KOKU, "contract", "tr-uri.md"), "utf-8");
 const ORNEKLER = JSON.parse(readFileSync(join(DEPO_KOKU, "contract", "fixtures", "tr-uri", "ornekler.json"), "utf-8")) as {
   slug: { girdi: string; slug: string }[];
   kanun: { no: string; madde: string | null; uri: string | null; hata?: boolean }[];
-  rg: { tarih: string; mukerrer: number | null; sira: number; uri: string | null; hata?: boolean }[];
+  rg: { tarih: string; mukerrer: number | null; sira: number; bolum?: number | null; uri: string | null; hata?: boolean }[];
   karar: { tur: string; birim: string | null; esas_no: string | null; karar_no: string | null; uri: string | null }[];
   aym: { tip: string; no: string | null; uri: string | null }[];
   gecerli_uriler: { uri: string }[];
@@ -40,16 +40,18 @@ const YIL = "[0-9]{4}";
 const SLUG = "[a-z0-9]+(?:-[a-z0-9]+)*";
 const NUMARA = `${YIL}-${SAYI}`;
 const MADDE = `(?:(?:ek|gecici|muvakkat|mukerrer|ek-gecici)-)?m${SAYI}(?:-[a-z]+)?`;
+/** `/b<k>`: 2 ya da büyük, başında sıfır yok. */
+const BOLUM = "(?:/b(?:[2-9]|[1-9][0-9]+))?";
 const KANONIK = new RegExp(
   `^(?:${[
     `tr://kanun/${SAYI}(?:/${MADDE})?`,
-    `tr://rg/${YIL}-[0-9]{2}-[0-9]{2}(?:/M${SAYI})?/${SAYI}`,
+    `tr://rg/${YIL}-[0-9]{2}-[0-9]{2}(?:/M${SAYI})?/${SAYI}${BOLUM}`,
     `tr://(?:yargitay|danistay|yerel|istinaf)/${SLUG}/${NUMARA}/${NUMARA}`,
     `tr://aym/(?:norm|bireysel)/${NUMARA}`,
   ].join("|")})$`,
 );
 const KANUN = new RegExp(`^kanun/${SAYI}(?:/${MADDE}(?:/f${SAYI}(?:/b-${SLUG})?)?)?$`);
-const RG = new RegExp(`^rg/(${YIL})-([0-9]{2})-([0-9]{2})(?:/M(${SAYI}))?/${SAYI}$`);
+const RG = new RegExp(`^rg/(${YIL})-([0-9]{2})-([0-9]{2})(?:/M(${SAYI}))?/${SAYI}${BOLUM}$`);
 const KARAR = new RegExp(`^(?:yargitay|danistay|yerel|istinaf)/${SLUG}/${NUMARA}/${NUMARA}$`);
 const AYM = new RegExp(`^aym/(?:norm|bireysel)/${NUMARA}$`);
 
@@ -381,7 +383,7 @@ describe("ortak örnekler (contract/fixtures/tr-uri/ornekler.json)", () => {
   test("test_rg_uri_ortak_ornekler (Python ValueError ⇔ TS null)", () => {
     for (const o of ORNEKLER.rg) {
       if (o.hata) expect(o.uri).toBeNull();
-      expect(rgUri(o.tarih, o.mukerrer, o.sira), JSON.stringify(o)).toBe(o.uri);
+      expect(rgUri(o.tarih, o.mukerrer, o.sira, o.bolum), JSON.stringify(o)).toBe(o.uri);
     }
   });
 

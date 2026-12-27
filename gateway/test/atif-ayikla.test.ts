@@ -9,7 +9,7 @@ import { KANUN_ADLARI } from "../src/kanun-adlari";
 import { katla } from "../src/tr-uri";
 import kurallarJson from "../src/uretilen/kurallar.json";
 
-/** Atıfın kısa yazımı: kanun → `6098:347/1`, karar → `Y|9. Hukuk Dairesi|2024/1|2025/2[|tarih]`. */
+/** Atfın kısa yazımı: kanun → `6098:347/1`, karar → `Y|9. Hukuk Dairesi|2024/1|2025/2[|tarih]`. */
 function kisa(a: Atif): string {
   if (a.tur === "kanun") return `${a.no}:${a.madde}${a.fikra === undefined ? "" : `/${a.fikra}`}`;
   return `${a.mahkeme === "Yargıtay" ? "Y" : "D"}|${a.daire}|${a.esas_no}|${a.karar_no}${a.tarih === undefined ? "" : `|${a.tarih}`}`;
@@ -25,7 +25,7 @@ const zincirden = (metin: string): string[] => {
   const r = atiflariAyiklaDetay(metin);
   return r.atiflar.filter((a) => r.zincirdenGelen.has(atifAnahtari(a))).map(kisa);
 };
-/** Her atıfın metindeki sözü vardır: en çok 120 karakterdir ve atıfın numaralarını taşır. */
+/** Her atfın metindeki sözü vardır: en çok 120 karakterdir ve atfın numaralarını taşır. */
 const sozleriDenetle = (metin: string): void => {
   const { atiflar, yerler } = atiflariAyiklaDetay(metin);
   expect([...yerler.keys()], metin).toEqual(atiflar.map(atifAnahtari));
@@ -222,7 +222,7 @@ describe("kanun atfı: yaygın yazımlar (E6)", () => {
     ]);
   });
 
-  test("açık atıfın madde harfi `maddeNoCoz`un kümesidir (NFC'den sonra); aynı maddenin yazımları tek kimliktir", () => {
+  test("açık atfın madde harfi `maddeNoCoz`un kümesidir (NFC'den sonra); aynı maddenin yazımları tek kimliktir", () => {
     const oku = (madde: string) => KanunAtfi.safeParse({ tur: "kanun", no: "2547", madde });
     for (const [yazim, nfc] of [["53/Ç", "53/Ç"], ["53/ç", "53/ç"], ["53/C\u0327", "53/Ç"], ["150/ı", "150/ı"], ["8/İ", "8/İ"], ["8/I\u0307", "8/İ"], ["5/A", "5/A"], ["5 - a", "5 - a"]] as const) {
       expect(oku(yazim).data?.madde, yazim).toBe(nfc);
@@ -504,7 +504,7 @@ describe("kanun atfı: ad ve kısaltma tablosu (E6)", () => {
       ["TBK m. 2010", ["6098:2010"]], // kanunda olmayan madde numarası düşürülmez: doğrulama yakalar
     ]);
     expect(isaretli("TTK'nın 1530 md. 2 nci fıkrası")).toEqual(["6102:1530"]);
-    // Bilinmeyen numara ve yıl da olabilen 2004 atıfa çevrilmez, ama sessiz de kalmaz.
+    // Bilinmeyen numara ve yıl da olabilen 2004 atfa çevrilmez, ama sessiz de kalmaz.
     for (const m of ["5434 md.53 uyarınca", "2004 m. 62 uyarınca"]) {
       expect(ayikla(m), m).toEqual([]);
       expect(atiflariAyiklaDetay(m).cozulemeyenKanunMaddesi, m).toBe(1);
@@ -555,7 +555,7 @@ describe("kanun atfı: ad ve kısaltma tablosu (E6)", () => {
     expect(oku("HMK uyarınca karar verilmiştir. TBK'nın 49. maddesi ile aynı Kanun'un 53. maddesi uygulanır.")).toEqual(["6098/49", "6098/53"]);
   });
 
-  test("yıla benzeyen kanun numarası: `surenCumle` ile atıfı kanuna bağlayan sözden önce de kanundur, yıl olduğu belliyse yine değildir", () => {
+  test("yıla benzeyen kanun numarası: `surenCumle` ile atfı kanuna bağlayan sözden önce de kanundur, yıl olduğu belliyse yine değildir", () => {
     const suren = (m: string): [string[], number] => {
       const a = atiflariAyiklaDetay(m, true);
       return [a.atiflar.map(kisa), a.cozulemeyenKanunMaddesi];
@@ -2056,19 +2056,19 @@ describe("karar atfı: yaygın yazımlar (E6)", () => {
       "Yargıtay 12. CD.04/12/2025, 2021/6946 E., 2025/8666 K.", "Yargıtay 12. CD'nin 04.12.2025 tarihili ve 2021/6946 E., 2025/8666 K. sayılı kararı", "Yargıtay 12. CD, 04.12.2025-2021/6946 E., 2025/8666 K.", "Yargıtay 12. Ceza Dairesinin 2021/6946 Esas, 2025/8666 karar sayılı, 04.12.2025 tarihli ilamı",
       "04.12.2025 tarihli Yargıtay 12. CD kararı (2021/6946 E., 2025/8666 K.)", "4 Aralık 2025 günlü Yargıtay 12. CD 2021/6946 E., 2025/8666 K.", "Yargıtay 12. CD 2021/6946 E., 2025/8666 K. sayılı ve 04.12.2025 tarihli kararı, Yargıtay 9. HD'nin uygulaması",
     ]) expect(ayikla(m), m).toEqual([`${CD12}|2025-12-04`]);
-    // dairenin önündeki tarih önceki atıfınsa ya da başka bir belgeninse alınmaz
+    // dairenin önündeki tarih önceki atfınsa ya da başka bir belgeninse alınmaz
     for (const m of ["Yargıtay 9. HD 2019/1 E., 2020/2 K., 12.03.2020, Yargıtay 12. CD 2018/3 E., 2020/4 K.", "Yargıtay 9. HD 2019/1 E., 2020/2 K. sayılı ve 12.03.2020 tarihli, Yargıtay 12. CD 2018/3 E., 2020/4 K. sayılı kararları"])
       expect(ayikla(m), m).toEqual(["Y|9. Hukuk Dairesi|2019/1|2020/2|2020-03-12", "Y|12. Ceza Dairesi|2018/3|2020/4"]);
     for (const m of ["04.12.2025 tarihli dilekçede Yargıtay 12. CD 2021/6946 E., 2025/8666 K.", "Yargıtay 12. CD 2021/6946 E., 2025/8666 K., 31 Şubat 2025"]) expect(ayikla(m), m).toEqual([CD12]);
   });
 
-  test("numaradan sonra gelen ve yılı karar yılını tutmayan tarih başka bir belgenindir; künyenin önündeki tarih atıfın kendi iddiasıdır (M-2)", () => {
+  test("numaradan sonra gelen ve yılı karar yılını tutmayan tarih başka bir belgenindir; künyenin önündeki tarih atfın kendi iddiasıdır (M-2)", () => {
     for (const m of ["Yargıtay 12. CD 2021/6946 E., 2025/8666 K. ve 12.03.2026 tarihli bilirkişi raporu", "Yargıtay 12. CD 2021/6946 E., 2025/8666 K. sayılı, 12.03.2024 tarihli ihtarname", "2021/6946 E., 2025/8666 K. sayılı ve 12.03.2024 tarihli Yargıtay 12. CD kararı"]) expect(ayikla(m), m).toEqual([CD12]);
     // yanlış yazılmış tarih atılmaz: doğrulama uyuşmazlığı göstersin
     for (const m of ["Yargıtay 12. CD'nin 04.12.2015 tarihli ve 2021/6946 E., 2025/8666 K. sayılı kararı", "04.12.2015 tarihli Yargıtay 12. CD kararı (2021/6946 E., 2025/8666 K.)"]) expect(ayikla(m), m).toEqual([`${CD12}|2015-12-04`]);
   });
 
-  test("numaradan sonra gelen tarih, yılı tutsa da başka bir belgeyi niteliyorsa ya da belirsizse atıfa yazılmaz (tur 5, E incelemesi)", () => {
+  test("numaradan sonra gelen tarih, yılı tutsa da başka bir belgeyi niteliyorsa ya da belirsizse atfa yazılmaz (tur 5, E incelemesi)", () => {
     const k = "Yargıtay 12. CD 2021/6946 E., 2025/8666 K.";
     for (const m of [
       "ve 12.03.2025 tarihli bilirkişi raporu", "ve 12.03.2025 tarihli dilekçe", "ve 12.03.2025 günlü ihtarname", "ve 12.03.2025 tarihli duruşma tutanağı", "ve 12.03.2025 tarihli sözleşme", "sayılı ve 12.03.2025 tarihli bilirkişi raporu", ", 12.03.2025 tarihli bilirkişi raporu",
@@ -2118,13 +2118,13 @@ describe("karar atfı: yaygın yazımlar (E6)", () => {
     ]);
   });
 
-  test("aynı dairenin art arda numaraları ayrı atıflardır; aradaki tarih doğru atıfa yazılır", () => {
+  test("aynı dairenin art arda numaraları ayrı atıflardır; aradaki tarih doğru atfa yazılır", () => {
     expect(ayikla("Yargıtay 4. Hukuk Dairesinin 2022/6135 E. ve 2022/10604 K., 2021/16078 E. ve 2022/10550 K. sayılı kararları")).toEqual(["Y|4. Hukuk Dairesi|2022/6135|2022/10604", "Y|4. Hukuk Dairesi|2021/16078|2022/10550"]);
     expect(ayikla("HGK 07.02.2001 t., 2001/21-20 E., 2001/110 K., 23.10.2013 t. 2013/10-176 E., 2013/1477 K.")).toEqual(["Y|Hukuk Genel Kurulu|2001/20|2001/110|2001-02-07", "Y|Hukuk Genel Kurulu|2013/176|2013/1477|2013-10-23"]);
     expect(ayikla("Yargıtay 9. HD 2009/1 E., 2010/2 K., 12.03.2010 T.; 2011/3 E., 2012/4 K., 14.05.2012 T.")).toEqual(["Y|9. Hukuk Dairesi|2009/1|2010/2|2010-03-12", "Y|9. Hukuk Dairesi|2011/3|2012/4|2012-05-14"]);
     // araya başka söz girerse ikinci numara bu daireye yazılmaz
     expect(ayikla("Yargıtay 9. HD 2009/1 E., 2010/2 K. sayılı kararına uyularak verilen 2011/3 E., 2012/4 K. sayılı karar")).toEqual(["Y|9. Hukuk Dairesi|2009/1|2010/2"]);
-    // sonraki atıfın tarihi öncekine yazılmaz
+    // sonraki atfın tarihi öncekine yazılmaz
     expect(ayikla("Yargıtay 9. HD 2009/1 E., 2010/2 K.; 14.05.2012 tarihli Yargıtay 22. HD 2011/3 E., 2012/4 K.")[0]).toBe("Y|9. Hukuk Dairesi|2009/1|2010/2");
     expect(ayikla("Yargıtay 9. HD 2011/1 E., 2012/2 K.; 14.05.2012 tarihli Yargıtay 22. HD 2011/3 E., 2012/4 K.")).toEqual(["Y|9. Hukuk Dairesi|2011/1|2012/2", "Y|22. Hukuk Dairesi|2011/3|2012/4|2012-05-14"]); // yıl tutsa da "tarihli <daire>" sonrakinin
     expect(ayikla("Yargıtay 9. HD 2009/1 E., 2010/2 K., 12.03.2011 T., 2010/3 E., 2011/4 K.")).toEqual(["Y|9. Hukuk Dairesi|2009/1|2010/2", "Y|9. Hukuk Dairesi|2010/3|2011/4|2011-03-12"]); // aradaki tarih yılı tuttuğu kararındır
@@ -2324,7 +2324,7 @@ describe("karar atfı: yaygın yazımlar (E6)", () => {
 });
 
 describe("satır sonu (E6)", () => {
-  test("cümle içindeki tek satır sonu atıfı bölmez; boş satır, liste imi ve cümle sonu böler", () => {
+  test("cümle içindeki tek satır sonu atfı bölmez; boş satır, liste imi ve cümle sonu böler", () => {
     expect(ayikla("6098 sayılı Türk Borçlar\nKanunu'nun 347.\nmaddesi")).toEqual(["6098:347"]);
     expect(ayikla("TBK\nm. 347")).toEqual(["6098:347"]);
     expect(ayikla("6098 sayılı TBK'nın\r\n347. maddesi")).toEqual(["6098:347"]);
@@ -2333,7 +2333,7 @@ describe("satır sonu (E6)", () => {
 });
 
 describe("inceleme bozmalarının gösterdiği, testi olmayan korumalar (E6, M-17)", () => {
-  test("yanlış atıfı önleyenler: karar", () => {
+  test("yanlış atfı önleyenler: karar", () => {
     // BAM ve BİM numaranın sahibidir: ayraçla kapanan yüksek mahkeme dairesi onu almaz
     for (const m of ["İstanbul BAM 2019/12 E., 2020/34 K. (Yargıtay 11. HD)", "Ankara BİM 2019/12 E., 2020/34 K. (Danıştay 6. Daire)", "Yargıtay 11. HD'nin bozması üzerine İstanbul BAM'ın 2019/12 E., 2020/34 K."]) {
       expect(ayikla(m), m).toEqual([]);
@@ -2353,7 +2353,7 @@ describe("inceleme bozmalarının gösterdiği, testi olmayan korumalar (E6, M-1
     ]) expect(ayikla(m), m).toEqual([]);
   });
 
-  test("yanlış atıfı önleyenler: kanun", () => {
+  test("yanlış atfı önleyenler: kanun", () => {
     tablo([
       ["TBK'nın 5 önemli yeniliği", []],
       ["TMK uyarınca 7155 sayılı Kanun ile eklenen 5/A maddesi", []], // eklenen madde TTK'nındır; TMK yalnız anılıyor
@@ -2394,7 +2394,7 @@ describe("inceleme bozmalarının gösterdiği, testi olmayan korumalar (E6, M-1
     expect([r.atiflar.length, r.atifTavaniAsildi, r.gecersizFikra.size, r.zincirdenGelen.size]).toEqual([100, true, 0, 0]);
   });
 
-  test("doğru atıfı, tarihi ve sayacı koruyanlar", () => {
+  test("doğru atfı, tarihi ve sayacı koruyanlar", () => {
     tablo([
       ["6099 sayılı Tebligat Kanunu ile Bazı Kanunlarda Değişiklik Yapılmasına Dair Kanun m. 5", ["6099:5"]], // "Tebligat" tebliğ değildir
       ["TMK'nın kanuni mirasçılara ilişkin 495. maddesi", ["4721:495"]],
@@ -2518,7 +2518,7 @@ describe("ajan yazımları: görülmeyen atıf sayaca girer, yanlış kanuna ya 
 describe("yazım taraması: her yazım ya atıf olur ya sayaca girer (E6, tur 2)", () => {
   const sayac = (m: string): number => atiflariAyiklaDetay(m).cozulemeyenKanunMaddesi;
 
-  test("uzun çizgi, bölünmez tire, ok ve görünmez karakter atıfı bölmez", () => {
+  test("uzun çizgi, bölünmez tire, ok ve görünmez karakter atfı bölmez", () => {
     tablo([
       ["TBK — m. 49, 50 — haksız fiil", ["6098:49", "6098:50"]],
       ["TBK m. 49\u201151, TMK \u2192 m. 2, KVKK\u200B m. 5", ["6098:49", "6098:51", "4721:2", "6698:5"]],
@@ -2529,7 +2529,7 @@ describe("yazım taraması: her yazım ya atıf olur ya sayaca girer (E6, tur 2)
     ]);
   });
 
-  test("iki atıfı ayıran boşluklu eğik çizgi, sonraki kanunun numarasını maddenin fıkrası yapmaz", () => {
+  test("iki atfı ayıran boşluklu eğik çizgi, sonraki kanunun numarasını maddenin fıkrası yapmaz", () => {
     const m = "6098 sayılı Kanun m. 49 / 4721 sayılı Kanun m. 23 / 6698 s. K. m. 5";
     tablo([
       [m, ["6098:49", "4721:23", "6698:5"]],
@@ -2763,7 +2763,7 @@ describe("biçim işaretleri: Markdown ve HTML (E6, I-3)", () => {
     expect(ayikla("[TBK](49/1. maddesi)")).toEqual(["6098:49/1"]);
   });
 
-  test("basit HTML okunur: satır içi etiket ve varlık atıfı bölmez, blok etiketi böler, dipnot rakamı maddeye karışmaz", () => {
+  test("basit HTML okunur: satır içi etiket ve varlık atfı bölmez, blok etiketi böler, dipnot rakamı maddeye karışmaz", () => {
     for (const m of [
       "<b>TBK</b> m. 49", "<strong>TBK</strong>&nbsp;m.&nbsp;49", '<a href="https://ornek.invalid/6098">TBK</a> m. 49', "TBK&#39;nın 49. maddesi", "TBK&rsquo;nın 49. maddesi", "TBK&#10;m. 49", "T&uuml;rk Bor&ccedil;lar Kanunu m. 49", "T&#252;rk Bor&#231;lar Kanunu m. 49",
       "TBK'nın 49<sup>1</sup>. maddesi", "<tr><td>TBK</td><td>m. 49</td></tr>", "6098 sayılı Türk Borçlar<br>Kanunu m. 49", "<i>TBK</i> &mdash; m. 49",
@@ -3195,7 +3195,7 @@ describe("satır içi «1) … 2) …» listesinin numarası madde değildir (tu
     ]);
   });
 
-  test("atıfın kendi ayracını kapatan sayı bağlı kalır; hangisi olduğu belli değilse sayılır", () => {
+  test("atfın kendi ayracını kapatan sayı bağlı kalır; hangisi olduğu belli değilse sayılır", () => {
     sayacli([
       ["Haksız fiil (TBK m. 49, 50) vardır", ["6098:49", "6098:50"], 0],
       ["Haksız fiil (TBK m. 49,\n50) vardır", ["6098:49", "6098:50"], 0],
@@ -3239,7 +3239,7 @@ describe("satır içi «1) … 2) …» listesinin numarası madde değildir (tu
     ]);
   });
 
-  test("tire iki atıfın arası ya da açıklama da olabilir: önceki numara yazılı değilse sayı susturulmaz (tur 5)", () => {
+  test("tire iki atfın arası ya da açıklama da olabilir: önceki numara yazılı değilse sayı susturulmaz (tur 5)", () => {
     sayacli([
       ["TMK m. 1, 2 - TBK m. 49", ["4721:1", "4721:2", "6098:49"], 0],
       ["TBK m. 49, 50 - Haksız fiil", ["6098:49", "6098:50"], 0],
@@ -3527,7 +3527,7 @@ describe("satır başındaki liste numarası madde numarası değildir (tur 3)",
     ]);
   });
 
-  test("art arda iki satırın atıfı birbirine karışmaz", () => {
+  test("art arda iki satırın atfı birbirine karışmaz", () => {
     tablo([
       ["Madde 5, 6698 sayılı Kanun\nMadde 49, 6098 sayılı Kanun", ["6698:5", "6098:49"]],
       ["m. 5, KVKK\nm. 49, TBK\nm. 136, TCK", ["6698:5", "6098:49", "5237:136"]],
@@ -3733,8 +3733,8 @@ describe("ters yazımda maddeyle kanunu arasına söz girince satır sonu sını
   });
 });
 
-describe("atıfın metindeki sözü: ajan yanlış bağlamayı kendisi görsün (tur 3)", () => {
-  /** Atıfın kısa yazımı → metindeki sözü. */
+describe("atfın metindeki sözü: ajan yanlış bağlamayı kendisi görsün (tur 3)", () => {
+  /** Atfın kısa yazımı → metindeki sözü. */
   const sozler = (metin: string): Record<string, string> => {
     const { atiflar, yerler } = atiflariAyiklaDetay(metin);
     return Object.fromEntries(atiflar.map((a) => [kisa(a), yerler.get(atifAnahtari(a))!]));
@@ -3806,7 +3806,7 @@ describe("atıfın metindeki sözü: ajan yanlış bağlamayı kendisi görsün 
     expect.soft(sozler("KVKK m. 5 esastır. Kişisel Verilerin Korunması Kanunu'nun işleme şartlarını düzenleyen 5. maddesi")["6698:5"]).toBe("KVKK m. 5");
   });
 
-  test("karar atıfında söz mahkemeden son numaraya kadardır; numara öndeyse ondan başlar", () => {
+  test("karar atfında söz mahkemeden son numaraya kadardır; numara öndeyse ondan başlar", () => {
     for (const [metin, beklenen] of [
       ["Bkz. Yargıtay 9. HD, 12.02.2020 T., 2019/1234 E., 2020/567 K. sayılı kararı", { "Y|9. Hukuk Dairesi|2019/1234|2020/567|2020-02-12": "Yargıtay 9. HD, 12.02.2020 T., 2019/1234 E., 2020/567 K." }],
       ["Bkz. 2019/1234 E., 2020/567 K. (Yargıtay 9. HD)", { "Y|9. Hukuk Dairesi|2019/1234|2020/567": "2019/1234 E., 2020/567 K. (Yargıtay 9. HD)" }],

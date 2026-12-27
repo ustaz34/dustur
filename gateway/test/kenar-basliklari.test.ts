@@ -1,15 +1,18 @@
 // Kanun maddelerinin kenar başlıkları (konu araması, Görev 2): kural (scripts/konu/baslik.mjs) elle kurulmuş küçük kanunlarla, üretilen dosya (src/uretilen/kenar-basliklari.json) bilinen maddelerle sınanır. Tohum CI'da
-// yoktur: dosyanın tohumdan üretilenle aynı olduğunu yerelde `npm run kenar-basliklari -- --kontrol` denetler.
+// yoktur: dosyanın tohumdan üretilenle aynı olduğunu yerelde `npm run kenar-basliklari -- --kontrol` denetler. Kapının okuduğu sıkıştırılmış kopyanın (`kenar-basliklari.sikisik.json`) ona eşitliği burada sınanır; workerd'de
+// test/kenar-basliklari.workers.test.ts.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { describe, expect, test } from "vitest";
+import { inflateRawSync } from "node:zlib";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { hukmuKalmamis, kenarBasligi } from "../src/kenar-basliklari";
 import uretilen from "../src/uretilen/kenar-basliklari.json?raw";
+import sikisik from "../src/uretilen/kenar-basliklari.sikisik.json?raw";
 
 const GATEWAY = join(dirname(fileURLToPath(import.meta.url)), "..");
 const betik = (...yol: string[]): Promise<any> => import(/* @vite-ignore */ pathToFileURL(join(GATEWAY, "scripts", ...yol)).href);
@@ -260,6 +263,58 @@ describe("üretilen dosya", () => {
       expect(hukmuKalmamis(kimlik, "344"), kimlik).toBe(false);
     }
     for (const madde of ["99999", "constructor", ""]) expect(kenarBasligi("bedesten_mevzuat:103273", madde), madde).toBeNull();
+  });
+});
+
+describe("sıkıştırılmış kopya", () => {
+  const SIKISIK = "../src/uretilen/kenar-basliklari.sikisik.json?raw";
+  const okunur = (uretilen as string).replaceAll("\r\n", "\n");
+  afterEach(() => {
+    vi.doUnmock(SIKISIK);
+    vi.restoreAllMocks();
+    vi.resetModules();
+  });
+
+  test("ayni_metin: açılınca okunur dosyanın baytı baytına aynısıdır", () => {
+    const { veri } = JSON.parse(sikisik as string) as { veri: string };
+    expect(inflateRawSync(Buffer.from(veri, "base64")).toString("utf-8") === okunur).toBe(true); // `toBe` farklı iki 800 KB'lık metni yazardı
+  });
+
+  test("ayni_sonuc: okuyucu her kanunun her maddesinde okunur dosyadakini verir", () => {
+    const { kanunlar } = JSON.parse(okunur) as { kanunlar: Record<string, { b: Record<string, string>; y?: string[] }> };
+    const farklar: string[] = [];
+    let bakilan = 0;
+    for (const [id, { b, y = [] }] of Object.entries(kanunlar)) {
+      const kimlik = `bedesten_mevzuat:${id}`;
+      for (const madde of new Set([...Object.keys(b), ...y, "0"])) {
+        bakilan++;
+        if (kenarBasligi(kimlik, madde) !== (b[madde] ?? null) || hukmuKalmamis(kimlik, madde) !== y.includes(madde)) farklar.push(`${id} m. ${madde}`);
+      }
+    }
+    expect(farklar).toEqual([]);
+    expect(bakilan).toBeGreaterThan(25_000);
+  });
+
+  test("ilk_kullanimda_bir_kez_acilir", async () => {
+    vi.resetModules();
+    const ayristir = vi.spyOn(JSON, "parse");
+    const kac = (): number => ayristir.mock.calls.filter(([m]) => m === okunur).length;
+    const { kenarBasligi: oku } = await import("../src/kenar-basliklari");
+    expect(oku("mevzuat_gov:1.5.6098", "344")).toBeNull(); // kimliği tutmayan soru veriyi açmaz
+    expect(ayristir).not.toHaveBeenCalled();
+    expect(oku("bedesten_mevzuat:103273", "344")).toBe("Kira bedeli / Belirlenmesi");
+    expect(oku("bedesten_mevzuat:103273", "345")).toBe("Kira bedeli / Dava açma süresi ve kararın etkisi");
+    expect(kac()).toBe(1);
+  });
+
+  // Arama hatayı yakalar ve `yakin_maddeler`siz döner: test/mevzuat-yakin-maddeler.test.ts `uretim_hatasi_aramayi_bozmaz`.
+  test("acilamayan_veri_hatadir: başlıksız madde gibi sunulmaz, sonraki soru yeniden dener", async () => {
+    vi.resetModules();
+    const bozuk = JSON.stringify({ ...JSON.parse(sikisik as string), veri: (JSON.parse(sikisik as string) as { veri: string }).veri.slice(0, 1000) });
+    vi.doMock(SIKISIK, () => ({ default: bozuk }));
+    const { hukmuKalmamis: kalmamis, kenarBasligi: oku } = await import("../src/kenar-basliklari");
+    expect(() => oku("bedesten_mevzuat:103273", "344")).toThrow();
+    expect(() => kalmamis("bedesten_mevzuat:103273", "344")).toThrow();
   });
 });
 

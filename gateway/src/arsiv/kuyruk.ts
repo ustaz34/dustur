@@ -20,7 +20,7 @@
 //
 // HATA VE DLQ. Her başarısızlıkta (istisna, R2'de ham yok, desteklenmeyen tür, geçersiz ileti, vektör hatası) ileti `retry` edilir (artan gecikmeyle); kuyruk `max_retries: 3`
 // (= 1 ilk + 3 yeniden = 4 teslimat) sonunda ölü mektup kuyruğuna (DLQ) alır (wrangler.jsonc). Kalıcı hata sessizce yutulmaz: DLQ'da görünür. Son teslimatta (`attempts > KUYRUK_MAX_RETRIES`) yeniden
-// deneme DLQ'ya gidiş demektir: o ileti için ayrıca sabit `arsiv_kuyruk_olu_mektup` olayı (kimlik, deneme) yazılır; tüm günlük satırları `deneme` taşır. (DLQ'daki ileti sayısını `kaynak_saglik`in arşiv bölümü DLQ'nun üretici bağlamasının `metrics()` değerinden okur: Görev 13, `arsiv/saglik.ts`. DLQ iletileri kuyruğun saklama süresi dolunca düşer: kalıcı iz bu günlük olayıdır.) `ack` belgenin işlendiği durumlarda verilir: yeni/güncellendi/atlandı
+// deneme DLQ'ya gidiş demektir: o ileti için ayrıca sabit `arsiv_kuyruk_olu_mektup` olayı (kimlik, deneme) yazılır; tüm günlük satırları `deneme` taşır. (DLQ'daki ileti sayısını `kaynak_saglik`in arşiv bölümü DLQ'nun üretici bağlamasının `metrics()` değerinden okur: Görev 13, `arsiv/saglik.ts`. DLQ iletileri kuyruğun saklama süresi dolunca düşer: kalıcı iz `is_durumu` satırıdır, `olu-ileti-izi.ts`; günlük olayı kimsenin okumadığı yerde kalabilir.) `ack` belgenin işlendiği durumlarda verilir: yeni/güncellendi/atlandı
 // (tekrar teslimat dahil) ve vektör KOTASI dolduğunda (belge `yalniz_fts` oldu: yeniden denemek faydasız). D1 YAZMA kotası (`d1_yazma_kotasi`) ve `sicak_tavan` da `ack + günlük`tür (son inceleme R1 M-5): bayrak kalıcı,
 // sayaç dönem sonuna dek dolu; `retry` üç kısa gecikmeyle (30 sn, 2 dk, 8 dk) hiçbir şey kazandırmaz, iletiyi DLQ'ya (tüketicisi yok) gömerdi. Belge yazılmadı: `arsiv_kuyruk_kota` olayı (kimlik + neden + deneme)
 // iz bırakır; ham kopya R2'de yerinde kalır ve belge sonraki canlı okumada yeniden kuyruğa girer. Belge D1'e yazılıp vektörü başarısız olursa belge `vektor_bekliyor` kalır: FTS'te bulunur,
@@ -58,11 +58,13 @@ import { HAM_B64_AZAMI_BAYT, Sonuc, istanbulZamani, type Belge } from "../tipler
 import { mulgaTuruMu } from "../tr-uri";
 import { arsivBaglami, type ArsivBaglami } from "./baglam";
 import { hamMetinCikaricisiVarMi, hamdanMetin } from "./ham-metin";
+import { hataAdi } from "./is-izi";
 import { kanunKimligiYazilabilir } from "./kanun-seri";
+import { oluIletileriYaz, type OluIleti, type OluSebep } from "./olu-ileti-izi";
 import { belgeYaz, gunluk } from "./sicak-depo";
 import type { ArsivMesaji, ArsivOkumaMesaji, Tamlik } from "./tipler";
 import { kotaDurumu } from "./kota";
-import { BEKLEYEN_AZAMI, vektorle, type VektorSonucu } from "./vektor";
+import { BEKLEYEN_AZAMI, vektorle, type VektorAsamasi, type VektorSonucu } from "./vektor";
 
 // --- üretici -------------------------------------------------------------------------------------------------
 
@@ -114,7 +116,7 @@ export async function hamYazVeKuyrukla(env: KuyrukluHamOrtami, kaynak: string, k
 
 /** Deterministik, ileti içeriğinden bağımsız hata nedeni (günlüğe yazılır; hata iletisi yazılmaz). */
 class KuyrukHatasi extends Error {
-  constructor(readonly sebep: string) {
+  constructor(readonly sebep: OluSebep) {
     super(sebep);
     this.name = "KuyrukHatasi";
   }
@@ -162,6 +164,8 @@ function iletiyiCoz(govde: unknown): CozulmusIleti | null {
 }
 
 type IletiSonucu = "tamam" | "yeniden";
+/** İletinin geldiği adım, orada düşerse nedeni olacak adla. */
+type Adim = { ad: OluSebep };
 
 /** `Message.attempts` (1 tabanlı); geçersizse 1. */
 function denemeSayisi(attempts: unknown): number {
@@ -181,7 +185,7 @@ async function vektorBekliyorMu(ab: ArsivBaglami, kimlik: string): Promise<boole
 /** Günlüğe yazılabilir tertip: 1–2 haneli rakam; başka her dizgi (güvensiz ileti gövdesi) `null`. */
 const gunlukTertibi = (tertip: string | null): string | null => (tertip !== null && /^[0-9]{1,2}$/.test(tertip) ? tertip : null);
 
-async function okumaIsle(ab: ArsivBaglami, g: ArsivOkumaMesaji, zaman: Date, deneme: number): Promise<IletiSonucu> {
+async function okumaIsle(ab: ArsivBaglami, g: ArsivOkumaMesaji, zaman: Date, deneme: number, adim: Adim): Promise<IletiSonucu> {
   // KANUN SERİSİ (Görev 12b ek 1, `kanun-seri.ts`): tertibi bilinmeyen kanun YAZILMAZ (`tr://kanun/<no>` başka bir kanunun kaydını ezebilirdi); 1960 öncesi kanunu `belgeYaz` kaynak kimliğiyle yazar.
   // R2 bile okunmaz; ileti ack edilir (yeniden denemek faydasız). Ham kopya (`ham/<kaynak>/<kimlik>/<sha>`) yerinde kalır; belge kaynak kimliğiyle `mevzuat_getir` tarafından yine okunabilir.
   if (!kanunKimligiYazilabilir(g.kunye)) {
@@ -199,17 +203,20 @@ async function okumaIsle(ab: ArsivBaglami, g: ArsivOkumaMesaji, zaman: Date, den
   }
   const anahtar = hamAnahtari(g.kaynak, g.kimlik, g.ham_sha256);
   if (anahtar === null) throw new KuyrukHatasi("ham_anahtari_gecersiz");
+  adim.ad = "ham_okunamadi";
   const nesne = await ab.env.HAM.get(anahtar);
   if (nesne === null) throw new KuyrukHatasi("ham_yok");
   // `hamYaz` yalnız ≤ 2 MiB ham yazar; daha büyük nesne bu anahtarda olamaz (bellek korumasıdır).
   if (nesne.size > HAM_B64_AZAMI_BAYT) throw new KuyrukHatasi("ham_cok_buyuk");
   const bayt = new Uint8Array(await nesne.arrayBuffer());
   const mime = nesne.httpMetadata?.contentType ?? "";
+  adim.ad = "metin_cikarilamadi";
   const uyarilar: string[] = []; // gövdesi resim olan PDF: ileti «tam» dese de `belgeYaz` belgeyi `kismi` yazar
   const metin = await hamdanMetin(g.kaynak, bayt, mime, uyarilar);
   if (metin === null) throw new KuyrukHatasi("ham_metin_cikaricisi_yok"); // kayıt yukarıda denetlendi; ulaşılmaz
 
   const belge: Belge = { kunye: g.kunye, mime, metin, ham_sha256: g.ham_sha256, ham_b64: null, uyarilar };
+  adim.ad = "arsive_yazilamadi";
   const sonuc = await belgeYaz(ab, {
     belge,
     kaynak: g.kaynak,
@@ -225,13 +232,20 @@ async function okumaIsle(ab: ArsivBaglami, g: ArsivOkumaMesaji, zaman: Date, den
   let vektor: VektorSonucu | null = null;
   // Bu çağrının yazdığı belge (`yeni`/`guncellendi`) `vektor_bekliyor`dur. `atlandi` (tekrar teslimat, daha yeni kayıt, tam kayıt) belgeye dokunmaz; ama ilk teslimatta belge yazılıp vektör hattı düşmüşse
   // yeniden deneme `atlandi` görür: belge hâlâ `vektor_bekliyor` ise vektör hattı burada tamamlanır (`tamam`/`yalniz_fts` belge yeniden gömülmez).
-  if (sonuc.durum !== "atlandi" || (await vektorBekliyorMu(ab, sonuc.kimlik))) vektor = await vektorle(ab, sonuc.kimlik);
+  if (sonuc.durum !== "atlandi" || (await vektorBekliyorMu(ab, sonuc.kimlik))) vektor = await vektorAdimi(ab, sonuc.kimlik, adim);
   gunluk(ab, "arsiv_kuyruk_isledi", { kimlik: gunlukKimligi(sonuc.kimlik), durum: sonuc.durum, parca: sonuc.parca, vektor, uyari: sonuc.uyari ?? null, deneme });
   return vektor === "hata" ? "yeniden" : "tamam"; // vektör `kota`: belge `yalniz_fts` oldu (FTS'te bulunur); `gomme_kotasi`: belge `vektor_bekliyor` kaldı (gece Cron'u yeni dönemde dener): ikisinde de yeniden denemek faydasız
 }
 
-async function vektorIsle(ab: ArsivBaglami, kimlik: string, deneme: number): Promise<IletiSonucu> {
-  const vektor = await vektorle(ab, kimlik);
+async function vektorAdimi(ab: ArsivBaglami, kimlik: string, adim: Adim): Promise<VektorSonucu> {
+  const izle = { asama: "hazirlik" as VektorAsamasi };
+  const vektor = await vektorle(ab, kimlik, izle);
+  adim.ad = `vektor_hatasi:${izle.asama}`;
+  return vektor;
+}
+
+async function vektorIsle(ab: ArsivBaglami, kimlik: string, deneme: number, adim: Adim): Promise<IletiSonucu> {
+  const vektor = await vektorAdimi(ab, kimlik, adim);
   gunluk(ab, "arsiv_kuyruk_vektor", { kimlik: gunlukKimligi(kimlik), vektor, deneme });
   return vektor === "hata" ? "yeniden" : "tamam"; // `kota` / `gomme_kotasi`: yeniden denemek faydasız (bkz. `okumaIsle`)
 }
@@ -241,33 +255,39 @@ async function vektorIsle(ab: ArsivBaglami, kimlik: string, deneme: number): Pro
  * (toplu bir iletinin hatası diğerlerini etkilemez). Hiçbir durumda istisna fırlatmaz.
  */
 export async function arsivKuyruguIsle(batch: MessageBatch<ArsivMesaji>, env: Env, ab: ArsivBaglami = arsivBaglami(env)): Promise<void> {
+  const oluler: OluIleti[] = [];
   for (const ileti of batch.messages) {
-    let sonuc: IletiSonucu;
+    let sonuc: IletiSonucu = "yeniden";
+    const adim: Adim = { ad: "ileti_gecersiz" };
     const cozulen = iletiyiCoz(ileti.body);
     const deneme = denemeSayisi(ileti.attempts);
     try {
       if (cozulen === null) {
         gunluk(ab, "arsiv_kuyruk_ileti_gecersiz", { deneme });
-        sonuc = "yeniden";
       } else if (cozulen.tur === "vektor") {
-        sonuc = await vektorIsle(ab, cozulen.kimlik, deneme);
+        sonuc = await vektorIsle(ab, cozulen.kimlik, deneme, adim);
       } else {
-        sonuc = await okumaIsle(ab, cozulen.govde, ileti.timestamp, deneme);
+        sonuc = await okumaIsle(ab, cozulen.govde, ileti.timestamp, deneme, adim);
       }
     } catch (e) {
       // Yalnız sabit ad/sebep: hata iletisi (belge metni taşıyabilir) yazılmaz. `AdaptorHatasi.sebep` sabit sebep sözlüğündendir (ayrıntı metni yazılmaz).
-      const sebep = e instanceof KuyrukHatasi ? e.sebep : e instanceof AdaptorHatasi ? `adaptor:${e.sebep}` : e instanceof Error ? e.name : "bilinmeyen";
-      gunluk(ab, "arsiv_kuyruk_hata", { kimlik: kimlikOku(cozulen), sebep, deneme });
-      sonuc = "yeniden";
+      if (e instanceof KuyrukHatasi) adim.ad = e.sebep;
+      else if (e instanceof AdaptorHatasi) adim.ad = `adaptor:${e.sebep}`;
+      gunluk(ab, "arsiv_kuyruk_hata", { kimlik: kimlikOku(cozulen), sebep: adim.ad, hata: hataAdi(e), deneme });
     }
     if (sonuc === "tamam") {
       ileti.ack();
     } else {
-      // Son teslimatta (`deneme > KUYRUK_MAX_RETRIES`) retry = kuyruk iletiyi DLQ'ya alır: günlükte ayırt edilsin (kimlik + deneme; metin yok).
-      if (deneme > KUYRUK_MAX_RETRIES) gunluk(ab, "arsiv_kuyruk_olu_mektup", { kimlik: kimlikOku(cozulen), deneme });
+      // Son teslimatta (`deneme > KUYRUK_MAX_RETRIES`) retry = kuyruk iletiyi DLQ'ya alır: günlükte ve D1'de ayırt edilsin (metin yok).
+      if (deneme > KUYRUK_MAX_RETRIES) {
+        const kimlik = kimlikOku(cozulen);
+        gunluk(ab, "arsiv_kuyruk_olu_mektup", { kimlik, deneme });
+        oluler.push({ kimlik, tur: cozulen?.tur ?? null, sebep: adim.ad });
+      }
       ileti.retry({ delaySeconds: gecikmeSn(ileti.attempts) });
     }
   }
+  await oluIletileriYaz(ab.env.ARSIV_SICAK, oluler, ab.saat());
 }
 
 // --- gece yeniden kuyruklama -----------------------------------------------------------------------------------
@@ -431,6 +451,9 @@ async function gommeKotasiDoluMu(ab: ArsivBaglami): Promise<boolean> {
   }
 }
 
+/** İş yapılmadan dönülen turun nedeni; `kota:<kalem>` kalemin adını taşır. İş izine başarı değil düşme yazılır (`zamanlanmis.ts`). */
+export type AtlamaNedeni = "kuyruk_olculemedi" | "basarisiz_birikti" | "kota:gomme_parca_aylik" | "kota:vektor_saklanan";
+
 /**
  * Vektörü hâlâ bekleyen (`vektor_bekliyor`) belgeleri vektör iletisi olarak `ARSIV_KUYRUK`a atar (gecede en çok `BEKLEYEN_AZAMI`); gönderilen ileti sayısını döner. Pay önce mevzuata, kalanı KAYITLI İMLEÇTEN
  * sonraki en eski öbür belgelere gider; iki sorgu ayrı türleri okuduğu için bir belge aynı gece iki kez girmez.
@@ -441,19 +464,19 @@ async function gommeKotasiDoluMu(ab: ArsivBaglami): Promise<boolean> {
  * gönderim düşerse (istisna yayılır, çağıran gece adımı yakalar) imleç yerinde kalır ve ertesi gece aynı yerden yeniden denenir (vektörleme idempotenttir; yinelenen ileti zararsızdır).
  * İmleç değişmediyse yazılmaz (boş tarama + imleç 0 → D1'e yazım yok).
  *
- * Kuyruk boş değilse ya da ölçülemezse hiçbir şey atılmaz (dosya başlığı, GECE).
+ * Kuyruk boş değilse ya da ölçülemezse hiçbir şey atılmaz (dosya başlığı, GECE). Boş değilse iş zaten sürüyordur (0); ölçülemediyse ya da gömme kotası doluysa nedeni döner: iş yapılmamıştır (`AtlamaNedeni`).
  *
  * SAYAÇ (ek 7; dosya başlığı; iki sorguda da aynı). Sayfadaki her aday için kayıtlı sayaç `GECE_DENEME_ESIGI`'ne ulaşmışsa aday kuyruğa ALINMAZ (`atlanan`a geçer, bir kez `gece_vektor_belge_atlandi` günlüğü); aksi hâlde
  * kuyruğa alınır ve sayacı artar. Kayıt değişmediyse yazılmaz. Günlük: yalnız sayılar ve (atlanırken) belge kimliği.
  * Dönen sayı kuyruğa atılan ileti sayısıdır (atlananlar dahil değil).
  */
-export async function geceYenidenKuyrukla(env: Env, ab: ArsivBaglami = arsivBaglami(env)): Promise<number> {
+export async function geceYenidenKuyrukla(env: Env, ab: ArsivBaglami = arsivBaglami(env)): Promise<number | AtlamaNedeni> {
   const kuyrukta = await kuyruktakiIletiSayisi(env);
   if (kuyrukta !== 0) {
     gunluk(ab, "gece_yeniden_kuyruk_atlandi", { neden: kuyrukta === null ? "kuyruk_olculemedi" : "kuyruk_bos_degil", kuyrukta });
-    return 0;
+    return kuyrukta === null ? "kuyruk_olculemedi" : 0;
   }
-  if (await gommeKotasiDoluMu(ab)) return 0;
+  if (await gommeKotasiDoluMu(ab)) return "kota:gomme_parca_aylik";
   const imlec = await imlecOku(ab);
   const onceki = await geceHatalariOku(ab);
   const { kayit } = onceki;
@@ -518,15 +541,15 @@ export const DOLDURMA_SQL =
  * Atılacak belge kalmayınca da kayıt temizlenir: biten belge orada kalsaydı, gece işinden önce yeniden yüklendiğinde başarısız sayılırdı.
  * Kuyruk ölçülemezse, tavana pay kalmadıysa ya da başarısız belge biriktiyse atmaz (`vektor_doldurma_atlandi` + neden). Gönderim ve D1 hatası yayılır: kuyruğa giren belgeler önce kayda geçer.
  */
-export async function vektorKuyrugunuDoldur(env: Env, ab: ArsivBaglami = arsivBaglami(env)): Promise<number> {
+export async function vektorKuyrugunuDoldur(env: Env, ab: ArsivBaglami = arsivBaglami(env)): Promise<number | AtlamaNedeni> {
   const db = ab.env.ARSIV_SICAK;
   if ((await db.prepare("SELECT 1 AS var FROM belge WHERE indeks_durumu = 'vektor_bekliyor' LIMIT 1").first()) === null) {
     await geceKaydiniGuncelle(ab, await geceHatalariOku(ab), new Set(), new Map(), []);
     return 0;
   }
-  const atla = (neden: string, sayilar: Record<string, number> = {}): 0 => {
+  const atla = <T extends AtlamaNedeni>(sonuc: T, sayilar: Record<string, number> = {}, neden: string = sonuc): T => {
     gunluk(ab, "vektor_doldurma_atlandi", { neden, ...sayilar });
-    return 0;
+    return sonuc;
   };
   const kuyrukta = await kuyruktakiIletiSayisi(env);
   if (kuyrukta === null) return atla("kuyruk_olculemedi");
@@ -534,7 +557,7 @@ export async function vektorKuyrugunuDoldur(env: Env, ab: ArsivBaglami = arsivBa
   const kota = await kotaDurumu(db, ab.saat());
   for (const [kalem, neden] of [["gomme_parca_aylik", "gomme_kotasi"], ["vektor_saklanan", "vektor_kotasi"]] as const) {
     const { kullanilan, tavan } = kota[kalem];
-    if (tavan - kullanilan < DOLDURMA_KOTA_PAYI) return atla(neden, { kullanilan, tavan });
+    if (tavan - kullanilan < DOLDURMA_KOTA_PAYI) return atla(`kota:${kalem}`, { kullanilan, tavan }, neden);
   }
 
   const onceki = await geceHatalariOku(ab);

@@ -22,6 +22,7 @@
 //
 // GÜNLÜK. Yalnız sabit olay adları, sayılar ve belge kimliği. Sorgu metni, künye alanı, belge metni ve hata iletisi ASLA yazılmaz.
 
+import { gorunmezsiz } from "../gorunmez";
 import { hedefTuruMu, type MevzuatHedefTuru } from "../mevzuat-turleri";
 import { KAYNAKTA_ORTAK_NOLAR } from "../ortak-numarali-kanunlar";
 import { maddeAyiklaDetay, type BulunanMadde } from "../araclar/madde-ayikla";
@@ -92,7 +93,7 @@ const metinZamani = (s: MevzuatSatiri): string | null => zamanOku(s.kaynak_kolu 
 
 function kunyeCoz(json: string): Sonuc | null {
   try {
-    const ham = Sonuc.safeParse(JSON.parse(json));
+    const ham = Sonuc.safeParse(JSON.parse(gorunmezsiz(json)));
     return ham.success ? ham.data : null;
   } catch {
     return null;
@@ -143,11 +144,12 @@ export type ArsivMevzuatAraGirdisi = {
 /** Ortak kısaltmanın iki kanunundan hangisi aranıyor? `oburOnde`: konu `kanun.obur`da belirgin biçimde daha iyi eşleşti; `kesin`: geride kalan konuyla ancak yarısı kadar eşleşiyor ya da hiç eşleşmiyor. */
 export type OrtakKisaltma = { oburOnde: boolean; kesin: boolean };
 /**
- * `istenenMadde`: istenen maddenin konuyla eşleşmesi, bakılan kanunun numarası ve kimliği (ortak kısaltmada arşivde öndeki kanun; canlıda öne konan o olmayabilir). Kanun arşivde değilse ya da aranamadıysa yoktur.
+ * `istenenMadde`: istenen maddenin konuyla eşleşmesi, bakılan kanunun numarası ve kimliği (ortak kısaltmada arşivde öndeki kanun; canlıda öne konan o olmayabilir). Kanun arşivde değilse ya da aranamadıysa yoktur. `kismi`: madde yok, ama arşivdeki kayıt da kanunun tamamı değil.
  * `ortakNumara`: numarayı iki seri de taşıyor ve anılanın güncel kanun olduğu bilinmiyor (ad yazılmamış ya da 1960 öncesindekinin adı yazılmış).
  * `kanunIci`: `ArsivAramaSonucu.kanunIci`, olduğu gibi: `ogeler`e girmeyen (süzülen, sunulmayan) belge de içindedir.
+ * `kesim`: sözcükle eşleşen daha çok mevzuat var; kalanı büyük `boyut`la ya da (en büyük boyutta) dar ifadeyle gelir.
  */
-export type MevzuatKolu = ArsivKolu & { ortak?: OrtakKisaltma; istenenMadde?: { no: string; kimlik?: string; eslesme: MaddeEslesmesi }; ortakNumara?: true; kanunIci?: ReadonlyMap<string, readonly string[]> };
+export type MevzuatKolu = ArsivKolu & { ortak?: OrtakKisaltma; istenenMadde?: { no: string; kimlik?: string; eslesme: MaddeEslesmesi; kismi?: true }; ortakNumara?: true; kesim?: "boyut" | "ifade"; kanunIci?: ReadonlyMap<string, readonly string[]> };
 
 /**
  * Kelime puanlarının oranı. Ölçüldü (tur 6; `TMK`, `TTK`, `KMK`, `KTK`, 120 konu, yerel arşiv): konu tablodaki kanununken öbürü hiç öne geçmedi (82'de 0), öbürününken 38 konunun 31'inde o öne geçti, kalanların biri dışında hepsi
@@ -212,6 +214,43 @@ export async function arsivMevzuatAra(ab: ArsivBaglami, g: ArsivMevzuatAraGirdis
   return butceyle(ab, () => arsivMevzuatAraIc(ab, g), butceMs, asim);
 }
 
+/** Arşivde bundan az kanun varsa konu araması eksiktir. Tohumda 800'den çok güncel kanun var (canlıda da); yüklemesi yarıda kalmış ya da yalnız elle doldurulmuş arşiv bunun altındadır. */
+const YETERLI_KANUN = 500;
+const KANUN_SAYISI_BUTCESI_MS = 1_000;
+/** Dizin aralığı okunur, en çok sınır kadar satır. `/`den sonraki karakter `0`dır. */
+const KANUN_SAYISI_SQL = `SELECT count(*) AS n FROM (SELECT 1 FROM belge WHERE kimlik >= '${KANUN_ADRES_ONEKI}' AND kimlik < '${KANUN_ADRES_ONEKI.slice(0, -1)}0' LIMIT ?1)`;
+/** Yettiği bir kez görülen arşive bu isolate'te yeniden sorulmaz. */
+const yeterliler = new WeakSet<object>();
+
+/** Arşivdeki güncel seri kanun sayısı; yetiyorsa ya da öğrenilemediyse `null`. */
+export async function eksikKanunSayisi(ab: ArsivBaglami): Promise<number | null> {
+  try {
+    const esik = ab.yeterliKanun ?? YETERLI_KANUN;
+    const db = ab.env.ARSIV_SICAK;
+    if (esik === 0 || yeterliler.has(db)) return null;
+    const n = await butceyle<number | null>(ab, async () => (await db.prepare(KANUN_SAYISI_SQL).bind(esik).first<number>("n")) ?? null, KANUN_SAYISI_BUTCESI_MS, () => null);
+    if (n === null || n < esik) return n;
+    yeterliler.add(db);
+    return null;
+  } catch {
+    return null; // sayılamayan arşiv eksik sayılmaz; arama kendi hatasını zaten söyler
+  }
+}
+
+/** Kanun dışı türden belgelerin arşivdeki sayısı türüne göre. İki kimlik aralığı okunur; aralıkta 1960 öncesi kanunlar da vardır, süzgeç onları atar. */
+const TUR_SAYISI_SQL = `SELECT json_extract(kunye_json, '$.tur') AS tur, count(*) AS n FROM belge WHERE tur = 'mevzuat' AND ((kimlik >= 'bedesten_mevzuat:' AND kimlik < 'bedesten_mevzuat;') OR (kimlik >= 'mevzuat_gov:' AND kimlik < 'mevzuat_gov;')) GROUP BY 1`;
+/** Kaynakta binlerce yönetmelik ve tebliğ var; öbür türler (KHK, tüzük, kararname) onlarca, yüzlercedir ve tohum hepsini taşır. */
+const YETERLI_BELGE = { cok: 500, az: 10 } as const;
+
+/** Arşivde `turu`na uyan belge sayısı; yetiyorsa ya da öğrenilemediyse `null`. */
+export async function eksikBelgeSayisi(ab: ArsivBaglami, turu: (k: Pick<MevzuatKunye, "tur" | "tr_uri">) => boolean, turunBoyu: keyof typeof YETERLI_BELGE): Promise<number | null> {
+  if (ab.yeterliKanun === 0) return null;
+  const satirlar = await butceyle<{ tur: unknown; n: number }[] | null>(ab, async () => (await ab.env.ARSIV_SICAK.prepare(TUR_SAYISI_SQL).all<{ tur: unknown; n: number }>()).results, KANUN_SAYISI_BUTCESI_MS, () => null).catch(() => null);
+  if (satirlar === null) return null;
+  const n = satirlar.reduce((t, s) => (typeof s.tur === "string" && turu({ tur: s.tur, tr_uri: null }) ? t + s.n : t), 0);
+  return n < YETERLI_BELGE[turunBoyu] ? n : null;
+}
+
 /**
  * Anılan kanunun (ve ortak kısaltmadaki öbürünün) arşivdeki kimliği. Canlının verdiği adres ve Bedesten kimliği kesindir; yoksa numaranın kaydına bakılır: önce güncel seri, o yoksa 1960 öncesi. Canlıda 1960 öncesinden
  * olduğu bilinen kanunun yerine güncel adaşı alınmaz.
@@ -235,7 +274,8 @@ async function arsivMevzuatAraIc(ab: ArsivBaglami, g: ArsivMevzuatAraGirdisi): P
     const { anilan, obur, ortakNumara } = g.kanun === undefined ? { anilan: null, obur: null, ortakNumara: false } : await anilanKimlikleri(ab, g.kanun);
     const madde = g.kanun?.madde === undefined ? undefined : parcaNumarasi(g.kanun.madde);
     const istenenMadde = madde === undefined ? undefined : { no: madde, kanunlar: [anilan, obur].filter((x) => x !== null) };
-    const sonuc = await arsivAra(ab, { metin: g.ifade, tur: "mevzuat", ...(anilan === null ? {} : { kanun: anilan, istenenMadde }), ...(g.kanunIci === true && g.kanun === undefined ? { kanunIci: true } : {}) }, aramaSuresi(ab));
+    // Bir fazlası istenir: en büyük boyutta da kesilip kesilmediği bilinsin.
+    const sonuc = await arsivAra(ab, { metin: g.ifade, tur: "mevzuat", isabetAzami: MEVZUAT_KOLU_SONUC_AZAMI + 1, ...(anilan === null ? {} : { kanun: anilan, istenenMadde }), ...(g.kanunIci === true && g.kanun === undefined ? { kanunIci: true } : {}) }, aramaSuresi(ab));
     const uyarilar = [...sonuc.uyarilar];
     const ortak = anilan === null || obur === null ? undefined : ortakTart(sonuc.kelimePuani, anilan, obur);
     const onde = ortak?.oburOnde ? obur : anilan;
@@ -249,15 +289,20 @@ async function arsivMevzuatAraIc(ab: ArsivBaglami, g: ArsivMevzuatAraGirdisi): P
     const oburunki = [...maddesi(obur), ...sonuc.isabetler.filter((i) => i.belge_kimlik === obur)];
     const basta = ortak?.oburOnde ? [...oburunki, ...anilaninki] : [...anilaninki, ...(ortak?.kesin === false || madde !== undefined ? oburunki : [])];
     const maddeBelli = istenenEslesme === "tutuyor";
-    const ekAlanlar = {
+    const ekAlanlar = (kismi: boolean) => ({
       ...(ortak === undefined ? {} : { ortak }),
-      ...(istenenEslesme === undefined ? {} : { istenenMadde: { no: numaraNormal(ortak?.oburOnde ? g.kanun!.obur! : g.kanun!.no), kimlik: onde!, eslesme: istenenEslesme } }),
+      ...(istenenEslesme === undefined ? {} : { istenenMadde: { no: numaraNormal(ortak?.oburOnde ? g.kanun!.obur! : g.kanun!.no), kimlik: onde!, eslesme: istenenEslesme, ...(kismi ? { kismi: true as const } : {}) } }),
       ...(ortakNumara ? { ortakNumara } : {}),
       ...(sonuc.kanunIci === undefined ? {} : { kanunIci: sonuc.kanunIci }),
-    };
+    });
+    /** Kaydının kısmi olup olmadığına da bakılacak kanun. */
+    const maddesiz = istenenEslesme === "yok" ? [onde!] : [];
     const ayniNumarali = (i: ArsivIsabeti): boolean => madde !== undefined && i.madde_no === madde;
     const bulunan = [...basta, ...(maddeBelli ? [] : [...sonuc.isabetler.filter(ayniNumarali), ...sonuc.isabetler.filter((i) => !ayniNumarali(i))])];
-    if (bulunan.length === 0) return { ...BOS_KOL(), uyarilar, notlar: sonuc.notlar ?? [], basarisiz: basarisizSebebi(uyarilar, 0), ...ekAlanlar };
+    if (bulunan.length === 0) {
+      const kayit = maddesiz.length === 0 ? undefined : (await mevzuatSatirlari(ab, maddesiz).catch(() => null))?.get(onde!);
+      return { ...BOS_KOL(), uyarilar, notlar: sonuc.notlar ?? [], basarisiz: basarisizSebebi(uyarilar, 0), ...ekAlanlar(kayit?.tamlik === "kismi") };
+    }
 
     // Belgeye göre grupla (isabet sırası korunur: ilk görülen belge önce; anılan kanun hepsinden önce).
     const gruplar = new Map<string, ArsivIsabeti[]>();
@@ -269,7 +314,7 @@ async function arsivMevzuatAraIc(ab: ArsivBaglami, g: ArsivMevzuatAraGirdisi): P
     let satirlar: Map<string, MevzuatSatiri>;
     let kunyeHatasi = false;
     try {
-      satirlar = await mevzuatSatirlari(ab, [...gruplar.keys()]);
+      satirlar = await mevzuatSatirlari(ab, [...gruplar.keys(), ...maddesiz]);
     } catch {
       satirlar = new Map();
       kunyeHatasi = true;
@@ -282,12 +327,14 @@ async function arsivMevzuatAraIc(ab: ArsivBaglami, g: ArsivMevzuatAraGirdisi): P
     const ekParcalar = (sonuc.digerParcalar ?? []).filter((i) => i.skor >= EK_PARCA_ESIGI);
     let anlamSayisi = 0;
     const azami = Math.min(g.boyut ?? 10, MEVZUAT_KOLU_SONUC_AZAMI);
+    let kesildi = false;
     for (const [kimlik, isabetler] of gruplar) {
+      const doldu = ogeler.length >= azami; // yalnız sunulacak bir mevzuat daha var mı diye bakılır
       const s = satirlar.get(kimlik);
       if (s === undefined) continue; // belge mevzuat değil (karar/rg isabeti `tur` süzgecinden geçmez) ya da silinmiş
       const k = kunyeCoz(s.kunye_json);
       if (k === null || k.tip !== "mevzuat") {
-        kunyeHatasi = true;
+        kunyeHatasi ||= !doldu;
         continue;
       }
       if (g.mevzuat_no !== undefined && numaraNormal(k.mevzuat_no) !== numaraNormal(g.mevzuat_no)) continue;
@@ -296,10 +343,15 @@ async function arsivMevzuatAraIc(ab: ArsivBaglami, g: ArsivMevzuatAraGirdisi): P
       // `eslesen_maddeler[].tr_uri` YENİ serinin aynı numaralı kanununa işaret ederdi. `belgeYaz` kapısı BİLİNÇLİ yoktur (`kanun-seri.ts`): yazıcılar kuralı kendileri uygular (kuyruk, takip, Deniz1923). Bu süzgeç bugün koruma öncesi yazılmış eski satırlara karşıdır; kapalı `mvdelibas` tohumu
       // açılırsa tertipsiz Kanun satırı üretir ve süzgeç onu da gizler (spec §5.5c: açılmadan önce seri kuralına bağlanması ŞARTTIR; karar okuma süzgecini de kapsar).
       if (!kanunKaydiSunulur(kimlik, k)) {
-        seriBelirsiz++;
+        if (!doldu) seriBelirsiz++;
         continue;
       }
       const yalnizAnlamla = sonuc.yalnizAnlam?.has(kimlik) === true;
+      if (doldu) {
+        if (yalnizAnlamla) continue; // anlamca yakın belge her sorguda bulunur
+        kesildi = true;
+        break;
+      }
       if (yalnizAnlamla && ++anlamSayisi > ANLAM_YALNIZ_AZAMI) continue;
       const zaman = metinZamani(s);
       const maddeler = eslesenMaddeler(kimlik, k, [...isabetler, ...ekParcalar.filter((i) => i.belge_kimlik === kimlik)], maddesi(kimlik).length > 0 ? madde : undefined);
@@ -317,7 +369,6 @@ async function arsivMevzuatAraIc(ab: ArsivBaglami, g: ArsivMevzuatAraGirdisi): P
       ogeler.push(oge);
       if (yalnizAnlamla) anlamla.push(oge); // `zarf.ts` `anlamBildirimi`
       if (cetvelde) maddeDisi.push(oge); // hangisinin yanıtta kalacağı burada belli değil: notu çağıran yazar
-      if (ogeler.length >= azami) break;
     }
     if (kunyeHatasi) uyarilar.push(`${HATA}kunye`);
     if (seriBelirsiz > 0) notlar.push(`arşivde kanun serisi belirsiz ${seriBelirsiz} kayıt sunulmadı`);
@@ -326,7 +377,8 @@ async function arsivMevzuatAraIc(ab: ArsivBaglami, g: ArsivMevzuatAraGirdisi): P
       uyarilar,
       notlar,
       basarisiz: basarisizSebebi(uyarilar, ogeler.length),
-      ...ekAlanlar,
+      ...ekAlanlar(maddesiz.length > 0 && satirlar.get(onde!)?.tamlik === "kismi"),
+      ...(kesildi ? { kesim: azami < MEVZUAT_KOLU_SONUC_AZAMI ? ("boyut" as const) : ("ifade" as const) } : {}),
       ...(sonuc.yalnizAnlam === undefined ? {} : { yalnizAnlam: { ogeler: anlamla, kesildi: anlamSayisi > ANLAM_YALNIZ_AZAMI } }),
       ...(maddeDisi.length === 0 ? {} : { maddeDisi }),
     };

@@ -19,7 +19,7 @@ export function isTuru(arac: string): IsTuru {
 }
 
 /**
- * Tam koşan atıfın hükmü. `tuttu`: bulundu, künyesi tutuyor, hükmü zayıflatan notu yok. `notlu`: bulundu ama notu okunmadan kullanılmaz. `tutmadi`: kaynak eksiksiz ve atıf yok ya da künyesi uyuşmuyor.
+ * Tam koşan atfın hükmü. `tuttu`: bulundu, künyesi tutuyor, hükmü zayıflatan notu yok. `notlu`: bulundu ama notu okunmadan kullanılmaz. `tutmadi`: kaynak eksiksiz ve atıf yok ya da künyesi uyuşmuyor.
  * `kapsam_eksik`: künyesi uyuşmuyor ama kaynak eksik, atıftaki karar gerçek olabilir. `belirsiz`: var da yok da denemez. `mulga`: bulundu, hüküm yürürlükten kaldırılmış.
  */
 export type Hukum = "tuttu" | "notlu" | "tutmadi" | "kapsam_eksik" | "belirsiz" | "mulga";
@@ -43,10 +43,10 @@ export function atifHukmu(s: DogrulamaSonucu, isaret: { kapsamEksik: boolean; ih
 
 /**
  * Nedenin sözünü değiştiren hâl. `kayit_gelmedi`de: `kismen` (kaynakların yalnız bir bölümü kayıt vermedi, gösterilenler öbürlerindendir), `kurum_bagli_degil` ve `kaynak_bagli_degil` (istek hiç gitmedi),
- * `yalniz_arsiv` (iş `nereden: "arsiv"` ile istendi, canlı kaynağa sorulmadı).
+ * `yalniz_arsiv` (iş `nereden: "arsiv"` ile istendi, canlı kaynağa sorulmadı), `arsiv_yok` (öyle istendi ama kurulumda arşiv yok: hiçbir yere bakılmadı).
  * `kaynak_engeli`nde: `arsiv` (canlı kaynak yanıt verdi, düşen arşivdir).
  */
-export type NedenHali = "kismen" | "kurum_bagli_degil" | "kaynak_bagli_degil" | "yalniz_arsiv" | "arsiv";
+export type NedenHali = "kismen" | "kurum_bagli_degil" | "kaynak_bagli_degil" | "yalniz_arsiv" | "arsiv_yok" | "arsiv";
 
 /** Belgenin metni neden yanıtta değil: kurum hiç vermiyor (RTÜK) ya da belgesi okunamadı (dosyanın biçimi okunmuyor ya da bu dosya açılamadı; tekli araç da ikisini ayırmaz). */
 export type Metinsizlik = "verilmiyor" | "okunamadi";
@@ -71,7 +71,7 @@ export type IsOzeti = {
   /** Yalnız atıfta (`atifHukmu`). Tam koşan atıfta `null` ise döküm `belirsiz` sayar. */
   hukum: Hukum | null;
   adayVar: boolean;
-  /** Tutmayan atıfın aday araması nasıl bitti; aranmadıysa ya da bilinmiyorsa yoktur. `tam` değilse «aday yok» denemez ve arama `kalanlar`dadır. */
+  /** Tutmayan atfın aday araması nasıl bitti; aranmadıysa ya da bilinmiyorsa yoktur. `tam` değilse «aday yok» denemez ve arama `kalanlar`dadır. */
   adayArama?: AdayListesi["arama"];
   /** Aday araması `tam` değilse nedeni: hemen yeniden göndermenin işe yarayıp yaramayacağını bu söyler. */
   adayNeden?: Neden | null;
@@ -90,7 +90,7 @@ export type IsOzeti = {
   kayitKimlikleri: readonly string[];
 };
 
-/** Tutmayan atıfa konusundan bulunan adaylar. `soz` sabittir: adayın sözü desteklediği doğrulanmamıştır. */
+/** Tutmayan atfa konusundan bulunan adaylar. `soz` sabittir: adayın sözü desteklediği doğrulanmamıştır. */
 export type AdayListesi = {
   arama: "tam" | "yarim" | "yapilamadi";
   soz: string;

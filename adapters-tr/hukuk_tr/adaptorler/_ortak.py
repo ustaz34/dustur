@@ -18,6 +18,7 @@ import re
 from datetime import date, datetime
 from typing import Any
 
+from hukuk_tr.kodlama import gorunmezsiz
 from hukuk_tr.saat import ISTANBUL
 from hukuk_tr.truri import KANUN_NO_AZAMI_HANE  # tek tanım truri.py'dedir; adaptörler `_ortak.KANUN_NO_AZAMI_HANE` olarak da okur
 from hukuk_tr.zarf import HAM_B64_AZAMI_BAYT, AdaptorHatasi, Belge
@@ -50,10 +51,10 @@ def pozitif_sayi(deger: Any) -> int | None:
 
 
 def metin_ya_da_none(deger: Any) -> str | None:
-    """Kırpılmış metin; metin değilse ya da boşluktan ibaretse `None`."""
+    """Görünmez karakterleri atılmış, kırpılmış metin; metin değilse ya da boşluktan ibaretse `None`."""
     if not isinstance(deger, str):
         return None
-    deger = deger.strip()
+    deger = gorunmezsiz(deger).strip()
     return deger or None
 
 
@@ -79,8 +80,8 @@ def ekle(uyarilar: list[str], uyari: str) -> None:
 
 
 def temiz_metin(deger: str, azami: int | None = None) -> str:
-    """Kaynağın serbest metnini güvenli kısaltır: denetim karakterleri boşluk olur, boşluklar teke iner, `azami`ye kırpılır."""
-    metin = " ".join(DENETIM_KARAKTERLERI.sub(" ", deger).split())
+    """Kaynağın serbest metnini güvenli kısaltır: görünmez karakterler atılır, denetim karakterleri boşluk olur, boşluklar teke iner, `azami`ye kırpılır."""
+    metin = " ".join(DENETIM_KARAKTERLERI.sub(" ", gorunmezsiz(deger)).split())
     return metin if azami is None else metin[:azami]
 
 

@@ -161,7 +161,7 @@ describe("kunye_dogrula arşiv künye denetimi (Görev 12b)", () => {
     expect(z.uyari).not.toContain("olumsuz_bulgu_var");
     expect(notlar(z).join("\n")).toContain("arşivde de künye bulunamadı: arşiv yokluk kanıtı değildir");
 
-    // Arşivde AYNI esas başka bir karar numarasıyla (sıcak) ve başka bir dairede AYNI numaralarla (soğuk) kayıtlı: bunlar atıfın kaydı değildir, yine de yokluk kanıtı olmaz.
+    // Arşivde AYNI esas başka bir karar numarasıyla (sıcak) ve başka bir dairede AYNI numaralarla (soğuk) kayıtlı: bunlar atfın kaydı değildir, yine de yokluk kanıtı olmaz.
     await yazBelge(ab, sicakKarar({ kimlik: "yargitay:S2", karar_no: "2025/881" }), "Başka karar.");
     await sogukSatiri({ daire: "3. Hukuk Dairesi" });
     const z2 = gecerli(await kunyeDogrula(baglam(canliDusuk()), { atiflar: [YARGITAY] }));
@@ -424,7 +424,7 @@ describe("kunye_dogrula arşiv künye denetimi (Görev 12b)", () => {
       }
     });
 
-    test("iki etiketle de duran kararda atıfın kendi adresindeki kayıt esastır (bağlantı onundur)", async () => {
+    test("iki etiketle de duran kararda atfın kendi adresindeki kayıt esastır (bağlantı onundur)", async () => {
       // Kurulda öbür adres veritabanı sırasında önde gelir: «danistay-idari-…» < «idare-…».
       await sicagaYaz("DANIŞTAY İDARİ DAVA DAİRELERİ KURULU", { resmi_link: "https://ornek.test/karar/obur" });
       await sicagaYaz("İdare Dava Daireleri Kurulu", { resmi_link: "https://ornek.test/karar/kendi" });
@@ -537,7 +537,7 @@ describe("kunye_dogrula arşiv künye denetimi (Görev 12b)", () => {
     expect(notlar(z).join("\n")).toContain("birbirinden farklı birden fazla künye var");
   });
 
-  test("kanun atıfı arşive sorulmaz (bilinçli kapsam): canlı düşükken sıcak arşivde kanun olsa bile sonuç arşivsizle aynı", async () => {
+  test("kanun atfı arşive sorulmaz (bilinçli kapsam): canlı düşükken sıcak arşivde kanun olsa bile sonuç arşivsizle aynı", async () => {
     await yazBelge(ab, kanun("6098"), "MADDE 1 – Kira sözleşmesi.\nMADDE 2 – Kiracı.");
     const bekci = new SahteBekci().yanit("bedesten", "mevzuat_ara", hata("baglanti_kesildi"));
 
@@ -659,7 +659,7 @@ describe("E4: alıntısız atıfta önce arşiv, sonra canlı", () => {
     expect([sicakSorgu(), sogukSorgu()]).toEqual([1, 1]);
   });
 
-  test("arşivdeki kaydın tarihi okunamıyorsa atıfın tarihi doğrulanmış sayılmaz: canlıya gidilir, yanlış tarih orada yakalanır", async () => {
+  test("arşivdeki kaydın tarihi okunamıyorsa atfın tarihi doğrulanmış sayılmaz: canlıya gidilir, yanlış tarih orada yakalanır", async () => {
     await sogukSatiri({ karar_tarihi: null });
     const bekci = canliBulur("2025-06-03");
     const z = gecerli(await kunyeDogrula(baglam(bekci), { atiflar: [{ ...YARGITAY, tarih: "2025-06-04" }] }));
@@ -667,7 +667,7 @@ describe("E4: alıntısız atıfta önce arşiv, sonra canlı", () => {
     expect([sonuc(z).dogrulama_kaynagi, arsivDurumu(z), bekci.kaynaga("yargitay", "ara").length]).toEqual([undefined, undefined, 1]);
   });
 
-  test("canlıda aynı esasla yalnız başka karar varken arşivde atıfın birebir künyesi varsa kesin olumsuz hüküm verilmez: alıntılı ve alıntısız atıf aynı hükmü alır", async () => {
+  test("canlıda aynı esasla yalnız başka karar varken arşivde atfın birebir künyesi varsa kesin olumsuz hüküm verilmez: alıntılı ve alıntısız atıf aynı hükmü alır", async () => {
     const ATIF = { ...YARGITAY, karar_no: "2025/881" }; // canlıda yalnız 2025/880 var
     await sogukSatiri({ karar_no: "2025/881" });
     const z = gecerli(await kunyeDogrula(baglam(canliBulur()), { atiflar: [{ ...ATIF, alinti: "kira bedelinin tespiti" }] }));
@@ -1025,7 +1025,7 @@ describe("E1 (tur 5): tam künyesi bulunmayan atıfta karar numarasının arşiv
       expect(hukum(z), ad).toEqual(beklenen);
       const not = notlar(z).find((n) => n.includes(UZAK_NOTU));
       expect(not, ad).toMatch(/^atif_1: bu karar numarası arşivde/);
-      expect(not, ad).toContain("atıfın dairesi, esası ya da karar numarası yanlış yazılmış olabilir (arşiv kaydı kesin kanıt değildir)");
+      expect(not, ad).toContain("atfın dairesi, esası ya da karar numarası yanlış yazılmış olabilir (arşiv kaydı kesin kanıt değildir)");
       expect(not, ad).not.toMatch(/iki numara|boşluksuz/); // hangi alanın yanlış olduğu bilinmez; numaraların doluluğu Danıştay'da ölçülmedi
       expect(JSON.stringify(z), ad).not.toMatch(obur);
       expect(JSON.stringify(z), ad).not.toContain("korpus:");
@@ -1033,13 +1033,13 @@ describe("E1 (tur 5): tam künyesi bulunmayan atıfta karar numarasının arşiv
     }
   });
 
-  test("atıfın tarihi kayıttakinden farklıysa yakın esas da uzak sayılır (iki uyuşmazlık tek yazım hatası değildir); tarih tutuyorsa ya da kayıtta yoksa yakındır", async () => {
+  test("atfın tarihi kayıttakinden farklıysa yakın esas da uzak sayılır (iki uyuşmazlık tek yazım hatası değildir); tarih tutuyorsa ya da kayıtta yoksa yakındır", async () => {
     const YAKIN_HUKMU = ["bilinmiyor", false, "kunye_uyusmaz", "arsiv"];
     for (const [ad, kayittaki, atiftaki, beklenen] of [
       ["tarih farklı", "2025-06-03", "2025-01-15", YOK.slice(0, 4)],
       ["tarih aynı", "2025-06-03", "2025-06-03", YAKIN_HUKMU],
       ["kaydın tarihi yok", null, "2025-01-15", YAKIN_HUKMU],
-      ["atıfın tarihi yok", "2025-06-03", undefined, YAKIN_HUKMU],
+      ["atfın tarihi yok", "2025-06-03", undefined, YAKIN_HUKMU],
     ] as const) {
       await temizle();
       await SOGUK.prepare("DELETE FROM kunye").run();
@@ -1057,11 +1057,11 @@ describe("E1 (tur 5): tam künyesi bulunmayan atıfta karar numarasının arşiv
     const z = gecerli(await kunyeDogrula(baglam(new SahteBekci()), { atiflar }));
     expect(hukum(z).slice(0, 4)).toEqual(["bilinmiyor", false, "kunye_uyusmaz", "arsiv"]);
     expect([1, 2, 3].map((i) => hukum(z, i))).toEqual([YOK, YOK, YOK]);
-    const uzak = (atif: string, alanlar: string): string => `${atif}: bu karar numarası ${UZAK_NOTU}: atıfın ${alanlar} yanlış yazılmış olabilir (arşiv kaydı kesin kanıt değildir). O karar gösterilmedi: uydurma numara da gerçek bir karara denk gelebilir`;
+    const uzak = (atif: string, alanlar: string): string => `${atif}: bu karar numarası ${UZAK_NOTU}: atfın ${alanlar} yanlış yazılmış olabilir (arşiv kaydı kesin kanıt değildir). O karar gösterilmedi: uydurma numara da gerçek bir karara denk gelebilir`;
     expect(notlar(z).filter((n) => n.includes(UZAK_NOTU))).toEqual([uzak("atif_2", "dairesi, esası, karar numarası ya da tarihi"), uzak("atif_3, atif_4", "dairesi, esası ya da karar numarası")]);
   });
 
-  describe("uydurma atıfın «yok» hükmü (var: false) hiçbir yolda zayıflamaz", () => {
+  describe("uydurma atfın «yok» hükmü (var: false) hiçbir yolda zayıflamaz", () => {
     const ayir = (sorgu: string) => EK_SORU.test(sorgu);
     /** Yalnız ek sorusu bozuk arşiv: tam künye sorusuna gerçek D1 yanıt verir. */
     const ekSorusu = (dus: () => Promise<never>) => {
@@ -1180,7 +1180,7 @@ describe("E1 (tur 5): tam künyesi bulunmayan atıfta karar numarasının arşiv
     expect(ekSoru(sorgular)).toBe(1);
   });
 
-  test("aynı karar numarasını iki dairede anan atıflar ayrı sorulur: bir dairenin yakın kaydı öbür dairenin uydurma atıfına gösterilmez", async () => {
+  test("aynı karar numarasını iki dairede anan atıflar ayrı sorulur: bir dairenin yakın kaydı öbür dairenin uydurma atfına gösterilmez", async () => {
     await sogukSatiri();
     const { arsiv, sorgular } = sayanArsiv();
     const z = gecerli(await kunyeDogrula(baglam(new SahteBekci(), { arsiv }), { atiflar: [YAKIN, { ...YAKIN, daire: "12. Hukuk Dairesi" }] }));
@@ -1197,7 +1197,7 @@ describe("E1 (tur 5): tam künyesi bulunmayan atıfta karar numarasının arşiv
     expect(notlar(z).join("\n")).not.toMatch(new RegExp(`${YAKIN_NOTU}|${UZAK_NOTU}`));
   });
 
-  test("ek sorular bütün hükümlerden sonra gelir ve birlikte en çok 3 sn sürer: yavaş arşiv öbür atıfların süresini harcamaz, yetişmeyen atıfın hükmü durur", async () => {
+  test("ek sorular bütün hükümlerden sonra gelir ve birlikte en çok 3 sn sürer: yavaş arşiv öbür atıfların süresini harcamaz, yetişmeyen atfın hükmü durur", async () => {
     let simdi = Date.now();
     const sira: string[] = [];
     const db = new Proxy(SOGUK, {
@@ -1224,7 +1224,7 @@ describe("E1 (tur 5): tam künyesi bulunmayan atıfta karar numarasının arşiv
     ["süre yalnız üç soruya yeter", Math.ceil(KUNYE_ARSIV_BUTCESI_MS / 3), [3, 5, 6]],
   ])("ek soruların süresi önce hükmü bu soruya bağlı atıflara gider (canlı «yok» ya da erişilemedi), sonra yalnız not alacaklara; her öbekte atıf sırası: %s", async (_ad, soruMs, sirayla) => {
     const yargitay = (esas_no: string, karar_no: string) => ({ ...YARGITAY, esas_no, karar_no });
-    // Her atıfın karar numarası arşivde yakın bir esasın. 1 ve 4: canlıda o esasta başka karar var; 2: numarası okunamayan kayıt; 3 ve 6: canlıda yok; 5: canlı erişilemedi.
+    // Her atfın karar numarası arşivde yakın bir esasın. 1 ve 4: canlıda o esasta başka karar var; 2: numarası okunamayan kayıt; 3 ve 6: canlıda yok; 5: canlı erişilemedi.
     const atiflar = [yargitay("2024/700", "2025/100"), DANISTAY, YAKIN, yargitay("2024/701", "2025/101"), yargitay("2024/531", "2025/882"), yargitay("2024/541", "2025/883")];
     for (const [i, esas_no] of ["2024/7001", "2024/1501", "2024/512", "2024/7011", "2024/513", "2024/514"].entries())
       await sogukSatiri({ esas_no, karar_no: atiflar[i]!.karar_no, ...(i === 1 ? { source: "danistay", daire: DANISTAY.daire } : {}) });
@@ -1262,7 +1262,7 @@ describe("E1 (tur 5): tam künyesi bulunmayan atıfta karar numarasının arşiv
 
   test("son sorusu yanıtsız kalan arşiv ek soruda uyanana kadar beklenir (8 sn); çağrının kalan süresini aşmaz", async () => {
     await sogukSatiri();
-    const { arsiv, beklemeler } = uyuyanArsiv((soru) => soru === 2); // ikinci atıfın önden sorusu askıda; onu canlı bulur
+    const { arsiv, beklemeler } = uyuyanArsiv((soru) => soru === 2); // ikinci atfın önden sorusu askıda; onu canlı bulur
     const z = gecerli(await kunyeDogrula(baglam(canliBulur(), { arsiv }), { atiflar: [{ ...YAKIN, esas_no: "2024/5122" }, YARGITAY] }));
     expect([hukum(z)[2], hukum(z, 1)[0]]).toEqual(["kunye_uyusmaz", true]);
     expect(saniye(beklemeler)).toEqual([3, 3, 8]);
@@ -1276,7 +1276,7 @@ describe("E1 (tur 5): tam künyesi bulunmayan atıfta karar numarasının arşiv
     expect([hukum(son)[2], sureler]).toEqual(["kunye_uyusmaz", [3_000, 1_500]]);
   });
 
-  // Tur 6: yanlış yazılan esas çoğunlukla başka bir gerçek karara düşer. Canlıda E. 2024/521 gerçek bir karardır (K. 2025/700); atıfın karar numarası (2025/880) arşivde E. 2024/512'nindir.
+  // Tur 6: yanlış yazılan esas çoğunlukla başka bir gerçek karara düşer. Canlıda E. 2024/521 gerçek bir karardır (K. 2025/700); atfın karar numarası (2025/880) arşivde E. 2024/512'nindir.
   describe("canlı aynı esasta başka karar gösterdiyse de sorulur (tur 6)", () => {
     const CANLIDAKI = { kimlik: "yargitay:U521", daire: "9. Hukuk Dairesi", esas_no: "2024/521", karar_no: "2025/700", karar_tarihi: "2025-04-08", resmi_link: "https://ornek.test/karar/u521", tr_uri: null };
     /** Canlı yalnız E. 2024/521'de kayıt gösterir, öbür esaslara kesin boş yanıt verir. */

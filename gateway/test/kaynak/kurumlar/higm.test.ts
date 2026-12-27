@@ -1,4 +1,4 @@
-// Hukuk İşleri genelgeleri uçtan uca: kayıtlı uyarlayıcı, üretilen manifest, sahte istemci. Sayfanın öğe yapısı 24 Aralık 2026'da kaydedilen sayfanınkidir; içerik ve belgeler uydurmadır.
+// Hukuk İşleri genelgeleri uçtan uca: kayıtlı uyarlayıcı, üretilen manifest, sahte istemci. Satırın öğe yapısı 24 Aralık 2026'da kaydedilen sayfanınkidir; içerik ve belgeler uydurmadır.
 // Kimlik denetiminin kuralları `cigm.test.ts`tedir.
 
 import { expect, test } from "vitest";
@@ -28,7 +28,7 @@ const hata = async (s: Promise<unknown>): Promise<[string, string | null]> => {
 };
 
 const satir = (dosya: string, ad: string): string =>
-  `<div class="row"><div class="col-sm-12"><i class="fas fa-file-pdf"></i> <a href="/Resimler/SayfaDokuman/${dosya}"> ${ad}</a></div></div>\n`;
+  `<div class="document"><div class="document-baslik"><i class="far fa-file-archive"></i><a href="/Resimler/SayfaDokuman/${dosya}"> ${ad}</a></div></div>\n`;
 const SAYFA = html(
   `<!DOCTYPE html><html><body><a href="/Home/SayfaDetay/ornek01012026">Mevzuat</a><div class="panel-default">${[
     satir("1901201911000101.pdf", "Tebligat &#304;&#351;lemleri &#214;rnek Konusu"),
@@ -69,6 +69,31 @@ test("kişi listesi olabilecek satır girmez; öbürleri kalır, uyarı düşmez
   }
   // İlk belgenin önünde sayfanın menüsü durur: oradaki «liste» ilk belgeyi düşürmez.
   expect((await oku("<li><a href='/x'>Sicil Listeleri</a></li><li><a href='/y'>Atama</a></li>", "Örnek Defterler ve Örnek Kayıtların Tutulması")).ogeler).toHaveLength(1);
+});
+
+test("bağlantısı kalıba uymayan genelge söylenir ve sayılır; alınmayan kişi listesi eksik sayılmaz", async () => {
+  const oku = async (...satirlar: string[]): Promise<Liste> => (await cagir("ara", html(`<html><body>${satirlar.join("")}</body></html>`)).sonuc) as Liste;
+  const BIRI = satir("19012019110001.pdf", "Örnek Defterler");
+  const KISILER = satir("19012019110009.pdf", "Örnek Uzman Listesi");
+  for (const bozuk of [satir("19012027110002.docx", "2027/1 Nolu Genelge"), satir("19012027110002.docx", "Örnek Yeni Konu"), satir("", "Örnek Yeni Konu").replace("/Resimler/SayfaDokuman/", "/Dokumanlar/a.pdf"), satir("", "Örnek Yeni Konu").replace("/Resimler/SayfaDokuman/", "/Home/Belge/12")]) {
+    const s = await oku(BIRI, KISILER, bozuk);
+    expect([s.ogeler.map((o) => o.baslik), s.uyarilar, s.okunamayan_satir], bozuk).toEqual([["Örnek Defterler"], ["ayristirma_kaymasi_olasi"], 1]);
+  }
+  const saglam = await oku(KISILER, BIRI, KISILER, BIRI);
+  expect([saglam.ogeler.length, saglam.uyarilar, saglam.okunamayan_satir]).toEqual([1, [], undefined]);
+});
+
+test("grup başlığı, boş kutu ve listenin dışındaki belge okunamayan satır sayılmaz", async () => {
+  const oku = async (...parcalar: string[]): Promise<Liste> => (await cagir("ara", html(`<html><body>${parcalar.join("")}</body></html>`)).sonuc) as Liste;
+  const BIRI = satir("19012019110001.pdf", "Örnek Defterler");
+  const BASLIK = '<div class="document-baslik">Örnek Genelgeler</div>\n<div class="document"><div class="document-baslik"></div></div>\n';
+  const DISARIDA = '<ul><li><a href="/Resimler/Dokuman/01012026.pdf">Örnek Kılavuz</a></li></ul>';
+  for (const parcalar of [[BASLIK, BIRI], [BIRI, BASLIK], [DISARIDA, BIRI], [BIRI, DISARIDA]]) {
+    const s = await oku(...parcalar);
+    expect([s.ogeler.length, s.uyarilar, s.okunamayan_satir], parcalar.join("")).toEqual([1, [], undefined]);
+  }
+  const bozuk = await oku(DISARIDA, BASLIK, BIRI, satir("19012027110002.docx", "Örnek Yeni Konu"));
+  expect([bozuk.ogeler.length, bozuk.uyarilar, bozuk.okunamayan_satir]).toEqual([1, ["ayristirma_kaymasi_olasi"], 1]);
 });
 
 test("numarası bilinen genelge denetlenir, numarasız olan olduğu gibi verilir", async () => {

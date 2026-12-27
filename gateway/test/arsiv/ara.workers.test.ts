@@ -14,6 +14,7 @@ import {
   ATIF_ONCELIGI_MODU,
   ATIF_SKORU,
   FTS_SQL_ILK,
+  FTS_SQL_KARAR,
   FTS_SQL_MAHKEME,
   FTS_SQL_TUR,
   KANUN_BICIMLERI,
@@ -590,13 +591,13 @@ describe("fts kolu", () => {
     expect(ilk.map((r) => [r.belge_kimlik, r.sira, r.puan])).toEqual(eski.map((r) => [r.belge_kimlik, r.sira, r.puan]));
     // Sıralama bm25 artan (düşük = ilgili); eşitlikte rowid.
     for (let i = 1; i < ilk.length; i++) expect(ilk[i - 1]!.puan).toBeLessThanOrEqual(ilk[i]!.puan);
-    // `arsivAra` `tur` yokken ilkini, `tur` varken ikincisini kullanır (kullanılan SQL günlük/izleme ile doğrulanır).
+    // `arsivAra` `tur` yokken ilkini, karar aramasında belge başına tek parça getiren sorguyu kullanır (kullanılan SQL günlük/izleme ile doğrulanır).
     const { db, sorgular } = izle(env.ARSIV_SICAK);
     ab.env = envKur({ ARSIV_SICAK: db });
     await arsivAra(ab, { metin: "kira bedeli" });
     await arsivAra(ab, { metin: "kira bedeli", tur: "karar" });
     expect(sorgular.filter((q) => q === FTS_SQL_ILK)).toHaveLength(1);
-    expect(sorgular.filter((q) => q === FTS_SQL_TUR)).toHaveLength(1);
+    expect(sorgular.filter((q) => q === FTS_SQL_KARAR)).toHaveLength(1);
   });
 
   test("madde_numarali_dogal_dil_sorgusunda_karar_sozcuk_kolunda_kalir", async () => {
@@ -884,8 +885,8 @@ describe("mahkeme ve tür süzgeci", () => {
   const calistir = async (sql: string, ...bag: unknown[]): Promise<{ satirlar: Satir[]; okunan: number }> => {
     const s = await DB.prepare(sql)
       .bind(...bag)
-      .all<Satir>();
-    return { satirlar: s.results, okunan: s.meta.rows_read };
+      .all<Satir & { havuz?: number }>();
+    return { satirlar: s.results.map(({ havuz: _havuz, ...satir }) => satir), okunan: s.meta.rows_read }; // `havuz` yalnız karar sorgusundadır
   };
   const mahkemeyle = (ifade: string, mahkemeler: readonly string[], azami = ADAY_SAYISI) => {
     const { yon, araliklar } = kimlikAraliklari(mahkemeler);
@@ -924,11 +925,16 @@ describe("mahkeme ve tür süzgeci", () => {
     expect(await kimlikler({ mahkemeler: ["istinaf"] })).toEqual([]);
   });
 
-  test("her_mahkeme_kumesinde_sonuc_bagimsiz_kuralla_ayni: bütün kararlar puan sırasıyla, önekle süzülmüş, ilk 50", async () => {
+  test("her_mahkeme_kumesinde_sonuc_bagimsiz_kuralla_ayni: bütün kararlar en iyi parçalarının puan sırasıyla, önekle süzülmüş, ilk 50", async () => {
     await karisikYaz();
+    const dolgu = "Dosya kapsamındaki sentetik açıklama metni. ".repeat(60);
+    for (const [i, k] of [karar({ kimlik: "yargitay:uzun", esas_no: "2017/1", karar_no: "2018/1" }), aym(900)].entries())
+      await yazBelge(ab, k, Array.from({ length: 6 }, (_, n) => `${n + 1}. ${"Kira bedeli. ".repeat(1 + ((n + i) % 3))}${dolgu}`).join("\n\n"), { vektorle: false });
     const ifade = ftsSorgusu("kira bedeli").ifade!;
-    const { satirlar: hepsi } = await calistir(BASVURU_SQL, ifade, "karar", 10_000, 800);
-    expect(hepsi).toHaveLength(60 + 20 + 12 + 9 + 7 + 3 + 3 + 3);
+    const { satirlar: parcalar } = await calistir(BASVURU_SQL, ifade, "karar", 10_000, 800);
+    const hepsi = parcalar.filter((s, i) => parcalar.findIndex((x) => x.belge_kimlik === s.belge_kimlik) === i);
+    expect(hepsi).toHaveLength(60 + 20 + 12 + 9 + 7 + 3 + 3 + 3 + 2);
+    expect(parcalar.length).toBeGreaterThan(hepsi.length + 5); // önkoşul: iki kararın birden çok parçası eşleşti
     let kesilen = 0;
     for (const mahkemeler of altKumeler()) {
       const beklenen = hepsi.filter((s) => mahkemesi(s.belge_kimlik) === null || mahkemeler.includes(mahkemesi(s.belge_kimlik)!));
@@ -957,6 +963,18 @@ describe("mahkeme ve tür süzgeci", () => {
     expect((await arsivAra(ab, { metin: "kira bedeli", tur: "karar", mahkemeler: YUKSEK })).isabetler).toEqual(suzgecsiz.isabetler);
   });
 
+  test.each([["mahkeme süzgeciyle", YUKSEK], ["süzgeçsiz", undefined]] as const)("tek_uzun_karar: 67 parçalık karar kısa kararların yerini almaz (%s)", async (_ad, mahkemeler) => {
+    const dolgu = "Dosya kapsamındaki sentetik açıklama metni. ".repeat(60);
+    await yazBelge(ab, karar({ kimlik: "yargitay:99", esas_no: "2020/99", karar_no: "2021/99" }), Array.from({ length: 67 }, (_, i) => `${i + 1}. Kira alacağı kira alacağı. ${dolgu}`).join("\n\n"), { vektorle: false });
+    expect(await DB.prepare("SELECT COUNT(*) AS n FROM parca").first("n")).toBeGreaterThan(ADAY_SAYISI);
+    // Kısa kararlar sözü bir kez ve uzun metin içinde taşır: puanları uzun kararın bütün parçalarının gerisindedir.
+    for (let i = 0; i < 12; i++) await yazBelge(ab, karar({ kimlik: `yargitay:k${i}`, esas_no: `2020/${100 + i}`, karar_no: `2021/${200 + i}` }), `Kira alacağı. ${dolgu}${dolgu.slice(0, 400)}`, { vektorle: false });
+    const s = await arsivAra(ab, { metin: "kira alacağı", tur: "karar", ...(mahkemeler === undefined ? {} : { mahkemeler }) });
+    expect(new Set(s.isabetler.map((i) => i.belge_kimlik)).size).toBe(13);
+    expect(s.isabetler[0]!.belge_kimlik).toBe("tr://yargitay/3-hukuk-dairesi/2020-99/2021-99"); // sıra değişmez: uzun karar yine başta
+    expect(s.havuzDolu).toBeUndefined();
+  });
+
   test("sorgu_dizin_kullanir: eşleşme bir kez çalışır, `parca` ve `belge` taranmaz", async () => {
     await kararlariYaz();
     for (const mahkemeler of [YUKSEK, ["aym"], ["aym", "istinaf"]]) {
@@ -973,11 +991,12 @@ describe("mahkeme ve tür süzgeci", () => {
     }
   });
 
-  test("okunan_satir: mahkeme süzgeçli sorgu, eşleşen her parçanın satırına bakan sorgudan az satır okur", async () => {
+  test("okunan_satir: parça satırı yalnız havuz için okunur; eşleşme sayısıyla büyümez", async () => {
     await karisikYaz();
     const ifade = ftsSorgusu("kira bedeli").ifade!;
-    const basvuru = (await calistir(BASVURU_SQL, ifade, "karar", ADAY_SAYISI, 800)).okunan;
-    for (const mahkemeler of [YUKSEK, ["aym"]]) expect((await mahkemeyle(ifade, mahkemeler)).okunan, mahkemeler.join("+")).toBeLessThan(basvuru);
+    const AZ = 2; // havuz (`AZ` × kat) eşleşen karar sayısının çok altında
+    const basvuru = (await calistir(BASVURU_SQL, ifade, "karar", AZ, 800)).okunan;
+    for (const mahkemeler of [YUKSEK, ["aym"]]) expect((await mahkemeyle(ifade, mahkemeler, AZ)).okunan, mahkemeler.join("+")).toBeLessThan(basvuru);
   });
 
   test("tur_suzgeci_basvuruyla_ayni: 26 sorgu, üç tür; aynı parçalar, aynı puan, aynı sıra", async () => {
@@ -990,7 +1009,7 @@ describe("mahkeme ve tür süzgeci", () => {
       for (const [tur, yon] of [["mevzuat", 1], ["karar", 0], ["rg", 1]] as const) {
         const { satirlar: beklenen } = await calistir(BASVURU_SQL, ifade, tur, ADAY_SAYISI, 800);
         if (beklenen.length === ADAY_SAYISI) kesilen++;
-        expect((await calistir(FTS_SQL_TUR, ifade, tur, yon, ADAY_SAYISI, 800)).satirlar, `${sorgu}, ${tur}`).toEqual(beklenen);
+        expect((await calistir(tur === "karar" ? FTS_SQL_KARAR : FTS_SQL_TUR, ifade, tur, yon, ADAY_SAYISI, 800)).satirlar, `${sorgu}, ${tur}`).toEqual(beklenen); // her karar tek parça
       }
     }
     expect(kesilen).toBeGreaterThan(20); // aday sınırı çoğu sorguda gerçekten kesiyor
@@ -1002,13 +1021,13 @@ describe("mahkeme ve tür süzgeci", () => {
     const bul = async (tur: "mevzuat" | "karar"): Promise<string[]> => (await arsivAra(ab, { metin: "kira", tur })).isabetler.map((i) => i.belge_kimlik);
     expect(await bul("mevzuat")).toEqual(["~son:1"]);
     expect(await bul("karar")).toEqual([]);
-    expect(FTS_SQL_TUR).not.toMatch(/[\u{10000}-\u{10FFFF}]/u); // Windows'ta wrangler U+10FFFF geçen komutta düşer
+    expect(FTS_SQL_TUR + FTS_SQL_KARAR).not.toMatch(/[\u{10000}-\u{10FFFF}]/u); // Windows'ta wrangler U+10FFFF geçen komutta düşer
   });
 
   test("tur_suzgeci_dizin_kullanir: eşleşme bir kez çalışır, eşleşen parçaların satırına bakılmaz", async () => {
     await kararlariYaz();
     for (const [tur, yon] of [["mevzuat", 1], ["karar", 0]] as const) {
-      const r = await DB.prepare(`EXPLAIN QUERY PLAN ${FTS_SQL_TUR}`).bind('kok:"kira"', tur, yon, ADAY_SAYISI, 800).all<{ detail: string }>();
+      const r = await DB.prepare(`EXPLAIN QUERY PLAN ${tur === "karar" ? FTS_SQL_KARAR : FTS_SQL_TUR}`).bind('kok:"kira"', tur, yon, ADAY_SAYISI, 800).all<{ detail: string }>();
       const plan = r.results.map((x) => x.detail).join("\n");
       expect(plan).toMatch(/SCAN parca_fts VIRTUAL TABLE INDEX 0:M/);
       expect(plan).not.toMatch(/VIRTUAL TABLE INDEX \d+:=/); // eşleşme kümedeki her parça için baştan koşmaz
@@ -1024,7 +1043,7 @@ describe("mahkeme ve tür süzgeci", () => {
     const baglanan: unknown[][] = [];
     const db = new Proxy(env.ARSIV_SICAK, {
       get(hedef, ad) {
-        if (ad === "prepare") return (sql: string) => (sql === FTS_SQL_TUR ? { bind: (...b: unknown[]) => (baglanan.push(b.slice(1, 4)), hedef.prepare(sql).bind(...b)) } : hedef.prepare(sql));
+        if (ad === "prepare") return (sql: string) => (sql === FTS_SQL_TUR || sql === FTS_SQL_KARAR ? { bind: (...b: unknown[]) => (baglanan.push(b.slice(1, 4)), hedef.prepare(sql).bind(...b)) } : hedef.prepare(sql));
         const v = Reflect.get(hedef, ad, hedef);
         return typeof v === "function" ? v.bind(hedef) : v;
       },
@@ -1034,13 +1053,13 @@ describe("mahkeme ve tür süzgeci", () => {
     expect(baglanan).toEqual([["karar", 0, ADAY_SAYISI], ["mevzuat", 1, ADAY_SAYISI], ["rg", 1, ADAY_SAYISI]]);
   });
 
-  test("suzgec_yoksa_bugunku_sorgu: `mahkemeler` verilmeyen karar aramasında ve öbür türlerde SQL değişmez", async () => {
+  test("her_turun_kendi_sorgusu: belge başına tek parça yalnız karar aramasındadır", async () => {
     await kararlariYaz();
     const { db, sorgular } = izle(env.ARSIV_SICAK);
     ab.env = envKur({ ARSIV_SICAK: db });
     const ftsler = (): string[] => sorgular.splice(0).filter((q) => q.includes("parca_fts MATCH"));
     await arsivAra(ab, { metin: "kira", tur: "karar" });
-    expect(ftsler()).toEqual([FTS_SQL_TUR]);
+    expect(ftsler()).toEqual([FTS_SQL_KARAR]);
     await arsivAra(ab, { metin: "kira", tur: "mevzuat" });
     expect(ftsler()).toEqual([FTS_SQL_TUR]);
     await arsivAra(ab, { metin: "kira" });

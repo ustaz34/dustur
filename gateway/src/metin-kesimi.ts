@@ -1,5 +1,7 @@
 // Metin kesme yardımcıları (`derinlik.ts` ile `mevzuat-derinlik.ts` ortak kullanır). Saf ve eşzamanlıdır; uzunluklar UTF-16 kod birimidir, vekil çifti hiçbir yerde bölünmez.
 
+import { gorunmezsiz } from "./gorunmez";
+
 const yuksekVekilMi = (kod: number) => kod >= 0xd800 && kod <= 0xdbff;
 const dusukVekilMi = (kod: number) => kod >= 0xdc00 && kod <= 0xdfff;
 
@@ -9,7 +11,7 @@ export function vekilCiftiOrtasi(metin: string, i: number): boolean {
 }
 
 export function tekSatir(s: string): string {
-  return s.replace(/\s+/g, " ").trim();
+  return gorunmezsiz(s).replace(/\s+/g, " ").trim();
 }
 
 /** En çok `azami` karaktere kırpar (vekil çiftini bölmez); kırpıldıysa sonuna "…" ekler. */

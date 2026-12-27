@@ -732,6 +732,24 @@ test("hepsi_calisirken_durani_sayar", () => {
   expect(takvimle({ dini: yalnizYillar(2026, 2027).dini })).toEqual(TEMIZ);
 });
 
+test("hepsi_son_kirk_bes_gunde_kalan_gunu_soyler", () => {
+  // damga 15 Aralık 2026: son taze gün 13 Haziran 2027 (İstanbul)
+  const kok = kur((d) => terfi(d, ...HEPSI));
+  expect(kos("--kok", kok).kod).toBe(0);
+  const satirlar = (gun: string, ...kip: string[]) => {
+    vi.setSystemTime(new Date(`${gun}T09:00:00Z`));
+    const { kod, cikti } = kos("--kok", kok, ...kip);
+    return [kod, cikti.split("\n").filter((s) => s.includes("gün kaldı"))];
+  };
+  const kaldi = (n: number) => [0, [`doğrulama: ${n} gün kaldı (son gün 2027-06-13); yenilenmezse ertesi gün hiçbir süre hesaplanmaz`]];
+  expect(satirlar("2027-04-28", "--hepsi")).toEqual([0, []]);
+  expect(satirlar("2027-04-29", "--hepsi")).toEqual(kaldi(45));
+  expect(satirlar("2027-06-12", "--hepsi")).toEqual(kaldi(1));
+  expect(satirlar("2027-06-13", "--hepsi")).toEqual(kaldi(0));
+  expect(satirlar("2027-06-14", "--hepsi")).toEqual([1, []]); // artık «uyarı» satırları konuşur
+  expect(satirlar("2027-06-12", "--kontrol")).toEqual([0, []]);
+});
+
 test("hepsi_yazmaz_ve_guncelligi_de_sinar", () => {
   const kok = kur((d) => terfi(d, ...HEPSI));
   expect(kos("--kok", kok, "--hepsi")).toMatchObject({ kod: 1, cikti: expect.stringContaining("dosya yok") });

@@ -13,7 +13,7 @@ import type { SogukKunye } from "../../src/arsiv/tipler";
 import type { Atif, KararAtfi } from "../../src/atif-ayikla";
 import type { BekciDurumu, CagriIstegi, Saat } from "../../src/bekci";
 import type { FederasyonBaglami, FederasyonManifestleri } from "../../src/federasyon";
-import { ARSIV_SON_GUN, kunyeDogrula, kunyeDogrulaDetay } from "../../src/kunye-dogrula";
+import { kunyeDogrula, kunyeDogrulaDetay } from "../../src/kunye-dogrula";
 import { sha256Hex } from "../../src/ozet";
 import type { CagriSonucu, DogrulamaSonucu, Kunye, MevzuatKunye, Sebep, Sonuc } from "../../src/tipler";
 import { slug } from "../../src/tr-uri";
@@ -146,6 +146,8 @@ type ArsivAyari = {
   kunyeSorulunca?: () => void;
   /** Karar numarasının sahibini soran sorgu (`kunye_daire_karar`) çalışırken; fırlatırsa D1 hatasıdır. */
   sahipSorulunca?: () => void | Promise<never>;
+  /** Arşivin sınır günü; `null`: arşivde Yargıtay kararı yok, `"hata"`: okunamıyor. */
+  sonGun?: string | null;
   /** Kaçıncı büyük okumadan sonra aylık kota dolar. */
   kotaBiter?: number;
   /** Kaçıncı büyük okumadan sonra çağrının okuma payı biter. */
@@ -185,6 +187,11 @@ function arsivle(d: Duzen, kayitlar: readonly Kayit[], o: ArsivAyari = {}): Duze
   const soguk = {
     prepare: (sql: string) =>
       deyim(async (bag) => {
+        if (sql.startsWith("SELECT karar_tarihi FROM kunye ")) {
+          const { sonGun = "2021-11-02" } = o;
+          if (sonGun === "hata") throw new Error("D1");
+          return { results: sonGun === null ? [] : [{ karar_tarihi: sonGun }], meta: { rows_read: 1 } };
+        }
         const sahip = sql.includes("INDEXED BY kunye_daire_karar");
         if (sahip) await o.sahipSorulunca?.();
         const results = satirlar.filter((k) => bag.includes(k.normal) && bag.includes(k.source) && bag.includes(k.karar_no) && (sahip || bag.includes(k.esas_no)));
@@ -393,18 +400,18 @@ describe("işaretlenmeyen atıf", () => {
       d.bekci.yanit("bedesten/ara", ({ govde }) => ({ tamam: true, veri: (govde as { karar_yil?: number }).karar_yil === undefined ? { ogeler: [kunyesi(KAYIT)], toplam: 2, uyarilar: ["eksik_esas_no"] } : { ogeler: [], toplam: 1, uyarilar: ["eksik_esas_no"] } }));
       return d;
     };
-    test.each<[string, (d: Duzen) => Duzen]>([
-      ["öğe atlandı", atlanan],
+    test.each<[string, (d: Duzen) => Duzen, unknown?]>([
+      ["öğe atlandı", atlanan, ["bilinmiyor", "bilinmiyor", "kaynak_erisilemedi"]], // kaynak bu numarayla bir kayıt sayıyor: atıftaki karar o satır olabilir
       ["esas numarası okunamayan öğe", (d) => (d.bekci.yanit("bedesten/ara", arama([kunyesi(KAYIT), kunyesi({ ...KAYIT, esas: "2024/6327 Esas", karar: "2025/9155" })], ["esas_no_bicimi"])), d)],
       ["başka esasın öğesi", (d) => (d.bekci.yanit("bedesten/ara", arama([kunyesi(KAYIT), kunyesi({ ...KAYIT, esas: "2023/1" })])), d)],
       ["kanarya bozuk", (d) => ((d.bekci.durumu = { devre: "kapali", son_kanarya: { bedesten: { durum: "bozuk" } } } as unknown as BekciDurumu), saglikli(d))],
       ["devre 30 sn önce açıldı", (d) => ((d.bekci.durumu = { devre: "kapali", son_engel_zamani: new Date(d.saat.now - 30_000).toISOString(), son_kanarya: {} } as unknown as BekciDurumu), saglikli(d))],
       ["istemcide süzüldü", (d) => (d.bekci.yanit("bedesten/ara", arama([kunyesi(KAYIT)], ["istemci_tarafi_suzme"])), d)],
-    ])("eksik_yanitta_uyusmaz_isaretlenmez: %s", async (_ad, kur) => {
+    ])("eksik_yanitta_uyusmaz_isaretlenmez: %s", async (_ad, kur, hukum = UYUSMAZ) => {
       for (const arsivli of [false, true]) {
         const d = kur(duzen());
         const r = await sor(arsivli ? arsivle(d, []) : d, ATIF);
-        expect([hukmu(r), isaretler(r)]).toEqual([UYUSMAZ, []]);
+        expect([hukmu(r), isaretler(r)]).toEqual([hukum, []]);
       }
       expect(isaretler(await sor(saglikli(duzen()), ATIF))).toEqual([0]);
     });
@@ -476,7 +483,7 @@ describe("işaretlenmeyen atıf", () => {
     });
   });
 
-  test("arşivin kesin yanıtı işareti yalnız geri koyar: hükmün işaretlemediği atıfa işaret koymaz", async () => {
+  test("arşivin kesin yanıtı işareti yalnız geri koyar: hükmün işaretlemediği atfa işaret koymaz", async () => {
     const yakin = atifi(KAYIT, { karar_no: "2025/701" });
     const eskiYil = { ...UYDURMA, esas_no: "2009/7741", karar_no: "2010/9155" };
     // Karar numaralarının arşivde hiç sahibi yok; sonra ikisinin de sahibi uzak bir esas.
@@ -702,7 +709,7 @@ describe("hükmü açıklayan not", () => {
     expect(hukumNotu === null).toBe(temiz && ihtiyat !== true);
   });
 
-  test("hukum_notu_hukmu_aciklar: ortak not iki atıfın da notudur, sırayı ve boyu sonuçlarla tutar", async () => {
+  test("hukum_notu_hukmu_aciklar: ortak not iki atfın da notudur, sırayı ve boyu sonuçlarla tutar", async () => {
     const r = await sor(kanunlar(kararlar(duzen()), KANUN), { ...UYDURMA, daire: "9. HD" }, madde("5"), { ...UYDURMA, esas_no: "2023/7742" }, madde("63"));
     expect(r.hukumNotu).toHaveLength(4);
     const [a, b, c, e] = r.hukumNotu;
@@ -712,7 +719,7 @@ describe("hükmü açıklayan not", () => {
     expect(r.zarf.sorgu_yorumu.notlar[e!.yer!]).toMatch(/^atif_4: madde 63 yok/);
   });
 
-  test("hukum_notu_hukmu_aciklar: süresi yetmeyen atıfı çağrının notu açıklar", async () => {
+  test("hukum_notu_hukmu_aciklar: süresi yetmeyen atfı çağrının notu açıklar", async () => {
     const d = duzen();
     d.bekci.yanit("bedesten/ara", () => ((d.saat.now += 50_000), hata("zaman_asimi")));
     const r = await sor(d, UYDURMA);
@@ -824,7 +831,7 @@ describe("arşive bakılamadığı için yarım kalan atıf", () => {
     expect([hukmu(s, 0), [...s.yarimKalan]]).toEqual([YOK, [[0, "sure"], [1, "sure"]]]);
   });
 
-  test("canlıya da ulaşılamadıysa atıfın hata kodu bunu söyler, arşivin nedeni yine döner", async () => {
+  test("canlıya da ulaşılamadıysa atfın hata kodu bunu söyler, arşivin nedeni yine döner", async () => {
     const d = duzen();
     d.bekci.yanit("bedesten/ara", hata("http_503"));
     const r = await sor(arsivle(d, [], { payBiter: 0 }), UYDURMA);
@@ -861,7 +868,7 @@ describe("arşiv kararın gününü kapsamıyor", () => {
   test("esas_denetlenemedi_adayla_doner: arşivin son gününden sonraki karar", async () => {
     for (const [atif, denetlenemedi] of [
       [eski("2020/9155"), false],
-      [eski("2021/9155", ARSIV_SON_GUN.Yargıtay), false],
+      [eski("2021/9155", "2021-11-02"), false],
       [eski("2021/9155", "2021-11-03"), true],
       [eski("2021/9155"), true], // günü bilinmiyor: yılın son günü sayılır
       [eski("2020/9155", "2021-12-01"), false], // tarih numaranın yılında değil: numara esas alınır
@@ -870,6 +877,23 @@ describe("arşiv kararın gününü kapsamıyor", () => {
       const r = await sor(arsivle(kararlar(duzen()), []), atif);
       expect([hukmu(r), isaretler(r), [...r.esasDenetlenemedi]], JSON.stringify(atif)).toEqual([YOK, [0], denetlenemedi ? [0] : []]);
     }
+  });
+
+  test("arşivin son günü arşivden okunur: yeni karar yüklenince ek kendiliğinden kalkar", async () => {
+    const d = duzen();
+    d.saat.now += 2 * 3_600_000; // okunan gün bir saat bellekte kalır: öbür testlerinki kullanılmasın
+    const r = await sor(arsivle(kararlar(d), [], { sonGun: "2024-12-31" }), eski("2024/9155"), eski("2025/9155"));
+    expect([isaretler(r), [...r.esasDenetlenemedi]]).toEqual([[0, 1], [1]]);
+  });
+
+  test.each<[string, string | null, number]>([
+    ["okunamadı", "hata", 4],
+    ["arşivde Yargıtay kararı yok", null, 6],
+  ])("arşivin son günü bilinmiyorsa esas denetlenmemiş sayılır (%s)", async (_ad, sonGun, saat) => {
+    const d = duzen();
+    d.saat.now += saat * 3_600_000;
+    const r = await sor(arsivle(kararlar(d), [], { sonGun }), eski("2020/9155"));
+    expect([hukmu(r), isaretler(r), [...r.esasDenetlenemedi]]).toEqual([YOK, [0], [0]]);
   });
 
   test("esas_denetlenemedi_adayla_doner: arşiv kurulu değilse hiçbir karar adayının esası denetlenmemiştir", async () => {
@@ -922,7 +946,7 @@ describe("kaynak kararı içermeyebilir", () => {
     // Arşive de bakılamadı: «uyuşmuyor» denmez, kaynağın eksiği değişmez.
     const kotali = await sor(arsivle(kararlar(duzen(), DANISTAY), [], { kotaBiter: 0 }), atifi(DANISTAY, { karar_no: "2025/9155" }));
     expect([hukmu(kotali), [...kotali.yarimKalan], [...kotali.kapsamEksik]]).toEqual([["bilinmiyor", "bilinmiyor", null], [[0, "kota"]], [0]]);
-    // Numarası okunamayan tek kaydın günü de atıfınki değil.
+    // Numarası okunamayan tek kaydın günü de atfınki değil.
     const celisik = await sor(kararlar(duzen(), { ...DANISTAY, karar: "-", tarih: "2025-02-10" }), atifi(DANISTAY, { tarih: "2025-06-03" }));
     expect([hukmu(celisik), [...celisik.kapsamEksik]]).toEqual([["bilinmiyor", "bilinmiyor", "bulunamadi"], [0]]);
   });

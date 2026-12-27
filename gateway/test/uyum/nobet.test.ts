@@ -10,7 +10,9 @@ import type { ArsivBaglami } from "../../src/arsiv/baglam";
 import type { FederasyonBaglami } from "../../src/federasyon";
 import { BILINEN_UYARI_ONEKLERI, BILINEN_UYARILAR, KaynakNobeti, type UyumSonucu } from "../../src/tipler";
 import {
+  dayanakNobeti,
   dayanilanKanunlar,
+  dayanilanNolar,
   kanunuKarsilastir,
   NOBET_ARALIK_GUN,
   NOBET_ESKI_GUN,
@@ -22,22 +24,28 @@ import {
   type NobetDurumu,
 } from "../../src/uyum/nobet";
 import type { Katalog, Kural } from "../../src/uyum/tipler";
+import { maddeAdi } from "../../src/hesap/madde-izi";
+import type { SureKatalogu } from "../../src/hesap/tipler";
 import kurallarJson from "../../src/uretilen/kurallar.json";
+import surelerJson from "../../src/uretilen/sureler.json";
+import { dogrula } from "./nobet-ortak";
 import { DEPO_KOKU } from "./yardimci";
 import { uyumYasakSozBul } from "../yardimci/uyum-yasak-sozler";
 
 const KATALOG = kurallarJson as unknown as Katalog;
+const SURELER = surelerJson as unknown as SureKatalogu;
 
 // --- uydurma katalog ve kanun ------------------------------------------------------------------------------------------------------
 
 type Dayanak = readonly [tr_uri: string, alinti: string];
-const kural = (kimlik: string, dayanaklar: readonly Dayanak[], ek: { surum?: number; durum?: string; istisnalar?: readonly Dayanak[]; dogrulama?: string } = {}): Kural =>
+/** Dayanakların izi yazılmamıştır: ilk okunan metin doğrulanmış sayılır, sonrakiler ona göre ölçülür. Doğrulanmış metnin iziyle karşılaştırma «doğrulanmış metin» bölümünde ve gece turu sınamalarındadır. */
+const kural = (kimlik: string, dayanaklar: readonly Dayanak[], ek: { surum?: number; durum?: string; istisnalar?: readonly Dayanak[] } = {}): Kural =>
   ({
     kimlik,
     surum: ek.surum ?? 1,
     durum: ek.durum ?? "ajan_incelemeli",
-    dayanaklar: dayanaklar.map(([tr_uri, alinti]) => ({ tr_uri, alinti, dogrulama_tarihi: ek.dogrulama ?? null })),
-    istisnalar: (ek.istisnalar ?? []).map(([tr_uri, alinti]) => ({ dayanak: { tr_uri, alinti, dogrulama_tarihi: ek.dogrulama ?? null }, ozet: "özet" })),
+    dayanaklar: dayanaklar.map(([tr_uri, alinti]) => ({ tr_uri, alinti, metin_sha256: null })),
+    istisnalar: (ek.istisnalar ?? []).map(([tr_uri, alinti]) => ({ dayanak: { tr_uri, alinti, metin_sha256: null }, ozet: "özet" })),
   }) as unknown as Kural;
 const katalog = (...kurallar: Kural[]): Katalog => ({ katalog_surumu: "0123456789ab", kurallar });
 
@@ -77,7 +85,7 @@ test("maddenin izi, ardındaki fasıl satırıyla alınır", async () => {
 
 type Izler = Parameters<typeof kanunuKarsilastir>[2];
 /** Uydurma kanunun metni olmayan bir önceki okuma: her madde değişmiş görünür. */
-const BASKA_IZ = { iz: "0".repeat(32), notlar: [], dipnot: 9 };
+const BASKA_IZ = { iz: "0".repeat(32), notlar: [], dipnot: 9, metin: null, dogrulanan: { "": "0".repeat(32) } };
 /** Her maddeye bir kural: işaretlenen kuralın adı değişen maddenin numarasıdır. */
 const DENEME = katalog(...MADDELER.map((m) => kural(`deneme.madde_${m.no}`, [[`tr://kanun/9901/m${m.no}/f1`, alinti(m.no)]])));
 const DAYANAKLAR = dayanilanKanunlar(DENEME).get("9901")!;
@@ -102,10 +110,10 @@ describe("dayanılan kanunlar", () => {
   });
 
   test("istisna_dayanagi_ve_onekli_madde_de_okunur", () => {
-    const k = katalog(kural("a.b", [["tr://kanun/9901/m3/f2", "asıl"]], { surum: 4, istisnalar: [["tr://kanun/9901/ek-m4", "istisna"], ["tr://kanun/9902/gecici-m1", "geçici"]] }));
+    const k = katalog(kural("a.b", [["tr://kanun/9901/m3/f2", "asıl"]], { istisnalar: [["tr://kanun/9901/ek-m4", "istisna"], ["tr://kanun/9902/gecici-m1", "geçici"]] }));
     expect([...dayanilanKanunlar(k)]).toEqual([
-      ["9901", [{ madde: "3", alintilar: [{ kimlik: "a.b", surum: 4, alinti: "asıl", dogrulama: null }] }, { madde: "ek 4", alintilar: [{ kimlik: "a.b", surum: 4, alinti: "istisna", dogrulama: null }] }]],
-      ["9902", [{ madde: "geçici 1", alintilar: [{ kimlik: "a.b", surum: 4, alinti: "geçici", dogrulama: null }] }]],
+      ["9901", [{ madde: "3", alintilar: [{ kimlik: "a.b", alinti: "asıl", metin_sha256: null }] }, { madde: "ek 4", alintilar: [{ kimlik: "a.b", alinti: "istisna", metin_sha256: null }] }]],
+      ["9902", [{ madde: "geçici 1", alintilar: [{ kimlik: "a.b", alinti: "geçici", metin_sha256: null }] }]],
     ]);
   });
 
@@ -123,6 +131,28 @@ describe("dayanılan kanunlar", () => {
     expect([...dayanilanKanunlar(k).keys()]).toEqual(["9901"]);
     expect(okunmayanDayanaklar(k)).toBe(3);
   });
+
+  test("sure_dosyalarinin_dayanaklari_da_okunur", () => {
+    const [uyum, hepsi] = [dayanilanKanunlar(KATALOG), dayanilanKanunlar(KATALOG, SURELER)];
+    expect([...hepsi.keys()]).toEqual(["193", "213", "657", "2004", "2429", "2577", "4857", "5326", "5411", "5651", "6100", "6102", "6493", "6502", "6563", "6698", "7036", "7201", "7545"]);
+    const sureninki = [...hepsi].flatMap(([no, m]) => m.flatMap(({ madde, alintilar }) => alintilar.filter((a) => a.kimlik.startsWith("sure:")).map((a) => ({ ad: `${no}/${madde}`, ...a }))));
+    expect(new Set(sureninki.map((a) => a.ad)).size).toBe(31);
+    // izi olmayan dayanakta yalnız ilk okunan metin temel alınırdı; aynı maddeye dayanan herkes aynı metne göre yazılmıştır
+    for (const [no, maddeler] of hepsi) {
+      for (const { madde, alintilar } of maddeler) {
+        expect(new Set(alintilar.map((a) => a.metin_sha256)).size, `${no} m.${madde}`).toBe(1);
+        expect(alintilar[0]!.metin_sha256, `${no} m.${madde}`).toMatch(/^[0-9a-f]{64}$/);
+      }
+    }
+    // süre dosyaları uyum kurallarının listesini değiştirmez, yalnız ekler
+    for (const [no, maddeler] of uyum) for (const m of maddeler) expect(hepsi.get(no)!.find((h) => h.madde === m.madde)!.alintilar.filter((a) => !a.kimlik.startsWith("sure:")), `${no} m.${m.madde}`).toEqual(m.alintilar);
+    expect([...dayanilanNolar()]).toEqual([...hepsi.keys()]);
+  });
+
+  test("dayanagi_olan_her_sure_dosyasi_ve_iki_ortak_dosya_listededir", () => {
+    const kimlikler = new Set([...dayanilanKanunlar(katalog(), SURELER).values()].flat().flatMap((m) => m.alintilar.map((a) => a.kimlik)));
+    expect([...kimlikler].sort()).toEqual([...SURELER.sureler.filter((s) => s.dayanaklar.length > 0).map((s) => `sure:${s.sure}`), "sure:sayim", "sure:tatil-gunleri"].sort());
+  });
 });
 
 // --- karşılaştırma -----------------------------------------------------------------------------------------------------------------
@@ -131,7 +161,7 @@ describe("dayanılan kanunlar", () => {
 const dipnotKaydir = (metin: string): string => metin.replace(/\[(\d+)\]/g, (_, n: string) => `[${Number(n) + 1}]`).replaceAll("belirlenir.13", "belirlenir.14");
 
 describe("kanunuKarsilastir", () => {
-  test("ilk_okumada_yalniz_alinti_bakilir", async () => {
+  test("izi_yazilmamis_dayanakta_ilk_okumada_yalniz_alinti_bakilir", async () => {
     const s = await karsilastir(uygula(govdede(4, "15 gün", "20 gün")), {});
     expect(s.isaretler).toEqual({ 4: "alinti_yok" });
     expect(Object.keys(s.yeni)).toHaveLength(20);
@@ -218,7 +248,10 @@ describe("kanunuKarsilastir", () => {
     const s = await karsilastir(uygula(govdede(10, "yazılı yapılır", "noter eliyle yapılır")));
     expect(s.isaretler).toEqual({ 10: "metin_degisti" });
     expect(s.yeni["10"]!.iz).not.toBe((await ilkOkuma())["10"]!.iz);
-    expect((await karsilastir(uygula(govdede(10, "yazılı yapılır", "noter eliyle yapılır")), s.yeni)).isaretler).toEqual({}); // yeni metin temel alındı
+    // aynı metin yeniden okununca da fark sürer: karşılaştırma önceki okumayla değil, doğrulanmış metinledir
+    const yine = await karsilastir(uygula(govdede(10, "yazılı yapılır", "noter eliyle yapılır")), s.yeni);
+    expect([yine.isaretler, yine.degisen]).toEqual([{ 10: "metin_degisti" }, []]);
+    expect((await karsilastir(kanunMetni(MADDELER), yine.yeni)).isaretler).toEqual({});
   });
 
   test("ayni_maddeye_dayanan_her_kural_isaretlenir", async () => {
@@ -278,7 +311,8 @@ describe("dipnot numarası", () => {
     const s = await karsilastir(kaymis);
     expect(s.isaretler).toEqual({});
     expect(s.bicimDegisikligi).toBe(false); // «biçim değişikliği» diye geçiştirilmedi: izler aynı
-    expect(s.yeni).toEqual(await ilkOkuma());
+    const izleri = (m: Izler) => Object.values(m).map((k) => k!.iz);
+    expect(izleri(s.yeni)).toEqual(izleri(await ilkOkuma()));
   });
 
   test("alintinin_icindeki_dipnot_numarasi_alintiyi_dusurmez", async () => {
@@ -409,8 +443,10 @@ describe("biçim değişikliği", () => {
     const s = await karsilastir(uygula(...ilkMaddeler(11)));
     expect(s.bicimDegisikligi).toBe(true);
     expect(s.bulgular).toEqual([]);
-    expect(s.degisen).toBe(11);
-    expect(s.yeni["1"]!.iz).not.toBe((await ilkOkuma())["1"]!.iz); // yeni metin temel alınır
+    expect(s.degisen).toHaveLength(11);
+    expect(s.yeni["1"]!.iz).not.toBe((await ilkOkuma())["1"]!.iz);
+    expect((await karsilastir(uygula(...ilkMaddeler(11)), s.yeni)).isaretler).toEqual({}); // yeni yazım doğrulanmış metin sayılır
+    expect((await karsilastir(uygula(...ilkMaddeler(11), govdede(2, "otuz gün", "kırk gün")), s.yeni)).isaretler).toEqual({ 2: "metin_degisti" });
     const yarisi = await karsilastir(uygula(...ilkMaddeler(10)));
     expect(yarisi.bicimDegisikligi).toBe(false);
     expect(Object.keys(yarisi.isaretler)).toHaveLength(10);
@@ -488,25 +524,56 @@ describe("toplu değişiklik", () => {
   });
 });
 
-describe("yeni doğrulanmış kural", () => {
-  const maddeler = (dogrulama: string, alintisi = alinti(5)) => dayanilanKanunlar(katalog(kural("a.b", [["tr://kanun/9901/m5", alintisi]], { dogrulama }))).get("9901")!;
-  const nedenler = async (metin: string, m: ReturnType<typeof maddeler>, sonOkuma: string | null) => (await kanunuKarsilastir(metin, m, await ilkOkuma(), sonOkuma))!.bulgular.map((b) => b.neden);
-  const degisen = () => uygula(govdede(5, "otuz gün", "kırk gün"));
+describe("doğrulanmış metin", () => {
+  /** Kuralların hepsi `metin` doğrulanarak yazılmış gibi. */
+  const gore = async (metin: string) => dayanilanKanunlar(await dogrula(DENEME, { "9901": metin }, 1)).get("9901")!;
+  const oku = async (metin: string, maddeler: Awaited<ReturnType<typeof gore>>, onceki: Izler = {}) => {
+    const s = (await kanunuKarsilastir(metin, maddeler, onceki))!;
+    return { ...s, isaretler: Object.fromEntries(s.bulgular.map((b) => [Number(b.madde), b.neden])) };
+  };
+  const ASIL = kanunMetni(MADDELER);
+  const farkli = uygula(govdede(3, "otuz gün", "kırk gün"), govdede(5, "15 gün", "20 gün"), degistir(8, () => null));
 
-  test("onceki_okumadan_sonra_dogrulanan_kurala_metin_degisti_denmez", async () => {
-    expect(await nedenler(degisen(), maddeler("2027-01-15"), "2027-01-13")).toEqual([]);
-    for (const [dogrulama, sonOkuma] of [["2027-01-13", "2027-01-13"], ["2026-12-15", "2027-01-13"], ["2027-01-15", null]] as const) expect(await nedenler(degisen(), maddeler(dogrulama), sonOkuma), `${dogrulama} ${sonOkuma}`).toEqual(["metin_degisti"]);
+  test("ilk_okumada_da_kuralin_yazildigi_metinle_karsilastirilir", async () => {
+    const maddeler = await gore(ASIL);
+    expect((await oku(ASIL, maddeler)).isaretler).toEqual({});
+    expect((await oku(farkli, maddeler)).isaretler).toEqual({ 3: "metin_degisti", 5: "alinti_yok", 8: "madde_yok" });
+    // önceki okuma da aynı farklı metni görmüştü: fark sürer
+    const ilk = await oku(farkli, maddeler);
+    expect(await oku(farkli, maddeler, ilk.yeni)).toMatchObject({ isaretler: ilk.isaretler, degisen: [] });
   });
 
-  test("yeni_dogrulanan_kuralin_kaybolan_alintisi_yine_isaretlenir", async () => {
-    expect(await nedenler(degisen(), maddeler("2027-01-15", "maddede olmayan söz"), "2027-01-13")).toEqual(["alinti_yok"]);
-    const iki = dayanilanKanunlar(katalog(kural("a.b", [["tr://kanun/9901/m5", alinti(5)], ["tr://kanun/9901/m6", alinti(6)]], { dogrulama: "2027-01-15" }))).get("9901")!;
-    expect(await nedenler(uygula(degistir(5, () => null)), iki, "2027-01-13")).toEqual(["madde_yok"]);
+  test("yeniden_dogrulanan_kural_yeni_metne_gore_olculur", async () => {
+    const ilk = await oku(ASIL, await gore(ASIL));
+    const yeniMetin = uygula(govdede(3, "otuz gün", "kırk gün"));
+    const yeni = await gore(yeniMetin);
+    expect((await oku(yeniMetin, yeni, ilk.yeni)).isaretler).toEqual({});
+    expect((await oku(ASIL, yeni, ilk.yeni)).isaretler).toEqual({ 3: "metin_degisti" }); // kaynak eski metinde kalmış
+    expect((await oku(uygula(govdede(3, "otuz gün", "elli gün")), yeni, ilk.yeni)).isaretler).toEqual({ 3: "metin_degisti" });
   });
 
-  test("ayni_maddede_eski_dogrulanan_kural_isaretlenir", async () => {
-    const ikisi = dayanilanKanunlar(katalog(kural("a.eski", [["tr://kanun/9901/m5", alinti(5)]], { dogrulama: "2026-12-15" }), kural("a.yeni", [["tr://kanun/9901/m5", alinti(5)]], { dogrulama: "2027-01-15" }))).get("9901")!;
-    expect((await kanunuKarsilastir(degisen(), ikisi, await ilkOkuma(), "2027-01-13"))!.bulgular.map((b) => b.kimlik)).toEqual(["a.eski"]);
+  test("dipnot_kaymasi_ve_bolum_basligi_fark_sayilmaz", async () => {
+    const maddeler = await gore(ASIL);
+    expect((await oku(dipnotKaydir(ASIL), maddeler)).isaretler).toEqual({});
+    // kaynak sonraki bölümün başlığını önceki maddenin sonuna yazar; sabit metinde yoktur
+    for (const baslik of ["İKİNCİ BÖLÜM\nHükümler", "İKİNCİ FASIL\nHükümler"]) expect((await oku(ASIL.replace("\nDeneme başlığı B[2]", `\n${baslik}\nDeneme başlığı B[2]`), maddeler)).isaretler, baslik).toEqual({});
+  });
+
+  test("bicim_degisikligi_dogrulanmis_metin_sayilir", async () => {
+    const maddeler = await gore(ASIL);
+    const yazim = uygula(...Array.from({ length: 11 }, (_, i) => govdede(i + 1, "Usul yönetmelikle", "Usul ve esaslar yönetmelikle")));
+    const s = await oku(yazim, maddeler, (await oku(ASIL, maddeler)).yeni);
+    expect([s.bicimDegisikligi, s.isaretler]).toEqual([true, {}]);
+    expect((await oku(yazim, maddeler, s.yeni)).isaretler).toEqual({});
+    // ilk okumada karşılaştırılacak önceki yazım yoktur: farklı yazılmış maddelerin hepsi işaretlenir
+    expect(Object.keys((await oku(yazim, maddeler)).isaretler)).toHaveLength(11);
+  });
+
+  test("ayni_maddede_eski_metne_gore_yazilmis_kural_isaretlenir", async () => {
+    const yeniMetin = uygula(govdede(5, "otuz gün", "kırk gün"));
+    const [eski, yeni] = await Promise.all([ASIL, yeniMetin].map(async (m, i) => (await dogrula(katalog(kural(["a.eski", "a.yeni"][i]!, [["tr://kanun/9901/m5", alinti(5)]])), { "9901": m }, 1)).kurallar[0]!));
+    const s = (await kanunuKarsilastir(yeniMetin, dayanilanKanunlar(katalog(eski!, yeni!)).get("9901")!, {}))!;
+    expect(s.bulgular.map((b) => b.kimlik)).toEqual(["a.eski"]);
   });
 });
 
@@ -514,15 +581,23 @@ describe("yeni doğrulanmış kural", () => {
 
 const KANUNLAR = [...dayanilanKanunlar(KATALOG).keys()];
 const SIMDI = Date.parse("2027-01-20T09:00:00.000Z");
-const KAYITSIZ = { mevzuat_id: null, kunye_gunu: null, son_okuma: null, bicim: null, maddeler: {} };
+const KAYITSIZ = { mevzuat_id: null, kunye_gunu: null, son_okuma: null, bicim: null, engel: null, maddeler: {} };
+/** Dayanılan her maddenin kaydı. */
+const kayitlari = (maddeler: readonly { madde: string }[]) => Object.fromEntries(maddeler.map((m) => [m.madde, { ...BASKA_IZ }]));
+/** Uyum kurallarının kanunları okunmuş; yalnız süre dosyalarının dayandıkları satırda yok. */
 const durum = (son: string | null | Record<string, string | null>, degisenler: NobetDurumu["degisenler"] = {}): NobetDurumu => ({
   surum: 1,
-  kanunlar: Object.fromEntries(KANUNLAR.map((no) => [no, { ...KAYITSIZ, mevzuat_id: "1", son_okuma: typeof son === "object" && son !== null ? (no in son ? son[no]! : "2027-01-19") : son }])),
+  kanunlar: Object.fromEntries(
+    [...dayanilanKanunlar(KATALOG)].map(([no, maddeler]) => [no, { ...KAYITSIZ, mevzuat_id: "1", son_okuma: typeof son === "object" && son !== null ? (no in son ? son[no]! : "2027-01-19") : son, maddeler: kayitlari(maddeler) }]),
+  ),
   degisenler,
 });
 const [K1, K2] = KATALOG.kurallar.filter((k) => k.durum !== "taslak") as [Kural, Kural];
-const DONEN = [K1, K2].map((k) => ({ kimlik: k.kimlik, surum: k.surum }));
-const isaret = (k: Kural, ek: Partial<NobetDurumu["degisenler"][string]> = {}) => ({ [k.kimlik]: { kural_surumu: k.surum, maddeler: { "6698 m.9": { neden: "metin_degisti" as const, onceki_iz: null } }, ilk_gorulme: "2027-01-05", ...ek } });
+const DONEN = [K1, K2].map((k) => ({ kimlik: k.kimlik }));
+/** Kuralın dayandığı ilk maddelerin adları ve bugünkü izleri. */
+const maddeleri = (k: Kural): [ad: string, metin: string][] => [...new Map(k.dayanaklar.map((d) => [maddeAdi(d.tr_uri), d.metin_sha256!.slice(0, 16)]))];
+/** Kuralın ilk maddesi, bugün dayandığı metinle işaretlenmiş. */
+const isaret = (k: Kural, ek: Partial<NobetDurumu["degisenler"][string]> = {}): NobetDurumu["degisenler"] => ({ [k.kimlik]: { maddeler: { [maddeleri(k)[0]![0]]: { neden: "metin_degisti", metin: maddeleri(k)[0]![1] } }, ilk_gorulme: "2027-01-05", ...ek } });
 
 describe("nobetYaniti", () => {
   test("on_dort_gunde_guncel_on_besinci_gunde_degil", () => {
@@ -554,6 +629,28 @@ describe("nobetYaniti", () => {
     expect(nobetYaniti({ durum: fazla, simdi: SIMDI }, DONEN).kaynak_nobeti).toMatchObject({ durum: "guncel", son_denetim: "2027-01-19" });
   });
 
+  test("izi_saklanmamis_madde_okunmamis_sayilir", () => {
+    // kural dosyası yeni bir maddeye dayanmaya başladı: kanun okunmuştu, o maddeye bakılmamıştı
+    const bakilmamis = durum("2027-01-19");
+    delete bakilmamis.kanunlar["6698"]!.maddeler["9"];
+    const s = nobetYaniti({ durum: bakilmamis, simdi: SIMDI }, DONEN);
+    expect(s.kaynak_nobeti).toEqual({ durum: "guncel_degil", son_denetim: null, degisen: [] });
+    expect(s.uyarilar).toEqual(["nobet_guncel_degil"]);
+    const okunamayan = durum("2027-01-19"); // kaydı eski biçimde kalmış madde
+    okunamayan.kanunlar["6698"]!.maddeler["9"] = null;
+    expect(nobetYaniti({ durum: okunamayan, simdi: SIMDI }, DONEN).kaynak_nobeti.durum).toBe("guncel_degil");
+    // kanunda bulunamayan maddenin izi olmaz, işareti olur: bakılmıştır
+    const bulunamayan = durum("2027-01-19", isaret(K1, { maddeler: { "6698 m.9": { neden: "madde_yok" } } }));
+    delete bulunamayan.kanunlar["6698"]!.maddeler["9"];
+    expect(nobetYaniti({ durum: bulunamayan, simdi: SIMDI }, []).kaynak_nobeti).toMatchObject({ durum: "guncel", son_denetim: "2027-01-19" });
+  });
+
+  test("sure_dosyalarinin_kanunu_uyum_yanitini_etkilemez", () => {
+    const o = durum("2027-01-19");
+    o.kanunlar["7201"] = { ...KAYITSIZ, son_okuma: "2026-01-01" };
+    expect(nobetYaniti({ durum: o, simdi: SIMDI }, DONEN).kaynak_nobeti).toMatchObject({ durum: "guncel", son_denetim: "2027-01-19" });
+  });
+
   test("satir_yoksa_guncel_degil", () => {
     const s = nobetYaniti({ durum: null, simdi: SIMDI }, DONEN);
     expect(s.kaynak_nobeti).toEqual({ durum: "guncel_degil", son_denetim: null, degisen: [] });
@@ -561,22 +658,36 @@ describe("nobetYaniti", () => {
     expect(s.notlar).toHaveLength(1);
   });
 
-  test("surumu_artan_kuralin_isareti_duser", () => {
-    const o = { durum: durum("2027-01-19", isaret(K1)), simdi: SIMDI };
-    const once = nobetYaniti(o, DONEN);
-    expect(once.kaynak_nobeti!.degisen).toEqual([{ kimlik: K1.kimlik, maddeler: ["6698 m.9"], neden: "metin_degisti", ilk_gorulme: "2027-01-05" }]);
+  test("isaret_kural_o_metinle_dogrulanana_kadar_durur", () => {
+    const [ad, metin] = maddeleri(K1)[0]!;
+    const yanitta = (m: NobetDurumu["degisenler"][string]["maddeler"][string], kaynakta: string | null = null) => {
+      const d = durum("2027-01-19", isaret(K1, { maddeler: { [ad]: m } }));
+      const [no, madde] = ad.split(" m.") as [string, string];
+      d.kanunlar[no]!.maddeler[madde] = { ...BASKA_IZ, metin: kaynakta, dogrulanan: {} };
+      return nobetYaniti({ durum: d, simdi: SIMDI }, DONEN);
+    };
+    const once = yanitta({ neden: "metin_degisti", metin });
+    expect(once.kaynak_nobeti!.degisen).toEqual([{ kimlik: K1.kimlik, maddeler: [ad], neden: "metin_degisti", ilk_gorulme: "2027-01-05" }]);
     expect(once.uyarilar).toEqual([`kaynagi_degisti:${K1.kimlik}`]);
     expect(BILINEN_UYARI_ONEKLERI.some((on) => once.uyarilar[0]!.startsWith(on))).toBe(true);
-    // sürümü geri alınan kural işaretli kalır: eski hâli de düzeltilmiş değildir
-    expect(nobetYaniti(o, [{ kimlik: K1.kimlik, surum: K1.surum - 1 }]).uyarilar).toEqual([`kaynagi_degisti:${K1.kimlik}`]);
-    const sonra = nobetYaniti(o, [{ kimlik: K1.kimlik, surum: K1.surum + 1 }, DONEN[1]!]);
-    expect(sonra.kaynak_nobeti!.degisen).toEqual([]);
-    expect(sonra.uyarilar).toEqual([]);
+    // işaret başka metne dayanan kurala konmuş: kural kaynakta son okunan metinle doğrulandıysa düşer, o metin değilse durur
+    expect(yanitta({ neden: "metin_degisti", metin: "başka" }, metin).uyarilar).toEqual([]);
+    expect(yanitta({ neden: "metin_degisti", metin: "başka" }, "üçüncü").uyarilar).toEqual(once.uyarilar);
+    // elle bakılmış işaret yanıtta görünmez; metni yazılmamış eski işaret durur
+    expect(yanitta({ neden: "metin_degisti", metin, bakildi: true }).uyarilar).toEqual([]);
+    expect(yanitta({ neden: "metin_degisti" }).uyarilar).toEqual(once.uyarilar);
+  });
+
+  test("gelecekteki_okuma_gunu_guncel_sayilmaz", () => {
+    expect(nobetYaniti({ durum: durum("2027-01-20"), simdi: SIMDI }, DONEN).kaynak_nobeti.durum).toBe("guncel");
+    expect(nobetYaniti({ durum: durum({ "6493": "2027-06-01" }), simdi: SIMDI }, DONEN).kaynak_nobeti).toEqual({ durum: "guncel_degil", son_denetim: null, degisen: [] });
   });
 
   test("isaretin_agir_nedeni_ve_butun_maddeleri_yazilir", () => {
-    const maddeler = { "6698 m.9": { neden: "metin_degisti" as const, onceki_iz: "a" }, "6698 m.10": { neden: "alinti_yok" as const, onceki_iz: null }, "6563 m.2": { neden: "madde_yok" as const, onceki_iz: "b" } };
-    expect(nobetYaniti({ durum: durum("2027-01-19", isaret(K1, { maddeler })), simdi: SIMDI }, DONEN).kaynak_nobeti.degisen).toEqual([{ kimlik: K1.kimlik, maddeler: ["6698 m.9", "6698 m.10", "6563 m.2"], neden: "alinti_yok", ilk_gorulme: "2027-01-05" }]);
+    const uclu = KATALOG.kurallar.find((k) => k.durum !== "taslak" && maddeleri(k).length >= 3)!;
+    const adlar = maddeleri(uclu).slice(0, 3).map(([ad]) => ad);
+    const maddeler = Object.fromEntries(adlar.map((ad, i) => [ad, { neden: (["metin_degisti", "alinti_yok", "madde_yok"] as const)[i]! }]));
+    expect(nobetYaniti({ durum: durum("2027-01-19", isaret(uclu, { maddeler })), simdi: SIMDI }, [uclu]).kaynak_nobeti.degisen).toEqual([{ kimlik: uclu.kimlik, maddeler: adlar, neden: "alinti_yok", ilk_gorulme: "2027-01-05" }]);
   });
 
   test("yalniz_donen_kurallar_yazilir", () => {
@@ -629,7 +740,7 @@ describe("nobetYaniti", () => {
     const { profil } = profiller.find((p) => p.kimlik === "p03-b2c-pazaryeri")!;
     const isaretler: NobetDurumu["degisenler"] = {};
     for (const [no, maddeler] of dayanilanKanunlar(KATALOG)) {
-      for (const { madde, alintilar } of maddeler) for (const a of alintilar) (isaretler[a.kimlik] ??= { kural_surumu: a.surum, maddeler: {}, ilk_gorulme: "2027-01-19" }).maddeler[`${no} m.${madde}`] = { neden: "metin_degisti", onceki_iz: "0".repeat(32) };
+      for (const { madde, alintilar } of maddeler) for (const a of alintilar) (isaretler[a.kimlik] ??= { maddeler: {}, ilk_gorulme: "2027-01-19" }).maddeler[`${no} m.${madde}`] = { neden: "metin_degisti", metin: a.metin_sha256!.slice(0, 16) };
     }
     const yanit = async (o: NobetDurumu) => {
       const arsiv = { env: { ARSIV_SICAK: { prepare: () => ({ bind: () => ({ first: async () => ({ deger_json: JSON.stringify(o) }) }) }) } } } as unknown as ArsivBaglami;
@@ -644,6 +755,73 @@ describe("nobetYaniti", () => {
     expect(isaretli.kural).toBe(isaretsiz.kural);
     expect(isaretli.bayt).toBeLessThanOrEqual(YANIT_BAYT_HEDEFI);
     expect(isaretli.uyari).not.toContain("yanit_hedefi_asildi");
+  });
+});
+
+// --- süre hesabının sorusu ---------------------------------------------------------------------------------------------------------------
+
+describe("dayanakNobeti", () => {
+  /** Uyum kurallarının ve süre dosyalarının bütün maddeleri doğrulanmış metinleriyle okunmuş. */
+  const tam = (degisenler: NobetDurumu["degisenler"] = {}): NobetDurumu => ({
+    surum: 1,
+    kanunlar: Object.fromEntries([...dayanilanKanunlar(KATALOG, SURELER)].map(([no, m]) => [no, { ...KAYITSIZ, mevzuat_id: "1", son_okuma: no === "7201" ? "2027-01-15" : "2027-01-18", maddeler: Object.fromEntries(m.map((x) => [x.madde, { ...BASKA_IZ, dogrulanan: { [x.alintilar[0]!.metin_sha256!.slice(0, 16)]: BASKA_IZ.iz } }])) }])),
+    degisenler,
+  });
+  /** Adresin bugünkü katalogdaki dayanağı. */
+  const dayanagi = (tr_uri: string) => {
+    const { sureler, sayim, takvim } = SURELER;
+    const hepsi = [...sureler.flatMap((s) => s.dayanaklar), ...sayim.rejimler.flatMap((r) => r.dayanaklar), ...sayim.elektronik_teblig.genel, ...sayim.elektronik_teblig.vergi, ...takvim.dayanaklar, ...KATALOG.kurallar.flatMap((k) => k.dayanaklar)];
+    return hepsi.find((d) => d.tr_uri === tr_uri)!;
+  };
+  const sor = (d: NobetDurumu | string | null, adresler: string[], sureler = SURELER) => dayanakNobeti(typeof d === "string" || d === null ? d : JSON.stringify(d), adresler.map(dayanagi), KATALOG, sureler);
+  const isaretle = (kimlik: string, ad: string, metin?: string): NobetDurumu["degisenler"] => ({ [kimlik]: { maddeler: { [ad]: { neden: "metin_degisti", ...(metin === undefined ? {} : { metin }) } }, ilk_gorulme: "2027-01-15" } });
+  const [TEBLIGAT, HMK] = ["tr://kanun/7201/m7-a/f4", "tr://kanun/6100/m127/f1"];
+
+  test("bakilan_gun_madde_basinadir", () => {
+    expect(sor(tam(), [HMK])).toEqual({ degisen: [], okumalar: ["2027-01-18"], okunamadi: false });
+    expect(sor(tam(), [HMK, TEBLIGAT])).toEqual({ degisen: [], okumalar: ["2027-01-18", "2027-01-15"], okunamadi: false });
+  });
+
+  test("okunmamis_maddede_gun_yazilmaz", () => {
+    for (const boz of [(d: NobetDurumu) => void delete d.kanunlar["7201"], (d: NobetDurumu) => void delete d.kanunlar["7201"]!.maddeler["7/A"], (d: NobetDurumu) => void (d.kanunlar["7201"]!.son_okuma = null), (d: NobetDurumu) => void (d.kanunlar["7201"]!.maddeler["7/A"]!.dogrulanan = {}), (d: NobetDurumu) => void (d.kanunlar["7201"]!.maddeler["7/A"]!.iz = "başka")]) {
+      const d = tam();
+      boz(d);
+      expect(sor(d, [HMK, TEBLIGAT])).toEqual({ degisen: [], okumalar: ["2027-01-18", null], okunamadi: false });
+    }
+    // satırın hiç olmaması okunamaması değildir
+    for (const satir of [null, "{", "null", '{"surum":2}']) expect(sor(satir, [HMK, TEBLIGAT]), String(satir)).toEqual({ degisen: [], okumalar: [null, null], okunamadi: satir !== null });
+  });
+
+  test("isaretli_dayanak_adiyla_doner", () => {
+    const isaretli = tam(isaretle("sure:sayim", "7201 m.7/A"));
+    expect(sor(isaretli, [HMK, TEBLIGAT]).degisen).toEqual(["7201 m.7/A"]);
+    expect(sor(isaretli, [HMK]).degisen).toEqual([]);
+    // aynı maddeye dayanan uyum kuralının işareti de sayılır; o maddeye artık dayanmayan kuralınki sayılmaz
+    const [k, dayanmayan] = [true, false].map((x) => KATALOG.kurallar.find((r) => r.durum === "ajan_incelemeli" && r.dayanaklar.some((d) => d.tr_uri.startsWith("tr://kanun/6698/m13")) === x)!);
+    expect([k!, dayanmayan!].map((r) => sor(tam(isaretle(r.kimlik, "6698 m.13")), ["tr://kanun/6698/m13/f2"]).degisen)).toEqual([["6698 m.13"], []]);
+    // bozuk satırda okunabilen işaret yine sayılır, gün yazılmaz
+    expect(sor(JSON.stringify({ ...isaretli, kanunlar: { ...isaretli.kanunlar, "6100": "başka biçim" } }), [TEBLIGAT])).toEqual({ degisen: ["7201 m.7/A"], okumalar: [null], okunamadi: true });
+  });
+
+  test("sure_dosyasinin_isareti_gun_ya_da_surum_ilerleyince_dusmez_metin_yenilenince_duser", () => {
+    // sabit metin kaynaktan geri kaldıysa doğrulama aynı eski izi bulur ve yalnız günü ilerletir
+    const { sayim } = SURELER;
+    const dogrulanan = (ek: object): SureKatalogu => ({ ...SURELER, sayim: { ...sayim, surum: 99, elektronik_teblig: { ...sayim.elektronik_teblig, genel: sayim.elektronik_teblig.genel.map((d) => ({ ...d, dogrulama_tarihi: "2027-03-01", ...ek })) } } });
+    const isaretli = tam(isaretle("sure:sayim", "7201 m.7/A", dayanagi(TEBLIGAT).metin_sha256!.slice(0, 16)));
+    const yeni = { metin_sha256: "b".repeat(64) };
+    expect(sor(isaretli, [TEBLIGAT], dogrulanan({})).degisen).toEqual(["7201 m.7/A"]);
+    expect(sor(isaretli, [TEBLIGAT], dogrulanan(yeni)).degisen).toEqual(["7201 m.7/A"]); // kaynakta son okunan metin o değil
+    isaretli.kanunlar["7201"]!.maddeler["7/A"]!.metin = "b".repeat(16);
+    expect(sor(isaretli, [TEBLIGAT], dogrulanan(yeni)).degisen).toEqual([]);
+  });
+
+  test("madde_adlari_iki_yerde_ayni_yazilir", () => {
+    // işaretin anahtarını nöbet, yanıttaki adı süre hesabı yazar; ayrılırlarsa işaret sessizce görülmez
+    const { sureler, sayim, takvim } = SURELER;
+    const sureninki = [...sureler.flatMap((s) => s.dayanaklar), ...sayim.rejimler.flatMap((r) => r.dayanaklar), ...sayim.elektronik_teblig.genel, ...sayim.elektronik_teblig.vergi, ...takvim.dayanaklar];
+    const adresler = new Set([...sureninki, ...KATALOG.kurallar.filter((k) => k.durum !== "taslak").flatMap((k) => k.dayanaklar)].map((d) => d.tr_uri));
+    expect(adresler.size).toBeGreaterThan(60);
+    for (const u of adresler) expect(sor(tam({ ...isaretle("sure:sayim", maddeAdi(u)), ...Object.fromEntries(KATALOG.kurallar.flatMap((k) => Object.entries(isaretle(k.kimlik, maddeAdi(u))))), ...Object.fromEntries([...sureler.map((s) => `sure:${s.sure}`), "sure:tatil-gunleri"].flatMap((k) => Object.entries(isaretle(k, maddeAdi(u))))) }), [u]).degisen, u).toEqual([maddeAdi(u)]);
   });
 });
 

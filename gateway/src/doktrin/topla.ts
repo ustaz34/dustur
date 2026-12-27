@@ -350,11 +350,11 @@ async function eskileriSil(o: DoktrinOrtami, anahtar: string): Promise<void> {
 /**
  * Bu ayın künye deposunu toplar ve yazar (bkz. dosya başı).
  * - `guncel`: bu ayın deposu zaten var. `yazildi`: yeni depo yazıldı.
- * - `atlandi`: `UA_ILETISIM` yok, geçersiz ya da e-posta taşıyor; ya da R2 kotasında yer yok. Hiçbir şey yazılmadı.
+ * - `ayar:UA_ILETISIM`: iletişim adresi yok, geçersiz ya da e-posta taşıyor. `atlandi`: R2 kotasında yer yok. İkisinde de hiçbir şey yazılmadı.
  * - `yetersiz`: Crossref sorgusu düştü, süre ona yetmedi, orada çok derginin kaydı yok ya da ayın ilk haftasında önceki depoda kaydı olmayan bir dergi düştü. Hiçbir şey yazılmadı.
  * @throws R2 ve D1 hataları (çağıran yakalar; ertesi gece yeniden denenir).
  */
-export async function doktrinDeposunuTazele(o: DoktrinOrtami): Promise<"yazildi" | "guncel" | "atlandi" | "yetersiz"> {
+export async function doktrinDeposunuTazele(o: DoktrinOrtami): Promise<"yazildi" | "guncel" | "atlandi" | "yetersiz" | "ayar:UA_ILETISIM"> {
   const kova = o.env.ARSIV_PAKET;
   const baslangic = o.saat.simdi();
   const bugun = istanbulZamani(baslangic).slice(0, 10);
@@ -371,7 +371,7 @@ export async function doktrinDeposunuTazele(o: DoktrinOrtami): Promise<"yazildi"
   }
   if (ua === null) {
     gunluk("doktrin_ua_iletisim_gecersiz");
-    return "atlandi";
+    return "ayar:UA_ILETISIM";
   }
 
   const { r2_bayt: yer } = await kotaDurumu(o.env.ARSIV_SICAK, new Date(baslangic));
@@ -468,7 +468,9 @@ export async function doktrinDeposunuTazele(o: DoktrinOrtami): Promise<"yazildi"
     db: o.env.ARSIV_SICAK,
     simdi: new Date(o.saat.simdi()),
     bayt: bayt.byteLength,
-    yaz: async () => (await kova.put(anahtar, bayt, { httpMetadata: { contentType: "application/gzip" }, onlyIf: { etagDoesNotMatch: "*" } })) !== null,
+    // Eksik dergi sayısı üst veride de durur: `kaynak_saglik` depoyu açmadan okur (`depo-durumu.ts`).
+    yaz: async () =>
+      (await kova.put(anahtar, bayt, { httpMetadata: { contentType: "application/gzip" }, customMetadata: { eksik_dergi: String(depo.eksik_dergiler.length) }, onlyIf: { etagDoesNotMatch: "*" } })) !== null,
     nesneVar: async () => (await kova.head(anahtar)) !== null,
     iadeHatasi: () => gunluk("doktrin_r2_iade_hatasi", { bayt: bayt.byteLength }),
   });

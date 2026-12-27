@@ -11,9 +11,10 @@ Kurallar **hukukçu onaylı değildir ve hukukçu onayı öngörülmemektedir**;
 | **≈ 2027-03-02** | AYM E.2024/187, K.2026/42 iptal kararı yürürlüğe girer (Resmî Gazete 2/6/2026 + 9 ay). İki e-ticaret kuralını etkiler. | [§1](#1-aym-e2024187-k202642-iptal-kararı-yürürlüğe-giriyor). Hazırlık **şubat 2027'de**, yayın yürürlük gününde. |
 | **2027-06-13** | Mevcut doğrulamaların **son bayat olmayan günü** (hepsinin `dogrulama_tarihi` 2026-12-15, yani tohum görüntüsünün günü; kural `+180` gün bayat değil, `+181` bayat). | Yenileme turunu bu tarihten önce bitirin; tur canlı kapı ve kapının verebildiği **madde metni** ister (§2). |
 | **2027-06-14** | Yenilenmemiş her kural `bayat` sayılır ve yanıtta bayat uyarısıyla gelir. Bugünkü 57 taslak olmayan kuralın hepsi aynı gün bayatlar. | §2. |
-| **2027-06-13** | Süre dosyalarının 180 günlük doğrulama süresi de bu gün dolar. Uyum kuralı uyarıyla dönmeyi sürdürür, `hesapla` ise ertesi gün hiçbir süre için tarih vermez (`kural_bayat`). CI o günden sonra `npm run sureler -- --hepsi` adımında kırmızıya döner. | Bu günden önce, şu sırayla: (1) sabit kanun metnini (tohum) yenileyin: `gateway/scripts/kural-dogrula/tohum.mjs` içindeki `TOHUM` ile `gateway/src/arsiv/ice-aktarma/mevzuat-tohum.ts` içindeki `TOHUMLAR.deniz1923` aynı değişiklikte güncellenir, yeni dosyayı `kural-dogrula`nın ilk koşusu indirir; (2) `node scripts/sureler-dogrula.mjs --yaz` ile süre dosyalarını doğrulayın; (3) ilk yedi sürenin bağlı olduğu uyum kurallarını yenileyin (§2); (4) `npm run sureler` ve `npm run sureler -- --hepsi`, sonra yayın. Doğrulama öne alınamaz: derleyici, sabit metnin gününden yeni bir doğrulama gününü ve kapıdan yapılmış doğrulamayı bu dosyalarda reddeder. |
+| **2027-06-13** | Süre dosyalarının 180 günlük doğrulama süresi de bu gün dolar. Uyum kuralı uyarıyla dönmeyi sürdürür, `hesapla` ise ertesi gün hiçbir süre için tarih vermez (`kural_bayat`). `npm run sureler -- --hepsi` son 45 günde kalan günü yazar; CI o günden sonra bu adımda kırmızıya döner. | Bu günden önce, şu sırayla: (1) sabit kanun metnini (tohum) yenileyin: `gateway/scripts/kural-dogrula/tohum.mjs` içindeki `TOHUM` ile `gateway/src/arsiv/ice-aktarma/mevzuat-tohum.ts` içindeki `TOHUMLAR.deniz1923` aynı değişiklikte güncellenir, yeni dosyayı `kural-dogrula`nın ilk koşusu indirir; (2) `node scripts/sureler-dogrula.mjs --yaz` ile süre dosyalarını doğrulayın; (3) ilk yedi sürenin bağlı olduğu uyum kurallarını yenileyin (§2); (4) `npm run sureler` ve `npm run sureler -- --hepsi`, sonra yayın. Doğrulama öne alınamaz: derleyici, sabit metnin gününden yeni bir doğrulama gününü ve kapıdan yapılmış doğrulamayı bu dosyalarda reddeder. |
 | Yılda bir, en geç yıl sonunda | Dini bayram listesi (`sureler/ortak/tatil-gunleri.yaml`). Bugün 2022–2028 girilidir; hesap listede olmayan bir yılın gününe bakmak zorundaysa `hesapla` tarih vermez. | İçinde bulunulan ve izleyen yıl her zaman girili olmalıdır: sıradaki yıl 2029'dur ve en geç 2027'nin sonunda girilir; girilmezse CI 1 Ocak 2028'de `npm run sureler -- --hepsi` adımında kırmızıya döner. Bir ajan Diyanet takviminden yazar, ikincisi aynı kaynaktan bağımsız okur (`sureler/README.md`, «Dini bayram günleri»). İçerik değiştiği için dosyanın incelemesi ve kullanıcı onayı yenilenir. |
-| Sürekli | `hesapla` yanıtında `madde_degismis`: maddenin arşivdeki metni, sürenin yazıldığı metinden farklıdır. O maddeye dayanan sürelerde tarih verilmez. | Yanıtın `ne_yapmali` alanı maddeyi adıyla yazar: `mevzuat_getir` ile okuyup süre dosyasıyla karşılaştırın. Fark yalnız biçimde de olabilir; araç, parmak izi yenilenene kadar yine tarih vermez. Sonraki adımlar: `sureler/README.md`, «Madde metni değiştiyse». Madde bir uyum kuralının da dayanağıysa kural §1'deki gibi güncellenir. |
+| Sürekli | `hesapla` yanıtında `metin_eski_olabilir`: dayanak maddelerden birine 14 gündür bakılmamıştır (ne arşivdeki metni ne nöbetin son okuması (§4) daha yenidir) ya da nöbetin satırı o an okunamamıştır; hangisi olduğunu yanıtın notu söyler. Tarih verilir. | Nöbet maddeyi okuyunca ya da kanun arşivde yenilenince kalkar. Haftalık okuma sürerken çıkıyorsa nöbet o kanunu okuyamıyordur: §4. Not «bakılamadı» diyorsa ve sürüyorsa D1 satırı bozuktur; ilk gece okumasında yeniden yazılır. |
+| Sürekli | `hesapla` yanıtında `madde_degismis`: maddenin arşivdeki metni ya da haftalık okumada kaynaktaki metni (§4), sürenin yazıldığı metinden farklıdır. O maddeye dayanan sürelerde tarih verilmez. | Yanıtın `ne_yapmali` alanı maddeyi adıyla yazar: `mevzuat_getir` ile okuyup süre dosyasıyla karşılaştırın. Fark yalnız biçimde de olabilir; araç, parmak izi yenilenene kadar yine tarih vermez. Sonraki adımlar: `sureler/README.md`, «Madde metni değiştiyse». Madde bir uyum kuralının da dayanağıysa kural §1'deki gibi güncellenir. |
 | **Ayda bir** | Kaynak nöbetinin satırı: işaretli kural var mı, biçim değişikliği sayılan okuma olmuş mu? | [§4](#4-kaynak-nöbeti). |
 | Sürekli | 5651 m.9 iptali (≈ 2024-10-10'da yürürlükte): iptal sonrası içtihat ve yeni düzenleme izleme. | §3. |
 | Sürekli | 8 `taslak` kural kaynak bekliyor. | §3. |
@@ -112,40 +113,44 @@ Katalogda hiç kuralı olmayan hükümler burada değil, [`docs/uyum-kapsam.md`]
 
 ## 4. Kaynak nöbeti
 
-Kuralların dayandığı kanunlar haftada bir, gece işinde resmî kaynaktan okunur (`gateway/src/uyum/nobet.ts`). Dayanılan maddenin metni değiştiyse kural işaretlenir ve `uyum_kontrol` ile `sema_tara` yanıtında `kaynagi_degisti:<kimlik>` uyarısı çıkar. İşaret «kural yanlış» demek değildir: metin, kuralın yazıldığı metinden farklıdır ve buna henüz kimse bakmamıştır. Kuralın kendisi yanıtta kalır.
+Kuralların ve süre dosyalarının dayandığı 19 kanun haftada bir, gece işinde resmî kaynaktan okunur (`gateway/src/uyum/nobet.ts`). Her okumada madde, kuralın yazıldığı metinle (dayanağın `metin_sha256`sı) karşılaştırılır; farklıysa kural işaretlenir ve `uyum_kontrol` ile `sema_tara` yanıtında `kaynagi_degisti:<kimlik>` uyarısı çıkar; o maddeye dayanan süre için `hesapla` tarih vermez (`madde_degismis`). İşaret «kural yanlış» demek değildir: metin, kuralın yazıldığı metinden farklıdır ve buna henüz kimse bakmamıştır. Kuralın kendisi yanıtta kalır.
 
 | Neden | Anlamı |
 |---|---|
 | `alinti_yok` | Kuralın alıntısı maddede artık yok. Kural büyük olasılıkla düzeltilecek. |
 | `madde_yok` | Madde kanunda bulunamadı: kaldırılmış ya da numarası değişmiş olabilir. |
-| `metin_degisti` | Alıntı duruyor, maddenin başka bir yeri değişti: yeni fıkra, istisna, süre, iptal dipnotu. |
+| `metin_degisti` | Alıntı duruyor, maddenin başka bir yeri kuralın yazıldığı metinden farklı: yeni fıkra, istisna, süre, iptal dipnotu; bazen yalnız yazım. |
 
 **İşaret çıkınca:**
 
 1. Maddeyi `mevzuat_getir` ile okuyup kuralın her cümlesiyle karşılaştırın.
-2. Kural etkileniyorsa §1'deki adımlarla düzeltin; `surum` bir artar. Yeni katalog yayımlanınca işaret yanıttan düşer.
-3. Kural etkilenmiyorsa ya da işaret yanlışsa sürümü artırmadan o kuralın işaretini silin (aşağıda). Kaynak bir gece bozuk metin verdiyse bir şey yapmanız gerekmeyebilir: madde eski metnine dönünce işaret kendiliğinden kalkar.
+2. Kural etkileniyorsa §1'deki adımlarla düzeltin ve yeniden doğrulayın.
+3. Kural etkilenmiyorsa da yeniden doğrulayın (uyum kuralında `--yenile --taze`: `kurallar/README.md`): `metin_sha256` kaynağın bugünkü metninin izi olur. Doğrulama hemen yapılamıyorsa (süre dosyası yalnız sabit metinden doğrulanır, sabit metin geride olabilir) işarete «bakıldı» yazın (aşağıda).
 
-> **Maddeyi okumadan işaretli kuralın sürümünü artırmayın.** Sürüm başka bir nedenle de artsa işaret düşer ve değişiklik bir daha gösterilmez. Kural `taslak`a inip aynı sürümle geri dönerse de işareti düşer: `taslak`tan dönen kuralın maddesini okuyun ve sürümünü artırın.
+**İşaret iki yolla kalkar:** kural, kaynakta okunan metne göre yeniden doğrulanır ve yeni katalog yayımlanır; ya da madde kuralın yazıldığı metne döner (kaynak bir gece bozuk metin verdiyse böyle olur; işareti yeni konan kanun ertesi gece bir kez daha okunur, bir şey yapmanız gerekmez). Sürümün ya da doğrulama gününün ilerlemesi işareti kaldırmaz: `metin_sha256` aynı kaldıysa doğrulama, kaynaktan geride kalmış aynı eski metinle yapılmıştır. Elle silinen işaret ertesi gece geri gelir.
 
-Kural, değişikliğin yürürlük gününde düzeltilip yeniden doğrulandıysa (§1) nöbet yeni metni okuyunca «metin değişti» demez: `dogrulama_tarihi` önceki okumadan yenidir. Bu yüzden tarihi elle ilerletmeyin. Önceki okuma iki haftadan eskiyse kural yine işaretlenir.
+**Süre dosyasının işareti** `sure:<dosya adı>` kimliğiyle durur (`sure:cayma` gibi; ortak dosyalar `sure:sayim` ve `sure:tatil-gunleri`) ve aynı yolla kalkar (`sureler/README.md`, «Madde metni değiştiyse»). Aynı maddeye dayanan uyum kurallarının işareti de `hesapla`yı durdurur: tarih, maddenin son işareti kalkınca döner.
+
+Gecede en çok 20 istek gider. 19 kanunun ilk turu 38 istektir, iki gecede biter; sonra her kanun 7–8 günde bir okunur (altmış gecelik benzetim: `gateway/test/uyum/nobet.workers.test.ts`). Listeye yeni giren ya da yeniden doğrulanan maddenin kanunu haftayı beklemez, ertesi gece okunur. Kaynağın engellediği kanun (403, doğrulama sayfası) okunana kadar sıranın sonunda kalır.
 
 **Ayda bir satıra bakın.** Kapının günlüğü saklanmaz, kalıcı kayıt D1'deki tek satırdır. Komutlar `gateway` dizininde koşar:
 
 ```sh
 # kanun başına son okuma ve son biçim kararı
-npx wrangler d1 execute arsiv-sicak --remote -c wrangler.yerel.jsonc --command "SELECT k.key AS kanun, json_extract(k.value, '$.son_okuma') AS son_okuma, json_extract(k.value, '$.bicim.gun') AS bicim_gunu, json_extract(k.value, '$.bicim.madde') AS bicim_madde FROM is_durumu, json_each(deger_json, '$.kanunlar') AS k WHERE ad = 'nobet:uyum'"
+npx wrangler d1 execute arsiv-sicak --remote -c wrangler.yerel.jsonc --command "SELECT k.key AS kanun, json_extract(k.value, '$.son_okuma') AS son_okuma, json_extract(k.value, '$.bicim.gun') AS bicim_gunu, json_extract(k.value, '$.bicim.madde') AS bicim_madde, json_extract(k.value, '$.engel') AS engel FROM is_durumu, json_each(deger_json, '$.kanunlar') AS k WHERE ad = 'nobet:uyum'"
 # işaretli kurallar
-npx wrangler d1 execute arsiv-sicak --remote -c wrangler.yerel.jsonc --command "SELECT i.key AS kural, json_extract(i.value, '$.ilk_gorulme') AS ilk_gorulme, m.key AS madde, json_extract(m.value, '$.neden') AS neden FROM is_durumu, json_each(deger_json, '$.degisenler') AS i, json_each(i.value, '$.maddeler') AS m WHERE ad = 'nobet:uyum'"
+npx wrangler d1 execute arsiv-sicak --remote -c wrangler.yerel.jsonc --command "SELECT i.key AS kural, json_extract(i.value, '$.ilk_gorulme') AS ilk_gorulme, m.key AS madde, json_extract(m.value, '$.neden') AS neden, json_extract(m.value, '$.bakildi') AS bakildi FROM is_durumu, json_each(deger_json, '$.degisenler') AS i, json_each(i.value, '$.maddeler') AS m WHERE ad = 'nobet:uyum'"
 ```
 
 - **`bicim_gunu` son bakışınızdan yeniyse** o gece kanunun dayanılan maddelerinin yarısından çoğu birden değişmiş, alıntılar yerinde kalmış ve maddelere yeni değişiklik notu ya da dipnot gelmemiştir. Nöbet bunu kaynağın yazım değişikliği sayar, uyarı vermez. O kanunun dayanılan maddelerinden birkaçını okuyup gerçek bir değişiklik olmadığını görün.
-- **`son_okuma` iki haftadan eskiyse** o kanun okunamıyordur ve yanıtlar `nobet_guncel_degil` der. Önce kanunun kaldırılıp kaldırılmadığına bakın: künyesi «mülga» olan ya da bulunamayan kanun bilerek okunmaz.
+- **`son_okuma` iki haftadan eskiyse** o kanun okunamıyordur ve, bir uyum kuralı ona dayanıyorsa, yanıtlar `nobet_guncel_degil` der. Önce kanunun kaldırılıp kaldırılmadığına bakın: künyesi «mülga» olan ya da bulunamayan kanun bilerek okunmaz.
 
-Bir kuralın işaretini silmek (`<kimlik>` yerine kuralın kimliği). Alıntısı maddede olmayan kural sonraki okumada yeniden işaretlenir:
+- **`engel` doluysa** kaynak o gece bizi o kanunda durdurmuştur; aynı kanunda haftalarca sürüyorsa engel kaynağın geneline değil o belgeye özgüdür.
+
+Kuralı etkilemediği görülen değişikliğin işaretine «bakıldı» yazmak (`<kimlik>` yerine kuralın kimliği ya da `sure:<dosya adı>`, `<madde>` yerine üstteki sorgunun yazdığı ad, ör. `2429 m.2`). İşaret, madde yeniden değişene ya da alıntı kaybolana kadar yanıtlarda görünmez. `hesapla` yalnız arşivdeki metin eski kaldıkça tarih verir: arşiv de yeni metni alınca yine `madde_degismis` der, kalıcı yol yeniden doğrulamadır. Komuttan sonra işaret sorgusunu yeniden koşun; yanlış yazılan madde adı o kuralın işaretini ertesi geceye kadar düşürür:
 
 ```sh
-npx wrangler d1 execute arsiv-sicak --remote -c wrangler.yerel.jsonc --command "UPDATE is_durumu SET deger_json = json_remove(deger_json, '$.degisenler.' || json_quote('<kimlik>')) WHERE ad = 'nobet:uyum'"
+npx wrangler d1 execute arsiv-sicak --remote -c wrangler.yerel.jsonc --command "UPDATE is_durumu SET deger_json = json_set(deger_json, '$.degisenler.' || json_quote('<kimlik>') || '.maddeler.' || json_quote('<madde>') || '.bakildi', json('true')) WHERE ad = 'nobet:uyum'"
 ```
 
-**Nöbetin görmedikleri:** yönetmelik, tebliğ, Kurul kararı, içtihat, ileri tarihli değişiklik; yeri aynı kalan bir dipnotun değişen açıklaması. Bunlar için §3'teki elle bakış sürer.
+**Nöbetin görmedikleri:** yönetmelik, tebliğ, Kurul kararı, içtihat, ileri tarihli değişiklik; yeri aynı kalan bir dipnotun değişen açıklaması; yazım değişikliği sayılan geceye denk gelen, not bırakmamış değişiklik. Bunlar için §3'teki elle bakış sürer.

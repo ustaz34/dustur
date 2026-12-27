@@ -41,7 +41,7 @@ export function ornekOge(kaynak: string | undefined, i: number): Record<string, 
     daire: "9. Hukuk Dairesi",
     esas_no: "2020/1",
     karar_no: "2021/2",
-    karar_tarihi: "2021-03-15",
+    karar_tarihi: "2025-03-15", // bedesten kanaryasının sorduğu aralıkta
     resmi_link: `https://mevzuat.adalet.gov.tr/ictihat/${sira}`,
     tr_uri: "tr://yargitay/9-hukuk-dairesi/2020-1/2021-2",
   }) as Record<string, unknown>;

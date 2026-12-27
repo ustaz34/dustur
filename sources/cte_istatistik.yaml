@@ -59,6 +59,8 @@ genel_adaptor:
   # Yükleme anı (17 hane): yalnız kimliktir, istatistiğin tarihi sayılmaz.
   kimlik_kalibi: '/Dokuman/([0-9]{17})'
   numara_uzakligi: 120
+  # Dosyalar grup kutularındadır, her bağlantı bir satırdır; ikonuna bakılmaz.
+  satir_sayaci: { alan_bas: '<div class="document">', alan_son: '</div>', bas: '<a ', son: '</a>', iceren: null, icermeyen: null }
   alanlar:
     sayi: null
     esas: null

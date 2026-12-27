@@ -53,6 +53,8 @@ genel_adaptor:
   benzeri: 'genelge' # adında liste ya da sicil geçen genelge girmez, ama uyarı verir
   kimlik_kalibi: '/SayfaDokuman/([0-9]{10,24})'
   numara_uzakligi: 120
+  # Bağlantısı olmayan kutu grup başlığıdır (aynı sistemin istatistik sayfasında öyledir), satır değildir.
+  satir_sayaci: { bas: '<div class="document-baslik">', son: '</div>', iceren: '<a ', icermeyen: null }
   alanlar:
     sayi: '(?<![0-9/])([0-9]{1,4}(?:/[0-9]{1,3})?) (?:No[''’.]?lu$|(?:No[''’.]?lu|Say[ıI]l[ıI]|Numaral[ıI]) (?:Bakanl[ıI]k )?Genelge(?:s[iİ])?(?= ?(?:$|[-–—(:])))' # anılan genelgenin ve kanunun numarası belgenin numarası değildir
     esas: null

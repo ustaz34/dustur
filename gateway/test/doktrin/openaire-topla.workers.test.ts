@@ -335,7 +335,7 @@ describe("yazılmayan durumlar", () => {
   test("iletisim_adresi_olmadan_istek_gitmez", async () => {
     for (const UA_ILETISIM of [undefined, "", "kisi@ornek.test", "mailto:x"]) {
       const k = kur(sunucu(uret(3)));
-      expect(await openaireDiliminiTazele({ ...k.ortam, env: { ...k.ortam.env, UA_ILETISIM } as never }, DILIMLER)).toBe("atlandi");
+      expect(await openaireDiliminiTazele({ ...k.ortam, env: { ...k.ortam.env, UA_ILETISIM } as never }, DILIMLER)).toBe("ayar:UA_ILETISIM");
       expect(k.istekler).toEqual([]);
     }
   });

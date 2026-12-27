@@ -243,7 +243,7 @@ describe("araç açıklamaları: uzunluk ve kritik bilginin yeri", () => {
       expect(alinti).toContain(c);
     expect(metin.description).toContain("geçersiz fıkra (0, 100+)");
     expect(atiflar.description).toContain("Daire adı yazım farkına duyarsızdır");
-    expect(atiflar.description).toContain("Karar atıfına alinti eklenirse karar metninde aranır. ");
+    expect(atiflar.description).toContain("Karar atfına alinti eklenirse karar metninde aranır. ");
     expect(atiflar.description).not.toContain("büyük-küçük harf");
   });
 

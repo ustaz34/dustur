@@ -63,7 +63,7 @@ export type KararKaydi = {
 // --- atıflar ve madde aralıkları -----------------------------------------------------------------------------------------
 
 type Okuma = { a: AtifAyiklamaSonucu; metin: string; acilmayan: number };
-/** Madde anahtarı → kanunu, maddesi ve sözleri (her fıkranın ayrı atıfı vardır). */
+/** Madde anahtarı → kanunu, maddesi ve sözleri (her fıkranın ayrı atfı vardır). */
 type Anilanlar = Map<string, { no: string; madde: string; sozler: string[] }>;
 
 function anilanlar({ atiflar, yerler }: AtifAyiklamaSonucu): Anilanlar {
@@ -274,7 +274,7 @@ function kumele(metin: string, govdeSonu: number, tarih: string | null): Kumeler
   return c;
 }
 
-/** Künyede yazılı suç maddeleri. Künye ayrıca okunur (aynı madde gövdede de anılmış olabilir, atıfın yeri tek başına yetmez); ama ancak suç maddesi olabilecek bir maddenin numarası orada geçiyorsa. */
+/** Künyede yazılı suç maddeleri. Künye ayrıca okunur (aynı madde gövdede de anılmış olabilir, atfın yeri tek başına yetmez); ama ancak suç maddesi olabilecek bir maddenin numarası orada geçiyorsa. */
 function sucMaddeleri(kunyeMetni: string, maddeler: readonly string[]): string[] {
   const olasi = maddeler.filter((m) => {
     const [no, madde] = [m.slice(0, m.indexOf("/")), m.slice(m.indexOf("/") + 1)];

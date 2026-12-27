@@ -44,6 +44,7 @@ Araca gerçek kişi verisi göndermeyin; veri türünün adı yeter.
 
 - Her amaç için bir işleme şartı ve onu karşılayan olgu yazıldı mı?
 - Maddeler ve Kurul kararları açılıp okundu mu, `kunye_dogrula` kanun atıflarını doğruladı mı?
+- VERBİS kaydına ayrıca bakıldı mı? `uyum_kontrol` onu değerlendirmez: `mevzuat_getir(tr_uri:"tr://kanun/6698/m16")`; istisnaları için `kurum_karari_ara(kurum:"kvkk",sorgu:"siciline kayıt")`.
 - Aydınlatma metninde maddenin saydığı her öğe arandı mı, bulunduğu cümle gösterildi mi?
 - Rızanın yerine uyan başka bir şart var mı diye bakıldı mı?
 - Süre doğuran başvuru ya da şikâyet varsa hesaplatıldı mı?

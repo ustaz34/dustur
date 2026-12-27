@@ -10,7 +10,8 @@
 
 import { describe, expect, test } from "vitest";
 
-import { KANARYA_BOZUK_NEDENLERI, KAYMA_UYARILARI, KAYMA_UYARI_ONEKLERI, alanDoluMu, kanaryaSonucu, kanaryaSonucuNedenli, kayipAlanlar } from "../src/kanarya-sonucu";
+import { KANARYA_BOZUK_NEDENLERI, KAYMA_UYARILARI, KAYMA_UYARI_ONEKLERI, alanDoluMu, kanaryaSonucu, kanaryaSonucuNedenli, kayipAlanlar, type KanaryaOlcutu } from "../src/kanarya-sonucu";
+import { manifestler } from "../src/manifestler";
 import { BILINEN_UYARILAR, BILINEN_UYARI_ONEKLERI, Kunye, type CagriSonucu } from "../src/tipler";
 
 const SIMDI = Date.UTC(2026, 11, 21, 3, 17, 0);
@@ -69,6 +70,38 @@ describe("kanaryaSonucu: sağlıklı", () => {
   test("çıkış alanları değişmez: yeni alan yok, bozuk/sağlıklıda `sebep` yok", () => {
     const sonuc = kanaryaSonucu("aym", 1, arama(1, 389), SIMDI);
     expect(Object.keys(sonuc).sort()).toEqual(["durum", "kaynak", "toplam", "zaman"]);
+  });
+});
+
+// Sayfa düzgün okunsa da eksik ya da yanlış olabilir: kaynağın bildiği toplam çok düşmüş ya da süzgeç uygulanmamıştır.
+describe("beklenen toplam ve tarih aralığı", () => {
+  const ARALIK = { tarih_bas: "2025-01-01", tarih_bit: "2025-12-31" };
+  const tarihli = (...tarihler: (string | null)[]): CagriSonucu => aramaOgeli(tarihler.map((t, i) => oge(i + 1, { karar_tarihi: t })));
+  const nedeni = (olcut: KanaryaOlcutu, sonuc: CagriSonucu) => kanaryaSonucuNedenli("bedesten", olcut, sonuc, SIMDI).neden;
+
+  test("beklenen_toplam toplama uygulanır, öğe sayısına değil", () => {
+    const olcut = { beklenen_en_az: 1, beklenen_toplam: 1700 };
+    expect([nedeni(olcut, arama(3, 1700)), nedeni(olcut, arama(3, 1699)), nedeni({ ...olcut, beklenen_toplam: null }, arama(3, 3))]).toEqual([null, "esik_toplam", null]);
+    expect(kanaryaSonucu("bedesten", olcut, arama(3, 40), SIMDI)).toMatchObject({ durum: "bozuk", toplam: 40 });
+  });
+
+  test("sorulan aralığın dışında tek tarih bile süzgecin uygulanmadığını gösterir", () => {
+    const olcut = { beklenen_en_az: 1, govde: { phrase: "kira", ...ARALIK } };
+    expect(nedeni(olcut, tarihli("2025-01-01", "2025-06-15", "2025-12-31"))).toBeNull();
+    for (const disi of ["2024-12-31", "2026-01-01"]) expect(nedeni(olcut, tarihli("2025-06-15", disi)), disi).toBe("aralik_disi");
+    expect(nedeni({ beklenen_en_az: 1, govde: { tarih_bas: "2025-01-01" } }, tarihli("2031-01-01"))).toBeNull(); // üst sınır sorulmadı
+    expect(nedeni(olcut, tarihli("2025-06-15", null))).toBeNull(); // yazmayan tarih alan kaybının işidir
+  });
+
+  test("sorusu aralık taşımayan kaynakta tarihe bakılmaz", () => {
+    for (const govde of [undefined, {}, { gun: "2026-12-18" }]) expect(nedeni({ beklenen_en_az: 1, govde }, tarihli("1990-01-01"))).toBeNull();
+  });
+
+  test("tabanlar manifestte, bugünkü toplamların altında", () => {
+    const taban = Object.fromEntries(Object.entries(manifestler.kaynaklar).flatMap(([k, m]) => ("beklenen_toplam" in m.kanarya ? [[k, m.kanarya.beklenen_toplam]] : [])));
+    expect(taban).toEqual({ aym: 200, bedesten: 1700, kvkk: 300, rekabet: 6_000, tihek: 3_000 });
+    const canli: Record<string, number> = { aym: 392, bedesten: 3470, kvkk: 351, rekabet: 10_585, tihek: 5105 }; // 27 Aralık 2026
+    for (const [k, t] of Object.entries(taban)) expect(canli[k], k).toBeGreaterThan(t as number);
   });
 });
 
@@ -256,7 +289,7 @@ describe("kanaryaSonucuNedenli: bozuk nedeni (metinsiz kod)", () => {
   });
 
   test("sabit kod kümesi: hepsi küçük harf/alt çizgi (günlükte kaynak metni olamaz), tekrarsız", () => {
-    expect([...KANARYA_BOZUK_NEDENLERI]).toEqual(["yanit_bicimi", "esik_toplam", "kayma_uyarisi", "esik_oge", "alan_kaybi"]);
+    expect([...KANARYA_BOZUK_NEDENLERI]).toEqual(["yanit_bicimi", "esik_toplam", "kayma_uyarisi", "esik_oge", "alan_kaybi", "aralik_disi"]);
     for (const k of KANARYA_BOZUK_NEDENLERI) expect(k).toMatch(/^[a-z_]{1,32}$/);
     expect(new Set(KANARYA_BOZUK_NEDENLERI).size).toBe(KANARYA_BOZUK_NEDENLERI.length);
   });

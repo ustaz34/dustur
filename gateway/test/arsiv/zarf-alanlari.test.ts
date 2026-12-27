@@ -163,6 +163,18 @@ describe("zarf_semasi_yeni_alanlarla_gecerli", () => {
     }
   });
 
+  test("sonraki_bolum yalnız Resmî Gazete kaleminde ve tr:// adresi olarak geçer; null olabilir", () => {
+    for (const [zarf, gecerli] of [
+      [zarfKur([rgKalemi({ sonraki_bolum: "tr://rg/2026-12-19/1/b2" })]), true],
+      [zarfKur([rgKalemi({ sonraki_bolum: null })]), true],
+      [zarfKur([rgKalemi({ sonraki_bolum: "https://www.resmigazete.gov.tr/x" })]), false],
+      [zarfKur([rgKalemi({ sonraki_bolum: 2 })]), false],
+      [zarfKur([kararKunyesi({ sonraki_bolum: "tr://rg/2026-12-19/1/b2" })]), false],
+    ] as const) {
+      expect([Zarf.safeParse(zarf).success, semaDogrula(zarf)], JSON.stringify(zarf.sonuclar)).toEqual([gecerli, gecerli]);
+    }
+  });
+
   test("bilinmeyen künye alanı yine reddedilir (sıkılık korunur)", () => {
     expect(Zarf.safeParse(zarfKur([kararKunyesi({ arsiv_kolu: "x" })])).success).toBe(false);
     expect(semaDogrula(zarfKur([kararKunyesi({ arsiv_kolu: "x" })]))).toBe(false);

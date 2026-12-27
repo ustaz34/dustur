@@ -29,7 +29,7 @@ function kisaltmaliMi(ad: string, buyukHarfli: boolean): boolean {
 }
 
 /**
- * Atıfın sözünde (`soz`) `no` numarasının yanında yazan kanun adı: «5327 sayılı Türk Ceza Kanunu m. 3» ve «Türk Ceza Kanunu (5327) m. 3» → «Türk Ceza Kanunu». Kanun sözcüğünün eki atılır. Ad yazmıyorsa, kısaltmaysa,
+ * Atfın sözünde (`soz`) `no` numarasının yanında yazan kanun adı: «5327 sayılı Türk Ceza Kanunu m. 3» ve «Türk Ceza Kanunu (5327) m. 3» → «Türk Ceza Kanunu». Kanun sözcüğünün eki atılır. Ad yazmıyorsa, kısaltmaysa,
  * nerede bittiği belli değilse ya da kanun adı gibi bitmiyorsa («söz konusu Kanun», «mezkûr Kanun») `null`.
  */
 export function yazilanKanunAdi(soz: string, no: string): string | null {

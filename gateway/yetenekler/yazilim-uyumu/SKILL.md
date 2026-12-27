@@ -44,6 +44,7 @@ Bilinmeyene `bilinmiyor` yazın. Tahminle `false` yazmak kuralı sessizce düş�
 
 - Dizi alanlarına geçerli bütün değerler yazıldı mı, `bilinmiyor` kalanlar soruldu mu?
 - Uygulanacak her kuralın dayandığı madde açılıp okundu mu?
+- VERBİS kaydına ayrıca bakıldı mı? `uyum_kontrol` onu değerlendirmez: `mevzuat_getir(tr_uri:"tr://kanun/6698/m16")`; istisnaları için `kurum_karari_ara(kurum:"kvkk",sorgu:"siciline kayıt")`.
 - Yazdığınız madde atıfları `kunye_dogrula` aracından geçti mi?
 - «Yapıldı» dediğiniz her yükümlülüğün kodda gösterilebilen bir karşılığı var mı?
 - Tarihli bir yükümlülük (yanıt, bildirim) varsa `hesapla` ile sınandı mı?

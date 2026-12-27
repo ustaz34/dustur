@@ -6,8 +6,8 @@ import { html } from "../yardimci";
 import { aracDuzeni, cagir, notlar } from "./duzen";
 
 const DAMGA = "20261203095724519";
-const satir = (dosya: string, ad: string): string => `<li><a href="/Resimler/Dokuman/${dosya}">  <i class="fas fa-file-alt"></i>    ${ad}</a></li>`;
-const sayfa = (...satirlar: string[]): Response => html(`<html><body><ul>${satirlar.join("")}</ul></body></html>`);
+const satir = (dosya: string, ad: string): string => `<a href="/Resimler/Dokuman/${dosya}">  <i class="fas fa-file-alt"></i>    ${ad}</a>\n`;
+const sayfa = (...satirlar: string[]): Response => html(`<html><body><ul><li><a href="/Home/Iletisim">Örnek</a></li></ul><div class="icerik-yazi"><div class="document-baslik">Örnek Grup</div><div class="document">${satirlar.join("")}</div></div><footer><a href="/Home">Örnek</a></footer></body></html>`);
 const GUN_NOTU = "cte_istatistik: verinin günü listede yazmıyor; dosya adındaki damga yükleme anıdır, günü belgeden okuyun. Metin verilmez: açılan dosya «hizmete özel» hazırlandığını, Resmî İstatistik Programı kapsamında olmadığını yazıyor; tablonun sütunları da metinde karışıyor";
 
 describe("liste", () => {
@@ -40,6 +40,23 @@ describe("liste", () => {
     expect(s.ogeler.map((o) => [o.kimlik, o.baslik, o.tarih])).toEqual([[`cte_istatistik:${DAMGA}`, baslik, null]]);
     expect(s.uyarilar).toEqual([]);
   });
+});
+
+test("bağlantısı kalıba uymayan dosya söylenir ve sayılır", async () => {
+  const [ilk, ikinci] = [satir(`${DAMGA}ornek.pdf`, "1- Örnek Mevcutlar"), satir("20261203095724520baska.pdf", "2- Başka Örnek")];
+  for (const bozuk of [satir("20270103095724519yeni.xlsx", "3- Yeni Örnek"), satir("yeni.pdf", "3- Yeni Örnek"), satir("", "3- Yeni Örnek").replace("/Resimler/Dokuman/", "/Home/Dokuman/5")]) {
+    const s = await cagir("cte_istatistik", sayfa(ilk, bozuk, ikinci)).ara();
+    expect([s.ogeler.length, s.uyarilar, s.okunamayan_satir], bozuk).toEqual([2, ["ayristirma_kaymasi_olasi"], 1]);
+    const z = await aracDuzeni("cte_istatistik", () => sayfa(ilk, bozuk, ikinci)).sor();
+    expect(notlar(z)).toContain("listede 3 satır var, 1'i okunamadı; resmî sayfaya bakın: https://cte.adalet.gov.tr/Home/BilgiDetay/22");
+  }
+  // Satır ikonundan sayılmaz: ikonu başka ya da hiç olmayan dosya da okunmuştur. İkinci grup da listedendir.
+  for (const ikon of ['<i class="fas fa-file-pdf"></i>', ""]) {
+    const s = await cagir("cte_istatistik", sayfa(ilk, `</div><div class="document-baslik">Başka Grup</div><div class="document">`, ikinci.replace('<i class="fas fa-file-alt"></i>', ikon))).ara();
+    expect([s.ogeler.length, s.uyarilar, s.okunamayan_satir], ikon).toEqual([2, [], undefined]);
+  }
+  const yinelenen = await cagir("cte_istatistik", sayfa(ilk, ikinci, ilk)).ara();
+  expect([yinelenen.uyarilar, yinelenen.okunamayan_satir]).toEqual([[], undefined]);
 });
 
 test("istatistik_tablosu: sayılar verilmez, dosya hiç istenmez; künye ve bağlantı döner", async () => {

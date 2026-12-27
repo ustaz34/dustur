@@ -34,6 +34,25 @@ async def test_pdf_yalniz_bosluk_metni_metinsiz_sayilir():
     assert e.value.sebep == "pdf_donusturulemedi"
 
 
+@pytest.mark.parametrize(
+    ("karsilik", "beklenen"),
+    [
+        ("00E7", "Kararç metni"),  # eşleme gerçekten okunuyor
+        ("0041DB40DC490042", "KararAB metni"),
+        ("DB40DC49202E0041", "KararA metni"),
+    ],
+)
+async def test_pdf_harfle_eslenen_gorunmez_karakter_atilir(karsilik, beklenen):
+    """Vakalar `gateway/test/kaynak/belge-metni.test.ts`tekilerle aynıdır."""
+    assert await pdf_metne(metinli_pdf("Karar\x80 metni", esleme=karsilik)) == beklenen
+
+
+async def test_pdf_yalniz_gorunmez_karakter_metinsiz_sayilir():
+    with pytest.raises(AdaptorHatasi) as e:
+        await pdf_metne(metinli_pdf("\x80", esleme="DB40DC490020"))
+    assert (e.value.sebep, e.value.ayrinti) == ("pdf_donusturulemedi", "metin_katmani_yok")
+
+
 @pytest.mark.parametrize("bayt", [b"", b"PDF degil", b"%PDF-1.4\n%bozuk\n", b"<html>hata sayfasi</html>"])
 async def test_pdf_bozuk_girdi_donusturulemedi(bayt):
     with pytest.raises(AdaptorHatasi) as e:

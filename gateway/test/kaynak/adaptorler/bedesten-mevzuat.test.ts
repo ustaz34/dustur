@@ -1155,6 +1155,20 @@ describe("madde_agaci: yalnız güncel baskı", () => {
     expect(s).toEqual({ dugumler: ["1:tam-24-saat", "4:kokten-yeni"], toplam: 2, uyarilar: [] });
   });
 
+  // Kökün tarihi tek başına ilerlemiş: kaynağın listesi boş değildir, onu biz boşaltmış olurduk.
+  test("numaralı düğümlerin hepsi eski görünüyorsa hiçbiri düşmez, uyarı yazılır, kökün tarihi baskı günü diye verilmez", async () => {
+    const ileri = structuredClone(OLCULEN_AGAC.yanit);
+    ileri.data.guncellemeTarihi = "2026-09-01T06:30:31.000+00:00";
+    const s = await maddeAgaci(hatYap(jsonYanit(ileri)).istemci, { mevzuat_id: "103006" });
+    const numarali = duz(s.ogeler as Govde[]).filter((d) => !d.startsWith("§"));
+    expect(numarali).toHaveLength(3 + 5); // m.116 üç, m.344 beş baskı
+    expect(numarali).toContain(`116:${OLCULEN_AGAC.guncel["116"]}`);
+    expect(s.uyarilar).toEqual(["ayristirma_kaymasi_olasi"]);
+    expect(s).not.toHaveProperty("guncelleme_tarihi");
+    // Tek düğüm bile son baskıdaysa eleme eskisi gibidir.
+    expect(await agacOku(tamAgac(KOK_TARIHI, tamDugum(1, "eski", "2008-01-01T00:00:00.000+00:00"), tamDugum(2, "yeni", KOK_TARIHI)))).toEqual({ dugumler: ["2:yeni"], toplam: 1, uyarilar: [] });
+  });
+
   // Son baskının tarihi bilinmezse eski baskı elenemez: tek kalan düğüm (2) güncel sanılmasın diye uyarı yazılır.
   test.each<[unknown]>([[YOK], [null], [""], ["dün"]])("kökün tarihi %j: son baskı bilinmez, hiçbir düğüm düşmez, uyarı yazılır; numaralı düğümü olmayan ağaçta eksik tarih sessizdir", async (kokTarihi) => {
     const s = await agacOku(tamAgac(kokTarihi, tamDugum(1, "eski", "2008-01-01T00:00:00.000+00:00"), tamDugum(1, "yeni", "2024-01-01T00:00:00.000+00:00"), tamDugum(2, "tek", "2008-01-01T00:00:00.000+00:00")));
@@ -1483,7 +1497,7 @@ describe("uyarı kaydı", () => {
 
   test("test_yeni_uyari_kayitli", () => {
     expect(BILINEN_UYARILAR).toContain("tr_uri_uretilemedi");
-    expect([...BILINEN_UYARI_ONEKLERI]).toEqual(["bilinmeyen_tur:", "mukerrer_sayi_var:", "bayat_kural:", "veri_yeri_filtre_disi:", "yurt_disi_dogrulanmadi:", "profil_sema_celisiyor:", "profil_celiskisi:", "kaynagi_degisti:", "arsiv_kolu_hata/", "arsiv_kolu_atlandi/", "arsiv_kolu_kesildi/", "kota_yuzde_80:", "okunamayan_satir/"]); // tam kayıt; bu modül yeni önek eklemedi (`mukerrer_sayi_var:` Resmî Gazete'nindir; `bayat_kural:` … `profil_sema_celisiyor:` dördü uyum katmanınındır; arşiv kolunun üç öneki (Görev 12a) ve `kota_yuzde_80:` (`kaynak_saglik` arşiv bölümü, Görev 13) son dörttür)
+    expect([...BILINEN_UYARI_ONEKLERI]).toEqual(["bilinmeyen_tur:", "mukerrer_sayi_var:", "bayat_kural:", "veri_yeri_filtre_disi:", "yurt_disi_dogrulanmadi:", "profil_sema_celisiyor:", "profil_celiskisi:", "kaynagi_degisti:", "arsiv_kolu_hata/", "arsiv_kolu_atlandi/", "arsiv_kolu_kesildi/", "kota_yuzde_80:", "okunamayan_satir/", "takip_geride:", "arsiv_is_dustu:", "arsiv_olu_ileti:", "kota_dolu:"]); // tam kayıt; bu modül yeni önek eklemedi (`mukerrer_sayi_var:` Resmî Gazete'nindir; `bayat_kural:` … `profil_sema_celisiyor:` dördü uyum katmanınındır; arşiv kolunun üç öneki (Görev 12a) ve `kota_yuzde_80:` (`kaynak_saglik` arşiv bölümü, Görev 13) son dörttür)
   });
 });
 

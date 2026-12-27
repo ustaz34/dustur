@@ -166,7 +166,7 @@ describe("bütün işler", () => {
     expect(satirlari(z).map((s) => s.ayni)).toEqual([null, "k1", null, "b1"]);
   });
 
-  // Konu aynı atıfın adayını değiştirir: ikincisi ilkinin adaylarını almaz.
+  // Konu aynı atfın adayını değiştirir: ikincisi ilkinin adaylarını almaz.
   test("konusu_farkli_atif_ayni_is_degil", async () => {
     const d = kur();
     for (const [konu, no] of [["kıdem tazminatı", "4857"], ["ihbar süresi", "5237"]] as const) d.arsiv.mevzuat.set(konu, { ogeler: [arsivKanunu(no, "SENTETİK KANUN", "5")] });
@@ -232,10 +232,10 @@ describe("atıflar", () => {
     expect(z.kalanlar).toEqual({ atiflar: [g.atiflar[6]] });
     expect(dokumu(z)).toContain("a7: YAPILAMADI (istek payı bitti; hemen yeniden gönderilebilir). Bu atıflarda «yok» denemez.");
     expect(dokumu(z)).not.toContain("tutmadı");
-    expect(d.arsiv.istekler).toEqual([]); // yarım kalan atıfa aday aranmaz
+    expect(d.arsiv.istekler).toEqual([]); // yarım kalan atfa aday aranmaz
   });
 
-  // Neden atıfın kendi isteğinindir: ilk kanunun hatası, payı biten son iki atıfa yazılsaydı ajan boşuna beklerdi. Yanıtın notu dökümün tersini söylemez.
+  // Neden atfın kendi isteğinindir: ilk kanunun hatası, payı biten son iki atfa yazılsaydı ajan boşuna beklerdi. Yanıtın notu dökümün tersini söylemez.
   // Arşivdeki künye atıfla tam uyuşmuyor, canlıya sorulmalıydı ama çağrının payı bitti. Yeniden gönderilince bütün pay onundur: tek turda biter, kaynak kararı içersin ya da içermesin.
   test("payi_yetmeyen_atif_arsivden_dogrulansa_da_yarim", async () => {
     const ARSIVDE: Karar = { daire: "9. Hukuk Dairesi", esas: "2014/6327", karar: "2015/700", tarih: "2015-02-03" };
@@ -330,7 +330,7 @@ describe("atıflar", () => {
   }
   const KANUN_4077: Kanun = { no: "4077", ad: "TÜKETİCİNİN KORUNMASI HAKKINDA KANUN", maddeler: ["1", "33"] };
 
-  // İşaret atıfındır, maddenin değil: aynı maddeyi başka sözle anan atıfın notu ve hükmü değişmez.
+  // İşaret atfındır, maddenin değil: aynı maddeyi başka sözle anan atfın notu ve hükmü değişmez.
   test("ayni_maddenin_iki_atifi_karismaz", async () => {
     const [FIKRALI, FIKRASIZ] = ["TBK m. 344/son", "Türk Borçlar Kanunu m. 344"];
     const [TANIMLI, NUMARALI] = ["4077 sayılı Tüketicinin Korunması Hakkında Kanun. Tüketicinin Korunması Hakkında Kanun m. 60", "4077 sayılı Kanun m. 60"];
@@ -359,7 +359,7 @@ describe("atıflar", () => {
     for (const ad of ["a2", "a4"]) expect(satiri(z, ad).notlar[0], ad).toContain("fıkra düzeyi doğrulanamaz");
   });
 
-  // Uyarı atıfındır: tek başına sorulsaydı ne taşıyacaksa odur, yanındakinin uyarısı geçmez.
+  // Uyarı atfındır: tek başına sorulsaydı ne taşıyacaksa odur, yanındakinin uyarısı geçmez.
   test("atif_satirinin_uyarisi_kendisinindir", async () => {
     const yeni = () => kur({ kararlar: [KARAR] });
     const z = await tekBasinaGibi(yeni, "TBK m. 344", "TBK m. 950", "TBK m. 344/2", "TBK m. 400", "6098 sayılı Türk Ceza Kanunu m. 345", "Yargıtay 9. HD, 2024/6327 E., 2025/9155 K.", "Yargıtay 45. HD, 2019/5 E., 2020/6 K.");
@@ -504,7 +504,17 @@ describe("aramalar", () => {
     d.arsiv.kararlar.set('"kira"', { ogeler: [{ ...kararKunyesi(KARAR), kaynak_kolu: "arsiv_soguk", alinma_zamani: "2026-12-01T00:00:00+03:00" }] });
     const z = await kos(d, { aramalar: [karar("k1", '"kira"')] });
     expect(satiri(z, "k1")).toMatchObject({ kosu: "yarim", neden: "kaynak_engeli", gosterilen: 1 });
-    expect(dokumu(z)).toContain("arşivdeki son Yargıtay kararı 2 Kasım 2021");
+    expect(dokumu(z)).toContain("arşivde Yargıtay 2 Kasım 2021 gününe kadar");
+
+    // Gün arşivden okunur; okunamıyorsa tarih yazılmaz.
+    for (const [saat, sonGun, soz] of [[2, "2024-12-31", "yalnız arşivde arandı; arşivde Yargıtay 31 Aralık 2024 gününe kadar"], [4, null, "yalnız arşivde arandı. "]] as const) {
+      const e = kur();
+      e.saat.now += saat * 3_600_000;
+      e.arsiv.sonGun = sonGun;
+      e.bekci.yanit("bedesten/ara", hata("http_500"));
+      e.arsiv.kararlar.set('"kira"', { ogeler: [{ ...kararKunyesi(KARAR), kaynak_kolu: "arsiv_soguk", alinma_zamani: "2026-12-01T00:00:00+03:00" }] });
+      expect(dokumu(await kos(e, { aramalar: [karar("k1", '"kira"')] })), soz).toContain(soz);
+    }
   });
 
   test("neden_kaynagin_verdigi_yanittan", async () => {
@@ -830,6 +840,23 @@ describe("belgeler", () => {
     for (const ad of ["k0", "k1", "k2"]) expect(metni(z, ad), ad).toMatchObject({ devam_imleci: null, metin: expect.stringMatching(/^[\s\S]{2000}/u) });
   });
 
+  test("karsi_oyun_paragrafi_satirinda_soylenir", async () => {
+    const metin = [
+      "GEREKÇE",
+      "Depozitonun iadesi istemi yerinde görülmemiştir.",
+      "SONUÇ: Hükmün ONANMASINA, 03.02.2025 tarihinde oyçokluğuyla karar verildi.",
+      "KARŞI OY",
+      "Depozitonun iadesi gerektiği görüşündeyim; çoğunluğa katılmıyorum.",
+    ].join("\n");
+    const [k] = kararlari(1, "depozito").map((x) => ({ ...x, metin }));
+    const z = await kos(kur({ kararlar: [k!] }), { belgeler: [{ ad: "b1", kimlik: kararKunyesi(k!).kimlik, sorgu: "depozitonun iadesi" }] });
+    expect(metni(z, "b1").metin).toContain("[karşı oy] Depozitonun iadesi gerektiği görüşündeyim");
+    expect(satiri(z, "b1").uyari).toContain("karsi_oy_paragrafi");
+    expect(satiri(z, "b1").notlar.join(" ")).toContain("mahkemenin görüşü değildir");
+    expect(dokumu(z)).toContain("karsi_oy_paragrafi");
+    expect(dokumu(z)).not.toMatch(/Sorunsuz: b1/);
+  });
+
   // JSON'da uzayan karakterler (tırnak, satır sonu) metnin yanıttaki boyunu ikiye katlayabilir. Belge kısalarak gelir, bitmiş işleri düşürmez; imleç metni atlamadan ve yinelemeden sürdürür.
   test("jsonda_uzayan_metin_sigar", async () => {
     for (const [kat, adet] of [[1, 1], [1.25, 1], [1.5, 1], [2, 1], [1.25, 2], [2, 2]] as const) {
@@ -1153,7 +1180,7 @@ describe("kayıt gelmeyen iş", () => {
     d.arsiv.kararlar.set('"kira"', { ogeler: [{ ...kararKunyesi(KARAR), kaynak_kolu: "arsiv_soguk", alinma_zamani: "2026-12-01T00:00:00+03:00" }] });
     const z = await kos(d, { aramalar: [karar("k1", '"kira"')] });
     expect(satiri(z, "k1")).toMatchObject({ kosu: "yarim", neden: "kayit_gelmedi", gosterilen: 1 });
-    expect(dokumu(z)).toContain("k1: kayıtlar arşivden; arşivdeki son Yargıtay kararı 2 Kasım 2021.");
+    expect(dokumu(z)).toContain("k1: kayıtlar arşivden; arşivde Yargıtay 2 Kasım 2021 gününe kadar.");
     expect(dokumu(z)).not.toContain("yalnız arşivde arandı");
     expect(z.kalanlar).toBeNull();
   });

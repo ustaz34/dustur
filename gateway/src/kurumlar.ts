@@ -45,8 +45,10 @@ export const sinifAdi = (sinif: BelgeSinifi): string => SINIF_ADLARI[sinif] ?? s
  * Sayfa `bas` sözünde bölünür, parça `son`a (yoksa sonraki `bas`a) kadardır; içinde `iceren` geçen ve `icermeyen` geçmeyen parça bir satırdır. Sözler düz metindir, harf büyüklüğüne bakılmaz: düzenli ifade olmadığından
  * süre, bozuk sayfada da sayfanın boyuyla doğru orantılıdır. Bağlantıya bakan söz yazılmaz (bozuk bağlantılı satır sayılmazdı). Bir satırın bütün bağlantıları `bas`ın aynı yanında olmalıdır; yorumdaki satır da sayılır.
  * Satırında birden çok belge olan listede sayaç yazılmaz: uyuşmazlık uyarısı sürekli olurdu.
+ * `alan_bas` yazılıysa yalnız ondan `alan_son`a (`null`: sayfanın sonuna) kadar sayılır; alan birden çok kez açılabilir, sayfada hiç yoksa satır sayılmaz. O zaman `iceren` ve `icermeyen` parçanın yazısına bakar: etiket, boşluk ve `&nbsp;` tek
+ * boşluktur. Alansız sayaç sayfaya olduğu gibi bakar (`ankara_bim` yinelenen satırı `&nbsp;`den tanır).
  */
-export type SatirSayaci = { bas: string; son: string | null; iceren: string | null; icermeyen: string | null };
+export type SatirSayaci = { bas: string; son: string | null; iceren: string | null; icermeyen: string | null; alan_bas?: string | null; alan_son?: string | null };
 
 /** Manifestin `genel_adaptor` bloğu. Aynı alanlar `kaynak-manifest.schema.json` (`ListeBelgeAyari`) ve `manifest.py`dedir; biçimi ve alanlar arası kuralları orada denetlenir. */
 export type ListeBelgeAyari = {
@@ -192,7 +194,7 @@ export const EMIR_SOZLERI: ReadonlyMap<string, RegExp> = new Map(
 );
 const EMIR_NUMARASI = /[0-9]{4} ?[/-] ?[0-9]{1,3}/; // artan rakam kalan sözlerde görülür
 const NUMARA_SOZU = /^(?:no|nolu|numara(?:s[ıi]|l[ıi])?|say[ıi](?:s[ıi]|l[ıi])?)$/;
-/** Resmî atıfın tarihi (`04.09.2025 tarihli ve 2025/4 sayılı`): numara emri tek başına belirler, tarih karşılaştırılmaz. */
+/** Resmî atfın tarihi (`04.09.2025 tarihli ve 2025/4 sayılı`): numara emri tek başına belirler, tarih karşılaştırılmaz. */
 const ATIF_TARIHI = /(?<![0-9./-])[0-9]{1,2}(?:[./-][0-9]{1,2}[./-]| \p{L}{3,7} )(?:19|20)[0-9]{2} tar[ıiİ]h(?:l[ıiİ])?(?!\p{L})/iu;
 /** Sorguda yazan atıf tarihi (`4 Eylül 2025 tarihli`), yoksa `null`. */
 export const atifTarihi = (sorgu: string): string | null => ATIF_TARIHI.exec(sorgu.replace(/\s+/g, " "))?.[0] ?? null;

@@ -24,7 +24,7 @@ import { normalMetin } from "../arsiv/normal";
 import { arkaPlanda, GirdiHatasi, onbellektekiYanit, parcalariCalistir, saatAl, yeniButce, type Butce, type FederasyonBaglami, type ParcaSonuclari } from "../federasyon";
 import { alinmaYaz, canlidan, yanitOnbellegi, type YanitOnbellegi } from "../kaynak-onbellek";
 import { kunyeKaydet } from "../kunye-onbellek";
-import { esasiUyanlar, ILK_DILIM, istenenSatirlar, KAYMA_UYARISI, kurumSatiri, yilSayfasiNotu, type Cagir } from "../kurum-getir";
+import { esasiUyanlar, ILK_DILIM, istenenSatirlar, KAYMA_UYARISI, kurumSatiri, listeAdresi, yilSayfasiNotu, type Cagir } from "../kurum-getir";
 import { trTarihOku } from "../kaynak/adaptorler/liste-belge";
 import { atifTarihi, BELEDIYE_SOZLERI, bultenKurumuMu, EMIR_SOZLERI, ikiAdliMi, KLASORDEN_TUR, kurumKimligiCoz, listeAyari, LISTESI_KISMI, merkeziKopyaNotu, sayiAnahtari, sinifAdi, tamKunye, type BelgeSinifi, type KurumKimligi, type ListeBelgeAyari, type ListeKurumu } from "../kurumlar";
 import { listeBilgisi } from "../liste-bilgisi";
@@ -54,7 +54,7 @@ const ARAMA_SINIRI: Readonly<Partial<Record<ListeKurumu, string>>> = {
   rtuk: "rtuk: yalnız kararlar arandı, şerhler aranmadı",
   tihek: "tihek: sitenin aramasında arandı; karar metinlerine bakılıp bakılmadığı bilinmiyor",
 };
-/** Listesi içinde bulunulan yılla sınırlı kurumlar: ocakta boş olabilir. */
+/** Listesi içinde bulunulan yılla sınırlı kurumlar: ocak ve şubatta boş ya da çok kısa olabilir. */
 const YILI_GOSTEREN: ReadonlySet<ListeKurumu> = new Set<ListeKurumu>(["kgk"]);
 /** Listeye alınmayan duyuruların türü (manifestteki `alinan`). */
 const SUZULEN_TURU: Readonly<Partial<Record<ListeKurumu, string>>> = {
@@ -94,6 +94,8 @@ export type Arama = {
   eksik: { uyari: string; not: string } | null;
   /** Son okunan listenin bilgisi. */
   bilgi: Bilgi;
+  /** Son okunan listenin okura gösterilen adresi (`okunanAdres`). */
+  adres: string;
   /** Bu çağrıda okunan bütün satırlar: aynı kimliği taşıyan başka belge var mı (`kunyeleriSakla`). */
   gorulen: Satir[];
   /** Siteden istenen bülten (`kurum-belge.ts`). */
@@ -118,18 +120,27 @@ export async function listeOku(a: Arama, govde: Record<string, unknown>, canli =
   if (parca.tamam) parca = { ...parca, uyarilar: kalan };
   const satirlar = parca.tamam ? parca.ogeler.filter(satirMi) : [];
   a.gorulen.push(...satirlar);
+  a.adres = okunanAdres(a.kurum, a.ayar, govde, satirlar, saatAl(a.ctx).simdi());
   a.eksik = eksikSatir(a, parca);
   return { parca, satirlar, onbellekten: s.onbellekten?.[a.kurum] !== undefined };
+}
+
+/** Okunan sayfanın okura gösterilen adresi. Yıl dönen numaradan okunur (ocakta önceki yılın listesi gelebilir), numara yoksa istekten. Aramanın ve formun sayfası adreste yazmaz: listenin kendisi verilir. */
+export function okunanAdres(kurum: string, ayar: ListeBelgeAyari, govde: Readonly<Record<string, unknown>>, satirlar: readonly Sonuc[], simdi: number): string {
+  const { yil = istanbulZamani(simdi).slice(0, 4), sayfa, ...arama } = govde;
+  const numara = satirlar.flatMap((s) => (s.tip === "kurum_belgesi" && s.sayi !== null ? [s.sayi] : []))[0];
+  const sayfali = typeof sayfa === "number" && Object.keys(arama).length === 0 && !(FORMU_SAYFALI as ReadonlySet<string>).has(kurum);
+  return listeAdresi({ sayi: numara ?? String(yil) }, ayar, sayfali ? sayfa : 1);
 }
 
 /** Uyarlayıcının «satır sayacı sayfadaki belgelerden azını saydı» uyarısı. */
 const SAYAC_UYARISI = "satir_sayaci_uyusmuyor";
 /** Listenin eksik satırını söyleyen uyarı ve not (`resmi_veri` de kullanır); eksik yoksa `null`. Eksik satırlı liste saklanmaz (`kaynak-onbellek.ts: saklanabilirMi`), hep canlıdır. */
-export function eksikSatir({ kurum, ayar, bilgi }: { kurum: string; ayar: Pick<ListeBelgeAyari, "adres">; bilgi?: Bilgi }, parca: KaynakSonucu): Arama["eksik"] {
+export function eksikSatir({ kurum, ayar, adres, bilgi }: { kurum: string; ayar: Pick<ListeBelgeAyari, "sayfa_parametresi">; adres: string; bilgi?: Bilgi }, parca: KaynakSonucu): Arama["eksik"] {
   if (!parca.tamam) return null;
-  if (parca.uyarilar.includes(SAYAC_UYARISI)) return { uyari: SAYAC_UYARISI, not: `${kurum}: satır sayacı sayfayla uyuşmuyor; eksik satır olabilir. Resmî sayfa: ${ayar.adres}` };
+  if (parca.uyarilar.includes(SAYAC_UYARISI)) return { uyari: SAYAC_UYARISI, not: `${kurum}: satır sayacı sayfayla uyuşmuyor; eksik satır olabilir. Resmî sayfa: ${adres}` };
   const n = parca.okunamayan_satir;
-  return n === undefined ? null : { uyari: `okunamayan_satir/${n}`, not: `${kurum}: listede ${bilgi?.dokum?.satir ?? parca.ogeler.length + n} satır var, ${n}'${iyelikEki(n)} okunamadı; resmî sayfaya bakın: ${ayar.adres}` };
+  return n === undefined ? null : { uyari: `okunamayan_satir/${n}`, not: `${kurum}: ${ayar.sayfa_parametresi === null ? "listede" : "bu sayfada"} ${bilgi?.dokum?.satir ?? parca.ogeler.length + n} satır var, ${n}'${iyelikEki(n)} okunamadı; resmî sayfaya bakın: ${adres}` };
 }
 
 /** Sayının okunuşuna uyan iyelik eki: `1'i`, `6'sı`, `10'u`, `100'ü`. */
@@ -450,12 +461,14 @@ const KISA_LISTE = 10;
 const gunYaz = (gun: string): string => gun.split("-").reverse().join(".");
 /**
  * Dökümü bilinen listede (KGK) ne verildiği ve hangi günlere bakıldığı. Sayfa yalnız en yeni duyuruları gösterir: sorulan dönem en eskisinden önce başlıyorsa o günlere bakılamamıştır. Boş sonuç kesin değildir,
- * aranan duyuru verilmeyen türden olabilir. Dönüş: bakılamayan gün var mı?
+ * aranan duyuru verilmeyen türden olabilir. Yılın ilk iki ayında önceki yılın duyuruları sayfadan yeni kalkmıştır. Dönüş: bakılamayan gün var mı?
  */
 function dokumNotlari(a: Arama, bosMu: boolean): boolean {
   const { kurum, g, ayar } = a;
   const { dokum: d } = a.bilgi;
   if (d === null) return false;
+  const [yil, ay] = istanbulZamani(saatAl(a.ctx).simdi()).split("-") as [string, string];
+  a.ihtiyat ||= YILI_GOSTEREN.has(kurum) && ay <= "02";
   const ad = ayar.sinif ?? "belge";
   const gunler = d.enEski === null ? null : `${gunYaz(d.enEski)}–${gunYaz(d.enYeni!)}`;
   const sozler = [
@@ -463,11 +476,25 @@ function dokumNotlari(a: Arama, bosMu: boolean): boolean {
     ...(d.suzulen === 0 ? [] : [`${d.suzulen}'${iyelikEki(d.suzulen)} verilmedi: ${SUZULEN_TURU[kurum] ?? "başka türden"}`]),
     ...(d.baglantisiz === 0 ? [] : [`${d.baglantisiz} duyurunun bağlantısı belge değil: başlığı verildi, metni açılmaz`]),
   ];
-  a.notlar.push(`${kurum}: ${sozler.join("; ")}`);
+  if (d.satir > 0) a.notlar.push(`${kurum}: ${sozler.join("; ")}`);
+  if (d.satir === d.suzulen) {
+    a.notlar.unshift(`${kurum}: sayfada ${yil} yılının verilebilecek duyurusu henüz yok; önceki yılın duyurularına bakılamadı, resmî sayfada yılı seçin: ${a.adres}`);
+    return tarihli(a) && (g.tarih_baslangic ?? "") < `${yil}-01-01`;
+  }
   const bakilamayan = d.enEski !== null && tarihli(a) && (g.tarih_baslangic ?? "") < d.enEski;
-  if (bakilamayan) a.notlar.unshift(`${kurum}: liste yalnız ${gunler} tarihleri arasını gösterir; sorulan dönemin ${gunYaz(d.enEski!)} öncesine bakılamadı, bu, o günlerde ${ad} olmadığını göstermez. Resmî sayfa: ${ayar.adres}`);
+  if (bakilamayan) a.notlar.unshift(`${kurum}: liste yalnız ${gunler} tarihleri arasını gösterir; sorulan dönemin ${gunYaz(d.enEski!)} öncesine bakılamadı, bu, o günlerde ${ad} olmadığını göstermez. Resmî sayfa: ${a.adres}`);
   a.ihtiyat ||= bakilamayan || bosMu;
   return bakilamayan;
+}
+
+/** Yılın tarifesi önce Resmî Gazete'de çıkar, kurumun sayfasına sonra eklenir: `istenen` yılın (yoksa bu yılın) tarifesi listede yoksa eskisi yürürlükteki sanılmasın. */
+function tarifeNotu(a: Arama, satirlar: readonly Satir[], istenen?: number): void {
+  if (a.ayar.sinif !== "tarife" || satirlar.length === 0) return;
+  const bu = Number(istanbulZamani(saatAl(a.ctx).simdi()).slice(0, 4));
+  const [yil, enYeni] = [istenen ?? bu, Math.max(...satirlar.map((s) => (s.tip === "karar" ? 0 : Number(s.sayi))))];
+  if (!(enYeni < yil && yil <= bu + 1)) return;
+  a.ihtiyat = true;
+  a.notlar.push(`${a.kurum}: listedeki en yeni tarife ${enYeni} yılınındır; ${yil} tarifesi çıkmış olabilir, Resmî Gazete'ye bakın`);
 }
 
 /** Listenin kendisi; sorgu varsa (sitesi aramasız kurum) yalnız başlığı uyanlar, genel emirde yıl yazıldıysa yalnız o yılınkiler. */
@@ -486,22 +513,20 @@ async function listede(a: Arama): Promise<Sonuclanan> {
   let l = await listeOku(a, govde);
   if (l.onbellekten && basliktan(tarihli(a) ? tariheUyanlar(a, l.satirlar) : l.satirlar).length === 0) l = await listeOku(a, govde, true);
   const { parca, satirlar } = l;
-  if (!parca.tamam) {
-    const [yil, ay] = istanbulZamani(saatAl(a.ctx).simdi()).split("-");
-    if (YILI_GOSTEREN.has(kurum) && ay === "01" && parca.ayrinti === "liste_bos") a.notlar.push(`${kurum}: sayfa yalnız içinde bulunulan yılın duyurularını gösterir; ${yil} yılının duyurusu henüz yayımlanmamış olabilir`);
-    return dusen(parca);
-  }
+  if (!parca.tamam) return dusen(parca);
 
+  tarifeNotu(a, satirlar);
   const tarihten = tariheGore(a, satirlar);
   const suzulen = yilinEmirleri(tarihten, yillar, false);
   let uyan = basliktan(tarihten);
   const bakilamayan = dokumNotlari(a, uyan.length === 0);
+  if (satirlar.length === 0 && a.bilgi.dokum !== null) return { parca: bakilamayan ? hatali(a, "indeks_yok") : bos(a, suzme) }; // yılın ilk günleri: boş liste ancak o zaman gelir
   let kapsam: KonuKapsami | undefined;
   const yildakiler = yilinEmirleri(satirlar, yillar, false); // tarih süzgecinden önce: «listede yok» sözü listenin tamamı içindir
   const yilsiz = yillar.length === 0 ? 0 : satirlar.filter((s) => emirYili(s) === null && !yildakiler.includes(s)).length;
   if (yilsiz > 0) a.notlar.push(`${kurum}: ${yilsiz} emrin yılı listede kesin yazmıyor, yıl süzgecine girmedi`);
   if (yillar.length > 0) a.notlar.unshift(`${kurum}: yalnız ${yilSozu} emirlerine bakıldı; yıl emrin numarasından, numarası yoksa tarihinden okunur`);
-  else if (sorgu !== "" && sozler === "") a.notlar.unshift(`${kurum}: sorguda yalnız belge türü yazıyor; listenin tamamı verildi`);
+  else if (sorgu !== "" && sozler === "") a.notlar.unshift(`${kurum}: sorguda yalnız belge türü yazıyor; ${parca.uyarilar.includes(KAYMA_UYARISI) ? "okunabilen belgeler" : "listenin tamamı"} verildi`);
   if (sozler !== "") {
     const harfNotu = tekHarfNotu(sozler);
     if (harfNotu !== null) a.notlar.unshift(`${kurum}: ${harfNotu}`);
@@ -528,7 +553,8 @@ async function listede(a: Arama): Promise<Sonuclanan> {
       if (parca.uyarilar.includes(KAYMA_UYARISI)) {
         a.uyarilar.push(KAYMA_UYARISI);
         if (elenen > 0) return { parca: hatali(a, "indeks_yok") };
-        a.notlar.push(`${kurum}: hiçbir başlıkta bulunmadı, ama listede okunamayan satır olabilir: okunan ${satirlar.length} belgeye bakıldı, bu, böyle bir belge olmadığını göstermez. Resmî liste: ${a.ayar.adres}`);
+        const eksigi = a.eksik === null ? [", ama listede okunamayan satır olabilir", ` Resmî liste: ${a.adres}`] : ["", ""]; // satır sayısı ve adres `eksik` notunda yazar
+        a.notlar.push(`${kurum}: hiçbir başlıkta bulunmadı${eksigi[0]}: okunan ${satirlar.length} belgeye bakıldı, bu, böyle bir belge olmadığını göstermez.${eksigi[1]}`);
         return { parca: hatali(a, "indeks_yok") };
       }
       if (il !== undefined) {
@@ -560,7 +586,7 @@ async function listede(a: Arama): Promise<Sonuclanan> {
     a.ihtiyat = true;
     if (yildakiler.length > 0) a.notlar.push(`${kurum}: listede ${yilSozu} ${yildakiler.length} emri var, tarih süzgecine girmedi; tarih süzgeci olmadan sorun`);
     else if (neden !== "") {
-      a.notlar.push(`${kurum}: okunan satırlarda ${yilSozu} emri yok, ama ${neden}; bu, böyle bir emir olmadığını göstermez. Resmî liste: ${a.ayar.adres}`);
+      a.notlar.push(`${kurum}: okunan satırlarda ${yilSozu} emri yok, ama ${neden}; bu, böyle bir emir olmadığını göstermez. Resmî liste: ${a.adres}`);
       return { parca: hatali(a, "indeks_yok") };
     } else a.notlar.push(`${kurum}: listede ${yilSozu} emri yok; sorgusuz çağrı hepsini verir`);
   }
@@ -653,7 +679,7 @@ async function ozelNumaraAra(a: Arama, { sayi, ad, not, uyar }: OzelNumara): Pro
   const uyan = satirlar.filter(uyar);
   if (uyan.length === 0) {
     a.uyarilar.push(...parca.uyarilar.filter((u) => u === KAYMA_UYARISI));
-    a.notlar.push(`${a.kurum}: ${ad} numarası ${sayi} olan karar okunan satırlarda yok${okunamamisSozu(a, parca)}; bu, öyle bir karar olmadığını göstermez. Resmî liste: ${a.ayar.adres}`);
+    a.notlar.push(`${a.kurum}: ${ad} numarası ${sayi} olan karar okunan satırlarda yok${okunamamisSozu(a, parca)}; bu, öyle bir karar olmadığını göstermez. Resmî liste: ${a.adres}`);
     return { parca: hatali(a, "indeks_yok") };
   }
   if (parca.uyarilar.includes(TAVAN_UYARISI)) a.notlar.push(`${a.kurum}: aramanın yalnız ilk sayfasına bakıldı; bu numarayla başka karar da olabilir`);
@@ -708,6 +734,7 @@ async function numaraAra(a: Arama, hedef: KurumKimligi): Promise<Sonuclanan> {
     }
   }
   if (s.tur === "yok") a.ihtiyat = true;
+  tarifeNotu(a, okunan, Number(hedef.sayi));
   if (a.kurum === "reklam") a.notlar.push(`reklam: tek başına yazılan sayı bülten numarası sayılır${a.ayar.metin === "yok" ? "" : "; konu aramak için yanına sözcük yazın (örn. 6502 sayılı Kanun)"}`);
   else if (/^[0-9]+$/.test(a.sorgu)) a.notlar.push(`${a.kurum}: tek başına yazılan sayı belge numarası sayılır; konu aramak için yanına sözcük yazın`);
   if (s.tur === "yok") return { parca: bos(a, [...uyarilar]) };
@@ -747,7 +774,7 @@ export async function aramaZarfi(
   const sorgu = kurumAdsiz(kurum, ayar, yazilan);
   const ctx: FederasyonBaglami = baglam;
   const butce = yeniButce(ctx);
-  const a: Arama = { ctx, onbellek: yanitOnbellegi(), butce, kurum, ayar, g, sorgu, notlar: [], uyarilar: [], ihtiyat: false, son: null, eksik: null, bilgi: { farklar: [], dokum: null }, gorulen: [], istenenBulten: 0 };
+  const a: Arama = { ctx, onbellek: yanitOnbellegi(), butce, kurum, ayar, g, sorgu, notlar: [], uyarilar: [], ihtiyat: false, son: null, eksik: null, bilgi: { farklar: [], dokum: null }, adres: ayar.adres, gorulen: [], istenenBulten: 0 };
   try {
     const hedef = numarasi(kurum, sorgu);
     const ozel = hedef === null ? ozelNumara(a) : null;

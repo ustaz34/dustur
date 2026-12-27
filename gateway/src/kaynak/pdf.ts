@@ -19,6 +19,7 @@ import { inflateSync } from "node:zlib";
 
 import { definePDFJSModule, extractText, getDocumentProxy } from "unpdf";
 
+import { gorunmezsiz } from "../gorunmez";
 import { GOVDE_RESIM_UYARISI } from "../govde-resim";
 import { AdaptorHatasi } from "./hata";
 import { dosemeleriKapat, govdesiResimSayfaVarMi, RESIM_ALT_SINIRI_PIKSEL, resimNesnesiVarMi, tampon, type IsciKapisi, type IslemKodlari } from "./pdf-resim";
@@ -83,7 +84,7 @@ async function sayfalariOku(b: Uint8Array, herSayfa: boolean): Promise<{ sayfala
   try {
     const belge = await getDocumentProxy(data, { verbosity, worker: isci, maxImageSize: RESIM_ALT_SINIRI_PIKSEL }); // resim sınırı metni etkilemez (`pdf-resim.ts`)
     try {
-      const { text } = await extractText(belge, { mergePages: false });
+      const text = (await extractText(belge, { mergePages: false })).text.map(gorunmezsiz); // görünmez karakter sayfanın yazısından sayılmaz
       return { sayfalar: text, govdeResim: resimli && (await govdesiResimSayfaVarMi(belge, isci.port as unknown as IsciKapisi, text, pdfjs.OPS as IslemKodlari, herSayfa)) };
     } finally {
       await belge.loadingTask.destroy();

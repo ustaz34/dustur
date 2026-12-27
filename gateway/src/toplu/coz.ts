@@ -28,7 +28,7 @@ const gecersiz = (aciklama: string): Gecersiz => ({ tamam: false, aciklama });
 /** `kunyeDogrulaDetay`a atıfla birlikte verilecekler (`AcikAtifBilgisi`, tek atıf için): biri eksik kalırsa geçersiz fıkra, metinden türetilen kanun ya da yanlış kanun adı görülmez. */
 export type AtifBilgisi = { gecersizFikra: boolean; tanimdanGelen: TablodakiKanun | null; zincirdenGelen: boolean };
 
-/** Ögedeki tek atıf. `soz`: atıfın yazıldığı söz; kanunun adı ondan okunur. Okunan atıfın yanında okunamayan bir numara ya da madde varsa öge geçersizdir: yalnız okunanı doğrulamak öbürünü sessizce düşürürdü. */
+/** Ögedeki tek atıf. `soz`: atfın yazıldığı söz; kanunun adı ondan okunur. Okunan atfın yanında okunamayan bir numara ya da madde varsa öge geçersizdir: yalnız okunanı doğrulamak öbürünü sessizce düşürürdü. */
 export function atifCoz(metin: string): { tamam: true; atif: Atif; bilgi: AtifBilgisi; soz: string } | Gecersiz {
   const { atiflar, yerler, ayiklanamayanNumara, cozulemeyenKanunMaddesi, gecersizFikra, tanimdanGelen, zincirdenGelen } = atiflariAyiklaDetay(metin, true);
   const [atif, ikinci] = atiflar;
@@ -133,7 +133,7 @@ export function belgeCoz({ ad: _, ...girdi }: BelgeOgesi, m: Manifestler): Cozul
 
 // --- kalanlar ----------------------------------------------------------------------------------------------------------------
 
-/** Yapılamayan aday araması. `atif`: adayı aranan atıfın adı. */
+/** Yapılamayan aday araması. `atif`: adayı aranan atfın adı. */
 export type AdayAramasi = { atif: string; arac: Extract<AramaAraci, "karar_ara" | "mevzuat_ara">; girdi: Record<string, unknown> };
 
 /**

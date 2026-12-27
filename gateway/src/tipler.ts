@@ -112,6 +112,15 @@ export const BILINEN_UYARILAR = [
   "sorgu_genisletildi",
   // liste_belge: satır sayacı sayfadaki belgelerden azını saydı, sayfaya uymuyor; eksik satır olabilir
   "satir_sayaci_uyusmuyor",
+  // karar_getir, kurum_karari_getir, toplu_sorgu, kunye_dogrula: verilen paragraf ya da alıntı kararın kapanışından sonradır (karşı oy, ek gerekçe): çoğunluğun sözü değildir
+  "karsi_oy_paragrafi",
+  // karar_getir, kurum_karari_getir, toplu_sorgu: sorguya uyan paragrafların bir bölümü özüte sığmadı (sayısı notta)
+  "extract_kesildi",
+  // mevzuat_ara, toplu_sorgu: konu kanun maddelerinde aranamadı (arşiv kurulu değil, boş ya da kanun metni yüklenmemiş)
+  "konu_aranmadi",
+  // kaynak_saglik: arşiv kurulu ama içinde belge yok; yükleme durdu ya da zamanında sürmedi
+  "arsiv_bos",
+  "arsiv_yukleme_durdu",
 ] as const;
 
 /**
@@ -140,6 +149,11 @@ export const BILINEN_UYARI_ONEKLERI = [
   "arsiv_kolu_kesildi/",
   "kota_yuzde_80:",
   "okunamayan_satir/",
+  // kaynak_saglik (arşiv): `takip_geride:<son gün>` gece takibi 3 günden fazla geride; `arsiv_is_dustu:<iş>` zamanlanmış iş 36 saattir başarıyla bitmedi; `arsiv_olu_ileti:<sayı>` arşive alınamayan ileti; `kota_dolu:<kalem>` kalem %100
+  "takip_geride:",
+  "arsiv_is_dustu:",
+  "arsiv_olu_ileti:",
+  "kota_dolu:",
 ] as const;
 
 /** `Kunye.ilk_derece_kaynagi` değerleri (null da olabilir). */
@@ -366,7 +380,7 @@ export const YakinMadde = z.discriminatedUnion("neden", [
 ]);
 export type YakinMadde = z.infer<typeof YakinMadde>;
 
-/** Resmî Gazete kalemi (`tip: "rg"`). PDF kaleminde `sira === 0`. */
+/** Resmî Gazete kalemi (`tip: "rg"`). PDF kaleminde `sira === 0`. `sonraki_bolum`: yalnız uzun kalemin metni okunurken, sıradaki bölümün adresi (`tr://rg/…/b<k>`); son bölümde yoktur, arşive yazılmaz. */
 export const RGKalemi = z.strictObject({
   tip: z.literal("rg"),
   kaynak: z.string(),
@@ -379,6 +393,7 @@ export const RGKalemi = z.strictObject({
   bicim: z.enum(RG_BICIMLERI),
   resmi_link: ResmiLink,
   tr_uri: TrUri.nullable().default(null),
+  sonraki_bolum: TrUri.nullable().optional(),
   ...ArsivAlanlari,
   ...Ayrilmis,
 });
@@ -1148,7 +1163,7 @@ const AdayKaydi = z.discriminatedUnion("tip", [Kunye, MevzuatKunye]);
 /** İşin kendi kaydı. Kurum belgesi (bülten) `kurum_karari_ara` işinden ya da metni yanıtta olmayan belgeden gelir; atıf adayı olmaz. */
 const TopluKaydi = z.discriminatedUnion("tip", [Kunye, MevzuatKunye, KurumBelgesi]);
 
-/** Tutmayan atıfa konusundan bulunan adaylar. `arama` `tam` değilse «aday yok» denemez. Adayın sözü desteklediği doğrulanmamıştır (`soz`). */
+/** Tutmayan atfa konusundan bulunan adaylar. `arama` `tam` değilse «aday yok» denemez. Adayın sözü desteklediği doğrulanmamıştır (`soz`). */
 export const TopluAday = z.strictObject({
   arama: z.enum(TOPLU_ADAY_ARAMALARI),
   soz: z.string(),
@@ -1160,7 +1175,7 @@ export type TopluAday = z.infer<typeof TopluAday>;
 
 /**
  * `toplu_sorgu`nun koşan bir işi (`tip: "toplu_is"`). Yapılamayan ve geçersiz işin satırı yoktur, onları `dokum` söyler. Null olabilen alan da yazılır; ayrılmış üç alan yoktur, içindeki künyeler onları taşır.
- * Yarım iş `neden` taşır, tam iş taşımaz. Hükmü `bilinmiyor` olan atıfa aday yazılmaz: atıf doğru olabilir. `durum`, `uyari`, `notlar` ve `toplam` tekli aracın verdiğidir. `ayni`: aynı araç ve girdiyle koşan işin adı, sonuç oradadır. `gosterilen`: `kayitlar`da kalan sayı; `toplam` kaynağın bildirdiği.
+ * Yarım iş `neden` taşır, tam iş taşımaz. Hükmü `bilinmiyor` olan atfa aday yazılmaz: atıf doğru olabilir. `durum`, `uyari`, `notlar` ve `toplam` tekli aracın verdiğidir. `ayni`: aynı araç ve girdiyle koşan işin adı, sonuç oradadır. `gosterilen`: `kayitlar`da kalan sayı; `toplam` kaynağın bildirdiği.
  */
 export const TopluIs = z
   .strictObject({
@@ -1183,7 +1198,7 @@ export const TopluIs = z
   })
   .superRefine((s, ctx) => {
     if ((s.kosu === "yarim") !== (s.neden !== null)) ctx.addIssue({ code: "custom", message: `kosu=${s.kosu} iken neden ${s.kosu === "yarim" ? "dolu" : "null"} olmalı`, path: ["neden"] });
-    if (s.dogrulama?.var === "bilinmiyor" && s.adaylar !== null) ctx.addIssue({ code: "custom", message: "hükmü bilinmiyor olan atıfa aday yazılmaz", path: ["adaylar"] });
+    if (s.dogrulama?.var === "bilinmiyor" && s.adaylar !== null) ctx.addIssue({ code: "custom", message: "hükmü bilinmiyor olan atfa aday yazılmaz", path: ["adaylar"] });
   });
 export type TopluIs = z.infer<typeof TopluIs>;
 
@@ -1228,8 +1243,10 @@ export const AramaSonucu = z.strictObject({
   uyarilar: z.array(z.string()).default([]),
   /** Yalnız `madde_agaci`: ağacın baskı günü (kökün tarihi). Metnin güncelliğini göstermez: tam metin daha yeni olabilir (1512). Kaynak vermediyse yoktur. */
   guncelleme_tarihi: Tarih.nullable().optional(),
-  /** Yalnız `liste_belge`: sayfada sayılan (`satir_sayaci`) ama verilemeyen satır. Eksik yoksa yazılmaz. */
+  /** `liste_belge`: sayfada sayılan (`satir_sayaci`) ama verilemeyen satır; Resmî Gazete fihristi: günün, adı tanınmayan bağlantısı. Eksik yoksa yazılmaz. */
   okunamayan_satir: Sayac.min(1).optional(),
+  /** Resmî Gazete fihristi: `okunamayan_satir`ın ilk beş dosya adı (yalnız `A-Z a-z 0-9 . _ % / -`, `//` yok). Sayfanın yazdığı addır, güvenilir metin değildir. */
+  okunamayan_adlar: z.array(z.string().min(1).max(80).regex(/^\/?(?:[A-Za-z0-9._%-]\/?)*$/)).min(1).max(5).optional(),
 });
 export type AramaSonucu = z.infer<typeof AramaSonucu>;
 
@@ -1273,13 +1290,15 @@ export type IsciCevabi = z.infer<typeof IsciCevabi>;
  * Kaynak çağırıcısının (`kaynak/cagir.ts`) `IsciCevabi`'nden ürettiği sonuç.
  * `retryAfterSn` (yalnız KANARYA sonucunda, kaynak `Retry-After` bildirdiyse; N-3): kaynağın bizden beklememizi istediği süre (saniye, `[0, 86400]`). Kanarya, bu süre kendi yeniden deneme
  * beklemesinden uzunsa ikinci isteği ATMAZ. Normal çağrı sonuçlarında bulunmaz.
+ *
+ * `kanaryaSirasi` (yalnız birden çok güne bakan kanaryanın sonucunda): düşen günün sırası, yeniden deneme ondan başlar; `null`: istek hakkı bitti, yeniden denenmez (`kaynak/kanarya-govdesi.ts`).
  */
 export type CagriSonucu<T = unknown> =
   | { tamam: true; veri: T }
-  | { tamam: false; sebep: Sebep; ayrinti?: string; retryAfterSn?: number };
+  | { tamam: false; sebep: Sebep; ayrinti?: string; retryAfterSn?: number; kanaryaSirasi?: number | null };
 
 /** Bir kaynağın arama sonucu (federasyon girdisi). */
 export type KaynakSonucu = { kaynak: string } & (
-  | { tamam: true; ogeler: Sonuc[]; toplam: number; uyarilar: string[]; guncelleme_tarihi?: string; okunamayan_satir?: number }
+  | { tamam: true; ogeler: Sonuc[]; toplam: number; uyarilar: string[]; guncelleme_tarihi?: string; okunamayan_satir?: number; okunamayan_adlar?: string[] }
   | { tamam: false; sebep: Sebep; ayrinti?: string }
 );

@@ -450,13 +450,13 @@ async function kvkkGetirZarfi(baglam: AracBaglami, g: KurumKarariGetirGirdisi): 
   const { zarf, belge } = await kvkkKarariGetir(baglam, hedef, sorgu);
   if (zarf.durum !== "sonuc_var" || belge === undefined) return Zarf.parse({ ...zarf, sorgu });
   const atif = atifSaglayici(belge);
-  const { gorunum, uyarilar, iskelet } = belgeGorunumu(belge, "ana", { depth, sorgu: g.sorgu, max_tokens: g.max_tokens, devam_imleci: g.devam_imleci, atiflar: atif.saglayici });
+  const { gorunum, uyarilar, notlar: ozutNotlari, iskelet } = belgeGorunumu(belge, "ana", { depth, sorgu: g.sorgu, max_tokens: g.max_tokens, devam_imleci: g.devam_imleci, atiflar: atif.saglayici });
   const uyari = benzersiz([...zarf.uyari, ...uyarilar]);
   return Zarf.parse({
     ...zarf,
     sorgu,
     uyari,
-    sorgu_yorumu: { ...zarf.sorgu_yorumu, notlar: benzersiz([...zarf.sorgu_yorumu.notlar, ...(iskelet ? [TAM_METIN_IPUCU] : []), ...atif.notlar]) },
+    sorgu_yorumu: { ...zarf.sorgu_yorumu, notlar: benzersiz([...zarf.sorgu_yorumu.notlar, ...ozutNotlari, ...(iskelet ? [TAM_METIN_IPUCU] : []), ...atif.notlar]) },
     belgeler: [gorunum],
     agent_action_hint: ajanIpucu({ durum: zarf.durum, uyari, kaynaklar_durumu: zarf.kaynaklar_durumu, kapsam_notu: zarf.kapsam_notu }),
   });

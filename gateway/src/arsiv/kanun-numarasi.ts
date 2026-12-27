@@ -7,6 +7,7 @@
 //
 // Kanun dışı türler de (yönetmelik, tebliğ, KHK, CBK) kaynağın kimliğiyle durur; `tr://yonetmelik/<no>` aynı aralıktan numara ve türle bulunur (`numaraninKayitlari`, tur 23).
 
+import { gorunmezsiz } from "../gorunmez";
 import { KAYNAKTA_ORTAK_NOLAR } from "../ortak-numarali-kanunlar";
 import { hedefTuruMu, type MevzuatHedefTuru } from "../mevzuat-turleri";
 import { MevzuatKunye } from "../tipler";
@@ -64,7 +65,7 @@ async function oku(ab: ArsivBaglami, sql: string, degerler: readonly string[]): 
   if (degerler.length === 0) return [];
   const { results } = await ab.env.ARSIV_SICAK.prepare(sql).bind(JSON.stringify(degerler)).all<Satir>();
   return results.flatMap(({ kimlik, kunye_json }) => {
-    const k = MevzuatKunye.safeParse(JSON.parse(kunye_json));
+    const k = MevzuatKunye.safeParse(JSON.parse(gorunmezsiz(kunye_json)));
     return k.success ? [{ kimlik, k: k.data }] : [];
   });
 }

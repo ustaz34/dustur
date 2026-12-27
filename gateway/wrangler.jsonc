@@ -78,9 +78,11 @@
 
   // Dört cron (src/zamanlanmis.ts `controller.cron`a göre ayırır):
   //   "17 6 * * *"  06:17 UTC = 09:17 İstanbul. Günlük kanarya: her aktif kaynağın kanaryası kova kuyruğundan geçer; sonuç bekçide saklanır.
-  //   "30 0 * * *"  00:30 UTC = 03:30 İstanbul. Gece arşiv bakımı: vektörü yarım kalan belgeler arşiv kuyruğuna yeniden atılır (src/arsiv/kuyruk.ts geceYenidenKuyrukla).
+  //                 KENDİ KURULUMUNUZDA yerel kopyada bu ifadeyi başka bir dakikaya alın (docs/kurulum.md §A.4); öbür üçü kodda adıyla tanınır, değiştirmeyin.
+  //   "30 0 * * *"  00:30 UTC = 03:30 İstanbul. Gece işi: vektörü yarım kalan belgeler arşiv kuyruğuna yeniden atılır (src/arsiv/kuyruk.ts geceYenidenKuyrukla); değişiklik takibi (src/arsiv/takip.ts)
+  //                 ve kaynak nöbeti (src/uyum/nobet.ts) Resmî Gazete'ye ve Bedesten'e istek atar. İstek tavanları: docs/kurulum.md §A.4.
   //   "3,13,23,33,43,53 * * * *"  On dakikada bir: vektörü bekleyen belge varken arşiv kuyruğunu 1000 iletiye tamamlar, bekleyen yoksa tek satır okuyup döner (vektorKuyrugunuDoldur). Dakikaları gece işiyle çakışmaz.
-  //   "50 2 * * *"  02:50 UTC = 05:50 İstanbul. Doktrin künyeleri (Crossref, DOAJ) ayda bir toplanır: her gece uyanır, bu ayın deposu varsa hemen döner (src/doktrin/topla.ts doktrinDeposunuTazele).
+  //   "50 2 * * *"  02:50 UTC = 05:50 İstanbul. Doktrin künyeleri (Crossref, DOAJ) ayda bir toplanır: her gece uyanır, bu ayın deposu varsa OpenAIRE'nin bir yıl dilimine geçer (src/doktrin/topla.ts, openaire-topla.ts).
   "triggers": { "crons": ["17 6 * * *", "30 0 * * *", "3,13,23,33,43,53 * * * *", "50 2 * * *"] },
 
   // Kimlik doğrulamasız OAuth uçları için IP başına hız sınırı (yukarıdaki "Hız sınırı"): `period` yalnız 10 ya da 60 olabilir (wrangler 4.176 şeması).

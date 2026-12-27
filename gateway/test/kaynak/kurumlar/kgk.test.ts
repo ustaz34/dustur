@@ -8,6 +8,7 @@ import "../../../src/kaynak/adaptorler/index";
 import { saklanabilirMi } from "../../../src/kaynak-onbellek";
 import { trTarihOku } from "../../../src/kaynak/adaptorler/liste-belge";
 import { AdaptorHatasi } from "../../../src/kaynak/hata";
+import { saatKaynaginiAyarla } from "../../../src/kaynak/saat-tr";
 import { adaptorBul } from "../../../src/kaynak/kayit";
 import { govdeGecerliMi } from "../../../src/kaynak/sema";
 import type { AramaSonucu, Belge, KurumBelgesi } from "../../../src/tipler";
@@ -23,7 +24,7 @@ const satir = (href: string, ad: string, tarih = "18 ARA. 2026"): string => {
   return `<div class="v2-announcement-item v2-assignment-item clickable"><div class="v2-assignment-date"><p class="v2-date-day">${gun}</p><p class="v2-date-month"> ${ay}</p><p class="v2-date-year">${yil}</p></div><div><a href="${href}" target="_blank">${ad}</a></div></div>`;
 };
 const sayfa = (...satirlar: string[]): Response =>
-  html(`<!DOCTYPE html><html><body><ul><li><a href="/Portalv2Uploads/files/Duyurular/v2/Diger/menu.pdf">Örnek Menü Belgesi</a></li></ul><h1>Duyurular</h1><select><option>2026</option><option>2025</option></select>${satirlar.join("\n")}<div data-role="footer" class="v2-footer"><a href="/ornek-iletisim">Örnek İletişim Sayfası</a> T.C. Örnek © 2024</div></body></html>`);
+  html(`<!DOCTYPE html><html><body><ul><li><a href="/Portalv2Uploads/files/Duyurular/v2/Diger/menu.pdf">Örnek Menü Belgesi</a></li></ul><h1>Duyurular</h1><select name="ctl00$ContentPlaceHolder1$cmbYear" id="ContentPlaceHolder1_cmbYear"><option selected="selected" value="2026">2026</option><option value="2025">2025</option></select>${satirlar.join("\n")}<div data-role="footer" class="v2-footer"><a href="/ornek-iletisim">Örnek İletişim Sayfası</a> T.C. Örnek © 2024</div></body></html>`);
 const duyuruSayfasi = (govde: string): Response =>
   html(`<html><body><nav>Menü</nav><h1>Örnek başlık</h1><div id="ContentPlaceHolder1_divHtml">${govde}</div></div><div data-role="footer" class="v2-footer">Alt bilgi</div></body></html>`);
 
@@ -366,12 +367,83 @@ describe("araç", () => {
     });
   });
 
-  test("yılbaşında liste boşsa yeni yıl olabileceği söylenir, başka ayda söylenmez", async () => {
-    const SOZ = "kgk: sayfa yalnız içinde bulunulan yılın duyurularını gösterir; 2027 yılının duyurusu henüz yayımlanmamış olabilir";
-    const [ocak, subat] = [Date.UTC(2027, 0, 4), Date.UTC(2027, 1, 4)].map((an) => aracDuzeni("kgk", () => sayfa(), {}, an));
-    const z = await ocak!.ara();
-    expect(z).toMatchObject({ durum: "kaynak_erisilemedi", sonuclar: [] });
-    expect(notlar(z)).toContain(SOZ);
-    expect(notlar(await subat!.ara())).not.toContain("henüz yayımlanmamış");
+});
+
+// Sayfa yalnız içinde bulunulan yılı gösterir: yılın ilk haftalarında duyurusuz olması bozukluk değildir.
+describe("yılbaşı", () => {
+  const SINAV = satir(`${PDF}/s.pdf`, "Örnek Sınav İlanı", "5 OCA. 2027");
+  const SOZ = `kgk: sayfada 2027 yılının verilebilecek duyurusu henüz yok; önceki yılın duyurularına bakılamadı, resmî sayfada yılı seçin: ${LISTE}`;
+  let geri: () => void = () => undefined;
+  const saat = (an: string): number => {
+    geri();
+    geri = saatKaynaginiAyarla(() => new Date(an));
+    return Date.parse(an);
+  };
+  afterEach(() => geri());
+  const kanarya = (s: unknown) => kanaryaSonucuNedenli("kgk", 1, { tamam: true, veri: s as Liste }, 0, kanaryaBeklenenAlanlar("kgk", {}));
+
+  test.each([
+    ["2027-01-02T06:00:00Z", [], "0/0/0/-/-"],
+    ["2027-01-15T06:00:00Z", [SINAV], "1/1/0/2027-01-05/2027-01-05"],
+    ["2027-02-20T06:00:00Z", [], "0/0/0/-/-"],
+  ])("tanınan sayfada uygun duyuru yoksa boş sonuç, kanarya sağlıklı: %s", async (an, satirlar, beklenen) => {
+    saat(an);
+    const s = await ara(sayfa(...satirlar));
+    expect([s.ogeler, s.toplam, saglik(s), dokum(s)]).toEqual([[], 0, [], beklenen]);
+    expect(kanarya(s)).toMatchObject({ neden: null, sonuc: { durum: "saglikli", toplam: 0 } });
+    expect(saklanabilirMi("kgk", "ara", s)).toBe(false);
+  });
+
+  test("tanınmayan, kesik ya da satırı okunamayan sayfa ve öbür aylar hatadır", async () => {
+    const [tam, sinavli] = [await sayfa().text(), await sayfa(SINAV).text()];
+    const listeHatasi = async (govde: string): Promise<unknown> => ((await hata(cagir("ara", html(govde)).sonuc)) as string[])[0];
+    saat("2027-01-04T06:00:00Z");
+    for (const [ad, govde] of Object.entries({
+      "yıl seçimi yok": tam.replace("ContentPlaceHolder1_cmbYear", "baska"),
+      "altlık yok": tam.slice(0, tam.indexOf('<div data-role="footer"')),
+      "satırın yapısı değişmiş": tam.replace("</select>", `</select><div class="yeni"><a href="${PDF}/a.pdf">Örnek duyuru</a></div>`),
+      "başlığı okunamıyor": sinavli.replace("Örnek Sınav İlanı", ""),
+    })) expect(await listeHatasi(govde), ad).toBe("ayristirma_kaymasi");
+    for (const an of ["2027-03-01T06:00:00Z", "2026-12-31T20:59:00Z"]) {
+      saat(an);
+      expect(await listeHatasi(tam), an).toBe("ayristirma_kaymasi");
+    }
+  });
+
+  test("araç: boş liste «yok» kesinliğiyle verilmez, önceki yıla bakılmadığını söyler", async () => {
+    for (const [satirlar, g] of [[[], {}], [[SINAV], {}], [[], { sorgu: "bağımsız denetim" }], [[], { tarih_baslangic: "2027-01-01" }]] as const) {
+      const z = await aracDuzeni("kgk", () => sayfa(...satirlar), {}, saat("2027-01-10T06:00:00Z")).ara(g);
+      expect([z.durum, z.sonuclar, z.agent_action_hint], JSON.stringify(g)).toEqual(["sonuc_yok", [], "proceed_with_caveat"]);
+      expect(z.sorgu_yorumu.notlar).toContain(SOZ);
+      expect(notlar(z)).not.toMatch(/(?<![0-9])0 duyuru|liste_dokumu/);
+    }
+  });
+
+  test("araç: kimliği bilinen eski duyuru boş sayfada «yok» sayılmaz", async () => {
+    const z = await aracDuzeni("kgk", () => sayfa(), {}, saat("2027-01-10T06:00:00Z")).getir("kgk:bornek-duyuru-00000000");
+    expect(z).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "indeks_yok", belgeler: [] });
+    expect(notlar(z)).toContain("sayfa yalnız en yeni belgeleri gösterir");
+  });
+
+  test("araç: önceki yıla uzanan aralık yanıtlanmış sayılmaz", async () => {
+    for (const g of [{ tarih_baslangic: "2026-12-01", tarih_bitis: "2027-01-10" }, { tarih_bitis: "2026-12-31" }, { sorgu: "denetim", tarih_baslangic: "2026-06-01" }]) {
+      const z = await aracDuzeni("kgk", () => sayfa(), {}, saat("2027-01-10T06:00:00Z")).ara(g);
+      expect(z, JSON.stringify(g)).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "indeks_yok", sonuclar: [] });
+      expect(z.sorgu_yorumu.notlar).toContain(SOZ);
+    }
+  });
+
+  test("araç: yeni yılın ilk duyuruları gelince de otomatik devam denmez", async () => {
+    const site = (): Response => sayfa(satir(`${PDF}/a.pdf`, "Örnek Rapor Duyurusu", "8 OCA. 2027"));
+    const z = await aracDuzeni("kgk", site, {}, saat("2027-01-10T06:00:00Z")).ara();
+    expect([z.durum, z.sonuclar.length, z.agent_action_hint]).toEqual(["sonuc_var", 1, "proceed_with_caveat"]);
+    expect(notlar(z)).toContain("(08.01.2027–08.01.2027)");
+    expect((await aracDuzeni("kgk", site, {}, saat("2027-03-10T06:00:00Z")).ara()).agent_action_hint).toBe("auto_proceed");
+  });
+
+  test("araç: tanınmayan sayfada yeni yıl açıklaması yapılmaz, hata söylenir", async () => {
+    const z = await aracDuzeni("kgk", () => html("<html><body>Örnek bakım sayfası</body></html>"), {}, saat("2027-01-10T06:00:00Z")).ara();
+    expect(z).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "ayristirma_kaymasi" });
+    expect(notlar(z)).not.toContain("henüz");
   });
 });

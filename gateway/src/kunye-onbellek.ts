@@ -31,7 +31,9 @@
 // ipucudur, kayıtlar `k:` anahtarlarında durur; bir kimlik listeden düşse de kimlikle bulunmaya devam eder.
 
 import type { Env } from "./env";
+import { gorunmezsiz } from "./gorunmez";
 import { karariSuz } from "./kaynak/karar-suzgeci";
+import { tihekKunyesiniSuz } from "./kaynak/tihek-karari";
 import { sha256Hex } from "./ozet";
 import { Sonuc } from "./tipler";
 import { z } from "zod";
@@ -101,16 +103,20 @@ async function sinirliCalistir<T>(isler: readonly (() => Promise<T>)[]): Promise
 function jsonCoz(metin: string | null): unknown {
   if (metin === null) return undefined;
   try {
-    return JSON.parse(metin) as unknown;
+    return JSON.parse(gorunmezsiz(metin)) as unknown;
   } catch {
     return undefined;
   }
 }
 
 /**
- * TBB künyesinin konusu (`daire`) okunurken de süzülür: 26 Aralık 2026'dan önce yazılmış kayıt (ömrü 30 gün) kurumun yazdığı hâliyle durur, kapatılmamış bir ad taşıyabilir. Süzülmüş kayda yeniden uygulanması bir söz açmaz.
+ * TBB künyesinin konusu ve TİHEK künyesinin özeti (`daire`) okunurken de süzülür: süzgeçten önce yazılmış kayıt (ömrü 30 gün) kurumun yazdığı hâliyle durur, kapatılmamış bir ad taşıyabilir. Süzülmüş kayda yeniden uygulanması bir söz açmaz.
  */
-const okunanKunye = (k: KimlikliSonuc): KimlikliSonuc => (k.tip === "karar" && k.kaynak === "tbb" && k.daire !== null ? { ...k, daire: karariSuz(k.daire) } : k);
+const okunanKunye = (k: KimlikliSonuc): KimlikliSonuc => {
+  if (k.tip !== "karar" || k.daire === null) return k;
+  if (k.kaynak === "tbb") return { ...k, daire: karariSuz(k.daire) };
+  return k.kaynak === "tihek" ? { ...k, daire: tihekKunyesiniSuz(k.daire) } : k;
+};
 
 async function kunyeOku(env: KunyeKV, kimlik: string): Promise<KimlikliSonuc | null> {
   const ayrisim = Sonuc.safeParse(jsonCoz(await env.KUNYE_KV.get(await kimlikAnahtari(kimlik))));

@@ -59,7 +59,7 @@ import type { Env } from "./env";
 import type { kaynakCagirAyrintili } from "./kaynak/cagir";
 import { RETRY_AFTER_AZAMI_SN } from "./kaynak/sabitler";
 import type { kanaryaBeklenenAlanlar } from "./kanarya-alanlari";
-import { kanaryaSonucuNedenli, type KanaryaSonucu } from "./kanarya-sonucu";
+import { kanaryaSonucuNedenli, type KanaryaBozukNedeni, type KanaryaSonucu } from "./kanarya-sonucu";
 import { manifestler as paketliManifestler } from "./manifestler";
 import { GERCEK_SAAT, type Saat } from "./saat";
 import { istanbulZamani, sebepGecerliMi, type CagriSonucu, type Sebep } from "./tipler";
@@ -104,7 +104,7 @@ export type BekciKaynagi = {
   readonly hiz: { readonly istek: number; readonly saniye: number; readonly jeton?: JetonAyari | null };
   readonly devre_kesici_sn: number;
   readonly islemler: readonly string[];
-  readonly kanarya: { readonly islem: string; readonly beklenen_en_az: number; readonly govde?: Readonly<Record<string, unknown>> };
+  readonly kanarya: { readonly islem: string; readonly beklenen_en_az: number; readonly beklenen_toplam?: number | null; readonly govde?: Readonly<Record<string, unknown>> };
 };
 export type BekciManifestleri = { readonly kaynaklar: Readonly<Record<string, BekciKaynagi>> };
 
@@ -117,6 +117,8 @@ export type CagriIstegi = { kaynak: string; islem: string; govde: unknown; anaht
 
 // `KanaryaSonucu` ve değerlendirmesi saf modüldedir (`kanarya-sonucu.ts`, Task 17); eski içe aktarmalar için yeniden dışa açılır.
 export type { KanaryaSonucu } from "./kanarya-sonucu";
+/** Saklanan kanarya: `bozuk` ise nedeni de durur (`kaynak_saglik` gösterir). */
+export type KanaryaKaydi = KanaryaSonucu & { neden?: KanaryaBozukNedeni };
 
 export type BekciDurumu = {
   devre: "kapali" | "acik";
@@ -126,7 +128,7 @@ export type BekciDurumu = {
   acan_sebep?: Sebep;
   /** Devrenin en son açıldığı an (ISO 8601, `+03:00`); devre kapandıktan sonra da kalır (Task 14: "son 120 sn'de engel varsa 0 sonuç `sonuc_yok` sayılmaz"). */
   son_engel_zamani?: string;
-  son_kanarya: Record<string, KanaryaSonucu>;
+  son_kanarya: Record<string, KanaryaKaydi>;
 };
 
 /** `ctx.storage` içindeki devre kaydı. */
@@ -184,8 +186,8 @@ function devreKaydiOku(ham: unknown): DevreKaydi | null {
   return { acan_sebep, acik_kadar_ms, son_engel_ms };
 }
 
-function kanaryaKaydiOku(ham: unknown): Record<string, KanaryaSonucu> {
-  return typeof ham === "object" && ham !== null && !Array.isArray(ham) ? { ...(ham as Record<string, KanaryaSonucu>) } : {};
+function kanaryaKaydiOku(ham: unknown): Record<string, KanaryaKaydi> {
+  return typeof ham === "object" && ham !== null && !Array.isArray(ham) ? { ...(ham as Record<string, KanaryaKaydi>) } : {};
 }
 
 /** Kayıt varsa ama okunamıyorsa kova DOLU sayılmaz: boş kabul edilir, dolum ilk bakıldığı andan başlar (`an` ileride: `#hizDurumu` şimdiye kırpar). */
@@ -271,7 +273,7 @@ export class KovaBekcisi extends DurableObject<Env> {
 
   // Bellek durumu ve yardımcılar `#` özeldir: RPC ile erişilemez (RPC yüzeyi yalnız `cagir` ve `durum`).
   #devre: DevreKaydi | null = null;
-  #sonKanarya: Record<string, KanaryaSonucu> = {};
+  #sonKanarya: Record<string, KanaryaKaydi> = {};
   /** Son isteği yanıtsız kalan işlem (`yanitsizAnahtari`) → yanıtsız kaldığı an (epoch ms). */
   readonly #yanitsizlar = new Map<string, number>();
   /** GERÇEK son gönderim zamanı (epoch ms). Depoda `YENIDEN_BASLAMA_PAYI_MS` ileri tarihli tutulur; yüklenen değer de öyledir. */
@@ -557,8 +559,11 @@ export class KovaBekcisi extends DurableObject<Env> {
     if (isaretli || istek.kisa_bekle === true) {
       void this.saat.bekle(KISA_BEKLEME_MS, bitti).then(() => bitti.aborted || (isaretli ? this.#asiliSay(oge, bitti) : this.#kisaKes(oge, true)));
     }
-    // Kanarya gövdesini çağırıcı kendi manifestinden alır; arayanın gövdesi taşınmaz.
-    const { sonuc, retryAfterSn, kaynakRetryAfterSn = null } = await this.kaynakCagir(this.env, istek.kaynak, istek.islem, kanarya ? {} : istek.govde).finally(() => {
+    // Kanarya gövdesini çağırıcı kendi manifestinden alır; arayanın gövdesinden yalnız yeniden denenecek günün sırası taşınır.
+    const { sira } = (istek.govde ?? {}) as { sira?: unknown };
+    const { sonuc, retryAfterSn, kaynakRetryAfterSn = null } = await this.kaynakCagir(this.env, istek.kaynak, istek.islem, kanarya ? (Number.isInteger(sira) ? { sira } : {}) : istek.govde).finally(() => {
+      // Kanarya tek işte birkaç istek atmış olabilir: aralık sonuncusundan sayılır, yoksa sıradaki iş (Resmî Gazete'nin kovasında mevzuat.gov.tr) hemen ardından giderdi.
+      if (kanarya) this.#sonGonderim = this.saat.simdi();
       yanitGeldi.abort();
       this.#asili = null;
     });
@@ -569,15 +574,16 @@ export class KovaBekcisi extends DurableObject<Env> {
     const yazilacak: Record<string, unknown> = {};
     if (kanarya) {
       const bitis = this.saat.simdi();
+      yazilacak.son_gonderim = bitis;
       const { sonuc: kanaryaKaydi, neden } = kanaryaSonucuNedenli(
         istek.kaynak,
-        manifest.kanarya.beklenen_en_az,
+        manifest.kanarya,
         sonuc,
         bitis,
         katman.kanaryaBeklenenAlanlar(istek.kaynak, manifest.kanarya.govde),
       );
-      this.#sonKanarya[istek.kaynak] = kanaryaKaydi;
-      // `bozuk` nedeni (eşik, kayma uyarısı, alan kaybı ...) saklanan kayıtta ve `kaynak_saglik` çıktısında YOKTUR (sözleşme alanı değil); operatör için günlükte sabit bir kod.
+      // `bozuk` nedeni (eşik, kayma uyarısı, alan kaybı …) sabit bir koddur; kayıtta da günlükte de durur.
+      this.#sonKanarya[istek.kaynak] = neden === null ? kanaryaKaydi : { ...kanaryaKaydi, neden };
       if (neden !== null) console.log(JSON.stringify({ zaman: istanbulZamani(bitis), kova: this.ctx.id.name, kaynak: istek.kaynak, islem: KANARYA, olay: "kanarya_bozuk", neden }));
       yazilacak.son_kanarya = this.#sonKanarya;
     }

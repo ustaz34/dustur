@@ -268,7 +268,7 @@ describe("kısalmayanlar ve bildirilenler", () => {
   });
 
   test("son_carede_is_dusen_listesinde", () => {
-    // Yalnız en kısa hâldeki iki atıfa yetecek yer.
+    // Yalnız en kısa hâldeki iki atfa yetecek yer.
     const azami = boy(adimdaki((s) => bul(s, "a1").notlar[0]!.length <= 120).slice(0, 2));
     const son = kisalt(ornek(), azami);
     expect(boy(son.isler)).toBeLessThanOrEqual(azami);
@@ -309,7 +309,7 @@ describe("kısalmayanlar ve bildirilenler", () => {
   });
 
   test("dusen_atif_girdideki_ogesiyle_geri_gonderilir", () => {
-    // `dusen` girdinin adlarıdır: atıfın yazıldığı hâl ve `konu` yalnız girdidedir, satırdan yeniden kurulsaydı «aynen» olmazdı.
+    // `dusen` girdinin adlarıdır: atfın yazıldığı hâl ve `konu` yalnız girdidedir, satırdan yeniden kurulsaydı «aynen» olmazdı.
     const girdi = [1, 2, 3].map((n) => ({ ad: `a${n}`, atif: `3. HD 2020/${n} E. 2021/${n} K.`, konu: `konu ${n}` }));
     const isler = girdi.map(({ ad }, i) => atif(ad, i + 1));
     const { dusen } = kisalt(isler, boy(isler.slice(0, 1)));

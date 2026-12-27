@@ -1228,6 +1228,9 @@ async function yanitKur(g: YanitGirdisi): Promise<Zarf> {
       notlarTaban.push('AB\'de kullanıcı varsa GDPR\'ı ezberden yazmayın, okuyun: resmi_veri {"kaynak":"cellar","kimlik":"cellar:32016R0679","sorgu":"Article 17"}. AB\'deki kişilere mal ya da hizmet sunuyorsanız uygulanıp uygulanmadığını Article 3\'ten okuyun; Türkiye\'de kendiliğinden bağlayıcı değildir.');
   }
 
+  // Sicile kayıt (6698 m.16) katalogda dönebilen bir kural değildir: söylenmezse KVKK listesi tam sanılır. Yükümlüsü veri sorumlusudur; yalnız işleyene yazılmaz.
+  if (g.profil.veri_isleme_rolu !== "isleyen" && kullanilanKurallar.some((r) => r.alan === "kvkk")) notlarTaban.push("6698 m.16 (VERBİS kaydı) değerlendirilmedi; istisnaları Kurul kararlarındadır.");
+
   const suzgecVar = g.alanlar !== undefined && g.alanlar.length > 0;
   const veriYeriNotu =
     d.veri_yeri !== null && suzgecVar
@@ -1311,10 +1314,15 @@ async function yanitKur(g: YanitGirdisi): Promise<Zarf> {
   }
 
   // çelişki notunu «kurma» diye okuyan ajan, kanunun istediği adımı koddan çıkarıyor (üçüncü kart ölçümü). Notların kimi yürürlüğe girmiş, kimi ileride girecek bir iptali yazar: söz ikisine de uyar
+  // Gün nottan okunur: kural çoğu yanıtta özet gelir, notun metni orada yoktur
+  const iptalGunu = (not: string): string => {
+    const [gun] = not.includes("iptal") ? (/≈\d{1,2}\/\d{1,2}\/\d{4}/u.exec(not) ?? []) : [];
+    return gun === undefined ? "" : `; iptalin yürürlüğü ${gun}`;
+  };
   const notlular = d.yukumlulukler.filter((r) => r.celiski_notu != null && istenenKimlikler?.has(r.kimlik) !== false);
   if (notlular.length > 0) {
     notlarTaban.push(
-      `celiski_notu: ${adListesi(notlular.map((r) => `${r.kimlik} (${maddeYazimi(r.dayanaklar)})`))}: «yapmayın» demek değildir, yükümlülüğü yalnız bu not yüzünden çıkarmayın; notu kullanıcıya bildirin.${
+      `celiski_notu: ${adListesi(notlular.map((r) => `${r.kimlik} (${maddeYazimi(r.dayanaklar)}${iptalGunu(r.celiski_notu!.not)})`))}: «yapmayın» demek değildir, yükümlülüğü yalnız bu not yüzünden çıkarmayın; notu kullanıcıya bildirin.${
         notlular.some((r) => r.celiski_notu!.not.includes("iptal")) ? " İptal edilen hükme, iptalin yürürlük gününden sonra dayanmayın." : ""
       }`,
     );
@@ -1399,7 +1407,7 @@ async function yanitKur(g: YanitGirdisi): Promise<Zarf> {
       const gruptaKismi = kismiKurallar.filter((kimlik) => grupluKimlik.has(kimlik)).length;
       notlar.push(
         `celiski_taramasi_kismi: ${kismiKurallar.length} kuralın çelişki taraması KISMİ (yalnız ikincil kaynaklardan; canlı Kurul kararı ve içtihat taraması yapılmadı): ${kismiAdlari}. ` +
-          "Bu kurallar için aleyhte ya da çelişen bir Kurul kararı/içtihat bulunmadığı söylenemez; tam kayıtta celiski_taramasi ve inceleme_notu, özette celiski_taramasi alanı durumu yazar." +
+          "Bu kurallar için aleyhte ya da çelişen bir Kurul kararı/içtihat bulunmadığı söylenemez." +
           (gruptaKismi > 0 && !kismiHepsi
             ? ` Bunlardan ${gruptaKismi}'i alan gruplarında (yukumlulukler_gruplari / kosullu_gruplari): gruplar kural başına celiski_taramasi taşımaz; bu notta adı geçmeyen gruplu bir kuralın çelişki taramasının tam olduğu söylenemez (yanit_kirpildi notundaki yollarla ayrıntıya inilir).`
             : ""),

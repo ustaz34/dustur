@@ -14,7 +14,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { AracBaglami } from "../src/araclar/baglam";
-import { KANARYA_ESKI_MS, KAPSAM_DISI_NOTU, KAYNAK_SAGLIK_TANIMI, KaynakSaglikGirdisi, kaynakSaglik, kaynakSaglikAraciniKaydet, kaynakSaglikZarfi, type SaglikBaglami, type SaglikManifestleri } from "../src/araclar/kaynak-saglik";
+import { KANARYA_ESKI_MS, KANARYA_KAPSAM_NOTU, KAPSAM_DISI_NOTU, KAYNAK_SAGLIK_TANIMI, KaynakSaglikGirdisi, kaynakSaglik, kaynakSaglikAraciniKaydet, kaynakSaglikZarfi, type SaglikBaglami, type SaglikManifestleri } from "../src/araclar/kaynak-saglik";
 import type { BekciDurumu, KanaryaSonucu, Saat } from "../src/bekci";
 import type { Env } from "../src/env";
 import { manifestler as gercekManifestler } from "../src/manifestler";
@@ -368,8 +368,10 @@ describe("kaynak_saglik: görünümler", () => {
 
   test("hepsi_bugunkuyle_ayni: kaynak=\"hepsi\" yanıtı, alan eklenmeden önceki tam listeyle bayt bayt aynıdır", async () => {
     const { ctx } = karisik();
-    const metin = JSON.stringify(await kaynakSaglikZarfi(ctx, HEPSI));
-    // Özet, `kaynak` alanı eklenmeden önceki koddan (c02b9538) aynı durumla alındı.
+    const zarf = await kaynakSaglikZarfi(ctx, HEPSI);
+    expect(zarf.sorgu_yorumu.notlar).toContain(KANARYA_KAPSAM_NOTU);
+    const metin = JSON.stringify({ ...zarf, sorgu_yorumu: { ...zarf.sorgu_yorumu, notlar: zarf.sorgu_yorumu.notlar.filter((n) => n !== KANARYA_KAPSAM_NOTU) } });
+    // Özet, `kaynak` alanı eklenmeden önceki koddan (c02b9538) aynı durumla alındı; sonradan eklenen tek şey kanaryanın kapsam notudur.
     expect(createHash("sha256").update(metin).digest("hex")).toBe("ffa6908d84eaa97cbdcf8007b7cfce9c7910fd03c38dd7674e5e062b83ed5467");
   });
 
@@ -379,20 +381,57 @@ describe("kaynak_saglik: görünümler", () => {
     expect(adlar(zarf)).toEqual(["mevzuat_gov"]);
     expect(zarf).toMatchObject({ durum: "sonuc_var", kaynak: "mevzuat_gov", toplam: 1, sorgu: { kaynak: "mevzuat_gov" }, uyari: [], agent_action_hint: "auto_proceed" }); // aynı kovadaki resmi_gazete'nin eski kanaryası sızmaz
     expect(bekci.durumCagrilari).toEqual(["cumhurbaskanligi"]);
-    expect(zarf.sorgu_yorumu.notlar).toEqual([KAPSAM_DISI_NOTU]);
+    expect(zarf.sorgu_yorumu.notlar).toEqual([KAPSAM_DISI_NOTU, "Kanarya yalnız «ara» işlemini sınar."]);
     const taslak = await kaynakSaglikZarfi(ctx, { kaynak: "taslak" });
     expect(saglik(taslak)).toEqual({ taslak: "aktif_degil" });
+    expect(taslak.sorgu_yorumu.notlar).toEqual([KAPSAM_DISI_NOTU]); // etkin olmayan kaynağın kanaryası koşmaz
     expect(bekci.durumCagrilari).toEqual(["cumhurbaskanligi"]);
   });
 
   test("taninmayan_ad: girdi hatasıdır, adları sayar ve verilen değeri yansıtmaz; bekçiye sorulmaz", async () => {
     const { bekci, ctx } = karisik();
-    for (const kaynak of ["yargitay_yok", "", "HEPSI", "toString", "arsiv"]) {
-      const sonuc = await kaynakSaglik({ kaynak }, ctx); // arşiv kapalı: `arsiv` da tanınmaz
+    for (const kaynak of ["yargitay_yok", "", "HEPSI", "toString"]) {
+      const sonuc = await kaynakSaglik({ kaynak }, ctx);
       expect(sonuc.isError, kaynak).toBe(true);
       expect((sonuc.content as { text: string }[])[0]!.text, kaynak).toBe("Geçersiz girdi: kaynak: tanınmayan ad; geçerli değerler: hepsi, aym, bedesten, mevzuat_gov, resmi_gazete, taslak, yargitay");
     }
     expect(bekci.durumCagrilari).toEqual([]);
+  });
+
+  // Araç açıklaması `arsiv` adını sayar: arşivsiz kurulumda «geçersiz girdi» demek adı yanlış yazılmış gibi gösterirdi.
+  test("arsivsiz_kurulum: kaynak=arsiv girdi hatası değildir, bu kurulumda arşiv olmadığını söyler", async () => {
+    const { bekci, ctx } = karisik();
+    const zarf = await kaynakSaglikZarfi(ctx, { kaynak: "arsiv" });
+    expect(zarf).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "kaynak_aktif_degil", kaynak: "arsiv", sorgu: { kaynak: "arsiv" }, sonuclar: [] });
+    expect(zarf.sorgu_yorumu.notlar).toEqual(["Bu kurulumda arşiv yok."]);
+    expect(bekci.durumCagrilari).toEqual([]);
+  });
+});
+
+describe("kaynak_saglik: kanaryanın kapsamı ve nedeni", () => {
+  test("genel_not_her_etkin_kaynakta_dogrudur: kanarya tek işlem sınar, manifestte sınanmayan işlem vardır", async () => {
+    const etkin = Object.entries(gercekManifestler.kaynaklar).filter(([, m]) => m.durum === "aktif");
+    for (const [kaynak, m] of etkin) {
+      expect(["ara", "fihrist"], kaynak).toContain(m.kanarya.islem);
+      expect(m.islemler.length, kaynak).toBeGreaterThan(1);
+    }
+    expect(KANARYA_KAPSAM_NOTU).toBe("Kanarya yalnız arama ya da listeyi sınar: «saglikli», belge metninin de okunduğunu göstermez.");
+    const { ctx } = kur(gercekManifestler as unknown as SaglikManifestleri);
+    for (const girdi of [{}, HEPSI]) expect((await kaynakSaglikZarfi(ctx, girdi)).sorgu_yorumu.notlar.filter((n) => n.startsWith("Kanarya "))).toEqual([KANARYA_KAPSAM_NOTU]);
+    const notu = async (kaynak: string) => (await kaynakSaglikZarfi(ctx, { kaynak })).sorgu_yorumu.notlar.filter((n) => n.startsWith("Kanarya "));
+    expect(await notu("resmi_gazete")).toEqual(["Kanarya yalnız «fihrist» işlemini sınar."]);
+    expect(await notu("aym")).toEqual(["Kanarya yalnız «ara» işlemini sınar."]);
+  });
+
+  test("bozuk_kanaryanin_nedeni_gorunur; nedensiz eski kayıt da okunur", async () => {
+    const { bekci, ctx } = kur();
+    tazeKanaryalar(bekci);
+    bekci.durumlar.aym = { devre: "kapali", son_kanarya: { aym: { ...kanarya("aym", "bozuk", 0), neden: "esik_toplam" } } };
+    bekci.durumlar.bedesten = { devre: "kapali", son_kanarya: { bedesten: kanarya("bedesten", "bozuk", 9) } };
+    const s = saglikSonuclari(await kaynakSaglikZarfi(ctx, HEPSI));
+    expect(s.aym!.son_kanarya).toMatchObject({ durum: "bozuk", neden: "esik_toplam" });
+    expect(s.bedesten).toMatchObject({ saglik: "bozuk", son_kanarya: { durum: "bozuk" } });
+    expect(s.bedesten!.son_kanarya).not.toHaveProperty("neden");
   });
 });
 
@@ -474,11 +513,11 @@ describe("kaynak_saglik: zarf", () => {
     // yanlış genelleme kalktı: "son_kanarya null ⇒ her zaman caveat" değildir
     expect(a).not.toContain("son_kanarya null ya da 36 saatten eskiyse sağlık kanıtsızdır; zarf proceed_with_caveat döner.");
     expect(a).toContain("Aktif bir kaynakta son_kanarya yoksa (null) kanarya_yok, 36 saatten eskiyse ya da zamanı okunamıyorsa kanarya_eski uyarısı eklenir: sağlık kanıtsızdır ve zarf proceed_with_caveat döner.");
-    // son_kanarya null olup uyarı olmayan durumlar tek tek anlatılır
-    expect(a).toMatch(/aktif_degil kaynakta kanarya beklenmez \(son_kanarya ve canli_toplam null; uyarı yok\)/);
-    expect(a).toMatch(/bekçi durumu okunamayan kaynak tr_isci_cevrimdisi sayılır, zarfta erisilemedi görünür ve uyarı eklenmez \(ipucu yine proceed_with_caveat\)/);
-    // devre açıksa devre_acik önceliklidir: "bozuk yapar" yalnız devre kapalıyken doğrudur (düzeltme turu 1, Minor 3)
-    expect(a).toMatch(/tanınmayan \(biçimsiz\) kanarya kaydı kaynağı \(devre kapalıyken\) bozuk yapar \(devre açıksa devre_acik önceliklidir\), son_kanarya null kalır ve kanarya_yok uyarısı eklenmez/);
+    // son_kanarya null olup uyarı olmayan üç durum tek tek anlatılır; devre açıksa devre_acik önceliklidir: «bozuk» yalnız devre kapalıyken doğrudur (düzeltme turu 1, Minor 3)
+    expect(a).toContain(
+      "son_kanarya null iken uyarı eklenmeyen kaynak: aktif_degil olan (kanarya beklenmez), bekçi durumu okunamayan (tr_isci_cevrimdisi, zarfta erisilemedi, ipucu yine proceed_with_caveat), " +
+        "kanarya kaydı biçimsiz olan (bozuk; devre açıksa devre_acik).",
+    );
   });
 
   test("girdi şeması strict: tek alan kaynak (isteğe bağlı metin); bilinmeyen alan reddedilir", async () => {

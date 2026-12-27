@@ -66,7 +66,7 @@ const YOLLAR: readonly [string, Record<string, unknown>, boolean, number][] = [
 test("toplu_yaniti_degismez", async () => {
   const isler: readonly (readonly [string, Record<string, unknown>, boolean, number])[] = [
     ...YOLLAR.map(([ad, girdi, arsivde, cagri]) => [ad, arama(girdi), arsivde, cagri] as const),
-    ["tutmayan atıfın adayı", { atiflar: [{ ad: "a1", atif: "TBK m. 950", konu: "kira tespit davası" }] }, true, 2],
+    ["tutmayan atfın adayı", { atiflar: [{ ad: "a1", atif: "TBK m. 950", konu: "kira tespit davası" }] }, true, 2],
   ];
   for (const [ad, g, arsivde, cagri] of isler) {
     secenekler.gelen = [];

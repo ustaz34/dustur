@@ -15,7 +15,7 @@ describe("workerd'de tr:// ve derinlik", () => {
   test("ortak örneklerin tamamı (slug, üreticiler, ayrıştırıcı)", () => {
     for (const o of ornekler.slug) expect(slug(o.girdi), JSON.stringify(o.girdi)).toBe(o.slug);
     for (const o of ornekler.kanun) expect(kanunUri(o.no, o.madde), JSON.stringify(o)).toBe(o.uri);
-    for (const o of ornekler.rg) expect(rgUri(o.tarih, o.mukerrer, o.sira), JSON.stringify(o)).toBe(o.uri);
+    for (const o of ornekler.rg) expect(rgUri(o.tarih, o.mukerrer, o.sira, o.bolum), JSON.stringify(o)).toBe(o.uri);
     for (const o of ornekler.karar) expect(kararUri(o.tur, o.birim, o.esas_no, o.karar_no), JSON.stringify(o)).toBe(o.uri);
     for (const o of ornekler.aym) expect(aymUri(o.tip, o.no), JSON.stringify(o)).toBe(o.uri);
     for (const o of [...ornekler.gecerli_uriler, ...ornekler.gecerli_asama2]) {

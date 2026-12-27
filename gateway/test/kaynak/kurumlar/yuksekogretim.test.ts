@@ -8,6 +8,7 @@ import { govdeGecerliMi } from "../../../src/kaynak/sema";
 import type { AramaSonucu, Belge, KurumBelgesi } from "../../../src/tipler";
 import { pdfKur } from "../pdf-kur";
 import { bayt, html, istemciYap } from "../yardimci";
+import { aracDuzeni, notlar } from "./arac-duzeni";
 
 type Liste = Omit<AramaSonucu, "ogeler"> & { ogeler: KurumBelgesi[] };
 
@@ -56,6 +57,12 @@ test("yok_listesi: sonunda görünmez karakter olan satır da girer; kimlik 13 o
     { kimlik: "yuksekogretim:b65f0a1b2c3d53" },
   ]);
   expect([s.ogeler.length, s.uyarilar]).toEqual([5, []]);
+});
+
+test("alınmayan belgenin olduğunu her yanıt söyler", async () => {
+  const z = await aracDuzeni("yuksekogretim", () => sayfa(satir("65f0a1b2c3d4e.pdf", "Örnek Programlara İlişkin Usul ve Esaslar"), satir("65f0a1b2c3d50.pdf", "Örnek Yönergesi"))).ara();
+  expect(z.sonuclar).toHaveLength(1);
+  expect(notlar(z)).toContain("yuksekogretim: yalnız usul ve esaslar, tüzük ve yönetmelikler alınır; yönerge, ilke ve kılavuz gibi öbür belgeler resmî sayfadadır");
 });
 
 test("belgenin metni bütün verilir, kişisel numara maskelenir", async () => {

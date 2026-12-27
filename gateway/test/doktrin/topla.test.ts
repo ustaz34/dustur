@@ -40,7 +40,7 @@ function sahteR2() {
   const kova = {
     head: vi.fn(async (key: string) => (nesneler.has(key) ? { key, size: nesneler.get(key)!.byteLength } : null)),
     get: vi.fn(async (key: string) => (nesneler.has(key) ? { key, arrayBuffer: async () => new Uint8Array(nesneler.get(key)!).buffer } : null)),
-    put: vi.fn(async (key: string, bayt: Uint8Array, secenek?: { onlyIf?: { etagDoesNotMatch?: string } }) => {
+    put: vi.fn(async (key: string, bayt: Uint8Array, secenek?: { onlyIf?: { etagDoesNotMatch?: string }; customMetadata?: Record<string, string> }) => {
       if (secenek?.onlyIf?.etagDoesNotMatch === "*" && nesneler.has(key)) return null;
       nesneler.set(key, bayt);
       return { key, size: bayt.byteLength };
@@ -229,6 +229,7 @@ describe("doktrinDeposunuTazele: istekler", () => {
     expect(k.istekler.filter((i) => crossrefMi(i.adres))).toHaveLength(1); // Crossref'in bütün ISSN'leri tek sorguda
     const depo = k.depo();
     expect(depo).toMatchObject({ surum: 1, ay: "2026-12", toplanma_tarihi: "2026-12-24", kokleyici_surumu: KOKLEYICI_SURUMU, eksik_dergiler: [] });
+    expect(k.kova.put.mock.calls.at(-1)![2]?.customMetadata).toEqual({ eksik_dergi: "0" }); // `kaynak_saglik` sayıyı depoyu açmadan okur
     expect(depo.kayitlar).toHaveLength(DERGILER.flatMap((d) => d.issn).length);
     for (const r of depo.kayitlar) expect(r.kok).toBe(kokMetin(normalMetin(r.baslik)));
     expect(k.d1.kullanilan()).toBe(k.nesneler.get(BU_AY)!.byteLength);
@@ -265,6 +266,7 @@ describe("doktrinDeposunuTazele: istekler", () => {
     for (const i of k.istekler) expect(i.secenek.redirect).toBe("manual");
     expect(k.istekler.filter((i) => !crossrefMi(i.adres) && issnOku(i.adres) === d.issn[0])).toHaveLength(1); // yönlendirme yeniden denenmez
     expect(k.depo().eksik_dergiler).toEqual([d.ad]);
+    expect(k.kova.put.mock.calls.at(-1)![2]?.customMetadata).toEqual({ eksik_dergi: "1" });
 
     gunluk = [];
     await crossrefDuser(kur((a) => (crossrefMi(a) ? yonlendir() : undefined)), { neden: "http_302", istek: 1, crossref_sayfa: 0 });
@@ -290,7 +292,7 @@ describe("doktrinDeposunuTazele: istekler", () => {
     for (const iletisim of [undefined, "", "  ", "a(b)", "biri@ornek.test", "mailto:biri@ornek.test", "https://hukuk.example/?e=biri%40ornek.test"]) {
       const k = kur();
       k.ortam.env = { ...k.ortam.env, UA_ILETISIM: iletisim };
-      expect(await doktrinDeposunuTazele(k.ortam), String(iletisim)).toBe("atlandi");
+      expect(await doktrinDeposunuTazele(k.ortam), String(iletisim)).toBe("ayar:UA_ILETISIM");
       expect(k.istekler).toEqual([]);
       expect(k.nesneler.size).toBe(0);
     }

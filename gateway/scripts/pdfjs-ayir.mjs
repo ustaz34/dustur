@@ -2,7 +2,7 @@
 //   `pdfjs.mjs`: PDF.js'in (`unpdf/pdfjs`, 1,4 MB) kopyası; ilk PDF'te derlenir (`src/pdfjs-ayri.mjs`).
 //   `konu-yeri.mjs`: konu yeri etiketleyicisi, `src/karsi-tez/bolum.ts`ten derlenir; ilk kullanımda yüklenir (`src/konu-yeri-ayri.mjs`).
 //   `govde-semasi.mjs`: gövde doğrulayıcıları, `src/kaynak/sema.ts`ten derlenir; kaynağa ilk gidilişte yüklenir (`src/govde-semasi-ayri.mjs`).
-//   `tarihce.mjs`: kanun geçmişi ve takibin gövdeleri, `src/araclar/tarihce-modulu.ts`ten derlenir; iki aracın ilk çağrısında yüklenir (`src/tarihce-ayri.mjs`).
+//   `tarihce.mjs`: kanun geçmişi ve takibin gövdeleri, `src/araclar/tarihce-modulu.ts`ten derlenir; iki aracın ilk çağrısında ya da `mevzuat_ara`nın ilk arşiv aramasında yüklenir (`src/tarihce-ayri.mjs`).
 //   `yeni-protokol.mjs` ve `yetenekler.mjs`: MCP 2026-07-28 yolu ile beceri metinleri, `src/yeni-protokol.ts` ve `src/yetenekler.ts`ten derlenir (`src/*-ayri.mjs`).
 //
 // wrangler her paketlemeden önce çalıştırır (`wrangler.jsonc` `build`); altı dosya da git dışıdır, elle çalıştırmak gerekmez. Modüller `find_additional_modules` + `rules` ile yüklenir;

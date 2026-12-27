@@ -40,6 +40,8 @@ export type ArsivBaglami = {
    * Yoksa (tekli araçlar) her kol kendi süresini kullanır.
    */
   kalanMs?: () => number;
+  /** Konu araması arşivdeki kanunların yettiği sayılsın diye gereken kanun sayısı (`mevzuat-kolu.ts` `eksikKanunSayisi`; varsayılan `YETERLI_KANUN`). Testler küçük arşivle çalışır, 0 verir: sayılmaz. */
+  yeterliKanun?: number;
 };
 
 // --- gömme -------------------------------------------------------------------------------------------------

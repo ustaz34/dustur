@@ -1,6 +1,6 @@
-// Tutmayan atıfın yerine konusundan aday (tasarım §7). Hangi atıfa aday aranacağını doğrulama söyler (`KunyeDogrulaDetayi.adayAranir`); burada yalnız nasıl arandığı vardır.
+// Tutmayan atfın yerine konusundan aday (tasarım §7). Hangi atfa aday aranacağını doğrulama söyler (`KunyeDogrulaDetayi.adayAranir`); burada yalnız nasıl arandığı vardır.
 //
-// Aday öneridir: sözü desteklediği hiçbir adımda doğrulanmaz, atıfın hükmünü de değiştirmez. `ADAY_SOZU` bu yüzden sabittir ve adayın yanından ayrılmaz.
+// Aday öneridir: sözü desteklediği hiçbir adımda doğrulanmaz, atfın hükmünü de değiştirmez. `ADAY_SOZU` bu yüzden sabittir ve adayın yanından ayrılmaz.
 
 import type { AracBaglami } from "../araclar/baglam";
 import type { Atif } from "../atif-ayikla";
@@ -14,7 +14,7 @@ import { aramaKos, kunyeMi, metinKos, sinirla, type AramaKosusu } from "./kosu";
 import type { CagriPayi } from "./pay";
 
 export const ADAY_SOZU = "aday; sözünüzü desteklediği doğrulanmadı, metnini okuyun";
-/** Bir çağrıda aday aranan atıfın ve bir atıfa yazılan adayın en çoğu. */
+/** Bir çağrıda aday aranan atfın ve bir atfa yazılan adayın en çoğu. */
 export const ADAY_ATIF_AZAMI = 5;
 export const ADAY_AZAMI = 3;
 const ARSIV_ESZAMANLI = 3;
@@ -27,12 +27,12 @@ export type AdayIstegi = { ad: string; atif: Atif; konu: string };
  */
 export type AdaySonucu = { liste: Omit<AdayListesi, "belge_sirasi"> | null; neden: Neden | null; belge: BelgeGorunumu | null; notlar: string[]; kalan: AdayAramasi | null; zarflar: Zarf[] };
 
-/** Atıfın dairesinden alan: öbür alanların kararları tarih sırasında araya girer. Bilinmiyorsa süzülmez. */
+/** Atfın dairesinden alan: öbür alanların kararları tarih sırasında araya girer. Bilinmiyorsa süzülmez. */
 function alani(atif: Extract<Atif, { tur: "karar" }>): "hukuk" | "ceza" | "idare" | null {
   return atif.mahkeme === "Danıştay" ? "idare" : yargitayAlani(atif.daire);
 }
 
-/** Kanun atıfına mevzuatta, karar atıfına kararlarda aranır. Karar araması tam ifadedir: tek istek harcar ve konuyu anmayan kararı getirmez. */
+/** Kanun atfına mevzuatta, karar atfına kararlarda aranır. Karar araması tam ifadedir: tek istek harcar ve konuyu anmayan kararı getirmez. */
 export function adayAramasi(atif: Atif, konu: string): Pick<AdayAramasi, "arac" | "girdi"> {
   const soz = konu.replace(/["“”„«»]/gu, "").trim();
   if (atif.tur === "kanun") return { arac: "mevzuat_ara", girdi: { ifade: soz } };

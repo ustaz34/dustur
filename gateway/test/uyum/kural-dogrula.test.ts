@@ -724,6 +724,15 @@ describe("kural-dogrula N-I1: --taze (güncel kaynak: tohum HİÇ kullanılmaz)"
     expect(r.ist.cagrilar).toHaveLength(1);
   });
 
+  test("kenar_basligi_ize_girmez: kapı maddeyi kenar başlığıyla verir, iz madde satırından alınır (kaynak nöbeti ve hesapla öyle karşılaştırır)", async () => {
+    for (const metin of [`Sözleşmenin süresi\n${MADDE_3}`, `${MADDE_3}\nİKİNCİ FASIL\nGenel Esaslar`]) {
+      const yol = dosyaYaz(geciciDizin(), "a.yaml", kuralMetni({ kimlik: "kvkk.test.a" }));
+      const r = await taze([yol], kapiMadde3(metin));
+      expect(r.hata).toEqual([]);
+      expect(oku(yol)).toContain(`metin_sha256: "${dogruSha}"`);
+    }
+  });
+
   test("tohum_yedek_DEĞİLDİR: kapı güncel metinde eski alıntıyı bulamazsa (tohumda var) kural BAŞARISIZ, tohuma düşülmez", async () => {
     const kaynak = kuralMetni({ kimlik: "kvkk.test.a" }); // alıntı: ESKİ (beş iş günü)
     const yol = dosyaYaz(geciciDizin(), "a.yaml", kaynak);
@@ -1954,7 +1963,7 @@ describe("kural-dogrula: düzeltme turu 2", () => {
       const r = await kos([kendi, komsu, "--kapi", KAPI_ADRESI, "--taze"], { ortam: KAPI_ORTAM, saat, istemciKur: sahteIstemci(saat, yanit).istemciKur });
       vi.restoreAllMocks();
       expect(r.hata).toEqual(["kvkk.test.b: BAŞARISIZ (taslak kalır) — dayanaklar[0]: alinti_bulunamadi"]);
-      expect(oku(kendi)).toContain(`metin_sha256: "${sha256(normal(ustlu))}"`);
+      expect(oku(kendi)).toContain(`metin_sha256: "${sha256(normal(MADDE_3))}"`); // üst satır ize girmez
     });
   });
 

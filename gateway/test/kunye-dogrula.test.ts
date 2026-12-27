@@ -419,7 +419,7 @@ describe("atıf ayıklama", () => {
     expect(atiflariAyikla("Yargıtay 9. Daire 2024/512 E., 2025/880 K.")).toEqual([]);
   });
 
-  test("tarih yalnız karar numarasına bitişikse alınır; başka tarih atıfa karışmaz", () => {
+  test("tarih yalnız karar numarasına bitişikse alınır; başka tarih atfa karışmaz", () => {
     const t = atiflariAyikla("Dava 03.01.2024 tarihinde açıldı. Yargıtay 9. HD 2024/512 E., 2025/880 K. sayılı karar uzun bir gerekçeyle verildi; ayrıca 05.05.2025 tarihli yazı.");
     expect(t).toStrictEqual([karar("Yargıtay", "9. Hukuk Dairesi", "2024/512", "2025/880")]);
     // geçersiz takvim günü tarih sayılmaz ama atıf yine ayıklanır
@@ -673,9 +673,9 @@ describe("atıf ayıklama", () => {
     expect(daireyiNormallestir("Yargıtay", "Üçüncü Hukuk Dairesi")).toBe("3. Hukuk Dairesi");
   });
 
-  test("M1: ayıklanamayan numara sayacı — tanınan atıfın numaraları sayılmaz, tanınmayan biçimin numaraları sayılır", () => {
+  test("M1: ayıklanamayan numara sayacı — tanınan atfın numaraları sayılmaz, tanınmayan biçimin numaraları sayılır", () => {
     expect(atiflariAyiklaDetay("Yargıtay 9. HD 2024/512 E., 2025/880 K. sayılı karar").ayiklanamayanNumara).toBe(0);
-    // aynı atıfa sonradan yapılan salt numara anışı yeni bir atıf sayılmaz
+    // aynı atfa sonradan yapılan salt numara anışı yeni bir atıf sayılmaz
     expect(atiflariAyiklaDetay("Yargıtay 9. HD 2024/512 E., 2025/880 K. ... bu 2024/512 sayılı dosya").ayiklanamayanNumara).toBe(0);
     // E6'dan beri tanınan biçimlerin numaraları tüketilir
     expect(atiflariAyiklaDetay("Yargıtay 9. HD, E. 2024/512, K. 2025/880").ayiklanamayanNumara).toBe(0);
@@ -830,10 +830,10 @@ describe("doğrulama", () => {
 });
 
 // ===========================================================================================================================
-// doğrulama — karar atıfı kenar durumları
+// doğrulama — karar atfı kenar durumları
 // ===========================================================================================================================
 
-describe("karar atıfı", () => {
+describe("karar atfı", () => {
   test("tam eşleşme: var, künye ve alıntı eşleşir; sorgu girdinin özeti; ipucu auto_proceed", async () => {
     const d = yeniDuzen();
     const k = kayit(512, { metin: "Mahkeme kira bedelinin tespiti için bilirkişi incelemesi yaptırmıştır." });
@@ -903,6 +903,91 @@ describe("karar atıfı", () => {
     expect(d2.bekci.sayi("yargitay", "getir")).toBe(1);
   });
 
+  describe("alıntı kimin sözü", () => {
+    const COGUNLUK = "Boş kâğıda atılan imzanın sonradan doldurulması taahhüdü geçersiz kılmaz; ispat yükü kiracıdadır.";
+    const KAPANIS = "SONUÇ: Hükmün BOZULMASINA, 03.06.2025 tarihinde oyçokluğuyla karar verildi.";
+    const AZINLIK = "Tahliye taahhüdü boş olarak alınmışsa kiracı lehine karine kabul edilmelidir; ispat yükü kiracıdadır denemez.";
+    const sor = async (metin: string, alinti: string) => {
+      const d = yeniDuzen();
+      const k = kayit(512, { metin });
+      dunya(d, { yargitay: [k] });
+      const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: [atifOf(k, { alinti, tarih: "2025-06-03" })] }));
+      return { z, s: sonuc(z, 0), not: acikNotlar(z).filter((n) => /mahkemenin görüşü|ayrılamadı|bulunamadı|karşı oy olabilir/.test(n)) };
+    };
+
+    test.each([
+      ["KARŞI OY", "tahliye taahhüdü boş olarak alınmışsa kiracı lehine karine", "«karşı oy» bölümünde"],
+      ["(X) KARŞI OY :", "kiracı lehine karine kabul edilmelidir", "«karşı oy» bölümünde"],
+      ["FARKLI GEREKÇE", "kiracı lehine karine kabul edilmelidir", "«farklı gerekçe» bölümünde"],
+      ["KARŞI OY", "imzanın sonradan doldurulması … kiracı lehine karine kabul", "alıntının bir parçası kararın «karşı oy» bölümünde"],
+    ])("yalnız %s altında geçen alıntı: eşleşir, ama uyarı ve not düşer (%s)", async (baslik, alinti, soz) => {
+      const { z, s, not } = await sor([COGUNLUK, KAPANIS, baslik, AZINLIK].join("\n\n"), alinti);
+      expect(s).toMatchObject({ var: true, kunye_eslesir: true, alinti_eslesir: true, hata_kodu: null });
+      expect(z.uyari).toContain("karsi_oy_paragrafi");
+      expect(z.agent_action_hint).toBe("proceed_with_caveat");
+      expect(not).toHaveLength(1);
+      expect(not[0]).toMatch(/^atif_1: .*geçiyor; mahkemenin görüşü değildir$/);
+      expect(not[0]).toContain(soz);
+    });
+
+    // Özüt paragrafı "[karşı oy] …" diye verir; alıntı etiketiyle birlikte kopyalanmış olabilir. Üç sözcük ölçüsüne etiket girmez.
+    test.each(["karşı oy", "KARŞI OY", "Karşı Oy", "MUHALEFET ŞERHİ", "KARŞI OY YA DA EK GEREKÇE", "ÇOĞUNLUĞUN BENİMSEMEDİĞİ GÖRÜŞ", "muhalefet şerhi", "farklı gerekçe", "karşı oy ya da ek gerekçe", "çoğunluğun benimsemediği görüş"])("özütün etiketi [%s] alıntının sözü sayılmaz", async (ad) => {
+      const metin = [COGUNLUK, KAPANIS, "KARŞI OY", `Sayın çoğunluğa katılmıyorum. ${AZINLIK}`].join("\n\n");
+      const { z, s } = await sor(metin, `[${ad}] Tahliye taahhüdü boş olarak alınmışsa kiracı lehine karine`);
+      expect(s).toMatchObject({ alinti_eslesir: true, hata_kodu: null });
+      expect(z.uyari).toContain("karsi_oy_paragrafi");
+      expect((await sor(metin, `[${ad}] kiracı lehine`)).s).toMatchObject({ alinti_eslesir: "bilinmiyor", hata_kodu: null });
+    });
+
+    test.each([
+      ["çoğunluğun gerekçesinde", [COGUNLUK, KAPANIS, "KARŞI OY", AZINLIK], "sonradan doldurulması taahhüdü geçersiz kılmaz"],
+      ["hem gerekçede hem karşı oyda", [COGUNLUK, KAPANIS, "KARŞI OY", AZINLIK], "ispat yükü kiracıdadır"],
+      ["karşı oydan söz eden gerekçede", [`Bozma ilamının karşı oyunda da belirtildiği gibi ${COGUNLUK}`, KAPANIS.replace("oyçokluğuyla", "oybirliğiyle")], "karşı oyunda da belirtildiği gibi"],
+    ])("%s geçen alıntıda uyarı yok", async (_ad, satirlar, alinti) => {
+      const { z, s, not } = await sor(satirlar.join("\n\n"), alinti);
+      expect(s.alinti_eslesir).toBe(true);
+      expect(z.uyari).not.toContain("karsi_oy_paragrafi");
+      expect(z.agent_action_hint).toBe("auto_proceed");
+      expect(not).toEqual([]);
+    });
+
+    test("karşı oyun yeri ayrılamıyorsa bu söylenir", async () => {
+      const { z, s, not } = await sor([COGUNLUK, "KARŞI OY", AZINLIK, "Mahkemece önceki kararda direnilmiştir.", KAPANIS].join("\n\n"), "mahkemece önceki kararda direnilmiştir");
+      expect(s.alinti_eslesir).toBe(true);
+      expect(z.uyari).toContain("karsi_oy_paragrafi");
+      expect(not).toEqual(["atif_1: kararda karşı oy var ama yeri ayrılamadı: sözün kimin olduğuna tam metinden bakın"]);
+      // Hiçbir yer bulunamadı ama gerekçede karşı oy anılıyor: çoğunluğun sözü sanılmasın.
+      const izli = await sor([COGUNLUK, "Bir üye, taahhüdün geçersiz olduğu yönünde karşı oy bildirmiştir.", KAPANIS].join("\n\n"), "taahhüdün geçersiz olduğu yönünde");
+      expect(izli.not).toEqual(["atif_1: kararda karşı oy var ama yeri ayrılamadı: sözün kimin olduğuna tam metinden bakın"]);
+      expect(izli.z.agent_action_hint).toBe("proceed_with_caveat");
+      // Karşı oyun metni hiç bulunamadı: alıntı yine de onun olabilir, not kesin konuşmaz.
+      const metinsiz = await sor([COGUNLUK, KAPANIS].join("\n\n"), "sonradan doldurulması taahhüdü geçersiz kılmaz");
+      expect(metinsiz.not).toEqual(["atif_1: kararda karşı oy var ama metni bu belgede bulunamadı; söz karşı oydan olabilir, tam metinden bakın"]);
+      expect(metinsiz.z.uyari).toContain("karsi_oy_paragrafi");
+    });
+
+    test("alıntının kendisi birinci kişiyle konuşuyor, yeri bulunamadı: karşı oy olabilir", async () => {
+      const { z, not } = await sor([COGUNLUK, "Üye müzakerede taahhüdün geçerli olduğu yolundaki çözüme katılmıyorum demiştir.", KAPANIS.replace("oyçokluğuyla", "oybirliğiyle")].join("\n\n"), "geçerli olduğu yolundaki çözüme katılmıyorum");
+      expect(z.uyari).toContain("karsi_oy_paragrafi");
+      expect(not).toEqual([expect.stringMatching(/^atif_1: .*karşı oy olabilir: sözün kimin olduğuna tam metinden bakın$/)]);
+    });
+
+    test("parçaları iki ayrı görüşte geçen alıntı: ikisi de anılır", async () => {
+      const { not } = await sor([COGUNLUK, KAPANIS, "KARŞI OY", AZINLIK, "FARKLI GEREKÇE", "Sonuca başka bir gerekçeyle ulaşılması gerektiği kanaatindeyim."].join("\n\n"), "kiracı lehine karine kabul … başka bir gerekçeyle ulaşılması gerektiği");
+      expect(not).toEqual(["atif_1: alıntının bir parçası kararın «karşı oy» ya da «farklı gerekçe» bölümünde geçiyor; mahkemenin görüşü değildir"]);
+    });
+
+    test("süre: çok sayıda karşı oyu olan uzun kararda metin görüş başına yeniden katlanmaz", async () => {
+      const gorus = `KARŞI OY\n\n${"Taahhüdün geçersiz olduğu görüşündeyim. ".repeat(88)}`;
+      const metin = [COGUNLUK, KAPANIS, ...Array.from({ length: 99 }, () => gorus), "KARŞI OY", AZINLIK].join("\n\n");
+      expect(metin.length).toBeGreaterThan(340_000);
+      const t = performance.now();
+      const { not } = await sor(metin, "kiracı lehine karine kabul edilmelidir");
+      expect(performance.now() - t).toBeLessThan(2500);
+      expect(not).toHaveLength(1);
+    });
+  });
+
   test("üç noktalı alıntı parçalara bölünür ve sırayla aranır; sıra bozuksa bulunmaz", async () => {
     const d = yeniDuzen();
     const k = kayit(512, { metin: "Birinci cümle kira bedelini düzenler. Ortadaki uzun açıklama. Son cümle tespit davasının açılmasına imkân verir." });
@@ -922,6 +1007,14 @@ describe("karar atıfı", () => {
     expect([sonuc(z, 2).alinti_eslesir, sonuc(z, 2).hata_kodu]).toEqual([false, "alinti_yok"]);
     expect([sonuc(z, 3).alinti_eslesir, sonuc(z, 3).hata_kodu]).toEqual(["bilinmiyor", null]);
     expect(z.agent_action_hint).not.toBe("auto_proceed"); // 4. atıfta istenen alıntı denetlenemedi
+  });
+
+  test("sayfadan kopyalanan alıntının görünmez karakterleri karşılaştırmaya girmez", async () => {
+    const d = yeniDuzen();
+    const k = kayit(512, { metin: "Mahkeme bilirkişi incelemesi yaptırmıştır." });
+    dunya(d, { yargitay: [k] });
+    const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: [atifOf(k, { alinti: "bilir\u200ekişi incelemesi yaptır\u{e0041}mıştır" })] }));
+    expect([sonuc(z, 0).alinti_eslesir, sonuc(z, 0).hata_kodu]).toEqual([true, null]);
   });
 
   test("alıntı bir sayının ortasından eşleşmez: metindeki «15.000 TL», «5.000 TL» alıntısını doğrulamaz", async () => {
@@ -1230,6 +1323,64 @@ describe("karar atıfı", () => {
     expect(zb.agent_action_hint).toBe("proceed_with_caveat");
   });
 
+  describe("alıntılı ve alıntısız atıf aynı hükmü alır", () => {
+    const gercek = kayit(512, { daire: "6. Daire", esas: "2015/512", karar: "2016/111", tarih: "2016-02-03" });
+    const obur = kayit(513, { daire: "10. Daire", esas: "2015/512", karar: "2016/880", tarih: "2016-03-04" });
+    const atif: KararAtfi = { tur: "karar", mahkeme: "Danıştay", daire: "6. Daire", esas_no: "2015/512", karar_no: "2016/880" };
+    const bozuk = (d: Duzen): void => void (d.bekci.durumlar["bedesten"] = { devre: "kapali", son_kanarya: { bedesten: { kaynak: "bedesten", zaman: istanbulZamani(d.saat.now), durum: "bozuk", toplam: 0 } } });
+    const engelli = (d: Duzen): void => void (d.bekci.durumlar["bedesten"] = { devre: "kapali", acan_sebep: "hiz_siniri", son_engel_zamani: istanbulZamani(d.saat.now - 30_000), son_kanarya: {} });
+    /** Tam künye aramasının (karar numarası da süzülür) yanıtı; yalnız esasla aramada `esastan` gelir, kaynak `toplam` kayıt saydığını söyler. */
+    const kur = (tam: CagriSonucu, esastan: Kayit[], toplam = esastan.length) => (d: Duzen): void =>
+      void d.bekci.yanit("bedesten", "ara", (i) => ((i.govde as Sayilar).karar_sira === undefined ? arama(esastan.map(danistayKunyesi), toplam) : tam));
+    const EKSIK = "kaynağın yanıtı eksik olabilir, atıftaki karar görülmemiş olabilir";
+    test.each<[string, (d: Duzen) => void, ((d: Duzen) => void) | null, unknown[], boolean?]>([
+      ["sağlıklı kaynak", kur(arama([]), [gercek]), null, [true, false, "kunye_uyusmaz"]],
+      ["kanarya bozuk", kur(arama([]), [gercek]), bozuk, [true, false, "kunye_uyusmaz"], true],
+      ["30 saniye önce engel", kur(arama([]), [gercek]), engelli, [true, false, "kunye_uyusmaz"], true],
+      ["tam aramada okunamayan kayıt", kur(arama([], 1, ["ayristirma_kaymasi_olasi"]), [gercek], 2), null, ["bilinmiyor", "bilinmiyor", "kaynak_erisilemedi"]],
+      ["tam aramada başka dairenin kaydı, liste eksik", kur(arama([danistayKunyesi(obur)], 2), [gercek, obur], 3), null, ["bilinmiyor", "bilinmiyor", "kaynak_erisilemedi"]],
+      ["tam aramada başka dairenin kaydı, kanarya bozuk", kur(arama([danistayKunyesi(obur)]), [gercek]), bozuk, [true, false, "kunye_uyusmaz"], true],
+      ["esasta da kayıt yok, kanarya bozuk", kur(arama([]), []), bozuk, ["bilinmiyor", "bilinmiyor", "kaynak_erisilemedi"]],
+      ["kaynak yanıt vermedi", (d) => void d.bekci.yanit("bedesten", "ara", hata("http_503")), null, ["bilinmiyor", "bilinmiyor", "kaynak_erisilemedi"]],
+    ])("%s", async (_ad, yanitla, durumla, beklenen, eksik = false) => {
+      const hukum = async (o: Partial<KararAtfi>) => {
+        const d = yeniDuzen(restKapali());
+        yanitla(d);
+        durumla?.(d);
+        const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: [{ ...atif, ...o }] }));
+        const s = sonuc(z, 0);
+        const not = acikNotlar(z).filter((n) => n.startsWith("atif_1: ") && !/alıntı/iu.test(n));
+        return { hukum: [s.var, s.kunye_eslesir, s.hata_kodu], ipucu: z.agent_action_hint, kaynak: kaynakDurumu(z, "bedesten"), not };
+      };
+      const alintisiz = await hukum({});
+      expect(alintisiz).toMatchObject({ hukum: beklenen });
+      expect(alintisiz.not.some((n) => n.includes(EKSIK))).toBe(eksik);
+      expect(await hukum({ alinti: "dava konusu işlem iptal edilmiştir" })).toEqual(alintisiz);
+    });
+
+    // Yargıtay 9. HD, E. 2015/512, K. 2016/880 gerçek karardır: kaynak onu sayar, satırı okunamaz. Aynı esasta okunan öbür kayıt atfı yanlışlamaz.
+    const okunan = bedestenKunyesi(kayit(514, { daire: "9. Hukuk Dairesi", esas: "2015/512", karar: "2018/111", tarih: "2018-02-03" }));
+    const araKarar = { ...okunan, karar_no: "-", tr_uri: null };
+    test.each<[string, Kunye, number, unknown[], string[], string[]]>([
+      ["esasta başka karar okunuyor", okunan, 1, ["bilinmiyor", "bilinmiyor", "kaynak_erisilemedi"], ["kaynak erişilemedi (ayristirma)"], ["uyuşmuyor"]],
+      ["esasta yalnız numarasız ara karar okunuyor", araKarar, 1, ["bilinmiyor", "bilinmiyor", "kaynak_erisilemedi"], ["kaynak erişilemedi (ayristirma)"], ["kayıt yok"]],
+      ["kaynak bu numarayla kayıt saymadı: gerçek uyuşmazlık", okunan, 0, [true, false, "kunye_uyusmaz"], ["künye uyuşmuyor (atıf karar_no 2016/880; kayıtlı karar_no: 2018/111 (2018-02-03))"], ["erişilemedi"]],
+    ])("satırı okunamayan karar: %s", async (_ad, esastaki, tamToplam, beklenen, var_, yok) => {
+      for (const alinti of [undefined, "feshin geçersizliğine karar verilmiştir"]) {
+        const d = yeniDuzen(restKapali());
+        d.bekci.yanit("bedesten", "ara", (i) => ((i.govde as Sayilar).karar_sira === undefined ? arama([esastaki], 2) : arama([], tamToplam)));
+        const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: [{ tur: "karar", mahkeme: "Yargıtay", daire: "9. Hukuk Dairesi", esas_no: "2015/512", karar_no: "2016/880", alinti }] }));
+        const s = sonuc(z, 0);
+        expect([s.var, s.kunye_eslesir, s.hata_kodu]).toEqual(beklenen);
+        const notlar = z.sorgu_yorumu.notlar.join("\n");
+        for (const n of var_) expect(notlar).toContain(n);
+        for (const n of yok) expect(notlar).not.toContain(n);
+        expect(d.bekci.sayi("bedesten", "ara")).toBe(2);
+        expect(kaynakDurumu(z, "bedesten")).toMatchObject(tamToplam === 0 ? { durum: "tamam" } : { durum: "erisilemedi", sebep: "ayristirma" });
+      }
+    });
+  });
+
   test("M3: boş parçada sebep önceliği zarf.ts degerlendir ile aynı: istemci süzmesi, yakın engelden ve bozuk kanaryadan önce gelir", async () => {
     const d = yeniDuzen();
     dunya(d, { yargitay: [], bedesten: [] });
@@ -1373,7 +1524,7 @@ describe("E2: karar başına tek arama", () => {
     const ikinci = gecerli(await kunyeDogrula(d.ctx, { atiflar: [atifOf(gercek), atifOf(gercek, { karar_no: "2025/9999" }), atifOf(gercek)] }));
     expect(ikinci.sorgu_yorumu.notlar.filter((n) => n.includes("önbellekten"))).toEqual([NOT.replace("atif_1", "atif_1, atif_3")]); // atif_2 canlıya soruldu
     expect([sonuc(ikinci, 0).var, sonuc(ikinci, 0).kunye_eslesir]).toEqual([true, true]);
-    // Hız sınırı dolunca alıntılı atıfın önbellekten verilen künyesi de söylenir.
+    // Hız sınırı dolunca alıntılı atfın önbellekten verilen künyesi de söylenir.
     const h = yeniDuzen(restKapali());
     dunya(h, { bedesten: [gercek, kayit(2)] });
     await kunyeDogrula(h.ctx, { atiflar: [atifOf(gercek), atifOf(kayit(2))] });
@@ -1794,7 +1945,7 @@ describe("E3: olumsuz hüküm kaynağın kapsamına bağlıdır", () => {
     }
   });
 
-  test("Danıştay: kaynak küçük bir seçkidir, hiçbir yılda 'yok' denmez (gerçek 14 atıfın 12'si kaynakta yok)", async () => {
+  test("Danıştay: kaynak küçük bir seçkidir, hiçbir yılda 'yok' denmez (gerçek 14 atfın 12'si kaynakta yok)", async () => {
     for (const karar_no of ["2006/474", "2018/7936", "2025/300"]) {
       const { z, s, notlar } = await uydurma({ mahkeme: "Danıştay", daire: "13. Daire", karar_no });
       expect([s.var, s.hata_kodu], karar_no).toEqual(["bilinmiyor", "bulunamadi"]);
@@ -1946,8 +2097,8 @@ describe("bütçe", () => {
     const kapi = new Promise<void>((coz) => (kapiyiAc = coz));
     d.bekci.yanit("yargitay", "ara", async (istek, kova) => {
       const sira = (istek.govde as { esas_sira?: number }).esas_sira;
-      if (sira === 1) d.saat.now += 40_000; // 1. atıf 40 sn sürer: 2. atıfın kendi 50 sn'lik kararGetir bütçesi t=40'ta başlar (t=90'da biter)
-      if (sira === 2) await kapi; // 2. atıfın Yargıtay araması takılır
+      if (sira === 1) d.saat.now += 40_000; // 1. atıf 40 sn sürer: 2. atfın kendi 50 sn'lik kararGetir bütçesi t=40'ta başlar (t=90'da biter)
+      if (sira === 2) await kapi; // 2. atfın Yargıtay araması takılır
       return normal(istek, kova);
     });
     const bekleyen = kunyeDogrula(d.ctx, { atiflar: [atifOf(k1, { alinti: "kira bedelinin tespiti" }), atifOf(k2, { alinti: "kira bedelinin tespiti" })] });
@@ -1982,7 +2133,7 @@ describe("bütçe", () => {
 
 describe("E5: ucuz iş önce", () => {
   const JETON_YOK = hata("hiz_siniri", "jeton_yok");
-  /** Kaynağa giden işlemlerin sırası. Atıflar tek tek işlenir (bir atıfın parçaları eşzamanlıdır); burada tek kaynak açık olduğundan sıra belirlidir. */
+  /** Kaynağa giden işlemlerin sırası. Atıflar tek tek işlenir (bir atfın parçaları eşzamanlıdır); burada tek kaynak açık olduğundan sıra belirlidir. */
   const islemler = (d: Duzen): string[] => d.bekci.cagrilar.map((c) => c.istek.islem);
   const aranan = (d: Duzen): unknown[] => d.bekci.govdeler("bedesten", "ara").map((g) => g["esas_sira"]);
   const kanunlar = (d: Duzen) =>
@@ -2075,7 +2226,7 @@ describe("E5: ucuz iş önce", () => {
     expect(yenidenNotlari(z2)).toEqual([expect.stringContaining("atif_1, atif_2 (")]);
   });
 
-  test("kanun atıfı hız sınırına takılırsa listeye girer ama karar aramalarını durdurmaz", async () => {
+  test("kanun atfı hız sınırına takılırsa listeye girer ama karar aramalarını durdurmaz", async () => {
     const d = yeniDuzen(restKapali());
     dunya(d, { bedesten: [kayit(1)] });
     d.bekci.yanit("bedesten", "mevzuat_ara", hata("hiz_siniri", "kuyruk_dolu"));
@@ -2084,7 +2235,7 @@ describe("E5: ucuz iş önce", () => {
     expect(yenidenNotlari(z)).toEqual([expect.stringContaining("yanıt alınamayan atıflar: atif_2 (kaynağın hız sınırı doldu)")]);
   });
 
-  test("yakın engel (devre ≤ 120 sn önce açılmış) yüzünden kesinleşmeyen kanun atıfı da yeniden sorulacaklar arasındadır; süre iki dakikadır; 121. saniyede ikisi de hüküm alır", async () => {
+  test("yakın engel (devre ≤ 120 sn önce açılmış) yüzünden kesinleşmeyen kanun atfı da yeniden sorulacaklar arasındadır; süre iki dakikadır; 121. saniyede ikisi de hüküm alır", async () => {
     const sor = async (oncekiSn: number, o: { atif?: Atif; mevzuat?: CagriSonucu; yalnizKanun?: true } = {}): Promise<Zarf> => {
       const d = yeniDuzen(restKapali());
       dunya(d, {});
@@ -2108,7 +2259,7 @@ describe("E5: ucuz iş önce", () => {
     expect(yenidenNotlari(await sor(30, { mevzuat: yonetmelik }))).toEqual([LISTE]);
     // Bulunan madde engelden etkilenmez: yeniden sorulmaz.
     expect(yenidenNotlari(await sor(30, { atif: { tur: "kanun", no: "6098", madde: "5" } }))).toEqual([LISTE.replace(", atif_2", "")]);
-    // Karar atıfı olmadan da süre aynıdır; başında sıfırla yazılan numara listeden düşmez.
+    // Karar atfı olmadan da süre aynıdır; başında sıfırla yazılan numara listeden düşmez.
     for (const no of ["6098", "06098"]) expect(yenidenNotlari(await sor(30, { yalnizKanun: true, atif: { tur: "kanun", no, madde: "99" } })), no).toEqual([LISTE.replace(", atif_2", "")]);
   });
 
@@ -2134,7 +2285,7 @@ describe("E5: ucuz iş önce", () => {
     }
   });
 
-  test("M-14: açık devrede not devreyi açan sebebi ve kapanmasına kalan süreyi söyler (`BekciDurumu`); karar atıfı da listededir", async () => {
+  test("M-14: açık devrede not devreyi açan sebebi ve kapanmasına kalan süreyi söyler (`BekciDurumu`); karar atfı da listededir", async () => {
     const acikDevre = (d: Duzen, sebep: Sebep, onceSn: number, kalanMs: number): void => {
       d.bekci.durumlar["bedesten"] = { devre: "acik", acik_kadar: istanbulZamani(d.saat.now + kalanMs), acan_sebep: sebep, son_engel_zamani: istanbulZamani(d.saat.now - onceSn * 1000), son_kanarya: {} };
     };
@@ -2295,7 +2446,7 @@ describe("E5: ucuz iş önce", () => {
 });
 
 describe("Yanıt boyu (tur 5): aynı sözü taşıyan atıf notları tek notta toplanır", () => {
-  test("notlariTopla: not ilk atıfının yerinde durur, numaralar artan sıradadır; genel not ve sözü farklı not olduğu gibi kalır", () => {
+  test("notlariTopla: not ilk atfının yerinde durur, numaralar artan sıradadır; genel not ve sözü farklı not olduğu gibi kalır", () => {
     expect(cekirdek.notlariTopla(["genel", "atif_1: a", "atif_2: b", "atif_3: a", "atif_12: a\nb: c", "atif_13: genel", "atif_14: a\nb: c", "sonda genel"])).toEqual([
       "genel",
       "atif_1, atif_3: a",
@@ -2388,7 +2539,7 @@ describe("E2 (tur 5): sınır atıfları değil ayrı kanun ve kararları sayar"
     expect(kodlar(gecerli(await kunyeDogrula(kur().ctx, { atiflar })))).toEqual([...Array(25 + 19).fill(null), "butce_asildi"]);
   });
 
-  test("ilk 20 belgenin bütün atıfları işlenir, girdide sonradan gelseler de; 21. ve sonraki belgelerin hiçbir atıfı işlenmez, tek not onları sayar", async () => {
+  test("ilk 20 belgenin bütün atıfları işlenir, girdide sonradan gelseler de; 21. ve sonraki belgelerin hiçbir atfı işlenmez, tek not onları sayar", async () => {
     const kararlar = Array.from({ length: 11 }, (_, i) => kayit(100 + i));
     const d = kur(kararlar);
     const atiflar = [
@@ -2396,8 +2547,8 @@ describe("E2 (tur 5): sınır atıfları değil ayrı kanun ve kararları sayar"
       kanunAtfi(6000, 1), // 21. belge
       atifOf(kararlar[10]!), // 22. belge
       kanunAtfi(6000, 2),
-      kanunAtfi(5009, 2), // 19. belgenin ikinci atıfı
-      atifOf(kararlar[9]!, { alinti: "kira bedelinin tespiti" }), // 20. belgenin ikinci atıfı
+      kanunAtfi(5009, 2), // 19. belgenin ikinci atfı
+      atifOf(kararlar[9]!, { alinti: "kira bedelinin tespiti" }), // 20. belgenin ikinci atfı
     ];
     const z = gecerli(await kunyeDogrula(d.ctx, { atiflar }));
     expect(kodlar(z)).toEqual([...Array(20).fill(null), "butce_asildi", "butce_asildi", "butce_asildi", null, null]);
@@ -2435,10 +2586,10 @@ describe("E2 (tur 5): sınır atıfları değil ayrı kanun ve kararları sayar"
 });
 
 // ===========================================================================================================================
-// doğrulama — kanun atıfı
+// doğrulama — kanun atfı
 // ===========================================================================================================================
 
-describe("kanun atıfı", () => {
+describe("kanun atfı", () => {
   /** Kaynağın ölçülen ağaç biçimi (docs/olcum/2026-12-22-bedesten-madde-agaci.md): bölümler numarasız, sonda çocuksuz «Diğer Bilgiler». */
   const agac = (...nolar: string[]): Sonuc[] => [maddeDugumu("B1", null, "Birinci Bölüm", nolar.map((no, i) => maddeDugumu(`m${i}`, no, `Madde No: ${no}`))), maddeDugumu("B9", null, "Diğer Bilgiler")];
   /** Kanunun tam metni: harfli maddeler yalnız burada görünür, ağaçta düğümleri yoktur. */
@@ -2559,7 +2710,7 @@ describe("kanun atıfı", () => {
     expect(d.bekci.sayi("bedesten")).toBe(3); // bir arama, bir metin, bir ağaç: yedi atıf paylaşır
   });
 
-  test("E7: aralık içi boşluk da tam metinde aranır (506 m. 26); aynı kanuna üç boşluk atıfı tek metin isteğidir; metinde de yoksa bilinmiyor", async () => {
+  test("E7: aralık içi boşluk da tam metinde aranır (506 m. 26); aynı kanuna üç boşluk atfı tek metin isteğidir; metinde de yoksa bilinmiyor", async () => {
     const d = yeniDuzen();
     kanunDunyasi(d, agac("1", "97", "98", "141", "142", "143"));
     d.bekci.yanit("bedesten", "mevzuat_metni", belgeYaniti(await belgeUret("Madde 1 ilâ 96 – (Mülga: 31/5/2006-5510/106 md.)\nMadde 97 – (Mülga: 25/8/1999 - 4447/62 md.)\nMadde 98 ilâ 139 - (Mülga: 31/5/2006-5510/106 md.)\nMadde 141 – Birinci hüküm.\nMadde 142 – İkinci hüküm.\nMadde 143 – Üçüncü hüküm.")));
@@ -2686,7 +2837,7 @@ describe("kanun atıfı", () => {
     expect(z.uyari).toEqual(["fikra_duzeyi_desteklenmiyor"]);
     expect(z.agent_action_hint).toBe("proceed_with_caveat");
     expect([d.bekci.sayi("bedesten", "mevzuat_ara"), d.bekci.sayi("bedesten", "mevzuat_metni"), d.bekci.sayi("bedesten", "madde_agaci")]).toEqual([1, 1, 0]);
-    // Kaldırılmış kanunun atıfı tek başına da "otomatik devam" ettirmez.
+    // Kaldırılmış kanunun atfı tek başına da "otomatik devam" ettirmez.
     const t = yeniDuzen();
     kayitlarDunyasi(t, { kunye: BK, agac: ["41"], metin: METIN_818 });
     expect(gecerli(await kunyeDogrula(t.ctx, { atiflar: [kanun("41", "818")] })).agent_action_hint).toBe("proceed_with_caveat");
@@ -3152,7 +3303,7 @@ describe("kanun atıfı", () => {
   ].join("\n");
   const K9999 = bedestenMevzuat("9999", "9999", "SENTETİK ÖNEKLİ KANUN");
   const maddeAdlari = (z: Zarf): unknown[] => z.sonuclar.map((_, i) => (sonuc(z, i).atif as { madde: string }).madde);
-  /** Aynı söz birkaç atıfın notuysa tek satırda toplanmış olabilir: `atif_1, atif_2: …`. */
+  /** Aynı söz birkaç atfın notuysa tek satırda toplanmış olabilir: `atif_1, atif_2: …`. */
   const atifNotlari = (z: Zarf, no: number): string[] =>
     z.sorgu_yorumu.notlar.flatMap((n) => {
       const [, atiflar, soz] = /^(atif_\d+(?:, atif_\d+)*): ([\s\S]+)$/.exec(n) ?? [];
@@ -3187,7 +3338,7 @@ describe("kanun atıfı", () => {
     expect((sonuc(z, 4).atif as { metindeki?: string }).metindeki).toBe(metin);
   });
 
-  test("H1: önekli maddede fıkra denetlenmez; sonucun atıfı kanonik adı ve fıkrayı taşır", async () => {
+  test("H1: önekli maddede fıkra denetlenmez; sonucun atfı kanonik adı ve fıkrayı taşır", async () => {
     const d = yeniDuzen();
     kayitlarDunyasi(d, { kunye: K9999, agac: ["1"], metin: METIN_ONEKLI });
     const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: [{ ...kanun("GEÇİCİ MADDE 1", "9999"), fikra: 2 }] }));
@@ -3197,7 +3348,7 @@ describe("kanun atıfı", () => {
     expect(atifNotlari(z, 1)).toContain("fıkra düzeyi doğrulanamaz: yalnız madde kanunun tam metninde bulundu, fıkra denetlenmedi; künye eşleşmesi bilinmiyor");
   });
 
-  test("tur 6: fıkralı maddelerin notları ortak sözle tek notta toplanır; madde ve fıkra numarası sonucun atıfındadır, hiçbir atıf numarası ve uyarı kaybolmaz", async () => {
+  test("tur 6: fıkralı maddelerin notları ortak sözle tek notta toplanır; madde ve fıkra numarası sonucun atfındadır, hiçbir atıf numarası ve uyarı kaybolmaz", async () => {
     const d = yeniDuzen();
     kayitlarDunyasi(d, { kunye: K9999, agac: ["1", "2", "3", "4", "5"], metin: METIN_ONEKLI });
     const FIKRALI = [["1", 2], ["2", 11], ["geçici 1", 3], ["5", 1]] as const; // 5 metinde yok, yalnız ağaçta: notu ayrı kalır
@@ -3590,7 +3741,7 @@ describe("kanun atıfı", () => {
     });
   });
 
-  test("E6: numarası başka cümledeki tanımdan gelen atıfa «yok» denmez (aynı ad bugün başka bir kanunun: 4077 / 6502) → bilinmiyor + eslesme_belirsiz; not iki kanunu da söyler, ek istek atılmaz", async () => {
+  test("E6: numarası başka cümledeki tanımdan gelen atfa «yok» denmez (aynı ad bugün başka bir kanunun: 4077 / 6502) → bilinmiyor + eslesme_belirsiz; not iki kanunu da söyler, ek istek atılmaz", async () => {
     const TANIM = "Sözleşme tarihinde 4077 sayılı Tüketicinin Korunması Hakkında Kanun yürürlükteydi. ";
     const sor = async (girdi: Record<string, unknown>): Promise<{ d: Duzen; z: Zarf }> => {
       const d = yeniDuzen();
@@ -3606,7 +3757,7 @@ describe("kanun atıfı", () => {
     );
     expect(d.bekci.govdeler("bedesten", "mevzuat_ara")).toEqual([{ mevzuat_no: "4077", sayfa: 1, boyut: 20 }]); // 6502 sorulmaz
     expect(d.bekci.sayi("bedesten")).toBe(3);
-    // Numara atıfın kendisinde yazıyorsa hüküm kesindir: bitişik, aynı cümlede ya da açık atıfta.
+    // Numara atfın kendisinde yazıyorsa hüküm kesindir: bitişik, aynı cümlede ya da açık atıfta.
     for (const girdi of [
       { metin: `${TANIM}4077 sayılı TKHK'nın 73. maddesi` },
       { metin: "4077 sayılı TKHK'nın 73. maddesi ile TKHK'nın 4. maddesi" },
@@ -3619,7 +3770,7 @@ describe("kanun atıfı", () => {
     }
   });
 
-  test("E6: maddesi kanunun yanında değil bir listenin ya da zincirin devamında yazılmış atıfa «yok» denmez (madde başka kanunun olabilir: 6136 m. 13/1, 62, 53) → bilinmiyor + eslesme_belirsiz", async () => {
+  test("E6: maddesi kanunun yanında değil bir listenin ya da zincirin devamında yazılmış atfa «yok» denmez (madde başka kanunun olabilir: 6136 m. 13/1, 62, 53) → bilinmiyor + eslesme_belirsiz", async () => {
     const sor = async (girdi: Record<string, unknown>): Promise<Zarf> => {
       const d = yeniDuzen();
       kayitlarDunyasi(d, { kunye: bedestenMevzuat("6136001", "6136", "SENTETİK SİLAHLAR KANUNU"), agac: ["13", "17"], metin: "Madde 13 – Sentetik hüküm.\nMadde 17 – Son hüküm." });
@@ -4054,7 +4205,7 @@ describe("kanun atıfı", () => {
     }
     const dogru = await sor({ metin: metin("03.06.2025"), atiflar: [atifOf(k)] });
     expect([sonuc(dogru, 0).kunye_eslesir, dogru.agent_action_hint]).toEqual([true, "auto_proceed"]);
-    // Açık atıfın kendi tarihi değişmez; başka kararın tarihi alınmaz.
+    // Açık atfın kendi tarihi değişmez; başka kararın tarihi alınmaz.
     const acik = await sor({ metin: metin("01.01.2020"), atiflar: [atifOf(k, { tarih: "2025-06-03" }), atifOf(kayit(513))] });
     expect([0, 1].map((i) => (sonuc(acik, i).atif as KararAtfi).tarih)).toEqual(["2025-06-03", undefined]);
   });
@@ -4067,7 +4218,7 @@ describe("kanun atıfı", () => {
     expect([sonuc(z, 0).var, sonuc(z, 0).kunye_eslesir]).toEqual([true, "bilinmiyor"]);
     expect(z.uyari).toContain("fikra_duzeyi_desteklenmiyor");
     expect(z.agent_action_hint).toBe("proceed_with_caveat");
-    // metindeki fıkra geçerliyse açık atıf (fıkrasız) ve metin atıfı ayrı sonuçlardır (değişmedi)
+    // metindeki fıkra geçerliyse açık atıf (fıkrasız) ve metin atfı ayrı sonuçlardır (değişmedi)
     const d2 = yeniDuzen();
     kanunDunyasi(d2);
     const z2 = gecerli(await kunyeDogrula(d2.ctx, { atiflar: [{ tur: "kanun", no: "6698", madde: "5" }], metin: "6698 sayılı Kanun'un 5/2. maddesi" }));
@@ -4273,7 +4424,7 @@ describe("metindeki söz: ajan yanlış bağlamayı kendisi görsün (`atif.meti
     return d;
   };
 
-  test("metinden ayıklanan karar ve kanun atıfı çıkarıldığı sözü taşır; listeden gelen maddenin sözü kanunun anıldığı yerden başlar; söz günlüğe yazılmaz", async () => {
+  test("metinden ayıklanan karar ve kanun atfı çıkarıldığı sözü taşır; listeden gelen maddenin sözü kanunun anıldığı yerden başlar; söz günlüğe yazılmaz", async () => {
     const metin = "Yargıtay 9. Hukuk Dairesi'nin 2024/1 E., 2025/1001 K. sayılı kararında TBK m. 5, 6 ve 7 ile 4857 sayılı Kanun'un 5. maddesi tartışılmıştır.";
     const z = gecerli(await kunyeDogrula(kur().ctx, { metin }));
     expect(sozler(z)).toEqual(["Yargıtay 9. Hukuk Dairesi'nin 2024/1 E., 2025/1001 K.", "TBK m. 5", "TBK m. 5, 6", "TBK m. 5, 6 ve 7", "4857 sayılı Kanun'un 5. maddesi"]);
@@ -4290,7 +4441,7 @@ describe("metindeki söz: ajan yanlış bağlamayı kendisi görsün (`atif.meti
     expect([z.sonuclar.length, sonuc(z, cekirdek.BELGE_SINIRI).hata_kodu, sozler(z).at(-1)]).toEqual([21, "butce_asildi", "5021 sayılı Kanun m. 5"]);
   });
 
-  test("aynı atıf hem metinde hem açık verilince açık olan geçerlidir, sözü yazılmaz; metnin öbür atıfında yazılır", async () => {
+  test("aynı atıf hem metinde hem açık verilince açık olan geçerlidir, sözü yazılmaz; metnin öbür atfında yazılır", async () => {
     const metin = "Yargıtay 9. HD 2024/1 E., 2025/1001 K., 03.06.2025 T.; TBK m. 5; TBK m. 6";
     const z = gecerli(await kunyeDogrula(kur().ctx, { metin, atiflar: [atifOf(kayit(1)), { tur: "kanun", no: "6098", madde: "5" }] }));
     expect(z.sonuclar.map((_, i) => sonuc(z, i).atif)).toEqual([
@@ -4397,7 +4548,7 @@ describe("girdi doğrulama", () => {
     expect(zarf.sonuclar[0]).toMatchObject({ tip: "dogrulama", var: true });
   });
 
-  test("atıf işlenirken beklenmeyen istisna tek atıfı bilinmiyor yapar; ayrıntı sızmaz", async () => {
+  test("atıf işlenirken beklenmeyen istisna tek atfı bilinmiyor yapar; ayrıntı sızmaz", async () => {
     const d = yeniDuzen();
     // kasıtlı bozuk bağlam: manifest yok → atıf işlenirken TypeError
     const bozuk = { ...d.ctx, manifestler: undefined } as unknown as FederasyonBaglami;

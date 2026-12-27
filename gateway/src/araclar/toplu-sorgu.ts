@@ -1,4 +1,4 @@
-// `toplu_sorgu`: birden çok atıfı, aramayı ve belgeyi tek çağrıda çalıştırır (toplu sorgu tasarımı 2026-12-23).
+// `toplu_sorgu`: birden çok atfı, aramayı ve belgeyi tek çağrıda çalıştırır (toplu sorgu tasarımı 2026-12-23).
 //
 // Burada girdi, araç tanımı ve kayıt vardır; işleri `toplu/yurut.ts` koşar. İşlerin girdisi günlüğe ve hata iletisine yazılmaz: hata yalnız alanın yerini söyler.
 
@@ -125,7 +125,7 @@ export const TOPLU_SORGU_TANIMI = {
   description:
     "İki ve daha çok madde, atıf ya da arama gerekiyorsa hepsini tek çağrıda isteyin; tek iş için tekli aracı kullanın. " +
     "belgeler (en çok 10): maddenin adresi (tr://kanun/4721/m166) ya da kararın kimliği; aynı kanunun maddeleri canlı isteği paylaşır. " +
-    'atiflar (en çok 20): her öğe tek atıftır ("TBK m. 344", "3. HD 2020/1234 E. 2021/567 K."); atıfın yalnız varlığına ve künyesine bakılır: ' +
+    'atiflar (en çok 20): her öğe tek atıftır ("TBK m. 344", "3. HD 2020/1234 E. 2021/567 K."); atfın yalnız varlığına ve künyesine bakılır: ' +
     "var olan ama yanlış yazılmış numara yakalanmaz, sözünüzü destekleyip desteklemediğini metninden siz okuyun. konu atıfla karşılaştırılmaz; yalnız atıf tutmazsa o konuda aday aranır. " +
     "aramalar (en çok 10): arac ve o aracın girdisi, aynen. Üç listede toplam en çok 35 iş. " +
     'Yanıtın başındaki dokum önce okunur: hangi iş yapıldı, hangisi yapılamadı, neden. Yapılamayan iş, boş dönen arama ve "bilinmiyor" hükmü "yok" demek değildir. ' +

@@ -13,7 +13,7 @@ const ALINTI_KISA = 150;
 const BASLIK_KISA = 3;
 export const NOT_KISA = 120;
 
-/** `baslik`: bültenin eşleşen karar başlığı. `not`: bir notun en uzun hâli; `0` notları düşürür (kapsam notu kalır). `tekAtifNotu`: atıfın ilk notu kalır, öbürlerinin sayısı yazılır. */
+/** `baslik`: bültenin eşleşen karar başlığı. `not`: bir notun en uzun hâli; `0` notları düşürür (kapsam notu kalır). `tekAtifNotu`: atfın ilk notu kalır, öbürlerinin sayısı yazılır. */
 type Duzey = { yinelenenAlinti: boolean; alinti: number; baslik: number; kunye: number; not: Readonly<Record<IsTuru, number>>; tekAtifNotu: boolean };
 
 const TAM: Duzey = { yinelenenAlinti: true, alinti: Infinity, baslik: Infinity, kunye: Infinity, not: { atif: Infinity, arama: Infinity, belge: Infinity }, tekAtifNotu: false };
@@ -31,7 +31,7 @@ const TEK_ATIF_NOTU: Duzey = { ...KISA_BELGE_NOTU, tekAtifNotu: true };
 /** En çok `azami` karakter ("…" dâhil). */
 export const kes = (s: string, azami: number): string => (s.length <= azami ? s : kirp(s, azami - 1));
 
-/** Atıfın ilk notu ve öbürlerinin sayısı. Söz, yerine geçtiği notlardan uzunsa notlar durur. */
+/** Atfın ilk notu ve öbürlerinin sayısı. Söz, yerine geçtiği notlardan uzunsa notlar durur. */
 function tekNot(notlar: readonly string[]): readonly string[] {
   const [ilk, ...kalan] = notlar;
   const soz = `${kalan.length} not daha; bu atfı tek başına sorun`;
@@ -87,7 +87,7 @@ function uygula(isler: readonly IsSatiri[], d: Duzey, kapsamNotlari: KapsamNotla
 function* adimlar(isler: readonly IsSatiri[], kapsamNotlari: KapsamNotlari): Generator<IsSatiri[]> {
   for (const d of [TAM, YINELENENSIZ, KISA_ALINTI, AZ_BASLIK, ARAMA_NOTSUZ, UC_KUNYE, TEK_KUNYE, KISA_ATIF_NOTU]) yield uygula(isler, d, kapsamNotlari);
   let kalan = isler;
-  // Atıfın hükmü aracın asıl sözüdür: aramalar bitip notlar azalmadan düşmez. Atıftan da sonra, en son belge satırı düşer: metni yanıtın `belgeler` dizisindedir, satırı düşerse metin sahipsiz kalır.
+  // Atfın hükmü aracın asıl sözüdür: aramalar bitip notlar azalmadan düşmez. Atıftan da sonra, en son belge satırı düşer: metni yanıtın `belgeler` dizisindedir, satırı düşerse metin sahipsiz kalır.
   for (const tur of ["arama", "atif", "belge"] as const) {
     const d = tur === "arama" ? KISA_ATIF_NOTU : TEK_ATIF_NOTU;
     if (tur === "atif") for (const n of [KISA_BELGE_NOTU, TEK_ATIF_NOTU]) yield uygula(kalan, n, kapsamNotlari);
@@ -105,13 +105,13 @@ const sondaki = (isler: readonly IsSatiri[], tur: IsTuru): IsSatiri | undefined 
 /**
  * İş satırlarını `JSON.stringify` boyu `azami`yi (en az 2) aşmayacak hâle getirir. Adımlar sırayla, yalnız öncekiler yetmeyince: yinelenen kaydın alıntısı düşer; alıntılar 150 karaktere iner; bültenin
  * eşleşen karar başlıkları 3'e iner ve kaçının düştüğü yazılır; arama notları düşer; künye (aday listesinde de) 3'e, 1'e iner ve kaçının düştüğü satıra not yazılır; atıf notları 120 karaktere iner; sondakinden başlayarak aramalar düşer. Bütün aramalar düştüğü hâlde yer
- * yoksa belge notları 120 karaktere iner, atıfın yalnız ilk notu kalır, sondaki atıflar düşer, en son belge satırları.
+ * yoksa belge notları 120 karaktere iner, atfın yalnız ilk notu kalır, sondaki atıflar düşer, en son belge satırları.
  *
  * `kapsamNotlari`: işin adı → bültenlerde aranan konunun nereye bakıldığını söyleyen notu (`KonuKapsami.not`). Öbür notlar düşerken kalır, ancak satırıyla birlikte düşer: notsuz kayıt «kurumun bütün sonucu» okunurdu.
  *
  * `isler` her çağrıda ÖZGÜN satırlardır: kısalmış satır yeniden verilirse düşen künye sayısı eksik yazar (5 künye önce 3'e, sonra 1'e inerse «2 düştü» derdi).
  *
- * `dusen`: satırı kalmayan işlerin adları, girdi sırasıyla. Çağıran onları `yer_yok` nedeniyle yapılamamış sayar ve girdideki ögeyi bu adla bulup `kalanlar`a aynen yazar (atıfın yazıldığı hâl ve
+ * `dusen`: satırı kalmayan işlerin adları, girdi sırasıyla. Çağıran onları `yer_yok` nedeniyle yapılamamış sayar ve girdideki ögeyi bu adla bulup `kalanlar`a aynen yazar (atfın yazıldığı hâl ve
  * `konu` satırda yoktur). `kirpilan`: satırı kalıp kısalan işler. Girdi değişmez.
  */
 export function kisalt(isler: readonly IsSatiri[], azami: number, kapsamNotlari: KapsamNotlari = new Map()): { isler: IsSatiri[]; kirpilan: string[]; dusen: string[] } {

@@ -13,6 +13,7 @@ import { expect } from "vitest";
 
 import { mevzuatAraZarfi } from "../src/araclar/mevzuat";
 import type { ArsivBaglami } from "../src/arsiv/baglam";
+import { TAKIP_SON_GUN_ADI } from "../src/arsiv/takip";
 import type { BekciDurumu, CagriIstegi } from "../src/bekci";
 import type { FederasyonBaglami, FederasyonManifestleri } from "../src/federasyon";
 import { manifestler as gercekManifestler } from "../src/manifestler";
@@ -82,6 +83,12 @@ export type Yanit = CagriSonucu | ((istek: CagriIstegi, sira: number) => CagriSo
 export type Ozel = { manifestler?: FederasyonManifestleri; durumlar?: Record<string, BekciDurumu>; arsiv?: boolean; saat?: Saat; secenek?: { yakinMaddeler?: boolean } };
 export const BOZUK_KANARYA: Record<string, BekciDurumu> = { bedesten: { devre: "kapali", son_kanarya: { bedesten: { kaynak: "bedesten", zaman: "2026-12-22T06:00:00+03:00", durum: "bozuk", toplam: 0 } } } };
 
+/** Yalnız gece takibinin durumunu bilen D1: takip `simdi`ye kadar bakmış, bekleyen yok (`alinti-tazeligi.ts`). */
+const takibiGuncelArsiv = (simdi: number): ArsivBaglami => {
+  const results = [{ ad: TAKIP_SON_GUN_ADI, deger_json: JSON.stringify({ gun: new Date(simdi).toISOString().slice(0, 10) }) }];
+  return { env: { ARSIV_SICAK: { prepare: () => ({ bind: () => ({ all: async () => ({ results }), first: async () => null }) }) } } } as unknown as ArsivBaglami;
+};
+
 /** `mevzuat_ara`yı sahte bekçiyle çalıştırır. `yanitlar`: kaynak → yanıt; işlevse o kaynağa giden kaçıncı istek olduğunu da alır. */
 export async function mevzuatAraDene(girdi: Record<string, unknown>, yanitlar: Record<string, Yanit>, ozel: Ozel = {}) {
   const cagrilar: CagriIstegi[] = [];
@@ -100,7 +107,7 @@ export async function mevzuatAraDene(girdi: Record<string, unknown>, yanitlar: R
       },
       durum: async () => ozel.durumlar?.[kova] ?? { devre: "kapali", son_kanarya: {} },
     }),
-    ...(ozel.arsiv === true ? { arsiv: {} as ArsivBaglami } : {}),
+    ...(ozel.arsiv === true ? { arsiv: takibiGuncelArsiv(ozel.saat?.simdi() ?? Date.now()) } : {}),
     ...(ozel.saat === undefined ? {} : { saat: ozel.saat }),
   };
   const zarf = await mevzuatAraZarfi(ctx, girdi, ozel.secenek);

@@ -9,6 +9,7 @@ import { listeAyari } from "../../../src/kurumlar";
 import { manifestler } from "../../../src/manifestler";
 import type { AramaSonucu, KurumBelgesi } from "../../../src/tipler";
 import { html, istemciYap } from "../yardimci";
+import { aracDuzeni, notlar } from "./arac-duzeni";
 
 type Liste = Omit<AramaSonucu, "ogeler"> & { ogeler: KurumBelgesi[] };
 
@@ -60,6 +61,9 @@ test("csgb_belgesi_hic_istenmez: listeden seçilen adres için istek atılmaz", 
   expect(ag.cagri).toBe(0);
 });
 
-test("neden metin verilmediğini kurumun sabit notu söyler", () => {
-  expect(listeAyari("csgb", manifestler)!.sabit_not).toBe("csgb: sözleşmeler büyük taranmış dosyalardır, metni verilmez; resmî bağlantıdan açın");
+test("listede ne olmadığını ve neden metin verilmediğini her yanıt söyler", async () => {
+  const z = await aracDuzeni("csgb", () => SAYFA.clone()).ara();
+  expect(z.sonuclar).toHaveLength(2);
+  expect(notlar(z)).toContain(listeAyari("csgb", manifestler)!.sabit_not);
+  expect(notlar(z)).toMatch(/2020–2021 dönemi.*hakem kurulu kararları listeye alınmaz.*metni verilmez/);
 });

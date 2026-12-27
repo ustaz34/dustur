@@ -1,4 +1,4 @@
-// Arşivin `kunye_dogrula`ya bağlanması (Görev 12b): karar atıfının KÜNYESİ arşivde kayıtlı mı (sıcak belge anahtarı, sonra soğuk künye dizini).
+// Arşivin `kunye_dogrula`ya bağlanması (Görev 12b): karar atfının KÜNYESİ arşivde kayıtlı mı (sıcak belge anahtarı, sonra soğuk künye dizini).
 //
 // Bu kol YALNIZ künyeye bakar: karar METNİ okunmaz (R2 paketi açılmaz, sıcağa alma yapılmaz) ve metin üzerinden hiçbir hüküm kurulmaz. Arşiv metni maskelidir ve kesik olabilir; alıntı doğrulamasında
 // kullanılırsa `alinti_eslesir: false` (yanlış olumsuz) üretirdi. Bu yüzden `kunye_dogrula`nın canlı yolu arşivsiz kalır (`kunye-dogrula.ts` `gozcuKur`), arşiv ayrı ve künye düzeyinde sorgulanır.
@@ -6,11 +6,12 @@
 // Sözleşme (spec §6, `kunye_dogrula`): arşivde bulunan künye `var` sayılır ve `dogrulama_kaynagi: "arsiv"` ile işaretlenir; arşivde BULUNMAMAK yokluk kanıtı DEĞİLDİR (`yok` dönüşü çağırana
 // yalnız "arşivden bir şey öğrenilmedi" der). `arsivdenKararKunyesi` ASLA fırlatmaz (hata `hata` değeridir), kendi süre bütçesiyle çalışır ve canlı yolu bozmaz.
 //
-// Eşleşme: sıcakta birincil anahtar atıfın `tr://yargitay|danistay/<daire>/<esas>/<karar>` adresidir (`belgeKimligi`); soğukta (daire_normal, esas_no, karar_no) dizini. Danıştay kararı arşivde iki etiketten
+// Eşleşme: sıcakta birincil anahtar atfın `tr://yargitay|danistay/<daire>/<esas>/<karar>` adresidir (`belgeKimligi`); soğukta (daire_normal, esas_no, karar_no) dizini. Danıştay kararı arşivde iki etiketten
 // biriyle durur ("15. Daire", "Danıştay 15. Daire Başkanlığı"; `arsivEtiketleri`): iki katmanda da ikisi aynı sorguda aranır. Aynı künyeyle birden fazla ve birbirinden FARKLI kayıt (tarih ya da kaynak
 // farkı) varsa sonuç `belirsiz`dir (hangisinin kastedildiği bilinemez); aynı künyeli tekrarlar tek kayıt sayılır.
 
 import { arsivEtiketleri } from "../daire-normal";
+import { gorunmezsiz } from "../gorunmez";
 import { Sonuc, type KaynakKolu, type Sebep } from "../tipler";
 import { ayristir, slug, uret } from "../tr-uri";
 import type { ArsivBaglami } from "./baglam";
@@ -53,7 +54,7 @@ export type ArsivKunyeSonucu =
   | { durum: "hata"; uyari: KunyeKoluUyarisi; sebep: Sebep };
 
 /**
- * Atıfın künyesini arşivde arar: önce sıcak (`tr://` anahtarıyla tek satır), bulunamazsa soğuk künye dizini. Karar metni okunmaz. ASLA fırlatmaz; `butceMs` (varsayılan
+ * Atfın künyesini arşivde arar: önce sıcak (`tr://` anahtarıyla tek satır), bulunamazsa soğuk künye dizini. Karar metni okunmaz. ASLA fırlatmaz; `butceMs` (varsayılan
  * `KUNYE_ARSIV_BUTCESI_MS`) dolarsa `arsiv_kolu_hata/zaman_asimi` döner.
  */
 export async function arsivdenKararKunyesi(ab: ArsivBaglami, h: ArsivKunyeHedefi, butceMs: number = KUNYE_ARSIV_BUTCESI_MS): Promise<ArsivKunyeSonucu> {
@@ -77,7 +78,7 @@ function kunyeOkunamadi(ab: ArsivBaglami): ArsivKunyeSonucu {
   return { durum: "hata", uyari: "arsiv_kolu_hata/kunye", sebep: "ayristirma" };
 }
 
-/** Kararın sıcakta durabileceği adresler: atıfın kendi adresi önde, Danıştay'da dairenin öbür etiketiyle kurulan adres ardında. Atıftaki yazım iki etiketten de farklıysa üçtür (Yargıtay "6. Dairesi"). */
+/** Kararın sıcakta durabileceği adresler: atfın kendi adresi önde, Danıştay'da dairenin öbür etiketiyle kurulan adres ardında. Atıftaki yazım iki etiketten de farklıysa üçtür (Yargıtay "6. Dairesi"). */
 function sicakAdresler(h: ArsivKunyeHedefi): string[] {
   const etiketler = arsivEtiketleri(h.daire);
   const ayr = etiketler.length === 1 ? null : ayristir(h.uri);
@@ -97,7 +98,7 @@ export type KararNosununSahibi =
   | { durum: "bakilamadi"; neden: ArsivEngeli };
 
 /**
- * Atıfın (daire, karar no) numarasını arşivde taşıyan kararın künyesi: esası yanlış yazılmış olabilecek atıf için (`kunye-dogrula.ts` `kararNosununSahibi`). Yalnız soğuk dizin aranır (`kunye_daire_karar`; Danıştay'da iki
+ * Atfın (daire, karar no) numarasını arşivde taşıyan kararın künyesi: esası yanlış yazılmış olabilecek atıf için (`kunye-dogrula.ts` `kararNosununSahibi`). Yalnız soğuk dizin aranır (`kunye_daire_karar`; Danıştay'da iki
  * etiket aynı sorguda). ASLA fırlatmaz.
  */
 export async function arsivdenKararNoylaKunye(ab: ArsivBaglami, h: Pick<ArsivKunyeHedefi, "source" | "daire" | "karar_no">, butceMs: number): Promise<KararNosununSahibi> {
@@ -134,7 +135,7 @@ function tekKayit(bulunanlar: readonly Bulunan[]): ArsivKunyeSonucu {
 
 async function arsivdenKararKunyesiIc(ab: ArsivBaglami, h: ArsivKunyeHedefi): Promise<ArsivKunyeSonucu> {
   try {
-    // --- 1. sıcak: birincil anahtar = atıfın kanonik adresi (Danıştay'da iki etiketinki) -----------------------------------------
+    // --- 1. sıcak: birincil anahtar = atfın kanonik adresi (Danıştay'da iki etiketinki) -----------------------------------------
     const adresler = sicakAdresler(h);
     const { results: satirlar } = await ab.env.ARSIV_SICAK.prepare(
       `SELECT kimlik, kunye_json, kaynak_kolu, alinma_zamani FROM belge WHERE kimlik ${adresler.length === 1 ? "= ?1" : `IN (${adresler.map((_, i) => `?${i + 1}`).join(", ")})`} AND tur = 'karar'`,
@@ -145,7 +146,7 @@ async function arsivdenKararKunyesiIc(ab: ArsivBaglami, h: ArsivKunyeHedefi): Pr
     for (const satir of satirlar.sort((a, b) => adresler.indexOf(a.kimlik) - adresler.indexOf(b.kimlik))) {
       let ham: unknown;
       try {
-        ham = JSON.parse(satir.kunye_json);
+        ham = JSON.parse(gorunmezsiz(satir.kunye_json));
       } catch {
         ham = null;
       }

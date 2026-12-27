@@ -7,7 +7,7 @@ import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { kararGetirZarfi } from "../../src/araclar/karar";
-import { FTS_SQL_TUR, terimKesmeNotu } from "../../src/arsiv/ara";
+import { FTS_SQL_KARAR, terimKesmeNotu } from "../../src/arsiv/ara";
 import { ftsSorgusu } from "../../src/arsiv/normal";
 import { ADRES_DUZEYLERI, ADRES_KULLANILMADI_NOTU, arsivdenKararGetir, arsivKararAra, BASKA_KARAR_NOTU, IMLEC_NOTU, KARAR_DOGRULANAMADI_NOTU, KARAR_KOLU_UYARILARI, kararAlani, KIMLIK_DENETLENEMEDI_NOTU, KIMLIK_FARKLI_NOTU, KISMI_CANLI_NOTU, KISMI_SOGUK_NOTU, korpusKimligiCoz, METIN_ARANMADI_NOTU, OKUMA_KOTASI_NOTU, onbellegeUygunKunye, sunumKolu, SUZGEC_SINIRI_NOTU, TUR_ALANLARI, TUR_DUZEYLERI, type ArsivGetirHedefi } from "../../src/arsiv/karar-kolu";
 import { arsivKuyruguIsle } from "../../src/arsiv/kuyruk";
@@ -513,10 +513,11 @@ describe("ekler", () => {
     };
     const [not, ...oburleri] = await sor({ tarih_bas: "2026-01-01", tarih_bit: "2026-12-31" });
     expect([not, oburleri]).toEqual([expect.stringContaining("Danıştay kararları 2026-03-05 gününe kadar"), []]);
-    expect(not).toContain("0 sonuç kesin değildir");
-    expect(not).not.toContain("Yargıtay");
+    expect(not).toContain("sonrası arşivde eksiktir");
+    expect(not).not.toContain("Yargıtay kararları");
     expect(await sor({ tarih_bas: "2018-01-01", tarih_bit: "2018-12-31" })).toEqual([]);
-    expect(await sor({})).toEqual([]);
+    expect(await sor({})).toEqual([not]); // tarih yazılmadıysa bugüne kadar sorulmuştur
+    expect(await sor({ karar_no: "2018/12" })).toEqual([]); // karar numarasının yılı üst sınırdır
     expect(await sor({ tarih_bas: "2026-01-01", tarih_bit: "2026-12-31", daire: "9. Hukuk Dairesi" })).toEqual([]); // arşivde Yargıtay kararı yok
   });
 
@@ -1562,7 +1563,7 @@ describe("S10: metin varken soğuk künye kolu yalnız numarayla çalışır", (
   const IFADE = '"ihbar tazminatı"'; // soğuk kararların metninde geçmez
   const SICAK_METIN = "Davacı ihbar tazminatı istemiştir: sentetik karar metni.";
 
-  /** Soğuk D1'e yapılan çağrıları sayan bağlam: sonucun boş olması sorgunun yapılmadığını göstermez. */
+  /** Soğuk D1'de yapılan karar aramalarını sayan bağlam: sonucun boş olması sorgunun yapılmadığını göstermez. Boş aramanın notu için arşivin son gününü okuyan sorgu sayılmaz. */
   function sogukSayan() {
     const cagrilar: string[] = [];
     const db = new Proxy(SOGUK, {
@@ -1570,7 +1571,7 @@ describe("S10: metin varken soğuk künye kolu yalnız numarayla çalışır", (
         const v = Reflect.get(hedef, ad) as unknown;
         if (typeof v !== "function") return v;
         return (...a: unknown[]) => {
-          cagrilar.push(String(ad));
+          if (!String(a[0]).startsWith("SELECT karar_tarihi FROM kunye ")) cagrilar.push(String(ad));
           return (v as (...x: unknown[]) => unknown).apply(hedef, a);
         };
       },
@@ -1596,7 +1597,7 @@ describe("S10: metin varken soğuk künye kolu yalnız numarayla çalışır", (
     ["daire", { daire: DAIRE }],
     ["tarih aralığı", ARALIK],
     ["daire + tarih aralığı", { daire: DAIRE, ...ARALIK }],
-  ])("metin + %s: soğuk D1'e hiç gidilmez; metinle bulunan sıcak karar gelir, uyarı ve not düşmez", async (_ad, suzgec) => {
+  ])("metin + %s: soğuk D1'e hiç gidilmez; metinle bulunan sıcak karar gelir, uyarı düşmez", async (_ad, suzgec) => {
     await sogukDaire();
     await sicakYaz();
     expect((await ara({ metin: IFADE, ...suzgec })).ozet).toEqual({ durum: "sonuc_var", idler: ["yargitay:S10"], uyari: [], metinNotlari: [], ipucu: "auto_proceed", sogukCagri: 0 });
@@ -1604,7 +1605,7 @@ describe("S10: metin varken soğuk künye kolu yalnız numarayla çalışır", (
 
   test("canlıda ve sıcakta eşleşme yokken metin + daire sonuc_yok döner: dairenin rastgele kararları sonuç olmaz", async () => {
     await sogukDaire();
-    expect((await ara({ metin: IFADE, daire: DAIRE })).ozet).toEqual({ durum: "sonuc_yok", idler: [], uyari: [], metinNotlari: [], ipucu: "auto_proceed", sogukCagri: 0 });
+    expect((await ara({ metin: IFADE, daire: DAIRE })).ozet).toEqual({ durum: "sonuc_yok", idler: [], uyari: [], metinNotlari: [], ipucu: "proceed_with_caveat", sogukCagri: 0 });
   });
 
   test.each<[string, Partial<KararAraGirdisi>]>([
@@ -1651,7 +1652,7 @@ describe("S10: metin varken soğuk künye kolu yalnız numarayla çalışır", (
     expect(ikisi.ozet).toMatchObject({ idler: ["yargitay:S10", "korpus:yargitay:7061"], uyari: ["filtre_yok_sayildi"], metinNotlari: [METIN_ARANMADI_NOTU] });
     // Not, metni aranmayanı `arsiv_skoru` yokluğuyla ayırt ettirir.
     expect(ikisi.zarf.sonuclar.map((s) => "arsiv_skoru" in s)).toEqual([true, false]);
-    expect((await ara({ ...g, boyut: 1 })).ozet).toMatchObject({ idler: ["yargitay:S10"], uyari: [], metinNotlari: [], ipucu: "auto_proceed", sogukCagri: 1 });
+    expect((await ara({ ...g, boyut: 1 })).ozet).toMatchObject({ idler: ["yargitay:S10"], uyari: ["arsiv_kolu_kesildi/boyut"], metinNotlari: [], sogukCagri: 1 });
   });
 
   test("süzgeçle elenen soğuk karar için uyarı düşmez", async () => {
@@ -1712,7 +1713,7 @@ describe("S11: arşivde mahkeme düzeyi adaylar seçilmeden önce süzülür", (
     expect(suzgecNotlari(varsayilan)).toEqual([]); // AYM kararları aday olmadı: elenen yok, not da yok
     const prepare = vi.spyOn(DB, "prepare");
     const dort = idler(await ara({ metin: IFADE, ...HEPSI, mahkeme_duzeyi: ["ilk_derece", "istinaf", "yuksek_yargi", "anayasa"] }));
-    expect(prepare.mock.calls.map(([sql]) => sql).filter((sql) => sql.includes("parca_fts MATCH"))).toEqual([FTS_SQL_TUR]);
+    expect(prepare.mock.calls.map(([sql]) => sql).filter((sql) => sql.includes("parca_fts MATCH"))).toEqual([FTS_SQL_KARAR]);
     prepare.mockRestore();
     expect(dort).toHaveLength(20);
     expect(dort.every((id) => id.startsWith("aym:"))).toBe(true); // önkoşul: süzülmeyen aramada adayları gerçekten AYM dolduruyor

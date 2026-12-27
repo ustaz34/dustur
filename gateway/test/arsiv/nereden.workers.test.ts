@@ -10,13 +10,15 @@ import { mevzuatAraZarfi, mevzuatGetirZarfi } from "../../src/araclar/mevzuat";
 import { topluSorguZarfi } from "../../src/araclar/toplu-sorgu";
 import { ictihatAraZarfi } from "../../src/araclar/v1-takma-adlar";
 import type { ArsivBaglami } from "../../src/arsiv/baglam";
-import { FILTRE_NOTU, SAYFA_NOTU } from "../../src/arsiv/karar-kolu";
+import { donemBasi } from "../../src/arsiv/kota";
+import { D1_OKUMA_TAVANI_AYLIK } from "../../src/arsiv/tipler";
+import { FILTRE_NOTU, METIN_SICAKTA_NOTU, SAYFA_NOTU } from "../../src/arsiv/karar-kolu";
 import { MEVZUAT_SAYFA_NOTU } from "../../src/arsiv/mevzuat-kolu";
 import type { BekciDurumu, CagriIstegi } from "../../src/bekci";
 import { GirdiHatasi, UYUSMAZLIK_METIN_NOTU, type FederasyonBaglami } from "../../src/federasyon";
 import { kunyeKaydet } from "../../src/kunye-onbellek";
 import { manifestler } from "../../src/manifestler";
-import { ARSIV_OKUNAMADI, ARSIVDEN_GELMEDI, YALNIZ_ARSIV_NOTU } from "../../src/nereden";
+import { ARSIV_OKUNAMADI, ARSIV_YOK_NOTU, ARSIVDEN_GELMEDI, YALNIZ_ARSIV_NOTU } from "../../src/nereden";
 import { sha256Hex } from "../../src/ozet";
 import type { Belge, CagriSonucu, MevzuatKunye, Sonuc } from "../../src/tipler";
 import { arsivToplamNotu, KAYNAKLAR_ARASI_TEKRAR_NOTU, Zarf } from "../../src/zarf";
@@ -109,6 +111,13 @@ function yalnizArsivden(z: Zarf, bekci: SahteBekci): void {
   expect(Zarf.safeParse(z).success).toBe(true);
 }
 
+/** Arşivi olmayan kurulum: siteye istek yok; arıza ya da «sonuç gelmedi» değil, arşivin olmadığı yazar. */
+function arsivYok(z: Zarf, bekci: SahteBekci): void {
+  expect(bekci.cagrilar).toEqual([]);
+  expect(z).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "kaynak_aktif_degil", kaynak: "arsiv", sonuclar: [], belgeler: [], toplam: null });
+  expect(notlari(z)).toEqual([ARSIV_YOK_NOTU]);
+}
+
 // --- karar_ara ---------------------------------------------------------------------------------------------------------------
 
 describe("karar_ara nereden", () => {
@@ -140,7 +149,7 @@ describe("karar_ara nereden", () => {
     expect(z.toplam).toBeNull();
     expect(z.agent_action_hint).toBe("proceed_with_caveat"); // arşivin listesi tam değildir
     expect(z.sorgu).toEqual({ metin: "kira alacağı", nereden: "arsiv" });
-    expect(notlari(z)).toContainEqual("arşivin son günü: yargitay 2 Kasım 2021, danistay 19 Aralık 2025");
+    expect(notlari(z)).toContain(`${METIN_SICAKTA_NOTU}; arşivin son günü: yargitay 2 Kasım 2021, danistay 19 Aralık 2025`);
     expect(notlari(z)).toContainEqual(expect.stringContaining("varsayilan_kapsam")); // aranmayan düzeyler yine söylenir
     const sadelesen = await kararAraZarfi(baglam(bekci), { metin: "emsal karar kira alacağı", nereden: "arsiv" });
     const otomatik = await kararAraZarfi(baglam(bekci), { metin: "emsal karar kira alacağı" });
@@ -156,7 +165,7 @@ describe("karar_ara nereden", () => {
     yalnizArsivden(z, bekci);
     expect(z).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "indeks_yok", toplam: null, agent_action_hint: "proceed_with_caveat" });
     expect(canlidaOlabilir(z)).toBeDefined();
-    expect(notlari(z)).toContainEqual("arşivin son günü: yargitay okunamadı, danistay okunamadı");
+    expect(notlari(z)).toContain(`${METIN_SICAKTA_NOTU}; arşivin son günü: yargitay okunamadı, danistay okunamadı`);
   });
 
   test.each([
@@ -188,8 +197,7 @@ describe("karar_ara nereden", () => {
     expect(hatali).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "baglanti_kesildi", kaynaklar_durumu: [{ kaynak: "arsiv", durum: "erisilemedi", sebep: "baglanti_kesildi" }] });
     expect([notlari(hatali).includes(ARSIV_OKUNAMADI), notlari(hatali).includes(ARSIVDEN_GELMEDI)]).toEqual([true, false]);
     const kapali = await kararAraZarfi(baglam(bekci, { arsiv: null }), { metin: "kira alacağı", nereden: "arsiv" });
-    yalnizArsivden(kapali, bekci);
-    expect(notlari(kapali)).toContain(ARSIVDEN_GELMEDI);
+    arsivYok(kapali, bekci);
   });
 
   test("canli: arşive hiç dokunulmaz; künyeler kaynak_kolu: canli taşır", async () => {
@@ -430,8 +438,18 @@ describe("mevzuat_ara nereden", () => {
       if ("sayfa" in girdi) expect(notlari(z)).toContain(MEVZUAT_SAYFA_NOTU);
     }
     const kapali = await mevzuatAraZarfi(baglam(bekci, { arsiv: null }), { ifade: "TBK", nereden: "arsiv" });
-    yalnizArsivden(kapali, bekci);
-    expect(notlari(kapali)).toContain(ARSIVDEN_GELMEDI);
+    arsivYok(kapali, bekci);
+  });
+
+  test("arsiv: okuma hakkı dolduysa arşive bakılamadığı söylenir", async () => {
+    await DB.prepare("INSERT OR REPLACE INTO kota (kalem, donem_bas, kullanilan) VALUES ('d1_okunan_satir', ?1, ?2)").bind(donemBasi("d1_okunan_satir", SAAT), D1_OKUMA_TAVANI_AYLIK).run();
+    const bekci = new SahteBekci();
+    for (const z of [await mevzuatAraZarfi(baglam(bekci), { ifade: "kira bedelini ödemekle", nereden: "arsiv" }), await kararAraZarfi(baglam(bekci), { metin: "kira alacağı", nereden: "arsiv" })]) {
+      yalnizArsivden(z, bekci);
+      expect(z.uyari).toContain("arsiv_kolu_atlandi/okuma_kotasi");
+      expect(notlari(z).filter((n) => /okuma hakkı doldu/.test(n))).toHaveLength(1);
+      expect(notlari(z)).not.toContain(ARSIVDEN_GELMEDI);
+    }
   });
 
   test("arsiv: veritabanı okunamadıysa «sonuç gelmedi» denmez, okunamadığı söylenir (tur 23, 9)", async () => {
@@ -491,8 +509,7 @@ describe("mevzuat_getir nereden", () => {
       expect(canlidaOlabilir(z)).toBeDefined();
     }
     const kapali = await mevzuatGetirZarfi(baglam(bekci, { arsiv: null }), { mevzuat_no: "6098", madde: "1", nereden: "arsiv" });
-    yalnizArsivden(kapali, bekci);
-    expect(notlari(kapali)).toContain(ARSIVDEN_GELMEDI);
+    arsivYok(kapali, bekci);
   });
 
   test("canli: 12 saatlik yanıt önbelleği de okunmaz", async () => {

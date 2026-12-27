@@ -27,6 +27,7 @@ kanarya:
   islem: ara
   govde: {}
   beklenen_en_az: 10
+  beklenen_toplam: 6000 # 27 Aralık 2026'da 10.585
   # 23 Aralık'ta kaydedilen gerçek liste sayfasında ağsız doğrulandı: 10 karar, toplam 10.585, uyarı yok (24 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
   elle_dogrulandi: "2026-12-24"
 payda_notu: "Kurumun yayımladığı gerekçeli kararlar: 10.585 kayıt (23 Aralık 2026)."

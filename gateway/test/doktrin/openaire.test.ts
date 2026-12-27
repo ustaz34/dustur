@@ -230,4 +230,5 @@ test("yil_dilimleri_bitisiktir", () => {
     if (i > 0) expect(d.bit).toBe(YIL_DILIMLERI[i - 1]!.bas - 1); // yeniden eskiye, boşluksuz
   });
   expect(YIL_DILIMLERI[0]!.bit).toBe(2099); // açık uçlu: yeni yıl dışarıda kalmaz
+  expect(YIL_DILIMLERI.slice(0, 2).map((d) => d.ad)).toEqual(["2027-2099", "2026-2026"]); // iki yılın kaydı tek dilimin istek sınırını zorlamasın
 });

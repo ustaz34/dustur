@@ -386,7 +386,7 @@ const kunyeOzeti = (kunyeler: readonly unknown[]): unknown[] => (kunyeler as Her
 const kume = (liste: readonly string[]): string[] => [...new Set(liste)].sort();
 const maddeleri = (kunyeler: readonly unknown[]): string[] => (kunyeler as MevzuatKunye[]).flatMap((k) => (k.kaynak_kolu === undefined || k.kaynak_kolu === null || k.kaynak_kolu === "canli" ? [] : (k.eslesen_maddeler ?? []).map((m) => m.tr_uri ?? m.madde_no)));
 
-/** Doğrulamanın hükmü ve bağlantısı. Atıfın yanıttaki yazımı (`atif.metindeki`) karşılaştırılmaz: tekli araçta yalnız serbest metinden ayıklanan atıfta vardır. */
+/** Doğrulamanın hükmü ve bağlantısı. Atfın yanıttaki yazımı (`atif.metindeki`) karşılaştırılmaz: tekli araçta yalnız serbest metinden ayıklanan atıfta vardır. */
 const hukum = (d: unknown): unknown => {
   const { atif: { metindeki: _, ...atif }, var: varMi, kunye_eslesir, alinti_eslesir, yururlukte, hata_kodu, resmi_link, dogrulama_kaynagi } = d as Json;
   return { atif, varMi, kunye_eslesir, alinti_eslesir, yururlukte, hata_kodu, resmi_link, dogrulama_kaynagi };
@@ -453,7 +453,7 @@ describe("K3: toplu sonuç tekliyle aynı", () => {
 
 // --- K5 ----------------------------------------------------------------------------------------------------------------------
 
-/** Atıfın konusu: sözü yalnız o atıfta geçer. */
+/** Atfın konusu: sözü yalnız o atıfta geçer. */
 const konuSozu = (no: number): string => sozcuk(900 + no);
 type Atif = { ad: string; atif: string; konu?: string };
 const konulu = (no: number, atif: string): Atif => ({ ad: `x${no}`, atif, konu: `${konuSozu(no)} şartları` });
@@ -492,7 +492,7 @@ function esasYaniti({ d }: Kurulum, kayitlar: Record<number, Kunye[]>): void {
 const TUTMAYAN_KANUN = "TBK m. 950";
 const tutmayanKarar = (no: number): string => `Yargıtay 9. HD, 2022/${7300 + no} E., 2023/${8300 + no} K.`;
 
-describe("K5: bilinmiyor atıfa aday yok", () => {
+describe("K5: bilinmiyor atfa aday yok", () => {
   test("otuz_bilinmiyorda_aday_yok", async () => {
     const izler: string[] = [];
     const denenen: string[] = [];
@@ -544,7 +544,7 @@ describe("K5: bilinmiyor atıfa aday yok", () => {
     expect(izler).toEqual([]);
   }, 60_000);
 
-  // Kaynağın eksik olduğu dönemde aynı esasta başka karar görülmesi de atıfı yanlışlamaz (tasarım §7): bozmadan önceki ve sonraki iki karardan yalnız biri kaynakta olabilir.
+  // Kaynağın eksik olduğu dönemde aynı esasta başka karar görülmesi de atfı yanlışlamaz (tasarım §7): bozmadan önceki ve sonraki iki karardan yalnız biri kaynakta olabilir.
   test("kapsam_eksiginde_uyusmaz_atifa_aday_yok", async () => {
     const kararlar: Karar[] = [{ daire: "6. Daire", esas: "2019/111", karar: "2020/112" }, { daire: "9. Hukuk Dairesi", esas: "2010/113", karar: "2011/114" }, { daire: "9. Hukuk Dairesi", esas: "2024/115", karar: "2025/116" }];
     const k = k5Duzeni({ kararlar });
@@ -557,7 +557,7 @@ describe("K5: bilinmiyor atıfa aday yok", () => {
     expect(adayIzleri(z, k, atiflar)).toEqual([]);
   });
 
-  // Sıfırın boş olmadığının ölçüsü: aynı düzende gerçekten tutmayan atıfa aday aranır ve bulunur.
+  // Sıfırın boş olmadığının ölçüsü: aynı düzende gerçekten tutmayan atfa aday aranır ve bulunur.
   test("tutmayan_atifta_aday_aranir", async () => {
     const k = k5Duzeni();
     const atiflar = [konulu(50, TUTMAYAN_KANUN), konulu(51, tutmayanKarar(51))];

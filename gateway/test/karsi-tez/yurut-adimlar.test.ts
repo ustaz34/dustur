@@ -441,6 +441,20 @@ describe("konunun_yanina_yazilan_mahkeme_daire_ve_karar_istegi_aranmaz", () => {
     expect(await neden(1)).toBe("son 1 makale konunun yalnız tek sözcüğüyle eşleşti (hastalığı): konusu başka olabilir, başlığına bakın");
   });
 
+  test("deponun_eksigi_makale_varken_de_yokken_de_soylenir", async () => {
+    const makale = { baslik: "Tahliye Taahhüdü", yazarlar: [], dergi: "Deneme Dergisi", yil: 2020, cilt: null, sayi: null, doi: null, link: "https://ornek.invalid/m", lisans: null, kaynak: "crossref" };
+    const eksik = "makale deposu eksik: 3 derginin son kayıtları alınamadı";
+    const bolum = async (yanit: object) => {
+      sahte.doktrinAra.mockImplementation(async () => ({ depo_tarihi: "2027-03-01", basarisiz: null, eksik, ...yanit }));
+      return (await calistir({ konu: FIIL, bolumler: ["doktrin"] })).s.doktrin;
+    };
+    expect(await bolum({ makaleler: [makale] })).toMatchObject({ durum: "kismi", neden: eksik, veri: { makaleler: [{}] } }); // eksik bakılan bölüm «tamam» demez
+    expect((await bolum({ makaleler: [makale], tekSozle: { adet: 1, sozler: ["tahliye"] } })).neden).toBe(`makalelerin hepsi konunun yalnız tek sözcüğüyle eşleşti (tahliye): konusu başka olabilir, başlığına bakın; ${eksik}`);
+    const bos = await bolum({ makaleler: [] });
+    expect(bos).toMatchObject({ durum: "kismi", veri: { makaleler: [], arama_sayfalari: [{}, {}] } });
+    expect(bos.neden).toMatch(new RegExp(`^depodaki makale başlıklarında konu bulunamadı; .*; ${eksik}$`));
+  });
+
   test("tirnakli_soz_aranir", async () => {
     await calistir({ ...HEPSI, konu: `"${FIIL}" Yargıtay kararları` });
     expect(giden().canli[0]).toMatchObject({ ifadeler: [`"${FIIL}"`], mahkeme: "yargitay" });

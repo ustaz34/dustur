@@ -242,11 +242,21 @@ def test_codeowners_politika_ve_manifest_dosyalarini_sahipli_yapar():
         "/gateway/scripts/kural-dogrula.mjs",
         "/gateway/scripts/kural-dogrula/",
         "/gateway/test/uyum/kural-gecisleri.test.ts",
+        # giriş, izinli adres denetimi, TLS köprüsü ve bağımlılık kilidi
+        "/gateway/src/erisim.ts",
+        "/gateway/src/authorize.ts",
+        "/gateway/src/index.ts",
+        "/gateway/src/kaynak/istemci.ts",
+        "/gateway/src/kaynak/kopru.ts",
+        "/gateway/src/bekci.ts",
+        "/gateway/kaplar/",
+        "/gateway/wrangler*.jsonc",
+        "/gateway/package-lock.json",
     ):
         assert yol in yollar and yollar[yol], yol
         assert all(sahip.startswith("@") for sahip in yollar[yol])
     for yol in yollar:  # yeniden adlandırılan dosyanın koruması sessizce kalkmasın
-        assert (KOK / yol.lstrip("/")).exists(), yol
+        assert any(KOK.glob(yol.strip("/"))), yol
     # izin belgelerinin sahibi, kapıyı geçmesi gereken ajanların sahibi olamaz: yalnız insan hesabı
     assert not any("[bot]" in sahip or "claude" in sahip.lower() for sahipler in yollar.values() for sahip in sahipler)
 

@@ -1449,7 +1449,7 @@ describe("uyarı kaydı", () => {
 
   test("test_bilinmeyen_tur_oneki_kayitli", () => {
     // tam kayıt (sıra üç taraftaki eşlik testleriyle aynı); `mukerrer_sayi_var:` Resmî Gazete'nindir, `bayat_kural:` … `profil_sema_celisiyor:` dördü uyum katmanınındır; arşiv kolunun üç öneki (Görev 12a) ve `kota_yuzde_80:` (`kaynak_saglik` arşiv bölümü, Görev 13) son dörttür
-    expect([...BILINEN_UYARI_ONEKLERI]).toEqual(["bilinmeyen_tur:", "mukerrer_sayi_var:", "bayat_kural:", "veri_yeri_filtre_disi:", "yurt_disi_dogrulanmadi:", "profil_sema_celisiyor:", "profil_celiskisi:", "kaynagi_degisti:", "arsiv_kolu_hata/", "arsiv_kolu_atlandi/", "arsiv_kolu_kesildi/", "kota_yuzde_80:", "okunamayan_satir/"]);
+    expect([...BILINEN_UYARI_ONEKLERI]).toEqual(["bilinmeyen_tur:", "mukerrer_sayi_var:", "bayat_kural:", "veri_yeri_filtre_disi:", "yurt_disi_dogrulanmadi:", "profil_sema_celisiyor:", "profil_celiskisi:", "kaynagi_degisti:", "arsiv_kolu_hata/", "arsiv_kolu_atlandi/", "arsiv_kolu_kesildi/", "kota_yuzde_80:", "okunamayan_satir/", "takip_geride:", "arsiv_is_dustu:", "arsiv_olu_ileti:", "kota_dolu:"]);
     for (const uyari of ["boyut_kirpildi", "eksik_esas_no", "esas_no_bicimi", "ayristirma_kaymasi_olasi"]) expect(BILINEN_UYARILAR).toContain(uyari);
   });
 });

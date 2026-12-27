@@ -150,7 +150,7 @@ function kunyeOku(json: string): Sonuc | null {
 }
 
 /** `vektorle_hata` günlüğünün `asama`sı: hata hangi adımda çıktı (`hazirlik`: belge ve parça okuması, kota ayırması; `kayit`: yazmadan sonraki D1 kaydı). */
-type VektorAsamasi = "hazirlik" | "gomme" | "yazma" | "kayit";
+export type VektorAsamasi = "hazirlik" | "gomme" | "yazma" | "kayit";
 
 const HIZ_SINIRI_IZI = /\b429\b|\brate\b|rate[\s_-]?limit|too[\s_-]?many/i;
 /** Hatanın günlüğe yazılabilen sabit adı. İletinin kendisi yazılmaz: belge metni taşıyabilir. */
@@ -170,15 +170,15 @@ export type VektorSonucu = "tamam" | "kota" | "gomme_kotasi" | "hata";
  *   - `hata`: belge yok, parçası yok, gömme/Vectorize/D1 hatası (Vectorize yazması önce yerinde yeniden denenir: çağrı 75 sn uzayabilir), artan vektörler silinemedi, belge işlem sırasında yeniden yazıldı ya da aynı belgeyi eşzamanlı işleyen başka bir çağrı önce kaydetti.
  *     Belge durumu `tamam` OLMAZ (`vektor_bekliyor` kalır); kota sayacı Vectorize'daki gerçek vektör sayısını izler (bkz. dosya başı); çağıran yeniden dener.
  * `vektor_bekliyor` ve `yalniz_fts` belgeler işlenir (açık çağrı niyettir: `yalniz_fts` belgeler yalnız çağıran isterse denenir).
+ * `adim.asama`: işin geldiği adım; `hata` dönünce çağıran nerede düştüğünü buradan okur.
  */
-export async function vektorle(ab: ArsivBaglami, belgeKimlik: string): Promise<VektorSonucu> {
+export async function vektorle(ab: ArsivBaglami, belgeKimlik: string, adim: { asama: VektorAsamasi } = { asama: "hazirlik" }): Promise<VektorSonucu> {
   const db = ab.env.ARSIV_SICAK;
   let ayrilan = 0; // ayrılmış ve henüz kullanıma ya da iadeye bağlanmamış ek kota
   let onceki = 0; // belgenin okunduğu andaki kayıtlı vektör sayısı
   let yazilan = 0; // Vectorize'a BAŞARIYLA yazılmış (upsert dilimi tamamlanmış) vektör sayısı
   let kaydedildi = false; // nihai durum güncellemesi uygulandı (vektör sayısı kalıcı)
   let yazmaYeniden = 0; // Vectorize yazmasının yeniden deneme sayısı (belgenin bütün dilimleri için)
-  let asama: VektorAsamasi = "hazirlik";
   try {
     const belge = await db
       .prepare("SELECT tur, kunye_json, indeks_durumu, vektor_sayisi, alinma_zamani, ham_sha256 FROM belge WHERE kimlik = ?1")
@@ -217,12 +217,12 @@ export async function vektorle(ab: ArsivBaglami, belgeKimlik: string): Promise<V
       return "gomme_kotasi";
     }
 
-    asama = "gomme";
+    adim.asama = "gomme";
     const vektorler = await ab.embed(parcalar.map((p) => gemmaBelgeMetni(p.ham)));
     if (vektorler.length !== yeni) throw new Error("embed_sayisi_uyumsuz");
     const onEk = await vektorKimligiOnEki(belgeKimlik);
     const ortak = vektorMetadata(belge.tur, kunyeOku(belge.kunye_json));
-    asama = "yazma";
+    adim.asama = "yazma";
     for (let i = 0; i < yeni; i += VEKTOR_UPSERT_PARTI) {
       const dilim = parcalar.slice(i, i + VEKTOR_UPSERT_PARTI);
       const kayitlar = dilim.map((p, j) => ({ id: vektorKimligi(onEk, p.sira), values: vektorler[i + j]!, metadata: { ...ortak, belge_kimlik: belgeKimlik, sira: p.sira } }));
@@ -243,7 +243,7 @@ export async function vektorle(ab: ArsivBaglami, belgeKimlik: string): Promise<V
       }
       yazilan += dilim.length;
     }
-    asama = "kayit";
+    adim.asama = "kayit";
 
     // Belge küçüldüyse artan vektörleri sil. Silme başarısızsa belge `tamam` OLMAZ: artan vektörler kayıtlı kalır (sayaçta sayılır; sorguda D1 birleştirmesi onları eler) ve gece Cron'u yeniden dener.
     // Bu noktada `ayrilan` 0'dır (küçülen belgede net artış yoktur): iade edilecek bir şey, değiştirilecek bir kayıt yok.
@@ -296,7 +296,7 @@ export async function vektorle(ab: ArsivBaglami, belgeKimlik: string): Promise<V
     return "tamam";
   } catch (e) {
     // Hata iletisi günlüğe yazılmaz (gömme/Vectorize hata gövdeleri metin taşıyabilir): yalnız adım ve sabit neden.
-    gunluk(ab, "vektorle_hata", { kimlik: belgeKimlik, ayrilan, yazilan, asama, neden: hataNedeni(e), yazma_yeniden: yazmaYeniden });
+    gunluk(ab, "vektorle_hata", { kimlik: belgeKimlik, ayrilan, yazilan, ...adim, neden: hataNedeni(e), yazma_yeniden: yazmaYeniden });
     // Vectorize'a yazılmış YENİ vektörler (`yazilan - onceki`) gerçek kullanımdır: önce kaydedilir, sonra yalnız kullanılmayan kısım iade edilir. Kayıt yazılamazsa hiçbir şey iade edilmez
     // (sayaç yüksek kalır, asla eksik kalmaz).
     const yeniVektor = Math.max(0, yazilan - onceki);

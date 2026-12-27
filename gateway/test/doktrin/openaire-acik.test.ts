@@ -27,7 +27,7 @@ vi.mock("../../src/doktrin/topla", async (asil) => {
 
 const GUN_2 = Date.parse("2026-12-02T02:50:00Z");
 const ANA = `${DEPO_ONEKI}2026-12.json.gz`;
-const [YENI, ORTA, ESKI] = YIL_DILIMLERI as [OpenaireDilimi, OpenaireDilimi, OpenaireDilimi];
+const [GELECEK, YENI, ORTA, ESKI] = YIL_DILIMLERI as [OpenaireDilimi, OpenaireDilimi, OpenaireDilimi, OpenaireDilimi];
 
 const kayit = (baslik: string, yil: number | null = 2015, ek: Partial<DepoKaydi> = {}): DepoKaydi => {
   const doi = `10.99999/${baslik.length}.${yil}.${ek.kaynak ?? "crossref"}`;
@@ -99,6 +99,17 @@ describe("cron", () => {
     expect((JSON.parse(yazilan) as EkDepo).kayitlar.map((k) => k.baslik)).toEqual(["Tahliye Taahhüdünde İrade Bozukluğu"]); // öbürü ana depoda var
     expect(yazilan + gunluk.join()).not.toContain("SENTETIK OZET");
     expect(await ara("tahliye taahhüdü")).toEqual(["crossref Tahliye Taahhüdünün Geçerliliği", "openaire Tahliye Taahhüdünde İrade Bozukluğu"]);
+  });
+
+  test("baslamamis_yilin_dilimi_istenmez", async () => {
+    expect(GELECEK.bas).toBe(2027);
+    durum.dilimler = [GELECEK];
+    await cron();
+    expect([istekler, nesneler.size]).toEqual([[], 1]);
+    simdi = Date.parse("2027-01-02T02:50:00Z");
+    nesneler.set(`${DEPO_ONEKI}2027-01.json.gz`, depo([kayit("Vergi Mahremiyeti")], { ay: "2027-01" }));
+    await cron();
+    expect(istekler.map((a) => a.searchParams.get("fromPublicationDate"))).toEqual(["2027-01-01"]);
   });
 
   test("crossref_gecesinde_calismaz", async () => {

@@ -7,8 +7,8 @@
 // girdisi yoktur: devam için ilgili araç (`karar_getir`/`mevzuat_getir`) aynı adresle çağrılır):
 //   kanun, yonetmelik/teblig/cbk/khk/mulga → mevzuat_getir zinciri (`mevzuatGetirZarfi`)
 //   rg               → günün fihristi, sonra `kalem_getir` (`rgKalemZarfi`); RG kalem metni için ayrı bir araç YOKTUR. Adres `resmi_gazete_ara` ile aynı sınırlarda
-//                      denetlenir (1920-01-01 ≤ tarih ≤ bugün İstanbul; mükerrer 1–999999; sıra 0–9999): aşılırsa `KaynakHatasi`. Metin kesilirse devam yolu yoktur
-//                      (`devam_imleci` null, `boyut_kirpildi` uyarısı ve resmi_link notu).
+//                      denetlenir (1920-01-01 ≤ tarih ≤ bugün İstanbul; mükerrer 1–999999; sıra 0–9999): aşılırsa `KaynakHatasi`. Uzun metin bölüm bölüm
+//                      okunur (`…/b2`, `…/b3`): sıradaki adres künyede (`sonraki_bolum`) ve nottadır; olmayan bölüm girdi hatasıdır (kaç bölüm olduğunu söyler).
 //   yargitay/danistay/yerel/istinaf/aym → karar_getir zinciri (`kararGetirZarfi`; künye önbelleğinden ya da aramayla çözülür)
 //   kurul            → karar_getir zinciri: bağlı kurumun belgesi (kvkk, reklam, rekabet, spk); metni verilmiyorsa ya da okunamadıysa yalnız künyesi. Bağlı olmayan kurumda
 //                      kaynak_erisilemedi(kaynak_aktif_degil) zarfı, çağrı yapılmaz
@@ -61,7 +61,7 @@ export async function trKaynaginiOku(uri: string, ctx: FederasyonBaglami): Promi
   if (ayr.tur === "kanun" || (DIGER_MEVZUAT_TURLERI as readonly string[]).includes(ayr.tur)) return mevzuatGetirZarfi(ctx, girdi);
   if (ayr.tur === "rg") {
     const p = ayr.parcalar;
-    const adres = { tarih: p["tarih"]!, mukerrer: p["mukerrer"] === undefined ? null : Number(p["mukerrer"]), sira: Number(p["sira"]) };
+    const adres = { tarih: p["tarih"]!, mukerrer: p["mukerrer"] === undefined ? null : Number(p["mukerrer"]), sira: Number(p["sira"]), bolum: p["bolum"] === undefined ? null : Number(p["bolum"]) };
     if (!rgAdresiGecerliMi(adres, istanbulZamani(saatAl(ctx).simdi()).slice(0, 10))) throw new KaynakHatasi(GECERSIZ_RG_ADRESI);
     return rgKalemZarfi(ctx, adres, istek, girdi);
   }
@@ -93,7 +93,7 @@ export function kaynakSablonunuKaydet(server: McpServer, ctx: AracBaglami): void
       title: "tr:// hukuk kaynağı",
       description:
         "Kanonik tr:// adresini okur ve araçlarla aynı Zarf biçiminde JSON döner. Örnekler: tr://kanun/6698/m5 (kanun maddesi), tr://rg/2026-12-19/2 (Resmî Gazete kalemi), " +
-        "tr://yargitay/9-hukuk-dairesi/2024-512/2025-880 (karar), tr://kurul/reklam/374 (kurul belgesi). Metin depth=full ve en çok 8000 token ile gelir, metni verilmeyen belgede yalnız künye; kaynak sorunları zarfın durum ve kaynaklar_durumu alanlarındadır.",
+        "tr://yargitay/9-hukuk-dairesi/2024-512/2025-880 (karar), tr://kurul/reklam/374 (kurul belgesi). Metin depth=full ve en çok 8000 token ile gelir, metni verilmeyen belgede yalnız künye; uzun Resmî Gazete kaleminin devamı künyedeki sonraki_bolum adresindedir (tr://rg/2026-12-19/2/b2); kaynak sorunları zarfın durum ve kaynaklar_durumu alanlarındadır.",
       mimeType: KAYNAK_MIME,
     },
     async (uri) => {

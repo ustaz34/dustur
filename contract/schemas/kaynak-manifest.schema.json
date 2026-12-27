@@ -144,6 +144,7 @@
         "islem": { "$ref": "#/$defs/Tanimlayici", "description": "Manifestin islemler listesinden biri (alanlar arası kural)." },
         "govde": { "type": "object", "description": "İşçi istek gövdesi (adaptör fonksiyonunun anahtar sözcük parametreleri)." },
         "beklenen_en_az": { "type": "integer", "minimum": 1 },
+        "beklenen_toplam": { "type": ["integer", "null"], "minimum": 1, "description": "Kaynağın bildirdiği toplamın altına düşmemesi gereken sayı; dönen öge sayısına uygulanmaz." },
         "elle_dogrulandi": {
           "anyOf": [{ "$ref": "#/$defs/Tarih" }, { "type": "null" }],
           "description": "Kanaryanın canlı kaynağa karşı elle doğrulandığı gün. Aktif olmanın şartıdır."
@@ -263,12 +264,14 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["bas", "son", "iceren", "icermeyen"],
-      "description": "Sayfa bas sözünde bölünür, parça son'a (null: sonraki bas'a) kadardır; içinde iceren geçen ve icermeyen geçmeyen parça bir satırdır. Sözler düz metindir (düzenli ifade değil), bağlantıya ve dosya uzantısına bakamaz (alanlar arası kurallar).",
+      "description": "Sayfa bas sözünde bölünür, parça son'a (null: sonraki bas'a) kadardır; içinde iceren geçen ve icermeyen geçmeyen parça bir satırdır. alan_bas yazılıysa yalnız alan_bas ile alan_son (null: sayfanın sonu) arasında sayılır. Sözler düz metindir (düzenli ifade değil), bağlantıya ve dosya uzantısına bakamaz (alanlar arası kurallar).",
       "properties": {
         "bas": { "type": "string", "minLength": 3, "maxLength": 200 },
         "son": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 },
         "iceren": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 },
-        "icermeyen": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 }
+        "icermeyen": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 },
+        "alan_bas": { "type": ["string", "null"], "minLength": 3, "maxLength": 200 },
+        "alan_son": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 }
       }
     },
     "ListeBelgeGovdesi": {

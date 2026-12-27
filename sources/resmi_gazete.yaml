@@ -27,9 +27,10 @@ kapsam:
   - { mahkeme_duzeyi: null, alan: rg }
 kanarya:
   islem: fihrist
-  # Beklenen künye alanları (`resmi-gazete.ts` `kanaryaAlanlari`: tarih, baslik, url, tr_uri) bu günün gerçek yanıtındaki 14 ögenin hepsinde dolu (ölçüm belgesi; küçültülmüş kayıt: `gercek-yanit.test.ts`).
-  govde: { gun: "2026-12-18" }
-  beklenen_en_az: 2
+  # Beklenen künye alanları (`resmi-gazete.ts` `kanaryaAlanlari`: tarih, baslik, url, tr_uri) 18 Aralık 2026'nın gerçek yanıtındaki 14 ögenin hepsinde dolu (ölçüm belgesi; küçültülmüş kayıt: `gercek-yanit.test.ts`).
+  # `dun` her gün başka bir günü sorar: sabit günün sayfası değişmediğinden sayfa yapısı kaysa da sağlıklı görünürdü. O gün gazete yoksa geriye bakılır (`gateway/src/kaynak/kanarya-govdesi.ts`).
+  govde: { gun: dun }
+  beklenen_en_az: 1 # tatil günlerinin sayısı tek kalemlik olabilir
   elle_dogrulandi: "2026-12-23"
 payda_notu: "Günlük fihrist ve kalemler; 2001 öncesi tek sayfa, eski PDF'ler OCR isteyebilir."
 tur_esleme: null

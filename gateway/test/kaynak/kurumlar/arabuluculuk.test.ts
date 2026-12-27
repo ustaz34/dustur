@@ -12,6 +12,7 @@ import { manifestler } from "../../../src/manifestler";
 import type { AramaSonucu, Belge, KurumBelgesi } from "../../../src/tipler";
 import { pdfKur, satirlar, type Sayfa } from "../pdf-kur";
 import { bayt, html, istemciYap } from "../yardimci";
+import { aracDuzeni, kimlikler, notlar } from "./arac-duzeni";
 
 type Liste = Omit<AramaSonucu, "ogeler"> & { ogeler: KurumBelgesi[] };
 
@@ -99,6 +100,36 @@ describe("tarife_yili", () => {
 
   test("kişisel numara maskelenir; yıl istenmediyse uyarı yoktur", () => {
     expect(tarifeMetni("ARABULUCULUK ASGARİ ÜCRET TARİFESİ\nornek@ornek.test", { sayi: null })).toEqual({ metin: "ARABULUCULUK ASGARİ ÜCRET TARİFESİ\n[EPOSTA]", uyarilar: [] });
+  });
+});
+
+// Yeni yılın tarifesi yılın son günlerinde Resmî Gazete'de çıkar, bu sayfaya sonra eklenir: eski tarife yürürlükteki sanılmasın.
+describe("yılbaşında tarife", () => {
+  const SOZ = "arabuluculuk: listedeki en yeni tarife 2026 yılınındır; 2027 tarifesi çıkmış olabilir, Resmî Gazete'ye bakın";
+  const OCAK = Date.UTC(2027, 0, 8, 6);
+  const duzen = (simdi: number) => aracDuzeni("arabuluculuk", () => SAYFA.clone(), {}, simdi);
+
+  test.each([{}, { sorgu: "arabuluculuk ücret tarifesi" }, { sorgu: "2027" }, { sorgu: "2027 arabuluculuk asgari ücret tarifesi" }])("yeni yılın tarifesi listede yoksa söylenir, otomatik devam denmez: %j", async (g) => {
+    const z = await duzen(OCAK).ara(g);
+    expect(z.sorgu_yorumu.notlar).toContain(SOZ);
+    expect(z.agent_action_hint).not.toBe("auto_proceed");
+  });
+
+  // Kurum satırı dosya yerine Resmî Gazete'ye bağlayabilir.
+  test("yeni tarifenin satırı var ama bağlantısı kurumun belgesi değil: satır sayılır", async () => {
+    const rg = satir("x", "2027 Yılı Arabuluculuk Asgari Ücret Tarifesi").replace("/Resimler/SayfaDokuman/x", "https://www.resmigazete.gov.tr/ornek/20261231-9.pdf");
+    const site = async (): Promise<Response> => html((await SAYFA.clone().text()).replace('<div class="panel-default">', `<div class="panel-default">${rg}`));
+    const z = await aracDuzeni("arabuluculuk", site, {}, OCAK).ara();
+    expect(kimlikler(z)).toEqual(["arabuluculuk:2026", "arabuluculuk:2025"]);
+    expect(z.uyari).toEqual(expect.arrayContaining(["ayristirma_kaymasi_olasi", "okunamayan_satir/1"]));
+    expect(notlar(z)).toContain("arabuluculuk: listede 3 satır var, 1'i okunamadı; resmî sayfaya bakın:");
+  });
+
+  test("istenen eski yıl ve içinde bulunulan yılın tarifesi not almaz", async () => {
+    const eski = await duzen(OCAK).ara({ sorgu: "2025" });
+    expect([kimlikler(eski), notlar(eski).includes("en yeni tarife")]).toEqual([["arabuluculuk:2025"], false]);
+    const aralik = await duzen(Date.UTC(2026, 11, 27, 6)).ara();
+    expect([aralik.sonuclar.length, aralik.agent_action_hint, notlar(aralik).includes("en yeni tarife")]).toEqual([2, "auto_proceed", false]);
   });
 });
 

@@ -10,7 +10,12 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, test } from "vitest";
 
+import { TAKIP_BASLANGIC_GUNU, TAKIP_ISTEK_AZAMI, TAKIP_RG_AZAMI } from "../src/arsiv/takip";
+import { ISTEK_AZAMI } from "../src/doktrin/openaire-topla";
 import { GELISTIRME_ANAHTARI_ASGARI_UZUNLUK } from "../src/erisim";
+import { DOGRULAMA_TAZELIK_GUN } from "../src/uyum/motor";
+import { NOBET_ISTEK_AZAMI } from "../src/uyum/nobet";
+import { DOKTRIN_CRONU, DOLDURMA_CRONU, GECE_CRONU, KANARYA_CRONU } from "../src/zamanlanmis";
 
 const KOK = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -87,6 +92,70 @@ describe("docs/kurulum.md: alan adısız yol", () => {
     }
     // Kuru koşu çıktısı artık VPC bağlamasını listelemez.
     expect(belge).not.toMatch(/env\.TR_ISCI/);
+  });
+});
+
+// Sayılar kodun sabitleriyle karşılaştırılır: sabit değişince belge burada kırılır.
+describe("belgelerin söylediği sayılar kodla aynıdır", () => {
+  const oku = (...yol: string[]): string => readFileSync(join(KOK, ...yol), "utf-8");
+  const kurulum = oku("docs", "kurulum.md");
+  const readme = oku("README.md");
+  const notlar = oku("docs", "yayin-notlari.md");
+  const kisa = kurulum.slice(kurulum.indexOf("## En kısa yol"), kurulum.indexOf("## Kurulum sırası"));
+  const a4 = kurulum.slice(kurulum.indexOf("### A.4 "), kurulum.indexOf("### A.5 "));
+  const gunAdi = (gun: string): string => new Date(`${gun}T00:00:00Z`).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+  test("dört Cron'un tablosu: kime gider, en çok kaç istek", () => {
+    const satir = (cron: string): string => a4.split("\n").find((s) => s.startsWith(`| \`${cron}\` `)) ?? "";
+    expect(satir(KANARYA_CRONU)).toContain("etkin her kaynağa bir deneme sorgusu");
+    expect(satir(GECE_CRONU)).toContain(`en çok ${TAKIP_ISTEK_AZAMI} istek, en çok ${TAKIP_RG_AZAMI}'i Resmî Gazete'ye`);
+    expect(satir(GECE_CRONU)).toContain(`Bedesten'e en çok ${NOBET_ISTEK_AZAMI} istek`);
+    expect(satir(DOLDURMA_CRONU)).toContain("kaynak sitelere istek yok");
+    expect(satir(DOKTRIN_CRONU)).toMatch(/Crossref.*DOAJ/);
+    expect(satir(DOKTRIN_CRONU)).toContain(`OpenAIRE'ye en çok ${ISTEK_AZAMI} istek`);
+  });
+
+  test("günlük denemenin dakikası: kısa kurulum seçer, tam kurulumda kuran yazar", () => {
+    expect(kisa).not.toMatch(/09[.:]17/); // o, ana kurulumun saatidir
+    expect(kisa).toMatch(/deneme[^.]*rastgele/);
+    expect(a4).toContain("kendi dakikanızı yazın");
+    // Yer tutucu verilir, hazır örnek verilmez: kopyalanan örnek yeni ortak dakika olurdu.
+    expect(a4).toMatch(/`<dakika> <saat> \* \* \*`[^;]*0–59 arası kendi sayınız/);
+    const gunluk = [kurulum, readme, notlar].flatMap((b) => b.match(/\b\d{1,2} \d{1,2} \* \* \*/g) ?? []);
+    expect(new Set(gunluk)).toEqual(new Set([KANARYA_CRONU, GECE_CRONU, DOKTRIN_CRONU]));
+  });
+
+  test("geç kuran, takibin nereden başladığını ve ne kadar geride kaldığını bilir", () => {
+    expect(a4).toContain(`${gunAdi(TAKIP_BASLANGIC_GUNU)}'dan başlar`);
+    expect(a4).toMatch(/altı ay sonra[^.]*gecede yetişir/);
+  });
+
+  test("süre hesabının durduğu gün, kurulumu anlatan iki belgede de yazılıdır", () => {
+    const gunler = [...readFileSync(join(KOK, "gateway", "src", "uretilen", "sureler.json"), "utf-8").matchAll(/"dogrulama_tarihi":\s*"([\d-]{10})"/g)].map((e) => e[1]!).sort();
+    const son = new Date(Date.parse(`${gunler[0]}T00:00:00Z`) + DOGRULAMA_TAZELIK_GUN * 86_400_000).toISOString().slice(0, 10);
+    const guncelleme = kisa.slice(kisa.indexOf("**Güncelleme.**"), kisa.indexOf("**Kaldırma.**"));
+    for (const metin of [guncelleme, a4, readme]) expect(metin).toContain(`${gunAdi(son)}'ye kadar güncelleyin`);
+  });
+
+  test("konuyla madde araması kanun tohumu ister: README, sıra tablosu ve §D.4 söyler", () => {
+    const d4 = kurulum.slice(kurulum.indexOf("### D.4 "), kurulum.indexOf("### D.5 "));
+    const adim15 = kurulum.split("\n").find((s) => s.startsWith("| 15 |"));
+    for (const metin of [readme, adim15, d4]) expect(metin).toMatch(/konu[^.|]*`mevzuat-tohum`/);
+  });
+
+  test("kısa kurulumda kaynak nöbeti yoktur ve tablo bunu söyler", () => {
+    expect(kisa).toMatch(/^\| Kaynak nöbeti[^|]*\| .*`nobet_guncel_degil`.*\|$/m);
+  });
+
+  test("kayıt ve belirteç isteğinin gövde sınırı", () => {
+    const kib = /OAUTH_GOVDE_AZAMI_BAYT = (\d+) \* 1024;/.exec(oku("gateway", "src", "index.ts"))![1];
+    expect(kurulum).toContain(`gövdesi ${kib} KiB'ı aşan istek \`413\` alır`);
+  });
+
+  test("yayın notlarının «canlı» sözü ana kurulumu anlatır; tam sayımın süresi iki belgede aynıdır", () => {
+    expect(notlar.slice(0, 1_200)).toMatch(/«canlı» sözü ana kurulumu anlatır[^.]*arşiviniz boş başlar/);
+    const sure = /Hesap: (\S+ saat)/.exec(oku("docs", "karar-sayimi.md"))![1]!;
+    expect(notlar.split("\n").find((s) => s.startsWith("- **Bütün arşivin karar sayımı"))).toContain(`hesap ${sure}`);
   });
 });
 

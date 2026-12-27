@@ -118,6 +118,21 @@ describe("künye önbelleği", () => {
     expect(await kunyeBul(env, "tr://kanun/6698")).toEqual(mevzuat());
   });
 
+  // Süzgeçten önce yazılmış kayıt 30 gün durur: içindeki ad okunurken kapanır, hangi yoldan sorulursa sorulsun.
+  test.each([
+    ["tihek", "2026-5", "İhlal Yapıldığına: Örnekad UYDURMASOY tarafından yapılan başvuru.", "İhlal Yapıldığına: […] tarafından yapılan başvuru."],
+    ["tbb", "2026-907", "Örnekad UYDURMASOY hakkında disiplin cezası", null],
+  ])("süzülmeden saklanmış künyenin özeti okunurken süzülür: %s", async (kaynak, no, ham, beklenen) => {
+    const uri = `tr://kurul/${kaynak}/${no}`;
+    await kunyeKaydet(env, [karar(kaynak, no, { daire: ham, tr_uri: uri })]);
+    expect(await env.KUNYE_KV.get(`k:${kaynak}:${no}`)).toContain("UYDURMASOY"); // depoda ham durur
+    for (const anahtar of [`${kaynak}:${no}`, uri]) {
+      const { daire } = (await kunyeBul(env, anahtar)) as Kunye;
+      expect(daire, anahtar).not.toMatch(/Örnekad|UYDURMASOY/);
+      if (beklenen !== null) expect(daire, anahtar).toBe(beklenen);
+    }
+  });
+
   test("TTL 30 gün (expirationTtl)", async () => {
     expect(KUNYE_TTL_SN).toBe(30 * 24 * 3600);
     const once = Math.floor(Date.now() / 1000);
@@ -226,6 +241,15 @@ describe("künye önbelleği", () => {
     await kunyeKaydet(env, [madde, saglik, bozuk, null as unknown as Sonuc, karar("yargitay", "ok")]);
     expect((await anahtarlar()).map((x) => x.name).sort()).toEqual(["k:yargitay:ok", `u:${URI}`].sort());
     await kunyeKaydet(env, []);
+  });
+
+  test("süzgeçten önce saklanmış künyede görünmez karakter okunurken atılır; saklanan değer değişmez", async () => {
+    const etiket = [..."yonerge"].map((c) => String.fromCodePoint(0xe0000 + c.codePointAt(0)!)).join("");
+    const eski = karar("yargitay", "5f0c7a3e", { mahkeme: `Yargıtay${etiket}`, daire: "3. Hukuk\u200e Dairesi" });
+    const deger = JSON.stringify(eski);
+    await env.KUNYE_KV.put("k:yargitay:5f0c7a3e", deger);
+    expect(await kunyeBul(env, "yargitay:5f0c7a3e")).toEqual({ ...eski, mahkeme: "Yargıtay", daire: "3. Hukuk Dairesi" });
+    expect(await env.KUNYE_KV.get("k:yargitay:5f0c7a3e")).toBe(deger);
   });
 
   test("bozuk ya da yabancı değer ıska sayılır: hata fırlatılmaz", async () => {

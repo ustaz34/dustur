@@ -15,12 +15,12 @@ export type OpenaireDilimi = { ad: string; bas: number; bit: number };
 const dilim = (bas: number, bit: number): OpenaireDilimi => ({ ad: `${bas}-${bit}`, bas, bit });
 
 /**
- * Yeniden eskiye, boşluksuz; ilk dilim açık uçludur. 25 Aralık 2026'da ölçüldü: 2024 yılı 1.758 kayıt (18 istek, sayfası ≈ 1 sn ve 0,7 MB), bütün sorgu 19.665. Öbür yıllar ölçülmedi: dilime en çok
+ * Yeniden eskiye, boşluksuz; ilk dilim açık uçludur, başlamadan istenmez (`openaire-topla.ts`). Her yılbaşında bir dilim ayrılır (2028'e girerken `dilim(2028, 2099), dilim(2027, 2027)`). 25 Aralık 2026'da ölçüldü: 2024 yılı 1.758 kayıt (18 istek, sayfası ≈ 1 sn ve 0,7 MB), bütün sorgu 19.665. Öbür yıllar ölçülmedi: dilime en çok
  * 4.000 kayıt sığar, aşan dilim yazılmaz ve günlükte `buyuk_dilim` nedeniyle görünür. Sayıları 20'yi geçmemeli: aylık toplama ayın 8'ine kalabilir, geriye en az 20 gece kalır.
  * Sınırı değişen dilimin eski nesnesi okunmaz ama R2'de kalır.
  */
 export const YIL_DILIMLERI: readonly OpenaireDilimi[] = [
-  dilim(2026, 2099), dilim(2025, 2025), dilim(2024, 2024), dilim(2023, 2023), dilim(2022, 2022), dilim(2021, 2021), dilim(2020, 2020),
+  dilim(2027, 2099), dilim(2026, 2026), dilim(2025, 2025), dilim(2024, 2024), dilim(2023, 2023), dilim(2022, 2022), dilim(2021, 2021), dilim(2020, 2020),
   dilim(2019, 2019), dilim(2018, 2018), dilim(2017, 2017), dilim(2015, 2016), dilim(2012, 2014), dilim(2007, 2011), dilim(1900, 2006),
 ];
 

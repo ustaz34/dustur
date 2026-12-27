@@ -5,7 +5,7 @@
 //                İkisinin de sayısı nottadır: listede olmayan kaynak sessizce kaybolmaz. `kaynaklar_durumu` da yalnız dönen ögeleri taşır. Arşiv kapalı ve hepsi sağlıklıysa liste boştur
 //                (`sonuc_yok`: `Zarf` içeriksiz `sonuc_var` kabul etmez), not yine söyler.
 //   "hepsi"      bütün liste (aşağıda anlatılan zarf, `sorgu` boş).
-//   <kaynak>     yalnız o kaynak; yalnız onun kovasına sorulur, arşiv okunmaz (`sicak_parca` sayımı D1 kotası harcar). `"arsiv"`: yalnız arşiv ögesi, bekçiye sorulmaz (arşiv kapalıysa ad tanınmaz).
+//   <kaynak>     yalnız o kaynak; yalnız onun kovasına sorulur, arşiv okunmaz (`sicak_parca` sayımı D1 kotası harcar). `"arsiv"`: yalnız arşiv ögesi, bekçiye sorulmaz (arşiv kapalıysa `kaynak_aktif_degil`: «bu kurulumda arşiv yok»).
 //   Tanınmayan ad girdi hatasıdır; ileti geçerli adları sayar.
 //
 // Her manifest için bir `SaglikSonucu` (`tip: "saglik"`) döner: `{kaynak, saglik, son_kanarya, canli_toplam, payda_notu}`. Arşiv AÇIKSA (`arsivAl`) bunların ARDINA bir ÖGE daha eklenir:
@@ -20,7 +20,7 @@
 //                       Açan sebep ve süre `sorgu_yorumu.notlar`a yazılır.
 //   tr_isci_cevrimdisi  son kanarya `erisilemedi` ve sebebi `tr_isci_cevrimdisi` (eski işçi hattının sebebi: kaynak çağrıları artık kapı içinde yapıldığından
 //                       yeni kanaryalarda üretilmez, sözleşmede geriye uyum için kalır; devreyi açmaz).
-//   bozuk               son kanarya `bozuk` (eşiğin altı, 0 öğe, ayrıştırma kayması uyarısı ya da künye alanı kaybı: `kanarya-sonucu.ts`; nedeni günlüktedir) YA DA `erisilemedi` ama başka bir sebeple (`ayristirma`, `zaman_asimi`, `http_5xx`, `tls`,
+//   bozuk               son kanarya `bozuk` (eşiğin altı, 0 öğe, ayrıştırma kayması uyarısı ya da künye alanı kaybı: `kanarya-sonucu.ts`; nedeni `son_kanarya.neden`dedir) YA DA `erisilemedi` ama başka bir sebeple (`ayristirma`, `zaman_asimi`, `http_5xx`, `tls`,
 //                       `hiz_siniri`, engel …: kaynağa ulaşılamadı ya da ulaşılan yanıt işe yaramadı). Brief yalnız `bozuk` kanaryayı sayar; `erisilemedi`yi
 //                       `saglikli` göstermek dürüst olmazdı ve sağlık enum'unda başka kova yok (onaylı sapma). Böyle bir kaynak bir sonraki günlük kanaryaya
 //                       kadar (24 saate kadar) `bozuk` kalır; cron'da yeniden sınanır. Ayrıntı `son_kanarya.durum/sebep`tedir.
@@ -33,6 +33,9 @@
 //   kanarya_eski        son kanaryanın `zaman`ı şimdiden `KANARYA_ESKI_MS` (36 saat) eski, ya da okunamıyor. Nota `kanarya_eski: <kaynaklar>`.
 // Uyarı kodu asıl kanıttır; nottaki serbest metin yalnız hangi kaynakların etkilendiğini söyler. `aktif_degil` ve bekçi durumu okunamayan kaynaklarda bu
 // uyarılar yoktur (kanarya beklenmiyor / bilinmiyor; okunamayan kaynak zaten `kaynaklar_durumu`nda `erisilemedi`).
+//
+// KANARYANIN KAPSAMI. Kanarya kaynağın tek işlemini sınar (manifest `kanarya.islem`): listesi gelen kaynağın belge metni okunamıyor olabilir. Listelerde tek genel not (`KANARYA_KAPSAM_NOTU`), tek
+// kaynakta sınanan işlemin adı.
 //
 // `canli_toplam`: son kanaryanın `toplam` değeri (kanarya yok ya da `erisilemedi` ise null). `son_kanarya`: kaynağın son `KanaryaSonucu`'dur (günde bir kez
 // koşar; `zaman` alanı yaşını söyler): sağlık bu yüzden bir ANLIK ölçüm değil, son kanaryanın ve o anki devrenin özetidir.
@@ -58,10 +61,13 @@ import type { KanaryaSonucu } from "../kanarya-sonucu";
 import { SaglikSonucu, type Sonuc } from "../tipler";
 import type { Zarf } from "../zarf";
 import type { AracBaglami } from "./baglam";
-import { aracKaydet, benzersiz, guvenli, zarfKur, zarfSonucu, type KaynakDurumuGirdisi } from "./ortak";
+import { aktifDegilZarfi, aracKaydet, benzersiz, guvenli, zarfKur, zarfSonucu, type KaynakDurumuGirdisi } from "./ortak";
 
 /** `kaynak_saglik` zarfının `sorgu_yorumu.notlar` alanına SABİT yazılan kapsam dışı notu (spec §5.7.1). */
 export const KAPSAM_DISI_NOTU = "İstinaf ceza (BAM ceza), BİM ve tüketici hakem heyeti kararları için kamuya açık kaynak yok.";
+
+/** Birden çok kaynağın sağlığında bir kez: sınanan işlem bütün manifestlerde arama ya da listedir (sınanır). */
+export const KANARYA_KAPSAM_NOTU = "Kanarya yalnız arama ya da listeyi sınar: «saglikli», belge metninin de okunduğunu göstermez.";
 
 const HEPSI = "hepsi";
 const ARSIV = "arsiv";
@@ -76,7 +82,7 @@ export const KaynakSaglikGirdisi = z.strictObject({
 export type KaynakSaglikGirdisi = z.infer<typeof KaynakSaglikGirdisi>;
 
 /** Sağlığın manifestlerden okuduğu alanlar. Üretilen `Manifestler` ve test manifestleri bunu sağlar. */
-export type SaglikManifesti = FederasyonManifesti & { readonly payda_notu?: string | null };
+export type SaglikManifesti = FederasyonManifesti & { readonly payda_notu?: string | null; readonly kanarya?: { readonly islem: string } };
 export type SaglikManifestleri = { readonly kaynaklar: Readonly<Record<string, SaglikManifesti>> };
 /** `AracBaglami` ve `FederasyonBaglami`'ndan atanabilir; yalnız manifest tipi `payda_notu`nu da ister. */
 export type SaglikBaglami = Omit<FederasyonBaglami, "manifestler"> & { manifestler: SaglikManifestleri };
@@ -87,6 +93,9 @@ export const KANARYA_ESKI_MS = 36 * 3600 * 1000;
 const KANARYA_DURUMLARI: ReadonlySet<unknown> = new Set(["saglikli", "bozuk", "erisilemedi"]);
 
 type Saglik = SaglikSonucu["saglik"];
+
+/** Boş listede not yok. */
+const adliNot = (ad: string, liste: readonly string[]): string[] => (liste.length === 0 ? [] : [`${ad}: ${liste.join(", ")}`]);
 type Degerlendirme = { saglik: Saglik; kanarya: KanaryaSonucu | null; durumOkunamadi?: true; kanaryaYok?: true; kanaryaEski?: true; devre?: { sebep: string; kadar: string } };
 
 const kodNoktasi = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -142,6 +151,9 @@ export async function kaynakSaglikZarfi(ctx: SaglikBaglami, girdi: unknown): Pro
   const kisa = istenen === undefined;
   const tek = kisa || istenen === HEPSI ? null : istenen;
   const adlar = [...(arsivBaglami === null ? [] : [ARSIV]), ...tumGirisler.map(([kaynak]) => kaynak)];
+  if (tek === ARSIV && arsivBaglami === null) {
+    return aktifDegilZarfi({ kaynak: ARSIV, sorgu: { kaynak: ARSIV }, notlar: ["Bu kurulumda arşiv yok."], simdi: saatAl(ctx).simdi() });
+  }
   if (tek !== null && !adlar.includes(tek)) throw new GirdiHatasi([`kaynak: tanınmayan ad; geçerli değerler: ${[HEPSI, ...adlar].join(", ")}`]);
   const girisler = tek === null ? tumGirisler : tumGirisler.filter(([kaynak]) => kaynak === tek);
   const simdi = saatAl(ctx).simdi();
@@ -199,6 +211,7 @@ export async function kaynakSaglikZarfi(ctx: SaglikBaglami, girdi: unknown): Pro
     kaynaklarDurumu.push(arsiv.saglik === "saglikli" ? { kaynak: ARSIV, durum: "tamam", sebep: null, toplam: null } : { kaynak: ARSIV, durum: "erisilemedi", sebep: arsiv.sebep ?? "baglanti_kesildi", toplam: null });
   }
 
+  const tekManifest = tek === null ? undefined : girisler[0]?.[1];
   const etkinSayisi = girisler.filter(([, m]) => m.durum === "aktif").length;
   const kisaNotlari = !kisa
     ? []
@@ -208,9 +221,11 @@ export async function kaynakSaglikZarfi(ctx: SaglikBaglami, girdi: unknown): Pro
       ];
 
   return zarfKur({
+    durumBilgisi: true, // boş liste: sorunlu kaynak yok
+    ihtiyat: arsiv?.ihtiyat === true,
     durum: sonuclar.length > 0 ? "sonuc_var" : "sonuc_yok",
     // Sağlık kanıtsızsa caveat uyarısı (zarf.ts CAVEAT_UYARILARI): `agent_action_hint` `zarfKur` içinde `ajanIpucu`dan çıkar, ayrıca yamalanmaz.
-    // Arşiv: `kota_yuzde_80:<kalem>` operasyon bilgisidir (caveat değil); düşen D1 okuması `arsiv_kolu_hata/beklenmeyen` (caveat) ve `kaynaklar_durumu`nda `erisilemedi` verir.
+    // Arşiv: `kota_yuzde_80:<kalem>` ve `nobet_guncel_degil` caveat değildir (nöbet `ihtiyat` taşır); öbür arşiv uyarıları caveat'tır. Düşen D1 okuması `arsiv_kolu_hata/beklenmeyen` (caveat) ve `kaynaklar_durumu`nda `erisilemedi` verir.
     uyari: [
       ...(kanaryasiz.length === 0 ? [] : ["kanarya_yok"]),
       ...(eskiKanaryalar.length === 0 ? [] : ["kanarya_eski"]),
@@ -221,10 +236,11 @@ export async function kaynakSaglikZarfi(ctx: SaglikBaglami, girdi: unknown): Pro
     notlar: [
       KAPSAM_DISI_NOTU,
       ...kisaNotlari,
+      ...(etkinSayisi === 0 ? [] : tekManifest === undefined ? [KANARYA_KAPSAM_NOTU] : [`Kanarya yalnız «${tekManifest.kanarya?.islem}» işlemini sınar.`]),
       ...devreNotlari,
-      ...(okunamayan.length === 0 ? [] : [`bekci_durumu_okunamadi: ${okunamayan.join(", ")}`]),
-      ...(kanaryasiz.length === 0 ? [] : [`kanarya_yok: ${kanaryasiz.join(", ")}`]),
-      ...(eskiKanaryalar.length === 0 ? [] : [`kanarya_eski: ${eskiKanaryalar.join(", ")}`]),
+      ...adliNot("bekci_durumu_okunamadi", okunamayan),
+      ...adliNot("kanarya_yok", kanaryasiz),
+      ...adliNot("kanarya_eski", eskiKanaryalar),
       ...(arsiv === null ? [] : arsiv.notlar),
     ],
     toplam: sonuclar.length,
@@ -240,18 +256,14 @@ export const KAYNAK_SAGLIK_TANIMI = {
   title: "Kaynak sağlığı",
   description:
     "Kaynakların sağlık özetini döner; kaynaklara istek atmaz. Sağlıksız bir kaynaktan gelen boş sonuç 'yok' demek değildir. " +
-    'Alan yazılmazsa yalnız sorunlu ya da kanıtsız kaynaklar ve arşiv döner, sağlıklıların sayısı nottadır; tam liste için kaynak="hepsi". ' +
-    "Sağlık anlık ölçüm değildir: günde bir kez çalışan kanaryanın ve kovanın devre kesicisinin son durumudur; yaşını son_kanarya.zaman gösterir. " +
-    "Her kaynak için: saglik (saglikli, bozuk, devre_acik, tr_isci_cevrimdisi ya da aktif_degil), son_kanarya (zaman, durum, toplam), canli_toplam (kanaryanın bildirdiği toplam kayıt sayısı) ve " +
-    "payda_notu (kaynağın neyi kapsadığı, neyi kapsamadığı ve paydanın kaynağı). Kamuya açık kaynağı olmayan kararlar sorgu_yorumu.notlar içinde belirtilir. " +
+    "Sağlık anlık ölçüm değildir: günde bir kez kaynağın tek işlemini sınayan kanaryanın ve devre kesicinin son durumudur; yaşı son_kanarya.zaman, bozukluğun nedeni son_kanarya.neden. " +
+    "canli_toplam kanaryanın bildirdiği kayıt sayısı, payda_notu kaynağın kapsamıdır. " +
     "Aktif bir kaynakta son_kanarya yoksa (null) kanarya_yok, 36 saatten eskiyse ya da zamanı okunamıyorsa kanarya_eski uyarısı eklenir: sağlık kanıtsızdır ve zarf proceed_with_caveat döner. " +
-    "son_kanarya null olması her durumda bu uyarıyı gerektirmez: aktif_degil kaynakta kanarya beklenmez (son_kanarya ve canli_toplam null; uyarı yok); " +
-    "bekçi durumu okunamayan kaynak tr_isci_cevrimdisi sayılır, zarfta erisilemedi görünür ve uyarı eklenmez (ipucu yine proceed_with_caveat); " +
-    "tanınmayan (biçimsiz) kanarya kaydı kaynağı (devre kapalıyken) bozuk yapar (devre açıksa devre_acik önceliklidir), son_kanarya null kalır ve kanarya_yok uyarısı eklenmez. " +
-    "Arşiv açıksa sonuçların SONUNA kaynak=arsiv ögesi eklenir: arsiv alanı arşivin iç durumunu verir (başlıca sayıların anlamı payda_notu'nda; null = kayıt yok ya da okunamadı; okunamadıysa nedeni notlarda), " +
-    "kanaryası yoktur, saglik=bozuk ise arşivin D1 okuması düşmüştür (arsiv_kolu_hata/beklenmeyen uyarısı). " +
-    "Tavanının %80'ine ulaşan her kota kalemi için kota_yuzde_80:<kalem> uyarısı eklenir (operasyon bilgisidir, caveat değildir). " +
-    "Aracı sık çağırmayın: arşivdeki sicak_parca sayımı d1_okunan_satir kotasını harcar; kota doluysa sayım atlanır (sicak_parca null, nedeni notlarda; arşiv bozuk sayılmaz).",
+    "son_kanarya null iken uyarı eklenmeyen kaynak: aktif_degil olan (kanarya beklenmez), bekçi durumu okunamayan (tr_isci_cevrimdisi, zarfta erisilemedi, ipucu yine proceed_with_caveat), " +
+    "kanarya kaydı biçimsiz olan (bozuk; devre açıksa devre_acik). " +
+    "Arşiv açıksa son öge kaynak=arsiv'dir: arşivin iç durumu (sayıların anlamı payda_notu'nda; null = kayıt yok ya da okunamadı; okunamadıysa nedeni notlarda), saglik=bozuk ise arşiv okunamamıştır. " +
+    "Düşen gece işi ve dolan kota uyarı olur. " +
+    "Tavanının %80'ine ulaşan her kota kalemi için kota_yuzde_80:<kalem> uyarısı eklenir (operasyon bilgisidir, caveat değildir).",
   sema: KaynakSaglikGirdisi,
 } as const;
 

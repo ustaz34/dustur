@@ -11,10 +11,12 @@ import type { AracBaglami } from "../src/araclar/baglam";
 import { kararGetirZarfi } from "../src/araclar/karar";
 import { trKaynaginiOku } from "../src/araclar/kaynak";
 import { kurumKarariAra, kurumKarariGetir } from "../src/araclar/kurum-karari";
+import { eksikSatir, okunanAdres } from "../src/araclar/kurum-liste";
 import { topluSorguZarfi } from "../src/araclar/toplu-sorgu";
 import type { BekciDurumu, CagriIstegi, Saat } from "../src/bekci";
 import { GOVDE_RESIM_NOTU } from "../src/govde-resim";
 import { kaynakCagirAyrintili, type CagirManifestleri } from "../src/kaynak/cagir";
+import { saatKaynaginiAyarla } from "../src/kaynak/saat-tr";
 import { dosyaKimligi, LISTE_KURUMLARI, listeAyari, type ListeKurumu } from "../src/kurumlar";
 import { manifestler as gercekManifestler, type Manifestler } from "../src/manifestler";
 import type { CagriSonucu, TopluIs } from "../src/tipler";
@@ -185,6 +187,56 @@ test("listede okunamayan satır varken çıkmayan bülten numarası: arama da ge
       expect(notlar(z)).not.toContain("listede yok");
     }
   }
+});
+
+describe("eksik satır notu", () => {
+  /** SPK sayfası: ikinci bültenin bağlantısı belge kalıbına uymaz. */
+  const bozukSpk = (yil: number): string => sayfasi("spk").replaceAll("2026/9", `${yil}/9`).replace("2026-91.pdf", "2026-91.docx");
+
+  test("spk: adres açılabilir; yılı dönen bültenindir, sayfası istenen sayfadır", async () => {
+    const KOK = (yil: number): string => `https://spk.gov.tr/spk-bultenleri/${yil}-yili-spk-bultenleri`;
+    for (const [g, yil, adres] of [
+      [{}, 2026, KOK(2026)],
+      [{ sayfa: 2 }, 2026, `${KOK(2026)}?s=2`],
+      [{ tarih_bitis: "2025-12-31" }, 2025, KOK(2025)],
+      [{ sorgu: "2026/92" }, 2026, KOK(2026)],
+      [{ sorgu: "2025/92" }, 2025, KOK(2025)],
+      [{ sorgu: "örnek konu" }, 2026, KOK(2026)],
+    ] as const) {
+      const z = zarfOku(await kurumKarariAra({ kurum: "spk", ...g }, duzen(() => html(bozukSpk(yil))).baglam));
+      expect(z.sorgu_yorumu.notlar, JSON.stringify(g)).toContain(`spk: bu sayfada 2 satır var, 1'i okunamadı; resmî sayfaya bakın: ${adres}`);
+      expect(notlar(z), JSON.stringify(g)).not.toContain("{");
+    }
+  });
+
+  test("spk: ocakta önceki yılın listesi geldiyse adres de o yılındır", async () => {
+    const d = duzen((url) => (url.pathname.includes("2027") ? html("yok", 404) : html(bozukSpk(2026))));
+    d.saat.now = Date.UTC(2027, 0, 4, 6);
+    const geri = saatKaynaginiAyarla(() => new Date(d.saat.now));
+    try {
+      expect(notlar(zarfOku(await kurumKarariAra({ kurum: "spk" }, d.baglam)))).toContain("resmî sayfaya bakın: https://spk.gov.tr/spk-bultenleri/2026-yili-spk-bultenleri");
+    } finally {
+      geri();
+    }
+  });
+
+  test("hiçbir kaynakta doldurulmamış şablon yazmaz; sayfalı listede sayının o sayfanın olduğu yazar", () => {
+    const kaynaklar = Object.keys(gercekManifestler.kaynaklar).filter((k) => listeAyari(k, gercekManifestler) !== null);
+    expect(kaynaklar.length).toBeGreaterThan(20);
+    expect(kaynaklar.some((k) => listeAyari(k, gercekManifestler)!.adres.includes("{"))).toBe(true);
+    for (const kurum of kaynaklar) {
+      const ayar = listeAyari(kurum, gercekManifestler)!;
+      for (const govde of [{}, { sayfa: 2 }, { yil: 2025 }, { yil: 2025, sayfa: 3 }, { metin: "örnek", sayfa: 2 }]) {
+        const adres = okunanAdres(kurum, ayar, govde, [], Date.UTC(2026, 11, 27));
+        const [sayi, sayac] = [{ okunamayan_satir: 1 }, { uyarilar: ["satir_sayaci_uyusmuyor"] }].map((ek) => eksikSatir({ kurum, ayar, adres }, { kaynak: kurum, tamam: true, ogeler: [], toplam: 0, uyarilar: [], ...ek })!.not);
+        for (const not of [sayi!, sayac!]) {
+          expect(not, kurum).not.toMatch(/[{}]|undefined|null/);
+          expect(URL.canParse(/https:\/\/\S+$/.exec(not)![0]), not).toBe(true);
+        }
+        expect(sayi, kurum).toContain(ayar.sayfa_parametresi === null ? ": listede 1 satır var" : ": bu sayfada 1 satır var");
+      }
+    }
+  });
 });
 
 describe("Rekabet kararı numarasıyla", () => {
@@ -792,10 +844,10 @@ describe("ikinci dilim: bütün kurumlar etkin sayılınca", () => {
   const LISTELER: Record<YeniKurum, readonly string[]> = {
     rtuk: [rtukSatiri(5, "Örnek Kanal hakkında şiddet içeriği kararı"), rtukSatiri(6, "Deneme TV hakkında reklam süresi kararı")],
     tbb: [tbbSatiri("2026/11", "2026/907", "Örnek ücret uyuşmazlığı"), tbbSatiri("2026/115", "2026/40", "Örnek özen yükümlülüğü")],
-    hsk: [satir("/Eklentiler/202610081201ornek-ilke-karari.pdf", "", "Hâkim Adaylarının Stajı Hakkında İlke Kararı"), satir("/Eklentiler/202610081201deneme-ilke-karari.pdf", "", "Nakil Esasları Hakkında İlke Kararı"), satir("/Eklentiler/202610081202duyuru.pdf", "", "Örnek Kararname")],
+    hsk: [satir("/Eklentiler/202610081201ornek-ilke-karari.pdf", "", "Hâkim Adaylarının Stajı Hakkında İlke Kararı"), satir("/Eklentiler/202610081201deneme-ilke-karari.pdf", "", "Nakil Esasları Hakkında İlke Kararı"), satir("/Eklentiler/202610081202duyuru.pdf", "", "Örnek Kararname")].map((s) => `<div class=icicerik>${s}<div class=temizle></div></div>`),
     csgb: [satir("/Media/a.pdf", "2026 - 2027 Dönemi Örnek Kamu Toplu Sözleşme *.XLS", ""), satir("/Media/b.pdf", "2024 - 2025 Dönemi Örnek Kamu Toplu Sözleşme *.XLS", "")],
     cigm: [dosya("169 Nolu Genelge (Uzlaştırma)", "20261008120001"), dosya("5/2 Nolu Genelge (Adli Kontrol Kararları)", "20261008120002")],
-    higm: [dosya("Adli yardım konulu genelge", "20261008120003"), dosya("109 Nolu Genelge (Tebligat)", "20261008120004")],
+    higm: [dosya("Adli yardım konulu genelge", "20261008120003"), dosya("109 Nolu Genelge (Tebligat)", "20261008120004")].map((s) => `<div class="document-baslik">${s}</div>`),
     arabuluculuk: [dosya("2026 Yılı Arabuluculuk Asgari Ücret Tarifesi", "20261008120005"), dosya("2025 Yılı Arabuluculuk Asgari Ücret Tarifesi", "20261008120006")],
     bilirkisilik: [dosya("2025/1 Nolu Genelge (Temel Eğitim)", "20261008120007"), dosya("2024/2 Nolu Genelge (Sicil)", "20261008120008")],
     yuksekogretim: [satir("/documents/documents/0123456789abc.pdf", "", "Yatay Geçişe İlişkin Usul ve Esaslar"), satir("/documents/documents/0123456789abd.pdf", "", "Doktora Usul ve Esasları")],
@@ -1035,14 +1087,17 @@ describe("ikinci dilim: bütün kurumlar etkin sayılınca", () => {
     }
   });
 
-  test("tbb: süzgeçten önce saklanmış künyenin konusu hiçbir okuma yolunda açık çıkmaz", async () => {
-    const { kimlik } = BELGELER.tbb;
+  test.each([
+    ["tbb", "Av. Uydurmaad Örneksoy’un ücret uyuşmazlığı", "ücret uyuşmazlığı"],
+    ["tihek", "İhlal Yapıldığına: Uydurmaad Örneksoy tarafından yapılan başvuru", "İhlal Yapıldığına: […] tarafından yapılan başvuru"],
+  ] as const)("%s: süzgeçten önce saklanmış künyenin konusu hiçbir okuma yolunda açık çıkmaz", async (kurum, daire, kalan) => {
+    const { kimlik, no } = BELGELER[kurum];
     const tr_uri = adresi(kimlik);
-    const eski = { tip: "karar", kaynak: "tbb", kimlik, tur: ayari("tbb").belge_turu, mahkeme: ayari("tbb").kurum, daire: "Av. Uydurmaad Örneksoy’un ücret uyuşmazlığı", esas_no: "2026/11", karar_no: "2026/907", karar_tarihi: "2026-10-08", resmi_link: "https://www.barobirlik.org.tr/disiplin-kararlari/907", tr_uri };
+    const eski = { tip: "karar", kaynak: kurum, kimlik, tur: ayari(kurum).belge_turu, mahkeme: ayari(kurum).kurum, daire, esas_no: "2026/11", karar_no: no, karar_tarihi: "2026-10-08", resmi_link: kurum === "tbb" ? "https://www.barobirlik.org.tr/disiplin-kararlari/907" : "https://www.tihek.gov.tr/public/images/kararlar/a95b.pdf", tr_uri };
     const yollar: Record<string, (b: Duzen["baglam"]) => Promise<Zarf>> = {
       karar_getir: (b) => kararGetirZarfi(b, { kimlik }),
       "karar_getir, adresle": (b) => kararGetirZarfi(b, { tr_uri }),
-      kurum_karari_getir: async (b) => zarfOku(await kurumKarariGetir({ kurum: "tbb", karar_id: kimlik }, b)),
+      kurum_karari_getir: async (b) => zarfOku(await kurumKarariGetir({ kurum, karar_id: kimlik }, b)),
       toplu_sorgu: async (b) => Zarf.parse(await topluSorguZarfi(b, { belgeler: [{ ad: "b", kimlik }] })),
     };
     for (const [ad, yol] of Object.entries(yollar)) {
@@ -1050,7 +1105,7 @@ describe("ikinci dilim: bütün kurumlar etkin sayılınca", () => {
       d.kv.depo.set(`k:${kimlik}`, { deger: JSON.stringify(eski) } as never);
       d.kv.depo.set(`u:${tr_uri}`, { deger: JSON.stringify([kimlik]) } as never);
       const yazi = JSON.stringify(await yol(d.baglam));
-      expect(yazi, ad).toContain("ücret uyuşmazlığı");
+      expect(yazi, ad).toContain(kalan);
       expect(yazi, ad).not.toMatch(/Uydurmaad|Örneksoy/iu);
     }
   });

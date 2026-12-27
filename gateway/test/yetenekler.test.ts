@@ -166,6 +166,23 @@ test("KVKK incelemesi GDPR'ı ezberden yazdırmaz, metnini okutur", () => {
   expect(govde).toContain("mal ya da hizmet sunuyorsa uygulanıp uygulanmadığını Article 3'ten okuyun");
 });
 
+test("mevzuat değişikliği Resmî Gazete metnini siteye göndermeden, kalemin adresiyle ve bölüm bölüm okutur", () => {
+  const { govde } = YETENEKLER.find((y) => y.ad === "mevzuat-degisikligi")!;
+  const satir = govde.split("\n").find((s) => s.includes("Fihrist yalnız başlık verir"))!;
+  expect(satir).toMatch(/`tr_uri`.*`sonraki_bolum`/);
+  expect(satir).not.toContain("metin `resmi_link` üzerinden okunur");
+  const adresler = satir.match(/tr:\/\/[^\s"`),]+/g) ?? [];
+  expect(adresler.map((a) => ayristir(a)?.tur)).toEqual(["rg"]);
+  });
+
+test("KVKK planları, katalogda olmayan VERBİS kaydına ayrıca baktırır", () => {
+  for (const ad of ["yazilim-uyumu", "kvkk-incelemesi"]) {
+    const { govde } = YETENEKLER.find((y) => y.ad === ad)!;
+    expect(govde.split("\n").filter((s) => s.includes("VERBİS")), ad).toHaveLength(1);
+    expect(cagrilar(govde).filter((c) => c.ad === "mevzuat_getir").map((c) => c.girdi["tr_uri"]), ad).toContain("tr://kanun/6698/m16");
+  }
+});
+
 describe("yetenek_getir", () => {
   const metni = async (girdi: Json): Promise<string> => ((await yetenekGetir(girdi, undefined)).content[0] as { text: string }).text;
 

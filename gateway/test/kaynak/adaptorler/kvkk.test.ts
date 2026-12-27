@@ -262,9 +262,9 @@ describe("ara", () => {
     expect(sonuc.uyarilar).toStrictEqual([]);
   });
 
-  test("tek_sayfalik_liste_toplami_oge_sayisidir", async () => {
+  test("tek_sayfalik_arama_sonucunun_toplami_oge_sayisidir", async () => {
     const { istemci } = istemciYap("kvkk", html(liste([oge("/Icerik/1/2024-5", baslikOf("A", "01/01/2024", "2024/5")), oge("/Icerik/2/2024-6", baslikOf("B", "02/01/2024", "2024/6"))])));
-    const sonuc = await ara(istemci, {});
+    const sonuc = await ara(istemci, { sorgu: "açık rıza" });
     expect(sonuc.ogeler).toHaveLength(2);
     expect(sonuc.toplam).toBe(2);
     expect(sonuc.uyarilar).toStrictEqual([]);
@@ -1124,9 +1124,13 @@ describe("sayfalama bağlantıları: göreli adresler çözülür, okunamayan sa
     expect(listeAyristir(sayfa).sonSayfa).toBeNull();
   });
 
-  test("sayfalama_hic_yoksa_tek_sayfa_uyari_yok", async () => {
-    const sonuc = await ara(istemciYap("kvkk", html(liste([oge("/Icerik/1/2024-5", baslikOf("A", "01/01/2024", "2024/5"))]))).istemci, {});
-    expect(sonuc).toMatchObject({ toplam: 1, uyarilar: [] });
+  // Sorgusuz liste 36 sayfadır: sayfa bağlantısı kalmadıysa sayfalamanın yapısı değişmiştir, 10 karar listenin tamamı değildir. Aramanın tek sayfası olağandır.
+  test("sayfalama_hic_yoksa_sorgusuz_listede_kaymadir_aramada_degil", async () => {
+    const tek = () => istemciYap("kvkk", html(liste([oge("/Icerik/1/2024-5", baslikOf("A", "01/01/2024", "2024/5"))]))).istemci;
+    const sorgusuz = await ara(tek(), {});
+    expect(sorgusuz).toMatchObject({ toplam: 1, uyarilar: ["ayristirma_kaymasi_olasi"] });
+    expect(kanaryaSonucuNedenli("kvkk", 1, { tamam: true, veri: sorgusuz }, 0).neden).toBe("kayma_uyarisi");
+    expect(await ara(tek(), { sorgu: "açık rıza" })).toMatchObject({ toplam: 1, uyarilar: [] });
   });
 });
 

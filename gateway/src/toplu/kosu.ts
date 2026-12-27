@@ -133,10 +133,11 @@ export type AramaKosusu = { kosu: Kosu; neden: Neden | null; zarf: Zarf | null; 
 
 const bitmedi = (b: Bitmeyen): AramaKosusu => ({ kosu: b.gecersiz ? "gecersiz" : "yapilamadi", neden: b.neden, zarf: null, yalnizArsiv: false });
 
-/** Arşive bakılamadıysa nedeni. Kayıt gelen işte yalnız uyarıdır (döküm «arşive tam bakılamadı» der); kayıt gelmeyen işte boşluğu açıklayabilecek tek yer odur. */
+/** Arşive bakılamadıysa nedeni. Kayıt gelen işte yalnız uyarıdır (döküm «arşive tam bakılamadı» der); kayıt gelmeyen işte boşluğu açıklayabilecek tek yer odur. Kurulumda arşiv yoksa beklemek işe yaramaz: sebebi söyler. */
 function arsivEksigi(z: Zarf): Neden | null {
   if (z.uyari.includes(OKUMA_KOTASI_UYARISI)) return "okuma_payi";
-  return z.kaynaklar_durumu.some((k) => k.kaynak === ARSIV_KAYNAGI && k.durum === "erisilemedi") ? "kaynak_engeli" : null;
+  const arsiv = z.kaynaklar_durumu.find((k) => k.kaynak === ARSIV_KAYNAGI && k.durum === "erisilemedi");
+  return arsiv === undefined ? null : arsiv.sebep !== null && KAYIT_GELMEYEN.has(arsiv.sebep) ? "kayit_gelmedi" : "kaynak_engeli";
 }
 
 /** Eksik kalan iş içerik verdiyse yarımdır, vermediyse yapılamamıştır (boş sayfa «yok» okunmasın). Kaynağın yanıt verip kayıt vermediği iş koşmuştur: içeriksiz de yarımdır, satırı aracın notlarını taşır. */
@@ -271,7 +272,7 @@ export async function metinKos(pay: CagriPayi, is: CozulmusIs<BelgeAraci>, azami
   const arsivSebebi = zarf.kaynaklar_durumu.find((k) => k.kaynak === ARSIV_KAYNAGI)?.sebep ?? null;
   const arsivin = (canli === "kayit_gelmedi" || arsivde) && !(arsivSebebi !== null && KAYIT_GELMEYEN.has(arsivSebebi)) ? arsivEksigi(zarf) : null;
   const neden = arsivin ?? canli;
-  const nedenHali = arsivin !== null ? "arsiv" : bagliDegilMi(zarf) ? "kaynak_bagli_degil" : arsivde ? "yalniz_arsiv" : null;
+  const nedenHali = arsivin !== null ? "arsiv" : bagliDegilMi(zarf) ? (arsivde ? "arsiv_yok" : "kaynak_bagli_degil") : arsivde ? "yalniz_arsiv" : null;
   if (neden === null && !bos && mevzuat !== null) bellek.okunan.add(mevzuat);
   return { kosu: neden === null ? "tam" : eksikKosu(bos, neden), neden, nedenHali, zarf: retNotuyla(zarf, kosan) };
 }

@@ -29,6 +29,7 @@ kanarya:
   govde: {}
   # 25 Aralık 2026'da kaydedilen gerçek yanıtta ağsız okunan: 10 karar.
   beklenen_en_az: 10
+  beklenen_toplam: 3000 # 27 Aralık 2026'da 5.105
   # Doğrulama ağsızdır: kaydedilen o yanıtta, kapının kendi koduyla (25 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
   elle_dogrulandi: "2026-12-25"
 payda_notu: "Sitenin listesinde 5.105 Kurul kararı, sayfa başına 10 (25 Aralık 2026). Kararın metni kişi adları ve tanınmayan sözler gizlenerek verilir."
@@ -65,4 +66,4 @@ genel_adaptor:
   metin: "tam"
   izinli_basliklar: []
   belge: null
-  sabit_not: "tihek: listede karar tarihi yazmaz, metni okunan kararda belgeden alınır. daire alanındaki özet kurumun kendi kapatmasıyla («…») gelir, süzülmez; uzunu «[kısaltıldı]» ile biter. Metin süzülür: taraf ve imza verilmez, […] gizlenen sözdür (ad ya da sözlükte olmayan). Tam metin resmî bağlantıda"
+  sabit_not: "tihek: listede karar tarihi yazmaz, metni okunan kararda belgeden alınır. Özet ve metin süzülür: «…» kurumun kapattığı addır, […] gizlenen sözdür (ad ya da sözlükte olmayan); uzun özet «[kısaltıldı]» ile biter. Metinde taraf ve imza verilmez. Tam metin resmî bağlantıda"

@@ -70,6 +70,22 @@ def test_yorum_islem_yonergesi_cdata_ve_varliklar(girdi, beklenen):
     assert html_metne(girdi) == beklenen
 
 
+@pytest.mark.parametrize(
+    ("girdi", "beklenen"),
+    [
+        ("<p>Karar&#xE0001;&#xE0049;&#xE007F; metni</p>", "Karar metni"),  # etiket harfleri: ekranda görünmez, metinde okunur
+        ("<p>x&#x202E;y&#x202C; &#x2066;z&#x2069;</p>", "xy z"),
+        ("<p>a&lrm;b&rlm;c&#x61C;d</p>", "abcd"),
+        ("<p>a &#x202E; b</p><p>&#x202E;&#xE0041;</p>c", "a b\nc"),  # atılan karakterden çift boşluk ya da boş satır kalmaz
+        ("<p>a&#xE0080;b&#x200D;c</p>", "a\U000e0080b\u200dc"),  # yalnız o iki aralık atılır
+        ("<p>hâkim, millî, i&#x307;şçi, a&#x302;, kâ&#xAD;ğıt</p>", "hâkim, millî, i\u0307şçi, a\u0302, kâ\xadğıt"),  # şapka, birleştirici işaret ve yumuşak tire kalır
+        ('<p hidden>a</p><p style="display:none">b</p>', "a\nb"),  # gizli bölüm atılmaz: resmî site açılır bölümü böyle yazıyor olabilir
+    ],
+)
+def test_gorunmez_yonerge_karakterleri_metne_girmez(girdi, beklenen):
+    assert html_metne(girdi) == beklenen
+
+
 # --- blok / hücre ayırıcıları, örtük kapanışlar ---------------------------------------------------
 
 

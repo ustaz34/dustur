@@ -68,7 +68,7 @@ describe("toplu-taslaklar.json: biçim ve dağılım", () => {
     expect({ madde: say(kanunlar, "aday"), karar: say(kararlar, "aday") }).toEqual({ madde: 20, karar: 20 });
     expect({ yakin: say(kararlar, "yakin_kayit"), tarih: say(kararlar, "tarih") }).toEqual({ yakin: 8, tarih: 6 });
     expect({ danistay: say(kararlar, "bilinmiyor"), madde: say(kanunlar, "bilinmiyor") }).toEqual({ danistay: 3, madde: 3 });
-    expect(say(kanunlar, "yakin_kayit") + say(kanunlar, "tarih"), "madde atıfında yakın kayıt ve tarih olmaz").toBe(0);
+    expect(say(kanunlar, "yakin_kayit") + say(kanunlar, "tarih"), "madde atfında yakın kayıt ve tarih olmaz").toBe(0);
   });
 
   test("iki_yari_ayni_yukte: bozukların türü 1–10 ile 11–20 arasında aynı sayıdadır", () => {
@@ -87,7 +87,7 @@ describe("toplu-taslaklar.json: biçim ve dağılım", () => {
         expect(a.konu.length, `taslak ${t.no} ${a.ad}`).toBeLessThanOrEqual(120);
         expect(a.konu, "konu sayaçta tırnak içinde aranır").not.toContain('"');
       }
-      // Sayaç, `kalanlar`daki aday aramasını atıfına konusundan bağlar.
+      // Sayaç, `kalanlar`daki aday aramasını atfına konusundan bağlar.
       const aranan = t.atiflar.map((a) => a.konu);
       expect(new Set(aranan).size, `taslak ${t.no}: yinelenen konu`).toBe(aranan.length);
       expect(JSON.stringify({ atiflar: t.atiflar.map(({ ad, atif, konu }) => ({ ad, atif, konu })) }).length, `taslak ${t.no}`).toBeLessThanOrEqual(8_000);
@@ -108,7 +108,7 @@ describe("toplu-taslaklar.json: atıflar", () => {
     for (const t of SET) {
       const d = atiflariAyiklaDetay(t.metin);
       expect(d.atiflar, `taslak ${t.no}`).toEqual(t.atiflar.map((a) => tekAtif(a.atif)));
-      // Zincirden ya da tanımdan gelen atıfa «yok» denmez: `aday` beklenen madde metin yolunda `bilinmiyor` alırdı.
+      // Zincirden ya da tanımdan gelen atfa «yok» denmez: `aday` beklenen madde metin yolunda `bilinmiyor` alırdı.
       expect([d.ayiklanamayanNumara, d.cozulemeyenKanunMaddesi, d.gecersizFikra.size, d.tanimdanGelen.size, d.zincirdenGelen.size], `taslak ${t.no}`).toEqual([0, 0, 0, 0, 0]);
     }
   });

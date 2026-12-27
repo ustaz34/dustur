@@ -92,6 +92,23 @@ describe("mevzuat_tarihce", () => {
     expect(zarf.agent_action_hint).toBe("proceed_with_caveat");
   });
 
+  test("metnin_gununden_sonrasi_sorulunca_bakilamadigi_soylenir", async () => {
+    await yazBelge(ab, kanun("4857"), IS_KANUNU, tohum({ dipnotlar: DIPNOTLAR, degisiklik_tablosu: "5763\n3\n26/5/2008\n6552\n3\n11/9/2014" })); // metin 15 Aralık 2026 günlü
+    const sor = async (aralik: Record<string, unknown>) => {
+      const { zarf } = await cagir({ mevzuat_no: "4857", ...aralik });
+      const notlar = zarf.sorgu_yorumu.notlar.join("\n");
+      expect(yasakSozBul(notlar)).toEqual([]);
+      return { toplam: zarf.toplam, ipucu: zarf.agent_action_hint, sonrasi: notlar.includes("2026-12-15 sonrasına bakılamadı"), bos: notlar.includes("verilen aralıkta değişiklik notu bulunamadı: bu, değişiklik olmadığını göstermez") };
+    };
+    const CEKINCE = "proceed_with_caveat";
+    expect(await sor({ bas: "2026-12-16" })).toEqual({ toplam: 0, ipucu: CEKINCE, sonrasi: true, bos: true });
+    expect(await sor({ bas: "2026-12-16", bit: "2026-12-20" })).toEqual({ toplam: 0, ipucu: CEKINCE, sonrasi: true, bos: true });
+    expect(await sor({ bas: "2014-01-01" })).toEqual({ toplam: 1, ipucu: CEKINCE, sonrasi: true, bos: false }); // bugüne kadar demektir
+    expect(await sor({ bas: "2015-01-01", bit: "2016-01-01" })).toEqual({ toplam: 0, ipucu: CEKINCE, sonrasi: false, bos: true });
+    expect(await sor({ bas: "2006-01-01", bit: "2026-12-15" })).toEqual({ toplam: 3, ipucu: "auto_proceed", sonrasi: false, bos: false });
+    expect(await sor({})).toEqual({ toplam: 4, ipucu: "auto_proceed", sonrasi: false, bos: false });
+  });
+
   test("onceki_ham_surum_birebir_doner_ayni_metin_yinelenmez", async () => {
     const html = (soz: string, dipnot = "") => `<html><body><p>Madde 1 – Amaç.</p><p>Madde 3 – Bildirim ${soz} içinde yapılır.${dipnot}</p><p>Madde 4 – Bu Kanunu Cumhurbaşkanı yürütür.</p></body></html>`;
     const kunye = kanun("4857", { kaynak: "bedesten", kimlik: "bedesten_mevzuat:103054" });
