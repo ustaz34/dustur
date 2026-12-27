@@ -27,8 +27,13 @@ const BUYUK_IZINLI = new Set(["gateway/test/kaynak/altin/html.json"]); // Python
 
 /** İkili dosya izin listesi: elle kurulan, yazı tipi gömülü olmayan küçük sınama PDF'leri. */
 const IKILI_IZINLI = [/^gateway\/test\/kaynak\/altin\/pdf\/[a-z_]+\.pdf$/, /^docs\/gorsel\/[a-z-]+\.svg$/];
-/** Depo görselinde izin verilenler yalnız bunlardır; başka her etiket, nitelik ya da bildirim (betik, olay, dış bağlantı, stil) `etkin-svg`dir. */
+/** Depo görselinde izin verilenler yalnız bunlardır; başka her etiket, nitelik ya da bildirim (betik, olay, dış bağlantı, serbest stil) `etkin-svg`dir. */
 const DUZ_SVG = /^\s*<svg(?: (?:xmlns|viewBox|width|height|role|aria-label)="[^"<>&]*")*\s*(?:\/>|>(?:\s|<path(?: (?:fill|d)="[#\w\s.,-]*")*\s*\/>)*<\/svg>)\s*$/;
+/** Hareketli başlık: tek `<style>`, yalnız `prefers-reduced-motion:no-preference` altında ve yalnız hareket özellikleriyle; tırnak, ters bölü, `url` ve öbür `@` kuralları girmez. */
+const BILDIRIM = /(?:animation(?:-delay|-timing-function)?|transform(?:-origin)?|opacity):(?![^;{}]*url)[\w .,%()-]+/.source;
+const BILDIRIMLER = `\\{${BILDIRIM}(?:;${BILDIRIM})*\\}`;
+const HAREKET = `(?:@media \\(prefers-reduced-motion:no-preference\\)\\{(?:\\.[a-z][a-z0-9]*${BILDIRIMLER})+\\}|@keyframes [a-z]+\\{(?:\\d{1,3}%${BILDIRIMLER})+\\})+`;
+const HAREKETLI_SVG = new RegExp(`^<svg(?: (?:xmlns|viewBox|width|height|role|aria-label)="[^"<>&]*")*><style>${HAREKET}</style>(?:<g class="[a-z0-9 ]+">|</g>|<path(?: (?:class|fill|d)="[#\\w\\s.,-]*")*/>)*</svg>\\s*$`);
 const IKILI_UZANTI = /\.(pdf|docx?|xlsx?|pptx?|odt|ttf|otf|ttc|woff2?|eot|png|jpe?g|gif|webp|ico|svg|bmp|tiff?|zip|gz|tgz|br|zst|7z|rar|bin|exe|dll|wasm|parquet|sqlite3?|db|mp[34]|p12|pfx|jks)$/i;
 
 /** Özel anahtar başlığı taşıyabilen iki dosya: yapay anahtar (kendi zincirinden başka hiçbir şeyi imzalamaz; `gateway/test/fixtures/tls-koprusu/README.md`) ve bozuk PEM'in reddini sınayan dosya. */
@@ -66,6 +71,8 @@ const UUID = /(?<![0-9a-f-])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9
 const HEX32 = /(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])/gi;
 const EPOSTA_ALANI = /^((?:[\p{L}\d-]{1,63}\.){1,8}\p{L}{2,24})/u;
 
+/** Kökteki README'nin tanıtım videosu: GitHub'a yüklenen dosyanın adresi, satırda tek başına (GitHub oynatıcıyı yalnız öyle kurar). Kimlik dosyanındır, hesabın değil. */
+const VIDEO_SATIRI = /^https:\/\/github\.com\/user-attachments\/assets\/[0-9a-f-]{36}\s*$/;
 /** Dosya belge ya da yapılandırma mı: UUID'nin yalnız adres içinde geçebileceği yerler. */
 const belgeMi = (yol) => /\.(md|ya?ml|toml|jsonc|sql)$/i.test(yol) || yol.startsWith("docs/");
 /** Belge kimliği olarak onaltılık değer ya da UUID kullanan kamu kaynakları; kimlik ancak bunların adresinde sızıntı sayılmaz. */
@@ -128,7 +135,7 @@ function satirDenetle(yol, satir, ekle) {
     for (const m of satir.matchAll(re)) if (!yapay.test(m[0]) && (cloudflareAdresindeMi(satir, m.index, m[0].length) || !(izinli || kamuAdresindeMi(satir, m.index)))) ekle("hesap-kimligi");
   };
   kimlikAra(HEX32, /^(.)\1+$/, HEX32_IZINLI.some((r) => r.test(yol)));
-  kimlikAra(UUID, YER_TUTUCU, !belgeMi(yol) || UUID_IZINLI.has(yol));
+  kimlikAra(UUID, YER_TUTUCU, !belgeMi(yol) || UUID_IZINLI.has(yol) || (yol === "README.md" && VIDEO_SATIRI.test(satir)));
   if (OZEL_ANAHTAR.test(satir) && !ANAHTAR_IZINLI.has(yol)) ekle("ozel-anahtar");
   if (/(^|\/)wrangler[^/]*\.jsonc?$/.test(yol)) wranglerSatiri(satir, ekle);
   if (yol.endsWith(".md")) for (const d of DISLANAN) if (satir.includes(d)) ekle("dislanana-isaret");
@@ -176,7 +183,7 @@ export function denetle(dosyalar, yasak = []) {
     if (bayt.length > AZAMI_BAYT && !BUYUK_IZINLI.has(yol)) ekle("buyuk-dosya");
     const ikili = ikiliMi(yol, bayt);
     if (ikili && !IKILI_IZINLI.some((r) => r.test(yol))) ekle("ikili-dosya");
-    else if (yol.endsWith(".svg") && !DUZ_SVG.test(bayt.toString("utf8"))) ekle("etkin-svg");
+    else if (yol.endsWith(".svg") && !DUZ_SVG.test(bayt.toString("utf8")) && !HAREKETLI_SVG.test(bayt.toString("utf8"))) ekle("etkin-svg");
     const metin = bayt.toString(ikili ? "latin1" : "utf8");
     metin.split("\n").forEach((satir, i) => {
       const gorulen = new Set();

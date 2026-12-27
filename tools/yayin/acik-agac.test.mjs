@@ -49,6 +49,10 @@ const IHLALLER = [
   ["hesap-kimligi", "docs/a.md", `https://baska.example/${HEX32}`],
   ["hesap-kimligi", "docs/a.md", `https://baska.example/?d=www.rekabet.gov.tr/${UUID}`],
   ["hesap-kimligi", "docs/a.md", `https://www.rekabet.gov.tr@baska.example/${UUID}`],
+  // Video izni yalnız kökteki README'de ve satırda tek başına duran adres içindir.
+  ["hesap-kimligi", "docs/a.md", `https://github.com/user-attachments/assets/${UUID}`],
+  ["hesap-kimligi", "README.md", `bakın: https://github.com/user-attachments/assets/${UUID}`],
+  ["hesap-kimligi", "README.md", `https://github.com/user-attachments/assets/${UUID} ${UUID}`],
   ["hesap-kimligi", "gateway/test/kaynak/altin/html.json", `"https://dash.${"cloudflare"}.com/${HEX32}"`],
   // Özel anahtar: başlık satırı tek başına yeter.
   ["ozel-anahtar", "a.pem", `-----BEGIN ${"PRIVATE"} KEY-----\nMIIB\n`],
@@ -74,6 +78,13 @@ const IHLALLER = [
   ["etkin-svg", "docs/gorsel/a.svg", '<svg><image xlink:href="data:x"/></svg>'],
   ["etkin-svg", "docs/gorsel/a.svg", "<svg><style>@import url(x)</style></svg>"],
   ["etkin-svg", "docs/gorsel/a.svg", '<svg><path fill="url(#a)"/></svg>'],
+  // Hareketli başlığın izni dardır: koşulsuz hareket, başka özellik, başka @ kuralı, dış kaynak ve olay geçmez.
+  ["etkin-svg", "docs/gorsel/a.svg", "<svg><style>.c{animation:otur 1s both}</style><path d=\"M0 0\"/></svg>"],
+  ["etkin-svg", "docs/gorsel/a.svg", "<svg><style>@media (prefers-reduced-motion:no-preference){.c{background:red}}</style><path d=\"M0 0\"/></svg>"],
+  ["etkin-svg", "docs/gorsel/a.svg", "<svg><style>@media (prefers-reduced-motion:no-preference){.c{animation:url(x) 1s}}</style><path d=\"M0 0\"/></svg>"],
+  ["etkin-svg", "docs/gorsel/a.svg", "<svg><style>@media (prefers-reduced-motion:no-preference){.c{opacity:1}}@font-face{opacity:1}</style><path d=\"M0 0\"/></svg>"],
+  ["etkin-svg", "docs/gorsel/a.svg", "<svg><style>@media (prefers-reduced-motion:no-preference){.c{opacity:1}}</style><g class=\"c\" onclick=\"x()\"></g></svg>"],
+  ["etkin-svg", "docs/gorsel/a.svg", "<svg><style>@media (prefers-reduced-motion:no-preference){.c{opacity:1}}</style><script>1</script></svg>"],
   ["etkin-svg", "docs/gorsel/a.svg", '<!DOCTYPE svg [<!ENTITY a "b">]><svg/>'],
   ["ikili-dosya", "a.txt", Buffer.from([65, 0, 66])],
   ["kirik-baglanti", "docs/a.md", "[yok](olmayan.md)"],
@@ -103,6 +114,15 @@ test("yasak dosyasının baytları: BOM'lu UTF-8 okunur; NUL baytı (UTF-16) ve 
 
 test("depo görseli: yalnız çizgi taşıyan SVG geçer", () => {
   assert.deepEqual(kurallar({ ...TEMIZ, "docs/gorsel/dustur-acik.svg": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" role="img" aria-label="Düstur"><path fill="#2B2578" d="M0 0H8V8Z"/></svg>\n' }), []);
+});
+
+test("depo görseli: hareketi yalnız azaltma istenmediğinde oynayan SVG geçer", () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" role="img" aria-label="Düstur"><style>@media (prefers-reduced-motion:no-preference){.c{transform-origin:0 8px;animation:otur 0.46s cubic-bezier(.3,.7,.2,1) 1.4s both}}@keyframes otur{0%{opacity:0;transform:translateY(-38px) scale(0.89)}100%{opacity:1;transform:translateY(0)}}</style><g class="c c1"><path class="s" fill="#2B2578" d="M0 0H8V8Z"/></g></svg>\n';
+  assert.deepEqual(kurallar({ ...TEMIZ, "docs/gorsel/dustur-acik.svg": svg }), []);
+});
+
+test("kökteki README'nin tanıtım videosu geçer", () => {
+  assert.deepEqual(kurallar({ "README.md": `giriş:\n\nhttps://github.com/user-attachments/assets/${UUID}\n` }), []);
 });
 
 test("kökteki README'nin rozeti ve HTML görseli geçer", () => {

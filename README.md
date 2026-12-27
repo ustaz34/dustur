@@ -1,27 +1,72 @@
 <h1>
   <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/gorsel/dustur-koyu-durgun.svg">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/gorsel/dustur-acik-durgun.svg">
     <source media="(prefers-color-scheme: dark)" srcset="docs/gorsel/dustur-koyu.svg">
-    <img src="docs/gorsel/dustur-acik.svg" alt="Düstur" width="399">
+    <img src="docs/gorsel/dustur-acik.svg" alt="Düstur" width="560">
   </picture>
 </h1>
 
-[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
-
 **Düstur**, yapay zekâ ajanınıza Türk hukukunun resmî kaynaklarını açan, kendi Cloudflare hesabınızda çalışan bir MCP sunucusudur. Ajan mevzuatı, mahkeme ve kurul kararlarını, Resmî Gazete'yi kaynağından okur; her yanıt künyeyi, resmî bağlantıyı ve kaynağa ulaşılıp ulaşılamadığını taşır.
 
-**Kimin için:** ürününü Türkiye'ye uyumlu yapmak isteyen geliştiriciler ve hukuk araştırması yapan ajanlar. Avukatın yerini tutmaz, hukuki görüş vermez; içeriğini bir hukukçu onaylamamıştır.
+**Kimin için:** ürününü Türkiye'ye uyumlu yapmak isteyen geliştiriciler ve hukuk araştırması yapan ajanlar.
 
-Buradan başlayın: [kurulum](#kendi-cloudflare-hesabında-kur), [Claude Code'a bağlama](#claude-codea-bağla), [kaynakların kullanım koşulları](docs/kaynak-kosullari.md), [yayın notları](docs/yayin-notlari.md).
+**Hukuki görüş değildir:** avukatın yerini tutmaz, içeriğini bir hukukçu onaylamamıştır.
 
-## Neler sorulabilir
+Buradan başlayın: [kurulum](#kendi-cloudflare-hesabında-kur), [Claude Code'a bağlama](#claude-codea-bağla), [araçlar](#araçlar), [kaynakların kullanım koşulları](docs/kaynak-kosullari.md), [yayın notları](docs/yayin-notlari.md).
 
-Bağladıktan sonra ajanınıza sıradan cümlelerle sorarsınız:
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
-- «İnternetten satış yaptım, müşteri 1 Aralık'ta teslim aldı. Cayma süresi ne zaman bitiyor?»
-- «Kira tespit davasında Yargıtay'ın son kararlarını bul, künyelerini ve bağlantılarını ver.»
-- «Bu veritabanı şemasında KVKK açısından nelere dikkat etmeliyim?»
+81 saniyede ne olduğu ve ne yaptığı (konuşma yok, sözler ekranda yazıyor):
 
-İlk soruda ajan `hesapla` aracını çağırır. Yanıtın kısaltılmış hâli:
+https://github.com/user-attachments/assets/ae28381c-ff3b-448e-93d3-7ba537671f49
+
+## Üç soru, üç yanıt
+
+Bağladıktan sonra ajanınıza sıradan cümlelerle sorarsınız. Aşağıdaki yanıtlar 27 Aralık 2026'da yayındaki sürümden alındı, burada kısaltıldı.
+
+### «İnternetten satış yaptım, müşteri 1 Aralık'ta teslim aldı. Cayma süresi ne zaman bitiyor?»
+
+<img align="left" src="docs/gorsel/cilt-tuketici.svg" alt="Raftan çekilen cilt: 6502 sayılı Kanun, madde 48" width="80">
+
+**En erken 14 Aralık 2026 Pazartesi, en geç 15 Aralık 2026 Salı.**
+
+6502 sayılı Kanunda gün sayma kuralı yok, bu yüzden iki okuma var: ilk gün sayılırsa süre 14 Aralık'ta, sayılmazsa 15 Aralık'ta biter. Satıcıysanız müşterinin en geç tarihe kadar gönderdiği bildirimi, size sonra ulaşsa bile, geri çevirmeyin.
+
+Dayanak, [6502 m. 48/4](https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=6502&MevzuatTur=1&MevzuatTertip=5): «Tüketici, on dört gün içinde herhangi bir gerekçe göstermeksizin ve cezai şart ödemeksizin sözleşmeden cayma hakkına sahiptir.» Hesap, tüketicinin cayma hakkı konusunda gerektiği gibi bilgilendirildiğini kabul eder.<br clear="left">
+
+### «Kira tespit davasında Yargıtay'ın son kararlarını bul, künyelerini ve bağlantılarını ver.»
+
+<img align="left" src="docs/gorsel/cilt-borclar.svg" alt="Raftan çekilen cilt: 6098 sayılı Kanun, madde 344" width="80">
+
+**5. Hukuk Dairesi**, 5 Ekim 2026: E. 2026/19903, K. 2026/14509 ([resmî metin](https://mevzuat.adalet.gov.tr/ictihat/1243416300))
+
+**12. Hukuk Dairesi**, 24 Eylül 2026: E. 2026/2003, K. 2026/5643 ([resmî metin](https://mevzuat.adalet.gov.tr/ictihat/1241212100))
+
+**5. Hukuk Dairesi**, 21 Eylül 2026: E. 2026/3972, K. 2026/13508 ([resmî metin](https://mevzuat.adalet.gov.tr/ictihat/1239926600))
+
+Burada yalnız künye var; kararın ne dediği metnindedir. Karara dayanmadan metnini okuyun.<br clear="left">
+
+### «Kayıt formunda telefon ve doğum tarihi topluyoruz. KVKK açısından nelere dikkat etmeliyim?»
+
+<img align="left" src="docs/gorsel/cilt-kisisel-veri.svg" alt="Raftan çekilen cilt: 6698 sayılı Kanun, madde 10" width="80">
+
+**m. 10:** aydınlatma yükümlülüğü doğar; kişiye verilecek zorunlu bilgiler bu maddededir.
+
+**m. 7:** işlemeyi gerektiren sebep kalkınca veri silinir, yok edilir ya da anonim hâle getirilir.
+
+**m. 12/5:** veri kanuni olmayan yollarla başkalarının eline geçerse bu, en kısa sürede ilgilisine ve Kurula bildirilir.
+
+Yanıttaki yükümlülüklerin üçü bunlar (dayanak: [6698 sayılı Kanun](https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=6698&MevzuatTur=1&MevzuatTertip=5)). Listede olmayan yükümlülük yok demek değildir. Şemanızı da gösterebilirsiniz: «Bu veritabanı şemasında KVKK açısından nelere dikkat etmeliyim?»<br clear="left">
+
+### Ajan ne görür
+
+Bütün araçlar aynı zarfı kullanır. Kaynağa ulaşılamazsa `durum: "kaynak_erisilemedi"` ve nedeni döner; bu, «sonuç yok» demek değildir.
+
+<details>
+<summary>İlk sorunun ham yanıtı (JSON)</summary>
+
+İlk soruda ajan `hesapla` aracını çağırır. Yanıtın kısaltılmış hâli; `metin_karsilastirilamadi` uyarısı arşivsiz kurulumda görünür:
 
 ```json
 {
@@ -40,29 +85,65 @@ Bağladıktan sonra ajanınıza sıradan cümlelerle sorarsınız:
 }
 ```
 
-Bütün araçlar aynı zarfı kullanır. Kaynağa ulaşılamazsa `durum: "kaynak_erisilemedi"` ve nedeni döner; bu, «sonuç yok» demek değildir.
+</details>
 
 ## Kendi Cloudflare hesabında kur
 
-En kısa yol; Docker, alan adı ve veritabanı istemez. Komutların tamamı ve PowerShell karşılıkları: [`docs/kurulum.md`, «En kısa yol»](docs/kurulum.md#en-kısa-yol).
+En kısa yol; Docker, alan adı ve veritabanı istemez. Bloklar bash içindir; PowerShell karşılıkları ve ayrıntılar: [`docs/kurulum.md`, «En kısa yol»](docs/kurulum.md#en-kısa-yol).
 
-1. Ücretsiz bir [Cloudflare hesabı](https://dash.cloudflare.com/sign-up) açın; Node.js 24.15.0 kurun.
-2. [`docs/kaynak-kosullari.md`](docs/kaynak-kosullari.md) belgesini okuyun: bazı kaynaklar yalnız kişisel kullanıma açıktır.
-3. Depoyu `git clone` ile alın (ZIP'te bazı denetimler çalışmaz), `gateway/` dizininde `npm ci` koşturun.
-4. `npx wrangler login` ile hesabınıza girin.
-5. `npm run kisa-yapilandirma` ile yapılandırmanızı üretin.
-6. `npx wrangler deploy -c wrangler.yerel-kisa.jsonc` ile yayımlayın; çıktıdaki `workers.dev` adresinizi not edin.
-7. Bir anahtar üretip `GELISTIRME_API_ANAHTARI` adıyla secret olarak verin.
-8. Adresinizi, iletişim adresinizi ve `ORTAM:gelistirme` değerini vererek yeniden yayımlayın.
-9. Claude Code'a bağlayın (aşağıda).
+1. Ücretsiz bir [Cloudflare hesabı](https://dash.cloudflare.com/sign-up) açın, Node.js 24.15.0 kurun. [`docs/kaynak-kosullari.md`](docs/kaynak-kosullari.md) belgesini okuyun: bazı kaynaklar yalnız kişisel kullanıma açıktır.
 
-Bu kurulumda canlı kaynaklar, süre hesabı ve uyum denetimi çalışır. Arşiv, kanun geçmişi ve takibi, madde metninde konu araması, makale künyeleri ve KVKK kurul kararları yoktur; onlar için aynı belgedeki tam kuruluma geçin.
+2. Depoyu alın, hesabınıza girin, yapılandırmanızı üretin. ZIP indirmeyin: bazı denetimler onda çalışmaz.
+
+   ```sh
+   git clone https://github.com/ustaz34/dustur.git
+   cd dustur/gateway
+   npm ci
+   npx wrangler login
+   npm run kisa-yapilandirma
+   ```
+
+3. Yayımlayın; çıktıdaki `workers.dev` adresinizi not edin.
+
+   ```sh
+   npx wrangler deploy -c wrangler.yerel-kisa.jsonc
+   ```
+
+4. Bir anahtar üretip `GELISTIRME_API_ANAHTARI` adıyla secret olarak verin. Anahtarı hemen parola yöneticinize kaydedin: Cloudflare onu bir daha göstermez.
+
+   ```sh
+   export HUKUK_MCP_ANAHTARI="$(node -p "require('crypto').randomBytes(48).toString('base64url')")"
+   printf '%s' "$HUKUK_MCP_ANAHTARI" | npx wrangler secret put GELISTIRME_API_ANAHTARI -c wrangler.yerel-kisa.jsonc
+   ```
+
+5. Kendi adresinizi ve iletişim adresinizi yazıp yeniden yayımlayın. İletişim adresi (bir site adresi) kaynaklara giden isteklerde görünür; boşsa hiç istek çıkmaz. Üç değeri her yeniden yayında verin: verilmezse kapı kapanır.
+
+   ```sh
+   npx wrangler deploy -c wrangler.yerel-kisa.jsonc \
+     --var "MCP_RESOURCE:https://ustaz-hukuk.<alt-alan>.workers.dev/mcp" \
+     --var "ORTAM:gelistirme" \
+     --var "UA_ILETISIM:<iletişim adresiniz>"
+   ```
+
+6. [Claude Code'a bağlayın](#claude-codea-bağla).
+
+Bu kurulumda canlı kaynaklar, süre hesabı ve uyum denetimi çalışır. Arşiv, kanun geçmişi ve takibi, madde metninde konu araması, makale künyeleri ve KVKK kurul kararları yoktur; onlar için tam kuruluma geçin.
+
+**Kapıyı 13 Haziran 2027'ye kadar güncelleyin:** sürelerin doğrulaması o gün dolar, sonrasında `hesapla` tarih vermez.
+
+### Tam kurulum
+
+**Adım adım rehber: [`docs/kurulum.md`](docs/kurulum.md)** (önkoşullar, Cloudflare kaynakları, TLS köprüsü, deploy sırası, Access, maliyet ve tavan dışı kalemler). Sıra önemlidir: kaynaklar ve köprü kapıdan **önce** açılır. Arşiv boş başlar: madde metninde konu araması için `mevzuat-tohum` adımını da koşturun (15. adım).
+
+Her kurulum **tek sahiplidir**: kendi Cloudflare hesabınızda, kendi anahtarlarınız, Access ayarlarınız ve kaynaklara giden isteklerin iletişim adresiyle çalışır. Alan adı gerekmez (`workers.dev`).
 
 ## Claude Code'a bağla
 
 İki yol var; kapının `ORTAM` değeri hangisinin açık olduğunu belirler.
 
-**Anahtarla** (`ORTAM=gelistirme`; en kısa yol bunu kurar). Yalnız sizin kullanacağınız kurulum içindir. Anahtarı `HUKUK_MCP_ANAHTARI` ortam değişkenine koyun, projenizin `.mcp.json` dosyasına yazın:
+### Anahtarla
+
+`ORTAM=gelistirme`; en kısa yol bunu kurar. Yalnız sizin kullanacağınız kurulum içindir. Anahtarı `HUKUK_MCP_ANAHTARI` ortam değişkenine koyun, projenizin `.mcp.json` dosyasına yazın:
 
 ```json
 {
@@ -82,13 +163,63 @@ Bütün projelerinizde kullanmak için aynı ayarı komutla ekleyin; tek tırnak
 claude mcp add --transport http --scope user turk-hukuku 'https://ustaz-hukuk.<alt-alan>.workers.dev/mcp' --header 'Authorization: Bearer ${HUKUK_MCP_ANAHTARI}'
 ```
 
-Ajanınız kapıya bağlıyken bile resmî sitelere kendi ağınızdan gidebilir (WebFetch, `curl`). İstemiyorsanız projenizin `CLAUDE.md` dosyasına «Türk hukuku için yalnız turk-hukuku MCP'sini kullan, .gov.tr adreslerine doğrudan gitme» yazın.
+Ajanınız kapıya bağlıyken bile resmî sitelere kendi ağınızdan gidebilir (WebFetch, `curl`). İstemiyorsanız projenizin `CLAUDE.md` dosyasına şunu yazın:
 
-**OAuth ile** (`ORTAM=uretim`; varsayılan). Cloudflare Access ister ([`docs/kurulum.md`](docs/kurulum.md) §A.7). Anahtar tutmazsınız; Claude Code'da `/mcp` yazıp tarayıcıda onay verirsiniz. Bu yol testlerle sınandı, canlı bir kurulumda henüz denenmedi.
+```text
+Türk hukuku için yalnız turk-hukuku MCP'sini kullan, .gov.tr adreslerine doğrudan gitme
+```
+
+### OAuth ile
+
+`ORTAM=uretim`; varsayılan. Cloudflare Access ister ([`docs/kurulum.md`](docs/kurulum.md) §A.7). Anahtar tutmazsınız; Claude Code'da `/mcp` yazıp tarayıcıda onay verirsiniz. Bu yol testlerle sınandı, canlı bir kurulumda henüz denenmedi.
 
 ```sh
-claude mcp add --transport http turk-hukuku https://ustaz-hukuk.<alt-alan>.workers.dev/mcp
+claude mcp add --transport http turk-hukuku 'https://ustaz-hukuk.<alt-alan>.workers.dev/mcp'
 ```
+
+## Araçlar
+
+Aracı siz seçmezsiniz; ajan soruya göre çağırır. Girdi sözleşmesi: [`contract/araclar.json`](contract/araclar.json).
+
+### Bul
+
+- `mevzuat_ara`: kanun, yönetmelik, tebliğ ya da tek madde
+- `karar_ara`: Yargıtay, Danıştay, istinaf, ilk derece ve Anayasa Mahkemesi kararları
+- `kurum_karari_ara`: KVKK, Rekabet, SPK, Reklam Kurulu ve öbür kurumların karar, bülten ve genelgeleri
+- `resmi_gazete_ara`: Resmî Gazete'nin bir günde ya da en çok 14 günde yayımladıkları
+- `resmi_veri`: hukuki dayanak sayılmayan resmî belgeler (AB mevzuatı, sözleşmelerin tarafları, istatistikler)
+
+### Oku
+
+- `mevzuat_getir`: kanunun, yönetmeliğin, tebliğin ya da tek maddenin metni
+- `karar_getir`: mahkeme kararının metni
+- `kurum_karari_getir`: kurum kararının, bültenin ya da genelgenin metni
+
+### Doğrula
+
+- `kunye_dogrula`: bir karar ya da kanun maddesi atfı gerçekten var mı, alıntı tutuyor mu
+- `karsi_tez_tara`: aynı konuda farklı sonuca varan kararlar, sonucuna göre gruplu. Ana listeye yalnız konusu mahkemenin kendi gerekçesinde geçen Yargıtay dairesi kararlarını alır ve o cümleyi gösterir; konuların bir bölümünde liste bu yüzden boş kalır ve yanıt bunu söyler. Karara dayanmadan metnini okuyun.
+
+### Hesapla ve denetle
+
+- `hesapla`: yasal sürenin son günü
+- `uyum_kontrol`: yazdığınız özelliğin tetiklediği yükümlülükler, dayanak maddesiyle
+- `sema_tara`: veritabanı şemasındaki kişisel veri sütunları
+
+### İzle
+
+- `mevzuat_tarihce`: kanunun ya da maddenin ne zaman, hangi düzenlemeyle değiştiği
+- `mevzuat_takip`: izlemeye aldığınız kanunda son bakıştan beri değişen var mı (sorunca söyler, bildirim göndermez)
+- `kaynak_saglik`: kaynakların o anki durumu
+
+### Planla ve birleştir
+
+- `yetenek_getir`: hukuki bir işin adım adım planı. Planlar (`gateway/yetenekler/`) MCP Skills uzantısıyla, bu uzantıyı bilmeyen istemciye bu araçla verilir; hukukçu incelemesinden geçmediler.
+- `toplu_sorgu`: birden çok arama, atıf ve belge tek istekte
+
+### Eski adlar
+
+- `ictihat_ara`, `ictihat_getir`, `aym_ara`, `aym_getir`: karar araçlarının eski adları. Yeni işte `karar_ara` ve `karar_getir` kullanın.
 
 ## Ücret
 
@@ -98,54 +229,75 @@ claude mcp add --transport http turk-hukuku https://ustaz-hukuk.<alt-alan>.worke
 
 ## Kapsam
 
-<!-- sayilar: araç, kaynak ve kural sayıları yalnız bu bölümde geçer; araç listesi de buradadır -->
+<!-- sayilar: araç, kaynak, kural, süre ve iş planı sayıları yalnız bu bölümde geçer; araç listesi «Araçlar» bölümündedir -->
 
-27 Aralık 2026: 42 etkin kaynak, 65 uyum kuralı (57'si ajan incelemeli, 8'i taslak), 19 yasal süre.
+27 Aralık 2026: 22 araç, 42 etkin kaynak, 65 uyum kuralı (57'si ajan incelemeli, 8'i taslak), 19 yasal süre, 12 iş planı.
 
-Türk hukukunun resmî kaynaklarına (mevzuat, Resmî Gazete, Anayasa Mahkemesi, Bedesten üzerinden yargı kararları, KVKK ve Rekabet Kurulu kararları, Reklam Kurulu bültenleri, Uyuşmazlık Mahkemesi kararları, SPK bültenleri, RTÜK, Barolar Birliği, HSK, YÖK ve iki bakanlığın karar, genelge ve tarifeleri, TİHEK kararları, KGK duyuruları, üç ilin genel emirleri, dört büyükşehir belediyesinin yönetmelikleri; ayrıca hukuki dayanak sayılmayan resmî veriler: AB ortaklık belgeleri, AB mevzuatının künyesi ve İngilizce metni, ABAD kararlarının künyesi, kurucu antlaşmalar, Lahey sözleşmelerinin ve BM insan hakları sözleşmelerinin tarafları, Ankara meclis kararları, TBMM Kütüphanesi'nin yayın künyeleri, istatistikler) **ajanların ve geliştiricilerin bağlandığı uzak bir MCP kapısı** (Model Context Protocol, Streamable HTTP). Kapı gereken sayfaları açar, okur, yapılandırır ve cevaba **künye, resmî bağlantı ve kaynağın gerçek durumunu** ekler; kaynağa ulaşılamıyorsa bunu «sonuç yok» diye göstermez.
+Mevzuat, Resmî Gazete, mahkeme kararları, kurul ve kurum kararları, üç ilin genel emirleri, dört büyükşehir belediyesinin yönetmelikleri; ayrıca hukuki dayanak sayılmayan resmî veriler. Tam liste aşağıda.
 
-Cloudflare Workers üzerinde çalışan TypeScript bir kapıdır (`gateway/`): kaynak adaptörleri, hız sınırı ve devre kesici uygulayan kova bekçisi (Durable Object), katmanlı bir arşiv (D1 FTS + Vectorize + R2) ve bir uyum katmanı (`uyum_kontrol`, `sema_tara`). 22 araç sunar (girdi sözleşmesi: `contract/araclar.json`):
+Düstur, Türk hukukunun resmî kaynaklarına **ajanların ve geliştiricilerin bağlandığı uzak bir MCP kapısıdır** (Model Context Protocol, Streamable HTTP). Kapı gereken sayfaları açar, okur, yapılandırır ve cevaba **künye, resmî bağlantı ve kaynağın gerçek durumunu** ekler; kaynağa ulaşılamıyorsa bunu «sonuç yok» diye göstermez.
 
-| Araç | Ne sorulur |
+Mahkeme düzeyi verilmeyen karar araması yalnız Yargıtay ve Danıştay'ı tarar. Doğrudan Yargıtay API'si kapalıdır; Yargıtay kararları Bedesten üzerinden gelir.
+
+<details>
+<summary>Kaynakların tam listesi</summary>
+
+**Mevzuat, mahkemeler ve kurumlar.** «Yalnız künye ve bağlantı» yazmayanların metni de okunur.
+
+| Kaynak | Ne verir |
 |---|---|
-| `mevzuat_ara`, `mevzuat_getir` | Kanun, yönetmelik, tebliğ ya da tek madde: bulma ve metin |
-| `mevzuat_tarihce` | Kanunun ya da maddenin ne zaman, hangi düzenlemeyle değiştiği |
-| `mevzuat_takip` | İzlemeye aldığınız kanunda son bakıştan beri değişen var mı (sorunca söyler, bildirim göndermez) |
-| `karar_ara`, `karar_getir` | Yargıtay, Danıştay, istinaf, ilk derece ve Anayasa Mahkemesi kararları: arama ve metin |
-| `karsi_tez_tara` | Aynı konuda farklı sonuca varan kararlar, sonucuna göre gruplu |
-| `kunye_dogrula` | Bir karar ya da kanun maddesi atfı gerçekten var mı, alıntı tutuyor mu |
-| `kurum_karari_ara`, `kurum_karari_getir` | KVKK, Rekabet, SPK, Reklam Kurulu ve öbür kurumların karar, bülten ve genelgeleri |
-| `resmi_gazete_ara` | Resmî Gazete'nin bir günde ya da en çok 14 günde yayımladıkları |
-| `resmi_veri` | Hukuki dayanak sayılmayan resmî belgeler: AB mevzuatı, sözleşmelerin tarafları, istatistikler |
-| `hesapla` | Yasal sürenin son günü |
-| `uyum_kontrol` | Yazdığınız özelliğin tetiklediği yükümlülükler, dayanak maddesiyle |
-| `sema_tara` | Veritabanı şemasındaki kişisel veri sütunları |
-| `toplu_sorgu` | Birden çok arama, atıf ve belge tek istekte |
-| `yetenek_getir` | Hukuki bir işin adım adım planı |
-| `kaynak_saglik` | Kaynakların o anki durumu |
-| `ictihat_ara`, `ictihat_getir`, `aym_ara`, `aym_getir` | Karar araçlarının eski adları; yeni işte `karar_ara` ve `karar_getir` kullanın |
+| `bedesten` | Yargı kararları ve mevzuat |
+| `aym` | Anayasa Mahkemesi kararları |
+| `resmi_gazete` | Resmî Gazete |
+| `mevzuat_gov` | mevzuat.gov.tr; yalnız yedek olarak |
+| `uyusmazlik` | Uyuşmazlık Mahkemesi kararları; kişi adları gizlenir |
+| `kvkk` | KVKK Kurul kararları; TLS köprüsü deploy edilince |
+| `rekabet` | Rekabet Kurulu kararları |
+| `reklam` | Reklam Kurulu bültenleri; kişi adları gizlenir |
+| `spk` | SPK bültenleri; kişi ve şirket adları gizlenir |
+| `tbb` | Barolar Birliği kararları; kişi adları gizlenir |
+| `tihek` | TİHEK kararları; kişi adları gizlenir |
+| `kgk` | KGK duyuruları |
+| `hsk` | HSK ilke kararları |
+| `yuksekogretim` | YÖK usul ve esasları |
+| `cigm`, `higm`, `bilirkisilik` | Adalet Bakanlığı genelgeleri |
+| `arabuluculuk` | Arabuluculuk Asgari Ücret Tarifesi |
+| `csgb` | Çalışma Bakanlığı, kamu toplu sözleşmeleri; yalnız künye ve bağlantı |
+| `rtuk` | RTÜK kararları; yalnız künye ve bağlantı |
+| `bedk` | BEDK karar kitabı; yalnız künye ve bağlantı |
+| `sanliurfavalilik` | Şanlıurfa'nın genel emirleri |
+| `giresunvalilik`, `mersinvalilik` | Giresun'un ve Mersin'in genel emirleri; yalnız künye ve bağlantı |
+| `kayseribelediye`, `gaziantepbelediye`, `bursabelediye`, `denizlibelediye` | Dört büyükşehir belediyesinin yönetmelikleri |
 
-On iki iş planını (`gateway/yetenekler/`) MCP Skills uzantısıyla, bu uzantıyı bilmeyen istemciye `yetenek_getir` ile verir; planlar hukukçu incelemesinden geçmedi. Karşı görüş taraması (`karsi_tez_tara`) ana listeye yalnız konusu mahkemenin kendi gerekçesinde geçen Yargıtay dairesi kararlarını alır ve o cümleyi gösterir; konuların bir bölümünde liste bu yüzden boş kalır ve yanıt bunu söyler. Karara dayanmadan metnini okuyun.
+**`resmi_veri` aracıyla gelenler.** Bu aracın verdiği hiçbir belge tek başına hukuki dayanak değildir.
 
-Canlı kaynaklar `aym`, `bedesten`, `kvkk` (TLS köprüsü deploy edilince), `reklam` (kişi adları gizlenir), `rekabet`, `spk` (kişi ve şirket adları gizlenir), `resmi_gazete`, yalnız yedek olarak `mevzuat_gov` ve 25 Aralık 2026'da eklenen on kurumdur: `arabuluculuk`, `bilirkisilik`, `cigm`, `hsk`, `higm`, `yuksekogretim`; yalnız künye ve bağlantıyla `csgb`, `rtuk`; kişi adları gizlenen metinle `tbb`, `uyusmazlik`. Üçüncü grup yirmi dört kaynaktır, 26 Aralık 2026'da canlıya alındı. Metni verilenler: `kgk` (duyurular), `sanliurfavalilik` (genel emirler), `kayseribelediye`, `gaziantepbelediye`, `bursabelediye` ve `denizlibelediye` (yönetmelikler), `tihek` (kişi adları gizlenir), `resmi_veri` aracıyla `ab_baskanligi`. Aynı araçla `hcch` ve `untc` sözleşmelerin taraf durumunu, `izmir_acik_veri` veri kümesinin sayfasını verir. Yalnız künye ve bağlantı verilenler: `bedk`, `giresunvalilik`, `mersinvalilik`; `resmi_veri` ile `cellar`ın ABAD kararları (AB mevzuatının İngilizce metni verilir), `clout` (Viyana Satım Sözleşmesi hakkında yabancı mahkeme ve hakem kararları; dava adı verilmez, özet BM sitesinde okunur), `tbmm`, `disisleri_arsiv`, `cte_istatistik`, `ankara_meclis`, `adana_bam`, `ankara_bam`, `ankara_bim`, `erzurum_bam`. Birleşmiş Milletler'in iki kaynağı (`untc`, `clout`) yalnız kişisel ve ticari olmayan kullanım içindir; satış, yeniden dağıtım ve derleme yasaktır. `resmi_veri`nin verdiği hiçbir belge tek başına hukuki dayanak değildir. Doğrudan Yargıtay API'si kapalıdır. Mahkeme düzeyi verilmeyen karar araması yalnız Yargıtay ve Danıştay'ı tarar. Ayrıntı ve öteki bilinen sınırlamalar: [`docs/yayin-notlari.md`](docs/yayin-notlari.md).
+| Kaynak | Ne verir |
+|---|---|
+| `ab_baskanligi` | AB ortaklık belgeleri, metniyle |
+| `cellar` | AB mevzuatının künyesi ve İngilizce metni; ABAD kararlarının yalnız künyesi ve bağlantısı |
+| `hcch` | Lahey sözleşmelerinin tarafları |
+| `untc` | BM insan hakları sözleşmelerinin tarafları |
+| `clout` | Viyana Satım Sözleşmesi hakkında yabancı mahkeme ve hakem kararları; yalnız künye ve bağlantı, dava adı verilmez, özet BM sitesinde okunur |
+| `tbmm` | TBMM Kütüphanesi'nin yayınları; yalnız künye ve bağlantı |
+| `disisleri_arsiv` | Kurucu antlaşmalar; yalnız künye ve bağlantı |
+| `cte_istatistik` | Cezaevi istatistikleri; yalnız künye ve bağlantı |
+| `adana_bam`, `ankara_bam`, `ankara_bim`, `erzurum_bam` | Mahkeme faaliyet raporları; yalnız künye ve bağlantı |
+| `ankara_meclis` | Ankara meclis kararları; yalnız künye ve bağlantı |
+| `izmir_acik_veri` | İzmir'in veri kümelerinin sayfası |
+
+Birleşmiş Milletler'in iki kaynağı (`untc`, `clout`) yalnız kişisel ve ticari olmayan kullanım içindir; satış, yeniden dağıtım ve derleme yasaktır.
+
+`arabuluculuk`, `bilirkisilik`, `cigm`, `csgb`, `higm`, `hsk`, `rtuk`, `tbb`, `uyusmazlik` ve `yuksekogretim` 25 Aralık 2026'da eklendi. `kgk`, `tihek`, `bedk`, valilikler, belediyeler ve `resmi_veri` kaynakları 26 Aralık 2026'da canlıya alındı.
+
+</details>
+
+Ayrıntı ve öteki bilinen sınırlamalar: [`docs/yayin-notlari.md`](docs/yayin-notlari.md). Uyum kataloğunun kapsamı ve bilinen boşlukları: [`docs/uyum-kapsam.md`](docs/uyum-kapsam.md); bakım takvimi: [`docs/uyum-bakim.md`](docs/uyum-bakim.md).
 
 ## Ne değildir
 
 - Avukat ya da hukuk bürosu arayüzü, dilekçe üretimi, müvekkil yönetimi **değildir**; kullanıcıları geliştiriciler ve ajanlardır.
 - **Hukuki görüş değildir.** Uyum katmanı «uygundur» ya da «yükümlülük yok» demez; yalnız kaynaklı kuralları ve kalan belirsizlikleri listeler.
 - **Hukukçu onaylı değildir.** Kural kataloğundaki kuralların hiçbirini bir hukukçu onaylamamıştır ve ileride onaylanması öngörülmüyor; en üst düzey «ajan incelemeli»dir (kaynak doğrulanmış, bağımsız bir inceleme ajanı sınamış) ve yanıtlar bunu açıkça söyler. İçtihat eğilimi gibi içerik yalnız kararlardan sayılı ve kaynaklı iddialarla sınırlıdır.
-
-## Kurulum
-
-Her kurulum **tek sahiplidir**: kendi Cloudflare hesabınızda, kendi anahtarlarınız, Access ayarlarınız ve kaynaklara giden isteklerin iletişim adresiyle çalışır. Alan adı gerekmez (`workers.dev`).
-
-**Adım adım rehber: [`docs/kurulum.md`](docs/kurulum.md)** (önkoşullar, Cloudflare kaynakları, TLS köprüsü, deploy sırası, Access, maliyet ve tavan dışı kalemler). Sıra önemlidir: kaynaklar ve köprü kapıdan **önce** açılır.
-
-Bilinen sınırlamalar ve yayın notları: [`docs/yayin-notlari.md`](docs/yayin-notlari.md). Uyum kataloğunun kapsamı ve bilinen boşlukları: [`docs/uyum-kapsam.md`](docs/uyum-kapsam.md); bakım takvimi: [`docs/uyum-bakim.md`](docs/uyum-bakim.md).
-
-## Veri dağıtılmaz
-
-Bu depo **hazır indeks, korpus ya da kaynak verisi yayımlamaz**. Kod, şemalar, kaynak manifestleri ve test fixture'ları açıktır; her kurulum kendi arşivini kendisi çeker: canlıdan okunan belgelerden ve (isteğe bağlı) açık lisanslı (CC0) hazır veri setlerinden. Ticari kullanımı yasaklayan lisanslı (ör. CC BY-NC) veri **alınmaz**. Kullanılan veri setleri ve sürümleri: [`THIRD-PARTY.md`](THIRD-PARTY.md).
 
 ## Kaynak etiği ilkeleri
 
@@ -159,11 +311,13 @@ Kaynaklar kamu kurumlarının siteleridir; yorulmamaları ve paylaşılan çık�
 - **Kişisel veri:** arşive giren metin ve sorgular maskelenir (TCKN, IBAN, telefon, e-posta, adres); günlüklere sorgu metni, kişi adı ve belirteç yazılmaz.
 - **Testler hiçbir canlı siteye çıkmaz.**
 
-## Adı
+### Veri dağıtılmaz
 
-Düstur, Türkiye'de kanunların resmî olarak toplandığı külliyatın adıdır; günlük dilde «ilke, kural» demektir. Bu proje o yayınla ya da herhangi bir kamu kurumuyla bağlantılı değildir. Kodda ve kaynaklara giden `User-Agent` kimliğinde projenin ilk adı olan `loop-hukuk-altyapi` durur.
+Bu depo **hazır indeks, korpus ya da kaynak verisi yayımlamaz**. Kod, şemalar, kaynak manifestleri ve test fixture'ları açıktır; her kurulum kendi arşivini kendisi çeker: canlıdan okunan belgelerden ve (isteğe bağlı) açık lisanslı (CC0) hazır veri setlerinden. Ticari kullanımı yasaklayan lisanslı (ör. CC BY-NC) veri **alınmaz**. Kullanılan veri setleri ve sürümleri: [`THIRD-PARTY.md`](THIRD-PARTY.md).
 
 ## Depo yapısı
+
+Kapı, Cloudflare Workers üzerinde çalışan bir TypeScript uygulamasıdır: kaynak adaptörleri, hız sınırı ve devre kesici uygulayan kova bekçisi (Durable Object), katmanlı bir arşiv (D1 FTS + Vectorize + R2) ve bir uyum katmanı (`uyum_kontrol`, `sema_tara`).
 
 | Yol | İçerik |
 |---|---|
@@ -193,9 +347,30 @@ uv run --locked pytest ../tools/kabul
 uv run --locked python ../sources/validate.py
 ```
 
-Üretilen dosyalar (`gateway/src/uretilen/`, `contract/araclar.json`) kaynaklarından üretilir; CI «güncel mi» denetimi yapar (`gateway/` içinde: `npm run manifest -- --kontrol`, `npm run kurallar -- --kontrol`, `npm run sureler -- --kontrol`, `npm run uyum-proje -- --kontrol`, `npm run olcum-hedefleri -- --kontrol`, `node scripts/araclar-sozlesme.mjs --kontrol`, `node scripts/isci-sema.mjs --kontrol`). İş akışı: `.github/workflows/ci.yml`.
+<details>
+<summary>Üretilen dosyaların denetimi</summary>
+
+Üretilen dosyalar (`gateway/src/uretilen/`, `contract/araclar.json`) kaynaklarından üretilir; CI «güncel mi» denetimi yapar. `gateway/` içinde:
+
+```sh
+npm run manifest -- --kontrol
+npm run kurallar -- --kontrol
+npm run sureler -- --kontrol
+npm run uyum-proje -- --kontrol
+npm run olcum-hedefleri -- --kontrol
+node scripts/araclar-sozlesme.mjs --kontrol
+node scripts/isci-sema.mjs --kontrol
+```
+
+İş akışı: `.github/workflows/ci.yml`.
+
+</details>
 
 Katkı: [`CONTRIBUTING.md`](CONTRIBUTING.md). Güvenlik açığı bildirimi: [`SECURITY.md`](SECURITY.md).
+
+## Adı
+
+Düstur, Türkiye'de kanunların resmî olarak toplandığı külliyatın adıdır; günlük dilde «ilke, kural» demektir. Bu proje o yayınla ya da herhangi bir kamu kurumuyla bağlantılı değildir. Kodda ve kaynaklara giden `User-Agent` kimliğinde projenin ilk adı olan `loop-hukuk-altyapi` durur.
 
 ## Lisans
 
