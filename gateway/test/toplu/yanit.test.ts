@@ -296,6 +296,7 @@ describe("rastgele karışım", () => {
         belgeler: Array.from({ length: nb }, (_, i) => ({ ad: `b${i}`, ...belge() })),
       };
       if (na + nk + nb === 0) g.belgeler.push({ ad: "b0", ...belge() });
+      if (tur === 2) g = { belgeler: [{ ad: "b0", kimlik: "bilinmeyen:1" }] }; // hepsi geçersiz çağrı: rastgele seçimde denk gelmeyebilir
       if (hal === "bos") g = { aramalar: Array.from({ length: 1 + rast(3) }, (_, i) => ({ ad: `k${i}`, arac: "mevzuat_ara", girdi: { ifade: `karşılıksız söz ${i}` } })) };
       if (hal === "dolu") g = { aramalar: KONULAR.map((ifade, i) => ({ ad: `k${i}`, arac: "mevzuat_ara", girdi: { ifade } })), belgeler: KANUNLAR.slice(0, 5).flatMap(({ no }) => ["1", "2"].map((m) => ({ ad: `b${no}-${m}`, tr_uri: `tr://kanun/${no}/m${m}` }))) };
 

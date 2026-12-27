@@ -14,6 +14,7 @@ import { ftsSorgusu, kokMetin, normalMetin, SORGU_DURAK_SOZCUKLERI } from "./ars
 import { dipnotBlogu } from "./araclar/dipnot";
 import { baslikliOfset, kenarBasligi, sonrakiBasliklariAt } from "./araclar/kenar-basligi";
 import { MADDE_METIN_AZAMI_KARAKTER, maddeAyiklaDetay, maddeDizini, maddeNoTam, maddeNoYaz, maddeSiniri, pyKirp, type MaddeBasligi, type MaddeDizini } from "./araclar/madde-ayikla";
+import { CETVEL, ISLENEMEYEN, NUMARALI_CETVEL } from "./ek-basligi";
 import { kirp, pencere, tekSatir } from "./metin-kesimi";
 import { trBuyuk, trKucuk } from "./turkce";
 
@@ -315,9 +316,6 @@ const EK_ASGARI = 300;
 /** Verilmeyen ekin anılması için en ilgili maddeninkine göre en düşük kapsaması: «tapu harcı oranı»nın cevabı tarifededir, `oran` orada geçmez. */
 const EK_NOT_ORANI = 0.6;
 
-const CETVEL = "(?:TABLO|TARİFE|CETVEL|LİSTE)(?:S?[İU])?";
-/** Büyük harfe çevrilmiş satırda: `(2) SAYILI TABLO`, `EK – VIII/A SAYILI CETVEL`. */
-export const NUMARALI_CETVEL = new RegExp(`^(?:EK ?[–-]? ?)?\\(?(?:[0-9]{1,2}|[IVX]{1,5})(?:/[A-Z])?\\)? ?SAYILI (?:[^,.;]{1,80} )?${CETVEL}$`, "u");
 /** Büyük harfe çevrilmiş satırda, kanunun değişiklik listesi: `… YÜRÜRLÜĞE GİRİŞ TARİHİNİ GÖSTERİR LİSTE`, `… YAPILAN DEĞİŞİKLİKLER CETVELİ`. */
 const LISTE_BASLIGI = new RegExp(`^(?:.{0,150} )?(?:GÖSTERİR|DEĞİŞİKLİKLER) ${CETVEL}$`, "u");
 /** O başlık çoğu kez iki–dört satıra bölünür; ilk satırı budur: `6098 SAYILI KANUNA EK VE DEĞİŞİKLİK GETİREN`. */
@@ -325,8 +323,6 @@ const LISTE_BASLIGI_ILK = /SAYILI|EK VE DEĞİŞİKLİK/;
 const LISTE_BASLIGI_SATIRI = 4;
 /** Numarasız başlığın bütünü büyük harflidir: `A CETVELİ`, `KADRO LİSTESİ`. */
 const BUYUK_CETVEL = new RegExp(`^(?:[^\\p{Ll}]{1,150} )?${CETVEL}$`, "u");
-/** `… SAYILI ANA KANUNA İŞLENEMEYEN HÜKÜMLER`; metin çoğu kez aynı satırda sürer. Değişiklik listesinin `İşlenemeyen Hüküm` hücresi başlık değildir. */
-export const ISLENEMEYEN = /^(?:[^\p{Ll}]{0,150}İŞLENEM[Eİ]YEN|.{1,150}(?:Kanuna|Kanununa|Kararnameye|Tüzüğe) İşlenem[ei]yen)(?: (?:GEÇİCİ |Geçici )?(?:HÜKÜM|MADDE|Hüküm|Madde)(?:LER|ler)?(?!\p{L})(?: ?:)?)?/u;
 /** Başlığın satırındaki değişiklik notu: `IV SAYILI CETVEL (Ek: 9/4/1990 – KHK – 418/17 md.; İptal …`. */
 const SONDAKI_NOT = / ?\((?:Ek|Değişik|Mülga|İptal|Yeniden)\P{L}.*$/u;
 type BaslikTuru = "numarali" | "numarasiz" | "liste" | "islenemeyen";

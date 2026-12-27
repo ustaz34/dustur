@@ -973,12 +973,121 @@ describe("mevzuat_getir arşiv yedeği (Görev 12b)", () => {
     expect([aramasiz.durum, aramasiz.belgeler, aramasiz.uyari.includes("bayat_veri")]).toEqual(["kaynak_erisilemedi", [], false]);
   });
 
-  test("Kanun dışı tür (yönetmelik) için arşiv yedeği denenmez ve not düşer", async () => {
-    await yazBelge(ab, kanun("6098"), IKI_KANUN);
-    const zarf = await mevzuatGetirZarfi(baglam(bedestenDusuk("http_503")), { tr_uri: "tr://yonetmelik/6098", depth: "full" });
-    expect(zarf.durum).toBe("kaynak_erisilemedi");
-    expect(zarf.uyari).not.toContain("bayat_veri");
-    expect(zarf.sorgu_yorumu.notlar.some((n) => n.includes("yalnız Kanun"))).toBe(true);
+  describe("Kanun dışı tür (tur 23, 11): daha önce okunmuş kopya numarasından bulunur", () => {
+    const METIN = "SENTETİK SİLME YÖNETMELİĞİ\nMADDE 1 – (1) Birinci madde.\nMADDE 2 – (1) Sentetik silme kuralı.\nMADDE 3 – (1) Üçüncü madde.";
+    const yonetmelik = (id: string, ozel: Record<string, unknown> = {}): MevzuatKunye => canliKanun("24038", id, "SENTETİK SİLME YÖNETMELİĞİ", { tur: "KKY", tr_uri: null, ...ozel });
+
+    test("yönetmelik maddesi arşivden yaşıyla döner; kaynağa ikinci istek gitmez", async () => {
+      await yazBelge(ab, yonetmelik("9001"), METIN, { tamlik: "tam", vektorle: false });
+      const bekci = bedestenDusuk("http_503");
+      const zarf = await mevzuatGetirZarfi(baglam(bekci), { tr_uri: "tr://yonetmelik/24038/m2" });
+      expect([zarf.durum, zarf.sebep]).toEqual(["sonuc_var", null]);
+      expect(zarf.belgeler[0]!.metin).toContain("Sentetik silme kuralı");
+      expect(zarf.belgeler[0]!.metin).not.toContain("Üçüncü madde");
+      expect(zarf.belgeler[0]!.kunye).toMatchObject({ kimlik: "bedesten_mevzuat:9001", mevzuat_no: "24038", kaynak_kolu: "arsiv_sicak", alinma_zamani: ZAMAN });
+      expect(zarf.uyari).toEqual(expect.arrayContaining(["bayat_veri", "metin_eski_olabilir"]));
+      expect(zarf.agent_action_hint).toBe("proceed_with_caveat");
+      const notlar = zarf.sorgu_yorumu.notlar.join("\n");
+      expect(notlar).toContain("canlı kaynaklardan alınamadı (http_503)");
+      expect(notlar).toContain("aynı numarayı başka bir yönetmelik de taşıyabilir");
+      expect(notlar).toContain("Resmî Gazete'de arayın");
+      expect(notlar).not.toContain("tr://kanun/");
+      expect(bekci.cagrilar.map(({ istek }) => `${istek.kaynak}/${istek.islem}`)).toEqual(["bedesten/mevzuat_ara"]);
+    });
+
+    test("bütün metin de döner; `nereden: arsiv` aynı kopyayı verir", async () => {
+      await yazBelge(ab, yonetmelik("9001"), METIN, { tamlik: "tam", vektorle: false });
+      for (const nereden of ["otomatik", "arsiv"]) {
+        const zarf = await mevzuatGetirZarfi(baglam(bedestenDusuk("zaman_asimi")), { tr_uri: "tr://yonetmelik/24038", depth: "full", nereden });
+        expect([zarf.durum, zarf.belgeler[0]?.metin.includes("Üçüncü madde")], nereden).toEqual(["sonuc_var", true]);
+      }
+    });
+
+    test.each([
+      ["tr://teblig/24038", "TEBLIGLER"],
+      ["tr://khk/24038", "KHK"],
+      ["tr://cbk/24038", "CB_KARARNAME"],
+    ])("%s yalnız kendi türündeki kaydı verir", async (tr_uri, tur) => {
+      await yazBelge(ab, yonetmelik("9001"), METIN, { tamlik: "tam", vektorle: false });
+      expect((await mevzuatGetirZarfi(baglam(bedestenDusuk()), { tr_uri, depth: "full" })).durum).toBe("kaynak_erisilemedi");
+      await yazBelge(ab, yonetmelik("9002", { tur, ad: "SENTETİK ÖBÜR TÜR" }), METIN, { tamlik: "tam", vektorle: false });
+      const zarf = await mevzuatGetirZarfi(baglam(bedestenDusuk()), { tr_uri, depth: "full" });
+      expect([zarf.durum, zarf.belgeler[0]?.kunye]).toMatchObject(["sonuc_var", { kimlik: "bedesten_mevzuat:9002" }]);
+    });
+
+    test("numarayı arşivde iki yönetmelik taşıyorsa hiçbiri sunulmaz, adları söylenir", async () => {
+      await yazBelge(ab, yonetmelik("9001"), METIN, { tamlik: "tam", vektorle: false });
+      await yazBelge(ab, yonetmelik("9002", { tur: "UY", ad: "SENTETİK ÜNİVERSİTE YÖNETMELİĞİ" }), METIN, { tamlik: "tam", vektorle: false });
+      const zarf = await mevzuatGetirZarfi(baglam(bedestenDusuk()), { tr_uri: "tr://yonetmelik/24038", depth: "full" });
+      expect([zarf.durum, zarf.sebep, zarf.belgeler]).toEqual(["kaynak_erisilemedi", "http_503", []]);
+      expect(zarf.uyari).toContain("eslesme_belirsiz");
+      expect(zarf.sorgu_yorumu.notlar.join("\n")).toMatch(/2 yönetmelik.*SENTETİK SİLME YÖNETMELİĞİ.*SENTETİK ÜNİVERSİTE YÖNETMELİĞİ/);
+    });
+
+    describe("canlı liste geldi, metin servisi düşük", () => {
+      const BASKA = yonetmelik("9500", { tur: "UY", ad: "SENTETİK BAŞKA ÜNİVERSİTE YÖNETMELİĞİ" });
+      const metinsiz = (...liste: MevzuatKunye[]): SahteBekci =>
+        [["bedesten", "mevzuat_metni"], ["bedesten", "madde_agaci"], ["mevzuat_gov", "ara"], ["mevzuat_gov", "metin"]].reduce(
+          (b, [kaynak, islem]) => b.yanit(kaynak!, islem!, hata("http_503")),
+          new SahteBekci().yanit("bedesten", "mevzuat_ara", arama(liste)),
+        );
+      const iste = (bekci: SahteBekci) => mevzuatGetirZarfi(baglam(bekci), { tr_uri: "tr://yonetmelik/24038/m2" });
+
+      test.each([
+        ["başka kaydı", [BASKA]],
+        ["iki kaydı", [BASKA, yonetmelik("9001")]],
+      ])("%s gösteriyorsa arşivdeki metin verilmez, adlar yazılır", async (_, liste) => {
+        await yazBelge(ab, yonetmelik("9001"), METIN, { tamlik: "tam", vektorle: false });
+        const zarf = await iste(metinsiz(...liste));
+        expect([zarf.durum, zarf.belgeler, zarf.uyari.includes("bayat_veri")]).toEqual(["kaynak_erisilemedi", [], false]);
+        expect(zarf.uyari).toContain("eslesme_belirsiz");
+        expect(zarf.sorgu_yorumu.notlar.join("\n")).toMatch(/arşivde 24038 .*SENTETİK SİLME YÖNETMELİĞİ.*canlı listede.*SENTETİK BAŞKA ÜNİVERSİTE YÖNETMELİĞİ.*verilmedi/);
+      });
+
+      // CBK 34: aynı numarayı bir de kaldırılmış kararname taşıyor. İstenen yürürlüktekidir.
+      test("yürürlükteki tek kaydın yanında mülga kayıt da varsa kopya verilir", async () => {
+        const cbk = yonetmelik("9001", { tur: "CB_KARARNAME", ad: "SENTETİK KARARNAME" });
+        const mulga = yonetmelik("9800", { tur: "MULGA_CBK", ad: "BAŞKA KARARNAME", tr_uri: "tr://mulga/24038" });
+        await yazBelge(ab, cbk, METIN, { tamlik: "tam", vektorle: false });
+        const iste34 = (...liste: MevzuatKunye[]) => mevzuatGetirZarfi(baglam(metinsiz(...liste)), { tr_uri: "tr://cbk/24038/m2" });
+        const zarf = await iste34(cbk, mulga);
+        expect([zarf.durum, zarf.belgeler[0]?.kunye, zarf.uyari.includes("bayat_veri")]).toMatchObject(["sonuc_var", { kimlik: "bedesten_mevzuat:9001" }, true]);
+        const iki = await iste34(cbk, { ...cbk, kimlik: "bedesten_mevzuat:9002", ad: "İKİNCİ KARARNAME" }, mulga);
+        expect([iki.durum, iki.belgeler, iki.uyari.includes("eslesme_belirsiz")]).toEqual(["kaynak_erisilemedi", [], true]);
+      });
+
+      test("liste önbellekteyse kaynak bütünüyle düşünce de ona bakılır", async () => {
+        await yazBelge(ab, yonetmelik("9001"), METIN, { tamlik: "tam", vektorle: false });
+        await iste(metinsiz(BASKA));
+        const zarf = await iste(bedestenDusuk());
+        expect([zarf.durum, zarf.belgeler]).toEqual(["kaynak_erisilemedi", []]);
+        expect(zarf.sorgu_yorumu.notlar.join("\n")).toContain("SENTETİK BAŞKA ÜNİVERSİTE YÖNETMELİĞİ");
+      });
+
+      test("arşivdeki kaydı tek başına gösteriyorsa kopya verilir, arşivde aynı numaralı başka kayıt olsa da", async () => {
+        await yazBelge(ab, yonetmelik("9001"), METIN, { tamlik: "tam", vektorle: false });
+        await yazBelge(ab, BASKA, METIN.replace("silme kuralı", "başka kural"), { tamlik: "tam", vektorle: false });
+        const zarf = await iste(metinsiz(yonetmelik("9001")));
+        expect([zarf.durum, zarf.belgeler[0]?.kunye]).toMatchObject(["sonuc_var", { kimlik: "bedesten_mevzuat:9001" }]);
+        expect(zarf.belgeler[0]!.metin).toContain("Sentetik silme kuralı");
+        expect(zarf.uyari).toContain("bayat_veri");
+      });
+    });
+
+    test("okunmamış yönetmelik ve arşivde çıkmayan madde yok sayılmaz", async () => {
+      const yok = await mevzuatGetirZarfi(baglam(bedestenDusuk()), { tr_uri: "tr://yonetmelik/24038/m2" });
+      expect([yok.durum, yok.sebep, yok.uyari.includes("bayat_veri")]).toEqual(["kaynak_erisilemedi", "http_503", false]);
+      expect(yok.sorgu_yorumu.notlar.join("\n")).toContain("arşivde 24038 numaralı yönetmelik yok");
+      await yazBelge(ab, yonetmelik("9001"), METIN, { tamlik: "tam", vektorle: false });
+      const maddesiz = await mevzuatGetirZarfi(baglam(bedestenDusuk()), { tr_uri: "tr://yonetmelik/24038/m99" });
+      expect([maddesiz.durum, maddesiz.sorgu_yorumu.notlar.some((n) => n.includes("yokluk kanıtı değildir"))]).toEqual(["kaynak_erisilemedi", true]);
+    });
+
+    test("aynı numaralı kanunun kopyası yönetmelik diye sunulmaz", async () => {
+      await yazBelge(ab, kanun("6098"), IKI_KANUN);
+      const zarf = await mevzuatGetirZarfi(baglam(bedestenDusuk("http_503")), { tr_uri: "tr://yonetmelik/6098", depth: "full" });
+      expect([zarf.durum, zarf.uyari.includes("bayat_veri")]).toEqual(["kaynak_erisilemedi", false]);
+    });
   });
 
   test("seri koruması: sıcakta tertibi güncel olmayan (koruma öncesi yazılmış) kayıt arşivden sunulmaz", async () => {
@@ -1271,7 +1380,8 @@ describe("mevzuat_getir yedeği: 200 kodlu engel sayfası kanun metni sayılmaz,
     const iletiler = gonderilen.map((body, i) => ({ id: String(i), timestamp: SONRA, attempts: 1, body, ack: () => undefined, retry: () => undefined }));
     await arsivKuyruguIsle({ queue: "q", messages: iletiler } as unknown as MessageBatch<ArsivMesaji>, ortam, ab);
     expect(await satirlar()).toEqual(once);
-    expect(z.durum).toBe("kaynak_erisilemedi");
+    expect([z.durum, z.uyari.includes("bayat_veri")]).toEqual(["sonuc_var", true]); // tur 23, 11: sağlam arşiv kopyası numarasından bulunur
+    expect(z.belgeler[0]!.metin).toContain("Sağlam arşiv metni");
     expect(JSON.stringify(z)).toContain("ayristirma_kaymasi"); // nedeni yanıtta yazar
     expect(JSON.stringify(z)).not.toContain("güvenlik nedeniyle");
   });

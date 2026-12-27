@@ -39,7 +39,7 @@
 // GÖSTERGE (I-4). `last_operation_date` (ölçülen yanıtta YOK) ve `count`: iki tarafta karşılaştırılabilen her gösterge BAKILIR ve BİRİ bile değişmişse tür değişmiştir. Hiçbiri karşılaştırılamıyorsa tür değişmiş sayılır ve
 // `takip_tur_bilinmiyor` uyarısı verilir. Grubun tür kodu listede yoksa `takip_tur_kodu_yok:<KOD>` uyarısı verilir; hiçbir kodu yoksa grup değişmiş sayılır.
 //
-// DURUM SATIRLARI (`is_durumu`): `takip:son_gun`, `takip:turler` (baz), `takip:bekleyen` (aday listesi; sınırlı), `takip:hatalar` (sayaç + atlanan + bulunamayan + kesilen + gunler_yok + mukerrer_yok; hepsi sınırlı), `takip:son_ozet` (son çalıştırmanın özeti:
+// DURUM SATIRLARI (`is_durumu`): `takip:son_gun`, `takip:turler` (baz), `takip:bekleyen` (aday listesi; sınırlı), `takip:hatalar` (sayaç + atlanan + bulunamayan + kesilen + gunler_yok + mukerrer_yok + disarida; hepsi sınırlı), `takip:son_ozet` (son çalıştırmanın özeti:
 // uyarı adları + sayıları, gün aralığı, istek sayısı; Görev 13 `kaynak_saglik` bunu gösterecek).
 //
 // KANUN SERİSİ. Kanun numarası 1960'ta yeniden başladı (tertip 1–3: 1960 öncesi; 4 ve 5: sonrası): `tr://kanun/<no>` YALNIZ tertibi `GUNCEL_KANUN_TERTIPLERI` içinde olan kanun için kullanılır, 1960 öncesi kanun
@@ -57,7 +57,8 @@
 //     `takip:hatalar.kesilen`e yazılır ve uyarılar SAYI taşır (`takip_bekleyen_dolu=<adet>`, `takip_aday_kesildi:<gün>=<adet>`). Bekleme süresi dolan kapalı aday düşer (`takip_aday_suresi_doldu`).
 //   - Kuyruk eleme sırasında işlenebilir ("hazir") aday, işlenemeyen ("bekliyor": kapı kapalı) yeni aday için çıkarılmaz; bayat yeniden-denemeler (`bul` > 0) yine önce çıkar.
 //   - Fihristi 404 dönen bir gün 3 gece sonraki günleri de bekletir (sonra atlanır). `takip:son_ozet` her gece ÜZERİNE yazılır: kalıcı iz yalnız `atlanan`, `bulunamayan`, `kesilen`, `gunler_yok` listeleridir.
-//   - "Bazı Kanunlarda …" gibi çoklu başlıkta yalnız ilk `ATIF_AZAMI` numara yenilenir.
+//   - "Bazı Kanunlarda …" gibi çoklu başlıkta yalnız `ATIF_AZAMI` numara yenilenir: önce `mevzuat_takip`te takibe alınmış kanunlar, sonra metindeki sıra. Yenilenmeyen kanun numaraları `takip:hatalar.disarida`ya yazılır;
+//     takipte olanı kullanıcıya `mevzuat_takip` söyler. Başlıkta "N sayılı" varsa kalem metni okunmaz: "… ile Bazı Kanunlarda"nın öbür kanunları bilinmez.
 
 import { aramaIfadesi } from "../arama-ifadesi";
 import { cagriAnahtari } from "../cagri-anahtari";
@@ -128,8 +129,12 @@ export const SUPHELI_AZAMI = 2;
 export const HATA_LISTESI_AZAMI = 100;
 /** Çoklu değişiklik başlığında / kalem metninde en çok kaç atıf numarası yenilenir. */
 export const ATIF_AZAMI = 3;
-/** Kalem metninden numara aranan en çok kod birimi. */
+/** Kalem metninden numara aranan en çok kod birimi. Takipteki kanun bütün metinde aranır. */
 const METIN_TARAMA_AZAMI = 40_000;
+/** Dışarıda kalan kanunlar listesinde bir kalemin en çok numarası. */
+const DISARIDA_NO_AZAMI = 200;
+/** `mevzuat_takip` kaydının `KUNYE_KV` öneki; ardından `<kanun no>/<madde>` gelir. Kapının tek kullanıcısı vardır (`authorize.ts`): çok kullanıcıya geçilirse `sahip` oturumun sahibi olur. */
+export const TAKIP_KAYDI_ONEKI = "takip:v1:sahip:";
 const BEDESTEN_KIMLIK_ONEKI = "bedesten_mevzuat:";
 // `tr://kanun/<no>` kimliğine yazılabilen Düstur tertipleri (`GUNCEL_KANUN_TERTIPLERI`) ve adres öneki `kanun-seri.ts`tedir (kuyruk tüketicisiyle ORTAK kural, Görev 12b ek 1); eski içe aktarmalar bozulmasın diye buradan da dışa açılır.
 export { GUNCEL_KANUN_TERTIPLERI };
@@ -460,9 +465,11 @@ type Hatalar = {
   gunler_yok: string[];
   /** Fihristi `OGE_HATA_ESIGI` gece okunamayan, bu yüzden atlanan mükerrer sayılar. */
   mukerrer_yok: { gun: string; sayi: number }[];
+  /** Kalemin andığı ama `ATIF_AZAMI` yüzünden yenilenmeyen kanunların numaraları. */
+  disarida: { id: string; gun: string; nolar: string[] }[];
 };
 
-const bosHatalar = (): Hatalar => ({ sayac: {}, atlanan: [], bulunamayan: [], kesilen: [], gunler_yok: [], mukerrer_yok: [] });
+const bosHatalar = (): Hatalar => ({ sayac: {}, atlanan: [], bulunamayan: [], kesilen: [], gunler_yok: [], mukerrer_yok: [], disarida: [] });
 
 function hedefCoz(x: unknown): Hedef | null {
   if (x === null || typeof x !== "object") return null;
@@ -518,6 +525,13 @@ function hatalarCoz(x: unknown): Hatalar | null {
     }
     sonuc.bulunamayan = sonuc.bulunamayan.slice(-HATA_LISTESI_AZAMI);
   }
+  if (Array.isArray(o.disarida)) {
+    for (const d of o.disarida) {
+      const { id, gun, nolar } = (d ?? {}) as { id?: unknown; gun?: unknown; nolar?: unknown };
+      if (typeof id === "string" && gunGecerli(gun) && Array.isArray(nolar)) sonuc.disarida.push({ id, gun, nolar: nolar.filter((n): n is string => typeof n === "string") });
+    }
+    sonuc.disarida = sonuc.disarida.slice(-HATA_LISTESI_AZAMI);
+  }
   return sonuc;
 }
 
@@ -559,6 +573,8 @@ type Calisma = {
   bekleyenDegisti: boolean;
   hatalar: Hatalar;
   hatalarDegisti: boolean;
+  /** Takibe alınmış kanunların numaraları (`mevzuat_takip`); liste okunamadıysa boş. */
+  takipteki: ReadonlySet<string>;
   /** Bu çalıştırmada zaten okunan Bedesten künye kimlikleri (aynı belge iki kez okunmaz). */
   okunan: Set<string>;
   /** Bu çalıştırmada çözülen hedef anahtarı → belge bulundu mu. */
@@ -718,6 +734,23 @@ async function kalemleriYaz(c: Calisma, gun: string, ogeler: readonly RGKalemi[]
   return true;
 }
 
+/**
+ * Kalemin andığı belgelerden yenilenecekler (en çok `ATIF_AZAMI`): `metin`in herhangi bir yerinde anılan takipteki kanunlar, sonra `pencere`de anılma sırası. Seçilmeyen kanunlar `disarida`ya yazılır.
+ */
+function atifSec(c: Calisma, id: string, gun: string, haric: ReadonlySet<string>, metin: string, pencere = metin): Atif[] {
+  const hepsi = atiflariCikar(metin, { enCok: Number.MAX_SAFE_INTEGER, haric });
+  const ayni = (a: Atif) => (b: Atif): boolean => a.no === b.no && a.grup === b.grup;
+  const secilen = hepsi.filter((a) => a.grup === "kanun" && c.takipteki.has(a.no)).slice(0, ATIF_AZAMI);
+  for (const a of atiflariCikar(pencere, { haric })) if (secilen.length < ATIF_AZAMI && !secilen.some(ayni(a))) secilen.push(a);
+  const nolar = hepsi.filter((a) => a.grup === "kanun" && !secilen.some(ayni(a))).map((a) => a.no).slice(0, DISARIDA_NO_AZAMI);
+  if (nolar.length > 0) {
+    c.hatalar.disarida = c.hatalar.disarida.filter((d) => d.id !== id); // gün yeniden okunmuş olabilir
+    sinirliEkle(c.hatalar.disarida, { id, gun, nolar });
+    c.hatalarDegisti = true;
+  }
+  return secilen;
+}
+
 const atifHedefi = (a: Atif): Hedef => (a.grup === "kanun" ? { t: "no", no: a.no } : { t: "no", no: a.no, g: a.grup });
 
 /**
@@ -725,7 +758,7 @@ const atifHedefi = (a: Atif): Hedef => (a.grup === "kanun" ? { t: "no", no: a.no
  * kanunda başlıktaki numarayla), (2) başlıktaki türlenmiş "N sayılı" atıfları (kalemin kendi numarası hariç; kanun grubunda), (3) çoğul başlıkta kalem metni. `temelYok`: değişiklik belgesi ama
  * değiştirilen belge çıkarılamadı.
  */
-function hedefleriKur(kalem: RGKalemi, grup: Grup): { hedefler: Hedef[]; temelYok: boolean } {
+function hedefleriKur(c: Calisma, kalem: RGKalemi, gun: string, grup: Grup): { hedefler: Hedef[]; temelYok: boolean } {
   const baslik = kalem.baslik;
   const haric = kendiNumaralari(baslik);
   const bazi = /^\s*(\d{3,5})\s+sayılı\s+bazı(?![\p{L}\p{N}])/u.exec(trKucuk(baslik)); // "N sayılı Bazı Kanunlar …": baştaki numara kalemin KENDİSİDİR (\b ASCII'dir: "ı" sonrasında sınır görmez)
@@ -739,7 +772,7 @@ function hedefleriKur(kalem: RGKalemi, grup: Grup): { hedefler: Hedef[]; temelYo
     return { hedefler, temelYok: false };
   }
   if (grup === "kanun") {
-    const atiflar = atiflariCikar(baslik, { haric });
+    const atiflar = atifSec(c, kalem.kimlik, gun, haric, baslik);
     if (atiflar.length > 0) {
       hedefler.push(...atiflar.map(atifHedefi));
       return { hedefler, temelYok: false };
@@ -768,7 +801,7 @@ function adaylariEkle(c: Calisma, gun: string, ogeler: readonly RGKalemi[]): voi
     const grup = mevzuatGrubu(kalem.baslik);
     if (grup === null || mevcutIdler.has(kalem.kimlik)) continue;
     if (c.hatalar.atlanan.includes(kalem.kimlik) || c.hatalar.kesilen.includes(kalem.kimlik) || c.hatalar.bulunamayan.some((b) => b.id === kalem.kimlik)) continue; // daha önce sonuçlanmış ya da kesilmiş
-    const { hedefler, temelYok } = hedefleriKur(kalem, grup);
+    const { hedefler, temelYok } = hedefleriKur(c, kalem, gun, grup);
     yeniler.push({ aday: { id: kalem.kimlik, gun, grup, durum: gun < c.dun ? "hazir" : "bekliyor", turler: [...HEDEF_TUR_KODLARI[grup]], hedefler, tekrar: [], bulundu: false, bul: 0 }, temelYok });
   }
   yeniler.sort((a, b) => grupSirasi(a.aday.grup) - grupSirasi(b.aday.grup));
@@ -1158,8 +1191,8 @@ async function hedefIsle(c: Calisma, aday: Aday, hedef: Hedef): Promise<HedefSon
       bulunamayanEkle(c, aday.id, aday.gun);
       return "yok";
     }
-    const metin = r.belge.metin.slice(0, METIN_TARAMA_AZAMI);
-    const atiflar = atiflariCikar(metin, { haric: kendiNumaralari(hedef.kalem.baslik, metin) }); // kalemin kendi numarası atıf sayılmaz
+    const pencere = r.belge.metin.slice(0, METIN_TARAMA_AZAMI);
+    const atiflar = atifSec(c, aday.id, aday.gun, kendiNumaralari(hedef.kalem.baslik, pencere), r.belge.metin, pencere); // kalemin kendi numarası atıf sayılmaz
     if (atiflar.length === 0) {
       bulunamayanEkle(c, aday.id, aday.gun); // değiştirilen belge çıkarılamadı
       return "yok";
@@ -1378,6 +1411,7 @@ export async function gunlukTakip(env: Env, ab?: ArsivBaglami, simdi?: Date, dik
       bekleyenDegisti: false,
       hatalar: bosHatalar(),
       hatalarDegisti: false,
+      takipteki: new Set(),
       okunan: new Set(),
       hedefSonucu: new Map(),
       kalemOkunan: new Set(),
@@ -1454,6 +1488,12 @@ async function calistir(c: Calisma): Promise<void> {
     const hatalar = hatalarCoz(hataKaydi);
     if (hatalar === null) uyar(c, "takip_durum_bozuk");
     else c.hatalar = hatalar;
+  }
+
+  try {
+    c.takipteki = new Set((await c.env.KUNYE_KV.list({ prefix: TAKIP_KAYDI_ONEKI })).keys.map((k) => k.name.slice(TAKIP_KAYDI_ONEKI.length).split("/", 1)[0]!));
+  } catch {
+    uyar(c, "takip_listesi_okunamadi"); // takiptekiler öne alınamaz; gece sürer
   }
 
   // Aşama A: RG fihristi (bütçenin önceliği)

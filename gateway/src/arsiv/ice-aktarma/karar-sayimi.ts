@@ -1,5 +1,5 @@
 // Tam sayım (tasarım 2026-12-23 §6.2; plan 2026-12-24, Görev 2 ve 4): soğuk arşivin bütün kararları bir kez okunur, hangi maddenin hangi sonuçla geçtiği sayılır. İçe aktarma Worker'ında koşar ve elle tetiklenir
-// (wrangler.ice-aktarma.jsonc `karar-sayimi`; işletme: docs/kurulum.md §D.4). Sayımın kendisi ve R2 biçimleri `../sayim/`dedir.
+// (wrangler.ice-aktarma.jsonc `karar-sayimi`; işletme: docs/karar-sayimi.md). Sayımın kendisi ve R2 biçimleri `../sayim/`dedir.
 //
 // ÜÇ İŞ: `say` sürümü sayar ve hiçbir yanıtı değiştirmez, `yayimla` kapının okuyacağı sürümü seçer, `temizle` siler. Son ikisi ve sayımın denetimi `sayim-bitis.ts`tedir.
 //
@@ -169,7 +169,7 @@ async function yuklemeBitmisOlmali(ab: ArsivBaglami): Promise<void> {
   if (engel !== null) throw kalici(`yukleme_suruyor: ${engel}`);
 }
 
-/** Yüklenmesi bitmiş dosya. Hiç açılmamış dosyanın kaydı yoktur ve hiçbir denetim onu görmez: sayıyı işletmen beklediğiyle karşılaştırır (docs/kurulum.md §D.4). */
+/** Yüklenmesi bitmiş dosya. Hiç açılmamış dosyanın kaydı yoktur ve hiçbir denetim onu görmez: sayıyı işletmen beklediğiyle karşılaştırır (docs/karar-sayimi.md). */
 async function bitenDosya(ab: ArsivBaglami): Promise<number> {
   return (await ab.env.ARSIV_SOGUK.prepare("SELECT COUNT(*) AS n FROM ice_aktarma WHERE tamam = 1").first<{ n: number }>())?.n ?? 0;
 }

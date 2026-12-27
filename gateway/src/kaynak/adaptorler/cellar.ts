@@ -46,7 +46,8 @@ const BILGI_AZAMI = 4_000;
 const ONEKLER = "PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n";
 const INGILIZCE = "<http://publications.europa.eu/resource/authority/language/ENG>";
 
-const CELEX = /^[0-9]{5}[A-Z]{1,2}[0-9]{4}(?:\([0-9]{2}\))?$/;
+/** Antlaşmanın bütünü numara yerine `/TXT` taşır (`12012E/TXT`). Kalıp manifesttekiyle aynıdır. */
+const CELEX = /^(?:[0-9]{5}[A-Z]{1,2}[0-9]{4}(?:\([0-9]{2}\))?|1[0-9]{4}[A-Z]{1,2}\/TXT)$/;
 /** Başlık aramasında kalan kayıtlar: antlaşma, uluslararası anlaşma, mevzuat (1–3) ve kararlar ile görüşler. Tasarılar ve davaların Resmî Gazete ilanları (`CN`, `CA`) girmez. Ters bölü yoktur: değişmezin içinde kaçış gerekmez. */
 const ARANAN_CELEX = "^([123][0-9]{4}[A-Z]{1,2}|6[0-9]{4}[A-Z][CDJOPSTVX])[0-9]{4}([(][0-9]{2}[)])?$";
 /** Aranabilen söz: NFKC'den sonra harf ve rakam, arada tire ya da bölü (`2016/679`, `C-311/18`). */

@@ -623,6 +623,17 @@ describe("getir: metin", () => {
     expect(r.not).not.toMatch(/güncel/i);
   });
 
+  test("antlaşmanın metni öbür AB belgelerinin kuralıyla okunur (tur 23, 8)", async () => {
+    const celex = "12012E/TXT";
+    const antlasma: Satir = { ...KUNYE, celex, tur: `${TUR}TREATY`, baslik: "Consolidated version of the Sample Treaty", surum: celex, tip: "xhtml", oge: OGE(1) };
+    const r = await getir(sahte([[antlasma]], METINLER), { kimlik: `cellar:${celex}` });
+    expect(new URL(r.ag.istekler[0]!.url).searchParams.get("query")).toBe(metinSorgusu(celex));
+    expect(r.adresler).toEqual([yol(OGE(1))]);
+    expect(r.metin).toContain("Article 1");
+    expect(r.kunye).toMatchObject({ kimlik: `cellar:${celex}`, metin_durumu: "acilabilir", bilgi: { dil: "İngilizce" } });
+    expect(r.not).toContain("sonradan değişmiş olabilir");
+  });
+
   test("ileri tarihli sürüm güncel diye verilmez, anılır", async () => {
     const r = await getir(sahte([[ILK, YENI, surum("02030R0001-20270801", OGE(4))]], METINLER));
     expect(r.adresler).toEqual([yol(OGE(2))]);

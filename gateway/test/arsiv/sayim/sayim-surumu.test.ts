@@ -7,7 +7,8 @@
 import { expect, test } from "vitest";
 
 import { ALINTI_AZAMI, ATIF_METIN_AZAMI, AYIKLANAN_ATIF_AZAMI } from "../../../src/atif-ayikla";
-import { ARALIK_AZAMI, ESKI_AD_YILI, kararKaydi, KISALTILAN_AZAMI, YAZIM_AZAMI } from "../../../src/arsiv/sayim/karar-kaydi";
+import { ARALIK_AZAMI } from "../../../src/arsiv/sayim/aralik";
+import { ESKI_AD_YILI, kararKaydi, KISALTILAN_AZAMI, YAZIM_AZAMI } from "../../../src/arsiv/sayim/karar-kaydi";
 import { SAYIM_SURUMU } from "../../../src/arsiv/sayim/surum";
 import { ARDI_AZAMI, GENEL_HUKUM_SONU, MADDESIZ_DEGISTIREN, SOZCUK_AZAMI, USUL_KANUNLARI, USUL_MADDELERI } from "../../../src/arsiv/sayim/usul-maddeleri";
 import type { SogukKunye } from "../../../src/arsiv/tipler";

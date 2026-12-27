@@ -220,6 +220,14 @@ function yavasKv(d: Duzen, ms: number): void {
     });
   }
 }
+/** KV'nin ilk `kez` okuması hata verir. */
+function patlayanKv(d: Duzen, kez = Infinity): void {
+  const asil = d.kv.get.bind(d.kv);
+  d.kv.get = async (anahtar) => {
+    if (kez-- > 0) throw new Error("kv okuma");
+    return asil(anahtar);
+  };
+}
 /** Sanal saati yarımşar saniye ilerleterek `is`in bitmesini bekler (en çok 60 sn). */
 async function saatle<T>(d: Duzen, is: Promise<T>): Promise<T> {
   let bitti = false;
@@ -1683,6 +1691,23 @@ describe("get zinciri: doğrudan kollar ve hata yolları", () => {
     expect(d.bekci.cagrilar).toHaveLength(1);
   });
 
+  test("(b) Yargıtay REST kapalıyken metin 404'ü kaynak_aktif_degil diye bildirilmez: sebep http_404, not yedek yolun kapalı olduğunu söyler", async () => {
+    // 27 Aralık 2026 canlı denemesi: sorulan kaynağın 404'ü yerine hiç sorulmayan yedeğin hali yanıtın ana sebebi oluyordu, notlar boştu. Aynı kararlar yarım saat sonra açıldı: arıza servisindi.
+    const danistay = bedestenKunye("B1", { tur: "DANISTAYKARAR", mahkeme: "Danıştay", daire: "3. Daire", tr_uri: null });
+    for (const kunyeler of [[bedestenKunye("B1")], [danistay], []]) {
+      const d = duzen({ manifestler: manifestler((m) => void (m.kaynaklar["yargitay"]!.durum = "aktif_degil")) });
+      await kunyeKaydet(d.ctx.env, kunyeler);
+      d.bekci.yanit("bedesten", "getir", hata("http_404", "belge_servisi"));
+      const { zarf } = await kararGetir(d.ctx, { kimlik: "bedesten:B1" });
+      gecerli(zarf);
+      expect([zarf.durum, zarf.sebep]).toEqual(["kaynak_erisilemedi", "http_404"]);
+      expect(zarf.kaynaklar_durumu).toEqual([{ kaynak: "bedesten", durum: "erisilemedi", sebep: "http_404", toplam: null }]);
+      expect(zarf.sorgu_yorumu.notlar).toEqual([expect.stringMatching(/metin servisi 404 verdi.*yalnız Yargıtay kararları için.*kapalı.*karar yok demek değildir.*geçici olabilir, birkaç dakika sonra yeniden deneyin/)]);
+      expect(zarf.uyari).toEqual([]);
+      expect(d.bekci.kaynaga("yargitay")).toEqual([]);
+    }
+  });
+
   test("(b) künyede karar no / daire yoksa Yargıtay'da eşleştirme denenmez (eslesme_belirsiz)", async () => {
     for (const eksik of [{ karar_no: null }, { daire: null }] as Partial<Kunye>[]) {
       const d = duzen();
@@ -1854,15 +1879,26 @@ describe("arka plan yazmaları ve günlük", () => {
     expect(errSpy.mock.calls.map((c: unknown[]) => String(c[0]))).toContain(JSON.stringify({ olay: "ham_yazma_hatasi" }));
   });
 
-  test("KV okuma hatası künyeyi bilinmiyor sayar (çökmez)", async () => {
+  test("KV okuma hatası «önbellekte yok» diye söylenmez: künye okunamadı, yanıt düşmez", async () => {
     const d = duzen();
-    (d.kv as unknown as { get: () => Promise<never> }).get = async () => {
-      throw new Error("kv okuma");
-    };
+    patlayanKv(d);
     d.bekci.yanit("bedesten", "getir", hata("http_404", "belge_servisi"));
-    const r = await kararGetir(d.ctx, { kimlik: "bedesten:B1" });
-    expect([r.zarf.durum, r.zarf.sebep]).toEqual(["kaynak_erisilemedi", "http_404"]);
-    expect(r.zarf.uyari).toContain("eslesme_belirsiz");
+    const { zarf } = await kararGetir(d.ctx, { kimlik: "bedesten:B1" });
+    expect([zarf.durum, zarf.sebep]).toEqual(["kaynak_erisilemedi", "baglanti_kesildi"]);
+    expect(zarf.uyari).not.toContain("eslesme_belirsiz");
+    expect(zarf.sorgu_yorumu.notlar.join(" ")).toContain("saklı künye okunamadı; yeniden deneyin");
+    expect(JSON.stringify(zarf)).not.toContain("önbellekte yok");
+  });
+
+  test("KV bir kez hata verirse künye okuması yinelenir", async () => {
+    const d = duzen();
+    await kunyeKaydet(d.ctx.env, [bedestenKunye("B1")]);
+    patlayanKv(d, 1);
+    d.bekci
+      .yanit("bedesten", "getir", hata("http_404", "belge_servisi"))
+      .yanit("yargitay", "ara", arama([yargitayKunye("U1")]))
+      .yanit("yargitay", "getir", belgeYaniti(await belgeUret()));
+    expect((await kararGetir(d.ctx, { kimlik: "bedesten:B1" })).zarf.durum).toBe("sonuc_var");
   });
 
   test("KV yanıt vermezse künye 1 saniye beklenir, belge yine verilir", async () => {
@@ -2647,6 +2683,39 @@ describe("KVKK Kurul kararları", () => {
     expect((await kunyeBul(d.ctx.env, "tr://kurul/kvkk/2024-2196"))?.kimlik).toBe("kvkk:2024-2196");
   });
 
+  // 27 Aralık 2026 canlı denemesi: 2019/10 ve 2019/271 karar özetleri bölümünde yok, sitenin araması onları anan kararları veriyor.
+  test("bolumde_cikmayan_numara_yok_sayilmaz_ne_yapilacagi_soylenir", async () => {
+    for (const [ayrinti, sayi] of [["bolumde_cikmadi/7", "7 karar"], ["bolumde_cikmadi/10+", "en az 10 karar"], ["bolumde_cikmadi/0", null], ["karar_bulunamadi", null]] as const) {
+      const d = duzen({ manifestler: kvkkManifestli() });
+      d.bekci.yanit("kvkk", "getir", hata(ayrinti === "karar_bulunamadi" ? "http_404" : "indeks_yok", ayrinti));
+      const notlar = (await kararGetir(d.ctx, { kimlik: "kvkk:2020-17" })).zarf.sorgu_yorumu.notlar.join("\n");
+      expect(notlar, ayrinti).toMatch(/2020\/17 karar özetleri bölümünde çıkmadı, başka bölümde olabilir/);
+      expect(notlar, ayrinti).toContain("karar_id alanına yazın");
+      if (sayi === null) expect(notlar, ayrinti).not.toContain('sorgu: "2020/17"');
+      else expect(notlar, ayrinti).toMatch(new RegExp(`aramasında bu numarayla ${sayi} çıktı.*sorgu: "2020/17"`));
+    }
+  });
+
+  test("bolum_disi_kararin_sayfasi_okunamazsa_resmi_adresi_ve_yol_yazilir", async () => {
+    const d = duzen({ manifestler: kvkkManifestli() });
+    d.bekci.yanit("kvkk", "getir", hata("ayristirma_kaymasi", "kimlik_dogrulanamadi"));
+    const { zarf } = await kararGetir(d.ctx, { tr_uri: "tr://kurul/kvkk/2019-10" });
+    expect(zarf.durum).toBe("kaynak_erisilemedi");
+    expect(zarf.sorgu_yorumu.notlar.join("\n")).toMatch(/resmî adres: https:\/\/www\.kvkk\.gov\.tr\/Icerik\/5362\/Veri-Ihlali-Bildirimi.*sorgu: "2019\/10"/);
+  });
+
+  test("duyuru_sayfasi_kararin_kendisi_gibi_sunulmaz", async () => {
+    // Söz sayfaya bağlıdır: aynı karar başka sayfadan açılırsa o sayfa duyuru değildir.
+    for (const [sira, yol, duyuru] of [[10, "5362/Veri-Ihlali-Bildirimi", true], [10, "9999/2019-10", false], [271, "5547/2019-271", false]] as const) {
+      const d = duzen({ manifestler: kvkkManifestli() });
+      const belge = await kvkkBelge(2019, sira);
+      d.bekci.yanit("kvkk", "getir", belgeYaniti({ ...belge, kunye: { ...belge.kunye!, resmi_link: `https://www.kvkk.gov.tr/Icerik/${yol}` } as Belge["kunye"] }));
+      const { zarf } = await kararGetir(d.ctx, { kimlik: `kvkk:2019-${sira}` });
+      expect(kvkkCagrilari(d)).toEqual([{ karar_no: `2019/${sira}` }]);
+      expect(zarf.sorgu_yorumu.notlar.some((n) => n.includes("karara ilişkin duyurusudur")), yol).toBe(duyuru);
+    }
+  });
+
   test("kvkk_kimligiyle_getirilir_tr_uriyle_ayni_sonuc", async () => {
     const d = duzen({ manifestler: kvkkManifestli() });
     d.bekci.yanit("kvkk", "getir", belgeYaniti(await kvkkBelge()));
@@ -2680,6 +2749,19 @@ describe("KVKK Kurul kararları", () => {
     expect(r.zarf.uyari).toContain("eslesme_belirsiz");
     expect(r.zarf.kaynaklar_durumu).toEqual([{ kaynak: "kvkk", durum: "erisilemedi", sebep: "http_404", toplam: null }]);
     expect(e.bekci.cagrilar).toEqual([]);
+  });
+
+  test("KV hata verirse numarası bilinen karar kaynağa sorulur; numarası okunamayanda «önbellekte yok» denmez", async () => {
+    const d = duzen({ manifestler: kvkkManifestli() });
+    patlayanKv(d);
+    d.bekci.yanit("kvkk", "getir", belgeYaniti(await kvkkBelge()));
+    expect((await kararGetir(d.ctx, { kimlik: "kvkk:2024-2196" })).zarf.durum).toBe("sonuc_var");
+    expect(kvkkCagrilari(d)).toEqual([{ karar_no: "2024/2196" }]);
+    const { zarf } = await kararGetir(d.ctx, { kimlik: "kvkk:s777" });
+    expect([zarf.durum, zarf.sebep]).toEqual(["kaynak_erisilemedi", "baglanti_kesildi"]);
+    expect(zarf.sorgu_yorumu.notlar.join(" ")).toContain("saklı künye okunamadı; yeniden deneyin");
+    expect(JSON.stringify(zarf)).not.toContain("önbellekte yok");
+    expect(kvkkCagrilari(d)).toHaveLength(1);
   });
 
   test("numarası okunamayan kayıtta saklı künye 1 saniyeyi aşsa da beklenir; okunamazsa sebep süredir", async () => {

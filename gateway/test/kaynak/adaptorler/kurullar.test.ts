@@ -17,8 +17,10 @@ import { listeAyari } from "../../../src/kurumlar";
 import { manifestler } from "../../../src/manifestler";
 import type { AramaSonucu, Belge, KurumBelgesi, Kunye } from "../../../src/tipler";
 import { docxYap } from "../../yardimci/docx-yap";
+import { pdfKur } from "../pdf-kur";
 import { turetilenAlanlar } from "../../yardimci/kunye-alanlari";
 import "../../yardimci/reklam-metni";
+import "../../yardimci/spk-metni";
 import { bayt, html, istemciYap } from "../yardimci";
 
 type Kurum = "reklam" | "rekabet" | "spk";
@@ -159,7 +161,7 @@ describe("rekabet", () => {
 describe("spk", () => {
   const ADRES = "https://spk.gov.tr/data/6b00000000000000000000b1/2026-92.pdf";
 
-  test("yalnız künye: listede metnin verilmediği yazar", async () => {
+  test("metin kapalıyken yalnız künye: listede metnin verilmediği yazar", async () => {
     const s = await ara("spk", SAYFA.spk);
     expect(s.ogeler.map((o) => [o.tip, o.kimlik, o.resmi_link])).toEqual([
       ["kurum_belgesi", "spk:2026-92", ADRES],
@@ -174,9 +176,41 @@ describe("spk", () => {
     expect(ag.cagri).toBe(0);
   });
 
-  test("ayar: metin yok, izinli başlık yok; payda notu bunu söyler", () => {
+  test("metin açıldığında süzülmüş bülten döner; numarası başka olan belge verilmez", async () => {
+    const satirlar = ["2026/92 22/12/2026", "C. SUÇ DUYURUSU, İDARİ PARA CEZASI İLE DİĞER YAPTIRIM VE TEDBİRLER", "1. Örnek KİŞİ hakkında 6362 sayılı Sermaye Piyasası Kanunu’nun 101 inci maddesi uyarınca işlem yasağı uygulanmasına karar verilmiştir."];
     const ayar = listeAyari("spk", manifestler)!;
-    expect([ayar.metin, ayar.izinli_basliklar]).toEqual(["yok", []]);
-    expect(manifestler.kaynaklar.spk.payda_notu).toContain("Yalnız künye ve resmî bağlantı");
+    const onceki = ayar.metin;
+    ayar.metin = "tam";
+    try {
+      const { sonuc } = cagir("spk", "getir", bayt(docxYap(satirlar)), { adres: ADRES, sayi: "2026/92" });
+      const { metin } = (await sonuc) as Belge;
+      expect(metin).toMatch(/^## C\.1 · Yaptırımlar: işlem yasağı\n\[…\] hakkında 6362 sayılı Sermaye Piyasası Kanunu’nun 101 inci maddesi uyarınca işlem yasağı/);
+      expect(metin).not.toMatch(/Örnek|KİŞİ/);
+      expect(await hata(cagir("spk", "getir", bayt(docxYap(satirlar)), { adres: ADRES, sayi: "2026/91" }).sonuc)).toEqual(["ayristirma", "kimlik_uyusmazligi"]);
+    } finally {
+      ayar.metin = onceki;
+    }
+  });
+
+  test("yazısı bol sayfadaki büyük resim de sayılır: başlığı resimde kalmış olabilecek tablo verilmez", async () => {
+    const satirlar = ["2026/92 22/12/2026", "A. HALKA ARZ VE İHRAÇ BELGESİ", "1. Borçlanma Araçları", "İhraççı", "Örnekad Holding AŞ 1.000.000", "Deneme Holding AŞ 2.000.000", ...Array.from({ length: 12 }, () => "Kurulun kararı ile yatırım kuruluşlarının işlemlerine ilişkin esaslar belirlenmiştir ve ilan edilmiştir.")];
+    const yazi = { metin: satirlar.map((s, i) => [50, 780 - 14 * i, s] as const) };
+    const ayar = listeAyari("spk", manifestler)!;
+    const onceki = ayar.metin;
+    ayar.metin = "tam";
+    try {
+      const oku = async (pdf: Uint8Array): Promise<Belge> => (await cagir("spk", "getir", bayt(pdf), { adres: ADRES, sayi: "2026/92" }).sonuc) as Belge;
+      const resimli = await oku(pdfKur([{ ...yazi, resimler: [["Govde", 40, 60, 515, 700]] }], { Govde: { en: 1937, boy: 2600 } }));
+      expect(resimli.uyarilar).toContain("govde_resim_olabilir");
+      expect(resimli.metin).not.toMatch(/[12]\.000\.000/);
+      expect((await oku(pdfKur([yazi]))).metin).toMatch(/1\.000\.000/);
+    } finally {
+      ayar.metin = onceki;
+    }
+  });
+
+  test("ayar: izinli başlık yok; payda notu neyin gizlendiğini söyler", () => {
+    expect(listeAyari("spk", manifestler)!.izinli_basliklar).toEqual([]);
+    expect(manifestler.kaynaklar.spk.payda_notu).toMatch(/kişi ve şirket adları gizlidir, kişi listelerinin, Yaptırımlar bölümündeki ve yaptırım sözü geçen kararlardaki tabloların satırları verilmez/);
   });
 });

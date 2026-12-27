@@ -659,26 +659,26 @@ describe("yer: örnek profillerde tam kayıt sayısı azalmaz", () => {
   // Sığmayan uzun kural atlanıp sonraki yazıldığı için yanıt hedefe yakın dolar: kısa bir not bile bir kaydı düşürebilir. Sayı azalırsa önce metin kısalır; yine sığmıyorsa sayı nedeniyle birlikte değişir.
   // Artarsa tablo güncellenir.
   const EN_AZ: Record<string, readonly [number, number, number]> = {
-    "p01-yerel-magaza-tr": [2, 2, 2],
+    "p01-yerel-magaza-tr": [3, 2, 2], // [2, 3, 2] idi: ikincisinde öncelikli `kvkk.imha.sebeplerin_ortadan_kalkmasi` (3,9 KB) sığdı, iki kısa kural özete indi
     "p02-magaza-yurtdisi-standart-sozlesme": [2, 2, 1],
     "p03-b2c-pazaryeri": [1, 1, 1],
     "p04-b2b-tedarik-platformu": [1, 1, 1],
-    "p05-saglik-randevu-yurtdisi-acik-riza": [3, 3, 3],
-    "p06-grup-ik-platformu-bcr": [2, 2, 3],
+    "p05-saglik-randevu-yurtdisi-acik-riza": [3, 4, 3],
+    "p06-grup-ik-platformu-bcr": [2, 2, 4],
     "p07-mobil-oyun-taahhutname": [2, 2, 1],
     "p08-sosyal-forum-push-log-yok": [2, 2, 2],
     "p09-wifi-hotspot-operatoru": [2, 2, 2],
-    "p10-prototip-kisisel-veri-bilinmiyor": [4, 4, 3],
-    "p11-kurumsal-saas-yurtdisi-bilinmiyor": [2, 2, 2],
-    "p12-yazilim-ajansi-rol-ozel-kamu-bilinmiyor": [3, 3, 3],
-    "p13-kamu-yazilim-tedarikcisi-isleyen": [2, 2, 2],
+    "p10-prototip-kisisel-veri-bilinmiyor": [3, 3, 4], // 4'tü: yer açılınca öncelikli `kvkk.ilgili_kisi.haklar` (6,6 KB) sığdı, arkasındaki iki kısa kural alan grubuna indi
+    "p11-kurumsal-saas-yurtdisi-bilinmiyor": [3, 3, 3],
+    "p12-yazilim-ajansi-rol-ozel-kamu-bilinmiyor": [4, 4, 3],
+    "p13-kamu-yazilim-tedarikcisi-isleyen": [3, 3, 2],
     "p14-kamu-vatandas-portali-sorumlu": [2, 2, 3],
     "p15-anonim-acik-veri-api": [3, 3, 3],
-    "p16-banka-mobil-sube": [2, 2, 1],
-    "p17-banka-hizmet-saglayicisi-isleyen": [2, 2, 1],
+    "p16-banka-mobil-sube": [3, 3, 2],
+    "p17-banka-hizmet-saglayicisi-isleyen": [2, 2, 2],
     "p18-odeme-ve-e-para-kurulusu": [2, 2, 2],
     "p19-psp-kullanan-fintech": [2, 2, 2],
-    "p20-kritik-altyapi-yazilim-tedarikcisi": [3, 3, 3],
+    "p20-kritik-altyapi-yazilim-tedarikcisi": [4, 4, 3],
   };
   const KIPLER: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
     ["varsayılan", {}],

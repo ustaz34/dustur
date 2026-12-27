@@ -132,6 +132,33 @@ describe("doktrinAra: eşleştirme", () => {
     expect(await basliklar("fesih feshi velayet")).toEqual([]);
   });
 
+  test("cok_nadir_tek_sozcuk_yeter", async () => {
+    // Depo binlerce kayıttır; «nadir» onun binde birinden az, en çok beş başlıktır.
+    const dolgu = (n: number, soz = "Alacağın Devri"): DepoKaydi[] => Array.from({ length: n }, (_, i) => kayit(`${soz} ${i + 1}`));
+    const ziynet = [kayit("Ziynet Eşyalarının İadesi", 2012), kayit("Boşanmada Ziynet Davası", 2020)];
+    await yaz(depo([...dolgu(3000), ...ziynet]));
+    expect(await basliklar("ziynet alacağı")).toEqual(["Boşanmada Ziynet Davası", "Ziynet Eşyalarının İadesi"]);
+    // iki sözcüğü tutan önce gelir, eski olsa da
+    doktrinOnbelleginiBosalt();
+    await yaz(depo([...dolgu(3000), ...ziynet, kayit("Ziynet Alacağında İspat", 1999)]));
+    expect(await basliklar("ziynet alacağı")).toEqual(["Ziynet Alacağında İspat", "Boşanmada Ziynet Davası", "Ziynet Eşyalarının İadesi"]);
+    // yalnız tek nadir sözle gelen başlık kaç tane ve hangi söz: konusu başka olabilir
+    expect((await doktrinAra(baglam(), "ziynet alacağı")).tekSozle).toEqual({ adet: 2, sozler: ["ziynet"] });
+    expect((await doktrinAra(baglam(), "ziynet alacağı", 1)).tekSozle).toBeUndefined(); // verilen tek makale iki sözcüğü tutuyor
+    expect((await doktrinAra(baglam(), "alacağın devri")).tekSozle).toBeUndefined();
+    // altı başlıkta geçen sözcük nadir değildir; küçük depoda beş başlık da değildir
+    doktrinOnbelleginiBosalt();
+    await yaz(depo([...dolgu(6000), ...dolgu(6, "Ziynet Eşyası")]));
+    expect(await basliklar("ziynet alacağı")).toEqual([]);
+    doktrinOnbelleginiBosalt();
+    await yaz(depo([...dolgu(1500), ...ziynet]));
+    expect(await basliklar("ziynet alacağı")).toEqual([]);
+    // sayı ve yaygın kalıp konuyu anlatmaz: nadir olsa da tek başına yetmez
+    doktrinOnbelleginiBosalt();
+    await yaz(depo([...dolgu(6000), kayit("9926 Sayılı Kanunun Dili"), kayit("Mülkiyet Nedir")]));
+    expect(await basliklar("ziynet alacağı nedir 9926")).toEqual([]);
+  });
+
   test("tek_koklu_konuda_bir_kok_yeter", async () => {
     expect(await basliklar("tahkim")).toEqual(["Milletlerarası Tahkimde Kamu Düzeni"]);
     expect(await basliklar("fesih feshi")).toEqual(["İş Sözleşmesinin Feshi"]);

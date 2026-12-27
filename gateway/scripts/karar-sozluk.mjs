@@ -76,7 +76,7 @@ function obekleriOku(tur) {
   return { obekler: oku(s.slice(0, sinir), (x) => [x]), tekler: oku(s.slice(sinir), (x) => x.split(/\s+/)) };
 }
 
-function kararSozcukleri(dizin) {
+export function kararSozcukleri(dizin) {
   const [kucuk, kisi] = [new Map(), new Set()];
   let karar = 0;
   for (const dosya of readdirSync(dizin).filter((d) => d.endsWith(".json")))

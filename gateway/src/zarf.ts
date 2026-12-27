@@ -166,7 +166,7 @@ export const INSAN_INCELEMESI_UYARILARI: readonly string[] = ["kaynaklar_celisiy
  * gerektiren kural) ve araçta `ajanIpucu`nun üstüne yazılır (bu kural yalnız `INSAN_INCELEMESI_UYARILARI` ile insan incelemesi üretir).
  *
  * Arşiv katmanı: `bayat_veri` (belge arşivden döndü ve güncel olmayabilir: mevzuat canlı kaynaktan okunamadığında arşivdeki kopya; `alinma_zamani` ne zaman alındığını söyler). `sicak_tavan`
- * (arşive yeni belge alınamıyor: belge yine de tam döner), `ucuncu_kisi_adi_kalabilir` (metni açık olduğunda Reklam Kurulu ve Uyuşmazlık Mahkemesi yanıtlarında sabit gizlilik bilgisi; bulguyu zayıflatmaz) ve `arsiv_kolu_atlandi/*` (arşiv kolunun bir alt sorgusu bilerek atlandı: canlı kol eksiksiz çalıştı) caveat DEĞİLDİR;
+ * (arşive yeni belge alınamıyor: belge yine de tam döner), `ucuncu_kisi_adi_kalabilir` (metni açık olduğunda Reklam Kurulu, SPK ve Uyuşmazlık Mahkemesi yanıtlarında sabit gizlilik bilgisi; bulguyu zayıflatmaz) ve `arsiv_kolu_atlandi/*` (arşiv kolunun bir alt sorgusu bilerek atlandı: canlı kol eksiksiz çalıştı) caveat DEĞİLDİR;
  * `arsiv_kolu_hata/*` ve `arsiv_kolu_kesildi/*` caveattır (arşivden gelmesi gereken sonuçlar eksik olabilir: boş/kısa sonuç "yok" demek değildir).
  *
  * `karar_getir`, `karsi_tez_tara`: `underlying_norm_amended` (kararın andığı maddeye karardan sonraki tarihli bir değişiklik notu düşülmüş: karar eski metne göre verilmiş olabilir).

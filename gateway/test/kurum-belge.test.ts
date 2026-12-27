@@ -2,9 +2,11 @@
 // Manifest gerçektir, yalnız üç kurumun `durum`u burada `aktif` yazılır.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { z } from "zod";
 
 import type { AracBaglami } from "../src/araclar/baglam";
 import { kararGetirZarfi } from "../src/araclar/karar";
+import { SPK_GIZLILIK_NOTU } from "../src/araclar/bulten-getir";
 import { bolumSuz } from "../src/araclar/konu-terimleri";
 import { BULTEN_TARAMA, kurumAraIstegi, kurumBelgeAra, kurumBelgeGetirZarfi } from "../src/araclar/kurum-belge";
 import { kurumKarariAra, kurumKarariAraclariniKaydet, kurumKarariGetir } from "../src/araclar/kurum-karari";
@@ -13,12 +15,13 @@ import { GirdiHatasi } from "../src/girdi-hatasi";
 import { bultenMetni, type BultenBolumu } from "../src/kaynak/bulten";
 import { NUMARA_DOGRULANMADI, reklamBulteni } from "../src/kaynak/reklam-bulteni";
 import { kunyeKaydet } from "../src/kunye-onbellek";
-import type { ListeBelgeAyari, ListeKurumu } from "../src/kurumlar";
+import { listeAyari, type ListeBelgeAyari, type ListeKurumu } from "../src/kurumlar";
 import { manifestler as gercekManifestler, type Manifestler } from "../src/manifestler";
 import { sha256Hex } from "../src/ozet";
 import { Sonuc, type CagriSonucu, type KurumBelgesi, type Kunye, type Sebep } from "../src/tipler";
 import { Zarf } from "../src/zarf";
 import "./yardimci/reklam-metni";
+import "./yardimci/spk-metni";
 
 // --- sahte altyapı ---------------------------------------------------------------------------------------------------------
 
@@ -57,7 +60,7 @@ const acik = (ek: Partial<Record<ListeKurumu, Partial<ListeBelgeAyari>>> = {}): 
   for (const kurum of ["reklam", "rekabet", "spk"] as const) Object.assign(m.kaynaklar[kurum]!, { durum: "aktif", genel_adaptor: { ...m.kaynaklar[kurum]!.genel_adaptor, ...ek[kurum] } });
   return m as unknown as Manifestler;
 };
-/** SPK'nın metni verildiği gün geçerli olacak ayar. */
+/** SPK metninin bölüm başlığıyla sınırlı açıldığı ayar; yayımlanan ayar `metin: tam`dır. */
 const SPK_METINLI = acik({ spk: { metin: "izinli_bolumler", izinli_basliklar: ["ÖRNEK"] } });
 
 type Govde = Record<string, unknown>;
@@ -1430,6 +1433,71 @@ describe("getir", () => {
   });
 });
 
+describe("spk: metin açıldığında (`metin: tam`)", () => {
+  const SPK_ACIK = acik({ spk: { metin: "tam" } });
+  const CEZA: BultenBolumu = { baslik: "C.1.a · Yaptırımlar: idari para cezası", govde: "İdari Para Cezaları\n- […] Holding AŞ […] II-15.1 sayılı Özel Durumlar Tebliği’nin 5 inci maddesi 1.234.567" };
+  const FON: BultenBolumu = { baslik: "B.1 · Faaliyet izinleri: fon", govde: "Fonun kuruluşuna izin verilmesi talebi olumlu karşılanmıştır." };
+  const spkDuzeni = (manifestler = SPK_ACIK): Duzen => {
+    const d = duzen(manifestler);
+    d.yanit("spk.ara", liste(spkler(92, 63)));
+    d.yanit("spk.getir", () => belge(bultenMetni([FON, CEZA])));
+    return d;
+  };
+
+  test("sorgu yoksa içindekiler, sorgu varsa ilgili kararlar, full ile bütün bülten; hepsinde gizlilik notu", async () => {
+    const d = spkDuzeni();
+    const yok = await getir(d, { kurum: "spk", karar_id: "2026/92" });
+    expect(yok.belgeler[0]!.metin).toBe(`1. ${FON.baslik}\n\n2. ${CEZA.baslik}`);
+    expect(notlar(yok)).toMatch(/yalnız içindekiler döndü; bir kararın metni için sorgu alanına konusunu/);
+    const ceza = await getir(d, { kurum: "spk", karar_id: "2026/92", sorgu: "idari para cezası" });
+    expect(ceza.belgeler[0]!.metin).toBe(bultenMetni([CEZA]));
+    expect(notlar(ceza)).toContain("bültendeki 2 karardan eşleşen: 1");
+    const full = await getir(d, { kurum: "spk", karar_id: "2026/92", depth: "full" });
+    expect(full.belgeler[0]!.metin).toBe(bultenMetni([FON, CEZA]));
+    for (const z of [yok, ceza, full]) {
+      expect(z.uyari).toContain("ucuncu_kisi_adi_kalabilir");
+      expect(z.sorgu_yorumu.notlar.filter((n) => n === SPK_GIZLILIK_NOTU)).toHaveLength(1);
+      expect(notlar(z)).not.toMatch(/reklam|dosya numarası/);
+    }
+  });
+
+  test("bulunmayan sözde içindekiler döner ve gizli adın aranamadığı yazar", async () => {
+    const z = await getir(spkDuzeni(), { kurum: "spk", karar_id: "2026/92", sorgu: "Örnekad Uydurmasoy" });
+    expect(z.uyari).toContain("extract_eslesme_yok");
+    expect(notlar(z)).toContain("bunlarla arama boş döner, bu karar olmadığını göstermez");
+  });
+
+  test("listede konu aranmaz: bülten indirilmez, nedeni ve yolu yazar", async () => {
+    const d = spkDuzeni();
+    const z = await ara(d, { kurum: "spk", sorgu: "halka arz" });
+    expect(await d.bitir()).toEqual([["spk.ara", {}]]);
+    expect(kimlikler(z)).toHaveLength(30);
+    expect(notlar(z)).toContain("spk: konu bültenlerin metninde aranmadı, dönen liste konunun sonucu değildir");
+    expect(notlar(z)).not.toContain("metni verilmiyor");
+    expect(kurumAraIstegi("spk", listeAyari("spk", SPK_ACIK)!, { kurum: "spk", sorgu: "halka arz" })).toBe(1);
+  });
+
+  test("metin kapalıyken yanıt değişmez: ne not ne uyarı", async () => {
+    const z = await getir(spkDuzeni(acik()), { kurum: "spk", karar_id: "2026/92" });
+    expect(z.belgeler).toEqual([]);
+    expect(z.uyari).not.toContain("ucuncu_kisi_adi_kalabilir");
+    expect(z.sorgu_yorumu.notlar).not.toContain(SPK_GIZLILIK_NOTU);
+  });
+
+  test.each([["reklam da açık", SPK_ACIK], ["reklam kapalı", acik({ spk: { metin: "tam" }, reklam: { metin: "yok" } })]])("açıklamalar metnin verildiğini, gizleneni ve konu aranmadığını söyler (%s)", (_, manifestler) => {
+    const tanimlar = new Map<string, { description: string; inputSchema: z.ZodType }>();
+    kurumKarariAraclariniKaydet({ registerTool: (ad: string, t: never) => void tanimlar.set(ad, t) } as never, duzen(manifestler).baglam);
+    const [a, g] = ["kurum_karari_ara", "kurum_karari_getir"].map((ad) => tanimlar.get(ad)!);
+    for (const t of [a!, g!]) {
+      expect([...t.description].length).toBeLessThanOrEqual(2_048);
+      expect(t.description).not.toMatch(/spk'nin bülten metni verilmez|reklam ve spk bülteninin metni verilmez/);
+    }
+    expect(a!.description).toContain("spk'de konu aranmaz, bülten listesi döner");
+    expect(g!.description).toMatch(/spk bülteninde .*sorgu yoksa içindekiler.*kişi listelerinin, Yaptırımlar bölümündeki ve yaptırım sözü geçen kararlardaki tabloların satırları verilmez/);
+    expect(JSON.stringify(z.toJSONSchema(g!.inputSchema))).toContain("spk bülteninde içindekiler");
+  });
+});
+
 test("depodaki künye varsa bülten listeye bakmadan açılır", async () => {
   const d = await reklamDuzeni([], { 374: [GIDA] });
   await kunyeKaydet(d.baglam.env, [bulten("reklam", "374")]);
@@ -1454,7 +1522,7 @@ test("aciklamalar", () => {
     "reklam'da site araması yoktur: konu en yeni üç bültenin metninde aranır (sayfa: 2 sonraki üç); hangilerine bakıldığını notlar yazar, yanıtınızda söyleyin.",
   );
   expect(araAciklamasi).toContain("rekabet'te sorgu sitenin kendi aramasına gider.");
-  // SPK bülteninin metni verilmez (planın S12 tespiti): metinde arama ve bütün metin yalnız Reklam Kurulu içindir.
+  // SPK bülteninin metni kapalıyken metinde arama ve bütün metin yalnız Reklam Kurulu içindir; açık hâli yukarıdadır.
   expect(araAciklamasi).toContain("spk'nin bülten metni verilmez: konu aranmaz, bülten listesi ve resmî bağlantı döner.");
   const getirAciklamasi = tanimlar.get("kurum_karari_getir")!.description;
   expect(getirAciklamasi).toContain("spk'nin bülten metni verilmez: künye ve resmî bağlantı döner.");

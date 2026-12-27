@@ -31,7 +31,7 @@ import { bekciReddiNotu } from "../bekci-reddi";
 import { arkaPlanda, girdiDogrula, GirdiHatasi, kvkkKarariGetir, parcalariCalistir, saatAl, yeniButce, type ParcaSonuclari } from "../federasyon";
 import { uyusmazlikEtkinMi } from "../karar-sabitleri";
 import { kunyeKaydet } from "../kunye-onbellek";
-import { KVKK_KURUL, kvkkKararKimligiCoz } from "../kurul-kvkk";
+import { KVKK_KURUL, kvkkKararKimligiCoz, kvkkKararNoMetni, kvkkKimligi, metindekiKvkkKarari } from "../kurul-kvkk";
 import { ILK_DILIM } from "../kurum-getir";
 import { BELGE_SINIFLARI, LISTE_KURUMLARI, listeAyari, type ListeBelgeAyari, type ListeKurumu } from "../kurumlar";
 import type { Manifestler } from "../manifestler";
@@ -422,9 +422,14 @@ async function kvkkAra(baglam: AracBaglami, g: KurumKarariAraGirdisi): Promise<K
       }
     }
     const ogeler = parca.tamam ? ilgiyeGoreSirala(parca.ogeler, sorgu) : [];
+    const aranan = metindekiKvkkKarari(sorgu);
     // `sonuc_tavani_kesildi`: ortadaki sayfada `toplam` kesin değil alt sınırdır (adaptör son sayfada kesin sayar); not olmadan sayı kesin sanılırdı. Kısa sözlerin sayısını kendi notu söyler.
     if (kisa !== null) notlar.unshift(kisaSozNotu(sorgu, kisa, ogeler.length > 0), ...(kisa.ret === null ? [] : [kisa.ret]));
     else if (parca.tamam && tavanli(parca)) notlar.push(KVKK_TOPLAM_NOTU);
+    if (aranan !== null && !ogeler.some((o) => o.tip === "karar" && o.kimlik === kvkkKimligi(aranan))) {
+      const no = kvkkKararNoMetni(aranan);
+      notlar.unshift(`kvkk: ${no} karar numarasıysa arama değil kurum_karari_getir kullanın (karar_id: ${no})${parca.tamam ? "; gelen listede bu numara görünmüyor" : ""}`);
+    }
     const zarf = zarflariBirlestir([parca.tamam ? { ...parca, ogeler } : parca], s.engeller, s.bozukKanaryalar, { simdi: saatAl(baglam).simdi(), sorgu: { ...g }, notlar, uyarilar: benzersiz(uyarilar), kapsamNotu: null });
     if (ogeler.length > 0) await arkaPlanda(baglam, () => kunyeKaydet(baglam.env, ogeler), "onbellek_hatasi");
     return { zarf, sureYetmedi: kisa?.sureYetmedi === true };
@@ -536,6 +541,11 @@ function metinKurali(m: Manifestler): string {
 
 // Açıklamalar Reklam Kurulu metninin verilip verilmediğini manifestten okur (`genel_adaptor.metin`): kapalıyken konu aranır ya da metin gelir denmez.
 const reklamMetniKapali = (m: Manifestler): boolean => listeAyari("reklam", m)?.metin === "yok";
+const spkMetniKapali = (m: Manifestler): boolean => listeAyari("spk", m)?.metin === "yok";
+/** Metni verilmeyen bültenler, cümle başındaki hâliyle. */
+const metinsizBultenler = (m: Manifestler): string => (spkMetniKapali(m) ? "reklam ve spk bülteninin" : "reklam bülteninin");
+const SPK_ARA_SOZU = "spk'de konu aranmaz, bülten listesi döner; bir bültenin içinde aramak için numarasını ve konuyu kurum_karari_getir'e verin. ";
+const SPK_GETIR_SOZU = "spk bülteninde sorgu yoksa içindekiler, varsa eşleşen kararlar, depth=full ile bütün bülten döner: kişi ve şirket adı gizlidir, kişi listelerinin, Yaptırımlar bölümündeki ve yaptırım sözü geçen kararlardaki tabloların satırları verilmez. ";
 
 const araTanimi = (m: Manifestler): AracTanimi => ({
   title: "Kurum kararı ara",
@@ -545,10 +555,11 @@ const araTanimi = (m: Manifestler): AracTanimi => ({
     "sorgu'ya kararda bitişik geçen 1–3 sözcük yazın. Kararın konusu daire alanındadır; konusu sorguya en çok uyan önce gelir. Çok sözcüklü sorgu boş dönerse 1. sayfada en çok iki kısa sözle " +
     "yeniden aranır (sorgu_dar_olabilir; ne arandığı notlarda). Sonuç gelmemesi karar olmadığını kanıtlamaz. " +
     (reklamMetniKapali(m)
-      ? "reklam ve spk bülteninin metni verilmez: konu aranmaz, bülten listesi ve resmî bağlantı döner. "
+      ? `${metinsizBultenler(m)} metni verilmez: konu aranmaz, bülten listesi ve resmî bağlantı döner. `
       : "reklam'da site araması yoktur: konu en yeni üç bültenin metninde aranır (sayfa: 2 sonraki üç); hangilerine bakıldığını notlar yazar, yanıtınızda söyleyin. " +
         "reklam bülteni onlarca karar taşır: eşleşenlerin başlıkları eslesen_bolumler alanındadır. Yalnız kararların gerekçesi aranır: taraf, şirket, marka ve reklam sözü gizlidir, onlarla aramanın boş dönmesi karar olmadığını göstermez. " +
-        "spk'nin bülten metni verilmez: konu aranmaz, bülten listesi ve resmî bağlantı döner. ") +
+        (spkMetniKapali(m) ? "spk'nin bülten metni verilmez: konu aranmaz, bülten listesi ve resmî bağlantı döner. " : "")) +
+    (spkMetniKapali(m) ? "" : SPK_ARA_SOZU) +
     "rekabet'te sorgu sitenin kendi aramasına gider. kvkk dışında sorgu bir belge numarasıysa o belge aranır. " +
     konuKurali(m) +
     "sorgu verilmezse son kararların ya da bültenlerin listesi döner. kvkk ve rekabet sayfa başına 10 karar verir, listeleri tarih sırasında değildir: tarih süzgeci yalnız getirilen sayfada uygulanır. " +
@@ -565,8 +576,9 @@ const getirTanimi = (m: Manifestler): AracTanimi => ({
     "karar_id: kurum_karari_ara sonucundaki kimlik ya da tr_uri; numara da olur (kvkk 2024/2196, reklam 374, " +
     "rekabet 26-32/939-397, spk 2026/92). kvkk'de metin tam döner, sorgu yazılırsa yalnız ilgili bölümler. " +
     (reklamMetniKapali(m)
-      ? "reklam ve spk bülteninin metni verilmez: künye ve resmî bağlantı döner. "
-      : "reklam bülteni onlarca karar taşır, yalnız gerekçeleri verilir (taraf ve reklam metni yok; […] gizlenen söz, [alıntı] reklamdan alıntı): sorgu yoksa içindekiler (dosya numaraları), sorgu varsa sözcüklerinin hepsi geçen kararların gerekçesi, depth=full bütün bülten döner. spk'nin bülten metni verilmez: künye ve resmî bağlantı döner. ") +
+      ? `${metinsizBultenler(m)} metni verilmez: künye ve resmî bağlantı döner. `
+      : "reklam bülteni onlarca karar taşır, yalnız gerekçeleri verilir (taraf ve reklam metni yok; […] gizlenen söz, [alıntı] reklamdan alıntı): sorgu yoksa içindekiler (dosya numaraları), sorgu varsa sözcüklerinin hepsi geçen kararların gerekçesi, depth=full bütün bülten döner. " + (spkMetniKapali(m) ? "spk'nin bülten metni verilmez: künye ve resmî bağlantı döner. " : "")) +
+    (spkMetniKapali(m) ? "" : SPK_GETIR_SOZU) +
     "rekabet kararı karar_getir gibi açılır: sorgu yoksa künye ve özet, sorgu varsa ilgili bölümler, depth=full tam metin. " +
     metinKurali(m) +
     "Başka kurum kapalı kaynaklar arasındaysa kaynak_erisilemedi(<sebep>) ve " +
@@ -574,7 +586,9 @@ const getirTanimi = (m: Manifestler): AracTanimi => ({
   sema: KurumKarariGetirGirdisi,
   alanAciklamalari: {
     kurum: kurumAciklamasi(m),
-    depth: reklamMetniKapali(m)
+    depth: !spkMetniKapali(m)
+      ? `Okuma derinliği; genellikle yazmaya gerek yoktur. skeleton: künye ve özet, ${reklamMetniKapali(m) ? "" : "reklam ve "}spk bülteninde içindekiler. extract: sorguyla ilgili bölümler, bültende eşleşen kararlar. full: metnin tamamı.`
+      : reklamMetniKapali(m)
       ? "Okuma derinliği; genellikle yazmaya gerek yoktur. skeleton: künye ve özet. extract: sorguyla ilgili bölümler. full: metnin tamamı."
       : "Okuma derinliği; genellikle yazmaya gerek yoktur. skeleton: künye ve özet, reklam bülteninde içindekiler. extract: sorguyla ilgili bölümler, reklam bülteninde eşleşen kararların gerekçesi. full: metnin tamamı.",
     sorgu: 'Belgenin içinde aranacak konu ya da dosya numarası, örn. "gıda takviyesi" (en çok 250 karakter).',

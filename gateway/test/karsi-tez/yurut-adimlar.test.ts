@@ -159,9 +159,55 @@ describe("konu_yeri", () => {
     const { s } = await calistir({ konu: HEPSI.konu, bolumler: ["kararlar"] });
     expect(s.sonuc_gruplari).toMatchObject({ veri: { okunan: 0, gruplar: [] } });
     const { neden } = s.sonuc_gruplari;
-    for (const soz of ["gerekçesinde geçen Yargıtay dairesi kararı bulunamadı", "metni okunan 3 karar gösterilmedi", "sonraki adım: konuyu gerekçede geçecek 2–3 sözcükle yeniden sorun", "karar_ara aracına aynı konuyu"]) expect(neden).toContain(soz);
+    for (const soz of ["gerekçesinde geçen Yargıtay dairesi kararı bulunamadı", "metni okunan 3 karar gösterilmedi", 'sonraki adım: mevzuat_ara {"ifade":"tahliye taahhüdü"} ile', 'karar_ara {"metin":"tahliye taahhüdü","boyut":100}']) expect(neden).toContain(soz);
     expect(neden).not.toContain("metni okunan karar yok");
     expect(s.soylenemeyen.join(" ")).toContain("farklı sonuçlu karar olmadığını göstermez");
+  });
+
+  test("uzun_konuda_kisa_soz_danistay_konusunda_karar_ara_onerilir", async () => {
+    kur();
+    const CUMLE = "Davacı vekili, özel usulsüzlük cezası kesilmesinin hukuka aykırı olduğunu ileri sürmüştür.";
+    sahte.metinleriOku.mockImplementation(async (_ab: unknown, adaylar: OkunacakAday[]): Promise<KararAdayi[]> => adaylar.map((a) => ({ kunye: a.kunye, metin: govde(CUMLE), kol: "soguk" })));
+    const adim = async (): Promise<string> => (await calistir({ konu: "özel usulsüzlük cezası", bolumler: ["kararlar"] })).s.kapsam[0]!;
+    expect(await adim()).toMatch(/^Ana liste \(sonuc_gruplari\) boş: .*gerekçenin tek cümlesinde aranır; daha kısa konuyla yeniden sorun \(örn\. konu: "özel usulsüzlük"; gelen kararda atılan sözcükleri ayrıca arayın: cezası\)/);
+    sahte.metinleriOku.mockImplementation(async (_ab: unknown, adaylar: OkunacakAday[]): Promise<KararAdayi[]> => adaylar.map((a) => ({ kunye: { ...a.kunye, mahkeme: "Danıştay", daire: "Danıştay 4. Daire" }, metin: govde(CUMLE), kol: "soguk" })));
+    expect(await adim()).toContain('okunan kararların çoğu Danıştay kararıdır, ana listeye girmez; karar_ara {"metin":"özel usulsüzlük cezası","boyut":100,"alan":["idare"]} ile');
+    // Ajanın dönemi ve dışladığı söz öneride kalır; önerilen girdi karar_ara'nın şemasından geçer.
+    const onerilen = async (g: Record<string, unknown>): Promise<unknown> => KararAraGirdisi.parse(JSON.parse(/karar_ara (\{[^}]*\})/u.exec((await calistir({ bolumler: ["kararlar"], ...g })).s.kapsam[0]!)![1]!));
+    expect(await onerilen({ konu: "özel usulsüzlük cezası -gümrük", yil_bas: 2015, yil_bit: 2018 })).toMatchObject({ metin: "özel usulsüzlük cezası -gümrük", alan: ["idare"], tarih_bas: "2015-01-01", tarih_bit: "2018-12-31" });
+    expect(await onerilen({ konu: "özel usulsüzlük cezası", yil_bas: 2015 })).toMatchObject({ tarih_bas: "2015-01-01", tarih_bit: "2027-03-01" }); // tek taraflı tarihi karar_ara almaz
+    // Payda okunanların hepsidir: ikisi elenen üç kararın tek Danıştay kararı «çoğu» değildir, konu idari yargıya yollanmaz.
+    sahte.metinleriOku.mockImplementation(async (_ab: unknown, adaylar: OkunacakAday[]): Promise<KararAdayi[]> =>
+      adaylar.map((a, i) => (i === 0 ? { kunye: { ...a.kunye, mahkeme: "Danıştay", daire: "Danıştay 4. Daire" }, metin: govde(CUMLE), kol: "soguk" } : { kunye: a.kunye, metin: govde("Kira bedeli ödenmiştir."), kol: "soguk" })));
+    const { s } = await calistir({ konu: "özel usulsüzlük cezası", bolumler: ["kararlar"] });
+    expect(s.sonuc_gruplari.neden).toContain("okunan 2 karar sayılmadı");
+    expect(JSON.stringify(s)).not.toContain("çoğu Danıştay");
+    expect(s.kapsam[0]).toContain('konu: "özel usulsüzlük"');
+  });
+
+  test("okunanlarin_hepsi_elenirse_ya_da_aday_yoksa_hangi_arac_hangi_soz_yazar", async () => {
+    kur();
+    const neden = async (g: Record<string, unknown>): Promise<string> => (await calistir({ bolumler: ["kararlar"], ...g })).s.sonuc_gruplari.neden!;
+    const kisa = await neden({ konu: "ziynet alacağı", daire: "2. Hukuk Dairesi", yil_bit: 2024 });
+    expect(kisa).toMatch(/^okunan \d+ kararın hiçbiri sayılmadı \(/);
+    expect(kisa).toContain('mevzuat_ara {"ifade":"ziynet alacağı"} ile kanundaki sözü ve maddeyi bulup');
+    expect(KararAraGirdisi.parse(JSON.parse(/karar_ara (\{[^}]*\})/u.exec(kisa)![1]!))).toMatchObject({ metin: "ziynet alacağı", daire: "2. Hukuk Dairesi", tarih_bas: "1900-01-01", tarih_bit: "2024-12-31" });
+    expect(kisa).toContain("bu boşluk farklı sonuçlu karar olmadığını göstermez");
+    expect(await neden({ konu: "meslek hastalığı tazminatı davası" })).toContain('konu: "meslek hastalığı"');
+    expect(await neden({ konu: "ziynet alacağı", daire: "Yargıtay" })).toContain('"alan":["hukuk","ceza"]');
+    // Yalnız madde soruldu: aranacak konu yoktur.
+    expect(await neden({ maddeler: [{ kanun_no: "4721", madde: "226" }] })).toMatch(/konu alanına 2–3 sözcük yazarak yeniden sorun ya da .*karar_ara aracına kanunun adıyla madde numarasını/);
+    // Aday çıkmadı.
+    sahte.canliAra.mockImplementation(async () => canliSonuc([], { toplam: 0 }));
+    expect(await neden({ konu: "ziynet alacağı" })).toMatch(/^sayılabilecek karar metni okunmadı; sonraki adım: mevzuat_ara /);
+    expect(await neden({ konu: "ayıp -araç" })).toContain('mevzuat_ara {"ifade":"ayıp"}');
+    // Kaynak düştü: boşluk konunun yazımından gelmez.
+    sahte.canliAra.mockImplementation(async () => canliSonuc([], { toplam: null, basarisiz: "http_503" }));
+    for (const konu of ["ziynet alacağı", "meslek hastalığı tazminatı davası"]) {
+      const dustu = await neden({ konu });
+      expect(dustu, konu).toMatch(/^sayılabilecek karar metni okunmadı; sonraki adım: aynı konuyu biraz sonra yeniden sorun/);
+      expect(dustu, konu).not.toMatch(/mevzuat_ara|daha kısa konuyla/);
+    }
   });
 
   test("gosterilmeyen_kararin_sonucu_farkliysa_yanit_bulunamadi_demez", async () => {
@@ -383,6 +429,18 @@ describe("konunun_yanina_yazilan_mahkeme_daire_ve_karar_istegi_aranmaz", () => {
     expect((await calistir({ ...HEPSI, bolumler: ["kararlar"] })).zarf.sorgu_yorumu.notlar.join()).not.toContain("OpenAIRE");
   });
 
+  test("yalniz_tek_nadir_sozle_gelen_makale_soylenir", async () => {
+    const makale = { baslik: "Bitki Hastalığı ve Karantina", yazarlar: [], dergi: "Deneme Dergisi", yil: 2020, cilt: null, sayi: null, doi: null, link: "https://ornek.invalid/m", lisans: null, kaynak: "crossref" };
+    const neden = async (adet: number): Promise<string | null> => {
+      sahte.doktrinAra.mockImplementation(async () => ({ makaleler: [makale, makale], depo_tarihi: "2027-03-01", basarisiz: null, tekSozle: { adet, sozler: ["hastalığı"] } }));
+      const { s } = await calistir({ konu: "meslek hastalığı tazminatı", bolumler: ["doktrin"] });
+      expect(s.doktrin).toMatchObject({ durum: "tamam", veri: { makaleler: [{}, {}] } });
+      return s.doktrin.neden;
+    };
+    expect(await neden(2)).toBe("makalelerin hepsi konunun yalnız tek sözcüğüyle eşleşti (hastalığı): konusu başka olabilir, başlığına bakın");
+    expect(await neden(1)).toBe("son 1 makale konunun yalnız tek sözcüğüyle eşleşti (hastalığı): konusu başka olabilir, başlığına bakın");
+  });
+
   test("tirnakli_soz_aranir", async () => {
     await calistir({ ...HEPSI, konu: `"${FIIL}" Yargıtay kararları` });
     expect(giden().canli[0]).toMatchObject({ ifadeler: [`"${FIIL}"`], mahkeme: "yargitay" });
@@ -400,7 +458,9 @@ describe("konunun_yanina_yazilan_mahkeme_daire_ve_karar_istegi_aranmaz", () => {
     // Metinlerde bu sözler geçmez; sayılmayanlar canlıdan da geldiği için öneri yazılır.
     const cok = await kapsami("ecrimisil bedeli");
     expect(cok).toContain("(metinde konunun bütün sözcükleri bir arada geçmiyor)");
-    expect(cok).toContain("en çok 2–4 sözcükle");
+    expect(cok).toContain("eş anlamlısı aranmaz: başka sözcükle yeniden sorun");
+    expect(cok).not.toContain("2–4 sözcükle"); // konu zaten iki sözcük
+    expect(await kapsami("ecrimisil bedelinin tahsili")).toContain("en çok 2–4 sözcükle");
     const tek = await kapsami("ecrimisil");
     expect(tek).toContain("(konu metinde geçmiyor)");
     expect(tek).toContain("başka sözcükle yeniden sorun");
@@ -441,6 +501,7 @@ describe("tek_adim_dusunce_yalniz_kendi_yeri_eksik_kalir", () => {
     expect(zarf.durum).toBe("sonuc_var");
     expect(s.istisnalar).toMatchObject({ durum: "tamam", veri: [{ madde: "352" }] });
     expect(s.doktrin).toMatchObject({ durum: "tamam", veri: { makaleler: [{ baslik: "Tahliye Taahhüdü" }] } });
+    expect(s.doktrin.neden).toBeNull();
     expect(s.canli.durum).toBe(ad === "canliAra" ? "yapilamadi" : "tamam");
     expect(grupOzeti(s)).toEqual(gruplar);
     expect(s.sonuc_gruplari.durum).toBe("kismi");

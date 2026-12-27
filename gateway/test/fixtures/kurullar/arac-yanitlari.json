@@ -664,13 +664,15 @@
   "content": [
    {
     "type": "text",
-    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[],\"kaynak\":\"spk\",\"kaynaklar_durumu\":[{\"kaynak\":\"spk\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":2}],\"sorgu\":{\"kurum\":\"spk\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"kaynaklar arası tekrar olabilir\"]},\"toplam\":2,\"kapsam_notu\":null,\"sonuclar\":[{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-92\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/92\",\"tarih\":\"2026-12-22\",\"baslik\":\"2026/92 sayılı SPK bülteni\",\"metin_durumu\":\"verilmiyor\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b1/2026-92.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-92\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null},{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-91\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/91\",\"tarih\":\"2026-12-17\",\"baslik\":\"2026/91 sayılı SPK bülteni\",\"metin_durumu\":\"verilmiyor\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b2/2026-91.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-91\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}],\"belgeler\":[],\"agent_action_hint\":\"auto_proceed\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
+    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[\"ucuncu_kisi_adi_kalabilir\"],\"kaynak\":\"spk\",\"kaynaklar_durumu\":[{\"kaynak\":\"spk\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":2}],\"sorgu\":{\"kurum\":\"spk\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"kaynaklar arası tekrar olabilir\",\"spk: bülten metninde […] gizlenen sözdür (kişi, şirket, site ve hesap adı); kişi listelerinin, Yaptırımlar bölümündeki ve yaptırım sözü geçen kararlardaki tabloların satırları verilmez, yerine türü, tutarlar, süreler ve anılan maddeler yazar, kime ait oldukları yazmaz; cümle içinde yazan ceza, adı gizlenerek verilir. Gizlenen adlarla arama yapılamaz, bunlarla arama boş döner, bu karar olmadığını göstermez; ad ve verilmeyen tablo için resmî bağlantıdaki bülteni açın. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir\"]},\"toplam\":2,\"kapsam_notu\":null,\"sonuclar\":[{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-92\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/92\",\"tarih\":\"2026-12-22\",\"baslik\":\"2026/92 sayılı SPK bülteni\",\"metin_durumu\":\"acilabilir\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b1/2026-92.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-92\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null},{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-91\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/91\",\"tarih\":\"2026-12-17\",\"baslik\":\"2026/91 sayılı SPK bülteni\",\"metin_durumu\":\"acilabilir\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b2/2026-91.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-91\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}],\"belgeler\":[],\"agent_action_hint\":\"auto_proceed\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
    }
   ],
   "structuredContent": {
    "durum": "sonuc_var",
    "sebep": null,
-   "uyari": [],
+   "uyari": [
+    "ucuncu_kisi_adi_kalabilir"
+   ],
    "kaynak": "spk",
    "kaynaklar_durumu": [
     {
@@ -687,7 +689,8 @@
     "terimler": null,
     "maddeler": null,
     "notlar": [
-     "kaynaklar arası tekrar olabilir"
+     "kaynaklar arası tekrar olabilir",
+     "spk: bülten metninde […] gizlenen sözdür (kişi, şirket, site ve hesap adı); kişi listelerinin, Yaptırımlar bölümündeki ve yaptırım sözü geçen kararlardaki tabloların satırları verilmez, yerine türü, tutarlar, süreler ve anılan maddeler yazar, kime ait oldukları yazmaz; cümle içinde yazan ceza, adı gizlenerek verilir. Gizlenen adlarla arama yapılamaz, bunlarla arama boş döner, bu karar olmadığını göstermez; ad ve verilmeyen tablo için resmî bağlantıdaki bülteni açın. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir"
     ]
    },
    "toplam": 2,
@@ -702,7 +705,7 @@
      "sayi": "2026/92",
      "tarih": "2026-12-22",
      "baslik": "2026/92 sayılı SPK bülteni",
-     "metin_durumu": "verilmiyor",
+     "metin_durumu": "acilabilir",
      "resmi_link": "https://spk.gov.tr/data/6b00000000000000000000b1/2026-92.pdf",
      "tr_uri": "tr://kurul/spk/2026-92",
      "validity_signal": null,
@@ -718,7 +721,7 @@
      "sayi": "2026/91",
      "tarih": "2026-12-17",
      "baslik": "2026/91 sayılı SPK bülteni",
-     "metin_durumu": "verilmiyor",
+     "metin_durumu": "acilabilir",
      "resmi_link": "https://spk.gov.tr/data/6b00000000000000000000b2/2026-91.pdf",
      "tr_uri": "tr://kurul/spk/2026-91",
      "validity_signal": null,
@@ -738,14 +741,15 @@
   "content": [
    {
     "type": "text",
-    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[\"filtre_yok_sayildi\"],\"kaynak\":\"spk\",\"kaynaklar_durumu\":[{\"kaynak\":\"spk\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":2}],\"sorgu\":{\"kurum\":\"spk\",\"sorgu\":\"halka arz\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"kaynaklar arası tekrar olabilir\",\"spk: bültenlerin metni verilmiyor; konu aranmadı\"]},\"toplam\":2,\"kapsam_notu\":null,\"sonuclar\":[{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-92\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/92\",\"tarih\":\"2026-12-22\",\"baslik\":\"2026/92 sayılı SPK bülteni\",\"metin_durumu\":\"verilmiyor\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b1/2026-92.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-92\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null},{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-91\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/91\",\"tarih\":\"2026-12-17\",\"baslik\":\"2026/91 sayılı SPK bülteni\",\"metin_durumu\":\"verilmiyor\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b2/2026-91.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-91\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}],\"belgeler\":[],\"agent_action_hint\":\"proceed_with_caveat\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
+    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[\"filtre_yok_sayildi\",\"ucuncu_kisi_adi_kalabilir\"],\"kaynak\":\"spk\",\"kaynaklar_durumu\":[{\"kaynak\":\"spk\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":2}],\"sorgu\":{\"kurum\":\"spk\",\"sorgu\":\"halka arz\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"kaynaklar arası tekrar olabilir\",\"spk: konu bültenlerin metninde aranmadı, dönen liste konunun sonucu değildir; bir bültenin içinde aramak için kurum_karari_getir'e numarasını ve sorgu alanına konuyu yazın\",\"spk: bülten metninde […] gizlenen sözdür (kişi, şirket, site ve hesap adı); kişi listelerinin, Yaptırımlar bölümündeki ve yaptırım sözü geçen kararlardaki tabloların satırları verilmez, yerine türü, tutarlar, süreler ve anılan maddeler yazar, kime ait oldukları yazmaz; cümle içinde yazan ceza, adı gizlenerek verilir. Gizlenen adlarla arama yapılamaz, bunlarla arama boş döner, bu karar olmadığını göstermez; ad ve verilmeyen tablo için resmî bağlantıdaki bülteni açın. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir\"]},\"toplam\":2,\"kapsam_notu\":null,\"sonuclar\":[{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-92\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/92\",\"tarih\":\"2026-12-22\",\"baslik\":\"2026/92 sayılı SPK bülteni\",\"metin_durumu\":\"acilabilir\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b1/2026-92.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-92\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null},{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-91\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/91\",\"tarih\":\"2026-12-17\",\"baslik\":\"2026/91 sayılı SPK bülteni\",\"metin_durumu\":\"acilabilir\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b2/2026-91.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-91\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}],\"belgeler\":[],\"agent_action_hint\":\"proceed_with_caveat\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
    }
   ],
   "structuredContent": {
    "durum": "sonuc_var",
    "sebep": null,
    "uyari": [
-    "filtre_yok_sayildi"
+    "filtre_yok_sayildi",
+    "ucuncu_kisi_adi_kalabilir"
    ],
    "kaynak": "spk",
    "kaynaklar_durumu": [
@@ -765,7 +769,8 @@
     "maddeler": null,
     "notlar": [
      "kaynaklar arası tekrar olabilir",
-     "spk: bültenlerin metni verilmiyor; konu aranmadı"
+     "spk: konu bültenlerin metninde aranmadı, dönen liste konunun sonucu değildir; bir bültenin içinde aramak için kurum_karari_getir'e numarasını ve sorgu alanına konuyu yazın",
+     "spk: bülten metninde […] gizlenen sözdür (kişi, şirket, site ve hesap adı); kişi listelerinin, Yaptırımlar bölümündeki ve yaptırım sözü geçen kararlardaki tabloların satırları verilmez, yerine türü, tutarlar, süreler ve anılan maddeler yazar, kime ait oldukları yazmaz; cümle içinde yazan ceza, adı gizlenerek verilir. Gizlenen adlarla arama yapılamaz, bunlarla arama boş döner, bu karar olmadığını göstermez; ad ve verilmeyen tablo için resmî bağlantıdaki bülteni açın. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir"
     ]
    },
    "toplam": 2,
@@ -780,7 +785,7 @@
      "sayi": "2026/92",
      "tarih": "2026-12-22",
      "baslik": "2026/92 sayılı SPK bülteni",
-     "metin_durumu": "verilmiyor",
+     "metin_durumu": "acilabilir",
      "resmi_link": "https://spk.gov.tr/data/6b00000000000000000000b1/2026-92.pdf",
      "tr_uri": "tr://kurul/spk/2026-92",
      "validity_signal": null,
@@ -796,7 +801,7 @@
      "sayi": "2026/91",
      "tarih": "2026-12-17",
      "baslik": "2026/91 sayılı SPK bülteni",
-     "metin_durumu": "verilmiyor",
+     "metin_durumu": "acilabilir",
      "resmi_link": "https://spk.gov.tr/data/6b00000000000000000000b2/2026-91.pdf",
      "tr_uri": "tr://kurul/spk/2026-91",
      "validity_signal": null,
@@ -816,13 +821,15 @@
   "content": [
    {
     "type": "text",
-    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[],\"kaynak\":\"spk\",\"kaynaklar_durumu\":[{\"kaynak\":\"spk\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":1}],\"sorgu\":{\"kurum\":\"spk\",\"sorgu\":\"2026/91\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"kaynaklar arası tekrar olabilir\"]},\"toplam\":1,\"kapsam_notu\":null,\"sonuclar\":[{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-91\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/91\",\"tarih\":\"2026-12-17\",\"baslik\":\"2026/91 sayılı SPK bülteni\",\"metin_durumu\":\"verilmiyor\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b2/2026-91.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-91\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}],\"belgeler\":[],\"agent_action_hint\":\"auto_proceed\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
+    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[\"ucuncu_kisi_adi_kalabilir\"],\"kaynak\":\"spk\",\"kaynaklar_durumu\":[{\"kaynak\":\"spk\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":1}],\"sorgu\":{\"kurum\":\"spk\",\"sorgu\":\"2026/91\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"kaynaklar arası tekrar olabilir\",\"spk: bülten metninde […] gizlenen sözdür (kişi, şirket, site ve hesap adı); kişi listelerinin, Yaptırımlar bölümündeki ve yaptırım sözü geçen kararlardaki tabloların satırları verilmez, yerine türü, tutarlar, süreler ve anılan maddeler yazar, kime ait oldukları yazmaz; cümle içinde yazan ceza, adı gizlenerek verilir. Gizlenen adlarla arama yapılamaz, bunlarla arama boş döner, bu karar olmadığını göstermez; ad ve verilmeyen tablo için resmî bağlantıdaki bülteni açın. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir\"]},\"toplam\":1,\"kapsam_notu\":null,\"sonuclar\":[{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-91\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/91\",\"tarih\":\"2026-12-17\",\"baslik\":\"2026/91 sayılı SPK bülteni\",\"metin_durumu\":\"acilabilir\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b2/2026-91.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-91\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}],\"belgeler\":[],\"agent_action_hint\":\"auto_proceed\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
    }
   ],
   "structuredContent": {
    "durum": "sonuc_var",
    "sebep": null,
-   "uyari": [],
+   "uyari": [
+    "ucuncu_kisi_adi_kalabilir"
+   ],
    "kaynak": "spk",
    "kaynaklar_durumu": [
     {
@@ -840,7 +847,8 @@
     "terimler": null,
     "maddeler": null,
     "notlar": [
-     "kaynaklar arası tekrar olabilir"
+     "kaynaklar arası tekrar olabilir",
+     "spk: bülten metninde […] gizlenen sözdür (kişi, şirket, site ve hesap adı); kişi listelerinin, Yaptırımlar bölümündeki ve yaptırım sözü geçen kararlardaki tabloların satırları verilmez, yerine türü, tutarlar, süreler ve anılan maddeler yazar, kime ait oldukları yazmaz; cümle içinde yazan ceza, adı gizlenerek verilir. Gizlenen adlarla arama yapılamaz, bunlarla arama boş döner, bu karar olmadığını göstermez; ad ve verilmeyen tablo için resmî bağlantıdaki bülteni açın. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir"
     ]
    },
    "toplam": 1,
@@ -855,7 +863,7 @@
      "sayi": "2026/91",
      "tarih": "2026-12-17",
      "baslik": "2026/91 sayılı SPK bülteni",
-     "metin_durumu": "verilmiyor",
+     "metin_durumu": "acilabilir",
      "resmi_link": "https://spk.gov.tr/data/6b00000000000000000000b2/2026-91.pdf",
      "tr_uri": "tr://kurul/spk/2026-91",
      "validity_signal": null,
@@ -875,13 +883,15 @@
   "content": [
    {
     "type": "text",
-    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[],\"kaynak\":\"spk\",\"kaynaklar_durumu\":[{\"kaynak\":\"spk\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":null}],\"sorgu\":{\"kurum\":\"spk\",\"karar_id\":\"2026/92\",\"depth\":\"skeleton\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"metni verilmiyor; resmî bağlantıdan açın\"]},\"toplam\":1,\"kapsam_notu\":null,\"sonuclar\":[{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-92\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/92\",\"tarih\":\"2026-12-22\",\"baslik\":\"2026/92 sayılı SPK bülteni\",\"metin_durumu\":\"verilmiyor\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b1/2026-92.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-92\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}],\"belgeler\":[],\"agent_action_hint\":\"proceed_with_caveat\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
+    "text": "{\"durum\":\"sonuc_var\",\"sebep\":null,\"uyari\":[\"ucuncu_kisi_adi_kalabilir\"],\"kaynak\":\"spk\",\"kaynaklar_durumu\":[{\"kaynak\":\"spk\",\"durum\":\"tamam\",\"sebep\":null,\"toplam\":null}],\"sorgu\":{\"kurum\":\"spk\",\"karar_id\":\"2026/92\",\"depth\":\"skeleton\"},\"sorgu_yorumu\":{\"terimler\":null,\"maddeler\":null,\"notlar\":[\"ipucu: yalnız içindekiler döndü; bir kararın metni için sorgu alanına konusunu yazın (örn. \\\"idari para cezası\\\"), bütün metin için depth=\\\"full\\\"\",\"spk: bülten metninde […] gizlenen sözdür (kişi, şirket, site ve hesap adı); kişi listelerinin, Yaptırımlar bölümündeki ve yaptırım sözü geçen kararlardaki tabloların satırları verilmez, yerine türü, tutarlar, süreler ve anılan maddeler yazar, kime ait oldukları yazmaz; cümle içinde yazan ceza, adı gizlenerek verilir. Gizlenen adlarla arama yapılamaz, bunlarla arama boş döner, bu karar olmadığını göstermez; ad ve verilmeyen tablo için resmî bağlantıdaki bülteni açın. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir\"]},\"toplam\":1,\"kapsam_notu\":null,\"sonuclar\":[],\"belgeler\":[{\"kunye\":{\"tip\":\"kurum_belgesi\",\"kaynak\":\"spk\",\"kimlik\":\"spk:2026-92\",\"kurum\":\"Sermaye Piyasası Kurulu\",\"tur\":\"SPK_BULTENI\",\"sayi\":\"2026/92\",\"tarih\":\"2026-12-22\",\"baslik\":\"2026/92 sayılı SPK bülteni\",\"metin_durumu\":\"acilabilir\",\"resmi_link\":\"https://spk.gov.tr/data/6b00000000000000000000b1/2026-92.pdf\",\"tr_uri\":\"tr://kurul/spk/2026-92\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null},\"mime\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"metin\":\"1. C.1 · Yaptırımlar: işlem yasağı\",\"token_tahmini\":10,\"devam_imleci\":null,\"rol\":\"ana\"}],\"agent_action_hint\":\"auto_proceed\",\"olcum_zamani\":\"2026-12-24T09:05:09.000+03:00\",\"validity_signal\":null,\"bayatlik\":null,\"consensus_signal\":null}"
    }
   ],
   "structuredContent": {
    "durum": "sonuc_var",
    "sebep": null,
-   "uyari": [],
+   "uyari": [
+    "ucuncu_kisi_adi_kalabilir"
+   ],
    "kaynak": "spk",
    "kaynaklar_durumu": [
     {
@@ -900,31 +910,39 @@
     "terimler": null,
     "maddeler": null,
     "notlar": [
-     "metni verilmiyor; resmî bağlantıdan açın"
+     "ipucu: yalnız içindekiler döndü; bir kararın metni için sorgu alanına konusunu yazın (örn. \"idari para cezası\"), bütün metin için depth=\"full\"",
+     "spk: bülten metninde […] gizlenen sözdür (kişi, şirket, site ve hesap adı); kişi listelerinin, Yaptırımlar bölümündeki ve yaptırım sözü geçen kararlardaki tabloların satırları verilmez, yerine türü, tutarlar, süreler ve anılan maddeler yazar, kime ait oldukları yazmaz; cümle içinde yazan ceza, adı gizlenerek verilir. Gizlenen adlarla arama yapılamaz, bunlarla arama boş döner, bu karar olmadığını göstermez; ad ve verilmeyen tablo için resmî bağlantıdaki bülteni açın. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir"
     ]
    },
    "toplam": 1,
    "kapsam_notu": null,
-   "sonuclar": [
+   "sonuclar": [],
+   "belgeler": [
     {
-     "tip": "kurum_belgesi",
-     "kaynak": "spk",
-     "kimlik": "spk:2026-92",
-     "kurum": "Sermaye Piyasası Kurulu",
-     "tur": "SPK_BULTENI",
-     "sayi": "2026/92",
-     "tarih": "2026-12-22",
-     "baslik": "2026/92 sayılı SPK bülteni",
-     "metin_durumu": "verilmiyor",
-     "resmi_link": "https://spk.gov.tr/data/6b00000000000000000000b1/2026-92.pdf",
-     "tr_uri": "tr://kurul/spk/2026-92",
-     "validity_signal": null,
-     "bayatlik": null,
-     "consensus_signal": null
+     "kunye": {
+      "tip": "kurum_belgesi",
+      "kaynak": "spk",
+      "kimlik": "spk:2026-92",
+      "kurum": "Sermaye Piyasası Kurulu",
+      "tur": "SPK_BULTENI",
+      "sayi": "2026/92",
+      "tarih": "2026-12-22",
+      "baslik": "2026/92 sayılı SPK bülteni",
+      "metin_durumu": "acilabilir",
+      "resmi_link": "https://spk.gov.tr/data/6b00000000000000000000b1/2026-92.pdf",
+      "tr_uri": "tr://kurul/spk/2026-92",
+      "validity_signal": null,
+      "bayatlik": null,
+      "consensus_signal": null
+     },
+     "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+     "metin": "1. C.1 · Yaptırımlar: işlem yasağı",
+     "token_tahmini": 10,
+     "devam_imleci": null,
+     "rol": "ana"
     }
    ],
-   "belgeler": [],
-   "agent_action_hint": "proceed_with_caveat",
+   "agent_action_hint": "auto_proceed",
    "olcum_zamani": "2026-12-24T09:05:09.000+03:00",
    "validity_signal": null,
    "bayatlik": null,

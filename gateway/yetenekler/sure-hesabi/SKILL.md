@@ -15,6 +15,7 @@ Bir işin en geç ne zaman yapılacağı sorulduğunda ve başka bir işte tarih
 - Süreyi başlatan olay hangi gün oldu: tebliğ, öğrenme, başvuru, sipariş, imza?
 - Tebliğ elektronik mi, fiziki mi? Dava vekille izleniyorsa vekile ne zaman tebliğ edildi?
 - Para cezasıysa ceza hangi kanundan verilmiş?
+- İdari davaysa idare mahkemesinde mi, vergi mahkemesinde mi? KVKK Kuruluna şikâyetse veri sorumlusuna başvuru ve yanıt günü?
 
 «Galiba» denen gün için belgeyi isteyin. Gün kesinleşmiyorsa olası günlerin her birini ayrı hesaplatın.
 
@@ -31,7 +32,7 @@ Bir işin en geç ne zaman yapılacağı sorulduğunda ve başka bir işte tarih
 
 - Adım 1: `sure` alanındaki listeden seçin; alanın açıklaması her süre için hangi günün `baslangic` olacağını yazar. Listede yoksa en yakınını seçmeyin: `hesapla(sure:"listede_yok",baslangic:"2026-12-01")`.
 - Adım 1 ve 3: `hesapla(sure:"hukuk_istinaf_temyiz",baslangic:"2026-12-01",teblig:"fiziki")`. Elektronik tebligatta iletinin adrese ulaştığı gün yazılır, eklenecek günü araç ekler: `hesapla(sure:"hukuk_cevap_dilekcesi",baslangic:"2026-12-01",teblig:"elektronik")`.
-- Ek alan isteyenler: `hesapla(sure:"idari_dava",baslangic:"2026-12-01",mahkeme:"idare")` ve `hesapla(sure:"kvkk_kurula_sikayet",baslangic:"2026-11-02",yanit_tarihi:"2026-11-20")`.
+- Ek alan isteyenler: `hesapla(sure:"idari_dava",baslangic:"2026-12-01",mahkeme:"vergi")` ve `hesapla(sure:"kvkk_kurula_sikayet",baslangic:"2026-11-02",yanit_tarihi:"2026-11-20")`.
 - Adım 2: ceza ise `kanun_no` alanını doldurun. Listede olmayan süreyi maddeden okuyun: `mevzuat_getir(mevzuat_no:"2004",sorgu:"kambiyo senedi itiraz")`; süre cümlesini aynen aktarın, son günü kendiniz saymayın.
 - Adım 4: `tatilde_gorulur` alanı; bilmiyorsanız `bilinmiyor` bırakın. Yanıttaki `varsayimlar`, `belirsizlikler` ve `kapsamaz` alanlarını okuyun.
 - Adım 6: `durum` değeri `tek_tarih` ise son gün `en_gec` alanındadır. `iki_tarih` ise `en_erken` ve `en_gec` birlikte yazılır. `hesaplanamadi` ise tarih yoktur: `neden` ve `ne_yapmali` alanlarını aktarın.

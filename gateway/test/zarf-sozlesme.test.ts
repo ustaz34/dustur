@@ -1031,9 +1031,9 @@ describe("uyum: kural özeti ve gerekce_ozeti", () => {
     // celiski_notu_var / istisna_sayisi / parametre_sayisi taşır; metin ve alıntı taşımaz.
     const tanim = semaYolu(["$defs", "UyumKuralOzeti"]);
     const beklenen = ["alan", "baslik", "bayat", "celiski_notu_var", "celiski_taramasi", "dayanak_tr_uri", "durum", "istisna_sayisi", "kimlik", "lisans_gerektirir", "netlestiren_alanlar", "parametre_sayisi", "surum"];
-    expect(Object.keys(tanim.properties).sort()).toEqual(beklenen);
+    expect(Object.keys(tanim.properties).sort()).toEqual([...beklenen, "madde"].sort()); // madde sonradan eklendi: eski yanıtta yoktur
     expect([...tanim.required].sort()).toEqual(beklenen);
-    expect(Object.keys(UyumKuralOzeti.shape).sort()).toEqual(beklenen);
+    expect(Object.keys(UyumKuralOzeti.shape).sort()).toEqual([...beklenen, "madde"].sort());
     expect(tanim.additionalProperties).toBe(false);
   });
 

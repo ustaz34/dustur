@@ -11,8 +11,9 @@
 // maddede değilse (cetvel, ek) `eslesen_maddeler` yazılmaz, hangi mevzuatta böyle olduğunu not söyler. Skorlar canlı sıralamayla KARŞILAŞTIRILMAZ. Yalnız 1. sayfada sorgulanır.
 // Yalnız anlam yakınlığıyla bulunan mevzuatın en yakın `ANLAM_YALNIZ_AZAMI`si verilir.
 //
-// mevzuat_getir (yedek). Canlı zincir `kaynak_erisilemedi` ile bittiğinde çağrılır; arşiv ASLA canlıdan önce sunulmaz. Yalnız Kanun: güncel seri `tr://kanun/<no>` anahtarıyla, 1960 öncesi seri (tertip 1–3) numarasının
-// kaydıyla (`kanun-numarasi.ts`; yalnız `mevzuat_no` isteğinde ve numarayı güncel bir kanun taşımıyorsa). Seri okurken de denetlenir: koruma öncesi yazılmış bir kayıt güvenilmez. `tamlik: "kismi"` kayıt (tek madde okuması, kesilmiş metin, `islenemeyen` tohum)
+// mevzuat_getir (yedek). Canlı zincir `kaynak_erisilemedi` ile bittiğinde çağrılır; arşiv ASLA canlıdan önce sunulmaz. Kanun: güncel seri `tr://kanun/<no>` anahtarıyla, 1960 öncesi seri (tertip 1–3) numarasının
+// kaydıyla (`kanun-numarasi.ts`; yalnız `mevzuat_no` isteğinde ve numarayı güncel bir kanun taşımıyorsa). Seri okurken de denetlenir: koruma öncesi yazılmış bir kayıt güvenilmez.
+// Yönetmelik, tebliğ, KHK ve CBK numarasından ve türünden bulunur (`numaraninKayitlari`); numarayı iki kayıt taşıyorsa hiçbiri sunulmaz. `tamlik: "kismi"` kayıt (tek madde okuması, kesilmiş metin, `islenemeyen` tohum)
 // TAM KANUN isteğine ASLA dönmez; madde isteğinde arşiv metninden ayıklanan madde döner ve künye `tamlik: "kismi"` taşır. Sunulan metnin SHA-256'sı `ham_sha256` olur: `devam_imleci` yalnız aynı özetli
 // kopyaya uygulanır (`imlecSha`). Metin sıcakta zaten MASKELİDİR (`belgeYaz`); burada ayrıca işlenmez.
 //
@@ -21,7 +22,7 @@
 //
 // GÜNLÜK. Yalnız sabit olay adları, sayılar ve belge kimliği. Sorgu metni, künye alanı, belge metni ve hata iletisi ASLA yazılmaz.
 
-import { hedefTuruMu } from "../mevzuat-turleri";
+import { hedefTuruMu, type MevzuatHedefTuru } from "../mevzuat-turleri";
 import { KAYNAKTA_ORTAK_NOLAR } from "../ortak-numarali-kanunlar";
 import { maddeAyiklaDetay, type BulunanMadde } from "../araclar/madde-ayikla";
 import { sha256Hex } from "../ozet";
@@ -32,7 +33,7 @@ import type { ArsivKolu } from "../zarf";
 import { ANLAM_YALNIZ_AZAMI, arsivAra, ARSIV_KOLU_UYARI_ONEKLERI, type MaddeEslesmesi } from "./ara";
 import type { ArsivBaglami } from "./baglam";
 import { aramaSuresi, ARSIV_GETIR_BUTCESI_MS, bitisiDenetle, butceyle, CagriBitti, sunumKolu, zamanOku } from "./karar-kolu";
-import { adiniSoyledigi, numaraninKanunlari, numaraSirasi } from "./kanun-numarasi";
+import { adiniSoyledigi, numaraninKanunlari, numaraninKayitlari, numaraSirasi } from "./kanun-numarasi";
 import { ESKI_SERI_KIMLIK_ONEKI, eskiSeriKanunuMu, GUNCEL_KANUN_TERTIPLERI, KANUN_ADRES_ONEKI, kanunKaydiSunulur } from "./kanun-seri";
 import { KOL_UYARILARI } from "./kol-uyarilari";
 import { gunluk, sicakBelgeGetir } from "./sicak-depo";
@@ -62,7 +63,7 @@ export const RG_GUN_KALEM_AZAMI = 2_000;
 
 export const MEVZUAT_SAYFA_NOTU = "arşiv içerik araması yalnız 1. sayfada sorgulanır";
 export const RG_ARSIV_NOTU = "arşiv fihristi başlık düzeyindedir: PDF kalemi yoktur ve gün eksik olabilir";
-export const KISMI_KANUN_NOTU = "arşivdeki kayıt kısmi (tam kanun değil): tam kanun isteğine arşivden dönülmedi";
+export const KISMI_KANUN_NOTU = "arşivdeki kayıt kısmi (mevzuatın tamamı değil): bütün metin isteğine arşivden dönülmedi";
 
 const HATA = ARSIV_KOLU_UYARI_ONEKLERI[0];
 const BOS_KOL = (notlar: readonly string[] = []): ArsivKolu => ({ ogeler: [], uyarilar: [], notlar, basarisiz: null });
@@ -355,8 +356,11 @@ function basarisizSebebi(uyarilar: readonly string[], sonucSayisi: number): Sebe
 
 // --- mevzuat_getir ----------------------------------------------------------------------------------------------------------
 
-/** `adresle`: istek `tr://kanun/<no>` adresiyle geldi; adres yalnız güncel seriyi gösterir. */
-export type ArsivMevzuatHedefi = { no: string; madde?: string | undefined; fikra?: number | undefined; adresle?: boolean | undefined };
+/**
+ * `adresle`: istek `tr://kanun/<no>` adresiyle geldi; adres yalnız güncel seriyi gösterir. `tur` yazılmadıysa kanundur. `kayit`: Kanun dışı türde canlı listenin bu numara için gösterdiği tek kaydın kimliği, birden çoksa
+ * `null`; verildiyse başka kayıt sunulmaz.
+ */
+export type ArsivMevzuatHedefi = { no: string; tur?: MevzuatHedefTuru; madde?: string | undefined; fikra?: number | undefined; adresle?: boolean | undefined; kayit?: string | null };
 export type ArsivMevzuatSecenegi = { imlecSha?: string | null; butceMs?: number };
 
 /** Arşivdeki tam metin (`tam`) ve ayıklayıcının bulgusu: madde hakkındaki notları çağıran bundan yazar. */
@@ -366,6 +370,7 @@ export type ArsivAyiklamasi = { tam: string; sonuc: BulunanMadde };
  * Arşivden mevzuat okumasının sonucu. `bulundu`: sunulacak metin (tam kanun ya da ayıklanan madde), künye (`kaynak_kolu`, `alinma_zamani`, `tamlik` dolu) ve madde istendiyse `ayiklama`. Diğerleri sunulmaz:
  * `yok` kayıt yok; `kismi` kayıt var ama tam kanun isteğine uygun değil; `madde_yok` kayıt var, madde arşiv metninde bulunamadı (KANIT DEĞİL); `seri_belirsiz` kayıtta kanun serisi (tertip) doğrulanamadı ya da
  * numarayı iki seri taşıyor ve arşivde yalnız 1960 öncesindeki var (hangisinin istendiği bilinmez);
+ * `ortak_numara` Kanun dışı türde numaranın arşivdeki kayıtlarından (`adlar`) hangisinin istendiği bilinmiyor: birden çoklar ya da canlı listedeki kayıt (`kayit`) değiller;
  * `imlec_uyusmadi` imleç başka bir kopyaya ait; `hata` arşiv okunamadı (sebep: `arsiv` kaynak sağlığına katılmaz).
  */
 export type ArsivMevzuatSonucu =
@@ -374,11 +379,12 @@ export type ArsivMevzuatSonucu =
   | { tur: "kismi" }
   | { tur: "madde_yok" }
   | { tur: "seri_belirsiz" }
+  | { tur: "ortak_numara"; adlar: string[] }
   | { tur: "imlec_uyusmadi" }
   | { tur: "hata"; sebep: Sebep };
 
 /**
- * Kanunu sıcak katmandan okur: güncel seri `tr://kanun/<no>` ile, o yoksa ve numara ortak değilse 1960 öncesi seri kaynak kimliğiyle. Bkz. dosya başı. ASLA fırlatmaz.
+ * Mevzuatı sıcak katmandan okur: güncel kanun `tr://kanun/<no>` ile, o yoksa ve numara ortak değilse 1960 öncesi seri kaynak kimliğiyle; öbür türler numara ve türle. Bkz. dosya başı. ASLA fırlatmaz.
  */
 export async function arsivMevzuatGetir(ab: ArsivBaglami, h: ArsivMevzuatHedefi, secenek: ArsivMevzuatSecenegi = {}): Promise<ArsivMevzuatSonucu> {
   const asim = (): ArsivMevzuatSonucu => {
@@ -392,22 +398,35 @@ export async function arsivMevzuatGetir(ab: ArsivBaglami, h: ArsivMevzuatHedefi,
   return butceyle(ab, () => arsivMevzuatGetirIc(ab, h, secenek), secenek.butceMs ?? ARSIV_GETIR_BUTCESI_MS, asim);
 }
 
+/** Hedefin arşivdeki tek kaydı ya da neden sunulamadığı. */
+async function kaydiOku(ab: ArsivBaglami, h: ArsivMevzuatHedefi): Promise<{ kimlik: string; b: Awaited<ReturnType<typeof sicakBelgeGetir>> } | ArsivMevzuatSonucu> {
+  const no = numaraNormal(h.no);
+  if (h.tur !== undefined && h.tur !== "kanun") {
+    const kayitlar = await numaraninKayitlari(ab, no, h.tur);
+    if (kayitlar.length === 0) return { tur: "yok" };
+    const [ilk, ...oburleri] = h.kayit === undefined ? kayitlar : kayitlar.filter((k) => k.kimlik === h.kayit);
+    if (ilk === undefined || oburleri.length > 0) return { tur: "ortak_numara", adlar: kayitlar.map((o) => o.ad) };
+    bitisiDenetle(ab);
+    return { kimlik: ilk.kimlik, b: await sicakBelgeGetir(ab, ilk.kimlik) };
+  }
+  const kimlik = kanunUri(h.no);
+  if (kimlik === null) return { tur: "yok" };
+  const b = await sicakBelgeGetir(ab, kimlik);
+  // Okurken de seri denetimi: yazıcılar korur (`kanun-seri.ts`) ama koruma öncesi yazılmış bir kayıt yanlış kanun olabilir.
+  if (b !== null && kanunKaydiSunulur(kimlik, b.kunye)) return { kimlik, b };
+  bitisiDenetle(ab);
+  const eski = h.adresle === true ? null : (await numaraninKanunlari(ab, [no])).get(no)!.eski;
+  if (eski === null) return { tur: b === null ? "yok" : "seri_belirsiz" };
+  if (KAYNAKTA_ORTAK_NOLAR.has(no)) return { tur: "seri_belirsiz" };
+  bitisiDenetle(ab);
+  return { kimlik: eski.kimlik, b: await sicakBelgeGetir(ab, eski.kimlik) };
+}
+
 async function arsivMevzuatGetirIc(ab: ArsivBaglami, h: ArsivMevzuatHedefi, secenek: ArsivMevzuatSecenegi): Promise<ArsivMevzuatSonucu> {
   try {
-    let kimlik = kanunUri(h.no);
-    if (kimlik === null) return { tur: "yok" };
-    let b = await sicakBelgeGetir(ab, kimlik);
-    // Okurken de seri denetimi: yazıcılar korur (`kanun-seri.ts`) ama koruma öncesi yazılmış bir kayıt yanlış kanun olabilir.
-    if (b === null || !kanunKaydiSunulur(kimlik, b.kunye)) {
-      const no = numaraNormal(h.no);
-      bitisiDenetle(ab);
-      const eski = h.adresle === true ? null : (await numaraninKanunlari(ab, [no])).get(no)!.eski;
-      if (eski === null) return { tur: b === null ? "yok" : "seri_belirsiz" };
-      if (KAYNAKTA_ORTAK_NOLAR.has(no)) return { tur: "seri_belirsiz" };
-      kimlik = eski.kimlik;
-      bitisiDenetle(ab);
-      b = await sicakBelgeGetir(ab, kimlik);
-    }
+    const kayit = await kaydiOku(ab, h);
+    if ("tur" in kayit) return kayit;
+    const { kimlik, b } = kayit;
     if (b === null || b.kunye.tip !== "mevzuat") return { tur: "yok" };
 
     let metin: string;

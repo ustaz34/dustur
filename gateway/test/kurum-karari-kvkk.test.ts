@@ -188,6 +188,35 @@ describe("kurum_karari_ara (kvkk)", () => {
     expect((await kunyeBul(d.baglam.env, "kvkk:2024-1899"))?.kimlik).toBe("kvkk:2024-1899");
   });
 
+  // 27 Aralık 2026 canlı denemesi: «2019/10» sekiz başka karar getirdi, ajan aranan kararın numarayla açıldığını öğrenemedi.
+  test.each([
+    ["2019/10", "2019/10"],
+    ["Kurulun 24.01.2019 tarihli ve 2019/10 sayılı kararı", "2019/10"],
+    ["2019-271", "2019/271"],
+    ["KVKK-2019/10", "2019/10"],
+    ["Karar No.2019/10", "2019/10"],
+  ])("numarayla_arayana_karar_id_yolu_ilk_notta_soylenir: %s", async (sorgu, no) => {
+    for (const ogeler of [[kunyeOgesi(2025, 833, "2025-05-02")], []]) {
+      const d = duzen();
+      d.bekci.yanit("kvkk", "ara", arama(ogeler));
+      const z = zarfOku(await kurumKarariAra({ kurum: "kvkk", sorgu }, d.baglam));
+      expect(z.sorgu_yorumu.notlar.find((n) => n.startsWith("kvkk:"))).toBe(`kvkk: ${no} karar numarasıysa arama değil kurum_karari_getir kullanın (karar_id: ${no}); gelen listede bu numara görünmüyor`);
+    }
+    // Liste gelmediyse listeden söz edilmez: kaynak bilinmiyorsa «yok» denmez.
+    const d = duzen();
+    d.bekci.yanit("kvkk", "ara", hata("zaman_asimi"));
+    const z = zarfOku(await kurumKarariAra({ kurum: "kvkk", sorgu }, d.baglam));
+    expect(z.durum).toBe("kaynak_erisilemedi");
+    expect(z.sorgu_yorumu.notlar).toContain(`kvkk: ${no} karar numarasıysa arama değil kurum_karari_getir kullanın (karar_id: ${no})`);
+  });
+
+  test.each(["2024-2196", "2019/10/24", "01.2019/10", "açık rıza 2019", "2016/679 sayılı Tüzük", "2019-2020 yılları", "1 Ocak 2019 - 31 Aralık 2020"])("karar listedeyse ya da numara yoksa not yazilmaz: %s", async (sorgu) => {
+    const d = duzen();
+    d.bekci.yanit("kvkk", "ara", arama([kunyeOgesi(2024, 2196, "2024-12-26")]));
+    const z = zarfOku(await kurumKarariAra({ kurum: "kvkk", sorgu }, d.baglam));
+    expect(z.sorgu_yorumu.notlar.filter((n) => n.includes("karar_id"))).toEqual([]);
+  });
+
   test("yalniz_kurum_verilirse_gövde_bos_ve_yalniz_sira_notu", async () => {
     const d = duzen();
     d.bekci.yanit("kvkk", "ara", arama([kunyeOgesi(2024, 2196, "2024-12-26")]));

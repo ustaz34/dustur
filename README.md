@@ -48,7 +48,7 @@ En kısa yol; Docker, alan adı ve veritabanı istemez. Komutların tamamı ve P
 
 1. Ücretsiz bir [Cloudflare hesabı](https://dash.cloudflare.com/sign-up) açın; Node.js 24.15.0 kurun.
 2. [`docs/kaynak-kosullari.md`](docs/kaynak-kosullari.md) belgesini okuyun: bazı kaynaklar yalnız kişisel kullanıma açıktır.
-3. Depoyu indirin, `gateway/` dizininde `npm ci` koşturun.
+3. Depoyu `git clone` ile alın (ZIP'te bazı denetimler çalışmaz), `gateway/` dizininde `npm ci` koşturun.
 4. `npx wrangler login` ile hesabınıza girin.
 5. `npm run kisa-yapilandirma` ile yapılandırmanızı üretin.
 6. `npx wrangler deploy -c wrangler.yerel-kisa.jsonc` ile yayımlayın; çıktıdaki `workers.dev` adresinizi not edin.
@@ -56,7 +56,7 @@ En kısa yol; Docker, alan adı ve veritabanı istemez. Komutların tamamı ve P
 8. Adresinizi, iletişim adresinizi ve `ORTAM:gelistirme` değerini vererek yeniden yayımlayın.
 9. Claude Code'a bağlayın (aşağıda).
 
-Bu kurulumda canlı kaynaklar, süre hesabı ve uyum denetimi çalışır. Arşiv, madde metninde konu araması ve KVKK kurul kararları yoktur; onlar için aynı belgedeki tam kuruluma geçin.
+Bu kurulumda canlı kaynaklar, süre hesabı ve uyum denetimi çalışır. Arşiv, kanun geçmişi ve takibi, madde metninde konu araması, makale künyeleri ve KVKK kurul kararları yoktur; onlar için aynı belgedeki tam kuruluma geçin.
 
 ## Claude Code'a bağla
 
@@ -92,7 +92,7 @@ claude mcp add --transport http turk-hukuku https://ustaz-hukuk.<alt-alan>.worke
 
 ## Ücret
 
-- **Ücretsiz plan:** en kısa yol ücretli bir bileşen istemez, ama ücretsiz planda canlı denenmedi. O planda istek başına işlemci süresi 10 ms'dir; uzun karar ve kanun metinlerinde aşılması beklenir.
+- **Ücretsiz plan:** en kısa yol ücretli bir bileşen istemez, ama ücretsiz planda canlı denenmedi. O planda istek başına işlemci süresi 10 ms'dir; uzun karar ve kanun metinlerinde, bir de günlük kaynak denemesinde aşılması beklenir (deneme yarıda kalırsa bazı kaynakların durumu `kaynak_saglik`ta kanıtsız kalır). KV'ye günde 1.000 yazma hakkı vardır; dolunca yanıtlar sürer, önbellek o gün yeni kayıt almaz.
 - **Workers Paid (ayda 5 $):** arşivle birlikte tam kurulum bu plana göre yazıldı.
 - **Üstüne ne gelir:** arşivin veritabanı, anlam dizini ve depolaması için ayda yaklaşık 1 $ beklenir. Bu kalemlerin tavanı koddadır; tavanın dışında kalanlar [`docs/kurulum.md`](docs/kurulum.md) §D.1'dedir. Kendi hesabınızda bütçe uyarısı kurun.
 
@@ -100,11 +100,34 @@ claude mcp add --transport http turk-hukuku https://ustaz-hukuk.<alt-alan>.worke
 
 <!-- sayilar: araç, kaynak ve kural sayıları yalnız bu bölümde geçer; araç listesi de buradadır -->
 
-26 Aralık 2026: 42 etkin kaynak, 65 uyum kuralı (57'si ajan incelemeli, 8'i taslak), 16 yasal süre.
+27 Aralık 2026: 42 etkin kaynak, 65 uyum kuralı (57'si ajan incelemeli, 8'i taslak), 16 yasal süre.
 
-Türk hukukunun resmî kaynaklarına (mevzuat, Resmî Gazete, Anayasa Mahkemesi, Bedesten üzerinden yargı kararları, KVKK ve Rekabet Kurulu kararları, Reklam Kurulu bültenleri, Uyuşmazlık Mahkemesi kararları, SPK bültenlerinin künyesi, RTÜK, Barolar Birliği, HSK, YÖK ve iki bakanlığın karar, genelge ve tarifeleri, TİHEK kararları, KGK duyuruları, üç ilin genel emirleri, dört büyükşehir belediyesinin yönetmelikleri; ayrıca hukuki dayanak sayılmayan resmî veriler: AB ortaklık belgeleri, AB mevzuatının künyesi ve İngilizce metni, ABAD kararlarının künyesi, kurucu antlaşmalar, Lahey sözleşmelerinin ve BM insan hakları sözleşmelerinin tarafları, Ankara meclis kararları, TBMM Kütüphanesi'nin yayın künyeleri, istatistikler) **ajanların ve geliştiricilerin bağlandığı uzak bir MCP kapısı** (Model Context Protocol, Streamable HTTP). Kapı gereken sayfaları açar, okur, yapılandırır ve cevaba **künye, resmî bağlantı ve kaynağın gerçek durumunu** ekler; kaynağa ulaşılamıyorsa bunu «sonuç yok» diye göstermez.
+Türk hukukunun resmî kaynaklarına (mevzuat, Resmî Gazete, Anayasa Mahkemesi, Bedesten üzerinden yargı kararları, KVKK ve Rekabet Kurulu kararları, Reklam Kurulu bültenleri, Uyuşmazlık Mahkemesi kararları, SPK bültenleri, RTÜK, Barolar Birliği, HSK, YÖK ve iki bakanlığın karar, genelge ve tarifeleri, TİHEK kararları, KGK duyuruları, üç ilin genel emirleri, dört büyükşehir belediyesinin yönetmelikleri; ayrıca hukuki dayanak sayılmayan resmî veriler: AB ortaklık belgeleri, AB mevzuatının künyesi ve İngilizce metni, ABAD kararlarının künyesi, kurucu antlaşmalar, Lahey sözleşmelerinin ve BM insan hakları sözleşmelerinin tarafları, Ankara meclis kararları, TBMM Kütüphanesi'nin yayın künyeleri, istatistikler) **ajanların ve geliştiricilerin bağlandığı uzak bir MCP kapısı** (Model Context Protocol, Streamable HTTP). Kapı gereken sayfaları açar, okur, yapılandırır ve cevaba **künye, resmî bağlantı ve kaynağın gerçek durumunu** ekler; kaynağa ulaşılamıyorsa bunu «sonuç yok» diye göstermez.
 
-Cloudflare Workers üzerinde çalışan TypeScript bir kapıdır (`gateway/`): kaynak adaptörleri, hız sınırı ve devre kesici uygulayan kova bekçisi (Durable Object), katmanlı bir arşiv (D1 FTS + Vectorize + R2) ve bir uyum katmanı (`uyum_kontrol`, `sema_tara`). 22 araç sunar: `aym_ara`, `aym_getir`, `hesapla`, `ictihat_ara`, `ictihat_getir`, `karar_ara`, `karar_getir`, `karsi_tez_tara`, `kaynak_saglik`, `kunye_dogrula`, `kurum_karari_ara`, `kurum_karari_getir`, `mevzuat_ara`, `mevzuat_getir`, `mevzuat_takip`, `mevzuat_tarihce`, `resmi_gazete_ara`, `resmi_veri`, `sema_tara`, `toplu_sorgu`, `uyum_kontrol`, `yetenek_getir` (sözleşme: `contract/araclar.json`). On iki iş planını (`gateway/yetenekler/`) MCP Skills uzantısıyla, bu uzantıyı bilmeyen istemciye `yetenek_getir` ile verir; planlar hukukçu incelemesinden geçmedi. Karşı görüş taraması (`karsi_tez_tara`) ana listeye yalnız konusu mahkemenin kendi gerekçesinde geçen Yargıtay dairesi kararlarını alır ve o cümleyi gösterir; konuların bir bölümünde liste bu yüzden boş kalır ve yanıt bunu söyler. Karara dayanmadan metnini okuyun. Canlı kaynaklar `aym`, `bedesten`, `kvkk` (TLS köprüsü deploy edilince), `reklam` (kişi adları gizlenir), `rekabet`, `spk` (yalnız künye ve bağlantı), `resmi_gazete`, yalnız yedek olarak `mevzuat_gov` ve 25 Aralık 2026'da eklenen on kurumdur: `arabuluculuk`, `bilirkisilik`, `cigm`, `hsk`, `higm`, `yuksekogretim`; yalnız künye ve bağlantıyla `csgb`, `rtuk`; kişi adları gizlenen metinle `tbb`, `uyusmazlik`. Üçüncü grup yirmi dört kaynaktır, 26 Aralık 2026'da canlıya alındı. Metni verilenler: `kgk` (duyurular), `sanliurfavalilik` (genel emirler), `kayseribelediye`, `gaziantepbelediye`, `bursabelediye` ve `denizlibelediye` (yönetmelikler), `tihek` (kişi adları gizlenir), `resmi_veri` aracıyla `ab_baskanligi`. Aynı araçla `hcch` ve `untc` sözleşmelerin taraf durumunu, `izmir_acik_veri` veri kümesinin sayfasını verir. Yalnız künye ve bağlantı verilenler: `bedk`, `giresunvalilik`, `mersinvalilik`; `resmi_veri` ile `cellar`ın ABAD kararları (AB mevzuatının İngilizce metni verilir), `clout` (Viyana Satım Sözleşmesi hakkında yabancı mahkeme ve hakem kararları; dava adı verilmez, özet BM sitesinde okunur), `tbmm`, `disisleri_arsiv`, `cte_istatistik`, `ankara_meclis`, `adana_bam`, `ankara_bam`, `ankara_bim`, `erzurum_bam`. Birleşmiş Milletler'in iki kaynağı (`untc`, `clout`) yalnız kişisel ve ticari olmayan kullanım içindir; satış, yeniden dağıtım ve derleme yasaktır. `resmi_veri`nin verdiği hiçbir belge tek başına hukuki dayanak değildir. Doğrudan Yargıtay API'si kapalıdır. Mahkeme düzeyi verilmeyen karar araması yalnız Yargıtay ve Danıştay'ı tarar. Ayrıntı ve öteki bilinen sınırlamalar: [`docs/yayin-notlari.md`](docs/yayin-notlari.md).
+Cloudflare Workers üzerinde çalışan TypeScript bir kapıdır (`gateway/`): kaynak adaptörleri, hız sınırı ve devre kesici uygulayan kova bekçisi (Durable Object), katmanlı bir arşiv (D1 FTS + Vectorize + R2) ve bir uyum katmanı (`uyum_kontrol`, `sema_tara`). 22 araç sunar (girdi sözleşmesi: `contract/araclar.json`):
+
+| Araç | Ne sorulur |
+|---|---|
+| `mevzuat_ara`, `mevzuat_getir` | Kanun, yönetmelik, tebliğ ya da tek madde: bulma ve metin |
+| `mevzuat_tarihce` | Kanunun ya da maddenin ne zaman, hangi düzenlemeyle değiştiği |
+| `mevzuat_takip` | İzlemeye aldığınız kanunda son bakıştan beri değişen var mı (sorunca söyler, bildirim göndermez) |
+| `karar_ara`, `karar_getir` | Yargıtay, Danıştay, istinaf, ilk derece ve Anayasa Mahkemesi kararları: arama ve metin |
+| `karsi_tez_tara` | Aynı konuda farklı sonuca varan kararlar, sonucuna göre gruplu |
+| `kunye_dogrula` | Bir karar ya da kanun maddesi atfı gerçekten var mı, alıntı tutuyor mu |
+| `kurum_karari_ara`, `kurum_karari_getir` | KVKK, Rekabet, SPK, Reklam Kurulu ve öbür kurumların karar, bülten ve genelgeleri |
+| `resmi_gazete_ara` | Resmî Gazete'nin bir günde ya da en çok 14 günde yayımladıkları |
+| `resmi_veri` | Hukuki dayanak sayılmayan resmî belgeler: AB mevzuatı, sözleşmelerin tarafları, istatistikler |
+| `hesapla` | Yasal sürenin son günü |
+| `uyum_kontrol` | Yazdığınız özelliğin tetiklediği yükümlülükler, dayanak maddesiyle |
+| `sema_tara` | Veritabanı şemasındaki kişisel veri sütunları |
+| `toplu_sorgu` | Birden çok arama, atıf ve belge tek istekte |
+| `yetenek_getir` | Hukuki bir işin adım adım planı |
+| `kaynak_saglik` | Kaynakların o anki durumu |
+| `ictihat_ara`, `ictihat_getir`, `aym_ara`, `aym_getir` | Karar araçlarının eski adları; yeni işte `karar_ara` ve `karar_getir` kullanın |
+
+On iki iş planını (`gateway/yetenekler/`) MCP Skills uzantısıyla, bu uzantıyı bilmeyen istemciye `yetenek_getir` ile verir; planlar hukukçu incelemesinden geçmedi. Karşı görüş taraması (`karsi_tez_tara`) ana listeye yalnız konusu mahkemenin kendi gerekçesinde geçen Yargıtay dairesi kararlarını alır ve o cümleyi gösterir; konuların bir bölümünde liste bu yüzden boş kalır ve yanıt bunu söyler. Karara dayanmadan metnini okuyun.
+
+Canlı kaynaklar `aym`, `bedesten`, `kvkk` (TLS köprüsü deploy edilince), `reklam` (kişi adları gizlenir), `rekabet`, `spk` (kişi ve şirket adları gizlenir), `resmi_gazete`, yalnız yedek olarak `mevzuat_gov` ve 25 Aralık 2026'da eklenen on kurumdur: `arabuluculuk`, `bilirkisilik`, `cigm`, `hsk`, `higm`, `yuksekogretim`; yalnız künye ve bağlantıyla `csgb`, `rtuk`; kişi adları gizlenen metinle `tbb`, `uyusmazlik`. Üçüncü grup yirmi dört kaynaktır, 26 Aralık 2026'da canlıya alındı. Metni verilenler: `kgk` (duyurular), `sanliurfavalilik` (genel emirler), `kayseribelediye`, `gaziantepbelediye`, `bursabelediye` ve `denizlibelediye` (yönetmelikler), `tihek` (kişi adları gizlenir), `resmi_veri` aracıyla `ab_baskanligi`. Aynı araçla `hcch` ve `untc` sözleşmelerin taraf durumunu, `izmir_acik_veri` veri kümesinin sayfasını verir. Yalnız künye ve bağlantı verilenler: `bedk`, `giresunvalilik`, `mersinvalilik`; `resmi_veri` ile `cellar`ın ABAD kararları (AB mevzuatının İngilizce metni verilir), `clout` (Viyana Satım Sözleşmesi hakkında yabancı mahkeme ve hakem kararları; dava adı verilmez, özet BM sitesinde okunur), `tbmm`, `disisleri_arsiv`, `cte_istatistik`, `ankara_meclis`, `adana_bam`, `ankara_bam`, `ankara_bim`, `erzurum_bam`. Birleşmiş Milletler'in iki kaynağı (`untc`, `clout`) yalnız kişisel ve ticari olmayan kullanım içindir; satış, yeniden dağıtım ve derleme yasaktır. `resmi_veri`nin verdiği hiçbir belge tek başına hukuki dayanak değildir. Doğrudan Yargıtay API'si kapalıdır. Mahkeme düzeyi verilmeyen karar araması yalnız Yargıtay ve Danıştay'ı tarar. Ayrıntı ve öteki bilinen sınırlamalar: [`docs/yayin-notlari.md`](docs/yayin-notlari.md).
 
 ## Ne değildir
 
@@ -166,10 +189,11 @@ Python tarafı (manifest politikası ve kabul betiği testleri):
 cd adapters-tr
 uv sync --locked
 uv run --locked pytest
+uv run --locked pytest ../tools/kabul
 uv run --locked python ../sources/validate.py
 ```
 
-Üretilen dosyalar (`gateway/src/uretilen/`, `contract/araclar.json`) kaynaklarından üretilir; CI «güncel mi» denetimi yapar (`gateway/` içinde: `npm run manifest -- --kontrol`, `npm run kurallar -- --kontrol`, `npm run olcum-hedefleri -- --kontrol`, `node scripts/araclar-sozlesme.mjs --kontrol`, `node scripts/isci-sema.mjs --kontrol`). İş akışı: `.github/workflows/ci.yml`.
+Üretilen dosyalar (`gateway/src/uretilen/`, `contract/araclar.json`) kaynaklarından üretilir; CI «güncel mi» denetimi yapar (`gateway/` içinde: `npm run manifest -- --kontrol`, `npm run kurallar -- --kontrol`, `npm run sureler -- --kontrol`, `npm run uyum-proje -- --kontrol`, `npm run olcum-hedefleri -- --kontrol`, `node scripts/araclar-sozlesme.mjs --kontrol`, `node scripts/isci-sema.mjs --kontrol`). İş akışı: `.github/workflows/ci.yml`.
 
 Katkı: [`CONTRIBUTING.md`](CONTRIBUTING.md). Güvenlik açığı bildirimi: [`SECURITY.md`](SECURITY.md).
 

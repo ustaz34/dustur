@@ -1171,6 +1171,20 @@ describe("mevzuat_getir", () => {
     expect(d2.bekci.sira).toEqual(["bedesten/mevzuat_ara", "bedesten/mevzuat_metni", "mevzuat_gov/ara", "mevzuat_gov/metin"]);
   });
 
+  test.each(["ara", "metin"])("mevzuat.gov.tr yedeğinin %s adımı asılı kalırsa yedek toplam 10 sn beklenir", async (asili) => {
+    const d = yeniDuzen();
+    mevzuatDuzeni(d);
+    d.bekci.yanit("bedesten", "mevzuat_metni", hata("http_404", "belge_servisi")).yanit("mevzuat_gov", asili, () => new Promise<CagriSonucu>(() => undefined));
+    const sureler: number[] = [];
+    const bekle = d.saat.bekle.bind(d.saat);
+    d.saat.bekle = (ms, iptal) => (sureler.push(ms), ms === 10_000 ? new Promise((coz) => setTimeout(coz, 60)) : bekle(ms, iptal));
+    const z = zarfOku(await mevzuatGetir({ mevzuat_no: "6698", depth: "full" }, d.ctx));
+    expect([z.durum, z.sebep]).toEqual(["kaynak_erisilemedi", "zaman_asimi"]);
+    expect(z.sorgu_yorumu.notlar).toContain("mevzuat.gov.tr yedeği 10 saniyede yanıt vermedi");
+    expect(d.bekci.kaynaga("mevzuat_gov", asili)).toHaveLength(1);
+    expect(sureler.filter((ms) => ms >= 10_000)).toEqual([50_000, 10_000]);
+  });
+
   test("varsayılan depth skeleton: künye satırı döner, tam metin için ipucu notu düşer", async () => {
     const d = yeniDuzen();
     mevzuatDuzeni(d);
@@ -4242,7 +4256,7 @@ describe("mevzuat_getir: yürürlükten kaldırılmış mevzuat (F5)", () => {
     const { description: getir, sema } = MEVZUAT_GETIR_TANIMI;
     expect(getir).toMatch(/Yürürlükten kaldırılmış mevzuat: tr:\/\/mulga\/<no>\[\/m<madde>\].*en yenisi önce.*uyari=mulga_mevzuat taşır: geçiş hükümleri bazı maddelerini uygulatabilir/);
     expect(getir).not.toContain("dayanak");
-    expect(getir).toMatch(/Kanun dışındaki türlerde ve mülga mevzuatta arşiv denenmez/);
+    expect(getir).toMatch(/Kanun dışı türler önceden okunduysa arşivdedir; mülgada denenmez/);
     expect(MEVZUAT_ARA_TANIMI.description).toMatch(/tr:\/\/mulga\/<no>.*tur=Mülga/);
     for (const { description } of [MEVZUAT_GETIR_TANIMI, MEVZUAT_ARA_TANIMI]) expect([...description].length).toBeLessThanOrEqual(2048);
     expect(sema.shape.tr_uri.description).toMatch(/tr:\/\/mulga\/<mevzuat_no>\[\/m<madde>\], örn\. tr:\/\/mulga\/818\/m125/);

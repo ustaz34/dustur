@@ -15,7 +15,7 @@ import { kendiKanunu } from "./katalog";
 import { maddeAdi } from "./madde-izi";
 import type { Okuma } from "./oku";
 import { gunTuru } from "./takvim";
-import type { AraVerme, CezaYolu, Gun, HesapAdimi, HesapKosulu, HesapSuresi, KaynakliUzunluk, Rejim, SureSecenegi, Takvim, Teblig, UcDeger } from "./tipler";
+import type { AraVerme, CezaYolu, Gun, HesapAdimi, HesapGirdisi, HesapKosulu, HesapSuresi, KaynakliUzunluk, Rejim, SureSecenegi, Takvim, Teblig, UcDeger } from "./tipler";
 
 // --- adlar ve yazım ---------------------------------------------------------------------------------------------------
 
@@ -71,6 +71,9 @@ export function okumaCagrisi(tr_uri: string): string {
   return `mevzuat_getir ${JSON.stringify(girdi)}`;
 }
 const kanunuOku = (kanun_no: string): string => `mevzuat_getir ${JSON.stringify({ mevzuat_no: kanun_no })}`;
+
+/** Girdinin eksiği tamamlanmış hâli; `undefined` alan yazılmaz. Bilinmeyen alana değer değil tarif yazılır: aynen gönderilirse araç reddeder, daha geç bir son gün vermez. */
+const hesapCagrisi = (g: HesapGirdisi, ek: { [K in keyof HesapGirdisi]?: string | undefined }): string => `Örnek çağrı: hesapla ${JSON.stringify({ ...g, ...ek })}`;
 
 const ve = (parcalar: (string | false)[], ayrac = " ve "): string => parcalar.filter((p) => p !== false).join(ayrac);
 const cumleBasi = (s: string): string => `${trBuyuk(s.slice(0, 1))}${s.slice(1)}`;
@@ -293,11 +296,16 @@ const belgeyeBak = (soru: "yol" | "odeme"): string =>
   soru === "yol" ? "Kullanıcı cezanın tebligatına ya da tutanağına baksın: genel kurala göre başvuru yolu, mercii ve süresi orada bildirilir (5326 m.26)." : "Ceza kararında ödeme süresi yazıyorsa ona bakın.";
 
 /** Kanun yolu ya da ödemeyi kendisi düzenliyor. Kimi kanun «idare mahkemesinde dava» deyip süre yazmaz (ör. 4054 m.55): genel dava süresinin geçersiz olduğu söylenmez. */
-function kendiKurali(soru: "yol" | "odeme", sorulan: SureSecenegi): string {
+function kendiKurali(soru: "yol" | "odeme", sorulan: SureSecenegi, vergi: boolean): string {
   if (soru === "odeme") return "ödeme kuralı kanunun kendisindedir; genel ödeme süresi bu cezada kullanılmaz.";
-  if (sorulan === "idari_dava") return `başvuru yolu kanunun kendisindedir; kabahat cezasına başvuru süresi bu cezada kullanılmaz. ${suresi(sorulan)}nin geçerli olup olmadığına maddeden bakın.`;
+  if (sorulan === "idari_dava") return `başvuru yolu kanunun kendisindedir; kabahat cezasına başvuru süresi bu cezada kullanılmaz.${vergi ? "" : ` ${suresi(sorulan)}nin geçerli olup olmadığına maddeden bakın.`}`;
   return `başvuru yolu başkadır; ${kendiKanunu(sorulan) === undefined ? "kabahat cezasına başvuru süresi" : `${suresi(sorulan)} de kabahat cezasına başvuru süresi de`} bu cezada kullanılmaz.`;
 }
+
+/** Bu kanunun cezasına dava (m.377) `idari_dava` süresindedir, ama yalnız `kanun_no` yazılmadan hesaplanır (`yurut.ts` `hedefBul`). */
+const VERGI_USUL_KANUNU = "213";
+const vergiDavasi = (g: HesapGirdisi): string =>
+  ` Vergi mahkemesinde açılacak davanın süresi araçta var; kanun_no alanını yazmadan yeniden sorun. ${hesapCagrisi(g, { sure: "idari_dava", mahkeme: "vergi", kanun_no: undefined, yanit_tarihi: undefined })}.`;
 
 /** Ceza sorularında `sorulan`: girdideki `sure`. */
 export const NE_YAPMALI = {
@@ -317,11 +325,13 @@ export const NE_YAPMALI = {
       `${cezaKanunu(c)} tarandı, ama ${soru === "yol" ? "bu cezaya karşı başvuru yolu" : "bu cezanın ödeme süresi"} metinden belirlenemedi; hesap yapılmadı.${maddeVeNot(c)} ${GENEL_SURE}. ${belgeyeBak(soru)} Maddeyi okuyun: ${kanunuOku(c.kanun_no)}`,
       degilse(sorulan),
     ),
-  baskaYol: (c: CezaYolu, soru: "yol" | "odeme", sorulan: SureSecenegi): string =>
-    yap(
-      `${cezaKanunu(c)} için ${kendiKurali(soru, sorulan)}${maddeVeNot(c)} ${belgeyeBak(soru)} Maddeyi okuyun: ${kanunuOku(c.kanun_no)}`,
-      degilse(sorulan),
-    ),
+  baskaYol: (c: CezaYolu, soru: "yol" | "odeme", g: HesapGirdisi): string => {
+    const vergi = soru === "yol" && c.kanun_no === VERGI_USUL_KANUNU;
+    return yap(
+      `${cezaKanunu(c)} için ${kendiKurali(soru, g.sure, vergi)}${vergi ? vergiDavasi(g) : ""}${maddeVeNot(c)} ${belgeyeBak(soru)} Maddeyi okuyun: ${kanunuOku(c.kanun_no)}`,
+      degilse(g.sure),
+    );
+  },
   /**
    * Doğru süre araçta var. 6698 cezasında o süre de altmış gündür: `idari_dava` için «süre başkadır» denmez.
    * 9. süre 6502'nin öbür yaptırımlarını da kapsar (m.78/2): idari davadan oraya gönderilen, para cezası olmasa da geri dönmez.
@@ -337,12 +347,14 @@ export const NE_YAPMALI = {
       `${kanun_no} sayılı Kanundan verilen cezanın başvuru yolu aranamadı, çünkü ceza yolları listesi yayında değil. ${GENEL_SURE}; kanunun cezayı ve başvuru yolunu düzenleyen maddelerini okuyun: ${kanunuOku(kanun_no)}`,
       degilse(sorulan),
     ),
-  mahkeme: yap(
-    "mahkeme alanı gerekli: idare ya da vergi. Dava süresi iki mahkemede farklıdır (2577 m.7/1). Danıştayda ilk derecede açılacak davada idare yazın. Hangisi olduğunu bilmiyorsanız kullanıcıya sorun, tahmin etmeyin.",
-  ),
-  yanitTarihi: yap(
-    "yanit_tarihi alanı gerekli: veri sorumlusunun yanıtının öğrenildiği gün; yanıt gelmediyse yok yazın. Süre hem yanıttan hem başvurudan sayılır, önce biten sınır alınır (6698 m.14/1). baslangic alanına başvuru günü yazılır. Bilmiyorsanız kullanıcıya sorun, tahmin etmeyin.",
-  ),
+  mahkeme: (g: HesapGirdisi): string =>
+    yap(
+      `mahkeme alanı gerekli: idare ya da vergi. Dava süresi iki mahkemede farklıdır (2577 m.7/1). Danıştayda ilk derecede açılacak davada idare yazın. Hangisi olduğunu bilmiyorsanız kullanıcıya sorun, tahmin etmeyin. ${hesapCagrisi(g, { mahkeme: "idare ya da vergi" })}. Biliyorsanız teblig ve tatilde_gorulur alanlarını da ekleyin; yazılmazsa iki durum da hesaplanır.`,
+    ),
+  yanitTarihi: (g: HesapGirdisi): string =>
+    yap(
+      `yanit_tarihi alanı gerekli: veri sorumlusunun yanıtının öğrenildiği gün; yanıt gelmediyse yok yazın. Süre hem yanıttan hem başvurudan sayılır, önce biten sınır alınır (6698 m.14/1). baslangic alanına başvuru günü yazılır. Bilmiyorsanız kullanıcıya sorun, tahmin etmeyin. ${hesapCagrisi(g, { yanit_tarihi: "yanıtın günü, gelmediyse yok" })}.`,
+    ),
   yayindaDegil: (tr_uri: string): string => yap(`Bu sürenin kuralı yayında değil: incelemesi ya da onayı tamamlanmadı, bu yüzden tarih verilmedi. ${okuyun([tr_uri])}`),
   /** `gun`: en eski doğrulama; hiç doğrulanmamışsa `null`. */
   bayat: (adresler: readonly string[], gun: Gun | null, tazelikGun: number): string =>

@@ -94,18 +94,23 @@ async function yetenekKaydi({ ad, aciklama, metin }: Yetenek): Promise<YetenekKa
   return { uri, frontmatter: { name: ad, description: aciklama }, resources: [{ uri, digest: `sha256:${ozet}`, size: baytlar.length }] };
 }
 
+const gecersiz = (neden: string): Sonuc => ({ error: { code: -32602, message: `Invalid params: ${neden}` } });
+
 async function yanitla(yontem: string, params: Nesne, b: YeniProtokolBaglami): Promise<Sonuc> {
   const yetenek = b.yetenekler.find((y) => params.uri === `skill://${y.ad}/SKILL.md`);
   switch (yontem) {
     case "server/discover":
       return { result: { supportedVersions: [YENI_SURUM], capabilities: { tools: {}, resources: {}, extensions: { [YETENEK_UZANTISI]: {} } }, instructions: b.yonerge, ...TAZELIK } };
     case "skills/list":
+      if (params.cursor !== undefined) return gecersiz("cursor"); // liste tek sayfadır, imleç verilmez
       return { result: { skills: await Promise.all(b.yetenekler.map(yetenekKaydi)), ...TAZELIK } };
     case "skills/get":
       return yetenek === undefined ? { error: { code: -32602, message: "Unknown skill" } } : { result: { skill: await yetenekKaydi(yetenek), ...TAZELIK } };
   }
   if (yontem === "resources/read" && yetenek !== undefined) return { result: { contents: [{ uri: params.uri, mimeType: "text/markdown", text: yetenek.metin }], ...TAZELIK } };
   if (!ARAC_YONTEMLERI.has(yontem)) return { error: { code: -32601, message: "Method not found" } };
+  // SDK v1 bunları iç hata (-32603) sayar.
+  if (yontem === "tools/call" && (typeof params.name !== "string" || (params.arguments !== undefined && !nesneMi(params.arguments)))) return gecersiz("name, arguments");
   const { _meta: _zarf, ...girdi } = params;
   const yanit = await sunucuyaSor(b.sunucuKur(), yontem, girdi);
   if ("error" in yanit || yontem === "tools/call") return yanit;

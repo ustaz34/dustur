@@ -3,13 +3,12 @@
 import type { z } from "zod";
 
 import type { ArsivBaglami } from "../arsiv/baglam";
-import { maddeyeDokunur, yeniOnce, type TarihceKaydi as Kayit } from "../dayanak/tarihce";
+import { cizelgedeAnilir, maddeyeDokunur, yeniOnce, type TarihceKaydi as Kayit } from "../dayanak/tarihce";
 import { kapi } from "../dayanak/tarihce-kopru";
 import { kanunuOku, kayitGunu, kayitlariYaz, oncekiSurumler, type OkunanKanun } from "../dayanak/tarihce-oku";
 import type { FederasyonBaglami } from "../federasyon";
 import { sha256Hex } from "../ozet";
 import type { Sebep, TarihceSonucu } from "../tipler";
-import { kanunUri } from "../tr-uri";
 import type { Zarf } from "../zarf";
 import { maddeNoYaz, type MaddeNo } from "./madde-ayikla";
 import type { KanunHedefi, MevzuatTarihceGirdisi } from "./tarihce";
@@ -38,14 +37,24 @@ export const ARSIVDE_YOK = (no: string): { sebep: Sebep; not: string } => ({
   not: `${no} sayılı kanunun metni arşivde yok: değişmediğini göstermez. mevzuat_getir(mevzuat_no:"${no}") ile okunan kanun arşive alınır; birkaç dakika sonra yeniden sorun`,
 });
 
-/** Tek maddeye dokunan kayıtlar; her kayıtta yalnız o maddenin değişiklikleri. */
+/** Tek maddeye dokunan kayıtlar; her kayıtta yalnız o maddenin değişiklikleri. Maddede notu olmayan düzenleme de, çizelgenin madde hücresi maddeyi anıyorsa: değişiklik listesi boş kalır. */
 export const maddeninKayitlari = (kayitlar: readonly Kayit[], hedef: MaddeNo | null): Kayit[] =>
   hedef === null
     ? [...kayitlar]
     : kayitlar.flatMap((k) => {
         const degisiklikler = k.degisiklikler.filter((d) => maddeyeDokunur(d, hedef));
-        return degisiklikler.length === 0 ? [] : [{ ...k, degisiklikler }];
+        return degisiklikler.length > 0 || k.yururluk.some((y) => y.maddeler !== null && cizelgedeAnilir(y.maddeler, hedef)) ? [{ ...k, degisiklikler }] : [];
       });
+
+/** Tek başına sığmayan kaydın uzun listesini yarılar; ne kadarının kaldığını söyler. */
+export function kaydiKisalt({ degisiklikler: d, yururluk: y }: Awaited<ReturnType<typeof kayitlariYaz>>[number], sigar: () => boolean): string {
+  const [n, m] = [d.length, y.length];
+  while ((d.length > 1 || y.length > 1) && !sigar()) {
+    const uzun = y.length < 2 || (d.length > 1 && kapi.jsonBayt(d) >= kapi.jsonBayt(y)) ? d : y;
+    (uzun as unknown[]).length = Math.ceil(uzun.length / 2);
+  }
+  return [[n, d.length, "değişikliğinden"] as const, [m, y.length, "yürürlük satırından"] as const].flatMap(([once, sonra, ad]) => (sonra < once ? [`${once} ${ad} ilk ${sonra}`] : [])).join(", ");
+}
 
 /** Kaynakta iki ayrı günle yazılmış kanunlar: biri yazım hatasıdır, hangisi olduğu bilinmez. */
 function ikiGunluler(kayitlar: readonly Kayit[]): string[] {
@@ -54,26 +63,30 @@ function ikiGunluler(kayitlar: readonly Kayit[]): string[] {
   return [...gunler].flatMap(([ad, g]) => (g.size > 1 ? [`${ad.replace("kanun ", "").replace("khk ", "KHK/")} (${[...g].join(", ")})`] : []));
 }
 
-/** Sorulan maddenin (madde sorulmadıysa herhangi birinin) okunmamış ikinci metni var. */
-const ikinciMetin = (k: OkunanKanun, hedef: MaddeNo | null): boolean => (hedef === null ? k.tarihce.ikiMetinli.length > 0 : k.tarihce.ikiMetinli.includes(maddeNoYaz(hedef)));
+/** Okunmamış ikinci metni olan maddeler; madde sorulduysa yalnız onu kapsayanlar (`ek 1–5` ek 3'ü de kapsar). */
+const ikinciMetinler = (k: OkunanKanun, hedef: MaddeNo | null): string[] => k.tarihce.ikiMetinli.flatMap((m) => (hedef === null || m.madde === maddeNoYaz(hedef) || maddeyeDokunur(m, hedef) ? [m.madde ?? ""] : []));
 
 function notlariKur(k: OkunanKanun, hedef: MaddeNo | null, kayitlar: readonly Kayit[], eksik: TarihceSonucu["eksikler"], gunsuz: number): string[] {
   const iki = ikiGunluler(kayitlar);
+  const ikinciler = ikinciMetinler(k, hedef);
   return [
     "tarih, değiştiren kanunun kabul günüdür (iptalde kararın günü); yürürlük günü yururluk alanındadır; orada yoksa burada okunamadı, dipnotta yazıyor olabilir: maddeyi mevzuat_getir ile okuyun",
     k.metinGunu === null ? "arşivdeki metnin günü bilinmiyor: son değişiklikler eksik olabilir" : `liste, kanunun ${k.metinGunu} günlü metnindeki notlardan kuruldu; sonraki değişiklik görünmez`,
+    ...(kayitlar.some((x) => x.yururluk.some((y) => y.gun === null && y.metin !== null)) ? ["yururluk.gun null olan satırda gün kesin okunamadı ya da yazılmamış, hesaplanmadı: metin alanındaki söze bakın"] : []),
+    ...(kayitlar.some((x) => x.degisiklikler.some((d) => d.tur === "yeniden_duzenleme" && /yeniden y|ihya/iu.test(d.not))) ? ["yeniden_duzenleme: kaynağın «yeniden yürürlük» ya da «ihya» yazdığı değişiklikler de bu türdedir"] : []),
+    ...(kayitlar.some((x) => x.tarih !== null && x.gunTuru === null) ? ["tarih_turu null olan kayıtta not yalnız gün yazıyor: kabul günü olduğu söylenemez, değiştiren düzenleme de burada okunamadı"] : []),
     ...(kayitlar.length === 0 ? ["değişiklik notu bulunamadı: bu, hiç değişmediğini göstermez"] : []),
     ...(k.kismi ? ["arşivdeki kanun metni kısmi: bazı değişiklikler eksik olabilir"] : []),
     ...(eksik.okunamayan_not > 0 ? [`${hedef === null ? "" : "bu maddede "}okunamayan ${eksik.okunamayan_not} değişiklik notu var, listede değiller: ${hedef === null ? "ilgili maddenin resmî metnine" : "resmî metne"} bakın`] : []),
     ...(eksik.tanimsiz_dipnot > 0 ? [`${eksik.tanimsiz_dipnot} dipnotun metni arşivde yok; orada yazan değişiklikler listede değil`] : []),
-    ...(eksik.yalniz_cizelgede > 0 ? [`${eksik.yalniz_cizelgede} kayıt yalnız kanunun sonundaki yürürlük çizelgesinde var: kabul günü ve dokunduğu fıkralar bilinmiyor`] : []),
+    ...(eksik.yalniz_cizelgede > 0 ? [`${eksik.yalniz_cizelgede} kayıt ${hedef === null ? "" : "bu madde için "}yalnız kanunun sonundaki yürürlük çizelgesinde var: neyi değiştirdiği yazmıyor, tarih null ise kabul günü de bilinmiyor`] : []),
     ...(eksik.cizelge === "okunamadi" ? ["kanunun sonundaki yürürlük çizelgesi okunamadı"] : []),
     ...(iki.length > 0 ? [`kaynak şu düzenlemeleri iki ayrı günle yazmış, biri yazım hatası olabilir: ${iki.join("; ")}`] : []),
     ...(gunsuz > 0 ? [`${gunsuz} kaydın günü bilinmiyor; bas/bit süzgecine girmediler`] : []),
     ...(hedef !== null && kayitlar.some((x) => x.degisiklikler.some((d) => d.eski === null))
       ? ["eski_metin null ise eski metin bu kaynakta yok: tahmin etmeyin. Değişikliği yapan kanunun kendi metni degistiren.tr_uri ile mevzuat_getir'den okunur"]
       : []),
-    ...(ikinciMetin(k, hedef) ? [`aynı numarayla birden çok metni olan maddelerde yalnız ilk metnin notları okundu: ${hedef === null ? k.tarihce.ikiMetinli.slice(0, 8).join(", ") : maddeNoYaz(hedef)}`] : []),
+    ...(ikinciler.length > 0 ? [`aynı numarayla birden çok metni olan maddelerde yalnız ilk metnin notları okundu: ${ikinciler.slice(0, 8).join(", ")}`] : []),
   ];
 }
 
@@ -113,7 +126,7 @@ export async function mevzuatTarihceZarfi(ctx: FederasyonBaglami, g: z.infer<typ
   const eksikler: TarihceSonucu["eksikler"] = {
     okunamayan_not: tarihce.okunamayan.filter(maddeninMi).length,
     tanimsiz_dipnot: tarihce.eksikDipnot.filter(maddeninMi).length,
-    yalniz_cizelgede: hedef === null ? hepsi.filter((x) => x.tarih === null).length : 0,
+    yalniz_cizelgede: hepsi.filter((x) => x.degisiklikler.length === 0).length,
     cizelge: tarihce.cizelge,
   };
   const notlar = notlariKur(k, hedef, hepsi, eksikler, hepsi.filter((x) => suzgecVar && kayitGunu(x) === null).length);
@@ -138,7 +151,7 @@ export async function mevzuatTarihceZarfi(ctx: FederasyonBaglami, g: z.infer<typ
     tip: "tarihce",
     mevzuat_no: no,
     ad: k.ad,
-    tr_uri: k.guncelSeri ? kanunUri(no, maddeAdi) : null,
+    tr_uri: k.guncelSeri ? kapi.kanunUri(no, maddeAdi) : null,
     madde: maddeAdi,
     metin_gunu: k.metinGunu,
     sayim: { toplam: hepsi.length, ilk: gunler[0] ?? null, son: gunler.at(-1) ?? null, suzulen: suzulen.length },
@@ -156,9 +169,8 @@ export async function mevzuatTarihceZarfi(ctx: FederasyonBaglami, g: z.infer<typ
     if (jsonBayt(kayit) + 1 > kalan) {
       if (sonuc.kayitlar.length > 0) break;
       // Tek başına sığmayan kayıt kısaltılıp verilir, yoksa imleç yerinde sayardı (tohumda en büyüğü 9 KB'tır).
-      const n = kayit.degisiklikler.length;
-      while (kayit.degisiklikler.length > 1 && jsonBayt(kayit) + 1 > kalan) kayit.degisiklikler.length = Math.ceil(kayit.degisiklikler.length / 2);
-      notlar.push(`${kayit.tarih ?? ""} günlü kaydın ${n} değişikliğinden ilk ${kayit.degisiklikler.length} tanesi verildi; kalanı için maddeyi tek tek sorun`);
+      const verilen = kaydiKisalt(kayit, () => jsonBayt(kayit) + 1 <= kalan);
+      notlar.push(`${kayit.tarih === null ? "günsüz" : `${kayit.tarih} günlü`} kaydın ${verilen} tanesi verildi; kalanı için maddeyi tek tek sorun`);
     }
     kalan -= jsonBayt(kayit) + 1;
     sonuc.kayitlar.push(kayit);
@@ -175,7 +187,7 @@ export async function mevzuatTarihceZarfi(ctx: FederasyonBaglami, g: z.infer<typ
     notlar,
     toplam: suzulen.length,
     sonuclar: [sonuc],
-    ihtiyat: k.kismi || yeniMetin !== null || ikinciMetin(k, hedef) || eksikler.okunamayan_not + eksikler.tanimsiz_dipnot + eksikler.yalniz_cizelgede > 0 || eksikler.cizelge === "okunamadi" || hepsi.length === 0,
+    ihtiyat: k.kismi || yeniMetin !== null || ikinciMetinler(k, hedef).length > 0 || eksikler.okunamayan_not + eksikler.tanimsiz_dipnot + eksikler.yalniz_cizelgede > 0 || eksikler.cizelge === "okunamadi" || hepsi.length === 0,
     simdi,
   });
 }

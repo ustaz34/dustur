@@ -16,8 +16,8 @@ devre_kesici_sn: 120
 izinli_hostlar: [spk.gov.tr]
 robots: yok_404
 kosullar: bilinmiyor
-# Yalnız künye ve resmî bağlantı verilir (24 Aralık 2026'da okunan örnek bülten): yaptırımın kendi başlığı var, ama duyuru bölümü de kişilere konan işlem yasağını adlarıyla yazıyor.
-# Başlığa bakarak ayıklama güvenilir değil; metin ancak rastgele 10 bülten okunduktan sonra, ayrı bir işle açılır. Ham kopya tutulmaz.
+# Metin kapalı sözlükten verilir (izin belgesi §6): bilinmeyen her söz `[…]`dir, kişi listeleri verilmez. Yaptırımlar bölümünde hiçbir tablo satırı, öbür bölümlerde yaptırım sözü geçen kararın tablo satırları verilmez (söz listesi kapalıdır); yerine türü, dayanağı ve sahibini söylemeyen tutarlar ile süreler yazar.
+# Bir açık ad görülürse `metin: yok`, `npm run manifest`, `npm run araclar-sozlesme`: notlar ve açıklamalar iki hâlde de geçerlidir. Ham kopya tutulmaz.
 kisisel_veri: yuksek
 ham_saklama: false
 durum: aktif
@@ -32,7 +32,7 @@ kanarya:
   beklenen_en_az: 1
   # 23 Aralık'ta kaydedilen gerçek liste sayfasında ağsız doğrulandı: 30 bülten, uyarı yok (24 Aralık 2026). Canlıda ilk kez yayından sonraki kanaryada görülür.
   elle_dogrulandi: "2026-12-24"
-payda_notu: "2025 ve 2026 bültenleri. Yalnız künye ve resmî bağlantı verilir, metin verilmez: bültenin duyuru bölümü de kişilere konan yaptırımı adlarıyla yazıyor."
+payda_notu: "2025 ve 2026 bültenleri. Metin süzülerek verilir: kişi ve şirket adları gizlidir, kişi listelerinin, Yaptırımlar bölümündeki ve yaptırım sözü geçen kararlardaki tabloların satırları verilmez; tam metin resmî bağlantıdadır."
 tur_esleme: null
 resmi_link_kalibi: null
 olcum:
@@ -61,7 +61,7 @@ genel_adaptor:
     tarih: 'Yayımlanma ?: ?([0-9]{1,2}\.[0-9]{1,2}\.[0-9]{4}|[0-9]{1,2} \p{L}+ [0-9]{4})'
     konu: null
   arama: null
-  metin: yok
+  metin: tam
   izinli_basliklar: []
   belge: null
   sabit_not: null

@@ -80,8 +80,8 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (adres: string) => {
     istekler.push(new URL(adres));
     const results = [
-      { id: "1", mainTitle: "Tahliye Taahhüdünde İrade Bozukluğu", authors: [], descriptions: ["SENTETIK OZET METNI"], publicationDate: "2022-01-01", container: { name: "Deneme Hukuk Mecmuası" }, pids: [], instances: [{ type: "Article", urls: ["https://dergi.example/1"] }] },
-      { id: "2", mainTitle: "TAHLİYE TAAHHÜDÜNÜN GEÇERLİLİĞİ", authors: [], publicationDate: "2016-01-01", container: { name: "Deneme Hukuk Mecmuası" }, pids: [], instances: [{ type: "Article", urls: ["https://dergi.example/2"] }] },
+      { id: "1", mainTitle: "Tahliye Taahhüdünde İrade Bozukluğu", authors: [], descriptions: ["SENTETIK OZET METNI"], publicationDate: "2022-01-01", container: { name: "Deneme Hukuk Mecmuası" }, pids: [], instances: [{ type: "Article", urls: ["https://dergipark.org.tr/deneme/1"] }] },
+      { id: "2", mainTitle: "TAHLİYE TAAHHÜDÜNÜN GEÇERLİLİĞİ", authors: [], publicationDate: "2016-01-01", container: { name: "Deneme Hukuk Mecmuası" }, pids: [], instances: [{ type: "Article", urls: ["https://dergipark.org.tr/deneme/2"] }] },
     ];
     return new Response(JSON.stringify({ header: { numFound: 2, nextCursor: null }, results }));
   });

@@ -262,7 +262,8 @@ function maddeOku(ardi: string): { madde: string | null; kalan: string } {
 }
 
 const maddeli = (madde: string | null, konu: string): string => (madde === null ? konu : `${madde} ${konu}`);
-const SONDA_MADDE = /(?:(?<!\p{L})(?:m|md|mad|madde)[\s.:]*[0-9]{1,4}|\s[0-9]{1,4}\s?\/)(?:[\s/-]*[\p{L}\p{Nd}]{1,3})*\s*$/iu;
+/** Maddenin ardında yalnız sözcük, boşluk, `/` ve `-` kalıyor. İç içe yineleme yoktur: harfler birden çok yoldan bölünebilse süre her harfte katlanırdı. */
+const SONDA_MADDE = /(?:(?<!\p{L})(?:m|md|mad|madde)[\s.:]*[0-9]{1,4}|\s[0-9]{1,4}\s?\/)(?:[\s/\p{L}\p{Nd}-]*[\p{L}\p{Nd}])?\s*$/iu;
 
 /** Baştaki bağlar (`göre`, `kapsamında`, `ile ilgili`, `ve`) atılmış metin. */
 function bagsiz(metin: string): string {

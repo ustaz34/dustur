@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { KONU_PENCERESI, konuBicimi, konuSuzgeci, konuYanYana, maddeSuzgeci } from "../../src/karsi-tez/suzgec";
+import { kisaKonu, KONU_PENCERESI, konuBicimi, konuSuzgeci, konuYanYana, maddeSuzgeci } from "../../src/karsi-tez/suzgec";
 
 describe("maddeSuzgeci", () => {
   const TBK53 = maddeSuzgeci([{ kanun_no: "6098", madde: "53" }]);
@@ -30,6 +30,41 @@ describe("maddeSuzgeci", () => {
       expect(gecer(metin), metin).toBe(false);
   });
 
+  test("ayni_kanun_sozu_son_anilan_kanundur", () => {
+    for (const metin of [
+      "Türk Borçlar Kanunu'nun 49. maddesi ile aynı Kanunun 53. maddesi uyarınca tazminat istenmiştir.",
+      "6098 sayılı Kanun'un 49. maddesi uyarınca sorumluluk doğmuştur. Zarar, aynı Yasa'nın 53. maddesine göre hesaplanır.",
+      "TBK'nın 49. maddesi, aynı Kanun'un 51. maddesi ve aynı Kanun'un 53. maddesi birlikte uygulanır.", // zincir
+      "5237 sayılı TCK'nın 62. maddesi uygulanmıştır. TBK'nın 49. maddesi ile aynı Kanun'un 53. maddesi ayrıdır.", // öbür kanun önceki cümlede
+    ])
+      expect(gecer(metin), metin).toBe(true);
+    for (const metin of [
+      "TBK'nın 49. maddesi uygulanır. 5237 sayılı TCK'nın 62. maddesi ile aynı Kanun'un 53. maddesi ayrıdır.", // son anılan TCK'dır
+      "TBK'nın 49. maddesi uygulanır. Eski Örnek Kanunu'nun 5. maddesi ile aynı Kanun'un 53. maddesi ayrıdır.", // son anılanın numarası bilinmiyor
+      "Aynı Kanun'un 53. maddesi uyarınca tazminat istenmiştir.", // önünde kanun yok
+      "TBK'nın 49. maddesi uygulanır. Anılan Kanun'un 53. maddesi de tartışılmıştır.", // «anılan» son anılan olmayabilir
+      "5237 sayılı TCK'nın 157. maddesi ve TBK'nın 49. maddesi uyarınca, aynı Kanun'un 53. maddesi de gözetilmiştir.", // aynı cümlede iki kanun
+    ])
+      expect(gecer(metin), metin).toBe(false);
+  });
+
+  test("araligin_icindeki_madde_taninir", () => {
+    for (const metin of ["TBK'nın 49-56. maddeleri uyarınca", "Türk Borçlar Kanunu'nun 49 ila 56. maddeleri uyarınca", "TBK'nın 49. maddesi ile aynı Kanun'un 51-55. maddeleri uyarınca"]) expect(gecer(metin), metin).toBe(true);
+    for (const metin of [
+      "TBK'nın 54-56. maddeleri uyarınca", // dışında
+      "TBK'nın 49-76. maddeleri uyarınca", // bölümün tamamı: maddeyi andığı söylenemez
+      "TBK'nın 49. maddesi uyarınca; 5237 sayılı TCK'nın 50-55. maddeleri uygulanmaz.", // başka kanunun aralığı
+      "TBK'nın 49-51-55. maddeleri uyarınca", // liste: her madde ayrı yazılmış
+      "TBK'nın 49-56/1. maddesi uyarınca", // 49 ile 56/1 de olabilir
+      "TBK'nın 49 ile 56. maddeleri arasında", // uçların anılıp anılmadığı belli değil
+      "TBK'nın geçici 49-56. maddeleri uyarınca",
+      "TBK'nın 49. maddesi uyarınca; dosyanın 50-56. sayfaları incelenmiştir.",
+    ])
+      expect(gecer(metin), metin).toBe(false);
+    // önekli madde düz aralıkta sayılmaz
+    expect(maddeSuzgeci([{ kanun_no: "6098", madde: "geçici 53" }])("TBK'nın 49-56. maddeleri uyarınca", "2020-05-05")).toBe(false);
+  });
+
   test("maddelerden_biri_yeter_ve_yazim_farki_onemsizdir", () => {
     const suz = maddeSuzgeci([{ kanun_no: "06098", madde: "352" }, { kanun_no: "4857", madde: "geç. 6" }, { kanun_no: "5237", madde: "53/a" }]);
     expect(suz("TBK'nın 352. maddesi uygulanır.", "2020-05-05")).toBe(true);
@@ -46,6 +81,24 @@ describe("maddeSuzgeci", () => {
     expect(tck("TCK'nın 53. maddesi uygulanmıştır.", "2005-06-01")).toBe(true);
     expect(tck("TCK'nın 53. maddesi uygulanmıştır.", null)).toBe(true); // tarih bilinmiyor: karar atılmaz
   });
+});
+
+// Üçüncü canlı sınavda (26 Aralık 2026) boş kalan konular: kararlar okunmuş ama hiçbirinde konunun bütün sözcükleri gerekçenin tek cümlesinde görülmemişti.
+test("kisaKonu: uzun konunun ayırt eden ilk iki sözcüğü", () => {
+  expect(
+    ["psikolojik taciz nedeniyle tazminat", "nişanın bozulması nedeniyle tazminat", "meslek hastalığı tazminatı", "kasko sigortası hasar bedeli", "özel usulsüzlük cezası", "boşanma nedeniyle tazminat", "Tapu iptali ve tescil"].map((k) => kisaKonu(k)?.konu),
+  ).toEqual(["psikolojik taciz", "nişanın bozulması", "meslek hastalığı", "kasko sigortası", "özel usulsüzlük", "boşanma tazminat", "Tapu iptali"]);
+  // Atılan sözcükler konunun hukuki sorununu taşıyabilir: yazılır. Bağlayanlar sayılmaz.
+  expect(kisaKonu("haksız fiil zamanaşımı")).toEqual({ konu: "haksız fiil", atilan: ["zamanaşımı"] });
+  expect(kisaKonu("yönetim kurulu üyesinin sorumluluğu")).toEqual({ konu: "yönetim kurulu", atilan: ["üyesinin", "sorumluluğu"] });
+  expect(kisaKonu("boşanma nedeniyle tazminat")!.atilan).toEqual([]);
+  // Dışlanan söz öneride kalır.
+  expect(kisaKonu("özel usulsüzlük cezası -gümrük")).toEqual({ konu: "özel usulsüzlük -gümrük", atilan: ["cezası"] });
+  expect(kisaKonu('özel usulsüzlük cezası -"gümrük vergisi"')!.konu).toBe('özel usulsüzlük -"gümrük vergisi"');
+  // Söz öbeği yarıda kalıyorsa öneri verilmez (inceleme, 27 Aralık 2026).
+  for (const konu of ["anonim şirket genel kurul kararının iptali", "iş sözleşmesinin haksız feshi", "işçinin haklı nedenle feshi", "boşanmada ziynet alacağı ispat", "imar para cezası iptali", "kiracının tahliyesinin istenmesi koşulu"]) expect(kisaKonu(konu), konu).toBeNull();
+  // zaten kısa, tırnaklı, dışlamalı ya da maddeyle yazılmış konu kısaltılmaz: neyin atılacağını yazan bilir
+  expect(["tahliye taahhüdü", "ecrimisil", '"kıdem tazminatı" fazla mesai', "kıdem tazminatı -istifa", "TBK 347 kira tespiti", "352. madde tahliye taahhüdü"].map(kisaKonu)).toEqual([null, null, null, null, null, null]);
 });
 
 describe("konuYanYana", () => {

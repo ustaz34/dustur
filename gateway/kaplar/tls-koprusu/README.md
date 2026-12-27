@@ -2,7 +2,7 @@
 
 Bazı kurum siteleri TLS el sıkışmasında **ara sertifikayı göndermez** (şimdilik yalnız `kvkk.gov.tr`). Tarayıcılar ara sertifikayı AIA adresinden indirip zinciri tamamlar; Cloudflare Workers `fetch` indirmez ve **526** verir. Bu klasör, o sitelere Workers içinden gidilemeyen durumda kullanılan **ayrı Worker + Cloudflare Container**'dır. Teşhis ve ölçüm: `docs/izinler/kvkk-2026-12-20.md` §2, `docs/olcum/2026-12-kvkk.json`.
 
-> **Durum: yazıldı, test edildi (ağsız), DEPLOY EDİLMEDİ.** Deploy kararı denetleyicinindir.
+> **Durum:** 22 Aralık 2026'dan beri ana kurulumda canlıdadır. Kendi hesabınızda kurmak için: `docs/kurulum.md` §A.12.
 
 ## İlke: TLS doğrulaması her zaman açık
 
@@ -49,7 +49,7 @@ kapı Worker (ustaz-hukuk)                    köprü Worker                    
 
 Testler (`gateway/test/kaplar/tls-koprusu/`) ağa çıkmaz ve Container/Docker çalıştırmaz: saf modüller sahte taşımayla, güven deposu yapay bir kök/ara/yaprak zinciriyle (yerel TLS sunucusu) denenir.
 
-## Deploy öncesi (yapılmadı)
+## Deploy öncesi
 
 1. Taban görüntünün sürümü ve özeti güncel mi bakın (aşağıda «Taban görüntüyü güncelleme»). İlk deploy için özet 2026-12-22'de sabitlendi.
 2. `cd gateway/kaplar/tls-koprusu && npx wrangler deploy` (Docker çalışır olmalı; Containers kullanımı hesap planına dahil, kota aşımı kullanıcıya sorulur).

@@ -120,13 +120,15 @@ function dergiCoz(m: Record<string, unknown>): string | null {
 const kimlikler = (m: Record<string, unknown>, ornekler: readonly Record<string, unknown>[], tur: string): string[] =>
   [m.pids, ...ornekler.map((o) => o.pids), ...ornekler.map((o) => o.alternateIdentifiers)].flatMap(dizi).flatMap((k) => (nesneMi(k) && k.scheme === tur && typeof k.value === "string" ? [k.value.trim()] : []));
 
-/** DOI, yoksa tutamaç (hdl.handle.net), yoksa kaydın ilk `https` adresi (ör. DergiPark'taki DOI'siz makale). */
+/** Kaydı arşive yükleyen istediği adresi yazabilir: DOI'siz ve tutamaçsız bağlantı ancak bu yerlerden alınır (örnekteki 105 kaydın ve 27 Aralık 2026 diliminin 114 kaydının hepsi bunlardaydı). `izlik.org`: DergiPark'ın kalıcı makale numarası. */
+const LINK_YERI = /^(?:dergipark\.org\.tr|doaj\.org|doi\.org|hdl\.handle\.net|izlik\.org|(?:[a-z0-9-]+\.)+edu\.tr)$/;
+/** DOI, yoksa tutamaç (hdl.handle.net), yoksa kaydın tanınan yerdeki ilk `https` adresi (ör. DergiPark'taki DOI'siz makale). */
 function linkCoz(m: Record<string, unknown>, ornekler: readonly Record<string, unknown>[]): { doi: string | null; link: string } | null {
   const doi = kimlikler(m, ornekler, "doi").map(doiCoz).find((d) => d !== null);
   if (doi !== undefined) return doi;
   const tutamac = kimlikler(m, ornekler, "handle").find((t) => /^[0-9.]+\/[^\s?#%]+$/.test(t));
   const adresler = tutamac === undefined ? ornekler.flatMap((o) => dizi(o.urls)) : [`https://hdl.handle.net/${tutamac}`];
-  const link = adresler.map(httpsAdresi).find((a) => a !== null);
+  const link = adresler.map(httpsAdresi).find((a): a is string => a !== null && LINK_YERI.test(new URL(a).hostname));
   return link === undefined ? null : { doi: null, link };
 }
 
@@ -151,8 +153,11 @@ function yazarCoz(ham: unknown): string[] {
   return tam === undefined ? [] : [tam];
 }
 
+/** Örnekteki en uzun başlık 225 karakter. Başlık yanıta olduğu gibi girer; uzunu başlık değil, ajana yazılmış metin olabilir. */
+const BASLIK_AZAMI = 300;
+
 /**
- * Alınmayan kayıtların sayısı, ilk engele göre: tez ve kitap gibi kayıt; dergisinin adı okunamayan makale; hukuk dışı dergi; başlıksız ya da kapak kaydı; `https` bağlantısı kurulamayan makale.
+ * Alınmayan kayıtların sayısı, ilk engele göre: tez ve kitap gibi kayıt; dergisinin adı okunamayan makale; hukuk dışı dergi; başlığı olmayan, `BASLIK_AZAMI`yi aşan ya da kapak kaydı; `https` bağlantısı kurulamayan ya da bağlantısı tanınmayan yerde olan makale.
  * `kayitlar` ile toplamı `gelen`dir: hiçbir kayıt sayılmadan düşmez.
  */
 export type Atilan = { makale_degil: number; dergisiz: number; hukuk_disi: number; basliksiz: number; linksiz: number };
@@ -183,7 +188,7 @@ export function openaireAyristir(yanit: unknown): OpenaireSayfasi {
       continue;
     }
     const baslik = duzMetin(m.mainTitle);
-    if (baslik === null || kapakKaydiMi(baslik, dergi)) {
+    if (baslik === null || baslik.length > BASLIK_AZAMI || kapakKaydiMi(baslik, dergi)) {
       s.atilan.basliksiz++;
       continue;
     }

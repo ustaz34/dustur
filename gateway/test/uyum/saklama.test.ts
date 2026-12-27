@@ -649,12 +649,12 @@ describe("yanıtın bütünü", () => {
     const soran = await not({ sorular: ["ne_kadar_saklanir"] });
     expect(soran).toContain("yükümlülüklerin ayrıntısı için `sorular` vermeden yeniden çağırın; gruptaki kesin yükümlülüğün metni için `kimlikler` ekleyin.");
     expect(soran).toContain("kimliklerin hepsi listelenir");
-    expect(soran).not.toMatch(/listeleri kısadır|Infinity/);
+    expect(soran).not.toMatch(/kimliği yazılmayan|Infinity/);
     // yollar bir kez yazılır: kaynak metnin yolu baştaki cümlededir
     expect(soran.match(/mevzuat_getir\(tr_uri\)/g)).toHaveLength(1);
     expect(soran).toContain("Hiçbir kural düşmedi: tam + özet + grup sayıları tüm kuralları kapsar.");
     expect(await not({})).not.toContain("`sorular` vermeden");
-    expect(await not({})).toContain("grup kimlik listeleri kısadır");
+    expect(await not({})).toContain("kimliği yazılmayan kurallar için");
   });
 
   test.each(HEPSI)("kuralin_metni_kimliklerle_gelir: uyarının söylediği yol her satırın bütün kurallarını tam getirir: %s", async (_ad, profil) => {
@@ -707,7 +707,7 @@ describe("sözlük", () => {
 
   test("bozuk_sozluk_yalniz_sorulunca_soylenir: öbür bölümler ve sema_tara etkilenmez", async () => {
     const bozuk = { ...gomuluUyumKaynagi(), saklama: { kayitlar: [{ kayit: 1 }] } };
-    const profil = PROFILLER.get("p01-yerel-magaza-tr")!;
+    const profil = PROFILLER.get("p05-saglik-randevu-yurtdisi-acik-riza")!; // yanıtı hedefin ≈ 850 bayt altında: ek not kayıt düşürmez
     const sor = async (kaynak: Json, ek: Json = {}) => await uyumKontrolZarfi(baglam(), { profil, ...ek }, kaynak);
     expect(await sor(bozuk)).toEqual(await sor(gomuluUyumKaynagi()));
     expect(await semaTaraZarfi(baglam(), { paketler: ["stripe"], profil }, bozuk)).toEqual(await semaTaraZarfi(baglam(), { paketler: ["stripe"], profil }));

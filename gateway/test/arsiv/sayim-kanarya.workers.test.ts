@@ -1,11 +1,11 @@
-// K-1 kanaryası (docs/kurulum.md §D.4 B.2): denemenin üç ayrı aralığı yeni kodla üç kısmi sürüm olarak sayılır, dağılımları toplanıp denemeyle karşılaştırılır (`tools/sayim-kanarya/karsilastir.mjs`).
+// K-1 kanaryası (docs/karar-sayimi.md B.2): denemenin üç ayrı aralığı yeni kodla üç kısmi sürüm olarak sayılır, dağılımları toplanıp denemeyle karşılaştırılır (`tools/sayim-kanarya/karsilastir.mjs`).
 // Yerel D1 ve R2 üzerinde; metinler sentetiktir. Belgedeki yük örnekleri de burada kodun şemasından geçer: örneklerin kopyası tutulmaz, belge bozulursa test düşer.
 
 /// <reference types="vite/client" />
 
 import { describe, expect, test } from "vitest";
 
-import kurulumBelgesi from "../../../docs/kurulum.md?raw";
+import sayimBelgesi from "../../../docs/karar-sayimi.md?raw";
 import { araliklar, denemeOku, kanaryaOku, karsilastir, OKUNAN_KANUNLAR, yukler, type DenemePlani, type KanaryaDosyalari } from "../../../tools/sayim-kanarya/karsilastir.mjs";
 import { yukuCoz } from "../../src/arsiv/ice-aktarma/karar-sayimi";
 import { uyeCoz } from "../../src/arsiv/paket";
@@ -58,8 +58,8 @@ describe("K-1 kanaryası", () => {
   });
 });
 
-describe("docs/kurulum.md: sayım yükleri", () => {
-  const bolum = kurulumBelgesi.slice(kurulumBelgesi.indexOf("**Karar sayımı (`karar-sayimi`).**"), kurulumBelgesi.indexOf("### D.5 "));
+describe("docs/karar-sayimi.md: sayım yükleri", () => {
+  const bolum = sayimBelgesi;
   /** Belgedeki yer tutucular; bilinmeyen yer tutucu olduğu gibi kalır ve yükü bozar. */
   const DEGERLER: Readonly<Record<string, string>> = { "<yıl-ay>": "2027-02", "<yayındaki>": "2027-01", "<sürüm>": "2027-01-kanarya-2" };
   const yuklerBelgede = [...bolum.matchAll(/\{"is":"[^{}\n]*\}/g)].map(([x]) => x);

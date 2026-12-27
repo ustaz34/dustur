@@ -73,7 +73,9 @@ const BITISIK_ARDI = /^[-/]?\[…/u;
 const PLAKA = /(?<![0-9./])(?:0[1-9]|[1-7][0-9]|8[01])([ -]?)\[…\]\1[0-9]{2,5}(?![0-9]|[./][0-9])/gu;
 
 const ISARET = "\uE010";
-const BIRLESIK = new RegExp(String.raw`(?:\[…\][ ]?[-/.:]?[ ]?)*${ISARET}(?:[ ]?[-/.:]?[ ]?(?:\[…\]|${ISARET}))*`, "gu");
+/** Seçenekler ayrıktır: `[ ]?[-/.:]?[ ]?` yazılsa boşluk iki yere birden uyar ve maske dizisinde süre her tekrarda katlanır. */
+const BIRLESIK_ARA = "(?:[ ]{0,2}|[ ]?[-/.:][ ]?)";
+const BIRLESIK = new RegExp(String.raw`(?:\[…\]${BIRLESIK_ARA})*${ISARET}(?:${BIRLESIK_ARA}(?:\[…\]|${ISARET}))*`, "gu");
 
 function taninir(m: string, i: number, sayi: string, kanunlar: ReadonlySet<string>): boolean {
   const once = trKucuk(m.slice(Math.max(0, i - 60), i));

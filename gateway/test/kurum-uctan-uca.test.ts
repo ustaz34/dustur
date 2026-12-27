@@ -23,6 +23,7 @@ import { pdfKur, type Sayfa } from "./kaynak/pdf-kur";
 import { bayt, html, sahteAg, type SahteIstek } from "./kaynak/yardimci";
 import { belgeXml, cizim, docxXml, docxYap, eskiResim, p, paragraf } from "./yardimci/docx-yap";
 import "./yardimci/reklam-metni";
+import "./yardimci/spk-metni";
 
 const sayfasi = (kurum: ListeKurumu): string => readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "kurullar", `${kurum}-liste.html`), "utf8");
 

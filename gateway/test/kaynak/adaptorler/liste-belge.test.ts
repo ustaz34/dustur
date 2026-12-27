@@ -23,6 +23,7 @@ import { turetilenAlanlar } from "../../yardimci/kunye-alanlari";
 import { pdfKur, satirlar as satirYaz, type Sayfa } from "../pdf-kur";
 import { bayt, bos, html, istemciYap, manifestAl, sahteAg, yonlendir, type SahteIsleyici } from "../yardimci";
 import "../../yardimci/reklam-metni";
+import "../../yardimci/spk-metni";
 
 const D = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "fixtures", "kurullar");
 type IlkDilim = "reklam" | "rekabet" | "spk";

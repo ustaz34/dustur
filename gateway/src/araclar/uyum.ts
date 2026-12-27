@@ -91,6 +91,8 @@ import { nobetOku, nobetYaniti, type NobetOkumasi } from "../uyum/nobet";
 import { katalogSaklamaSozlugu, saklamaYaniti } from "../uyum/saklama";
 import { bilinenDeger, tetikAlanlari, tetikDegerleri } from "../uyum/tetik";
 import { dayanakBaglantisi } from "../uyum/resmi-link";
+import { maddeAdi } from "../hesap/madde-izi";
+import { trKucuk } from "../turkce";
 import {
   SEMA_AZAMI_PAKET,
   SEMA_AZAMI_SUTUN,
@@ -167,8 +169,14 @@ const NOT_KISALMA_AZAMI = 1536;
 const ADIM_MARJI = 256;
 /** Taban: bütçe çok dar iken bile (taban basamağında) listelenen en az şema işareti. */
 const TABAN_ISARET = 3;
+/** Özette kural başına yazılan madde sayısı (fazlası «(+N)»). */
+const MADDE_YAZIMI_AZAMI = 3;
+/** Ajanın yanıtta olduğu hâlde kullanıcıya yazmadığı tek yükümlülük (üçüncü kart ölçümü, 24 Aralık 2026): doğuyorsa ayrıca not düşülür. */
+const AYDINLATMA_KURALI = "kvkk.aydinlatma.zorunlu_unsurlar";
 /** Notlarda adı sayılan paket sayısı (fazlası "+N daha"). */
 const NOT_PAKET_AZAMI = 10;
+/** Çelişki taraması kısmi olmayan en çok bu kadar kural varsa notta kısmiler değil onlar sayılır. */
+const KISMI_AYRIK_AZAMI = 2;
 /** Profil katkısında listelenen kaynak (işaret) sayısı. */
 export const KATKI_KAYNAGI_AZAMI = 10;
 /** İşaretçi araması: en çok bu kadar konu, konu başına en çok bu kadar künye. */
@@ -887,12 +895,25 @@ type OzetKaynagi = {
   bayat: boolean;
   lisans_gerektirir: boolean;
   celiski_taramasi: string;
-  dayanaklar: readonly { tr_uri: string }[];
+  dayanaklar: readonly Pick<Dayanak, "tr_uri" | "alinti">[];
   /** Özet yalnız VARLIĞINI/SAYISINI taşır (R2 I-1): metin tam kayıttadır, `kimlikler` ile istenir. */
   celiski_notu: unknown;
   istisnalar: readonly unknown[];
   parametreler: readonly unknown[];
 };
+
+/** Kuralın dayandığı maddeler, dayanak sırasıyla: `6698 m.5, m.6`, `213 m.253, m.254, 193 m.46 (+2)`. Metni iptal ya da mülga olan madde öyle yazılır (`5651 m.9 (iptal)`): özette alıntı yoktur. Kanun maddesi olmayan dayanak adresiyle yazılır. */
+function maddeYazimi(dayanaklar: OzetKaynagi["dayanaklar"]): string {
+  const adlar = benzersiz(
+    dayanaklar.map(({ tr_uri, alinti }) => {
+      const kalkan = /^\((İptal|Mülga)/u.exec(alinti)?.[1];
+      return `${maddeAdi(tr_uri)}${kalkan === undefined ? "" : ` (${trKucuk(kalkan)})`}`;
+    }),
+  );
+  // öncekiyle aynı kanunun numarası yinelenmez
+  const yazilan = adlar.slice(0, MADDE_YAZIMI_AZAMI).join(", ").replace(/(?<=([^\s,]+) [^,]+, )\1 /gu, "");
+  return adlar.length > MADDE_YAZIMI_AZAMI ? `${yazilan} (+${adlar.length - MADDE_YAZIMI_AZAMI})` : yazilan;
+}
 
 /**
  * Kuralın özeti: yanıt boyut hedefi aşılınca tam kayıt yerine yazılır. Kaynağa giden adresleri (`dayanak_tr_uri`, tekrarsız) ve durumunu taşır; yükümlülük metni, alıntı ve
@@ -901,6 +922,7 @@ type OzetKaynagi = {
 const ozetle = (r: OzetKaynagi, netlestiren: readonly ProfilAlani[] = []): UyumKuralOzeti =>
   UyumKuralOzeti.parse({
     kimlik: r.kimlik,
+    madde: maddeYazimi(r.dayanaklar),
     surum: r.surum,
     baslik: r.baslik,
     alan: r.alan,
@@ -1187,6 +1209,24 @@ async function yanitKur(g: YanitGirdisi): Promise<Zarf> {
   const uyarilarTaban: string[] = [...d.uyarilar, ...saklamaDisi.filter((r) => kuralBayatMi(r, simdi)).map((r) => bayatKuralUyarisi(r.kimlik)).sort()];
   // genel not yanıttaki kuralların DURUM KARIŞIMINDAN üretilir (R2 I-5)
   const notlarTaban: string[] = [genelNot(kullanilanKurallar.map((r) => r.durum))];
+  // iki kısa yönlendirme; belli kuralların metni istenmişse (`kimlikler`) yer onlarındır
+  if (g.kimlikler === undefined) {
+    const aydinlatma = d.yukumlulukler.find((r) => r.kimlik === AYDINLATMA_KURALI);
+    const rol = g.profil.veri_isleme_rolu;
+    // kuralın yükümlüsü «veri sorumlusu veya yetkilendirdiği kişi»dir, tetiği ise role bakmaz
+    if (aydinlatma !== undefined)
+      notlarTaban.push(
+        `${maddeYazimi(aydinlatma.dayanaklar)}: ${
+          rol === "isleyen"
+            ? `aydınlatmanın yükümlüsü veri sorumlusudur (${AYDINLATMA_KURALI}); işleyen, yalnız onun yetkilendirdiği kişiyse yapar.`
+            : `${rol === "sorumlu" || rol === "her_ikisi" ? "" : "veri sorumlusuysanız "}aydınlatma yükümlülüğü doğuyor (${AYDINLATMA_KURALI}); sonuca maddesiyle yazın.`
+        }`,
+      );
+    const ulkeler = g.profil.kullanici_ulkeleri;
+    // GDPR yalnız AB üyelerinde değil Norveç, İzlanda ve Lihtenştayn'da da uygulanır: ülke listesi tutulmaz, not koşullu yazılır
+    if (d.yukumlulukler.some((r) => r.alan === "kvkk") && (!Array.isArray(ulkeler) || ulkeler.some((u) => u !== "TR")))
+      notlarTaban.push('AB\'de kullanıcı varsa GDPR\'ı ezberden yazmayın, okuyun: resmi_veri {"kaynak":"cellar","kimlik":"cellar:32016R0679","sorgu":"Article 17"}. AB\'deki kişilere mal ya da hizmet sunuyorsanız uygulanıp uygulanmadığını Article 3\'ten okuyun; Türkiye\'de kendiliğinden bağlayıcı değildir.');
+  }
 
   const suzgecVar = g.alanlar !== undefined && g.alanlar.length > 0;
   const veriYeriNotu =
@@ -1270,6 +1310,16 @@ async function yanitKur(g: YanitGirdisi): Promise<Zarf> {
     );
   }
 
+  // çelişki notunu «kurma» diye okuyan ajan, kanunun istediği adımı koddan çıkarıyor (üçüncü kart ölçümü). Notların kimi yürürlüğe girmiş, kimi ileride girecek bir iptali yazar: söz ikisine de uyar
+  const notlular = d.yukumlulukler.filter((r) => r.celiski_notu != null && istenenKimlikler?.has(r.kimlik) !== false);
+  if (notlular.length > 0) {
+    notlarTaban.push(
+      `celiski_notu: ${adListesi(notlular.map((r) => `${r.kimlik} (${maddeYazimi(r.dayanaklar)})`))}: «yapmayın» demek değildir, yükümlülüğü yalnız bu not yüzünden çıkarmayın; notu kullanıcıya bildirin.${
+        notlular.some((r) => r.celiski_notu!.not.includes("iptal")) ? " İptal edilen hükme, iptalin yürürlük gününden sonra dayanmayın." : ""
+      }`,
+    );
+  }
+
   // çelişki taraması KISMİ olan kurallar (yanıtın dayandığı her kural; hangi biçimde yazıldığından bağımsız): uyarı + not, tam taramaymış gibi görünmez
   const kismiKurallar = kullanilanKurallar.filter((r) => r.celiski_taramasi === "kismi").map((r) => r.kimlik).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   if (kismiKurallar.length > 0) {
@@ -1278,7 +1328,10 @@ async function yanitKur(g: YanitGirdisi): Promise<Zarf> {
   // `kimlikler` verildiyse yalnız istenenlerin adı yazılır (yer istenen metinlere kalır); öbür kısmi kurallar sayıyla söylenir
   const kismiIstenen = istenenKimlikler === null ? kismiKurallar : kismiKurallar.filter((kimlik) => istenenKimlikler.has(kimlik));
   const kismiIstenmeyen = kismiKurallar.length - kismiIstenen.length;
-  const kismiAdlari = [...(kismiIstenen.length > 0 ? [adListesi(kismiIstenen)] : []), ...(kismiIstenmeyen > 0 ? [`istenmeyen ${kismiIstenmeyen} kural`] : [])].join(" ve ");
+  // Hemen hepsi kısmiyse on ad ve «+46 daha» yerine ayrık olanlar yazılır: hem kısadır hem hangi kuralın taranmış olduğunu söyler
+  const kismiOlmayan = kullanilanKurallar.filter((r) => r.celiski_taramasi !== "kismi").map((r) => r.kimlik);
+  const kismiHepsi = istenenKimlikler === null && kismiKurallar.length > NOT_PAKET_AZAMI && kismiOlmayan.length <= KISMI_AYRIK_AZAMI;
+  const kismiAdlari = kismiHepsi ? `${kismiOlmayan.length === 0 ? "" : `${kismiOlmayan.join(", ")} dışında `}yanıttaki kuralların hepsi` : [...(kismiIstenen.length > 0 ? [adListesi(kismiIstenen)] : []), ...(kismiIstenmeyen > 0 ? [`istenmeyen ${kismiIstenmeyen} kural`] : [])].join(" ve ");
   // yükümlülüklerin yükseltme/gruplama önceliği (`adayKarsilastir`): kademeli gruplamada ilk `yukOzetN` yükümlülük özet kalır
   const yukSirasi = new Map([...adaylar].sort(adayKarsilastir).map((a, i) => [a.kimlik, i] as const));
   // saklama yanıtının dayandığı kurallar aynı öncelikle: `saklamaOzetN` hepsine yetmezse ilkleri özet kalır
@@ -1347,7 +1400,7 @@ async function yanitKur(g: YanitGirdisi): Promise<Zarf> {
       notlar.push(
         `celiski_taramasi_kismi: ${kismiKurallar.length} kuralın çelişki taraması KISMİ (yalnız ikincil kaynaklardan; canlı Kurul kararı ve içtihat taraması yapılmadı): ${kismiAdlari}. ` +
           "Bu kurallar için aleyhte ya da çelişen bir Kurul kararı/içtihat bulunmadığı söylenemez; tam kayıtta celiski_taramasi ve inceleme_notu, özette celiski_taramasi alanı durumu yazar." +
-          (gruptaKismi > 0
+          (gruptaKismi > 0 && !kismiHepsi
             ? ` Bunlardan ${gruptaKismi}'i alan gruplarında (yukumlulukler_gruplari / kosullu_gruplari): gruplar kural başına celiski_taramasi taşımaz; bu notta adı geçmeyen gruplu bir kuralın çelişki taramasının tam olduğu söylenemez (yanit_kirpildi notundaki yollarla ayrıntıya inilir).`
             : ""),
       );
@@ -1382,20 +1435,18 @@ async function yanitKur(g: YanitGirdisi): Promise<Zarf> {
           (istenenKimlikler === null
             ? secim.tam.size === 0
               ? ""
-              : "Tam kayıtlar çelişki notu/istisnası olan ve profile özgü (tetiğinde profilin bildiği özgül alanlar olan) kurallara öncelik verilerek seçildi. "
+              : "Tam kayıtlar çelişki notu/istisnası olan ve profile özgü kurallara öncelik verilerek seçildi. "
             : `Tam kayıtlar kimlikler ile istenen kurallarla sınırlandı (en çok ${KIMLIK_AZAMI}; sığdığı kadar). `) +
           (atlanan > 0 ? `Önce gelen ${atlanan} kuralın tam metni sığmadığı için atlandı: adı özet ya da grup listesindedir, metnini kimliğiyle isteyin. ` : "") +
           (ozetAnlatilir
-            ? "Özet kimlik, surum, başlık, alan, durum, bayat, lisans_gerektirir, celiski_notu_var, istisna_sayisi, parametre_sayisi, netlestiren_alanlar ve dayanak_tr_uri (dayanakların adresleri) taşır; yükümlülük metni ve alıntı yoktur: bir"
+            ? "Özette yükümlülük metni ve alıntı yoktur: bir"
             : "Bir") +
-          ` kuralın tam kaydı için ${oneri.tamKayit}, kaynak metin için mevzuat_getir(tr_uri) kullanın. Alan grubu (kosullu_gruplari / yukumlulukler_gruplari) alan, sayi (o alandaki tüm kurallar), netlestiren_alanlar (koşullu kuralları çözecek profil alanları, çok ` +
-          `kuralı çözen önce) ve ${adlarTam ? "kuralların kimlik listesini" : "kısa bir kimlik listesi"} taşır. Ayrıntıya inme yolları: netlestiren_alanlar doldurulup yeniden sorulursa koşullu liste daralır (bilinen alanların kuralları gruptan çıkar); ${oneri.alanSuzgeci} YALNIZ kurallar birden çok alana dağılmışsa daraltır` +
-          `${saklamaBolumu === null ? ' (tek alan baskınsa, örn. alanlar: ["kvkk"], aynı sonucu verir)' : ""}${adlarTam ? "" : `; grup kimlik listeleri kısadır (kalan kuralların kimliği yanıtta yoktur; bunlar için ${oneri.kimligiOlmayan} gerekir)`}` +
+          ` kuralın tam kaydı için ${oneri.tamKayit}, kaynak metin için mevzuat_getir(tr_uri) kullanın. Alan gruplarında tr_uri yoktur; netlestiren_alanlar çok kuralı çözenden başlar. ` +
+          `Ayrıntıya inme yolları: netlestiren_alanlar doldurulup yeniden sorulursa koşullu liste daralır; ${oneri.alanSuzgeci} YALNIZ kurallar birden çok alana dağılmışsa daraltır` +
+          `${saklamaBolumu === null ? ' (tek alan baskınsa, örn. alanlar: ["kvkk"], aynı sonucu verir)' : ""}${adlarTam ? "" : `; kimliği yazılmayan kurallar için ${oneri.kimligiOlmayan} gerekir`}` +
           // saklama yanıtında yer dardır: kaynak metnin yolu yukarıda yazılıdır, yinelenmez
           (saklamaBolumu === null
-            ? ozetAnlatilir
-              ? "; özetteki kurallar için ek yol mevzuat_getir(tr_uri) ile kaynak maddeyi okumaktır (gruptaki kuralın tr_uri'si yoktur). "
-              : ". "
+            ? ". "
             : "; saklama yanıtı da yer kapladı: yükümlülüklerin ayrıntısı için `sorular` vermeden yeniden çağırın; gruptaki kesin yükümlülüğün metni için `kimlikler` ekleyin. ") +
           "Hiçbir kural düşmedi: tam + özet + grup sayıları tüm kuralları kapsar.",
       );

@@ -17,6 +17,9 @@ import type { CagriSonucu } from "../src/tipler";
 import { bayt, html, sahteAg } from "./kaynak/yardimci";
 import { docxYap } from "./yardimci/docx-yap";
 import "./yardimci/reklam-metni";
+import { spkMetni } from "./yardimci/spk-metni";
+
+spkMetni("tam");
 
 const KURULLAR = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "kurullar");
 const KAYIT = join(KURULLAR, "arac-yanitlari.json");
@@ -43,6 +46,17 @@ const bulten = (no: number): Response =>
   );
 const KARAR = (): Response => bayt(docxYap(["REKABET KURULU KARARI", "Karar Sayısı : 26-32/939-397", "Karar Tarihi : 03.10.2026", "I. TARAFLAR", "Başvuru hakkında sentetik gövde metni.", "SONUÇ", "Devralmaya izin verilmesine karar verilmiştir."]));
 
+const SPK_BULTENI = (): Response =>
+  bayt(
+    docxYap([
+      "SERMAYE PİYASASI KURULU",
+      "BÜLTENİ",
+      "2026/92 22/12/2026",
+      "C. SUÇ DUYURUSU, İDARİ PARA CEZASI İLE DİĞER YAPTIRIM VE TEDBİRLER",
+      "1. Örnek KİŞİ hakkında 6362 sayılı Sermaye Piyasası Kanunu’nun 101 inci maddesi uyarınca altı ay süreyle işlem yasağı uygulanmasına karar verilmiştir.",
+    ]),
+  );
+
 /** Listedeki belgelerin adresi → bültenin numarası. */
 const BULTENLER: Readonly<Record<string, number>> = { b1: 374, b2: 373, b3: 336 };
 function site(url: URL): Response {
@@ -50,7 +64,7 @@ function site(url: URL): Response {
     const klasor = /^\/data\/6a0+(b[0-9])\//.exec(url.pathname)?.[1];
     return klasor === undefined ? html(sayfasi("reklam")) : bulten(BULTENLER[klasor]!);
   }
-  if (url.hostname === "spk.gov.tr") return html(sayfasi("spk"));
+  if (url.hostname === "spk.gov.tr") return url.pathname.endsWith(".pdf") ? SPK_BULTENI() : html(sayfasi("spk"));
   return url.pathname === "/Karar" ? KARAR() : html(REKABET_LISTESI);
 }
 

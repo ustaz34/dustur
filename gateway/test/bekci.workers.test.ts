@@ -20,12 +20,14 @@ import { abortAllDurableObjects, listDurableObjectIds, runInDurableObject } from
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { KISA_BEKLEME_MS, KISA_BEKLENDI } from "../src/bekci-reddi";
 import { BEKLEME_AZAMI_MS, cagriAnahtari, KovaBekcisi, KUYRUK_AZAMI, YENIDEN_BASLAMA_PAYI_MS, type BekciManifestleri, type Saat } from "../src/bekci";
 import type { Env } from "../src/env";
 import { KANARYA_BOZUK_NEDENLERI } from "../src/kanarya-sonucu";
 import { kaynakCagirAyrintili, type TrIsciYaniti } from "../src/kaynak/cagir";
 import { AdaptorHatasi } from "../src/kaynak/hata";
 import { adaptorBul, adaptorSil, kaydet } from "../src/kaynak/kayit";
+import { KAYNAK_ARIZASI } from "../src/kaynak/sabitler";
 import { manifestler as paketliManifestler } from "../src/manifestler";
 import { GERCEK_SAAT } from "../src/saat";
 import { istanbulZamani, ZAMAN_KALIBI, type CagriSonucu, type Sebep } from "../src/tipler";
@@ -217,6 +219,254 @@ function askiya(): { bekle: () => Promise<TrIsciYaniti>; birak: (uret: () => TrI
     },
   };
 }
+
+// ========================================================================================
+// Az önce yanıt vermeyen kaynak (27 Aralık 2026)
+// ========================================================================================
+
+describe("az önce yanıt vermeyen kaynak", () => {
+  const KISA: CagriSonucu = { tamam: false, sebep: "zaman_asimi", ayrinti: KISA_BEKLENDI };
+  const yedekli = (islem = "ara") => ({ ...istek("bedesten", islem), arsiv_yedekli: true });
+  /** Bir isteği düşürür, sonra gelen isteğin yanıtını askıda bırakır. */
+  async function dusur(yanit = hata("zaman_asimi")) {
+    const stub = await bekciAl("bedesten");
+    yanitlayici = () => yanit;
+    await tamamlat(saatim, stub.cagir(istek("bedesten", "ara")));
+    const askida = askiya();
+    yanitlayici = () => askida.bekle();
+    return { stub, askida };
+  }
+
+  test("arsiv_yedegi_olan_istek_kisa_beklenir_istek_yine_gider", async () => {
+    for (const yanit of [hata("zaman_asimi"), hata("http_503", KAYNAK_ARIZASI)]) {
+      const { stub, askida } = await dusur(yanit);
+      await saatim.ilerle(10_000); // gönderim aralığı geçti: istek hemen gider
+      const once = istekler.length;
+      let sonuc: CagriSonucu | null = null;
+      void stub.cagir(yedekli()).then((s) => (sonuc = s));
+      await kosulBekle(() => istekler.length === once + 1, "istek siteye gitti"); // istek sayısı ne artar ne azalır
+      await saatim.ilerle(KISA_BEKLEME_MS - 1);
+      expect(sonuc).toBeNull();
+      await saatim.ilerle(1);
+      await kosulBekle(() => sonuc !== null, "kısa bekleyiş doldu");
+      expect(sonuc).toEqual(KISA);
+      expect((await stub.durum()).devre).toBe("kapali");
+      // Bırakılan isteğin yanıtı gelince kaynak yeniden sağlamdır: sonraki istek tam beklenir.
+      askida.birak(() => ARAMA(1));
+      await gercekBekle(20);
+      yanitlayici = () => ((saatim.now += KISA_BEKLEME_MS + 1), ARAMA(2));
+      expect((await tamamlat(saatim, stub.cagir(yedekli())))[0]).toEqual(ARAMA(2).sonuc);
+    }
+  });
+
+  test("yedegi_olmayan_istek_baska_islem_ve_bir_dakika_sonrasi_tam_beklenir", async () => {
+    const gec = () => ((saatim.now += KISA_BEKLEME_MS + 1), ARAMA(2));
+    for (const [ad, cagri, gecen] of [["yedeksiz", () => istek("bedesten", "ara"), 0], ["başka işlem", () => yedekli("mevzuat_ara"), 0], ["bir dakika sonra", yedekli, 60_000]] as const) {
+      const { stub } = await dusur();
+      await saatim.ilerle(gecen);
+      yanitlayici = gec;
+      expect((await tamamlat(saatim, stub.cagir(cagri())))[0], ad).toEqual(ARAMA(2).sonuc);
+    }
+  });
+
+  // Toplu çağrı, kaynağın öbür servisi yanıt vermediyse bunu istekle söyler: bekçide işaret yokken de kısa beklenir, sağlam servisin yanıtı kesilmez.
+  test("kisa_bekle_isareti_yalniz_arsiv_yedegi_olan_istekte_gecer", async () => {
+    const stub = await bekciAl("bedesten");
+    yanitlayici = async () => (await saatim.bekle(KISA_BEKLEME_MS - 1), ARAMA(1));
+    expect((await tamamlat(saatim, stub.cagir({ ...yedekli(), kisa_bekle: true })))[0]).toEqual(ARAMA(1).sonuc);
+    yanitlayici = async () => (await saatim.bekle(KISA_BEKLEME_MS + 1), ARAMA(2));
+    expect((await tamamlat(saatim, stub.cagir({ ...yedekli(), kisa_bekle: true })))[0]).toEqual(KISA);
+    expect((await tamamlat(saatim, stub.cagir({ ...istek("bedesten", "ara"), kisa_bekle: true })))[0]).toEqual(ARAMA(2).sonuc);
+  });
+
+  // Süre kaynağındır: sırada ve jeton beklerken geçen zaman sayılmaz, siteye gitmemiş istek yanıtsız sayılmaz.
+  test("duzelen_kaynagin_sirasindaki_istekler_kisa_kesilmez", async () => {
+    const { stub } = await dusur();
+    await saatim.ilerle(20_000);
+    yanitlayici = async () => (await saatim.bekle(2_000), ARAMA(2));
+    const sonuclar = await tamamlat(saatim, ...[1, 2, 3, 4].map(() => stub.cagir(yedekli())));
+    expect(sonuclar).toEqual(sonuclar.map(() => ARAMA(2).sonuc));
+  });
+
+  test("jeton_bekleyen_istek_kisa_kesilmez", async () => {
+    const stub = await bekciAl("bedesten");
+    for (let i = 0; i < 5; i++) await tamamlat(saatim, stub.cagir(istek("bedesten", "ara")));
+    yanitlayici = () => hata("zaman_asimi");
+    await tamamlat(saatim, stub.cagir(istek("bedesten", "ara"))); // kova boş
+    yanitlayici = async () => (await saatim.bekle(1_000), ARAMA(2));
+    const bas = saatim.now;
+    expect((await tamamlat(saatim, stub.cagir(yedekli())))[0]).toEqual(ARAMA(2).sonuc);
+    expect(saatim.now - bas).toBeGreaterThan(KISA_BEKLEME_MS);
+  });
+
+  // Uçuştaki istek kısa kesildiyse asılıdır, siteye tek istek gidebildiğinden arkasındakiler onu beklerdi. Süreler saniyedir; saat yarım saniyelik adımlarla ilerler.
+  describe("asılı istek", () => {
+    const MEVZUAT = "mevzuat_ara";
+    const ASILI = async () => (await saatim.bekle(20_000), hata("zaman_asimi"));
+    /** Saat, bekçi bir zamanlayıcıda uyurken ilerler (süresi dolan zamanlayıcı ve başlayan gönderim beklenir): yoksa ölçülen süre makinenin hızına göre uzardı. Bekleyen iş yoksa adım büyür. */
+    async function yurut(bitti: () => boolean): Promise<void> {
+      for (let i = 0; i < 400 && !bitti(); i++) {
+        for (let tur = 0; tur < 10 && (tur === 0 || (saatim.enYakin() ?? 0) <= saatim.now); tur++) await gercekBekle(5);
+        if (!bitti()) saatim.now += saatim.bekleyenSayisi === 0 ? 10_000 : 500;
+      }
+      await gercekBekle(5);
+    }
+    /** İsteğin sonucu ve kaç saniyede geldiği. */
+    const olc = (soz: Promise<CagriSonucu>): { sn?: number; sonuc?: CagriSonucu } => {
+      const [bas, kayit] = [saatim.now, {} as { sn?: number; sonuc?: CagriSonucu }];
+      void soz.then((sonuc) => Object.assign(kayit, { sonuc, sn: (saatim.now - bas) / 1000 }), () => undefined); // sınama biterken bekleyen çağrı bekçiyle birlikte düşer
+      return kayit;
+    };
+    const bekle = async (...kayitlar: { sn?: number }[]): Promise<void> => yurut(() => kayitlar.every((k) => k.sn !== undefined));
+    const gecir = async (sn: number): Promise<void> => {
+      const an = saatim.now + sn * 1000;
+      await yurut(() => saatim.now >= an);
+    };
+    /** Aynı kişi: her çağrı öncekinin sonucunu bekler. */
+    async function artArda(stub: Stub, kac: number) {
+      const kayitlar: ReturnType<typeof olc>[] = [];
+      for (let i = 0; i < kac; i++) {
+        kayitlar.push(olc(stub.cagir(yedekli(MEVZUAT))));
+        await bekle(kayitlar[i]!);
+      }
+      return kayitlar;
+    }
+
+    // Kuyrukta kesilen 3. ve 5. çağrı siteye gitmez; 4. ve 6. çağrı öndeki uçuşun bitmesini de bekler.
+    test("ayni_kisinin_art_arda_cagrilari_en_cok_on_iki_bucuk_saniyede_birakilir", async () => {
+      const stub = await bekciAl("bedesten");
+      yanitlayici = ASILI;
+      const [ilk, ...oburleri] = await artArda(stub, 6);
+      expect(ilk!.sn).toBeGreaterThanOrEqual(20);
+      const sureler = oburleri.map((k) => k.sn!);
+      expect(oburleri.map((k) => k.sonuc)).toEqual(oburleri.map(() => KISA));
+      expect(Math.max(...sureler), sureler.join(", ")).toBeLessThanOrEqual(12.5);
+      await gecir(40);
+      expect(istekler).toHaveLength(4);
+      const aralar = istekler.slice(1).map((i, n) => i.zaman - istekler[n]!.zaman);
+      expect(Math.min(...aralar)).toBeGreaterThanOrEqual(3_500);
+      expect((await stub.durum()).devre).toBe("kapali");
+    });
+
+    // Mevzuat servisi asılı, karar servisi sağlam: jeton istemeyen mevzuat işi kararın önüne geçer, kimsenin beklemediği iş onu bekletmemelidir.
+    test("birakilan_cagrilardan_sonra_gelen_karar_yalniz_ucustaki_istegi_bekler", async () => {
+      const stub = await bekciAl("bedesten");
+      yanitlayici = ({ islem }) => (islem === MEVZUAT ? ASILI() : ARAMA(7));
+      await artArda(stub, 6);
+      const ucustaki = istekler.at(-1)!;
+      const karar = olc(stub.cagir(istek("bedesten", "getir")));
+      await bekle(karar);
+      expect(karar.sonuc).toEqual(ARAMA(7).sonuc);
+      expect([ucustaki.islem, istekler.at(-1)!.islem]).toEqual([MEVZUAT, "getir"]);
+      expect(istekler.at(-1)!.zaman - ucustaki.zaman).toBeLessThanOrEqual(20_000 + 3_500);
+    });
+
+    // İş kaynak yanıtı beklenirken çıkar: pompa boşalan kuyrukla da sürer, aynı anahtar yeni iş açar.
+    test("kesilen_ve_beklenmeyen_is_siteye_gitmez", async () => {
+      const stub = await bekciAl("bedesten");
+      yanitlayici = ASILI;
+      await artArda(stub, 1);
+      const onde = olc(stub.cagir(yedekli(MEVZUAT)));
+      const ayni = yedekli(MEVZUAT);
+      const arkada = [olc(stub.cagir(ayni)), olc(stub.cagir(ayni))];
+      await bekle(onde, ...arkada);
+      expect(arkada.map((k) => k.sonuc)).toEqual([KISA, KISA]);
+      await gecir(40);
+      expect(istekler).toHaveLength(2);
+      yanitlayici = () => ARAMA(3);
+      const yeniden = olc(stub.cagir(ayni));
+      await bekle(yeniden);
+      expect(yeniden.sonuc).toEqual(ARAMA(3).sonuc);
+      expect(istekler).toHaveLength(3);
+    });
+
+    test.each([["yedekli önce", false], ["yedeksiz önce", true]])("ayni_isi_yedeksiz_biri_de_bekliyorsa_is_gider: %s", async (_, yedeksizOnce) => {
+      const stub = await bekciAl("bedesten");
+      yanitlayici = () => (istekler.length < 3 ? ASILI() : ARAMA(9));
+      await artArda(stub, 1);
+      const onde = olc(stub.cagir(yedekli(MEVZUAT)));
+      const ortak = istek("bedesten", MEVZUAT);
+      const cagir = (arsiv_yedekli: boolean) => olc(stub.cagir({ ...ortak, arsiv_yedekli }));
+      const [ilk, ikinci] = [cagir(!yedeksizOnce), cagir(yedeksizOnce)];
+      const [yedeklisi, yedeksizi] = yedeksizOnce ? [ikinci, ilk] : [ilk, ikinci];
+      await bekle(onde, yedeklisi);
+      expect([yedeklisi.sonuc, yedeksizi.sonuc]).toEqual([KISA, undefined]);
+      await bekle(yedeksizi);
+      expect(yedeksizi.sonuc).toEqual(ARAMA(9).sonuc);
+      expect(istekler).toHaveLength(3);
+    });
+
+    test.each([["her biri öncekini bekler", 0], ["üç saniyede bir", 3]])("asili_kaynakta_on_bes_cagri_kuyrugu_doldurmaz: %s", async (_, aralik) => {
+      const stub = await bekciAl("bedesten");
+      yanitlayici = ASILI;
+      const kayitlar = aralik === 0 ? await artArda(stub, 15) : [];
+      while (kayitlar.length < 15) {
+        kayitlar.push(olc(stub.cagir(yedekli(MEVZUAT))));
+        await gecir(aralik);
+      }
+      await bekle(...kayitlar);
+      expect(kayitlar.slice(1).map((k) => k.sonuc)).toEqual(kayitlar.slice(1).map(() => KISA));
+    });
+
+    test("bir_dususten_sonra_birlikte_gelen_dort_istek_sekiz_saniyede_birakilir", async () => {
+      const stub = await bekciAl("bedesten");
+      yanitlayici = ASILI;
+      await bekle(olc(stub.cagir(yedekli(MEVZUAT))));
+      const dort = [1, 2, 3, 4].map(() => olc(stub.cagir(yedekli(MEVZUAT))));
+      const yedeksiz = olc(stub.cagir(istek("bedesten", MEVZUAT)));
+      const baska = olc(stub.cagir(yedekli("mevzuat_metni")));
+      await bekle(...dort);
+      expect(dort.map((k) => k.sonuc)).toEqual([KISA, KISA, KISA, KISA]);
+      for (const { sn } of dort) expect(sn).toBeLessThanOrEqual(9);
+      expect([yedeksiz.sn, baska.sn]).toEqual([undefined, undefined]); // yedeği olmayan ve başka işlem beklemeyi sürdürür
+    });
+
+    test("kaynak_yanit_verince_kuyruktakiler_olagan_surer", async () => {
+      const { stub, askida } = await dusur();
+      await saatim.ilerle(10_000);
+      const once = istekler.length;
+      const ilk = olc(stub.cagir(yedekli(MEVZUAT)));
+      await kosulBekle(() => istekler.length === once + 1, "ilki siteye gitti");
+      askida.birak(() => hata("zaman_asimi")); // mevzuat aramasının ilk düşüşü: işaret kondu
+      await bekle(ilk);
+      const [yanit, sonraki] = [askiya(), askiya()];
+      let kez = 0;
+      yanitlayici = () => (kez++ === 0 ? yanit : sonraki).bekle();
+      const onde = olc(stub.cagir(yedekli(MEVZUAT)));
+      await bekle(onde); // kısa kesildi: uçuştaki istek asılı
+      expect(onde.sonuc).toEqual(KISA);
+      const arkada = olc(stub.cagir(yedekli(MEVZUAT)));
+      await saatim.ilerle(5_000);
+      yanit.birak(() => ARAMA(1)); // kaynak düzeldi
+      await kosulBekle(() => kez === 2, "arkadaki siteye gitti");
+      await saatim.ilerle(KISA_BEKLEME_MS + 2_000); // gelişinden 15 sn, gidişinden 10 sn sonra
+      expect(arkada.sonuc).toBeUndefined();
+      sonraki.birak(() => ARAMA(2));
+      await kosulBekle(() => arkada.sonuc !== undefined, "arkadaki yanıtını aldı");
+      expect(arkada.sonuc).toEqual(ARAMA(2).sonuc);
+    });
+
+    // Jetonlu işlem: arkadaki kapının jetonunu da bekliyor olabilir, onun süresi yalnız siteye gidince başlar.
+    test("jeton_isteyen_kuyruk_isi_birakilmaz", async () => {
+      const { stub } = await dusur();
+      yanitlayici = ASILI;
+      const [onde, arkada] = [olc(stub.cagir(yedekli())), olc(stub.cagir(yedekli()))];
+      await bekle(onde);
+      await saatim.ilerle(5_000);
+      expect([onde.sonuc, arkada.sonuc]).toEqual([KISA, undefined]);
+    });
+  });
+
+  // Toplu çağrının `kisa_bekle`si yalnız kendisi içindir: aynı isteğe katılan tekil çağrı sonuna dek bekler, arkadaki de asılı sayılmaz.
+  test("kisa_bekle_ayni_istege_katilani_dusurmez", async () => {
+    const stub = await bekciAl("bedesten");
+    yanitlayici = async () => (await saatim.bekle(10_000), ARAMA(1));
+    const anahtar = "ortak-anahtar";
+    const ortak = { ...istek("bedesten", "mevzuat_ara", { anahtar }), arsiv_yedekli: true };
+    const sonuclar = await tamamlat(saatim, stub.cagir({ ...ortak, kisa_bekle: true }), stub.cagir(ortak), stub.cagir({ ...ortak, kisa_bekle: true }), stub.cagir(yedekli("mevzuat_ara")));
+    expect(sonuclar).toEqual([KISA, ARAMA(1).sonuc, KISA, ARAMA(1).sonuc]);
+  });
+});
 
 // ========================================================================================
 // Bağlantı ve tek uçuş

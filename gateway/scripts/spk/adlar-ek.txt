@@ -1,0 +1,8 @@
+# Üç sözlükte olağan anlamıyla açık olan, ama soyadı da olabilen sözler. Okuyan: scripts/spk-sozluk.mjs. Elle okundu, bültenden ad alınmadı: cümle başında açılan 122 sözden ve tek sözcüklü öbeklerden
+# soyadı olamayacağından emin olunmayanların hepsi. Buradaki söz küçük harfle ve uzun öbeğin içinde (`Halka Arz`) görünür, büyük harfle tek başına hiçbir yerde görünmez; tabloda da ada benzeyen söz sayılır.
+# Dışarıda kalanlar bültenin her kararında kurumu ve aracı söyleyenlerdir (kurul, karar, borsa, şirket, ortaklık, kuruluş, fon, portföy, tahvil, ihraç, kanun, tüzük, madde, fıkra): bunlar da bilinmeyen büyük harfli sözün ya da baş harfin ardında gizlenir.
+# Eklemek güvenlidir, çıkarmak değildir.
+acı ad ait aksi alacak alacaklı altı altmış anlaşmazlık arz avukat aynı ay bağımsız bağlı bedel belediye belirtilen beş bir birinci borçlu bütün ceza dağıtım danışman dava davacı davalı dayanak dayanan değer defter demirbaş devam disiplin dokuz dokuzuncu dördüncü
+eden edip esas eğitim fiyat getirir gün güven hakkı halka hastane haziran hayvan hemşire hisse hukuk hüküm iade icra idare iflas ihale ikinci ilgili infaz itiraz izin katılan katılım komisyon komisyoncu konu kurum mahalle merci müracaat nakit
+ocak olan oldu olumlu olur on onuncu oran oy pay personel piyasa primi prim sahibi sahip savcılık seçilen sekiz sekizinci sermaye sigorta sonra sonuç sosyal suç süre tahsis talep tapu taşınmaz tavan tazminat tebligat tedbir tedbirli teklif temsil tereke tescil teşkilat trafik tutar tüm
+usul uygun uyarma vade var vasiyet yargılama yasa yasal yasayan yatırımcı yedi yedinci yeni yetkili yönetim yöneten yurt yürüten zarar ödeyen önce öğretim üç üçüncü beşinci altıncı

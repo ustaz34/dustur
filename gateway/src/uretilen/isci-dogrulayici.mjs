@@ -16,9 +16,9 @@ const __bicimler = {
   },
 };
 export const aym__ara = validate146;
-const schema228 = {"description":"AYM karar arama gövdesi = adaptör `ara` parametreleri. tip tam olarak NormDenetimi ya da BireyselBasvuru olmalıdır. sorgu verilirse kırpıldıktan sonra boş olmamalı ve ≤ 250 karakter olmalıdır (üst sınırı adaptör denetler: ayristirma/gecersiz_sorgu). basvuru_no yalnız BireyselBasvuru ile; esas_no ve karar_no yalnız NormDenetimi ile verilebilir (aksi halde adaptör ayristirma/gecersiz_parametre verir). Numaralar `YYYY/N` ya da `YYYY-N` biçimindedir (boşluk yok) ve kaynağa `YYYY/N` olarak gider. sayfa 1 tabanlıdır; boyut 100'ü aşarsa adaptör kırpar ve boyut_kirpildi verir (reddetmez).","type":"object","additionalProperties":false,"required":["tip"],"properties":{"tip":{"enum":["NormDenetimi","BireyselBasvuru"]},"sorgu":{"type":"string","pattern":"\\S"},"basvuru_no":{"type":"string","pattern":"^[0-9]{4}[/-][0-9]{1,9}$"},"esas_no":{"type":"string","pattern":"^[0-9]{4}[/-][0-9]{1,9}$"},"karar_no":{"type":"string","pattern":"^[0-9]{4}[/-][0-9]{1,9}$"},"sayfa":{"type":"integer","minimum":1},"boyut":{"type":"integer","minimum":1}},"allOf":[{"if":{"properties":{"tip":{"const":"NormDenetimi"}},"required":["tip"]},"then":{"not":{"required":["basvuru_no"]}}},{"if":{"properties":{"tip":{"const":"BireyselBasvuru"}},"required":["tip"]},"then":{"not":{"anyOf":[{"required":["esas_no"]},{"required":["karar_no"]}]}}}]};
+const schema229 = {"description":"AYM karar arama gövdesi = adaptör `ara` parametreleri. tip tam olarak NormDenetimi ya da BireyselBasvuru olmalıdır. sorgu verilirse kırpıldıktan sonra boş olmamalı ve ≤ 250 karakter olmalıdır (üst sınırı adaptör denetler: ayristirma/gecersiz_sorgu). basvuru_no yalnız BireyselBasvuru ile; esas_no ve karar_no yalnız NormDenetimi ile verilebilir (aksi halde adaptör ayristirma/gecersiz_parametre verir). Numaralar `YYYY/N` ya da `YYYY-N` biçimindedir (boşluk yok) ve kaynağa `YYYY/N` olarak gider. sayfa 1 tabanlıdır; boyut 100'ü aşarsa adaptör kırpar ve boyut_kirpildi verir (reddetmez).","type":"object","additionalProperties":false,"required":["tip"],"properties":{"tip":{"enum":["NormDenetimi","BireyselBasvuru"]},"sorgu":{"type":"string","pattern":"\\S"},"basvuru_no":{"type":"string","pattern":"^[0-9]{4}[/-][0-9]{1,9}$"},"esas_no":{"type":"string","pattern":"^[0-9]{4}[/-][0-9]{1,9}$"},"karar_no":{"type":"string","pattern":"^[0-9]{4}[/-][0-9]{1,9}$"},"sayfa":{"type":"integer","minimum":1},"boyut":{"type":"integer","minimum":1}},"allOf":[{"if":{"properties":{"tip":{"const":"NormDenetimi"}},"required":["tip"]},"then":{"not":{"required":["basvuru_no"]}}},{"if":{"properties":{"tip":{"const":"BireyselBasvuru"}},"required":["tip"]},"then":{"not":{"anyOf":[{"required":["esas_no"]},{"required":["karar_no"]}]}}}]};
 const pattern8 = new RegExp("\\S", "u");
-const pattern95 = new RegExp("^[0-9]{4}[/-][0-9]{1,9}$", "u");
+const pattern96 = new RegExp("^[0-9]{4}[/-][0-9]{1,9}$", "u");
 
 function validate146(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -275,7 +275,7 @@ if(data.tip !== undefined){
 let data2 = data.tip;
 const _errs19 = errors;
 if(!((data2 === "NormDenetimi") || (data2 === "BireyselBasvuru"))){
-validate146.errors = [{instancePath:instancePath+"/tip",schemaPath:"#/properties/tip/enum",keyword:"enum",params:{allowedValues: schema228.properties.tip.enum},message:"must be equal to one of the allowed values"}];
+validate146.errors = [{instancePath:instancePath+"/tip",schemaPath:"#/properties/tip/enum",keyword:"enum",params:{allowedValues: schema229.properties.tip.enum},message:"must be equal to one of the allowed values"}];
 return false;
 }
 var valid8 = _errs19 === errors;
@@ -310,7 +310,7 @@ let data4 = data.basvuru_no;
 const _errs22 = errors;
 if(errors === _errs22){
 if(typeof data4 === "string"){
-if(!pattern95.test(data4)){
+if(!pattern96.test(data4)){
 validate146.errors = [{instancePath:instancePath+"/basvuru_no",schemaPath:"#/properties/basvuru_no/pattern",keyword:"pattern",params:{pattern: "^[0-9]{4}[/-][0-9]{1,9}$"},message:"must match pattern \""+"^[0-9]{4}[/-][0-9]{1,9}$"+"\""}];
 return false;
 }
@@ -331,7 +331,7 @@ let data5 = data.esas_no;
 const _errs24 = errors;
 if(errors === _errs24){
 if(typeof data5 === "string"){
-if(!pattern95.test(data5)){
+if(!pattern96.test(data5)){
 validate146.errors = [{instancePath:instancePath+"/esas_no",schemaPath:"#/properties/esas_no/pattern",keyword:"pattern",params:{pattern: "^[0-9]{4}[/-][0-9]{1,9}$"},message:"must match pattern \""+"^[0-9]{4}[/-][0-9]{1,9}$"+"\""}];
 return false;
 }
@@ -352,7 +352,7 @@ let data6 = data.karar_no;
 const _errs26 = errors;
 if(errors === _errs26){
 if(typeof data6 === "string"){
-if(!pattern95.test(data6)){
+if(!pattern96.test(data6)){
 validate146.errors = [{instancePath:instancePath+"/karar_no",schemaPath:"#/properties/karar_no/pattern",keyword:"pattern",params:{pattern: "^[0-9]{4}[/-][0-9]{1,9}$"},message:"must match pattern \""+"^[0-9]{4}[/-][0-9]{1,9}$"+"\""}];
 return false;
 }
@@ -429,8 +429,8 @@ return errors === 0;
 validate146.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const aym__getir = validate147;
-const schema229 = {"description":"AYM karar metni gövdesi = adaptör `getir` parametreleri. uuid bir arama sonucundaki karar kimliğidir (`aym:<tip>:<uuid>`'den ayrıştırılır); üretilmez. Yanıt öğesinin id'si istenenden farklıysa ya da yoksa adaptör ayristirma/kimlik_uyusmazligi verir (başka kararın metni dönmez).","type":"object","additionalProperties":false,"required":["tip","uuid"],"properties":{"tip":{"enum":["NormDenetimi","BireyselBasvuru"]},"uuid":{"type":"string","pattern":"^[A-Za-z0-9-]{1,64}$"}}};
-const pattern98 = new RegExp("^[A-Za-z0-9-]{1,64}$", "u");
+const schema230 = {"description":"AYM karar metni gövdesi = adaptör `getir` parametreleri. uuid bir arama sonucundaki karar kimliğidir (`aym:<tip>:<uuid>`'den ayrıştırılır); üretilmez. Yanıt öğesinin id'si istenenden farklıysa ya da yoksa adaptör ayristirma/kimlik_uyusmazligi verir (başka kararın metni dönmez).","type":"object","additionalProperties":false,"required":["tip","uuid"],"properties":{"tip":{"enum":["NormDenetimi","BireyselBasvuru"]},"uuid":{"type":"string","pattern":"^[A-Za-z0-9-]{1,64}$"}}};
+const pattern99 = new RegExp("^[A-Za-z0-9-]{1,64}$", "u");
 
 function validate147(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -463,7 +463,7 @@ if(data.tip !== undefined){
 let data0 = data.tip;
 const _errs2 = errors;
 if(!((data0 === "NormDenetimi") || (data0 === "BireyselBasvuru"))){
-validate147.errors = [{instancePath:instancePath+"/tip",schemaPath:"#/properties/tip/enum",keyword:"enum",params:{allowedValues: schema229.properties.tip.enum},message:"must be equal to one of the allowed values"}];
+validate147.errors = [{instancePath:instancePath+"/tip",schemaPath:"#/properties/tip/enum",keyword:"enum",params:{allowedValues: schema230.properties.tip.enum},message:"must be equal to one of the allowed values"}];
 return false;
 }
 var valid0 = _errs2 === errors;
@@ -477,7 +477,7 @@ let data1 = data.uuid;
 const _errs3 = errors;
 if(errors === _errs3){
 if(typeof data1 === "string"){
-if(!pattern98.test(data1)){
+if(!pattern99.test(data1)){
 validate147.errors = [{instancePath:instancePath+"/uuid",schemaPath:"#/properties/uuid/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9-]{1,64}$"},message:"must match pattern \""+"^[A-Za-z0-9-]{1,64}$"+"\""}];
 return false;
 }
@@ -507,7 +507,7 @@ return errors === 0;
 validate147.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const bedesten__ara = validate148;
-const schema230 = {"description":"Bedesten içtihat arama gövdesi = adaptör `ara` parametreleri. phrase ve birim_adi yalnız boşluktan oluşursa yok sayılır; boyut 100'ü aşarsa adaptör kırpar ve boyut_kirpildi uyarısı verir (reddetmez). Tarihler YYYY-AA-GG; tek taraflı verilirse adaptör diğer ucu tamamlar.","type":"object","additionalProperties":false,"required":["turler"],"properties":{"turler":{"type":"array","minItems":1,"items":{"type":"string","pattern":"\\S"},"description":"Bedesten itemType değerleri (YARGITAYKARARI, KYB, DANISTAYKARAR, YERELHUKUK, ISTINAFHUKUK)."},"phrase":{"type":"string"},"birim_adi":{"type":"string"},"tarih_bas":{"$ref":"zarf.schema.json#/$defs/Tarih"},"tarih_bit":{"$ref":"zarf.schema.json#/$defs/Tarih"},"esas_yil":{"type":"integer","minimum":1},"esas_sira":{"type":"integer","minimum":1},"karar_yil":{"type":"integer","minimum":1},"karar_sira":{"type":"integer","minimum":1},"sayfa":{"type":"integer","minimum":1},"boyut":{"type":"integer","minimum":1}}};
+const schema231 = {"description":"Bedesten içtihat arama gövdesi = adaptör `ara` parametreleri. phrase ve birim_adi yalnız boşluktan oluşursa yok sayılır; boyut 100'ü aşarsa adaptör kırpar ve boyut_kirpildi uyarısı verir (reddetmez). Tarihler YYYY-AA-GG; tek taraflı verilirse adaptör diğer ucu tamamlar.","type":"object","additionalProperties":false,"required":["turler"],"properties":{"turler":{"type":"array","minItems":1,"items":{"type":"string","pattern":"\\S"},"description":"Bedesten itemType değerleri (YARGITAYKARARI, KYB, DANISTAYKARAR, YERELHUKUK, ISTINAFHUKUK)."},"phrase":{"type":"string"},"birim_adi":{"type":"string"},"tarih_bas":{"$ref":"zarf.schema.json#/$defs/Tarih"},"tarih_bit":{"$ref":"zarf.schema.json#/$defs/Tarih"},"esas_yil":{"type":"integer","minimum":1},"esas_sira":{"type":"integer","minimum":1},"karar_yil":{"type":"integer","minimum":1},"karar_sira":{"type":"integer","minimum":1},"sayfa":{"type":"integer","minimum":1},"boyut":{"type":"integer","minimum":1}}};
 const schema43 = {"description":"YYYY-AA-GG.","type":"string","pattern":"^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$","format":"date"};
 const func1 = Object.prototype.hasOwnProperty;
 const pattern7 = new RegExp("^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$", "u");
@@ -533,7 +533,7 @@ return false;
 else {
 const _errs1 = errors;
 for(const key0 in data){
-if(!(func1.call(schema230.properties, key0))){
+if(!(func1.call(schema231.properties, key0))){
 validate148.errors = [{instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"}];
 return false;
 break;
@@ -818,8 +818,8 @@ return errors === 0;
 validate148.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const bedesten__gerekce_getir = validate149;
-const schema233 = {"description":"Bedesten gerekçe metni gövdesi = adaptör `gerekce_getir` parametreleri (getGerekceContent). gerekce_id MevzuatKunye.gerekce_id'dir ve dolu, geçerli bir kimlik olmalıdır: şema null ve \"\" değerlerini reddeder. Kayıtta gerekce_id yoksa kapı bu çağrıyı hiç yapmaz. Adaptörün ayristirma/gerekce_yok hatası (boş ya da boşluktan ibaret id, kaynağa gitmeden) yalnız adaptörün doğrudan çağrılmasına karşı bir korumadır; tel üzerinden bu yola girilmez.","type":"object","additionalProperties":false,"required":["gerekce_id"],"properties":{"gerekce_id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"}}};
-const pattern102 = new RegExp("^[A-Za-z0-9_-]{1,64}$", "u");
+const schema234 = {"description":"Bedesten gerekçe metni gövdesi = adaptör `gerekce_getir` parametreleri (getGerekceContent). gerekce_id MevzuatKunye.gerekce_id'dir ve dolu, geçerli bir kimlik olmalıdır: şema null ve \"\" değerlerini reddeder. Kayıtta gerekce_id yoksa kapı bu çağrıyı hiç yapmaz. Adaptörün ayristirma/gerekce_yok hatası (boş ya da boşluktan ibaret id, kaynağa gitmeden) yalnız adaptörün doğrudan çağrılmasına karşı bir korumadır; tel üzerinden bu yola girilmez.","type":"object","additionalProperties":false,"required":["gerekce_id"],"properties":{"gerekce_id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"}}};
+const pattern103 = new RegExp("^[A-Za-z0-9_-]{1,64}$", "u");
 
 function validate149(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -853,7 +853,7 @@ let data0 = data.gerekce_id;
 const _errs2 = errors;
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern102.test(data0)){
+if(!pattern103.test(data0)){
 validate149.errors = [{instancePath:instancePath+"/gerekce_id",schemaPath:"#/properties/gerekce_id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9_-]{1,64}$"},message:"must match pattern \""+"^[A-Za-z0-9_-]{1,64}$"+"\""}];
 return false;
 }
@@ -878,7 +878,7 @@ return errors === 0;
 validate149.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const bedesten__getir = validate150;
-const schema234 = {"description":"Bedesten karar metni gövdesi = adaptör `getir` parametreleri. document_id bir aramadan gelmelidir; üretilmez ve sırayla taranmaz.","type":"object","additionalProperties":false,"required":["document_id"],"properties":{"document_id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"}}};
+const schema235 = {"description":"Bedesten karar metni gövdesi = adaptör `getir` parametreleri. document_id bir aramadan gelmelidir; üretilmez ve sırayla taranmaz.","type":"object","additionalProperties":false,"required":["document_id"],"properties":{"document_id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"}}};
 
 function validate150(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -912,7 +912,7 @@ let data0 = data.document_id;
 const _errs2 = errors;
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern102.test(data0)){
+if(!pattern103.test(data0)){
 validate150.errors = [{instancePath:instancePath+"/document_id",schemaPath:"#/properties/document_id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9_-]{1,64}$"},message:"must match pattern \""+"^[A-Za-z0-9_-]{1,64}$"+"\""}];
 return false;
 }
@@ -937,7 +937,7 @@ return errors === 0;
 validate150.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const bedesten__madde_agaci = validate151;
-const schema235 = {"description":"Bedesten madde ağacı gövdesi = adaptör `madde_agaci` parametreleri. mevzuat_id bir mevzuat_ara sonucundaki mevzuatId'dir (kimlik `bedesten_mevzuat:<mevzuatId>`'den ayrıştırılır).","type":"object","additionalProperties":false,"required":["mevzuat_id"],"properties":{"mevzuat_id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"}}};
+const schema236 = {"description":"Bedesten madde ağacı gövdesi = adaptör `madde_agaci` parametreleri. mevzuat_id bir mevzuat_ara sonucundaki mevzuatId'dir (kimlik `bedesten_mevzuat:<mevzuatId>`'den ayrıştırılır).","type":"object","additionalProperties":false,"required":["mevzuat_id"],"properties":{"mevzuat_id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"}}};
 
 function validate151(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -971,7 +971,7 @@ let data0 = data.mevzuat_id;
 const _errs2 = errors;
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern102.test(data0)){
+if(!pattern103.test(data0)){
 validate151.errors = [{instancePath:instancePath+"/mevzuat_id",schemaPath:"#/properties/mevzuat_id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9_-]{1,64}$"},message:"must match pattern \""+"^[A-Za-z0-9_-]{1,64}$"+"\""}];
 return false;
 }
@@ -996,7 +996,7 @@ return errors === 0;
 validate151.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const bedesten__madde_getir = validate152;
-const schema236 = {"description":"Bedesten madde metni gövdesi = adaptör `madde_getir` parametreleri (getDocumentContent, documentType MADDE). madde_id madde_agaci sonucundan gelir; üretilmez.","type":"object","additionalProperties":false,"required":["madde_id"],"properties":{"madde_id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"}}};
+const schema237 = {"description":"Bedesten madde metni gövdesi = adaptör `madde_getir` parametreleri (getDocumentContent, documentType MADDE). madde_id madde_agaci sonucundan gelir; üretilmez.","type":"object","additionalProperties":false,"required":["madde_id"],"properties":{"madde_id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"}}};
 
 function validate152(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -1030,7 +1030,7 @@ let data0 = data.madde_id;
 const _errs2 = errors;
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern102.test(data0)){
+if(!pattern103.test(data0)){
 validate152.errors = [{instancePath:instancePath+"/madde_id",schemaPath:"#/properties/madde_id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9_-]{1,64}$"},message:"must match pattern \""+"^[A-Za-z0-9_-]{1,64}$"+"\""}];
 return false;
 }
@@ -1055,8 +1055,8 @@ return errors === 0;
 validate152.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const bedesten__mevzuat_ara = validate153;
-const schema237 = {"description":"Bedesten mevzuat arama gövdesi = adaptör `mevzuat_ara` parametreleri. Hiçbir süzgeç verilmezse hepsini listeler (sayfalamayı sunucu yapar). phrase ve ad yalnız boşluktan oluşursa yok sayılır; boyut 20'yi aşarsa adaptör kırpar ve boyut_kirpildi uyarısı verir (reddetmez). Boş alanlar atlanır (null gönderilmez).","type":"object","additionalProperties":false,"properties":{"phrase":{"type":"string","description":"Ada ve belge metnine bakar; her sözcük zorunludur."},"ad":{"type":"string","description":"Yalnız mevzuat adına bakar (mevzuatAdi); sözcükler yan yana ve sırayla aranır."},"mevzuat_no":{"type":"string","pattern":"^[0-9]{1,12}$","description":"Yalnız ASCII rakam dizisi (ör. kanun numarası 6698)."},"turler":{"type":"array","minItems":1,"items":{"type":"string","pattern":"\\S"},"description":"Kaynağın mevzuat türü değerleri (mevzuatTurList). Alan adı ve değerleri Task 3 canlı ölçümüyle doğrulanır."},"sayfa":{"type":"integer","minimum":1},"boyut":{"type":"integer","minimum":1}}};
-const pattern106 = new RegExp("^[0-9]{1,12}$", "u");
+const schema238 = {"description":"Bedesten mevzuat arama gövdesi = adaptör `mevzuat_ara` parametreleri. Hiçbir süzgeç verilmezse hepsini listeler (sayfalamayı sunucu yapar). phrase ve ad yalnız boşluktan oluşursa yok sayılır; boyut 20'yi aşarsa adaptör kırpar ve boyut_kirpildi uyarısı verir (reddetmez). Boş alanlar atlanır (null gönderilmez).","type":"object","additionalProperties":false,"properties":{"phrase":{"type":"string","description":"Ada ve belge metnine bakar; her sözcük zorunludur."},"ad":{"type":"string","description":"Yalnız mevzuat adına bakar (mevzuatAdi); sözcükler yan yana ve sırayla aranır."},"mevzuat_no":{"type":"string","pattern":"^[0-9]{1,12}$","description":"Yalnız ASCII rakam dizisi (ör. kanun numarası 6698)."},"turler":{"type":"array","minItems":1,"items":{"type":"string","pattern":"\\S"},"description":"Kaynağın mevzuat türü değerleri (mevzuatTurList). Alan adı ve değerleri Task 3 canlı ölçümüyle doğrulanır."},"sayfa":{"type":"integer","minimum":1},"boyut":{"type":"integer","minimum":1}}};
+const pattern107 = new RegExp("^[0-9]{1,12}$", "u");
 
 function validate153(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -1108,7 +1108,7 @@ let data2 = data.mevzuat_no;
 const _errs6 = errors;
 if(errors === _errs6){
 if(typeof data2 === "string"){
-if(!pattern106.test(data2)){
+if(!pattern107.test(data2)){
 validate153.errors = [{instancePath:instancePath+"/mevzuat_no",schemaPath:"#/properties/mevzuat_no/pattern",keyword:"pattern",params:{pattern: "^[0-9]{1,12}$"},message:"must match pattern \""+"^[0-9]{1,12}$"+"\""}];
 return false;
 }
@@ -1228,7 +1228,7 @@ return errors === 0;
 validate153.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const bedesten__mevzuat_metni = validate154;
-const schema238 = {"description":"Bedesten mevzuat metni gövdesi = adaptör `mevzuat_metni` parametreleri (getDocumentContent, documentType MEVZUAT).","type":"object","additionalProperties":false,"required":["mevzuat_id"],"properties":{"mevzuat_id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"}}};
+const schema239 = {"description":"Bedesten mevzuat metni gövdesi = adaptör `mevzuat_metni` parametreleri (getDocumentContent, documentType MEVZUAT).","type":"object","additionalProperties":false,"required":["mevzuat_id"],"properties":{"mevzuat_id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"}}};
 
 function validate154(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -1262,7 +1262,7 @@ let data0 = data.mevzuat_id;
 const _errs2 = errors;
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern102.test(data0)){
+if(!pattern103.test(data0)){
 validate154.errors = [{instancePath:instancePath+"/mevzuat_id",schemaPath:"#/properties/mevzuat_id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9_-]{1,64}$"},message:"must match pattern \""+"^[A-Za-z0-9_-]{1,64}$"+"\""}];
 return false;
 }
@@ -1287,7 +1287,7 @@ return errors === 0;
 validate154.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const bedesten__mevzuat_turleri = validate155;
-const schema239 = {"description":"Bedesten mevzuat türleri gövdesi = adaptör `mevzuat_turleri` parametreleri (POST /mevzuat/mevzuatTypes): parametre yoktur, gövde boş nesnedir. Yanıt serbest nesnedir: {turler: [{kod, count, last_operation_date}], uyarilar}. Günlük değişiklik takibi (gateway/src/arsiv/takip.ts) bir türün değişip değişmediğini bununla anlar. DOĞRULANMADI: ölçülen yanıtta yalnız `count` vardır (docs/olcum/2026-12-mevzuat-turleri.json); `lastOperationDate` ölçülmedi, yoksa last_operation_date null döner.","type":"object","additionalProperties":false,"properties":{}};
+const schema240 = {"description":"Bedesten mevzuat türleri gövdesi = adaptör `mevzuat_turleri` parametreleri (POST /mevzuat/mevzuatTypes): parametre yoktur, gövde boş nesnedir. Yanıt serbest nesnedir: {turler: [{kod, count, last_operation_date}], uyarilar}. Günlük değişiklik takibi (gateway/src/arsiv/takip.ts) bir türün değişip değişmediğini bununla anlar. DOĞRULANMADI: ölçülen yanıtta yalnız `count` vardır (docs/olcum/2026-12-mevzuat-turleri.json); `lastOperationDate` ölçülmedi, yoksa last_operation_date null döner.","type":"object","additionalProperties":false,"properties":{}};
 
 function validate155(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -1318,8 +1318,8 @@ return errors === 0;
 validate155.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const kvkk__ara = validate156;
-const schema240 = {"description":"KVKK Kurul karar özetleri arama gövdesi = adaptör `ara` parametreleri. Çağrı başına tam olarak bir istek atılır (TLS köprüsü üzerinden, 1 istek / 5 sn). sorgu verilmezse `/Icerik/5406/kurul-karar-ozetleri[?page=N]` listesi (sayfa başına 10; sıra karar tarihi sırası DEĞİLDİR), verilirse sitenin arama formu (`/search-decision?parent=5406&q=...`; canlıda ölçülmedi) kullanılır. sorgu kırpıldıktan sonra en çok 200 karakterdir (aşarsa ayristirma/gecersiz_sorgu; yalnız boşluktan oluşan sorgu verilmemiş sayılır). yil 1900–2100; yil, tarih_bas ve tarih_bit YALNIZ getirilen sayfadaki sonuçlara uygulanır (istemci_tarafi_suzme uyarısı; sitede tarih süzgeci yoktur). tarih_bas > tarih_bit ayristirma/gecersiz_tarih verir. sayfa 1 tabanlıdır (en çok 200). Sonuçlar o sayfa içinde karar tarihine göre azalan sıralanır. Son sayfadan sonraki sayfa http_400/sayfa_toplamin_otesinde verir. Kayma: bölüm yoksa ayristirma_kaymasi/liste_bolumu_yok; sayfa sonuç gösterirken öğe okunamıyorsa liste_ogeleri_okunamadi; sorgusuz boş ilk sayfa liste_bos. Okunamayan ya da tanınmayan öğe (kısmi kayma) ve okunamayan sayfalama (toplam kesin değil) ayristirma_kaymasi_olasi uyarısıyla bildirilir; sorgulu aramada kanıtsız boş bölüm boş sonuç + aynı uyarıdır (yokluk kanıtı değildir).","type":"object","additionalProperties":false,"properties":{"sorgu":{"type":"string","pattern":"^[\\s\\S]{0,2000}(?![\\s\\S])"},"yil":{"type":"integer","minimum":1900,"maximum":2100},"tarih_bas":{"$ref":"zarf.schema.json#/$defs/Tarih"},"tarih_bit":{"$ref":"zarf.schema.json#/$defs/Tarih"},"sayfa":{"type":"integer","minimum":1,"maximum":200}}};
-const pattern109 = new RegExp("^[\\s\\S]{0,2000}(?![\\s\\S])", "u");
+const schema241 = {"description":"KVKK Kurul karar özetleri arama gövdesi = adaptör `ara` parametreleri. Çağrı başına tam olarak bir istek atılır (TLS köprüsü üzerinden, 1 istek / 5 sn). sorgu verilmezse `/Icerik/5406/kurul-karar-ozetleri[?page=N]` listesi (sayfa başına 10; sıra karar tarihi sırası DEĞİLDİR), verilirse sitenin arama formu (`/search-decision?parent=5406&q=...`; canlıda ölçülmedi) kullanılır. sorgu kırpıldıktan sonra en çok 200 karakterdir (aşarsa ayristirma/gecersiz_sorgu; yalnız boşluktan oluşan sorgu verilmemiş sayılır). yil 1900–2100; yil, tarih_bas ve tarih_bit YALNIZ getirilen sayfadaki sonuçlara uygulanır (istemci_tarafi_suzme uyarısı; sitede tarih süzgeci yoktur). tarih_bas > tarih_bit ayristirma/gecersiz_tarih verir. sayfa 1 tabanlıdır (en çok 200). Sonuçlar o sayfa içinde karar tarihine göre azalan sıralanır. Son sayfadan sonraki sayfa http_400/sayfa_toplamin_otesinde verir. Kayma: bölüm yoksa ayristirma_kaymasi/liste_bolumu_yok; sayfa sonuç gösterirken öğe okunamıyorsa liste_ogeleri_okunamadi; sorgusuz boş ilk sayfa liste_bos. Okunamayan ya da tanınmayan öğe (kısmi kayma) ve okunamayan sayfalama (toplam kesin değil) ayristirma_kaymasi_olasi uyarısıyla bildirilir; sorgulu aramada kanıtsız boş bölüm boş sonuç + aynı uyarıdır (yokluk kanıtı değildir).","type":"object","additionalProperties":false,"properties":{"sorgu":{"type":"string","pattern":"^[\\s\\S]{0,2000}(?![\\s\\S])"},"yil":{"type":"integer","minimum":1900,"maximum":2100},"tarih_bas":{"$ref":"zarf.schema.json#/$defs/Tarih"},"tarih_bit":{"$ref":"zarf.schema.json#/$defs/Tarih"},"sayfa":{"type":"integer","minimum":1,"maximum":200}}};
+const pattern110 = new RegExp("^[\\s\\S]{0,2000}(?![\\s\\S])", "u");
 
 function validate156(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -1347,7 +1347,7 @@ let data0 = data.sorgu;
 const _errs2 = errors;
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern109.test(data0)){
+if(!pattern110.test(data0)){
 validate156.errors = [{instancePath:instancePath+"/sorgu",schemaPath:"#/properties/sorgu/pattern",keyword:"pattern",params:{pattern: "^[\\s\\S]{0,2000}(?![\\s\\S])"},message:"must match pattern \""+"^[\\s\\S]{0,2000}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -1493,9 +1493,9 @@ return errors === 0;
 validate156.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const kvkk__getir = validate157;
-const schema243 = {"description":"KVKK Kurul karar özeti metni gövdesi = adaptör `getir` parametreleri. Tam olarak biri verilmelidir (ikisi birden ya da hiçbiri: ayristirma/yol_ya_da_karar_no). yol karar sayfasının yolu ya da tam adresidir (`/Icerik/<sayfa_no>/<yıl>-<karar_no>`; yalnız https://www.kvkk.gov.tr). karar_no `YYYY/N` ya da `YYYY-N` biçimindedir; sayfa kimliği karar numarasından türetilemez, bu yüzden önce sitenin aramasıyla bulunur (ikinci istek). http_404/karar_bulunamadi YALNIZ arama tek sayfa, okunabilir ve hiçbir öğe atlanmadan döndüğünde ve hiçbiri eşleşmediğinde verilir; arama boşsa, bazı öğeler okunamadıysa ya da sonuç birden çok sayfaysa (yalnız ilk sayfaya bakılır) ayristirma_kaymasi/arama_sonucu_dogrulanamadi verir (yokluk kanıtlanamaz); liste kaymışsa ayristirma_kaymasi/liste_ogeleri_okunamadi; birden çok eşleşme ayristirma/karar_belirsiz. Sayfa bir Kurul karar numarası taşımalıdır (\"Karar No\" künye tablosu ya da \"<tarih> tarihli ve <yıl>/<no> sayılı\" başlığı; gövde metnindeki alıntı sayılmaz): taşımıyorsa karar sayılmaz (adreste/karar_no'da numara varsa ayristirma_kaymasi/kimlik_dogrulanamadi, yoksa ayristirma/karar_sayfasi_degil); numara istenenden farklıysa ayristirma/kimlik_uyusmazligi verir (başka kararın metni dönmez). Kararlar HTML'dir; yanıt PDF ise (içerik türü ya da %PDF- imzası) metin PDF'ten çıkarılır (mime application/pdf; künye tarih/konusu düşük güvenlidir ve belge ayristirma_kaymasi_olasi uyarısı taşır; şifreli/metinsiz/bozuk PDF pdf_donusturulemedi, 8 milyon karakteri aşan metin ayristirma/pdf_metni_cok_buyuk).","type":"object","additionalProperties":false,"properties":{"yol":{"type":"string","pattern":"^[\\s\\S]{1,300}(?![\\s\\S])"},"karar_no":{"type":"string","pattern":"^\\s*(?:19|20)[0-9]{2}\\s*[/-]\\s*[0-9]{1,6}\\s*(?![\\s\\S])"}},"oneOf":[{"required":["yol"]},{"required":["karar_no"]}]};
-const pattern112 = new RegExp("^[\\s\\S]{1,300}(?![\\s\\S])", "u");
-const pattern113 = new RegExp("^\\s*(?:19|20)[0-9]{2}\\s*[/-]\\s*[0-9]{1,6}\\s*(?![\\s\\S])", "u");
+const schema244 = {"description":"KVKK Kurul karar özeti metni gövdesi = adaptör `getir` parametreleri. Tam olarak biri verilmelidir (ikisi birden ya da hiçbiri: ayristirma/yol_ya_da_karar_no). yol karar sayfasının yolu ya da tam adresidir (`/Icerik/<sayfa_no>/<yıl>-<karar_no>`; yalnız https://www.kvkk.gov.tr). karar_no `YYYY/N` ya da `YYYY-N` biçimindedir; sayfa kimliği karar numarasından türetilemez, bu yüzden önce sitenin aramasıyla bulunur (ikinci istek). http_404/karar_bulunamadi YALNIZ arama tek sayfa, okunabilir ve hiçbir öğe atlanmadan döndüğünde ve hiçbiri eşleşmediğinde verilir; arama boşsa, bazı öğeler okunamadıysa ya da sonuç birden çok sayfaysa (yalnız ilk sayfaya bakılır) ayristirma_kaymasi/arama_sonucu_dogrulanamadi verir (yokluk kanıtlanamaz); liste kaymışsa ayristirma_kaymasi/liste_ogeleri_okunamadi; birden çok eşleşme ayristirma/karar_belirsiz. Sayfa bir Kurul karar numarası taşımalıdır (\"Karar No\" künye tablosu ya da \"<tarih> tarihli ve <yıl>/<no> sayılı\" başlığı; gövde metnindeki alıntı sayılmaz): taşımıyorsa karar sayılmaz (adreste/karar_no'da numara varsa ayristirma_kaymasi/kimlik_dogrulanamadi, yoksa ayristirma/karar_sayfasi_degil); numara istenenden farklıysa ayristirma/kimlik_uyusmazligi verir (başka kararın metni dönmez). Kararlar HTML'dir; yanıt PDF ise (içerik türü ya da %PDF- imzası) metin PDF'ten çıkarılır (mime application/pdf; künye tarih/konusu düşük güvenlidir ve belge ayristirma_kaymasi_olasi uyarısı taşır; şifreli/metinsiz/bozuk PDF pdf_donusturulemedi, 8 milyon karakteri aşan metin ayristirma/pdf_metni_cok_buyuk).","type":"object","additionalProperties":false,"properties":{"yol":{"type":"string","pattern":"^[\\s\\S]{1,300}(?![\\s\\S])"},"karar_no":{"type":"string","pattern":"^\\s*(?:19|20)[0-9]{2}\\s*[/-]\\s*[0-9]{1,6}\\s*(?![\\s\\S])"}},"oneOf":[{"required":["yol"]},{"required":["karar_no"]}]};
+const pattern113 = new RegExp("^[\\s\\S]{1,300}(?![\\s\\S])", "u");
+const pattern114 = new RegExp("^\\s*(?:19|20)[0-9]{2}\\s*[/-]\\s*[0-9]{1,6}\\s*(?![\\s\\S])", "u");
 
 function validate157(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -1593,7 +1593,7 @@ let data0 = data.yol;
 const _errs5 = errors;
 if(errors === _errs5){
 if(typeof data0 === "string"){
-if(!pattern112.test(data0)){
+if(!pattern113.test(data0)){
 validate157.errors = [{instancePath:instancePath+"/yol",schemaPath:"#/properties/yol/pattern",keyword:"pattern",params:{pattern: "^[\\s\\S]{1,300}(?![\\s\\S])"},message:"must match pattern \""+"^[\\s\\S]{1,300}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -1614,7 +1614,7 @@ let data1 = data.karar_no;
 const _errs7 = errors;
 if(errors === _errs7){
 if(typeof data1 === "string"){
-if(!pattern113.test(data1)){
+if(!pattern114.test(data1)){
 validate157.errors = [{instancePath:instancePath+"/karar_no",schemaPath:"#/properties/karar_no/pattern",keyword:"pattern",params:{pattern: "^\\s*(?:19|20)[0-9]{2}\\s*[/-]\\s*[0-9]{1,6}\\s*(?![\\s\\S])"},message:"must match pattern \""+"^\\s*(?:19|20)[0-9]{2}\\s*[/-]\\s*[0-9]{1,6}\\s*(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -1643,8 +1643,8 @@ return errors === 0;
 validate157.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const liste_belge__ara = validate158;
-const schema244 = {"description":"Ortak liste uyarlayıcısının listesi ve araması. metin, baslik, sayi: sitenin arama alanı, en çok biri; tarih_bas ve tarih_bit onlarla birlikte ya da tek başına verilebilir. Sitede karşılığı olmayan arama istek atılmadan ayristirma/aramasiz_kaynak olur. sayfa 1 tabanlıdır.","type":"object","additionalProperties":false,"properties":{"yil":{"type":"integer","minimum":2000,"maximum":2100},"sayfa":{"type":"integer","minimum":1,"maximum":2000},"metin":{"type":"string","pattern":"^[\\s\\S]{1,200}(?![\\s\\S])"},"baslik":{"type":"string","pattern":"^[\\s\\S]{1,200}(?![\\s\\S])"},"sayi":{"type":"string","pattern":"^[\\s\\S]{1,200}(?![\\s\\S])"},"tarih_bas":{"$ref":"zarf.schema.json#/$defs/Tarih"},"tarih_bit":{"$ref":"zarf.schema.json#/$defs/Tarih"}},"allOf":[{"not":{"required":["metin","baslik"]}},{"not":{"required":["metin","sayi"]}},{"not":{"required":["baslik","sayi"]}}]};
-const pattern114 = new RegExp("^[\\s\\S]{1,200}(?![\\s\\S])", "u");
+const schema245 = {"description":"Ortak liste uyarlayıcısının listesi ve araması. metin, baslik, sayi: sitenin arama alanı, en çok biri; tarih_bas ve tarih_bit onlarla birlikte ya da tek başına verilebilir. Sitede karşılığı olmayan arama istek atılmadan ayristirma/aramasiz_kaynak olur. sayfa 1 tabanlıdır.","type":"object","additionalProperties":false,"properties":{"yil":{"type":"integer","minimum":2000,"maximum":2100},"sayfa":{"type":"integer","minimum":1,"maximum":2000},"metin":{"type":"string","pattern":"^[\\s\\S]{1,200}(?![\\s\\S])"},"baslik":{"type":"string","pattern":"^[\\s\\S]{1,200}(?![\\s\\S])"},"sayi":{"type":"string","pattern":"^[\\s\\S]{1,200}(?![\\s\\S])"},"tarih_bas":{"$ref":"zarf.schema.json#/$defs/Tarih"},"tarih_bit":{"$ref":"zarf.schema.json#/$defs/Tarih"}},"allOf":[{"not":{"required":["metin","baslik"]}},{"not":{"required":["metin","sayi"]}},{"not":{"required":["baslik","sayi"]}}]};
+const pattern115 = new RegExp("^[\\s\\S]{1,200}(?![\\s\\S])", "u");
 
 function validate158(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -1829,7 +1829,7 @@ let data2 = data.metin;
 const _errs15 = errors;
 if(errors === _errs15){
 if(typeof data2 === "string"){
-if(!pattern114.test(data2)){
+if(!pattern115.test(data2)){
 validate158.errors = [{instancePath:instancePath+"/metin",schemaPath:"#/properties/metin/pattern",keyword:"pattern",params:{pattern: "^[\\s\\S]{1,200}(?![\\s\\S])"},message:"must match pattern \""+"^[\\s\\S]{1,200}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -1850,7 +1850,7 @@ let data3 = data.baslik;
 const _errs17 = errors;
 if(errors === _errs17){
 if(typeof data3 === "string"){
-if(!pattern114.test(data3)){
+if(!pattern115.test(data3)){
 validate158.errors = [{instancePath:instancePath+"/baslik",schemaPath:"#/properties/baslik/pattern",keyword:"pattern",params:{pattern: "^[\\s\\S]{1,200}(?![\\s\\S])"},message:"must match pattern \""+"^[\\s\\S]{1,200}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -1871,7 +1871,7 @@ let data4 = data.sayi;
 const _errs19 = errors;
 if(errors === _errs19){
 if(typeof data4 === "string"){
-if(!pattern114.test(data4)){
+if(!pattern115.test(data4)){
 validate158.errors = [{instancePath:instancePath+"/sayi",schemaPath:"#/properties/sayi/pattern",keyword:"pattern",params:{pattern: "^[\\s\\S]{1,200}(?![\\s\\S])"},message:"must match pattern \""+"^[\\s\\S]{1,200}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -1965,9 +1965,9 @@ return errors === 0;
 validate158.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const liste_belge__getir = validate159;
-const schema247 = {"description":"Ortak liste uyarlayıcısının belgesi. adres bir liste satırının bağlantısıdır: yüzde kodlanmış, yalnız yazdırılabilir ASCII, en çok 600 karakter. Uyarlayıcı adresi ayrıca manifestin baglanti kalıbıyla denetler.","type":"object","additionalProperties":false,"required":["adres"],"properties":{"adres":{"type":"string","pattern":"^https://[!-~]{1,592}(?![\\s\\S])"},"sayi":{"type":"string","pattern":"^[\\s\\S]{1,40}(?![\\s\\S])","description":"Listeden bilinen belge numarası (künyeye yazılır)."}}};
-const pattern119 = new RegExp("^https://[!-~]{1,592}(?![\\s\\S])", "u");
-const pattern120 = new RegExp("^[\\s\\S]{1,40}(?![\\s\\S])", "u");
+const schema248 = {"description":"Ortak liste uyarlayıcısının belgesi. adres bir liste satırının bağlantısıdır: yüzde kodlanmış, yalnız yazdırılabilir ASCII, en çok 600 karakter. Uyarlayıcı adresi ayrıca manifestin baglanti kalıbıyla denetler.","type":"object","additionalProperties":false,"required":["adres"],"properties":{"adres":{"type":"string","pattern":"^https://[!-~]{1,592}(?![\\s\\S])"},"sayi":{"type":"string","pattern":"^[\\s\\S]{1,40}(?![\\s\\S])","description":"Listeden bilinen belge numarası (künyeye yazılır)."}}};
+const pattern120 = new RegExp("^https://[!-~]{1,592}(?![\\s\\S])", "u");
+const pattern121 = new RegExp("^[\\s\\S]{1,40}(?![\\s\\S])", "u");
 
 function validate159(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -2001,7 +2001,7 @@ let data0 = data.adres;
 const _errs2 = errors;
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern119.test(data0)){
+if(!pattern120.test(data0)){
 validate159.errors = [{instancePath:instancePath+"/adres",schemaPath:"#/properties/adres/pattern",keyword:"pattern",params:{pattern: "^https://[!-~]{1,592}(?![\\s\\S])"},message:"must match pattern \""+"^https://[!-~]{1,592}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -2022,7 +2022,7 @@ let data1 = data.sayi;
 const _errs4 = errors;
 if(errors === _errs4){
 if(typeof data1 === "string"){
-if(!pattern120.test(data1)){
+if(!pattern121.test(data1)){
 validate159.errors = [{instancePath:instancePath+"/sayi",schemaPath:"#/properties/sayi/pattern",keyword:"pattern",params:{pattern: "^[\\s\\S]{1,40}(?![\\s\\S])"},message:"must match pattern \""+"^[\\s\\S]{1,40}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -2052,8 +2052,8 @@ return errors === 0;
 validate159.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const mevzuat_gov__ara = validate160;
-const schema248 = {"description":"mevzuat.gov.tr arama gövdesi = adaptör `ara` parametreleri. ifade kırpıldıktan sonra 2–250 karakter olmalıdır (alt sınır şemada, üst sınır adaptörde: ayristirma/gecersiz_ifade); kaynağa Base64(UTF-8) olarak gider. tur 1–99 tamsayıdır (1 = Kanun; metin türü adı kabul edilmez). yer Baslik, Icerik ya da Tumu. sayfa 0 tabanlıdır (start = sayfa*boyut); boyut 100'ü aşarsa adaptör kırpar ve boyut_kirpildi uyarısı verir (reddetmez). Boyut ve sayfa kaynağın DataTables start/length alanlarına çevrilir; kesin gövde biçimi Task 3 Step 7'de canlı doğrulanır.","type":"object","additionalProperties":false,"required":["ifade","tur"],"properties":{"ifade":{"type":"string","pattern":"\\S[\\s\\S]*\\S"},"tur":{"type":"integer","minimum":1,"maximum":99},"yer":{"enum":["Baslik","Icerik","Tumu"]},"sayfa":{"type":"integer","minimum":0},"boyut":{"type":"integer","minimum":1}}};
-const pattern121 = new RegExp("\\S[\\s\\S]*\\S", "u");
+const schema249 = {"description":"mevzuat.gov.tr arama gövdesi = adaptör `ara` parametreleri. ifade kırpıldıktan sonra 2–250 karakter olmalıdır (alt sınır şemada, üst sınır adaptörde: ayristirma/gecersiz_ifade); kaynağa Base64(UTF-8) olarak gider. tur 1–99 tamsayıdır (1 = Kanun; metin türü adı kabul edilmez). yer Baslik, Icerik ya da Tumu. sayfa 0 tabanlıdır (start = sayfa*boyut); boyut 100'ü aşarsa adaptör kırpar ve boyut_kirpildi uyarısı verir (reddetmez). Boyut ve sayfa kaynağın DataTables start/length alanlarına çevrilir; kesin gövde biçimi Task 3 Step 7'de canlı doğrulanır.","type":"object","additionalProperties":false,"required":["ifade","tur"],"properties":{"ifade":{"type":"string","pattern":"\\S[\\s\\S]*\\S"},"tur":{"type":"integer","minimum":1,"maximum":99},"yer":{"enum":["Baslik","Icerik","Tumu"]},"sayfa":{"type":"integer","minimum":0},"boyut":{"type":"integer","minimum":1}}};
+const pattern122 = new RegExp("\\S[\\s\\S]*\\S", "u");
 
 function validate160(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -2087,7 +2087,7 @@ let data0 = data.ifade;
 const _errs2 = errors;
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern121.test(data0)){
+if(!pattern122.test(data0)){
 validate160.errors = [{instancePath:instancePath+"/ifade",schemaPath:"#/properties/ifade/pattern",keyword:"pattern",params:{pattern: "\\S[\\s\\S]*\\S"},message:"must match pattern \""+"\\S[\\s\\S]*\\S"+"\""}];
 return false;
 }
@@ -2134,7 +2134,7 @@ if(data.yer !== undefined){
 let data2 = data.yer;
 const _errs6 = errors;
 if(!(((data2 === "Baslik") || (data2 === "Icerik")) || (data2 === "Tumu"))){
-validate160.errors = [{instancePath:instancePath+"/yer",schemaPath:"#/properties/yer/enum",keyword:"enum",params:{allowedValues: schema248.properties.yer.enum},message:"must be equal to one of the allowed values"}];
+validate160.errors = [{instancePath:instancePath+"/yer",schemaPath:"#/properties/yer/enum",keyword:"enum",params:{allowedValues: schema249.properties.yer.enum},message:"must be equal to one of the allowed values"}];
 return false;
 }
 var valid0 = _errs6 === errors;
@@ -2202,10 +2202,10 @@ return errors === 0;
 validate160.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const mevzuat_gov__metin = validate161;
-const schema249 = {"description":"mevzuat.gov.tr metin gövdesi = adaptör `metin` parametreleri (MevzuatFihristDetayIframe). tur, no ve tertip bir `ara` sonucundaki künye kimliğinden (`mevzuat_gov:<tur>.<tertip>.<no>`) gelir; tertip ASLA varsayılmaz. no en çok 9 haneli ASCII rakam dizisidir (baştaki sıfırlar atılır; yalnız sıfırlardan oluşan numarayı adaptör reddeder) ve satır sonu kabul edilmez. 9 hane ölçülen en uzun mevzuat numarasıdır (Bedesten'de yönetmelik 200915478; mevzuat.gov.tr bağlantılarında 8 haneli MevzuatNo=20112226) ve `kanun_no_normallestir` sınırıyla aynıdır; künyedeki `mevzuat_no` (ara sonucu) ise en çok 6 hanedir.","type":"object","additionalProperties":false,"required":["tur","no","tertip"],"properties":{"tur":{"type":"integer","minimum":1,"maximum":99},"no":{"type":"string","pattern":"^[0-9]{1,9}(?![\\s\\S])","allOf":[{"pattern":"[1-9]"}]},"tertip":{"type":"string","pattern":"^[0-9]{1,2}(?![\\s\\S])"}}};
-const pattern122 = new RegExp("[1-9]", "u");
-const pattern123 = new RegExp("^[0-9]{1,9}(?![\\s\\S])", "u");
-const pattern124 = new RegExp("^[0-9]{1,2}(?![\\s\\S])", "u");
+const schema250 = {"description":"mevzuat.gov.tr metin gövdesi = adaptör `metin` parametreleri (MevzuatFihristDetayIframe). tur, no ve tertip bir `ara` sonucundaki künye kimliğinden (`mevzuat_gov:<tur>.<tertip>.<no>`) gelir; tertip ASLA varsayılmaz. no en çok 9 haneli ASCII rakam dizisidir (baştaki sıfırlar atılır; yalnız sıfırlardan oluşan numarayı adaptör reddeder) ve satır sonu kabul edilmez. 9 hane ölçülen en uzun mevzuat numarasıdır (Bedesten'de yönetmelik 200915478; mevzuat.gov.tr bağlantılarında 8 haneli MevzuatNo=20112226) ve `kanun_no_normallestir` sınırıyla aynıdır; künyedeki `mevzuat_no` (ara sonucu) ise en çok 6 hanedir.","type":"object","additionalProperties":false,"required":["tur","no","tertip"],"properties":{"tur":{"type":"integer","minimum":1,"maximum":99},"no":{"type":"string","pattern":"^[0-9]{1,9}(?![\\s\\S])","allOf":[{"pattern":"[1-9]"}]},"tertip":{"type":"string","pattern":"^[0-9]{1,2}(?![\\s\\S])"}}};
+const pattern123 = new RegExp("[1-9]", "u");
+const pattern124 = new RegExp("^[0-9]{1,9}(?![\\s\\S])", "u");
+const pattern125 = new RegExp("^[0-9]{1,2}(?![\\s\\S])", "u");
 
 function validate161(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -2265,14 +2265,14 @@ if(data.no !== undefined){
 let data1 = data.no;
 const _errs4 = errors;
 if(typeof data1 === "string"){
-if(!pattern122.test(data1)){
+if(!pattern123.test(data1)){
 validate161.errors = [{instancePath:instancePath+"/no",schemaPath:"#/properties/no/allOf/0/pattern",keyword:"pattern",params:{pattern: "[1-9]"},message:"must match pattern \""+"[1-9]"+"\""}];
 return false;
 }
 }
 if(errors === _errs4){
 if(typeof data1 === "string"){
-if(!pattern123.test(data1)){
+if(!pattern124.test(data1)){
 validate161.errors = [{instancePath:instancePath+"/no",schemaPath:"#/properties/no/pattern",keyword:"pattern",params:{pattern: "^[0-9]{1,9}(?![\\s\\S])"},message:"must match pattern \""+"^[0-9]{1,9}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -2293,7 +2293,7 @@ let data2 = data.tertip;
 const _errs7 = errors;
 if(errors === _errs7){
 if(typeof data2 === "string"){
-if(!pattern124.test(data2)){
+if(!pattern125.test(data2)){
 validate161.errors = [{instancePath:instancePath+"/tertip",schemaPath:"#/properties/tertip/pattern",keyword:"pattern",params:{pattern: "^[0-9]{1,2}(?![\\s\\S])"},message:"must match pattern \""+"^[0-9]{1,2}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -2324,7 +2324,7 @@ return errors === 0;
 validate161.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const rekabet__ara = validate162;
-const schema250 = {"description":"Rekabet Kurulu kararı arama: sorgu sitenin arama alanlarından birine gider (metin: karar metni, baslik: karar başlığı, sayi: karar numarası). En çok biri verilir; hiçbiri verilmezse sitenin listesi okunur. sayfa 1 tabanlıdır.","type":"object","additionalProperties":false,"properties":{"metin":{"type":"string","pattern":"^[\\s\\S]{1,200}(?![\\s\\S])"},"baslik":{"type":"string","pattern":"^[\\s\\S]{1,200}(?![\\s\\S])"},"sayi":{"type":"string","pattern":"^[\\s\\S]{1,200}(?![\\s\\S])"},"sayfa":{"type":"integer","minimum":1,"maximum":2000}},"allOf":[{"not":{"required":["metin","baslik"]}},{"not":{"required":["metin","sayi"]}},{"not":{"required":["baslik","sayi"]}}]};
+const schema251 = {"description":"Rekabet Kurulu kararı arama: sorgu sitenin arama alanlarından birine gider (metin: karar metni, baslik: karar başlığı, sayi: karar numarası). En çok biri verilir; hiçbiri verilmezse sitenin listesi okunur. sayfa 1 tabanlıdır.","type":"object","additionalProperties":false,"properties":{"metin":{"type":"string","pattern":"^[\\s\\S]{1,200}(?![\\s\\S])"},"baslik":{"type":"string","pattern":"^[\\s\\S]{1,200}(?![\\s\\S])"},"sayi":{"type":"string","pattern":"^[\\s\\S]{1,200}(?![\\s\\S])"},"sayfa":{"type":"integer","minimum":1,"maximum":2000}},"allOf":[{"not":{"required":["metin","baslik"]}},{"not":{"required":["metin","sayi"]}},{"not":{"required":["baslik","sayi"]}}]};
 
 function validate162(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -2455,7 +2455,7 @@ let data0 = data.metin;
 const _errs11 = errors;
 if(errors === _errs11){
 if(typeof data0 === "string"){
-if(!pattern114.test(data0)){
+if(!pattern115.test(data0)){
 validate162.errors = [{instancePath:instancePath+"/metin",schemaPath:"#/properties/metin/pattern",keyword:"pattern",params:{pattern: "^[\\s\\S]{1,200}(?![\\s\\S])"},message:"must match pattern \""+"^[\\s\\S]{1,200}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -2476,7 +2476,7 @@ let data1 = data.baslik;
 const _errs13 = errors;
 if(errors === _errs13){
 if(typeof data1 === "string"){
-if(!pattern114.test(data1)){
+if(!pattern115.test(data1)){
 validate162.errors = [{instancePath:instancePath+"/baslik",schemaPath:"#/properties/baslik/pattern",keyword:"pattern",params:{pattern: "^[\\s\\S]{1,200}(?![\\s\\S])"},message:"must match pattern \""+"^[\\s\\S]{1,200}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -2497,7 +2497,7 @@ let data2 = data.sayi;
 const _errs15 = errors;
 if(errors === _errs15){
 if(typeof data2 === "string"){
-if(!pattern114.test(data2)){
+if(!pattern115.test(data2)){
 validate162.errors = [{instancePath:instancePath+"/sayi",schemaPath:"#/properties/sayi/pattern",keyword:"pattern",params:{pattern: "^[\\s\\S]{1,200}(?![\\s\\S])"},message:"must match pattern \""+"^[\\s\\S]{1,200}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -2555,8 +2555,8 @@ return errors === 0;
 validate162.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const rekabet__getir = validate163;
-const schema251 = {"description":"Rekabet Kurulu kararı. adres kararın sitedeki sayfasıdır; kararId bir liste satırından gelir, üretilmez.","type":"object","additionalProperties":false,"required":["adres"],"properties":{"adres":{"type":"string","pattern":"^https://www\\.rekabet\\.gov\\.tr/Karar\\?kararId=[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}(?![\\s\\S])"},"sayi":{"type":"string","pattern":"^[\\s\\S]{1,40}(?![\\s\\S])","description":"Listeden bilinen belge numarası (künyeye yazılır)."}}};
-const pattern128 = new RegExp("^https://www\\.rekabet\\.gov\\.tr/Karar\\?kararId=[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}(?![\\s\\S])", "u");
+const schema252 = {"description":"Rekabet Kurulu kararı. adres kararın sitedeki sayfasıdır; kararId bir liste satırından gelir, üretilmez.","type":"object","additionalProperties":false,"required":["adres"],"properties":{"adres":{"type":"string","pattern":"^https://www\\.rekabet\\.gov\\.tr/Karar\\?kararId=[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}(?![\\s\\S])"},"sayi":{"type":"string","pattern":"^[\\s\\S]{1,40}(?![\\s\\S])","description":"Listeden bilinen belge numarası (künyeye yazılır)."}}};
+const pattern129 = new RegExp("^https://www\\.rekabet\\.gov\\.tr/Karar\\?kararId=[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}(?![\\s\\S])", "u");
 
 function validate163(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -2590,7 +2590,7 @@ let data0 = data.adres;
 const _errs2 = errors;
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern128.test(data0)){
+if(!pattern129.test(data0)){
 validate163.errors = [{instancePath:instancePath+"/adres",schemaPath:"#/properties/adres/pattern",keyword:"pattern",params:{pattern: "^https://www\\.rekabet\\.gov\\.tr/Karar\\?kararId=[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}(?![\\s\\S])"},message:"must match pattern \""+"^https://www\\.rekabet\\.gov\\.tr/Karar\\?kararId=[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -2611,7 +2611,7 @@ let data1 = data.sayi;
 const _errs4 = errors;
 if(errors === _errs4){
 if(typeof data1 === "string"){
-if(!pattern120.test(data1)){
+if(!pattern121.test(data1)){
 validate163.errors = [{instancePath:instancePath+"/sayi",schemaPath:"#/properties/sayi/pattern",keyword:"pattern",params:{pattern: "^[\\s\\S]{1,40}(?![\\s\\S])"},message:"must match pattern \""+"^[\\s\\S]{1,40}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -2641,7 +2641,7 @@ return errors === 0;
 validate163.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const reklam__ara = validate164;
-const schema252 = {"description":"Reklam Kurulu bülten listesi: site aramasızdır ve liste tek sayfadır, parametre yoktur. Numara, tarih ve konu süzmesi kapıdadır.","type":"object","additionalProperties":false,"properties":{}};
+const schema253 = {"description":"Reklam Kurulu bülten listesi: site aramasızdır ve liste tek sayfadır, parametre yoktur. Numara, tarih ve konu süzmesi kapıdadır.","type":"object","additionalProperties":false,"properties":{}};
 
 function validate164(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -2672,8 +2672,8 @@ return errors === 0;
 validate164.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const reklam__getir = validate165;
-const schema253 = {"description":"Reklam Kurulu bülteni. adres bir liste satırının belge bağlantısıdır: yüzde kodlanmış, yalnız yazdırılabilir ASCII, en çok 600 karakter. Yolda nokta parçası (`/../`, kodlanmışı da) ve ters bölü reddedilir: adres /data/ dışına çıkardı; dosya adının içindeki `..` geçer (gerçek bültenlerde var). Uzunluk sınırları desenle yazılır: maxLength, üretilen doğrulayıcıyı Ajv çalışma zamanına bağlardı.","type":"object","additionalProperties":false,"required":["adres"],"properties":{"adres":{"type":"string","pattern":"^(?=[!-~]{1,600}(?![\\s\\S]))(?![!-~]*(?:\\\\|(?:/|%2[fF]|%5[cC])(?:\\.|%2[eE]){1,2}(?:[/?#]|%2[fF]|%5[cC]|(?![\\s\\S]))))https://ticaret\\.gov\\.tr/data/[!-~]+(?![\\s\\S])"},"sayi":{"type":"string","pattern":"^[\\s\\S]{1,40}(?![\\s\\S])","description":"Listeden bilinen belge numarası (künyeye yazılır)."}}};
-const pattern130 = new RegExp("^(?=[!-~]{1,600}(?![\\s\\S]))(?![!-~]*(?:\\\\|(?:/|%2[fF]|%5[cC])(?:\\.|%2[eE]){1,2}(?:[/?#]|%2[fF]|%5[cC]|(?![\\s\\S]))))https://ticaret\\.gov\\.tr/data/[!-~]+(?![\\s\\S])", "u");
+const schema254 = {"description":"Reklam Kurulu bülteni. adres bir liste satırının belge bağlantısıdır: yüzde kodlanmış, yalnız yazdırılabilir ASCII, en çok 600 karakter. Yolda nokta parçası (`/../`, kodlanmışı da) ve ters bölü reddedilir: adres /data/ dışına çıkardı; dosya adının içindeki `..` geçer (gerçek bültenlerde var). Uzunluk sınırları desenle yazılır: maxLength, üretilen doğrulayıcıyı Ajv çalışma zamanına bağlardı.","type":"object","additionalProperties":false,"required":["adres"],"properties":{"adres":{"type":"string","pattern":"^(?=[!-~]{1,600}(?![\\s\\S]))(?![!-~]*(?:\\\\|(?:/|%2[fF]|%5[cC])(?:\\.|%2[eE]){1,2}(?:[/?#]|%2[fF]|%5[cC]|(?![\\s\\S]))))https://ticaret\\.gov\\.tr/data/[!-~]+(?![\\s\\S])"},"sayi":{"type":"string","pattern":"^[\\s\\S]{1,40}(?![\\s\\S])","description":"Listeden bilinen belge numarası (künyeye yazılır)."}}};
+const pattern131 = new RegExp("^(?=[!-~]{1,600}(?![\\s\\S]))(?![!-~]*(?:\\\\|(?:/|%2[fF]|%5[cC])(?:\\.|%2[eE]){1,2}(?:[/?#]|%2[fF]|%5[cC]|(?![\\s\\S]))))https://ticaret\\.gov\\.tr/data/[!-~]+(?![\\s\\S])", "u");
 
 function validate165(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -2707,7 +2707,7 @@ let data0 = data.adres;
 const _errs2 = errors;
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern130.test(data0)){
+if(!pattern131.test(data0)){
 validate165.errors = [{instancePath:instancePath+"/adres",schemaPath:"#/properties/adres/pattern",keyword:"pattern",params:{pattern: "^(?=[!-~]{1,600}(?![\\s\\S]))(?![!-~]*(?:\\\\|(?:/|%2[fF]|%5[cC])(?:\\.|%2[eE]){1,2}(?:[/?#]|%2[fF]|%5[cC]|(?![\\s\\S]))))https://ticaret\\.gov\\.tr/data/[!-~]+(?![\\s\\S])"},message:"must match pattern \""+"^(?=[!-~]{1,600}(?![\\s\\S]))(?![!-~]*(?:\\\\|(?:/|%2[fF]|%5[cC])(?:\\.|%2[eE]){1,2}(?:[/?#]|%2[fF]|%5[cC]|(?![\\s\\S]))))https://ticaret\\.gov\\.tr/data/[!-~]+(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -2728,7 +2728,7 @@ let data1 = data.sayi;
 const _errs4 = errors;
 if(errors === _errs4){
 if(typeof data1 === "string"){
-if(!pattern120.test(data1)){
+if(!pattern121.test(data1)){
 validate165.errors = [{instancePath:instancePath+"/sayi",schemaPath:"#/properties/sayi/pattern",keyword:"pattern",params:{pattern: "^[\\s\\S]{1,40}(?![\\s\\S])"},message:"must match pattern \""+"^[\\s\\S]{1,40}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -2758,8 +2758,8 @@ return errors === 0;
 validate165.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const resmi_gazete__fihrist = validate166;
-const schema254 = {"description":"Resmî Gazete fihrist gövdesi = adaptör `fihrist` parametreleri. gun YYYY-AA-GG metnidir (satır sonu kabul edilmez). Bugünden (İstanbul) sonraki ve 1920-01-01'den önceki günleri adaptör kaynağa gitmeden reddeder (ayristirma/gecersiz_tarih). Çağrı başına tam olarak bir istek atılır: `/eskiler/YYYY/AA/YYYYAAGG.htm`. mukerrer verilmezse ve gün sayfası aynı güne ait mükerrer sayı fihristlerine (YYYYAAGGM<n>.htm) bağlanıyorsa o sayfalar istenmez; sonuca `mukerrer_sayi_var:<n>` uyarısı eklenir. mukerrer=n (1–999999 tamsayı; bool, metin, 0 ve negatif reddedilir: ayristirma/gecersiz_mukerrer) verilirse `/eskiler/YYYY/AA/YYYYAAGGM<n>.htm` istenir ve yalnız mükerrer numarası n olan kalemler döner. Bir sayfadan en çok 2000 eşleşen bağlantı işlenir (aşılırsa sonuc_tavani_kesildi); en çok 20 farklı mükerrer sayı uyarı olur (fazlası için de sonuc_tavani_kesildi). Gün sayfasında kalem yok ama mükerrer fihristi bağlantısı varsa sonuç boş dönmez: ayristirma/yalniz_mukerrer_fihristi:<n1,n2,…> (sayılar artan, en çok 20).","type":"object","additionalProperties":false,"required":["gun"],"properties":{"gun":{"$ref":"zarf.schema.json#/$defs/Tarih","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\\s\\S])"},"mukerrer":{"type":"integer","minimum":1,"maximum":999999}}};
-const pattern133 = new RegExp("^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\\s\\S])", "u");
+const schema255 = {"description":"Resmî Gazete fihrist gövdesi = adaptör `fihrist` parametreleri. gun YYYY-AA-GG metnidir (satır sonu kabul edilmez). Bugünden (İstanbul) sonraki ve 1920-01-01'den önceki günleri adaptör kaynağa gitmeden reddeder (ayristirma/gecersiz_tarih). Çağrı başına tam olarak bir istek atılır: `/eskiler/YYYY/AA/YYYYAAGG.htm`. mukerrer verilmezse ve gün sayfası aynı güne ait mükerrer sayı fihristlerine (YYYYAAGGM<n>.htm) bağlanıyorsa o sayfalar istenmez; sonuca `mukerrer_sayi_var:<n>` uyarısı eklenir. mukerrer=n (1–999999 tamsayı; bool, metin, 0 ve negatif reddedilir: ayristirma/gecersiz_mukerrer) verilirse `/eskiler/YYYY/AA/YYYYAAGGM<n>.htm` istenir ve yalnız mükerrer numarası n olan kalemler döner. Bir sayfadan en çok 2000 eşleşen bağlantı işlenir (aşılırsa sonuc_tavani_kesildi); en çok 20 farklı mükerrer sayı uyarı olur (fazlası için de sonuc_tavani_kesildi). Gün sayfasında kalem yok ama mükerrer fihristi bağlantısı varsa sonuç boş dönmez: ayristirma/yalniz_mukerrer_fihristi:<n1,n2,…> (sayılar artan, en çok 20).","type":"object","additionalProperties":false,"required":["gun"],"properties":{"gun":{"$ref":"zarf.schema.json#/$defs/Tarih","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\\s\\S])"},"mukerrer":{"type":"integer","minimum":1,"maximum":999999}}};
+const pattern134 = new RegExp("^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\\s\\S])", "u");
 
 function validate166(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -2814,7 +2814,7 @@ return false;
 }
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern133.test(data0)){
+if(!pattern134.test(data0)){
 validate166.errors = [{instancePath:instancePath+"/gun",schemaPath:"#/properties/gun/pattern",keyword:"pattern",params:{pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\\s\\S])"},message:"must match pattern \""+"^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -2867,8 +2867,8 @@ return errors === 0;
 validate166.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const resmi_gazete__kalem_getir = validate167;
-const schema256 = {"description":"Resmî Gazete kalem metni gövdesi = adaptör `kalem_getir` parametreleri. url bir fihrist sonucundaki RGKalemi.url'dir; yalnız https://www.resmigazete.gov.tr/eskiler/YYYY/AA/YYYYAAGG[M<n>][-<N>].(htm|pdf) biçimi kabul edilir (sorgu, parça, kullanıcı bilgisi, bağlantı noktası, `..` ve yüzde kodlaması yok; satır sonu kabul edilmez). Dizin yılı/ayı dosya gününe uymalı, gün takvimde var olmalı ve 1920-01-01 ile bugün (İstanbul) arasında olmalıdır: bunları adaptör kaynağa gitmeden denetler (ayristirma/gecersiz_url).","type":"object","additionalProperties":false,"required":["url"],"properties":{"url":{"type":"string","pattern":"^https://www\\.resmigazete\\.gov\\.tr/eskiler/([0-9]{4})/([0-9]{2})/([0-9]{8})(?:M[0-9]{1,6})?(?:-[0-9]{1,6})?\\.(?:htm|pdf)(?![\\s\\S])"}}};
-const pattern134 = new RegExp("^https://www\\.resmigazete\\.gov\\.tr/eskiler/([0-9]{4})/([0-9]{2})/([0-9]{8})(?:M[0-9]{1,6})?(?:-[0-9]{1,6})?\\.(?:htm|pdf)(?![\\s\\S])", "u");
+const schema257 = {"description":"Resmî Gazete kalem metni gövdesi = adaptör `kalem_getir` parametreleri. url bir fihrist sonucundaki RGKalemi.url'dir; yalnız https://www.resmigazete.gov.tr/eskiler/YYYY/AA/YYYYAAGG[M<n>][-<N>].(htm|pdf) biçimi kabul edilir (sorgu, parça, kullanıcı bilgisi, bağlantı noktası, `..` ve yüzde kodlaması yok; satır sonu kabul edilmez). Dizin yılı/ayı dosya gününe uymalı, gün takvimde var olmalı ve 1920-01-01 ile bugün (İstanbul) arasında olmalıdır: bunları adaptör kaynağa gitmeden denetler (ayristirma/gecersiz_url).","type":"object","additionalProperties":false,"required":["url"],"properties":{"url":{"type":"string","pattern":"^https://www\\.resmigazete\\.gov\\.tr/eskiler/([0-9]{4})/([0-9]{2})/([0-9]{8})(?:M[0-9]{1,6})?(?:-[0-9]{1,6})?\\.(?:htm|pdf)(?![\\s\\S])"}}};
+const pattern135 = new RegExp("^https://www\\.resmigazete\\.gov\\.tr/eskiler/([0-9]{4})/([0-9]{2})/([0-9]{8})(?:M[0-9]{1,6})?(?:-[0-9]{1,6})?\\.(?:htm|pdf)(?![\\s\\S])", "u");
 
 function validate167(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -2902,7 +2902,7 @@ let data0 = data.url;
 const _errs2 = errors;
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern134.test(data0)){
+if(!pattern135.test(data0)){
 validate167.errors = [{instancePath:instancePath+"/url",schemaPath:"#/properties/url/pattern",keyword:"pattern",params:{pattern: "^https://www\\.resmigazete\\.gov\\.tr/eskiler/([0-9]{4})/([0-9]{2})/([0-9]{8})(?:M[0-9]{1,6})?(?:-[0-9]{1,6})?\\.(?:htm|pdf)(?![\\s\\S])"},message:"must match pattern \""+"^https://www\\.resmigazete\\.gov\\.tr/eskiler/([0-9]{4})/([0-9]{2})/([0-9]{8})(?:M[0-9]{1,6})?(?:-[0-9]{1,6})?\\.(?:htm|pdf)(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -2927,9 +2927,9 @@ return errors === 0;
 validate167.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const resmi_veri__ara = validate168;
-const schema257 = {"description":"Resmî veri kaynağının listesi ya da araması; sayfa 1 tabanlıdır. kimlik tek başına verilir: tek öge. Kimliği uyarlayıcı ayrıca manifestin veri.kimlik kalıbıyla denetler; kaynağın yapamadığı arama istek atılmadan ayristirma/aramasiz_kaynak olur.","type":"object","additionalProperties":false,"properties":{"metin":{"type":"string","pattern":"^[\\s\\S]{1,250}(?![\\s\\S])"},"sayfa":{"type":"integer","minimum":1,"maximum":2000},"kimlik":{"type":"string","pattern":"^[a-z][a-z0-9_]*:[!-~]{1,100}(?![\\s\\S])"}},"allOf":[{"not":{"required":["metin","kimlik"]}},{"not":{"required":["sayfa","kimlik"]}}]};
-const pattern135 = new RegExp("^[\\s\\S]{1,250}(?![\\s\\S])", "u");
-const pattern136 = new RegExp("^[a-z][a-z0-9_]*:[!-~]{1,100}(?![\\s\\S])", "u");
+const schema258 = {"description":"Resmî veri kaynağının listesi ya da araması; sayfa 1 tabanlıdır. kimlik tek başına verilir: tek öge. Kimliği uyarlayıcı ayrıca manifestin veri.kimlik kalıbıyla denetler; kaynağın yapamadığı arama istek atılmadan ayristirma/aramasiz_kaynak olur.","type":"object","additionalProperties":false,"properties":{"metin":{"type":"string","pattern":"^[\\s\\S]{1,250}(?![\\s\\S])"},"sayfa":{"type":"integer","minimum":1,"maximum":2000},"kimlik":{"type":"string","pattern":"^[a-z][a-z0-9_]*:[!-~]{1,100}(?![\\s\\S])"}},"allOf":[{"not":{"required":["metin","kimlik"]}},{"not":{"required":["sayfa","kimlik"]}}]};
+const pattern136 = new RegExp("^[\\s\\S]{1,250}(?![\\s\\S])", "u");
+const pattern137 = new RegExp("^[a-z][a-z0-9_]*:[!-~]{1,100}(?![\\s\\S])", "u");
 
 function validate168(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -3025,7 +3025,7 @@ let data0 = data.metin;
 const _errs8 = errors;
 if(errors === _errs8){
 if(typeof data0 === "string"){
-if(!pattern135.test(data0)){
+if(!pattern136.test(data0)){
 validate168.errors = [{instancePath:instancePath+"/metin",schemaPath:"#/properties/metin/pattern",keyword:"pattern",params:{pattern: "^[\\s\\S]{1,250}(?![\\s\\S])"},message:"must match pattern \""+"^[\\s\\S]{1,250}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -3073,7 +3073,7 @@ let data2 = data.kimlik;
 const _errs12 = errors;
 if(errors === _errs12){
 if(typeof data2 === "string"){
-if(!pattern136.test(data2)){
+if(!pattern137.test(data2)){
 validate168.errors = [{instancePath:instancePath+"/kimlik",schemaPath:"#/properties/kimlik/pattern",keyword:"pattern",params:{pattern: "^[a-z][a-z0-9_]*:[!-~]{1,100}(?![\\s\\S])"},message:"must match pattern \""+"^[a-z][a-z0-9_]*:[!-~]{1,100}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -3103,7 +3103,7 @@ return errors === 0;
 validate168.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const resmi_veri__getir = validate169;
-const schema258 = {"description":"Resmî veri belgesi. adres yalnız liste okunan kaynakta verilir: bir liste satırının bağlantısıdır (yüzde kodlanmış, yazdırılabilir ASCII, en çok 600 karakter); uyarlayıcı onu ayrıca manifestin baglanti kalıbıyla denetler. ilk_metin yalnız cellar'da: birleştirilmiş sürüm yerine ilk yayımlanan metin (giriş gerekçeleri yalnız ondadır).","type":"object","additionalProperties":false,"required":["kimlik"],"properties":{"kimlik":{"type":"string","pattern":"^[a-z][a-z0-9_]*:[!-~]{1,100}(?![\\s\\S])"},"ilk_metin":{"type":"boolean"},"adres":{"type":"string","pattern":"^https://[!-~]{1,592}(?![\\s\\S])"}}};
+const schema259 = {"description":"Resmî veri belgesi. adres yalnız liste okunan kaynakta verilir: bir liste satırının bağlantısıdır (yüzde kodlanmış, yazdırılabilir ASCII, en çok 600 karakter); uyarlayıcı onu ayrıca manifestin baglanti kalıbıyla denetler. ilk_metin yalnız cellar'da: birleştirilmiş sürüm yerine ilk yayımlanan metin (giriş gerekçeleri yalnız ondadır).","type":"object","additionalProperties":false,"required":["kimlik"],"properties":{"kimlik":{"type":"string","pattern":"^[a-z][a-z0-9_]*:[!-~]{1,100}(?![\\s\\S])"},"ilk_metin":{"type":"boolean"},"adres":{"type":"string","pattern":"^https://[!-~]{1,592}(?![\\s\\S])"}}};
 
 function validate169(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -3137,7 +3137,7 @@ let data0 = data.kimlik;
 const _errs2 = errors;
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern136.test(data0)){
+if(!pattern137.test(data0)){
 validate169.errors = [{instancePath:instancePath+"/kimlik",schemaPath:"#/properties/kimlik/pattern",keyword:"pattern",params:{pattern: "^[a-z][a-z0-9_]*:[!-~]{1,100}(?![\\s\\S])"},message:"must match pattern \""+"^[a-z][a-z0-9_]*:[!-~]{1,100}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -3170,7 +3170,7 @@ let data2 = data.adres;
 const _errs6 = errors;
 if(errors === _errs6){
 if(typeof data2 === "string"){
-if(!pattern119.test(data2)){
+if(!pattern120.test(data2)){
 validate169.errors = [{instancePath:instancePath+"/adres",schemaPath:"#/properties/adres/pattern",keyword:"pattern",params:{pattern: "^https://[!-~]{1,592}(?![\\s\\S])"},message:"must match pattern \""+"^https://[!-~]{1,592}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -3201,7 +3201,7 @@ return errors === 0;
 validate169.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const spk__ara = validate170;
-const schema259 = {"description":"SPK bülten listesi: site aramasızdır, her yılın kendi sayfası vardır. yil verilmezse yılı adaptör seçer; sayfa 1 tabanlıdır.","type":"object","additionalProperties":false,"properties":{"yil":{"type":"integer","minimum":2000,"maximum":2100},"sayfa":{"type":"integer","minimum":1,"maximum":50}}};
+const schema260 = {"description":"SPK bülten listesi: site aramasızdır, her yılın kendi sayfası vardır. yil verilmezse yılı adaptör seçer; sayfa 1 tabanlıdır.","type":"object","additionalProperties":false,"properties":{"yil":{"type":"integer","minimum":2000,"maximum":2100},"sayfa":{"type":"integer","minimum":1,"maximum":50}}};
 
 function validate170(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -3291,8 +3291,8 @@ return errors === 0;
 validate170.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const spk__getir = validate171;
-const schema260 = {"description":"SPK bülteni. adres bir liste satırının belge bağlantısıdır (bkz. reklam.getir). Yaptırım verisini sunan ws.spk.gov.tr adresi kabul edilmez.","type":"object","additionalProperties":false,"required":["adres"],"properties":{"adres":{"type":"string","pattern":"^(?=[!-~]{1,600}(?![\\s\\S]))(?![!-~]*(?:\\\\|(?:/|%2[fF]|%5[cC])(?:\\.|%2[eE]){1,2}(?:[/?#]|%2[fF]|%5[cC]|(?![\\s\\S]))))https://spk\\.gov\\.tr/data/[!-~]+(?![\\s\\S])"},"sayi":{"type":"string","pattern":"^[\\s\\S]{1,40}(?![\\s\\S])","description":"Listeden bilinen belge numarası (künyeye yazılır)."}}};
-const pattern139 = new RegExp("^(?=[!-~]{1,600}(?![\\s\\S]))(?![!-~]*(?:\\\\|(?:/|%2[fF]|%5[cC])(?:\\.|%2[eE]){1,2}(?:[/?#]|%2[fF]|%5[cC]|(?![\\s\\S]))))https://spk\\.gov\\.tr/data/[!-~]+(?![\\s\\S])", "u");
+const schema261 = {"description":"SPK bülteni. adres bir liste satırının belge bağlantısıdır (bkz. reklam.getir). Yaptırım verisini sunan ws.spk.gov.tr adresi kabul edilmez.","type":"object","additionalProperties":false,"required":["adres"],"properties":{"adres":{"type":"string","pattern":"^(?=[!-~]{1,600}(?![\\s\\S]))(?![!-~]*(?:\\\\|(?:/|%2[fF]|%5[cC])(?:\\.|%2[eE]){1,2}(?:[/?#]|%2[fF]|%5[cC]|(?![\\s\\S]))))https://spk\\.gov\\.tr/data/[!-~]+(?![\\s\\S])"},"sayi":{"type":"string","pattern":"^[\\s\\S]{1,40}(?![\\s\\S])","description":"Listeden bilinen belge numarası (künyeye yazılır)."}}};
+const pattern140 = new RegExp("^(?=[!-~]{1,600}(?![\\s\\S]))(?![!-~]*(?:\\\\|(?:/|%2[fF]|%5[cC])(?:\\.|%2[eE]){1,2}(?:[/?#]|%2[fF]|%5[cC]|(?![\\s\\S]))))https://spk\\.gov\\.tr/data/[!-~]+(?![\\s\\S])", "u");
 
 function validate171(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -3326,7 +3326,7 @@ let data0 = data.adres;
 const _errs2 = errors;
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern139.test(data0)){
+if(!pattern140.test(data0)){
 validate171.errors = [{instancePath:instancePath+"/adres",schemaPath:"#/properties/adres/pattern",keyword:"pattern",params:{pattern: "^(?=[!-~]{1,600}(?![\\s\\S]))(?![!-~]*(?:\\\\|(?:/|%2[fF]|%5[cC])(?:\\.|%2[eE]){1,2}(?:[/?#]|%2[fF]|%5[cC]|(?![\\s\\S]))))https://spk\\.gov\\.tr/data/[!-~]+(?![\\s\\S])"},message:"must match pattern \""+"^(?=[!-~]{1,600}(?![\\s\\S]))(?![!-~]*(?:\\\\|(?:/|%2[fF]|%5[cC])(?:\\.|%2[eE]){1,2}(?:[/?#]|%2[fF]|%5[cC]|(?![\\s\\S]))))https://spk\\.gov\\.tr/data/[!-~]+(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -3347,7 +3347,7 @@ let data1 = data.sayi;
 const _errs4 = errors;
 if(errors === _errs4){
 if(typeof data1 === "string"){
-if(!pattern120.test(data1)){
+if(!pattern121.test(data1)){
 validate171.errors = [{instancePath:instancePath+"/sayi",schemaPath:"#/properties/sayi/pattern",keyword:"pattern",params:{pattern: "^[\\s\\S]{1,40}(?![\\s\\S])"},message:"must match pattern \""+"^[\\s\\S]{1,40}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -3377,8 +3377,8 @@ return errors === 0;
 validate171.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const untc__ara = validate172;
-const schema261 = {"description":"resmi_veri gövdesinin aynısı; yalnız kimliğin sonundaki devlet adı boşluk, kesme ve Latin harfi taşıyabilir (untc:IV-4:Côte d'Ivoire). Denetim karakteri, yön işareti, < ve > geçmez.","type":"object","additionalProperties":false,"properties":{"metin":{"type":"string","pattern":"^[\\s\\S]{1,250}(?![\\s\\S])"},"sayfa":{"type":"integer","minimum":1,"maximum":2000},"kimlik":{"type":"string","pattern":"^untc:[!-9A-Z_a-z-]{1,20}(:[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ\\u0300-\\u036f ,.'’()-]{1,78})?(?![\\s\\S])"}},"allOf":[{"not":{"required":["metin","kimlik"]}},{"not":{"required":["sayfa","kimlik"]}}]};
-const pattern142 = new RegExp("^untc:[!-9A-Z_a-z-]{1,20}(:[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ\\u0300-\\u036f ,.'’()-]{1,78})?(?![\\s\\S])", "u");
+const schema262 = {"description":"resmi_veri gövdesinin aynısı; yalnız kimliğin sonundaki devlet adı boşluk, kesme ve Latin harfi taşıyabilir (untc:IV-4:Côte d'Ivoire). Denetim karakteri, yön işareti, < ve > geçmez.","type":"object","additionalProperties":false,"properties":{"metin":{"type":"string","pattern":"^[\\s\\S]{1,250}(?![\\s\\S])"},"sayfa":{"type":"integer","minimum":1,"maximum":2000},"kimlik":{"type":"string","pattern":"^untc:[!-9A-Z_a-z-]{1,20}(:[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ\\u0300-\\u036f ,.'’()-]{1,78})?(?![\\s\\S])"}},"allOf":[{"not":{"required":["metin","kimlik"]}},{"not":{"required":["sayfa","kimlik"]}}]};
+const pattern143 = new RegExp("^untc:[!-9A-Z_a-z-]{1,20}(:[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ\\u0300-\\u036f ,.'’()-]{1,78})?(?![\\s\\S])", "u");
 
 function validate172(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -3474,7 +3474,7 @@ let data0 = data.metin;
 const _errs8 = errors;
 if(errors === _errs8){
 if(typeof data0 === "string"){
-if(!pattern135.test(data0)){
+if(!pattern136.test(data0)){
 validate172.errors = [{instancePath:instancePath+"/metin",schemaPath:"#/properties/metin/pattern",keyword:"pattern",params:{pattern: "^[\\s\\S]{1,250}(?![\\s\\S])"},message:"must match pattern \""+"^[\\s\\S]{1,250}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -3522,7 +3522,7 @@ let data2 = data.kimlik;
 const _errs12 = errors;
 if(errors === _errs12){
 if(typeof data2 === "string"){
-if(!pattern142.test(data2)){
+if(!pattern143.test(data2)){
 validate172.errors = [{instancePath:instancePath+"/kimlik",schemaPath:"#/properties/kimlik/pattern",keyword:"pattern",params:{pattern: "^untc:[!-9A-Z_a-z-]{1,20}(:[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ\\u0300-\\u036f ,.'’()-]{1,78})?(?![\\s\\S])"},message:"must match pattern \""+"^untc:[!-9A-Z_a-z-]{1,20}(:[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ\\u0300-\\u036f ,.'’()-]{1,78})?(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -3552,7 +3552,7 @@ return errors === 0;
 validate172.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const untc__getir = validate173;
-const schema262 = {"description":"Devletin satırı; kimlik ara'daki gibidir.","type":"object","additionalProperties":false,"required":["kimlik"],"properties":{"kimlik":{"type":"string","pattern":"^untc:[!-9A-Z_a-z-]{1,20}(:[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ\\u0300-\\u036f ,.'’()-]{1,78})?(?![\\s\\S])"}}};
+const schema263 = {"description":"Devletin satırı; kimlik ara'daki gibidir.","type":"object","additionalProperties":false,"required":["kimlik"],"properties":{"kimlik":{"type":"string","pattern":"^untc:[!-9A-Z_a-z-]{1,20}(:[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ\\u0300-\\u036f ,.'’()-]{1,78})?(?![\\s\\S])"}}};
 
 function validate173(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -3586,7 +3586,7 @@ let data0 = data.kimlik;
 const _errs2 = errors;
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern142.test(data0)){
+if(!pattern143.test(data0)){
 validate173.errors = [{instancePath:instancePath+"/kimlik",schemaPath:"#/properties/kimlik/pattern",keyword:"pattern",params:{pattern: "^untc:[!-9A-Z_a-z-]{1,20}(:[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ\\u0300-\\u036f ,.'’()-]{1,78})?(?![\\s\\S])"},message:"must match pattern \""+"^untc:[!-9A-Z_a-z-]{1,20}(:[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ\\u0300-\\u036f ,.'’()-]{1,78})?(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -3611,9 +3611,9 @@ return errors === 0;
 validate173.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const uyusmazlik__ara = validate174;
-const schema263 = {"description":"Uyuşmazlık Mahkemesi listesi ve araması: en çok bir alan; hiçbiri verilmezse sitenin listesi okunur. esas_no ve karar_no YYYY/N.","type":"object","additionalProperties":false,"maxProperties":1,"properties":{"metin":{"type":"string","pattern":"^[\\s\\S]{1,255}(?![\\s\\S])"},"esas_no":{"type":"string","pattern":"^[0-9]{4}/[0-9]{1,6}(?![\\s\\S])"},"karar_no":{"type":"string","pattern":"^[0-9]{4}/[0-9]{1,6}(?![\\s\\S])"}}};
-const pattern144 = new RegExp("^[\\s\\S]{1,255}(?![\\s\\S])", "u");
-const pattern145 = new RegExp("^[0-9]{4}/[0-9]{1,6}(?![\\s\\S])", "u");
+const schema264 = {"description":"Uyuşmazlık Mahkemesi listesi ve araması: en çok bir alan; hiçbiri verilmezse sitenin listesi okunur. esas_no ve karar_no YYYY/N.","type":"object","additionalProperties":false,"maxProperties":1,"properties":{"metin":{"type":"string","pattern":"^[\\s\\S]{1,255}(?![\\s\\S])"},"esas_no":{"type":"string","pattern":"^[0-9]{4}/[0-9]{1,6}(?![\\s\\S])"},"karar_no":{"type":"string","pattern":"^[0-9]{4}/[0-9]{1,6}(?![\\s\\S])"}}};
+const pattern145 = new RegExp("^[\\s\\S]{1,255}(?![\\s\\S])", "u");
+const pattern146 = new RegExp("^[0-9]{4}/[0-9]{1,6}(?![\\s\\S])", "u");
 
 function validate174(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -3646,7 +3646,7 @@ let data0 = data.metin;
 const _errs2 = errors;
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern144.test(data0)){
+if(!pattern145.test(data0)){
 validate174.errors = [{instancePath:instancePath+"/metin",schemaPath:"#/properties/metin/pattern",keyword:"pattern",params:{pattern: "^[\\s\\S]{1,255}(?![\\s\\S])"},message:"must match pattern \""+"^[\\s\\S]{1,255}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -3667,7 +3667,7 @@ let data1 = data.esas_no;
 const _errs4 = errors;
 if(errors === _errs4){
 if(typeof data1 === "string"){
-if(!pattern145.test(data1)){
+if(!pattern146.test(data1)){
 validate174.errors = [{instancePath:instancePath+"/esas_no",schemaPath:"#/properties/esas_no/pattern",keyword:"pattern",params:{pattern: "^[0-9]{4}/[0-9]{1,6}(?![\\s\\S])"},message:"must match pattern \""+"^[0-9]{4}/[0-9]{1,6}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -3688,7 +3688,7 @@ let data2 = data.karar_no;
 const _errs6 = errors;
 if(errors === _errs6){
 if(typeof data2 === "string"){
-if(!pattern145.test(data2)){
+if(!pattern146.test(data2)){
 validate174.errors = [{instancePath:instancePath+"/karar_no",schemaPath:"#/properties/karar_no/pattern",keyword:"pattern",params:{pattern: "^[0-9]{4}/[0-9]{1,6}(?![\\s\\S])"},message:"must match pattern \""+"^[0-9]{4}/[0-9]{1,6}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -3719,7 +3719,7 @@ return errors === 0;
 validate174.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const uyusmazlik__getir = validate175;
-const schema264 = {"description":"Uyuşmazlık Mahkemesi kararı, esas numarasıyla (YYYY/N): belgenin adresi ondan kurulur.","type":"object","additionalProperties":false,"required":["esas_no"],"properties":{"esas_no":{"type":"string","pattern":"^[0-9]{4}/[0-9]{1,6}(?![\\s\\S])"}}};
+const schema265 = {"description":"Uyuşmazlık Mahkemesi kararı, esas numarasıyla (YYYY/N): belgenin adresi ondan kurulur.","type":"object","additionalProperties":false,"required":["esas_no"],"properties":{"esas_no":{"type":"string","pattern":"^[0-9]{4}/[0-9]{1,6}(?![\\s\\S])"}}};
 
 function validate175(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -3753,7 +3753,7 @@ let data0 = data.esas_no;
 const _errs2 = errors;
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern145.test(data0)){
+if(!pattern146.test(data0)){
 validate175.errors = [{instancePath:instancePath+"/esas_no",schemaPath:"#/properties/esas_no/pattern",keyword:"pattern",params:{pattern: "^[0-9]{4}/[0-9]{1,6}(?![\\s\\S])"},message:"must match pattern \""+"^[0-9]{4}/[0-9]{1,6}(?![\\s\\S])"+"\""}];
 return false;
 }
@@ -3778,7 +3778,7 @@ return errors === 0;
 validate175.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const yargitay__ara = validate176;
-const schema265 = {"description":"Yargıtay karar arama gövdesi = adaptör `ara` parametreleri. `metin` ya da `esas_yil` + `esas_sira` verilmelidir (yoksa adaptör ayristirma/sorgu_eksik verir). metin kırpılır; 3–250 karakter, ≤ 30 kelime ve `*` içermemelidir (adaptör denetler: ayristirma/sorgu_sinir_disi). Esas/karar parametreleri kaynağa gitmez: searchText `<esas_yil>/<esas_sira>` olur ve sonuç istemci tarafında süzülür (istemci_tarafi_suzme uyarısı; toplam süzme sonrası sayfa sayısıdır). Ad listeleri sözlükle uuid'ye çevrilir (bilinmeyen_ad / belirsiz_ad). Tarihler YYYY-AA-GG; biri verilirse adaptör diğer ucu tamamlar. sayfa 0 tabanlıdır; boyut 100'ü aşarsa adaptör kırpar ve boyut_kirpildi verir (reddetmez); (sayfa+1)*boyut > 1000 ise kaynağa istek atılmaz ve sonuc_tavani_kesildi verilir.","type":"object","additionalProperties":false,"anyOf":[{"required":["metin"]},{"required":["esas_yil","esas_sira"]}],"properties":{"metin":{"type":"string"},"mahkeme_turu_adlari":{"type":"array","minItems":1,"maxItems":50,"items":{"type":"string","pattern":"\\S"},"description":"Yargıtay mahkeme türü başlıkları (sozluk `mahkeme-turleri`). Büyük/küçük harf ve boşluk yok sayılır; önce tam başlık eşleşir. Önek taşımayan ad, tam başlık yoksa \"(Kapatılan)\" öneki atılarak da eşleşir; önekli ad yalnız tam başlığa eşleşir (yoksa bilinmeyen_ad)."},"daire_adlari":{"type":"array","minItems":1,"maxItems":50,"items":{"type":"string","pattern":"\\S"},"description":"Yargıtay daire başlıkları (sozluk `daireler`). Büyük/küçük harf ve boşluk yok sayılır; önce tam başlık eşleşir (etkin \"9. Hukuk Dairesi\", kapalı \"(Kapatılan) 9. Hukuk Dairesi\"). Önek taşımayan ad, tam başlık yoksa \"(Kapatılan)\" öneki atılarak da eşleşir; önekli ad yalnız tam başlığa eşleşir (yoksa bilinmeyen_ad, etkine düşmez). Kazanan basamakta birden çok uuid varsa belirsiz_ad."},"tarih_min":{"$ref":"zarf.schema.json#/$defs/Tarih"},"tarih_max":{"$ref":"zarf.schema.json#/$defs/Tarih"},"esas_yil":{"type":"integer","minimum":1},"esas_sira":{"type":"integer","minimum":1},"karar_yil":{"type":"integer","minimum":1},"karar_sira":{"type":"integer","minimum":1},"sayfa":{"type":"integer","minimum":0},"boyut":{"type":"integer","minimum":1}}};
+const schema266 = {"description":"Yargıtay karar arama gövdesi = adaptör `ara` parametreleri. `metin` ya da `esas_yil` + `esas_sira` verilmelidir (yoksa adaptör ayristirma/sorgu_eksik verir). metin kırpılır; 3–250 karakter, ≤ 30 kelime ve `*` içermemelidir (adaptör denetler: ayristirma/sorgu_sinir_disi). Esas/karar parametreleri kaynağa gitmez: searchText `<esas_yil>/<esas_sira>` olur ve sonuç istemci tarafında süzülür (istemci_tarafi_suzme uyarısı; toplam süzme sonrası sayfa sayısıdır). Ad listeleri sözlükle uuid'ye çevrilir (bilinmeyen_ad / belirsiz_ad). Tarihler YYYY-AA-GG; biri verilirse adaptör diğer ucu tamamlar. sayfa 0 tabanlıdır; boyut 100'ü aşarsa adaptör kırpar ve boyut_kirpildi verir (reddetmez); (sayfa+1)*boyut > 1000 ise kaynağa istek atılmaz ve sonuc_tavani_kesildi verilir.","type":"object","additionalProperties":false,"anyOf":[{"required":["metin"]},{"required":["esas_yil","esas_sira"]}],"properties":{"metin":{"type":"string"},"mahkeme_turu_adlari":{"type":"array","minItems":1,"maxItems":50,"items":{"type":"string","pattern":"\\S"},"description":"Yargıtay mahkeme türü başlıkları (sozluk `mahkeme-turleri`). Büyük/küçük harf ve boşluk yok sayılır; önce tam başlık eşleşir. Önek taşımayan ad, tam başlık yoksa \"(Kapatılan)\" öneki atılarak da eşleşir; önekli ad yalnız tam başlığa eşleşir (yoksa bilinmeyen_ad)."},"daire_adlari":{"type":"array","minItems":1,"maxItems":50,"items":{"type":"string","pattern":"\\S"},"description":"Yargıtay daire başlıkları (sozluk `daireler`). Büyük/küçük harf ve boşluk yok sayılır; önce tam başlık eşleşir (etkin \"9. Hukuk Dairesi\", kapalı \"(Kapatılan) 9. Hukuk Dairesi\"). Önek taşımayan ad, tam başlık yoksa \"(Kapatılan)\" öneki atılarak da eşleşir; önekli ad yalnız tam başlığa eşleşir (yoksa bilinmeyen_ad, etkine düşmez). Kazanan basamakta birden çok uuid varsa belirsiz_ad."},"tarih_min":{"$ref":"zarf.schema.json#/$defs/Tarih"},"tarih_max":{"$ref":"zarf.schema.json#/$defs/Tarih"},"esas_yil":{"type":"integer","minimum":1},"esas_sira":{"type":"integer","minimum":1},"karar_yil":{"type":"integer","minimum":1},"karar_sira":{"type":"integer","minimum":1},"sayfa":{"type":"integer","minimum":0},"boyut":{"type":"integer","minimum":1}}};
 
 function validate176(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -3851,7 +3851,7 @@ if(errors === 0){
 if(data && typeof data == "object" && !Array.isArray(data)){
 const _errs4 = errors;
 for(const key0 in data){
-if(!(func1.call(schema265.properties, key0))){
+if(!(func1.call(schema266.properties, key0))){
 validate176.errors = [{instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"}];
 return false;
 break;
@@ -4180,7 +4180,7 @@ return errors === 0;
 validate176.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const yargitay__getir = validate177;
-const schema268 = {"description":"Yargıtay karar metni gövdesi = adaptör `getir` parametreleri. uuid bir arama sonucundaki karar kimliğidir (`yargitay:<uuid>`'den ayrıştırılır); üretilmez ve sırayla taranmaz.","type":"object","additionalProperties":false,"required":["uuid"],"properties":{"uuid":{"type":"string","pattern":"^[A-Za-z0-9-]{1,64}$"}}};
+const schema269 = {"description":"Yargıtay karar metni gövdesi = adaptör `getir` parametreleri. uuid bir arama sonucundaki karar kimliğidir (`yargitay:<uuid>`'den ayrıştırılır); üretilmez ve sırayla taranmaz.","type":"object","additionalProperties":false,"required":["uuid"],"properties":{"uuid":{"type":"string","pattern":"^[A-Za-z0-9-]{1,64}$"}}};
 
 function validate177(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -4214,7 +4214,7 @@ let data0 = data.uuid;
 const _errs2 = errors;
 if(errors === _errs2){
 if(typeof data0 === "string"){
-if(!pattern98.test(data0)){
+if(!pattern99.test(data0)){
 validate177.errors = [{instancePath:instancePath+"/uuid",schemaPath:"#/properties/uuid/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9-]{1,64}$"},message:"must match pattern \""+"^[A-Za-z0-9-]{1,64}$"+"\""}];
 return false;
 }
@@ -4239,7 +4239,7 @@ return errors === 0;
 validate177.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const yargitay__sozluk = validate178;
-const schema269 = {"description":"Yargıtay sözlüğü gövdesi = adaptör `sozluk` parametreleri: başlık → uuid eşlemesi (24 saat önbellekli). Yanıt {\"sonuc\": {\"sozluk\": {...}}} biçimindedir.","type":"object","additionalProperties":false,"required":["ad"],"properties":{"ad":{"enum":["mahkeme-turleri","daireler"]}}};
+const schema270 = {"description":"Yargıtay sözlüğü gövdesi = adaptör `sozluk` parametreleri: başlık → uuid eşlemesi (24 saat önbellekli). Yanıt {\"sonuc\": {\"sozluk\": {...}}} biçimindedir.","type":"object","additionalProperties":false,"required":["ad"],"properties":{"ad":{"enum":["mahkeme-turleri","daireler"]}}};
 
 function validate178(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -4271,7 +4271,7 @@ if(_errs1 === errors){
 if(data.ad !== undefined){
 let data0 = data.ad;
 if(!((data0 === "mahkeme-turleri") || (data0 === "daireler"))){
-validate178.errors = [{instancePath:instancePath+"/ad",schemaPath:"#/properties/ad/enum",keyword:"enum",params:{allowedValues: schema269.properties.ad.enum},message:"must be equal to one of the allowed values"}];
+validate178.errors = [{instancePath:instancePath+"/ad",schemaPath:"#/properties/ad/enum",keyword:"enum",params:{allowedValues: schema270.properties.ad.enum},message:"must be equal to one of the allowed values"}];
 return false;
 }
 }

@@ -2,11 +2,12 @@
 import { describe, expect, test } from "vitest";
 
 import { KarsiTezGirdisi } from "../../src/araclar/karsi-tez";
+import { MevzuatAraGirdisi } from "../../src/araclar/mevzuat";
 import { BEKCI_RETLERI } from "../../src/bekci-reddi";
 import { KararAraGirdisi } from "../../src/federasyon";
 import type { ArsivSonu } from "../../src/karsi-tez/aday";
 import type { GrupImleri } from "../../src/karsi-tez/grupla";
-import { kapsamCumleleri, nedenYaz, sonrakiAdim, soylenemeyenCumleleri, type KapsamDurumu, type ListeDurumu } from "../../src/karsi-tez/metinler";
+import { kapsamCumleleri, konuYolu, nedenYaz, sonrakiAdim, soylenemeyenCumleleri, type KapsamDurumu, type ListeDurumu } from "../../src/karsi-tez/metinler";
 import { KarsiTezSonucu, SEBEPLER } from "../../src/tipler";
 import { yasakSozBul } from "../yardimci/yasak-sozler";
 
@@ -28,6 +29,8 @@ const DURUM: KapsamDurumu = {
   dislamaVar: false,
   tekSoz: false,
   konuTirnakli: false,
+  konuKisa: false,
+  kisaKonu: null,
   canliToplam: 85,
   canliDonem: { bas: "2026-09-01", bit: "2027-03-01", sonAltiAy: true },
   canliEksik: null,
@@ -894,15 +897,35 @@ test("konusunun_yeri_yuzunden_gosterilmeyenler_sayilariyla_yazar", () => {
 });
 
 test("ana_liste_bossa_ilk_cumle_bunu_ve_sonraki_adimi_soyler", () => {
-  const [ilk] = kapsamCumleleri({ ...DURUM, anaBos: { okunamayan: 0, adim: sonrakiAdim("karar_ara aracına aynı konuyu yazın", null) } });
+  const YOL = konuYolu("uzun bir konu", false, null);
+  const [ilk] = kapsamCumleleri({ ...DURUM, anaBos: { okunamayan: 0, adim: sonrakiAdim("karar_ara aracına aynı konuyu yazın", null, YOL) } });
   expect(ilk).toBe("Ana liste (sonuc_gruplari) boş: konusu mahkemenin kendi gerekçesinde geçen Yargıtay dairesi kararı bulunamadı. İlgisi ölçülmeyen kararlar onun yerini tutmaz. Sonraki adım: konuyu gerekçede geçecek 2–3 sözcükle yeniden sorun ya da bütün künyeler için karar_ara aracına aynı konuyu yazın.");
   expect(yasakSozBul(ilk!)).toEqual([]);
-  expect(sonrakiAdim(null, null)).toBe("sonraki adım: konuyu gerekçede geçecek 2–3 sözcükle yeniden sorun");
+  expect(sonrakiAdim(null, null, YOL)).toBe("sonraki adım: konuyu gerekçede geçecek 2–3 sözcükle yeniden sorun");
+  // Uzun konuda neden boş kaldığı ve yazılacak söz.
+  const kisa = konuYolu("psikolojik taciz nedeniyle tazminat", false, { konu: "psikolojik taciz", atilan: ["tazminat"] });
+  expect(sonrakiAdim("karar_ara aracına aynı konuyu yazın", null, kisa)).toBe('sonraki adım: konunun bütün sözcükleri gerekçenin tek cümlesinde aranır; daha kısa konuyla yeniden sorun (örn. konu: "psikolojik taciz"; gelen kararda atılan sözcükleri ayrıca arayın: tazminat) ya da bütün künyeler için karar_ara aracına aynı konuyu yazın');
+  expect(konuYolu("boşanma nedeniyle tazminat", false, { konu: "boşanma tazminat", atilan: [] })).toContain('(örn. konu: "boşanma tazminat")');
+  // Konu zaten kısaysa kısaltmak önerilmez: hangi araç, hangi söz.
+  const kisaysa = konuYolu("ziynet alacağı", true, null);
+  expect(kisaysa).toBe('mevzuat_ara {"ifade":"ziynet alacağı"} ile kanundaki sözü ve maddeyi bulup konu ya da maddeler alanıyla yeniden sorun');
+  expect(MevzuatAraGirdisi.safeParse(JSON.parse(/mevzuat_ara (\{[^}]*\})/u.exec(kisaysa)![1]!)).success).toBe(true);
+  expect(konuYolu(null, false, null)).toBe("konu alanına 2–3 sözcük yazarak yeniden sorun");
+  // Okunanların çoğu Danıştay kararıysa konuyu kısaltmak listeyi doldurmaz: hangi araç, hangi söz. Kaynak kendi sınırını koyduysa karar_ara da düşer, önerilmez.
+  const adim = sonrakiAdim("karar_ara {}", "danistay", kisa);
+  expect(adim).toBe("sonraki adım: okunan kararların çoğu Danıştay kararıdır, ana listeye girmez; karar_ara {} ile arayıp karar_getir ile metinlerini okuyun");
+  expect(yasakSozBul(adim)).toEqual([]);
+  expect(sonrakiAdim(null, "danistay", kisa)).toContain('(örn. konu: "psikolojik taciz"');
+  // Süzgeç hepsini elediyse öneri konunun kendi sözcükleriyledir.
+  expect(kapsam({ ...SIFIR, kisaKonu: "kasko sigortası" })).toContain("yeniden yazın (örn. kasko sigortası).");
+  // İki sözcüklü konuya «2–4 sözcükle yazın» denmez, ilgisiz örnek verilmez.
+  expect(kapsam({ ...SIFIR, konuKisa: true })).toContain("eş anlamlısı aranmaz: başka sözcükle yeniden sorun.");
+  expect(kapsam({ ...SIFIR, konuKisa: true })).not.toMatch(/2–4 sözcük|tahliye taahhüdü/);
   // Yalnız Danıştay ya da genel kurul sorulduysa başka sözcük ana listeyi doldurmaz.
-  expect(sonrakiAdim("karar_ara aracına aynı konuyu yazın", "gruplanmaz")).toBe("sonraki adım: sorulan mahkemenin kararları ana listeye girmez, aynı konuyu mahkeme yazmadan sorun ya da bütün künyeler için karar_ara aracına aynı konuyu yazın");
+  expect(sonrakiAdim("karar_ara aracına aynı konuyu yazın", "gruplanmaz", YOL)).toBe("sonraki adım: sorulan mahkemenin kararları ana listeye girmez, aynı konuyu mahkeme yazmadan sorun ya da bütün künyeler için karar_ara aracına aynı konuyu yazın");
   expect(kapsamCumleleri(DURUM).join(" ")).not.toContain("Ana liste");
   // Karar bulundu ama sonucu okunamadı: «bulunamadı» denmez, konuyu yeniden yazmak önerilmez.
-  const [okunamadi] = kapsamCumleleri({ ...DURUM, anaBos: { okunamayan: 2, adim: sonrakiAdim("karar_ara aracına aynı konuyu yazın", "sonucu_okunamadi") } });
+  const [okunamadi] = kapsamCumleleri({ ...DURUM, anaBos: { okunamayan: 2, adim: sonrakiAdim("karar_ara aracına aynı konuyu yazın", "sonucu_okunamadi", YOL) } });
   expect(okunamadi).toBe("Ana liste (sonuc_gruplari) boş: konusu mahkemenin kendi gerekçesinde geçen 2 Yargıtay dairesi kararı var, hiçbirinin sonucu okunamadı. İlgisi ölçülmeyen kararlar onun yerini tutmaz. Sonraki adım: kararları bulmak için karar_ara aracına aynı konuyu yazın, sonuçlarını karar_getir ile metinden okuyun.");
 });
 

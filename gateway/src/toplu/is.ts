@@ -48,7 +48,7 @@ export function atifHukmu(s: DogrulamaSonucu, isaret: { kapsamEksik: boolean; ih
  */
 export type NedenHali = "kismen" | "kurum_bagli_degil" | "kaynak_bagli_degil" | "yalniz_arsiv" | "arsiv";
 
-/** Belgenin metni neden yanıtta değil: kurum hiç vermiyor (SPK) ya da belgesi okunamadı (dosyanın biçimi okunmuyor ya da bu dosya açılamadı; tekli araç da ikisini ayırmaz). */
+/** Belgenin metni neden yanıtta değil: kurum hiç vermiyor (RTÜK) ya da belgesi okunamadı (dosyanın biçimi okunmuyor ya da bu dosya açılamadı; tekli araç da ikisini ayırmaz). */
 export type Metinsizlik = "verilmiyor" | "okunamadi";
 
 /** Dökümün bir iş için bildiği her şey. Yanıt kısaltıldıktan SONRA kurulur: `gosterilen` yanıtta kalan kayıt sayısıdır. */

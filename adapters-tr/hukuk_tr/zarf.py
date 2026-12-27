@@ -111,7 +111,7 @@ BILINEN_UYARILAR = (
     "metin_karsilastirilamadi",
     # toplu iş (kapı: toplu_sorgu)
     "toplu_eksik",
-    # Reklam Kurulu metninde ya da Uyuşmazlık Mahkemesi kararında açık kalmış bir kişi adı olabilir (bilgidir)
+    # Reklam Kurulu metninde, SPK bülteninde ya da Uyuşmazlık Mahkemesi kararında açık kalmış bir kişi adı olabilir (bilgidir)
     "ucuncu_kisi_adi_kalabilir",
     # açılan kurum belgesinin kendi numarası okunamadı: istenen belge olduğu doğrulanamadı (kapı: karar_getir, kurum_karari_getir, toplu_sorgu)
     "kimlik_dogrulanamadi",
@@ -780,6 +780,8 @@ class UyumKuralOzeti(_Taban):
     celiski_notu_var: bool
     istisna_sayisi: Sayac
     parametre_sayisi: Sayac
+    # kuralın dayandığı maddelerin kısa yazımı (`6698 m.5, m.6`); eski yanıtta yoktur
+    madde: str | None = None
 
 
 class UyumKuralGrubu(_Taban):
@@ -1283,14 +1285,30 @@ class TarihceYururlugu(_Taban):
     maddeler: str | None
 
 
+class TarihceGazetesi(_Taban):
+    gun: Tarih
+    sayi: str | None
+
+
 class TarihceKaydi(_Taban):
-    """Bir düzenlemenin bu yasada yaptığı bütün değişiklikler. `tarih` kabul ya da karar günüdür, yürürlük günü değildir."""
+    """Bir düzenlemenin bu yasada yaptığı bütün değişiklikler. `tarih` kabul ya da karar günüdür, yürürlük günü değildir.
+
+    `resmi_gazete` iptal kararının yayımlandığı gazetedir; notta yazmıyorsa çıktıya yazılmaz ve null olamaz.
+    """
 
     tarih: Tarih | None
     tarih_turu: Literal["kabul", "karar", "resmi_gazete"] | None
     degistiren: TarihceDegistireni
     degisiklikler: list[TarihceDegisikligi]
     yururluk: list[TarihceYururlugu]
+    resmi_gazete: TarihceGazetesi = None  # varsayılan denetlenmez; açıkça yazılan null reddedilir
+
+    @model_serializer(mode="wrap")
+    def _bos_gazeteyi_yazma(self, isleyici: Any) -> dict[str, Any]:
+        veri = isleyici(self)
+        if veri.get("resmi_gazete", 0) is None:
+            del veri["resmi_gazete"]
+        return veri
 
 
 class TarihceSayimi(_Taban):

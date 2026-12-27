@@ -9,7 +9,6 @@ import type { ArsivBaglami } from "../arsiv/baglam";
 import type { KanunKaydi } from "../arsiv/kanun-numarasi";
 import { istanbulZamani } from "../gun";
 import type { TarihceKaydi } from "../tipler";
-import { aymUri, kanunUri, mevzuatUri } from "../tr-uri";
 import { trKucuk } from "../turkce";
 import { tarihceKur, type Tarihce, type TarihceDegisikligi, type TarihceKaydi as Kayit } from "./tarihce";
 import { kapi } from "./tarihce-kopru";
@@ -114,10 +113,10 @@ export async function kayitlariYaz(ab: ArsivBaglami, kayitlar: readonly Kayit[],
     if (tur === "kanun" && no !== null && gun !== null) {
       const guncel = gun >= YENI_SERI_GUNU;
       ad = (guncel ? adlar.get(no)?.guncel : adlar.get(no)?.eski)?.ad ?? null;
-      tr_uri = guncel ? kanunUri(no) : null;
-    } else if (tur === "khk" && no !== null) tr_uri = mevzuatUri("khk", no);
-    else if (tur === "aym") tr_uri = aymUri("norm", /\d{4}\/\d+/.exec(no ?? "")?.[0]);
-    return { tarih: k.tarih, tarih_turu: k.gunTuru, degistiren: { tur, no, ad, tr_uri }, degisiklikler: degisiklikleriYaz(k.degisiklikler, ayrintili), yururluk: k.yururluk.map(({ gun, metin, maddeler }) => ({ gun, metin, maddeler })) };
+      tr_uri = guncel ? kapi.kanunUri(no) : null;
+    } else if (tur === "khk" && no !== null) tr_uri = kapi.mevzuatUri("khk", no);
+    else if (tur === "aym") tr_uri = kapi.aymUri("norm", /\d{4}\/\d+/.exec(no ?? "")?.[0]);
+    return { tarih: k.tarih, tarih_turu: k.gunTuru, degistiren: { tur, no, ad, tr_uri }, degisiklikler: degisiklikleriYaz(k.degisiklikler, ayrintili), yururluk: k.yururluk.map(({ gun, metin, maddeler }) => ({ gun, metin, maddeler })), ...(k.resmiGazete === null ? {} : { resmi_gazete: k.resmiGazete }) };
   });
 }
 

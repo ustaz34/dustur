@@ -2,7 +2,8 @@
 
 import { describe, expect, test } from "vitest";
 
-import { BEKLEME_AZAMI_MS, bekciReddi, bekciReddiNotu } from "../src/bekci-reddi";
+import { BEKLEME_AZAMI_MS, bekciReddi, bekciReddiNotu, yanitsizMi } from "../src/bekci-reddi";
+import { KAYNAK_ARIZASI } from "../src/kaynak/sabitler";
 import { manifestler } from "../src/manifestler";
 import type { CagriSonucu } from "../src/tipler";
 
@@ -22,6 +23,18 @@ describe("bekciReddi", () => {
   ])("%s bekçinin reddi değildir: kodu da cümlesi de yok", (_ad, sonuc) => {
     expect(bekciReddi(sonuc)).toBeNull();
     expect(bekciReddiNotu("bedesten", sonuc)).toBeNull();
+  });
+});
+
+describe("kaynağın kendi arızası", () => {
+  test("bekcinin_reddi_degildir_ama_ajana_anlatilir", () => {
+    const ariza = { tamam: false, sebep: "http_503", ayrinti: KAYNAK_ARIZASI } as const;
+    expect([bekciReddi(ariza), yanitsizMi(ariza)]).toEqual([null, true]);
+    expect(bekciReddiNotu("bedesten", ariza)).toBe("bedesten: kaynağın kendi sunucusu hata veriyor, sizin sorgunuzla ilgisi yok; kaydın olmadığını göstermez, biraz sonra yeniden deneyin");
+  });
+  test("yanitsizlik_yalniz_zaman_asimi_ve_arizadir", () => {
+    const sonuclar = [{ tamam: false, sebep: "zaman_asimi" }, { tamam: false, sebep: "http_503" }, { tamam: false, sebep: "ayristirma" }, { tamam: false, sebep: "hiz_siniri", ayrinti: "jeton_yok" }, { tamam: true }] as const;
+    expect(sonuclar.map((s) => yanitsizMi(s))).toEqual([true, false, false, false, false]);
   });
 });
 

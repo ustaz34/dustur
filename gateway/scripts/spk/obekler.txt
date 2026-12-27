@@ -1,0 +1,491 @@
+# SPK bülteninde görünen öbekler. Elle, sermaye piyasası mevzuatının genel bilgisinden yazıldı; bültenden kişi, şirket ya da fon adı alınmadı. `reklam/obekler.txt` ile `karar/obekler.txt`e ektir. Okuyan: scripts/spk-sozluk.mjs.
+# Küçük harfle yazılan öbek metinde her yazımda eşleşir. Sondaki `+`: son sözcük ek alabilir. Öbekler yan yana gelerek uzun tebliğ adlarını kurar: `yatırım fonlarına ilişkin esaslar` + `tebliği`.
+# `# == tek sözcükler`den sonrası tek sözcüklerdir, boşlukla ayrılır; gizli bir sözün hemen ardında görünmezler.
+# `# == unvan`dan sonrası unvan sözleridir: yalnız ardından şirket ya da fon eki gelen unvanın içinde görünür (`[…] Yatırım Menkul Değerler AŞ`). İçlerinde soyadı da olan vardır (`yatırım`), eki görmeden gösterilmezler.
+# Sonraki bölümler görünen söz listesi değildir; ne için oldukları başlıklarında yazar.
+# Buraya kişi, şirket, fon ve yer adı ile soyadı olarak sık kullanılan sözcük (`demir`, `çelik`, `altın`, `yıldız`) yazılmaz.
+
+# --- kurumlar ve belgeler
+sermaye piyasası kurulu+
+sermaye piyasası kanun+
+sermaye piyasası mevzuatı+
+sermaye piyasası araçları+
+sermaye piyasası aracı+
+sermaye piyasası faaliyetleri+
+sermaye piyasası kurumları+
+sermaye piyasası kurumu+
+sermaye piyasası+
+sermaye piyasasında
+sermaye piyasaları+
+kurul karar organı+
+kurul kararı+
+kurul kararları+
+kurul kaydı+
+kurul bülteni+
+haftalık bülten+
+ilke kararı+
+ilke kararları+
+duyuru ve ilke kararları+
+türkiye sermaye piyasaları birliği+
+türkiye değerleme uzmanları birliği+
+merkezi kayıt kuruluşu+
+merkezi takas kuruluşu+
+yatırımcı tazmin merkezi+
+yatırımcı tazmin merkezine
+kamuyu aydınlatma platformu+
+elektronik genel kurul sistemi+
+türkiye cumhuriyet merkez bankası+
+bankacılık düzenleme ve denetleme kurumu+
+bankacılık düzenleme ve denetleme kurulu+
+enerji piyasası düzenleme kurumu+
+enerji piyasası düzenleme kurulu+
+kamu gözetimi, muhasebe ve denetim standartları kurumu+
+kamu gözetimi muhasebe ve denetim standartları kurumu+
+mali suçları araştırma kurulu+
+sigortacılık ve özel emeklilik düzenleme ve denetleme kurumu+
+tasarruf mevduatı sigorta fonu+
+bilgi teknolojileri ve iletişim kurumu+
+rekabet kurumu+
+ticaret sicili+
+ticaret sicil müdürlük+
+türkiye ticaret sicili gazetesi+
+borsa yönetim kurulu+
+türkiye muhasebe standartları+
+türkiye finansal raporlama standartları+
+türkiye denetim standartları+
+uluslararası değerleme standartları+
+
+# --- tebliğ adları ve parçaları
+pay tebliğ+
+borçlanma araçları tebliğ+
+kira sertifikaları tebliğ+
+özel durumlar tebliğ+
+özel durumlar rehber+
+özel durumlar
+özel durum+
+özel durum açıklaması+
+özel durum açıklamaları+
+önemli nitelikteki işlemler
+önemli nitelikteki işlemlere ilişkin ortak esaslar
+ayrılma hakkı+
+birleşme ve bölünme+
+kayıtlı sermaye sistemi+
+geri alınan paylar+
+geri alınan pay+
+pay geri alım+
+kar payı+
+kar payından
+pay alım teklifi+
+zorunlu pay alım teklifi+
+ortaklıktan çıkarma ve satma hakları+
+ortaklıktan çıkarma+
+kurumsal yönetim+
+kurumsal yönetim tebliğ+
+kurumsal yönetim ilkeleri+
+izahname ve ihraç belgesi+
+sermaye piyasası araçlarının satışı+
+sermaye piyasası araçlarının kredili alım, açığa satış ve ödünç alma ve verme işlemleri+
+kredili alım+
+açığa satış+
+ödünç alma ve verme+
+sermaye piyasasında finansal raporlamaya ilişkin esaslar+
+finansal raporlamaya ilişkin esaslar+
+finansal raporlama+
+finansal raporlar+
+finansal tablo+
+sermaye piyasasında bağımsız denetim standartları+
+bağımsız denetim+
+bağımsız denetim kuruluşu+
+bağımsız denetim kuruluşları+
+bilgi sistemleri bağımsız denetim+
+bilgi sistemleri yönetimi+
+derecelendirme faaliyeti ve derecelendirme kuruluşlarına ilişkin esaslar+
+derecelendirme kuruluşu+
+derecelendirme kuruluşları+
+gayrimenkul değerleme kuruluşları+
+gayrimenkul değerleme kuruluşu+
+gayrimenkul değerleme+
+değerleme kuruluşu+
+değerleme kuruluşları+
+değerleme standartları+
+değerleme raporu+
+yatırım hizmetleri ve faaliyetleri+
+yatırım hizmetleri ve faaliyetleri ile yan hizmetlere ilişkin esaslar+
+yatırım hizmetleri+
+yan hizmetler+
+yatırım kuruluşlarının kuruluş ve faaliyet esasları+
+yatırım kuruluşları+
+yatırım kuruluşu+
+yatırım danışmanlığı+
+genel yatırım tavsiyesi+
+aracı kurum+
+aracı kuruluş+
+aracı kurumların sermayelerine ve sermaye yeterliliğine ilişkin esaslar+
+sermaye yeterliliğine ilişkin esaslar+
+yatırım fonlarına ilişkin esaslar+
+menkul kıymet yatırım fonlarına ilişkin esaslar+
+gayrimenkul yatırım fonlarına ilişkin esaslar+
+girişim sermayesi yatırım fonlarına ilişkin esaslar+
+borsa yatırım fonlarına ilişkin esaslar+
+menkul kıymet yatırım ortaklıklarına ilişkin esaslar+
+gayrimenkul yatırım ortaklıklarına ilişkin esaslar+
+girişim sermayesi yatırım ortaklıklarına ilişkin esaslar+
+portföy yönetim şirketleri ve bu şirketlerin faaliyetlerine ilişkin esaslar+
+portföy saklama hizmeti+
+portföy saklama hizmetine ve bu hizmette bulunacak kuruluşlara ilişkin esaslar+
+varlığa veya ipoteğe dayalı menkul kıymetler+
+varlığa dayalı menkul kıymet+
+ipoteğe dayalı menkul kıymet+
+teminatlı menkul kıymet+
+varlık teminatlı menkul kıymet+
+ipotek teminatlı menkul kıymet+
+varantlar ve yatırım kuruluşu sertifikaları+
+yatırım kuruluşu varantı+
+yatırım kuruluşu varantları+
+yatırım kuruluşu sertifikası+
+yatırım kuruluşu sertifikaları+
+yabancı sermaye piyasası araçları+
+depo sertifikaları+
+gayrimenkul sertifikası+
+gayrimenkul sertifikaları+
+kitle fonlaması+
+kitle fonlama+
+kitle fonlaması platformu+
+kitle fonlama platformu+
+paya dayalı kitle fonlaması+
+borçlanmaya dayalı kitle fonlaması+
+yetkilendirilen platformlar listesi+
+yetkilendirilen platformlar listesinden
+kripto varlık+
+kripto varlık hizmet sağlayıcı+
+kripto varlık hizmet sağlayıcılar+
+kripto varlık hizmet sağlayıcıların kuruluş ve faaliyet esasları+
+kripto varlık hizmet sağlayıcıların çalışma usul ve esasları+
+faaliyette bulunanlar listesi+
+piyasa bozucu eylemler+
+piyasa bozucu eylem+
+piyasa dolandırıcılığı+
+bilgi suistimali+
+bilgi suistimali ve piyasa dolandırıcılığı incelemelerinde uygulanacak tedbirler+
+bilgi suistimali veya piyasa dolandırıcılığı suçlarına ilişkin bildirim yükümlülüğü+
+içsel bilgi+
+içsel bilgilere veya sürekli bilgilere erişimi olan
+vekaleten oy kullanılması ve çağrı yoluyla vekalet toplanması+
+halka açık ortaklık statüsünün kazanılması ve kaybedilmesi+
+halka açık ortaklık statüsü+
+lisanslama ve sicil tutmaya ilişkin esaslar+
+borçlanma aracı sahipleri kurulu+
+borçlanma araçlarının sermaye piyasası kurulu+
+teminat yönetim sözleşmesi+
+merkezi karşı taraf+
+menkul kıymetlerin geri alma veya satma taahhüdü ile alım satımı+
+proje finansmanı+
+proje finansman fonu+
+usul ve esaslar+
+usul ve esaslarına
+çalışma usul ve esasları+
+kuruluş ve faaliyet esasları+
+ilişkin esaslar+
+mevzuatı kapsamındaki değerlemelerde uyulacak esaslar+
+yabancı ülkelerdeki değerlemeler hakkında
+gayrimenkul dışındaki varlıkların
+özel hususlar+
+genel esaslar+
+türk parası kıymetini koruma hakkında 32 sayılı karar+
+suç gelirlerinin aklanmasının önlenmesi hakkında kanun+
+
+# --- araçlar, sermaye ve ihraç
+mevcut sermaye+
+yeni sermaye+
+çıkarılmış sermaye+
+ödenmiş sermaye+
+kayıtlı sermaye+
+kayıtlı sermaye tavanı+
+sermaye artırımı+
+sermaye artırımları+
+bedelli sermaye artırımı+
+bedelsiz sermaye artırımı+
+bedelli ve bedelsiz sermaye artırımı+
+tahsisli sermaye artırımı+
+sermaye azaltımı+
+sermaye avansı+
+sermaye ve paylar
+iç kaynaklar+
+satış türü+
+satış fiyatı+
+baz fiyat+
+nominal değer+
+nominal tutar+
+nominal ihraç tavanı+
+ihraç tavanı+
+ihraç limiti+
+ihraç belgesi+
+halka arz+
+ilk halka arz+
+ilk halka arzlar+
+halka arz edilen
+halka açık
+halka açık ortaklık+
+halka açık ortaklıkların pay ihraçları+
+halka açık olmayan
+halka açık olmayan ortaklık+
+halka kapalı
+pay ihracı+
+pay ihraçları+
+pay satışı+
+ek pay satışı+
+ek satış+
+tahsisli satış+
+tahsisli olarak
+toptan satış+
+toptan satış prosedürü+
+toptan alış satış+
+nitelikli yatırımcı+
+nitelikli yatırımcıya satış+
+nitelikli yatırımcılara satış+
+yurt içi+
+yurt dışı+
+yurt içinde
+yurt dışında
+yurt dışına
+borçlanma aracı+
+borçlanma araçları+
+yapılandırılmış borçlanma aracı+
+yapılandırılmış borçlanma araçları+
+sermaye benzeri borçlanma aracı+
+sermaye benzeri borçlanma araçları+
+sermaye benzeri
+sürdürülebilir borçlanma aracı+
+yeşil borçlanma aracı+
+sosyal borçlanma aracı+
+yeşil tahvil+
+paya dönüştürülebilir tahvil+
+değiştirilebilir tahvil+
+finansman bonosu+
+tahvil ve finansman bonosu+
+banka bonosu+
+kira sertifikası+
+kira sertifikaları+
+kaynak kuruluş+
+fon kullanıcısı+
+varlık kiralama+
+varlık kiralama şirketi+
+varlık yönetim+
+varlık yönetimi+
+yatırım menkul değerler+
+varlık kiralama şirketleri+
+varlık finansmanı fonu+
+varlık finansmanı fonları+
+konut finansmanı fonu+
+katılma payı+
+katılma payları+
+pay grubu+
+fon kullanım raporu+
+hisse senedi+
+hisse senetleri+
+türev araçlar+
+abd doları+
+amerikan doları+
+türk lirası+
+ingiliz sterlini+
+japon yeni+
+isviçre frangı+
+
+# --- fonlar ve şirket türleri
+yatırım fonu+
+yatırım fonları+
+serbest fon+
+serbest döviz fon+
+serbest yatırım fonu+
+şemsiye fon+
+şemsiye fonu+
+özel fon+
+değişken fon+
+değişken özel fon+
+katılım fonu+
+katılım serbest fon+
+karma fon+
+fon sepeti fonu+
+fon sepeti+
+para piyasası fonu+
+para piyasası+
+borçlanma araçları fonu+
+kısa vadeli borçlanma araçları fonu+
+hisse senedi fonu+
+hisse senedi yoğun fon+
+kıymetli madenler fonu+
+kıymetli madenler+
+borsa yatırım fonu+
+borsa yatırım fonları+
+gayrimenkul yatırım fonu+
+gayrimenkul yatırım fonları+
+girişim sermayesi yatırım fonu+
+girişim sermayesi yatırım fonları+
+girişim sermayesi+
+gayrimenkul yatırım ortaklığı+
+gayrimenkul yatırım ortaklıkları+
+girişim sermayesi yatırım ortaklığı+
+girişim sermayesi yatırım ortaklıkları+
+menkul kıymet yatırım ortaklığı+
+menkul kıymet yatırım ortaklıkları+
+yatırım ortaklığı+
+yatırım ortaklıkları+
+menkul kıymet+
+menkul kıymetler+
+menkul değerler+
+portföy yöneticisi+
+portföy yöneticiliği+
+portföy yönetimi+
+portföy yönetim şirketi+
+portföy yönetim şirketleri+
+portföy yönetim şirketlerinin sermaye artırımları+
+portföy yönetimi şirketleri+
+finansal kiralama+
+faktoring şirketi+
+mevduat bankası+
+yatırım bankası+
+kalkınma ve yatırım bankası+
+emeklilik yatırım fonu+
+emeklilik yatırım fonları+
+bireysel emeklilik+
+fon kurulu+
+fon kurucusu+
+fonun unvanı+
+fonun ünvanı+
+şirket unvanı+
+şirketin unvanı+
+ortaklık unvanı+
+
+# --- kararın sözleri
+suç duyurusu+
+suç duyuruları+
+suç duyurusunda bulunulması+
+idari para cezası ile diğer yaptırım ve tedbirler+
+diğer yaptırım ve tedbirler+
+yaptırım ve tedbirler+
+işlem yasağı+
+işlem yasakları+
+geçici işlem yasağı+
+borsalarda işlem yapma yasağı+
+işlem yapma yasağı+
+yetki belgesi+
+yetki belgeleri+
+faaliyet izni+
+faaliyet izinleri+
+yeni faaliyet izinleri+
+faaliyet yetki belgesi+
+kuruluş izni+
+izinsiz sermaye piyasası faaliyeti+
+izinsiz halka arz+
+erişimin engellenmesi+
+erişim engeli+
+internet sitesi+
+internet siteleri+
+diğer başvuru sonuçları+
+diğer özel durumlar+
+diğer özel durum+
+yönetim kurulu üyesi+
+yönetim kurulu üyeleri+
+yönetim kurulu üyeliği+
+yönetim kurulu üyelikleri+
+yönetim kurulu başkanı+
+bağımsız yönetim kurulu üyesi+
+bağımsız yönetim kurulu üyeleri+
+genel kurul toplantısı+
+olağan genel kurul+
+olağanüstü genel kurul+
+esas sözleşme+
+esas sözleşmesi+
+esas sözleşme değişikliği+
+esas sözleşme değişiklikleri+
+esas sözleşme tadili+
+izahname tadil metni+
+birleşme sözleşmesi+
+birleşme raporu+
+bölünme planı+
+bölünme raporu+
+duyuru metni+
+kısmi bölünme+
+kolaylaştırılmış usulde birleşme+
+kolaylaştırılmış usulde
+devralma suretiyle birleşme+
+payların devri+
+pay devri+
+pay devirleri+
+yönetim kontrolü+
+ortaklık yapısı+
+mevcut ortakların
+yeni pay alma hakları+
+yeni pay alma haklarının
+yeni pay alma hakkı+
+imtiyazlı pay+
+borsa kotu+
+borsa kotundan
+borsa istanbul+
+borsa istanbul anonim şirketi+
+piyasa öncesi işlem platformu+
+yakın izleme pazarı+
+ana pazar+
+alt pazar+
+yıldız pazar+
+nitelikli yatırımcı işlem pazarı+
+olumlu karşılanmasına
+olumlu karşılanmıştır
+olumlu karşılanması+
+olumlu görüş+
+uygun görüş+
+olumsuz karşılanmasına
+olumsuz karşılanmıştır
+yer verilen
+yer alan
+yer verilmiştir
+söz konusu
+hak sahipleri+
+hak kullanım+
+oy hakkı+
+oy hakları+
+oy hakkı veren
+aksi belirtilmedikçe
+cumhuriyet başsavcılık+
+yurt içi ve yurt dışı
+en fazla
+en az
+en geç
+
+# == tek sözcükler: her yazımda, ek alabilir
+kurul+ kurulumuz+ kurulumuzca kurulumuzun kurulca kurulun kurula borsa+ şirket+ ortaklık+ ortaklıklar+ ortaklığın ihraççı+ ihraççılar+ fon+ fonlar+ platform+ platformlar+ tebliğ+ kanun+ yönetmelik+ tahvil+ tahviller+ bono+ izahname+ duyuru+ duyurular+
+başvuru+ başvurular+ aşağıda aşağıdaki aşağıdakiler yukarıdaki bakınız aksi hakkında hakkındaki ünvanı+ unvanı+ ünvan+ unvan+ tahsisli+ nominal+ bedelli+ bedelsiz+ birleşme+ bölünme+ dönüşüm+ dönüşüme sonrası tasfiye+ itfa+ ihraç+
+derecelendirme+ değerleme+ portföy+ tutarı+ tutarlar+ faktoring+ lisans+ lisanslama+ kuruculuk+ nakden artırılması+ artırılmasına azaltılması+ azaltılmasına onaylanan onaylanması+ onaylanmasına
+usd eur gbp chf avro+ euro+ dolar+ ipc kap spk mkk bist tspb epdk bddk tcmb kgk masak tmsf seddk vdmk idmk vtmk vkş pyş gyo gyf gsyo gsyf byf viop tefas tmk ttk spkn tms tfrs tl try ytm
+
+# == unvan sözleri: yalnız ardından şirket ya da fon eki gelen unvanın içinde; `özel_fon`: `özel` yalnız `fon`un önünde
+gayrimenkul yatırım yatırımı yatırımları yatırımlar yatırımcılık menkul değerler kıymetler portföy yönetimi yönetim holding faktoring finansal finans finansman finansmanı kiralama leasing sigorta sigortacılık emeklilik reasürans bankası banka bankacılık katılım kalkınma
+sanayi sanayii sanayisi ticaret ticari ticareti enerji elektrik elektronik üretim üretimi dağıtım toptan perakende tekstil konfeksiyon gıda içecek inşaat taahhüt mühendislik turizm otelcilik teknoloji teknolojileri teknolojik bilişim bilgisayar yazılım sistemleri iletişim telekomünikasyon
+otomotiv kimya kimyevi petrokimya petrol doğalgaz gaz akaryakıt ilaç medikal sağlık hizmetleri hizmetler lojistik taşımacılık nakliyat denizcilik havacılık madencilik maden metal metalurji makina makine plastik ambalaj kağıt karton matbaacılık çimento beton seramik porselen mobilya tarım hayvancılık
+savunma yayıncılık yayın reklamcılık pazarlama mağazacılık giyim danışmanlık danışmanlığı müşavirlik bağımsız denetim denetçilik derecelendirme değerleme kitle fonlama fonlaması platformu platform kripto dijital girişim sermayesi ortaklığı ortaklıkları grup grubu uluslararası iplik dokuma sentetik gübre deri eğitim
+değişken şemsiye hisse senedi döviz para piyasası borçlanma araçları aracı fon fonu sepeti kira sertifikası sertifikaları birinci ikinci üçüncü dördüncü beşinci altıncı yedinci sekizinci dokuzuncu onuncu karma endeks kıymetli madenler eurobond temettü tahvil bono bist
+gyo gyf gsyo gsyf yenilenebilir jeotermal hidroelektrik santral santralleri ihracat ithalat kredi geri dönüşüm ürünleri organik entegre tesisleri işletmeleri işletmeciliği anonim şirketi limited
+özel_fon serbest_fon serbest_döviz serbest_yatırım serbest_katılım borsa_yatırım kısa_vadeli uzun_vadeli yoğun_fon kıymet_yatırım varlık_kiralama varlık_yönetim varlık_yönetimi varlık_finansmanı dış_ticaret iç_ticaret su_ürünleri güneş_enerjisi rüzgar_enerjisi yabancı_hisse
+
+# == tablo başlığının sözleri: bütün sözleri burada olan satır sütun başlığıdır ve bu listeden yazılır
+ortaklık ortaklığın ortaklıklar ortakların şirket şirketin ihraççı ihraççının unvanı ünvanı unvan ünvan türü nominal ihraç ihracın tavanı satış mevcut yeni sermaye sermayesi bedelli bedelsiz artırımı artırım kaynaklardan kaynak iç
+kar payından pay payı payların tutarı tutar tl ipc uygulanan vergi kimlik no numarası uygulanmasına neden olan fiil fiiller eylem eylemin aykırılık teşkil ettiği düzenleme verilen fonun fon fonların kurucu kurucusu kuruluş kuruluşu
+dönüşüme dönüşüm konu sonrası portföy yönetim yöneticisi ve veya sıra tarih tarihi ek satışı halka arz fiyatı varlık kiralama kullanıcısı vadesi vade para birimi grubu tedbir süre süresi yasağı işlem aracının aracı borçlanma
+sertifikası adı platform platformun izin faaliyet yetki belgesi piyasası kira vdmk ihraçlarında ilk son devreden devredilen birleşime getirilen dayanak kurucunun kullanıcı kayda alınan sayısı şemsiye bağlı olduğu bünyesinde
+birleşmeye birleşilecek birleşen devrolan devralan suç duyurusunda duyurusuna bulunulan ihbarında ihbarına mkk sicil ilgili tebliğ maddesi kanun
+
+# == platformun adıyla `kanal`, `hesap`, `grup` sözü arasında görünebilenler; öbür söz kanalın adıdır
+bir bu adlı isimli açılan üzerinden üzerindeki üzerinde platformu platformunda platformundaki platformda platformdaki platformundan uygulaması uygulamasında uygulamasındaki uygulamada uygulamasından mecrasında mecrasındaki sosyal
+medya internet kendi kendisine kendilerine ait bulunan yer alan ve ile veya ya da söz konusu anılan ilgili çeşitli muhtelif farklı kurulan kurduğu oluşturulan yönetilen yönettiği kullanılan kullandığı faaliyet gösteren ücretli
+kapalı birden fazla çok iki üç bazı kişisel
+
+# == kararın yönünü taşıyan eylemlerin kökleri: kapı olumlu ve olumsuz çekimlerini birlikte üretir
+karşılan onaylan uygulan veril kaldırıl reddedil edil durdurul sonlandırıl uzatıl ertelen artırıl azaltıl devredil değiştiril açıklan kısıtlan engellen dağıtıl bulunul bulun görül yapıl alın başlatıl düzeltil sunul bildiril
+tamamlan gerçekleştiril yenilen kapatıl yayımlan öden ödenil işlet ol gerek kesinleş sağlan kullan kullanıl vazgeçil tutul uyarıl
+
+# == karar başlığının son sözü (`İdari Para Cezaları`)
+cezası cezaları cezalar duyurusu duyuruları duyurular aracı araçları araçlar izni izinleri izinler payı payları paylar fonu fonları fonlar sertifikası sertifikaları sertifikalar bonosu bonoları bonolar tahvili tahvilleri tahviller
+kararı kararları kararlar işlemi işlemleri işlemler yasağı yasakları yasaklar tedbiri tedbirleri tedbirler değişikliği değişiklikleri değişiklikler kuruluşu kuruluşları kuruluşlar kurumu kurumları kurumlar şirketi şirketleri
+şirketler ortaklığı ortaklıkları ortaklıklar platformu platformları platformlar başvurusu başvuruları başvurular sonucu sonuçları sonuçlar faaliyeti faaliyetleri faaliyetler hizmeti hizmetleri hizmetler sözleşmesi sözleşmeleri
+sözleşmeler artırımı artırımları artırım azaltımı azaltım teklifi teklifleri teklifler onayı onayları onaylar iptali iptalleri iptal varlığı varlıkları varlıklar birleşme birleşmesi bölünme bölünmesi dönüşüm dönüşümü tasfiye
+tasfiyesi devri devirleri devir hususlar diğer varantı varantları

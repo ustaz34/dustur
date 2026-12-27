@@ -8,8 +8,8 @@ import { DoktrinKunyesi, istanbulZamani, Tarih } from "../tipler";
 import { DEPO_ONEKI, DOKTRIN_ONEKI, type DepoKaydi, type DoktrinDeposu, type EkDepo } from "./depo-tipi";
 import { ekDepoAnahtari, ekDepoOku, ekSuzgeci, OPENAIRE_DILIMLERI, OPENAIRE_KAYIT_AZAMI } from "./openaire";
 
-/** `basarisiz` doluysa `makaleler` boştur ve boşluk «makale yok» demek değildir. */
-export type DoktrinAramasi = { makaleler: DoktrinKunyesi[]; depo_tarihi: string | null; basarisiz: "depo_yok" | "hata" | null };
+/** `basarisiz` doluysa `makaleler` boştur ve boşluk «makale yok» demek değildir. `tekSozle`: sondaki kaç makale konunun yalnız tek nadir sözcüğüyle geldi ve o sözcükler; yoksa yazılmaz. */
+export type DoktrinAramasi = { makaleler: DoktrinKunyesi[]; depo_tarihi: string | null; basarisiz: "depo_yok" | "hata" | null; tekSozle?: { adet: number; sozler: string[] } };
 
 type BaslikSozcugu = { sozcuk: string; kok: string };
 /**
@@ -19,6 +19,9 @@ type BaslikSozcugu = { sozcuk: string; kok: string };
 type Dizin = { kunyeler: DoktrinKunyesi[]; kokler: string[]; koktekiler: Map<string, number[]>; sozcukler: (BaslikSozcugu[] | undefined)[]; tarih: string | null };
 
 const AZAMI_MAKALE = 5;
+/** Konunun en çok bu kadar başlıkta ve deponun en çok bu payında geçen sözcüğü nadirdir: tek başına yeter («ziynet alacağı» ile «Ziynet Eşyalarının İadesi»). Pay, küçük depoda her sözcük nadir sayılmasın diyedir. */
+const NADIR_KAYIT = 5;
+const NADIR_PAY = 1 / 1000;
 const ONBELLEK_MS = 3_600_000;
 /** Ek depolardan biri okunamadıysa eksik dizin bu kadar tutulur. */
 const EKSIK_ONBELLEK_MS = 300_000;
@@ -175,14 +178,15 @@ function konuTerimleri(konu: string): (Terim & { yaygin: boolean })[] {
 
 /**
  * Puan, eşleşen terimlerin nadirliğinin toplamıdır; eşitlikte ana deponun künyesi ek künyeden, sonra yeni yıl eskiden öndedir (dergileri elle seçilmiştir; ek künyeler onları listeden düşürmesin). Konuda birden çok anlamlı terim varsa en az ikisi, başlığın ayrı sözcükleriyle karşılanmalıdır
- * (`hâkimin takdir hakkı` ile «Hak Arama Özgürlüğü»: `hak` ikisine de uyar ama tek sözcüktür). Yalnız yaygın sözcükten oluşan konuda onlar sayılır.
+ * (`hâkimin takdir hakkı` ile «Hak Arama Özgürlüğü»: `hak` ikisine de uyar ama tek sözcüktür). Yalnız yaygın sözcükten oluşan konuda onlar sayılır. Çok nadir sözcük (`NADIR_KAYIT`; yaygın söz ve sayı değil)
+ * tek başına yeter, ama iki sözcüğü tutan başlıkların ardına yazılır.
  */
-function makaleleriBul(dizin: Dizin, konu: string, azami: number): DoktrinKunyesi[] {
+function makaleleriBul(dizin: Dizin, konu: string, azami: number): Pick<DoktrinAramasi, "makaleler" | "tekSozle"> {
   const { kunyeler, koktekiler } = dizin;
   const terimler = konuTerimleri(konu);
   const anlamliVar = terimler.some((t) => !t.yaygin);
   const sayilanlar = terimler.filter((t) => !(anlamliVar && t.yaygin));
-  const adaylar = new Map<number, { puan: number; terim: number; sozcukler: Set<string> }>();
+  const adaylar = new Map<number, { puan: number; terim: number; sozcukler: Set<string>; nadir: string | null }>();
   for (const t of terimler) {
     const kayitlar = new Map<number, string[]>();
     const adayKokler = new Set([...t.kokler, ...[...t.bicimler].map((b) => kokMetin(b))]);
@@ -191,30 +195,37 @@ function makaleleriBul(dizin: Dizin, konu: string, azami: number): DoktrinKunyes
       if (uyanlar.length > 0) kayitlar.set(i, uyanlar.map((s) => s.sozcuk));
     }
     const nadirlik = Math.log(1 + kunyeler.length / kayitlar.size);
+    const nadir = !t.yaygin && kayitlar.size <= Math.min(NADIR_KAYIT, kunyeler.length * NADIR_PAY) && ![...t.kokler].some((k) => /\p{N}/u.test(k));
     for (const [i, bulunan] of kayitlar) {
       let aday = adaylar.get(i);
-      if (aday === undefined) adaylar.set(i, (aday = { puan: 0, terim: 0, sozcukler: new Set() }));
+      if (aday === undefined) adaylar.set(i, (aday = { puan: 0, terim: 0, sozcukler: new Set(), nadir: null }));
       aday.puan += nadirlik;
+      if (nadir) aday.nadir ??= bulunan[0]!;
       if (!sayilanlar.includes(t)) continue;
       aday.terim++;
       for (const sozcuk of bulunan) aday.sozcukler.add(sozcuk);
     }
   }
   const esik = Math.min(2, sayilanlar.length);
+  const tutar = (a: { terim: number; sozcukler: Set<string> }): boolean => Math.min(a.terim, a.sozcukler.size) >= esik;
   const yil = (i: number): number => kunyeler[i]!.yil ?? 0;
   const ek = (i: number): number => (kunyeler[i]!.kaynak === "openaire" ? 1 : 0);
-  const sirali = [...adaylar].filter(([, a]) => Math.min(a.terim, a.sozcukler.size) >= esik).sort(([i, a], [j, b]) => b.puan - a.puan || ek(i) - ek(j) || yil(j) - yil(i) || i - j);
+  const sirali = [...adaylar].filter(([, a]) => a.nadir !== null || tutar(a)).sort(([i, a], [j, b]) => Number(tutar(b)) - Number(tutar(a)) || b.puan - a.puan || ek(i) - ek(j) || yil(j) - yil(i) || i - j);
   const sinir = Math.min(azami, AZAMI_MAKALE);
   const makaleler: DoktrinKunyesi[] = [];
+  const tekler: string[] = [];
   let elenen = 0;
-  for (const [i] of sirali) {
+  for (const [i, aday] of sirali) {
     if (!(makaleler.length < sinir)) break;
     const kunye = DoktrinKunyesi.safeParse(kunyeler[i]); // sözleşmeye uymayan tek kayıt (ör. http linki) bütün yanıtı düşürmesin
-    if (kunye.success) makaleler.push(kunye.data);
-    else elenen++;
+    if (!kunye.success) elenen++;
+    else {
+      makaleler.push(kunye.data);
+      if (!tutar(aday)) tekler.push(aday.nadir!);
+    }
   }
   if (elenen > 0 && makaleler.length === 0) throw new Error("doktrin_kayitlari_gecersiz"); // eşleşen makale var ama verilemiyor: boş liste «makale yok» derdi
-  return makaleler;
+  return { makaleler, ...(tekler.length > 0 && { tekSozle: { adet: tekler.length, sozler: [...new Set(tekler)] } }) };
 }
 
 /** Asla fırlatmaz. `azami` en çok 5'tir. */
@@ -222,7 +233,7 @@ export async function doktrinAra(ab: ArsivBaglami, konu: string, azami: number =
   try {
     const dizin = await dizinAl(ab);
     if (dizin === null) return { makaleler: [], depo_tarihi: null, basarisiz: "depo_yok" };
-    return { makaleler: makaleleriBul(dizin, konu, azami), depo_tarihi: dizin.tarih, basarisiz: null };
+    return { ...makaleleriBul(dizin, konu, azami), depo_tarihi: dizin.tarih, basarisiz: null };
   } catch (hata) {
     // Yalnız hatanın türü yazılır: iletisi depo metninden parça taşıyabilir (`JSON.parse`).
     console.error(JSON.stringify({ zaman: istanbulZamani(), olay: "doktrin_arama_hatasi", hata: hata instanceof Error ? hata.name : "bilinmeyen" }));

@@ -1,5 +1,5 @@
 {
-  // TLS köprüsü: ayrı Worker + Cloudflare Container. Ayrıntı ve deploy adımları: README.md. BU DOSYA DEPLOY EDİLMEDİ (denetleyici kararı 2026-12-20).
+  // TLS köprüsü: ayrı Worker + Cloudflare Container. Ayrıntı ve deploy adımları: README.md.
   //
   // Erişim: yalnız kapı Worker'ının servis bağlaması (`TLS_KOPRUSU` → bu Worker). Genel adresi YOKTUR:
   //   * workers_dev kapalı → `<ad>.<alt-alan>.workers.dev` adresi açılmaz; preview_urls kapalı → sürüm başına önizleme adresi açılmaz;

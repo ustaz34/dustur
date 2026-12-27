@@ -11,7 +11,7 @@ import { arsivAl, durumAl, yeniButce, type FederasyonBaglami } from "../federasy
 import { saklananSonTarih } from "../karsi-tez/aday";
 import { tarihYaz } from "../karsi-tez/metinler";
 import { canlidan, yanitOnbellegi } from "../kaynak-onbellek";
-import { ARSIVDEN_GELMEDI, YALNIZ_ARSIV_NOTU } from "../nereden";
+import { ARSIV_OKUNAMADI, ARSIVDEN_GELMEDI, YALNIZ_ARSIV_NOTU } from "../nereden";
 import type { Sonuc } from "../tipler";
 import { ajanIpucu, ARSIV_KAYNAGI, KAYNAKLAR_ARASI_TEKRAR_NOTU, Zarf } from "../zarf";
 
@@ -36,7 +36,7 @@ export async function arsivZarfi(z: Zarf, canliKolu: () => Promise<Zarf>, ekNotl
   const sebep = bos ? (kaynaklar_durumu[0]?.sebep ?? "indeks_yok") : null;
   const notlar = [
     YALNIZ_ARSIV_NOTU,
-    ...(bos && sebep !== "http_404" ? [ARSIVDEN_GELMEDI] : []),
+    ...(bos && sebep !== "http_404" ? [sebep === "indeks_yok" ? ARSIVDEN_GELMEDI : ARSIV_OKUNAMADI] : []),
     ...(z.uyari.includes("arsiv_kolu_atlandi/soguk_desteklenmiyor") ? [ARANAMADI] : []),
     ...(ekNotlar ?? []),
     ...z.sorgu_yorumu.notlar.filter((n) => (!canli.includes(n) || SABIT_NOT.test(n)) && !(ekNotlar && n.startsWith("toplam, "))).map((n) => n.replace(/, canlı kaynağa gidildi$|^canlı kaynaklardan alınamadı .*?: /, "")),

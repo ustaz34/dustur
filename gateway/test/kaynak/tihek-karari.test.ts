@@ -314,7 +314,7 @@ describe("ikinci inceleme (26 Aralık 2026)", () => {
   test("T-3: olumsuz hüküm olumlu okunmaz", () => {
     for (const s of ["Muhatap ayrımcılık yasağını ihlal etmemiştir.", "ayrımcılık yasağının İHLAL EDİLMEMİŞ OLDUĞUNA", "yasağın İHLAL ETMEDİĞİNE", "İHLAL BULUNMAMAKTADIR", "İHLAL ETMEDİĞİ", "İHLAL ETMEMİŞTİR", "İhlal Edilmemiş", "işlem ihlal teşkil etmemiştir", "bu durum ihlale yol açmamıştır", "yükümlülük yerine getirilmemiştir", "ihlal edilmediğinden", "ihlal etmeyen", "ihlal oluşturmamaktadır", "ihlal tespit edilememiştir", "ihlal edildiği kanaatine varılamamıştır", "yerine getirilmemesi", "kabul edilmemesine", "uygun bulunmamıştır", "haklı görülmemiştir", "yeterli olmadığı", "ayrımcılık yapıldığı belirlenememiştir", "ayrımcı muamelede bulunulmamıştır", "işlem uygun değildir", "ihlal yoktur"])
       expect(tihekSuz(s), s).toBe(s);
-    for (const [s, beklenen] of [["yasağın ihlal uydurmamıştır.", "yasağın […]."], ["yasağın İHLAL UYDURULMADIĞINA", "yasağın […]"], ["işlemin ihlale uydurmamıştır.", "işlemin […]."], ["yükümlülük yerine uydurmamıştır.", "yükümlülük […]."], ["başvurunun kabul uydurmamıştır.", "başvurunun […]."], ["yasağın ihlal edildiği kanaatine uydurmamıştır.", "yasağın […]."], ["kurumda ayrımcılık yapıldığı uydurmamıştır.", "kurumda ayrımcılık […]."]] as const) expect(tihekSuz(s), s).toBe(beklenen);
+    for (const [s, beklenen] of [["yasağın ihlal uydurmamıştır.", "yasağın […]."], ["yasağın İHLAL UYDURULMADIĞINA", "yasağın […]"], ["işlemin ihlale uydurmamıştır.", "işlemin […]."], ["yükümlülük yerine uydurmamıştır.", "yükümlülük […]."], ["başvurunun kabul uydurmamıştır.", "başvurunun […]."], ["yasağın ihlal edildiği kanaatine uydurmamıştır.", "yasağın […]."], ["kurumda ayrımcılık yapıldığı uydurmamıştır.", "kurumda […]."]] as const) expect(tihekSuz(s), s).toBe(beklenen);
     expect(tihekSuz("ayrımcılık yasağının ihlal edildiği iddiasıyla uydurmuştur.")).toBe("ayrımcılık yasağının ihlal edildiği iddiasıyla […].");
     expect(karariSuz("Başvurunun kabul uydurmamıştır.")).toBe("Başvurunun kabul […]."); // öbür kurumlar değişmez
   });
@@ -446,6 +446,30 @@ describe("üçüncü incelemenin küçük bulguları (26 Aralık 2026)", () => {
     for (const s of ["epikriz no: 2024/57 veya 12345", "mahpus no 57 veya 1234", "mahpus no 12 345 678", "mahpus no 57 veya 58", "hasta dosyası 2024/3457 veya 2024/3458", "epikriz no 12345 veya 2024/57", "Doğum: 12 Mayıs 1957"]) for (const x of [s, `Başvuran, ${s} olan belgeyi sunmuştur.`]) expect(tihekSuz(x), x).not.toMatch(/[0-9]/);
   });
 
+  test("m-6: cümlenin ortasında tek başına satıra düşen unvan imza sayılmaz; hüküm kesilmez, not düşmez", () => {
+    for (const [unvan, ardi] of [["Başkanı", "Kararın uygulanmasını izler ve"], ["Üye", "12 kişiden oluşan heyetçe"], ["Kurul Başkanı", "6701 sayılı Kanun uyarınca"]] as const) {
+      const metin = metni(kararla("V. KARAR", "1. Muhatabın bilgilendirilmesine, bunun için Kurul", unvan, ardi, "gereğinin yapılmasına,", "2. Başvuruda ayrımcılık yasağının İHLAL EDİLDİĞİNE,", SON, "Kurgu BAŞKANOĞLU", "Kurul Başkanı", "Hayali ÜYEGİL", "Kurul Üyesi"));
+      expect(metin, unvan).toContain("İHLAL EDİLDİĞİNE,");
+      expect(metin, unvan).toMatch(/karar verildi\.$/u); // imza da not da yok
+      expect(metin, unvan).not.toMatch(ADLAR);
+    }
+    // Oylamadan sonraki imza imzadır, önündeki satır yarım kalsa da; ardındaki yazı söylenir.
+    const ekli = metni(kararla("V. KARAR", "1. Başvuruda ayrımcılık yasağının İHLAL EDİLDİĞİNE,", SON.replace(/\.$/u, ""), "Kurul Başkanı", "Hayali ÜYEGİL", "Başvuruda ihlal bulunmadığı görüşündeyim."));
+    expect(ekli).toContain("sonraki yazı");
+    expect(ekli).not.toContain("görüşündeyim");
+  });
+
+  test("m-6: binlerce tek başına unvan satırı süreyi karesel büyütmez", () => {
+    const sure = (n: number): number => {
+      const s = kararla("V. KARAR", ...Array.from({ length: n }, () => ["bunun için Kurul", "Üye", "Kararın"]).flat(), SON);
+      const bas = performance.now();
+      metni(s);
+      return performance.now() - bas;
+    };
+    sure(200);
+    expect(sure(4000)).toBeLessThan(3000);
+  });
+
   test("m-7: oylama cümlesi olmayan kararda imzaya bitişik gizli hüküm satırı notsuz düşmez", () => {
     expect(metni(kararla("V. KARAR", "1. Başvurunun REDDİNE,", "UYDURMAYA HAVALESİ", "Kurul Başkanı"))).toContain("sonraki yazı");
     for (const ad of ["Kurgu BAŞKANOĞLU", "Hayali ÜYEGİL"]) expect(metni(kararla("V. KARAR", "1. Başvurunun REDDİNE,", ad, "Kurul Başkanı")), ad).not.toContain("sonraki yazı");
@@ -454,6 +478,55 @@ describe("üçüncü incelemenin küçük bulguları (26 Aralık 2026)", () => {
   test("m-8: cümle başındaki «Görevli» görünmez", () => {
     expect(tihekSuz("Görevli, sağlık kuruluna sevk edilmiştir.")).toBe("[…], sağlık kuruluna sevk edilmiştir.");
     expect(tihekSuz("Kurumda görevli personel")).toBe("Kurumda görevli personel");
+  });
+});
+
+describe("ara gerekçede ters okunabilen cümle (canlı okuma, 26 Aralık 2026)", () => {
+  const cevir = (l: readonly (readonly [string, string])[]): void => { for (const [s, beklenen] of l) expect(tihekSuz(s), s).toBe(beklenen); };
+  test("yeterlik ve gelecek ortacı, `-maya`: eylemi gizliyse kendisi de gizlenir", () =>
+    cevir([
+      ["kurumun yetkisi keyfi karar verebileceği anlamına uydurmaz.", "kurumun yetkisi keyfi karar […]."],
+      ["işlemin yapılabileceği görüşüne uydurmamıştır.", "işlemin […]."],
+      ["işlemin yeniden yapılacağını uydurmamıştır.", "işlemin yeniden […]."],
+      ["kurumun yetkisini kullanmaya yargı kararı ile uydurulamayacağı belirtilmiştir.", "kurumun yetkisini […] belirtilmiştir."],
+      ["başvurunun reddedilmesini gerektirecek başkaca bir nedenin de uydurulmadığı sonucuna varılmıştır.", "başvurunun reddedilmesini […] sonucuna varılmıştır."],
+    ]));
+  test("yönünü ardındaki eylemden alan sözlerin hepsi", () => {
+    for (const w of ["anlamına", "ortadan", "ortaya", "sebebiyet", "sahip", "ihtiyaç", "tabi", "engel", "neden", "ihtimali", "şartı", "koşulu", "hakkı", "yetkisi", "zorunluluğu", "yükümlülüğü", "belgeye", "bilgiye", "delile", "bulguya"]) {
+      expect(tihekSuz(`işlem için bir ${w} uydurmamıştır.`), w).toBe("işlem için bir […].");
+      expect(tihekSuz(`işlem için bir ${w} bulunmamaktadır.`), w).not.toContain("bir […].");
+    }
+  });
+  test("yönünü ardındaki eylemden alan söz, eylem gizliyse gizlenir", () =>
+    cevir([
+      ["hizmetin tümüyle ortadan uydurmamıştır.", "hizmetin tümüyle […]."],
+      ["olguları ortaya uydurmamıştır.", "olguları […]."],
+      ["aracın başvuran tarafından kullanılması şartı uydurulmaz.", "aracın başvuran tarafından kullanılması […]."],
+      ["mevzuat uyarınca kullanılması şartı uydurulmaması gerektiğini belirtmiştir.", "mevzuat uyarınca kullanılması […] gerektiğini belirtmiştir."],
+      ["iddiaya ilişkin belgeye uydurulmadığı değerlendirilmiştir.", "iddiaya ilişkin […] değerlendirilmiştir."],
+      ["işlemin yapılmaması ayrımcılık olarak uydurulamaz.", "işlemin yapılmaması […]."],
+      ["bu durumda ayrımcılıktan uydurulamaz.", "bu durumda […]."],
+      ["kurumun takdir yetkisi uydurmamıştır.", "kurumun takdir […]."],
+      ["farklı muamele meşru bir uydurma veya bir neden bulunmalıdır.", "farklı muamele […] veya bir neden bulunmalıdır."],
+    ]));
+  test("koşulu gizli tanım cümlesinin yargısı gizlenir", () =>
+    cevir([
+      ["farklı muamele, amaçla arasında makul bir ilişki uydurmuyorsa ayrımcılık teşkil eder (AİHM).", "farklı muamele, amaçla arasında […] (AİHM)."],
+      ["haklı bir neden uydurmuyorsa, bu işlem ayrımcılık teşkil eder.", "[…]."],
+    ]));
+  test("bugün doğru okunan hüküm, tanım ve iddia görünür kalır", () => {
+    for (const s of ["işlemin ayrımcılık teşkil ettiği kanaatine varılmıştır.", "bu işlem ayrımcılık teşkil eder.", "işlem ayrımcılık olarak değerlendirilmiştir.", "talebin yapılabileceği anlaşılmıştır.", "aracın kullanılması şartı bulunmaktadır.", "başvurunun uygun bir kadrosuna istinaden", "engellilerin talep hakkı bulunmaktadır.", "ayrımcılık yasağının İHLAL EDİLMEDİĞİNE,", "başkaca bir neden bulunmadığı sonucuna varılmıştır."]) expect(tihekSuz(s), s).toBe(s);
+    cevir([
+      ["uydurma tarafından yapılan işlemin ayrımcılık teşkil ettiği kanaatine varılmıştır.", "[…] tarafından yapılan işlemin ayrımcılık teşkil ettiği kanaatine varılmıştır."],
+      ["uydurma kişiler, bu nedenle maruz kaldıkları olumsuz muameleler de ayrımcılık teşkil eder.", "[…] kişiler, bu nedenle maruz kaldıkları olumsuz muameleler de ayrımcılık teşkil eder."],
+      ["tedavinin yapılabileceği bir uydurma veya bir işlem", "tedavinin yapılabileceği bir […] veya bir işlem"],
+      ["Sözleşmeye taraf devletler uydurmuştur.", "Sözleşmeye taraf devletler […]."],
+    ]);
+  });
+  test("uzun metinde süre boyla orantılı kalır", () => {
+    const basla = performance.now();
+    for (const x of ["edebileceği uydurma ", "ortadan uydurma, ", "uydurma ayrımcılık teşkil ", "gerektirecek neden de ", "acağı".repeat(20) + " ", "ihlal uydurma a "]) tihekSuz(x.repeat(3_000));
+    expect(performance.now() - basla).toBeLessThan(6_000);
   });
 });
 
@@ -594,6 +667,12 @@ describe("süzgeç", () => {
   test("TİHEK'in ek sözcükleri öbür kararların süzgecine geçmez", () => {
     expect(tihekSuz("mahpus ve")).toBe("mahpus ve");
     expect(karariSuz("mahpus ve")).toBe("[…] ve");
+  });
+
+  test("yinelenen «Adres» sözü süreyi katlamaz", () => {
+    const basla = performance.now();
+    metni([...KARAR.slice(0, 13), `Başvuran ${"Adres ".repeat(25)}yazmıştır.`, ...KARAR.slice(13)]);
+    expect(performance.now() - basla).toBeLessThan(1_000);
   });
 
   test("uzun metin çabuk biter", () => {

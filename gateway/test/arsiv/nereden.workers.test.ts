@@ -16,7 +16,7 @@ import type { BekciDurumu, CagriIstegi } from "../../src/bekci";
 import { GirdiHatasi, UYUSMAZLIK_METIN_NOTU, type FederasyonBaglami } from "../../src/federasyon";
 import { kunyeKaydet } from "../../src/kunye-onbellek";
 import { manifestler } from "../../src/manifestler";
-import { ARSIVDEN_GELMEDI, YALNIZ_ARSIV_NOTU } from "../../src/nereden";
+import { ARSIV_OKUNAMADI, ARSIVDEN_GELMEDI, YALNIZ_ARSIV_NOTU } from "../../src/nereden";
 import { sha256Hex } from "../../src/ozet";
 import type { Belge, CagriSonucu, MevzuatKunye, Sonuc } from "../../src/tipler";
 import { arsivToplamNotu, KAYNAKLAR_ARASI_TEKRAR_NOTU, Zarf } from "../../src/zarf";
@@ -186,6 +186,7 @@ describe("karar_ara nereden", () => {
     const hatali = await kararAraZarfi(baglam(bekci, { arsiv: { ...ab, env: baglamEnv(hataliDb(DB, /FROM parca|parca_fts|FROM belge/).db), embed: () => Promise.reject(new Error("x")) } }), { metin: "kira alacağı", nereden: "arsiv" });
     yalnizArsivden(hatali, bekci);
     expect(hatali).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "baglanti_kesildi", kaynaklar_durumu: [{ kaynak: "arsiv", durum: "erisilemedi", sebep: "baglanti_kesildi" }] });
+    expect([notlari(hatali).includes(ARSIV_OKUNAMADI), notlari(hatali).includes(ARSIVDEN_GELMEDI)]).toEqual([true, false]);
     const kapali = await kararAraZarfi(baglam(bekci, { arsiv: null }), { metin: "kira alacağı", nereden: "arsiv" });
     yalnizArsivden(kapali, bekci);
     expect(notlari(kapali)).toContain(ARSIVDEN_GELMEDI);
@@ -297,9 +298,10 @@ describe("30 günlük künye deposu", () => {
     resmi_link: "https://spk.gov.tr/data/x/2026-9.pdf", tr_uri: "tr://kurul/spk/2026-9", metin_durumu: "verilmiyor",
   } as unknown as Sonuc;
 
-  /** Uyuşmazlık'ın metni kapalı hâli: künye ancak o zaman tek başına verilir (`sources/uyusmazlik.yaml`da `metin: "yok"`). */
+  /** Uyuşmazlık'ın ve SPK'nın metni kapalı hâli: künye ancak o zaman tek başına verilir (manifestte `metin: "yok"`). */
   const KAPALI = structuredClone(manifestler) as typeof manifestler;
   Object.assign((KAPALI.kaynaklar as unknown as Record<string, object>)["uyusmazlik"]!, { metin: "yok" });
+  Object.assign(KAPALI.kaynaklar.spk.genel_adaptor!, { metin: "yok" });
 
   test("metni açık Uyuşmazlık kararında arsiv siteye gitmez, depodaki künyeyi belge diye vermez", async () => {
     await kunyeKaydet(env, [UYUSMAZLIK]);
@@ -430,6 +432,22 @@ describe("mevzuat_ara nereden", () => {
     const kapali = await mevzuatAraZarfi(baglam(bekci, { arsiv: null }), { ifade: "TBK", nereden: "arsiv" });
     yalnizArsivden(kapali, bekci);
     expect(notlari(kapali)).toContain(ARSIVDEN_GELMEDI);
+  });
+
+  test("arsiv: veritabanı okunamadıysa «sonuç gelmedi» denmez, okunamadığı söylenir (tur 23, 9)", async () => {
+    await yazBelge(ab, kanun("6098"), KANUN_METNI);
+    await yazBelge(ab, TMK, TMK_METNI);
+    const bozuk = (kalip: RegExp) => ({ arsiv: { ...ab, env: baglamEnv(hataliDb(DB, kalip).db), embed: () => Promise.reject(new Error("x")) } });
+    const bekci = new SahteBekci();
+    for (const girdi of [{ mevzuat_no: "6098" }, { ifade: "TBK" }, { ifade: "kira bedelini ödemekle" }]) {
+      const z = await mevzuatAraZarfi(baglam(bekci, bozuk(/FROM belge|FROM parca|parca_fts/)), { ...girdi, nereden: "arsiv" });
+      yalnizArsivden(z, bekci);
+      expect(z, JSON.stringify(girdi)).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "baglanti_kesildi", sonuclar: [], kaynaklar_durumu: [{ kaynak: "arsiv", durum: "erisilemedi" }] });
+      expect(notlari(z), JSON.stringify(girdi)).toContain(ARSIV_OKUNAMADI);
+      expect(notlari(z), JSON.stringify(girdi)).not.toContain(ARSIVDEN_GELMEDI);
+    }
+    const getir = await mevzuatGetirZarfi(baglam(bekci, bozuk(/FROM belge/)), { mevzuat_no: "6098", madde: "1", nereden: "arsiv" });
+    expect([getir.sebep, notlari(getir).includes(ARSIV_OKUNAMADI), notlari(getir).includes(ARSIVDEN_GELMEDI)]).toEqual(["baglanti_kesildi", true, false]);
   });
 
   test("canli: arşive dokunulmaz; madde aramasının neden yapılmadığı doğru yazar", async () => {

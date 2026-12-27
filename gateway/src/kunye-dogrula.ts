@@ -171,10 +171,12 @@ import { ESKI_SERI_SON_NO } from "./arsiv/kanun-numarasi";
 import { arsivdenKararKunyesi, arsivdenKararNoylaKunye, KUNYE_ARSIV_BUTCESI_MS, type ArsivEngeli, type ArsivKunyeSonucu, type KararNosununSahibi } from "./arsiv/kunye-kolu";
 import { Atif, atifAnahtari, atiflariAyiklaDetay, daireAnahtari, genelKurulMu, genelKurulNumarasi, numaraAyir, type KanunAtfi, type KararAtfi, type TablodakiKanun } from "./atif-ayikla";
 import type { BekciDurumu, CagriIstegi } from "./bekci";
-import { BEKCI_RETLERI, bekciReddi, gecici400, kapiHatasiMi, type BekciReddi, type CagriDurumu } from "./bekci-reddi";
+import { BEKCI_RETLERI, bekciReddi, gecici400, kapiHatasiMi, yanitsizlikNotu, type BekciReddi, type CagriDurumu } from "./bekci-reddi";
 import { daireCoz, type CozulenDaire } from "./daire-normal";
 import {
   arkaPlanda,
+  ARSIV_YEDEKLI,
+  arsivYedekliMi,
   arsivAl,
   bekciUcu,
   esasVeDaireyeUyar,
@@ -545,9 +547,11 @@ const BIRDEN_FAZLA_KAYIT: KararBulgusu = { tur: "belirsiz", not: "aynı esas/kar
 
 /**
  * Çağrı `hiz_siniri` aldıysa sınırın kimin olduğunu kaydeder; ne zaman yeniden sorulacağı buna bağlıdır. Bekçinin kendi reddinde (`bekciReddi`) çağrı kaynağa gitmedi: kovada yer bir dakika içinde açılır, toplu çağrının
- * payı ise sonraki çağrıda yenilenir. Öbür `hiz_siniri`ler kaynağın engelidir (429, açık devre): devre en az 120 sn açık kalır.
+ * payı ise sonraki çağrıda yenilenir. Öbür `hiz_siniri`ler kaynağın engelidir (429, açık devre): devre en az 120 sn açık kalır. Kaynağın yanıtsızlığı hız sınırı değildir, yalnız notu yazılır.
  */
 function hizSiniriniKaydet(g: Gorev, s: CagriDurumu): void {
+  const yanitsiz = yanitsizlikNotu(ARSIV_YEDEKLI, s); // iki ayrıntıyı da yalnız onun istekleri alır
+  if (yanitsiz !== null && !g.notlar.includes(yanitsiz)) g.notlar.push(yanitsiz);
   if (s.sebep !== "hiz_siniri") return;
   const ret = bekciReddi(s);
   if (ret === null) g.kaynakEngeli = true;
@@ -597,7 +601,7 @@ function gozcuKur(g: Gorev): Gozcu {
           if (istek.islem === "getir") gozcu.getirDenendi = true;
           let sonuc: CagriSonucu;
           try {
-            sonuc = await ucu.cagir(istek);
+            sonuc = await ucu.cagir(g.arsiv !== null && arsivYedekliMi(istek) ? { ...istek, arsiv_yedekli: true } : istek);
           } catch (hata) {
             if (istek.islem === "ara") gozcu.araHatasi = true;
             throw hata;
@@ -606,8 +610,8 @@ function gozcuKur(g: Gorev): Gozcu {
           if (s.tamam === false && s.sebep === "hiz_siniri") {
             gozcu.hizSiniri = true;
             g.hizSiniri = engelKodu(s as CagriDurumu & { sebep: Sebep });
-            hizSiniriniKaydet(g, s as CagriDurumu);
           }
+          if (s.tamam === false) hizSiniriniKaydet(g, s as CagriDurumu);
           if (istek.islem === "ara") {
             const veri = s.tamam === true ? AramaSonucu.safeParse(s.veri) : null;
             if (veri === null || !veri.success) gozcu.araHatasi = true;
@@ -1432,7 +1436,8 @@ function birKez<T>(is: () => Promise<T>): () => Promise<T> {
 /** Numarayı taşıyan kayıtların isteği (`mevzuat_getir` Kanun için aynısını gönderir: önbellek kaydı ortaktır). */
 const kayitIstegi = (no: string): PlanOgesi => ({ kaynak: "bedesten", islem: "mevzuat_ara", parametreler: { mevzuat_no: no, sayfa: 1, boyut: 20 } });
 
-const kanunAc = (g: Gorev, no: string, onbellek: YanitOnbellegi): KanunDosyasi => ({ onbellek, bilgi: kanunuBul(g, { ...g.ctx, yanitOnbellegi: onbellek }, no) });
+/** Kanun atıfı arşive sorulmaz: isteğinin yedeği yoktur (`arsiv: null`). */
+const kanunAc = (g: Gorev, no: string, onbellek: YanitOnbellegi): KanunDosyasi => ({ onbellek, bilgi: kanunuBul(g, { ...g.ctx, arsiv: null, yanitOnbellegi: onbellek }, no) });
 
 async function kanunuBul(g: Gorev, ctx: FederasyonBaglami, no: string): Promise<KanunBilgisi> {
   const s = await parcalariSor(g, [kayitIstegi(no)], no, ctx);

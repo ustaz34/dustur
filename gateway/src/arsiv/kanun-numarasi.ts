@@ -4,8 +4,11 @@
 //
 // Maliyet: güncel kayıt tek anahtar okumasıdır. 1960 öncesi kayıt `bedesten_mevzuat:` anahtar aralığında aranır (birkaç yüz künye); yalnız numara o serinin aralığındaysa ve güncel kayıt yoksa ya da numara
 // ortaksa (`KAYNAKTA_ORTAK_NOLAR`) çalışır.
+//
+// Kanun dışı türler de (yönetmelik, tebliğ, KHK, CBK) kaynağın kimliğiyle durur; `tr://yonetmelik/<no>` aynı aralıktan numara ve türle bulunur (`numaraninKayitlari`, tur 23).
 
 import { KAYNAKTA_ORTAK_NOLAR } from "../ortak-numarali-kanunlar";
+import { hedefTuruMu, type MevzuatHedefTuru } from "../mevzuat-turleri";
 import { MevzuatKunye } from "../tipler";
 import { kanunUri, slug } from "../tr-uri";
 import type { ArsivBaglami } from "./baglam";
@@ -51,27 +54,34 @@ export function numaraSirasi(no: string, metin: string, kayit: NumaraKayitlari):
 
 const GUNCEL_KAYIT_SQL = "SELECT kimlik, kunye_json FROM belge WHERE kimlik IN (SELECT value FROM json_each(?1)) AND tur = 'mevzuat'";
 /** Aralığın üst sınırı `;`, `:`den sonraki karakterdir. */
-const ESKI_KAYIT_SQL = `SELECT kimlik, kunye_json FROM belge WHERE kimlik >= '${ESKI_SERI_KIMLIK_ONEKI}' AND kimlik < '${ESKI_SERI_KIMLIK_ONEKI.slice(0, -1)};' AND tur = 'mevzuat'
-  AND json_extract(kunye_json, '$.mevzuat_no') IN (SELECT value FROM json_each(?1)) AND json_extract(kunye_json, '$.tertip') IS NOT NULL`;
+const KAYIT_SQL = `SELECT kimlik, kunye_json FROM belge WHERE kimlik >= '${ESKI_SERI_KIMLIK_ONEKI}' AND kimlik < '${ESKI_SERI_KIMLIK_ONEKI.slice(0, -1)};' AND tur = 'mevzuat'
+  AND json_extract(kunye_json, '$.mevzuat_no') IN (SELECT value FROM json_each(?1))`;
+const ESKI_KAYIT_SQL = `${KAYIT_SQL} AND json_extract(kunye_json, '$.tertip') IS NOT NULL`;
 
 type Satir = { kimlik: string; kunye_json: string };
+
+async function oku(ab: ArsivBaglami, sql: string, degerler: readonly string[]): Promise<{ kimlik: string; k: MevzuatKunye }[]> {
+  if (degerler.length === 0) return [];
+  const { results } = await ab.env.ARSIV_SICAK.prepare(sql).bind(JSON.stringify(degerler)).all<Satir>();
+  return results.flatMap(({ kimlik, kunye_json }) => {
+    const k = MevzuatKunye.safeParse(JSON.parse(kunye_json));
+    return k.success ? [{ kimlik, k: k.data }] : [];
+  });
+}
+
+/** Kanun dışı türün (`tr://yonetmelik|teblig|khk|cbk/<no>`) arşivdeki kayıtları; numara bir türde tekil olmayabilir. D1 hatası çağırana çıkar. */
+export async function numaraninKayitlari(ab: ArsivBaglami, no: string, tur: MevzuatHedefTuru): Promise<KanunKaydi[]> {
+  return (await oku(ab, KAYIT_SQL, [no])).filter(({ k }) => hedefTuruMu(k.tur, tur)).map(({ kimlik, k }) => ({ kimlik, ad: k.ad }));
+}
 
 /** `nolar` (baştaki sıfırsız kanun numaraları) → arşivdeki kayıtlar; her numara için bir girdi döner. D1 hatası çağırana çıkar. */
 export async function numaraninKanunlari(ab: ArsivBaglami, nolar: readonly string[]): Promise<Map<string, NumaraKayitlari>> {
   const cikti = new Map<string, NumaraKayitlari>(nolar.map((no) => [no, { guncel: null, eski: null }]));
-  const oku = async (sql: string, degerler: readonly string[]): Promise<{ kimlik: string; k: MevzuatKunye }[]> => {
-    if (degerler.length === 0) return [];
-    const { results } = await ab.env.ARSIV_SICAK.prepare(sql).bind(JSON.stringify(degerler)).all<Satir>();
-    return results.flatMap(({ kimlik, kunye_json }) => {
-      const k = MevzuatKunye.safeParse(JSON.parse(kunye_json));
-      return k.success ? [{ kimlik, k: k.data }] : [];
-    });
-  };
-  for (const { kimlik, k } of await oku(GUNCEL_KAYIT_SQL, nolar.flatMap((no) => kanunUri(no) ?? []))) {
+  for (const { kimlik, k } of await oku(ab, GUNCEL_KAYIT_SQL, nolar.flatMap((no) => kanunUri(no) ?? []))) {
     const kayit = nolar.find((no) => kanunUri(no) === kimlik);
     if (kayit !== undefined && kanunKaydiSunulur(kimlik, k)) cikti.get(kayit)!.guncel = { kimlik, ad: k.ad };
   }
-  const eskiler = (await oku(ESKI_KAYIT_SQL, nolar.filter((no) => Number(no) <= ESKI_SERI_SON_NO && (cikti.get(no)!.guncel === null || KAYNAKTA_ORTAK_NOLAR.has(no))))).filter(({ k }) => eskiSeriKanunuMu(k));
+  const eskiler = (await oku(ab, ESKI_KAYIT_SQL, nolar.filter((no) => Number(no) <= ESKI_SERI_SON_NO && (cikti.get(no)!.guncel === null || KAYNAKTA_ORTAK_NOLAR.has(no))))).filter(({ k }) => eskiSeriKanunuMu(k));
   for (const no of nolar) {
     const [ilk, ...oburleri] = eskiler.filter(({ k }) => k.mevzuat_no === no);
     if (ilk !== undefined && oburleri.length === 0) cikti.get(no)!.eski = { kimlik: ilk.kimlik, ad: ilk.k.ad };

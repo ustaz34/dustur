@@ -263,9 +263,9 @@ const sonGunKoy = async (gun: string, o: { baz?: boolean } = {}) => {
   await durumYaz(TAKIP_SON_GUN_ADI, { gun });
   if (o.baz !== false) await durumYaz(TAKIP_TURLER_ADI, bazBicimi(turTablosu("T0")));
 };
-/** Gece adımının sonuncusu olan kaynak nöbetine okunacak kanun bırakmaz: burada yalnız takibin istekleri sayılır. */
+/** Gece adımının sonuncusu olan kaynak nöbetine okunacak kanun bırakmaz: burada yalnız takibin istekleri sayılır. Nöbet cron'da gerçek saate bakar: gün uzak gelecektedir, yoksa sınama yazıldıktan bir hafta sonra kendiliğinden düşer (27 Aralık 2026'da düştü). */
 const nobetiGuncelKoy = (): Promise<unknown> =>
-  durumYaz(NOBET_ADI, { surum: 1, kanunlar: Object.fromEntries([...dayanilanKanunlar(kurallarJson as never).keys()].map((no) => [no, { mevzuat_id: null, son_okuma: "2026-12-20", maddeler: {} }])), degisenler: {} });
+  durumYaz(NOBET_ADI, { surum: 1, kanunlar: Object.fromEntries([...dayanilanKanunlar(kurallarJson as never).keys()].map((no) => [no, { mevzuat_id: null, son_okuma: "2099-01-01", maddeler: {} }])), degisenler: {} });
 
 // =============================================================================================================
 // brief: Adım 1 testleri
@@ -1659,6 +1659,74 @@ describe("I-5: değişen MEVCUT belge bulunur (değişiklik belgesinin adından/
     expect(bekci.cagrilar.filter((c) => c.islem === "mevzuat_ara" && c.govde.mevzuat_no !== undefined).map((c) => c.govde.mevzuat_no)).toEqual(["6698", "5237", "1111"]);
     expect(sonuc.guncellenen).toBe(3);
     expect(sonuc.istek).toBeLessThanOrEqual(10);
+  });
+
+  describe("torba kanunda takiptekiler önde (`mevzuat_takip`)", () => {
+    const TORBA = "Sentetik Vergi Kanunu ile Bazı Kanunlarda Değişiklik Yapılmasına Dair Kanun";
+    const maddeler = (nolar: string[]) => nolar.map((no, i) => `MADDE ${i + 1}- ${no} sayılı Kanunun 5 inci maddesi değiştirilmiştir.`).join("\n");
+    const takibeAl = (...adlar: string[]) => Promise.all(adlar.map((ad) => env.KUNYE_KV.put(`takip:v1:sahip:${ad}`, "{}")));
+    const kos = async (metin: string, o: { baslik?: string } = {}) => {
+      await sonGunKoy("2026-12-19");
+      const rg = await htmlBelge(`<p>${metin}</p>`, metin);
+      const yeni = await metni();
+      const bekci = kur(
+        o.baslik ?? TORBA,
+        (g) => araYaniti(...(g.mevzuat_no === undefined ? [] : [bedestenKunyesi({ id: `70${g.mevzuat_no}`, no: g.mevzuat_no, ad: `Sentetik ${g.mevzuat_no} Kanunu`, tertip: "5" })])),
+        (b) => b.ayarla("resmi_gazete/kalem_getir", belgeYaniti(rg)).ayarla("bedesten/mevzuat_metni", belgeYaniti(yeni)),
+      );
+      const sonuc = await calistir(bekci, { manifestler: AKTIF });
+      return { sonuc, aranan: bekci.cagrilar.flatMap((c) => (c.islem === "mevzuat_ara" && c.govde.mevzuat_no !== undefined ? [c.govde.mevzuat_no as string] : [])), disarida: (await durumOku(TAKIP_HATALAR_ADI))?.disarida };
+    };
+    beforeEach(async () => {
+      const { keys } = await env.KUNYE_KV.list({ prefix: "takip:v1:" });
+      await Promise.all(keys.map((k) => env.KUNYE_KV.delete(k.name)));
+    });
+
+    test("takipteki kanun sonda anılsa da yenilenir; istek sayısı artmaz, sığmayanlar yazılır", async () => {
+      const metin = maddeler(["6698", "5237", "1111", "2222", "3333"]);
+      const takipsiz = await kos(metin);
+      expect(takipsiz.aranan).toEqual(["6698", "5237", "1111"]);
+      expect(takipsiz.disarida).toEqual([{ id: "rg:20261220-1", gun: GUN, nolar: ["2222", "3333"] }]);
+      await temizle();
+      await takibeAl("3333/", "3333/5", "2222/geçici 1");
+      const takipli = await kos(metin);
+      expect(takipli.aranan).toEqual(["2222", "3333", "6698"]);
+      expect(takipli.disarida).toEqual([{ id: "rg:20261220-1", gun: GUN, nolar: ["5237", "1111"] }]);
+      expect(takipli.sonuc.istek).toBe(takipsiz.sonuc.istek);
+    });
+
+    test("üçten çok takip anılırsa ilk üçü yenilenir, dördüncüsü dışarıda kalan olarak yazılır", async () => {
+      await takibeAl("1111/", "2222/", "3333/", "4444/");
+      const { aranan, disarida } = await kos(maddeler(["6698", "1111", "2222", "3333", "4444"]));
+      expect(aranan).toEqual(["1111", "2222", "3333"]);
+      expect(disarida[0].nolar).toEqual(["6698", "4444"]);
+    });
+
+    test("metnin tarama sınırından sonra anılan takip de görülür; takipte olmayan için sınır değişmez", async () => {
+      await takibeAl("4444/");
+      const { aranan, disarida } = await kos([maddeler(["6698"]), "Hüküm. ".repeat(7_000), maddeler(["5555", "4444"])].join("\n"));
+      expect(aranan).toEqual(["4444", "6698"]);
+      expect(disarida[0].nolar).toEqual(["5555"]);
+    });
+
+    test("başlıktaki atıflarda da takipteki öndedir; aynı numaralı KHK takipteki kanun sayılmaz", async () => {
+      await takibeAl("3333/", "1111/");
+      const baslik = "1111 Sayılı Kanun Hükmünde Kararname, 6698 Sayılı Kanun, 5237 Sayılı Kanun ve 3333 Sayılı Kanunda Değişiklik Yapılmasına Dair Kanun";
+      const { aranan, disarida } = await kos("Metin.", { baslik });
+      expect(aranan).toEqual(["3333", "1111", "6698"]);
+      expect(disarida).toEqual([{ id: "rg:20261220-1", gun: GUN, nolar: ["5237"] }]);
+    });
+
+    test("takip listesi okunamazsa gece sürer: sıra metindeki gibidir, sığmayanlar yine yazılır", async () => {
+      await takibeAl("3333/");
+      const bozuk = new Proxy(env.KUNYE_KV, { get: (h, ad) => (ad === "list" ? () => Promise.reject(new Error("kv")) : (Reflect.get(h, ad) as (...a: unknown[]) => unknown).bind(h)) });
+      ab = sahteBaglam({ env: Object.create(ortam(kuyruk), { KUNYE_KV: { value: bozuk } }) as Env, saat: () => SIMDI });
+      const { sonuc, aranan, disarida } = await kos(maddeler(["6698", "5237", "1111", "3333"]));
+      expect(aranan).toEqual(["6698", "5237", "1111"]);
+      expect(disarida[0].nolar).toEqual(["3333"]);
+      expect(sonuc.uyarilar).toContain("takip_listesi_okunamadi");
+      expect(sonuc.guncellenen).toBe(3);
+    });
   });
 
   test("çıkarılamayan değişiklik (çoğul yönetmelik başlığı; kalem metninde numara yok) KALICI kaydedilir: takip_degisen_belge_bulunamadi + RG kalem kimliği", async () => {

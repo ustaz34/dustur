@@ -15,6 +15,11 @@
 // RET. Payı yetmeyen istek bekçiye gitmeden `hiz_siniri/istek_payi` alır (`bekci-reddi.ts`: kaynağın engeli değildir). Bekçinin devresini açan bir yanıttan sonra kova bu çağrıda kapanır: sonraki istekler bekçinin açık
 // devrede vereceği yanıtı alır ve paydan düşmez.
 //
+// YANIT VERMEYEN KAYNAK. Zaman aşımı ve kaynağın kendi arızası bekçinin devresini açmaz; ama aynı çağrıda o kaynağı yeniden beklemek kalan işlerin süresini bitirir (27 Aralık 2026: Bedesten düşünce arşivde duran üç
+// madde «süre bitti» aldı). Bir istek böyle düşünce ya da iş yanıtını beklemeden bırakınca (`birak`) o servis bu çağrıda yanıtsız sayılır: Bedesten'e giden her iş (ve mevzuat.gov.tr yedeğine giden belge işi) aynı
+// sonucu istek göndermeden alır, arşiv yedeğine geçer. Servisin sonraki bir yanıtı işareti kaldırır. Bedesten'in karar ve mevzuat servisleri ayrı tutulur (`servis`): biri düşünce öbürüne yine sorulur, ama kısa
+// beklenir (`kisa_bekle`): ikisi de düştüyse iki tam bekleyiş çağrının süresini bitirirdi. Arşivi olmayan kaynak yanıtsız sayılmaz: belgesinin yedeği yoktur, her belge denenir.
+//
 // BÜLTEN. Reklam Kurulu ya da SPK bülteninin çevrilmesi 2–3 sn işlemci süresi alır: bir çağrıda en çok `BULTEN_PAYI` bülten istenir, konu taraması ile `belgeler` bu payı paylaşır. Payı kalmayan istek öbür payların reddini
 // alır, işi `kalanlar`a gider. Alınan yanıt çağrı boyunca tutulur: aynı bülteni isteyen sonraki iş onu paydan düşmeden alır (12 saatlik önbelleğin yazımı arka plandadır, sıradaki iş göremeyebilir). Araç, süresi
 // azaldıysa da oraya bakar (`IsPayi.ctx.eldeki`). Belgenin kendi sorunu da tutulur: okunamayan bülten ikinci kez çevrilmez.
@@ -26,7 +31,7 @@
 
 import { kotaDurumu } from "../arsiv/kota";
 import type { CagriIstegi } from "../bekci";
-import { bekciReddi, BULTEN_400, gecici400, IKI_KEZ_400, kapiHatasiMi, type CagriDurumu } from "../bekci-reddi";
+import { bekciReddi, BULTEN_400, gecici400, IKI_KEZ_400, kapiHatasiMi, yanitsizMi, type CagriDurumu } from "../bekci-reddi";
 import { arsivAl, bekciUcu, saatAl, type BekciUcu, type FederasyonBaglami } from "../federasyon";
 import { bultenKurumuMu } from "../kurumlar";
 import type { CagriSonucu, Sebep } from "../tipler";
@@ -41,6 +46,14 @@ export const BULTEN_PAYI = 3;
 export const ISLER_BITIS_MS = 45_000;
 /** Bitişe bundan az kaldıysa yeni iş başlatılmaz. */
 export const YENI_IS_ESIGI_MS = 4_000;
+/** Servisi yanıtsız olduğu için yalnız arşive bakan belgeye bu kadarı yeter: istek göndermez. */
+const ARSIV_ESIGI_MS = 1_000;
+/** Kararların ve kanunların arşivi bu kovanın yedeğidir: aramalar ve atıflar da yanıt vermediğinde onu yeniden beklemez. */
+const ARSIVLI_KOVA = "bedesten";
+/** Kanun metninin canlı yedeği (mevzuat.gov.tr). */
+const YEDEK_KOVA = "cumhurbaskanligi";
+/** İşin yanıtını beklemeden bıraktığı istek en az bu kadar sürdüyse kaynak yanıt vermiyor sayılır (sağlam kaynağın yanıtı birkaç saniyedir). */
+const YANITSIZ_ESIGI_MS = 8_000;
 /** Bir çağrının okuyabileceği D1 satırı. */
 export const OKUMA_PAYI = 5_000_000;
 /** Metin araması başına ayrılacak satır (ölçülen en çok 455 bin). */
@@ -81,8 +94,11 @@ export type IsPayi = {
 };
 
 export type CagriPayi = {
-  /** `kovalar`: biri bu çağrıda kapandıysa iş başlamaz. Yalnız işin asıl kovası verilir; yedek kova verilirse onun engeli işi hiç başlatmaz. */
-  ayir(i: Ihtiyac, kovalar: readonly string[]): { tamam: true; pay: IsPayi } | { tamam: false; neden: "istek_payi" | "sure" | "okuma_payi" | KovaEngeli };
+  /**
+   * `kovalar`: biri bu çağrıda kapandıysa iş başlamaz. Yalnız işin asıl kovası verilir; yedek kova verilirse onun engeli işi hiç başlatmaz.
+   * `belge`: iş tek belgenin metnidir; arşivi olan ve yanıt vermez olan serviste de başlamaz, onun yanıtsızlığını ikinci kez beklemez.
+   */
+  ayir(i: Ihtiyac, kovalar: readonly string[], belge?: boolean): { tamam: true; pay: IsPayi } | { tamam: false; neden: "istek_payi" | "sure" | "okuma_payi" | KovaEngeli };
   /** Çağrının şimdiye dek harcadığı. `satir`: süren sorgularda tahmin, bitenlerde gerçek. */
   sayim(): { istek: number; karar: number; satir: number };
 };
@@ -94,6 +110,7 @@ const AZAMI: Readonly<Record<keyof Is, number>> = { istek: ISTEK_PAYI, karar: KA
 
 const ISTEK_REDDI: CagriSonucu = { tamam: false, sebep: "hiz_siniri", ayrinti: "istek_payi" };
 const SURE_BITTI: CagriSonucu = { tamam: false, sebep: "zaman_asimi", ayrinti: "arac_butcesi" };
+const BIRAKILDI: CagriSonucu = { tamam: false, sebep: "zaman_asimi" };
 const KESIN_400: CagriSonucu = { tamam: false, sebep: "http_400", ayrinti: IKI_KEZ_400 };
 const BULTEN_REDDI: CagriSonucu = { tamam: false, sebep: "http_400", ayrinti: BULTEN_400 };
 /** Bekçinin devresini açan sebepler (`bekci.ts` `DEVRE_ACAN_SEBEPLER` ve `baglanti_kesildi`; eşitliği test denetler). */
@@ -105,6 +122,8 @@ export const siteIstegi = ({ kaynak, islem, govde }: { kaynak: string; islem: st
 
 /** Bedesten'in jeton harcayan işlemleri (`sources/bedesten.yaml` `hiz.jeton.islemler`). */
 const kararIstegiMi = ({ kaynak, islem }: CagriIstegi): boolean => kaynak === "bedesten" && (islem === "ara" || islem === "getir");
+
+const servis = (kova: string, karar: boolean): string => `${kova}/${karar}`;
 
 const bultenIstegiMi = ({ kaynak, islem }: CagriIstegi): boolean => islem === "getir" && bultenKurumuMu(kaynak);
 /** Bültenin kendi sorunu: yeniden istenirse aynı yanıtı verir, yine işlemci süresi harcar. */
@@ -131,6 +150,14 @@ export function payKur(ctx: FederasyonBaglami): CagriPayi {
   const isler: Is[] = [];
   /** Bu çağrıda kapanan kova → kapatan sebep. */
   const kapaliKovalar = new Map<string, Sebep>();
+  /** Bu çağrıda yanıt vermez olan `servis` → o yanıt. */
+  const yanitsizlar = new Map<string, CagriSonucu>();
+  /** Kovaya (Bedesten'de `karar` ya da mevzuat servisine) istek gönderilmeyecekse yerine verilecek sonuç. */
+  const durduran = (kova: string, karar: boolean, belge: boolean): Extract<CagriSonucu, { tamam: false }> | undefined => {
+    const kapatan = kapaliKovalar.get(kova);
+    const sonuc = kapatan !== undefined ? ({ tamam: false, sebep: kapatan } as const) : kova === ARSIVLI_KOVA || (belge && kova === YEDEK_KOVA) ? yanitsizlar.get(servis(kova, karar)) : undefined;
+    return sonuc?.tamam === false ? sonuc : undefined;
+  };
   /** Kaynağın 400 verdiği istek (`anahtar`) → bu çağrıda kaç kez verdiği. Yanıtı gelen istek silinir: bozukluk geçiciydi. */
   const dortyuzler = new Map<string, number>();
   const siralar = new Map<string, Promise<unknown>>();
@@ -156,11 +183,12 @@ export function payKur(ctx: FederasyonBaglami): CagriPayi {
     return soz;
   };
 
-  const isKur = (is: Is, yalnizArsiv: boolean): IsPayi => {
+  const isKur = (is: Is, yalnizArsiv: boolean, belge: boolean): IsPayi => {
     let reddedilen = 0;
     let bekciReddetti = false;
     let birakildi = false;
-    let bekleyen = 0;
+    /** Yanıtı beklenen istekler. `gidis`: bekçiye gönderildiği an; sırada bekleyende yoktur. */
+    const bekleyen = new Set<{ servisi: string; gidis?: number }>();
     const engeller: Sebep[] = [];
     const dusen: DusenIstek[] = [];
     const reddet = (): CagriSonucu => {
@@ -178,21 +206,29 @@ export function payKur(ctx: FederasyonBaglami): CagriPayi {
       return {
         durum: () => ucu.durum(),
         cagir: async (istek) => {
-          if (yalnizArsiv) return reddet(); // sırayı beklemeden
-          bekleyen++;
-          const soz = siraya(kova, async () => {
-            // Sıra beklerken iş bırakılmış, süre dolmuş, kova kapanmış ya da pay bitmiş olabilir: hepsine gönderimden hemen önce bakılır.
+          const karar = kararIstegiMi(istek);
+          /** Kova durduysa iş nedenini izine yazar. */
+          const durdu = (): CagriSonucu | undefined => {
+            const sonuc = durduran(kova, karar, belge);
+            if (sonuc !== undefined) engeller.push(sonuc.sebep);
+            return sonuc;
+          };
+          if (yalnizArsiv) return (belge ? durdu() : undefined) ?? reddet(); // sırayı beklemeden
+          /** İsteği göndermeye gerek ya da yer yoksa sonucu. */
+          const gitmeden = (): CagriSonucu | undefined => {
             if (birakildi) return ISTEK_REDDI; // iş bitti: izi değişmez
             if (kalanMs() <= 0) return SURE_BITTI;
-            const eski = eldeki(istek.anahtar);
-            if (eski !== undefined) return eski;
+            return eldeki(istek.anahtar) ?? durdu();
+          };
+          const hemen = gitmeden(); // yanıtsız kovanın sırasında bırakılmış istek durabilir: onun arkasında beklenmez
+          if (hemen !== undefined) return hemen;
+          const kayit: { servisi: string; gidis?: number } = { servisi: servis(kova, karar) };
+          bekleyen.add(kayit);
+          const soz = siraya(kova, async () => {
+            // Sıra beklerken iş bırakılmış, süre dolmuş, kova kapanmış ya da pay bitmiş olabilir: hepsine gönderimden hemen önce yeniden bakılır.
+            const simdi = gitmeden();
+            if (simdi !== undefined) return simdi;
             const kesin400 = (): boolean => (dortyuzler.get(istek.anahtar) ?? 0) >= 2;
-            const kapatan = kapaliKovalar.get(kova);
-            if (kapatan !== undefined) {
-              engeller.push(kapatan);
-              return { tamam: false, sebep: kapatan };
-            }
-            const karar = kararIstegiMi(istek);
             const bulten = bultenIstegiMi(istek);
             const adet = siteIstegi(istek);
             const yerVar = (): boolean => sigar(is, "istek", adet) && (!karar || sigar(is, "karar", 1)) && (!bulten || istenenBulten < BULTEN_PAYI);
@@ -200,13 +236,16 @@ export function payKur(ctx: FederasyonBaglami): CagriPayi {
               is.istek.harcanan += adet;
               if (karar) is.karar.harcanan++;
               if (bulten) istenenBulten++;
-              const yanit = await ucu.cagir(istek).catch((hata: unknown) => {
+              kayit.gidis = saat.simdi();
+              const yanit = await ucu.cagir(istek.arsiv_yedekli === true && yanitsizlar.has(servis(kova, !karar)) ? { ...istek, kisa_bekle: true } : istek).catch((hata: unknown) => {
                 dusen.push("baglanti_kesildi");
                 throw hata;
               });
               const durum = durumOku(yanit);
               if (gecici400(durum)) dortyuzler.set(istek.anahtar, (dortyuzler.get(istek.anahtar) ?? 0) + 1);
               else if (durum.tamam) dortyuzler.delete(istek.anahtar);
+              if (durum.tamam) yanitsizlar.delete(kayit.servisi);
+              else if (yanitsizMi(durum)) yanitsizlar.set(kayit.servisi, yanit);
               return yanit;
             };
             if (!yerVar()) return reddet();
@@ -225,7 +264,7 @@ export function payKur(ctx: FederasyonBaglami): CagriPayi {
             } else if (!durum.tamam && ret === null) dusen.push(gecici400(durum) ? "gecici_400" : durum.sebep === undefined || kapiHatasiMi(durum) ? "kapi_hatasi" : durum.sebep);
             return sonuc;
           });
-          return soz.finally(() => void bekleyen--);
+          return soz.finally(() => void bekleyen.delete(kayit));
         },
       };
     };
@@ -241,8 +280,10 @@ export function payKur(ctx: FederasyonBaglami): CagriPayi {
     };
     return {
       ctx: { ...ctx, sonAn, bekci, eldeki, arsiv: arsiv === null ? null : { ...arsiv, okumaPayi, kalanMs } },
-      iz: () => ({ gonderilen: is.istek.harcanan, reddedilen, engelli: engelNedeni(engeller), bekciReddi: bekciReddetti, dusen: [...dusen, ...(bekleyen > 0 ? (["zaman_asimi"] as const) : [])] }),
+      iz: () => ({ gonderilen: is.istek.harcanan, reddedilen, engelli: engelNedeni(engeller), bekciReddi: bekciReddetti, dusen: [...dusen, ...(bekleyen.size > 0 ? (["zaman_asimi"] as const) : [])] }),
       birak() {
+        // Çağrının süresi bittiği için ya da işin kendi hatasıyla bırakılan istek kaynağın yanıtsızlığını göstermez.
+        if (!birakildi && kalanMs() > 0) for (const { servisi, gidis } of bekleyen) if (gidis !== undefined && saat.simdi() - gidis >= YANITSIZ_ESIGI_MS) yanitsizlar.set(servisi, BIRAKILDI);
         birakildi = true;
         for (const hesap of [is.istek, is.karar, is.okuma]) hesap.ayrilan = 0;
       },
@@ -250,17 +291,17 @@ export function payKur(ctx: FederasyonBaglami): CagriPayi {
   };
 
   return {
-    ayir(i, kovalar) {
+    ayir(i, kovalar, belge = false) {
       const yalnizArsiv = i.toplam === 0 && i.karar === 0;
       // Engel önce söylenir: öbür nedenlerde ajan hemen yeniden gönderir, kapalı kovada bu işe yaramaz.
-      const engel = engelNedeni(yalnizArsiv ? [] : kovalar.flatMap((k) => kapaliKovalar.get(k) ?? []));
+      const engel = engelNedeni(yalnizArsiv ? [] : kovalar.flatMap((k) => (belge ? durduran(k, i.karar > 0, true)?.sebep : kapaliKovalar.get(k)) ?? []));
       if (engel !== false) return { tamam: false, neden: engel };
-      if (kalanMs() < YENI_IS_ESIGI_MS) return { tamam: false, neden: "sure" };
+      if (kalanMs() < (yalnizArsiv && belge && yanitsizlar.size > 0 ? ARSIV_ESIGI_MS : YENI_IS_ESIGI_MS)) return { tamam: false, neden: "sure" };
       const is: Is = { istek: { ayrilan: i.toplam, harcanan: 0 }, karar: { ayrilan: i.karar, harcanan: 0 }, okuma: { ayrilan: i.okuma, harcanan: 0 } };
       if (!sigar(is, "istek", 0) || !sigar(is, "karar", 0)) return { tamam: false, neden: "istek_payi" };
       if (!sigar(is, "okuma", 0)) return { tamam: false, neden: "okuma_payi" };
       isler.push(is);
-      return { tamam: true, pay: isKur(is, yalnizArsiv) };
+      return { tamam: true, pay: isKur(is, yalnizArsiv, belge) };
     },
     sayim: () => ({ istek: toplam("istek"), karar: toplam("karar"), satir: toplam("okuma") }),
   };

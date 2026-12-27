@@ -223,7 +223,8 @@ describe("araç metinleri ve yönerge kaynağın durumunu izler", () => {
     const tanimlar = kayitlar(durum, metin);
     const [ara, getir] = [tanimlar.get("karar_ara")!, tanimlar.get("karar_getir")!];
     const yonerge = sunucuYonergesi(acik(durum, metin));
-    for (const m of [ara.description, getir.description, yonerge]) expect(m.length).toBeLessThanOrEqual(2_048);
+    for (const m of [ara.description, getir.description]) expect(m.length).toBeLessThanOrEqual(2_048);
+    expect(yonerge.length).toBeLessThanOrEqual(2_400); // sınırı ve kuyruğu: yonerge.test.ts
     const alanlar = [ara, getir].flatMap((t) => Object.values(alanlari(t)).map((a) => a.description));
     return { arama: ara.description, duzey: alanlari(ara)["mahkeme_duzeyi"]!.description, kimlik: alanlari(getir)["kimlik"]!.description, yonerge, hepsi: [ara.description, getir.description, yonerge, ...alanlar].join("\n") };
   };
@@ -411,6 +412,55 @@ describe("numara araması", () => {
     const y = zarfOku(await kararAra({ metin: "görev", karar_no: "2026/799", ...UYUSMAZLIK }, k.baglam));
     expect(k.istekler[1]!.form).toMatchObject({ txtSearch: "2026/799", rblSearchScope: "KararNo" });
     expect(notlar(y)).toContain("yok_sayilan_filtre: uyusmazlik: metin");
+  });
+});
+
+describe("site süresinde yanıt vermezse", () => {
+  const asili = (): never => {
+    throw new DOMException("süre", "TimeoutError");
+  };
+  const YAVAS = "uyusmazlik: site yavaş, arama süresinde bitmedi; kaydın olmadığını göstermez, biraz sonra yeniden deneyin";
+
+  test("sözle aramada ne yapılacağı yazar; yeni istek atılmaz", async () => {
+    const d = duzen({ site: asili });
+    const z = zarfOku(await kararAra({ metin: "görev", ...UYUSMAZLIK }, d.baglam));
+    expect(z).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "zaman_asimi", sonuclar: [], toplam: null });
+    expect(notlar(z)).toContain(`${YAVAS} (daha dar bir sözle). Esas numarası belliyse aramadan açın: karar_getir, kimlik: "uyusmazlik:<esas yılı>-<esas no>". Sitenin kendi araması: ${SITE}`);
+    expect(d.istekler).toHaveLength(1);
+  });
+
+  test("iki numara da yazıldıysa saklı künye yaşıyla verilir; canlı istendiyse verilmez", async () => {
+    const d = duzen();
+    await kararAra({ esas_no: "2026/899", ...UYUSMAZLIK }, d.baglam);
+    const e = duzen({ site: asili });
+    for (const [k, v] of d.depo) e.depo.set(k, v);
+    const girdi = { esas_no: "2026/0899", karar_no: "2026/799", ...UYUSMAZLIK };
+    const z = zarfOku(await kararAra(girdi, e.baglam));
+    expect(z).toMatchObject({ durum: "sonuc_var", sebep: null, toplam: 1, sonuclar: [{ kimlik: "uyusmazlik:2026-899:2026-799" }], agent_action_hint: "proceed_with_caveat" });
+    expect(z.uyari).toEqual(expect.arrayContaining(["bayat_veri", AD_UYARISI]));
+    expect(z.kaynaklar_durumu).toEqual([{ kaynak: "uyusmazlik", durum: "erisilemedi", sebep: "zaman_asimi", toplam: null }]);
+    expect(notlar(z)).toContain('karar_getir, kimlik: "uyusmazlik:2026-899"');
+    expect(notlar(z)).toContain("uyusmazlik:2026-899:2026-799 künyesi depodandır: siteden en çok 30 gün önce alındı, bu çağrıda doğrulanmadı");
+    expect(e.istekler).toHaveLength(1);
+
+    for (const g of [{ ...girdi, nereden: "canli" }, { ...girdi, karar_no: "2026/798" }, { esas_no: "2026/899", ...UYUSMAZLIK }] as KararAraGirdisi[]) {
+      const y = zarfOku(await kararAra(g, e.baglam));
+      expect([y.durum, y.sonuclar], JSON.stringify(g)).toEqual(["kaynak_erisilemedi", []]);
+      expect(notlar(y)).toContain(YAVAS);
+      expect(notlar(y)).not.toContain("depodandır");
+    }
+  });
+
+  test("öbür mahkemelerle birlikte de söylenir; başka hatada söylenmez", async () => {
+    const z = zarfOku(await kararAra({ metin: "görev", mahkeme_duzeyi: ["yuksek_yargi", "uyusmazlik"] }, duzen({ site: asili }).baglam));
+    expect(notlar(z)).toContain(YAVAS);
+    expect(notlar(zarfOku(await kararAra({ metin: "görev", ...UYUSMAZLIK }, duzen({ site: () => bos(404) }).baglam)))).not.toContain(YAVAS);
+  });
+
+  test("belge gelmediyse yeniden denemesi söylenir", async () => {
+    const z = zarfOku(await kararGetir({ kimlik: "uyusmazlik:2026-8510" }, duzen({ belge: asili }).baglam));
+    expect([z.durum, z.sebep]).toEqual(["kaynak_erisilemedi", "zaman_asimi"]);
+    expect(notlar(z)).toContain("uyusmazlik: site yavaş, süresinde yanıt vermedi; kaydın olmadığını göstermez, biraz sonra yeniden deneyin");
   });
 });
 

@@ -1,11 +1,11 @@
 # Yayın notları ve bilinen sınırlamalar
 
-Durum tarihi: 2026-12-26. Bu belge, depoyu ilk kez yayımlayan ya da kuran kişinin **bilmesi gerekenleri** toplar: neyin canlıda olduğu, neyin hazır olmadığı, neyin ölçülmediği ve hangi kararların kullanıcıda beklediği. Kurulum adımları `docs/kurulum.md`'dedir; bu belge onu tamamlar, yerine geçmez.
+Durum tarihi: 2026-12-27. Bu belge, depoyu ilk kez yayımlayan ya da kuran kişinin **bilmesi gerekenleri** toplar: neyin canlıda olduğu, neyin hazır olmadığı, neyin ölçülmediği ve hangi kararların kullanıcıda beklediği. Kurulum adımları `docs/kurulum.md`'dedir; bu belge onu tamamlar, yerine geçmez.
 
 > Kısa özet: kapı ve içe aktarma Worker'ı **22 Aralık 2026'dan beri canlıdadır**, ama bu **bir ön sürümdür**. Zero Trust'sız geçici yolla yayımlanmıştır (`docs/kurulum.md`, §A.10): yalnız geliştirme anahtarını taşıyan bağlanır.
 > Bu sürümde kırk iki kaynak etkindir: `aym`, `bedesten`, `kvkk`, `resmi_gazete`, yalnız yedek olarak `mevzuat_gov`; yeni olarak `reklam`, `rekabet`, `spk` (§2.1), on kurum (§2.2) ve üçüncü gruptan yirmi dört kaynak (§2.3). `yargitay` kapalıdır. Reklam Kurulu, Uyuşmazlık Mahkemesi ve Barolar Birliği kararlarının metni 25 Aralık 2026'da kapatılmıştı; 26 Aralık'ta kişi verisini gizleyen yeni süzgeç kör sınavları geçince açıldı (§2.4). Canlı içtihat araması ve okuması bütün kullanıcılar için toplam dakikada ≈ 3 istekle sınırlıdır (§2). Arşivde 8,9 milyon karar ve 1.161 mevzuat metni yüklüdür (§3). Uyum kuralları hukukçu onaylı değildir (§4). `workers.dev` üzerinde ağ düzeyinde koruma yoktur (§1). Kullanıcıda bekleyen kararlar §9'dadır.
 >
-> Bu belge **depodaki sürümü** anlatır. Canlıdaki sürüm: `5af64d35` (26 Aralık 2026, 22:21). Öncekinden (`76294c32`, 26 Aralık 2026, 19:40) **farkı:** TİHEK kararının metni bölümleriyle okunur (`kurum_karari_getir`, §2.4); kişi verisi ve tanınmayan her söz `[…]` olur, bu yüzden ara gerekçedeki bir cümlenin olumsuz eylemi gizlenmiş olabilir: alıntıdan önce resmî bağlantıdan doğrulayın. 19:40 sürümünün ondan öncekinden (`445c535f`, 26 Aralık 2026, 16:02) **farkı:** AB mevzuatının İngilizce metni bölümüyle okunur (`resmi_veri`, `cellar`, §2.3); yaptırım işleminin kişi listeleri ve ABAD kararları verilmez. 16:02 sürümünün ondan öncekinden (`2abc7130`, 26 Aralık 2026, 15:26) **farkları:** Uyuşmazlık Mahkemesi ve Barolar Birliği kararlarının metni süzülerek açıldı, «izinsiz kopyalanması» uyarısı taşıyan kararın metni verilmez, eski düzen yürürlük çizelgesi `mevzuat_tarihce`de doğru okunur (§2.4). 15:26 sürümünün ondan öncekinden (`edbe3a71`, 26 Aralık 2026, 07:42) **farkları:** kanun geçmişi ve takibi, yetenekler, `nereden` seçimi, karşı görüş taramasının yeni ana listesi, Reklam Kurulu, Bursa ve Denizli metinleri (§2.4). 07:42 sürümünün ondan öncekinden (`1fa74636`, 26 Aralık 2026, 05:54) **farkları:** `karsi_tez_tara`da konunun kararın neresinde geçtiği (`konu_yeri`, §2) ve HCCH'nin üç sözleşmesinin taraf tablosu (§2.3). 05:54 sürümünün ondan öncekinden (`cce25033`, 25 Aralık 2026, 22:31) **farkları:** üçüncü gruptaki yirmi dört kaynak ve `resmi_veri` aracı (§2.3), Uyuşmazlık Mahkemesi'nin künyesi (§2.2), `kaynak_saglik`in kısa görünümü ve §2.3'ün sonundaki küçük düzeltmeler. 22:31 sürümünün ondan öncekinden (`6ad63363`, 25 Aralık 2026, 22:22) **farkı:** Uyuşmazlık Mahkemesi bütünüyle kapatıldı. 22:22 sürümünün ondan öncekinden (`2e0681be`, 25 Aralık 2026, 20:04) **farkları:** on yeni kurum (§2.2); Reklam Kurulu kararlarının metni kapatıldı, künye ve resmî bağlantı kaldı; Rekabet Kurulu'nda çok sözcüklü konu önce tam ifade olarak aranır (§2.1). 20:04 sürümünün ondan öncekinden (`01d56903`, 25 Aralık 2026, 13:38) **farkları:** üç yeni kurum (`reklam`, `rekabet`, `spk`; §2.1); `karsi_tez_tara`da ilk sorunun Danıştay arşivinin sınır gününü hazır kayıttan okuması ve üç küçük ek. 13:38 sürümünün ondan öncekinden (`3882687d`, 25 Aralık 2026, 09:00) **farkı:** `karsi_tez_tara`da konu süzgeci, Danıştay arşivinin sınır günü ve konudaki mahkeme adları (§2).
+> Bu belge **depodaki sürümü** anlatır. Canlıdaki sürüm: `76e96493` (27 Aralık 2026, 07:30). Öncekinden (`9c89572b`, 27 Aralık 2026, 06:16) **farkları:** metni 404 veren kararın sebebi doğru yazılır ve yeniden deneme önerilir, KVKK aramasına karar numarası yazana doğru yol söylenir, takip listesinde okunamayan kayıt ihtiyat işareti taşır (§2.5). 06:16 sürümünün ondan öncekinden (`5af64d35`, 26 Aralık 2026, 22:21) **farkları:** SPK bülteninin metni, kaynak kesintisine dayanıklılık, kanun geçmişinin eksikleri (§2.5). 22:21 sürümünün ondan öncekinden (`76294c32`, 26 Aralık 2026, 19:40) **farkı:** TİHEK kararının metni bölümleriyle okunur (`kurum_karari_getir`, §2.4); kişi verisi ve tanınmayan her söz `[…]` olur, bu yüzden ara gerekçedeki bir cümlenin olumsuz eylemi gizlenmiş olabilir: alıntıdan önce resmî bağlantıdan doğrulayın. 19:40 sürümünün ondan öncekinden (`445c535f`, 26 Aralık 2026, 16:02) **farkı:** AB mevzuatının İngilizce metni bölümüyle okunur (`resmi_veri`, `cellar`, §2.3); yaptırım işleminin kişi listeleri ve ABAD kararları verilmez. 16:02 sürümünün ondan öncekinden (`2abc7130`, 26 Aralık 2026, 15:26) **farkları:** Uyuşmazlık Mahkemesi ve Barolar Birliği kararlarının metni süzülerek açıldı, «izinsiz kopyalanması» uyarısı taşıyan kararın metni verilmez, eski düzen yürürlük çizelgesi `mevzuat_tarihce`de doğru okunur (§2.4). 15:26 sürümünün ondan öncekinden (`edbe3a71`, 26 Aralık 2026, 07:42) **farkları:** kanun geçmişi ve takibi, yetenekler, `nereden` seçimi, karşı görüş taramasının yeni ana listesi, Reklam Kurulu, Bursa ve Denizli metinleri (§2.4). 07:42 sürümünün ondan öncekinden (`1fa74636`, 26 Aralık 2026, 05:54) **farkları:** `karsi_tez_tara`da konunun kararın neresinde geçtiği (`konu_yeri`, §2) ve HCCH'nin üç sözleşmesinin taraf tablosu (§2.3). 05:54 sürümünün ondan öncekinden (`cce25033`, 25 Aralık 2026, 22:31) **farkları:** üçüncü gruptaki yirmi dört kaynak ve `resmi_veri` aracı (§2.3), Uyuşmazlık Mahkemesi'nin künyesi (§2.2), `kaynak_saglik`in kısa görünümü ve §2.3'ün sonundaki küçük düzeltmeler. 22:31 sürümünün ondan öncekinden (`6ad63363`, 25 Aralık 2026, 22:22) **farkı:** Uyuşmazlık Mahkemesi bütünüyle kapatıldı. 22:22 sürümünün ondan öncekinden (`2e0681be`, 25 Aralık 2026, 20:04) **farkları:** on yeni kurum (§2.2); Reklam Kurulu kararlarının metni kapatıldı, künye ve resmî bağlantı kaldı; Rekabet Kurulu'nda çok sözcüklü konu önce tam ifade olarak aranır (§2.1). 20:04 sürümünün ondan öncekinden (`01d56903`, 25 Aralık 2026, 13:38) **farkları:** üç yeni kurum (`reklam`, `rekabet`, `spk`; §2.1); `karsi_tez_tara`da ilk sorunun Danıştay arşivinin sınır gününü hazır kayıttan okuması ve üç küçük ek. 13:38 sürümünün ondan öncekinden (`3882687d`, 25 Aralık 2026, 09:00) **farkı:** `karsi_tez_tara`da konu süzgeci, Danıştay arşivinin sınır günü ve konudaki mahkeme adları (§2).
 >
 > **Depoda olup canlıda henüz olmayanlar:** yok (yalnız belgeler). Kendi `wrangler.yerel.jsonc`nizi önceden kurduysanız ona yeni `rules` desenini ve `alias` satırını ekleyin; `npm run yapilandirma-esitligi` eksiği söyler.
 >
@@ -44,7 +44,7 @@ Kaynak durumu `sources/*.yaml` manifestlerindendir; `kaynak_saglik` aracı kısa
 | `mevzuat_gov` (mevzuat.gov.tr) | **aktif**, yalnız yedek | `mevzuat_ara` ona yalnız ne Bedesten ne arşiv sonuç verdiyse, bir kez sorar (`tur` yazılmazsa yalnız kanunlarda). `mevzuat_getir`, Bedesten metni alınamazsa ondan okur. Yazdığınız ifadenin bütünü aranır: konu araması burada çoğunlukla boş döner. 23 Aralık 2026'da kaydedilmiş gerçek yanıtla doğrulandı: `docs/olcum/2026-12-23-kaynak-acma.md`. Kanun dışındaki türler ölçülmedi. |
 | `reklam` (Reklam Kurulu bültenleri) | **aktif**, yeni | Bültenin metni okunur; kişiye götüren sözler gizlenir (§2.1). 25 Aralık 2026 akşamı kapatılmıştı, 26 Aralık'ta yeni süzgeç kör sınavı geçince açıldı. |
 | `rekabet` (Rekabet Kurulu kararları) | **aktif**, yeni | Gerekçeli kararlar aranır ve okunur (§2.1). |
-| `spk` (SPK bültenleri) | **aktif**, yeni | Yalnız künye ve resmî bağlantı; metin verilmez (§2.1). |
+| `spk` (SPK bültenleri) | **aktif**, yeni | Bültenin süzülmüş metni okunur: adlar gizlidir, kişi listelerinin, Yaptırımlar bölümündeki ve yaptırım sözü geçen kararlardaki tabloların satırları verilmez (§2.1). |
 | `cigm`, `higm`, `bilirkisilik` (Adalet Bakanlığı genelgeleri) | **aktif**, yeni | Genelgeler başlıkta aranır; metni olan okunur, taranmış olanın yalnız künyesi ve resmî bağlantısı gelir (§2.2). |
 | `arabuluculuk` (Arabuluculuk Asgari Ücret Tarifesi) | **aktif**, yeni | Tarifenin metni okunur; **ücret cetveli resimdir, metinde görünmez** (§2.2). |
 | `hsk` (ilke kararları), `yuksekogretim` (YÖK usul ve esasları) | **aktif**, yeni | Başlıkta aranır, metni okunur; belgelerde numara ve tarih yazmaz (§2.2). |
@@ -79,7 +79,7 @@ Pasif bir kaynağı etkinleştirmek bir yayın adımı değil, ayrı bir karard�
 - **Yeni Yargıtay kararları kaynağa aylar sonra girer.** 22 Aralık 2026'da Kasım kararlarının ≈ %8'i, Ekim'in ≈ %40'ı, Eylül'ün ≈ %74'ü kaynaktaydı.
 - **Danıştay kapsamı** hiçbir yılda tama yakın değildir: 14 gerçek atıftan 2'si bulundu.
 - **Konu sözü önce tam ifade olarak aranır.** Tırnaksız 2–5 sözcük yazarsanız (`kira tespit davası`) kapı önce onları yan yana arar. Sonuç sayfayı doldurmazsa bir istek daha yapar ve bulduklarını sona ekler: ilk sayfa `boyut`tan uzun olabilir, tarih sırası iki bölümün her birinde ayrıdır. `arama_yolu:` notu neyin arandığını ve sözcükleri ayrı ayrı aramanın yolunu söyler. Tırnak içinde yazarsanız (`"kira tespit davası"`) yalnız tam ifade aranır, tek istek gider. İkinci istek Bedesten'in ortak sınırından harcar; 33 konunun canlıdaki toplamlarından hesaplandı: ilk sayfada 2–3 sözcüklülerin hiçbirinde, 4–5 sözcüklü 12 konunun 7'sinde gerekiyor. Canlı ölçümde (23 Aralık 2026, `9b1a1b6a`) beş konunun ilk dörder kararının 20'sinin de metninde konu geçiyordu; önceki sürümde üç konuda bakılan 10 kararın 2'sinde geçiyordu.
-- **Öbür sorgularda işaretsiz her sözcük zorunludur.** Kapı, Bedesten içtihat ve AYM aramasına giden ifadede bunu kendisi ekler (`+`; spec §5.7.6 madde 13). Uzun bir cümle bu yüzden 0 sonuç verebilir ve `sorgu_dar_olabilir` uyarısı gelir: 2–4 ayırt edici sözcük yazın. Aynı uyarı, konu aramasının ikinci isteği yapılamadığında da gelir. İfade değiştiyse kaynağa giden hâli `sorgu_dili:` notundadır.
+- **Öbür sorgularda işaretsiz her sözcük zorunludur.** Kapı, Bedesten içtihat ve AYM aramasına giden ifadede bunu kendisi ekler (`+`). Uzun bir cümle bu yüzden 0 sonuç verebilir ve `sorgu_dar_olabilir` uyarısı gelir: 2–4 ayırt edici sözcük yazın. Aynı uyarı, konu aramasının ikinci isteği yapılamadığında da gelir. İfade değiştiyse kaynağa giden hâli `sorgu_dili:` notundadır.
 - **Boş sonuç «karar yok» demek değildir,** uyarı gelmese de: kaynak bütün kararları taşımaz. Numarasını bildiğiniz kararı `kunye_dogrula` ile sorun.
 - **«Emsal karar» gibi sözler ve daire adı yazılabilir, metinde aranmaz.** Başta ya da sonda duran `emsal karar` ve `örnek kararlar`, sonda duran `içtihat` düşer; `güncel`, `son` ve `yerleşik` yalnız bu sözlerin önündeyse düşer. `Yargıtay kararları` ve `Danıştay kararları` mahkeme, `Yargıtay 3. Hukuk Dairesi` daire süzgeci olur. Verdiğiniz süzgeç üstündür: başka bir mahkemeyi de arıyorsa ada dokunulmaz, metinde aranır. `metin:` notu neyin aranmadığını ve süzgecin nasıl kaldırılacağını söyler; bu sözleri aramak için tırnak içinde yazın. Metinden kurulan süzgeçle sonuç çıkmazsa `sorgu_dar_olabilir` uyarısı gelir.
   - Metinde birden çok daire anılırsa süzgeç kurulmaz: her daire için `daire` alanıyla ayrı arayın. Dairenin önündeki madde numarası da daire sanılabilir (`muvazaa TBK 19, 1. HD`); not o zaman yanıltır, daireyi `daire` alanına yazın.
@@ -235,13 +235,20 @@ Pasif bir kaynağı etkinleştirmek bir yayın adımı değil, ayrı bir karard�
 |---|---|---|
 | `reklam` | 150–374 sayılı 225 basın bülteninin numarası, tarihi, resmî bağlantısı ve kararların metni | Kişiye götüren sözler: tanınmayan her sözcük `[…]` olur (aşağıda). Bülten kararların tam metni değil, özetidir |
 | `rekabet` | Kurumun yayımladığı gerekçeli kararların metni (10.585 kayıt, 25 Aralık 2026) | Yayımlanmamış karar. Metin katmanı olmayan (taranmış) kararın yalnız künyesi ve bağlantısı gelir: 21 Aralık araştırması böyle 12 PDF yazar |
-| `spk` | 2025 ve 2026 bültenlerinin künyesi ve resmî bağlantısı | **Metin yoktur,** yaptırım bölümleri dâhil. Site 2025 öncesi için yıl sayfasına bağlantı vermiyor: eski bir yıl isterseniz kapı o yılın sayfasını dener. Sayfası olmayan yılda `kaynak_erisilemedi` döner (2031 ile denendi) |
+| `spk` | 2025 ve 2026 bültenlerinin künyesi, resmî bağlantısı ve süzülmüş metni | Kişi ve şirket adları, kişi listeleri, Yaptırımlar bölümündeki ve yaptırım sözü geçen kararlardaki tabloların satırları (aşağıda). Site 2025 öncesi için yıl sayfasına bağlantı vermiyor: eski bir yıl isterseniz kapı o yılın sayfasını dener. Sayfası olmayan yılda `kaynak_erisilemedi` döner (2031 ile denendi) |
 
 **Reklam Kurulu kararlarının metni nasıl açıldı**
 
 - **İlk ad gizleme canlıda yetmedi** (25 Aralık 2026). 10 bülten baştan sona tarandı. Açık kalan kişi adı hiç olmamalıydı, **52 yerde çıktı**; 3'ü işletme adının içindedir. Öbür 49 yerde 30 ayrı kişi vardır; okuyana göre 12'si kamuya mal olmuş (ünlü, sporcu, sanatçı), 18'i değildir ya da belirsizdir (üçü tanınmış iş insanı görünüyor). Bir kararda bir kişinin telefon numarası da bir yerde açık kaldı. Sayılar alt sınırdır: tarama her yazımı yakalamaz.
 - **Yeni süzgeç ad aramaz, tersini yapar:** yalnız kapalı bir sözlükte bulunan hukuk ve ticaret sözcüklerini gösterir; tanımadığı sözcüğü ve maskeden artan sayıyı `[…]` yapar. Bu yüzden bilinmeyen bir ad da görünmez; bedeli, zararsız bazı ürün ve marka adlarının da gizlenmesidir. Tam metin için resmî bağlantıyı açın.
 - **Kör sınav** (26 Aralık 2026): geliştirmede hiç okunmamış bültenlerin 1.218 kararında açık kişi verisi çıkmadı; kurayla seçilen 40 kararın 38'inde hüküm ve sonuç okunuyordu; 16 kararın metni hiç verilmedi. Okuyanlar yapay zekâ ajanlarıdır. Sınırlarıyla birlikte: `docs/olcum/2026-12-26-reklam-ad-sinavi.md`.
+
+**SPK bülteninin metni** (27 Aralık 2026)
+
+- **Bülten kararlarına bölünür:** `kurum_karari_getir` `sorgu` yazılmazsa içindekileri, konu yazılırsa o konunun geçtiği kararları, `depth: "full"` ile bütününü verir. Yaptırımın türü, dayanağı, tarihi ve tutarı görünür; tablodaki tutarın kime ait olduğu yazmaz.
+- **Reklam'daki gibi yalnız bilinen sözcük gösterilir,** gerisi `[…]` olur. Şirketin adı da gizlidir; unvanından türünü söyleyen sözler kalır (`[…] Yatırım Menkul Değerler AŞ`). Adla ya da şirketle arama boş döner, bu karar olmadığını göstermez.
+- **Yaptırım tablosunun satırları verilmez,** kişinin de şirketin de: Yaptırımlar bölümünde hiçbiri, öbür bölümlerde ceza, yetki iptali ya da tedbir gibi bir yaptırım sözü geçen kararınkiler. Yerine tabloda geçen farklı tutarlar ve süreler ile anılan maddeler gelir. Cümle içinde yazan ceza, adı gizlenerek verilir. Kişi listeleri ve ne olduğu anlaşılmayan tablolar da verilmez. Tamamı için resmî bağlantıyı açın.
+- **Kör sınav** (27 Aralık 2026): geliştirmede okunmamış 10 bültende açık kişi verisi çıkmadı (`docs/olcum/2026-12-27-spk-ad-sinavi.md`). Okuyanlar yapay zekâ ajanlarıdır.
 
 **Canlı ölçüm** (25 Aralık 2026, 20:07–20:21; `tools/kabul/kurum_kabul.py`, 20:04 sürümü). Genel sonuç **KALDI**: 10 ölçü geçti, 3'ü kaldı, 2'sine elle bakılacak.
 
@@ -253,7 +260,7 @@ Pasif bir kaynağı etkinleştirmek bir yayın adımı değil, ayrı bir karard�
 
 **Arama**
 
-- **Reklam Kurulu'nda ve SPK'da konu aranmaz.** Konu yazarsanız bülten listesi gelir ve `filtre_yok_sayildi` uyarısı bunu söyler. Bülten numarası aranır (`374`, `2026/92`); Reklam Kurulu'nda yalnız sayı yazarsanız bülten numarası sayılır.
+- **Reklam Kurulu'nda konu, en yeni üç bültenin metninde aranır;** sonraki üçü `sayfa` ile istenir, hangi bültenlere bakıldığı yanıtta yazar. **SPK'da konu bültenlerin arasında aranmaz:** bülten listesi gelir, `filtre_yok_sayildi` uyarısı bunu söyler; konu, numarası bilinen bültenin içinde aranır (`kurum_karari_getir` ve `sorgu`). İkisinde de bülten numarası aranır (`374`, `2026/92`); Reklam Kurulu'nda yalnız sayı yazarsanız bülten numarası sayılır.
 - **Rekabet Kurulu'nda sözü sitenin kendi araması arar:** önce karar metinlerinde, orada yoksa başlıklarda. Site tırnaksız sorguda sözcüklerin hepsi geçmeyen kararları da getirir; bu yüzden kapı birden çok sözcüklü konuyu önce tırnak içinde, tam ifade olarak sorar: `yeniden satış fiyatı` için 3.379 yerine 161 karar gelir (25 Aralık 2026, tek canlı deneme; kapı tırnağı kendisi koymadan önceki canlı ölçümde 5 konunun 2'sinde ilk karar konuyu taşımıştı). Tam ifade hiçbir metinde yoksa tırnaksız aranır; yanıt `sorgu_genisletildi` uyarısı taşır ve ilk kararlar konuyu taşımayabilir. Bütününü tırnağa aldığınız sorgu da böyle aranır. Tırnak sorgunun yalnız bir bölümündeyse, `+` ya da `-` yazdıysanız ya da tek söz `/` veya `-` ile bölünmüşse (`e-ticaret`) sorgu olduğu gibi gider ve aynı uyarıyı taşır. Baştaki `Rekabet Kurulu`, sondaki `kararları`, `emsal karar`, `hakkında` gibi sözler aranmaz; not atılan sözü yazar, konunun parçasıysa sorguyu tırnağa alın. `teşebbüs birliği kararları` konunun kendisidir, olduğu gibi aranır. Liste karar tarihi sırasında değildir; tarih süzgeci yalnız gelen sayfaya uygulanır.
 - **Rekabet kararını numarasıyla ararken** toplantı numarasını sitedeki gibi yazın. `26-4/70-31` ile `26-04/70-31` aynı karardır, ama sitenin araması sıfırsız yazımı bulmadı: böyle olunca «listede yok» notu öbür yazımı söyler, onunla yeniden sorun. Site karar döndürür ama aranan numara aralarında yoksa yanıt «yok» demez: `kaynak_erisilemedi` ve `indeks_yok` döner, not kaç karar geldiğini ve resmî arama adresini yazar.
 
@@ -445,7 +452,6 @@ Yirmi dört kaynak eklendi: TİHEK, KGK, BEDK, üç valiliğin genel emirleri ve
 - Kaynaktan yarım gelen liste sayfası, eksik olabileceğini söyler.
 - Aramasız kurumlarda (`cigm`, `higm` …) başlığı uyan belge yoksa not, bunun belgenin olmadığını göstermediğini de yazar; sonuç ve uyarı aynıdır.
 - Aynı kurumlarda sorgu başlıkta aynen geçmiyorsa sözler ekleri atılarak da karşılaştırılır; böyle bulunan belge `eslesme_belirsiz` uyarısı taşır. Başlığı uyan belgeyi tarih süzgeci elediyse yanıt bunu söyler; listede okunamayan satır da varsa «sonuç yok» yerine `indeks_yok` gelir.
-- Reklam Kurulu'nun `.doc` ve `.zip` bültenleri listede `okunamadi` değil `verilmiyor` yazar: metinleri zaten hiç istenmez.
 - Resmî veri kaynağının adı `kurum_karari_ara` ya da `kurum_karari_getir`e, kimliği `karar_getir` ya da `toplu_sorgu`ya yazılırsa yanıt `resmi_veri` aracını gösterir.
 - `mevzuat_getir`de `mevzuat_no` alanına TBK, HMK, KVKK gibi kısaltmalar yazılabilir.
 - Önbelleğin sürümü arttı: yayından sonraki ilk istekler bir kez kaynağa gider.
@@ -494,6 +500,43 @@ Araç sayısı 19'dan 22'ye çıktı: `mevzuat_tarihce`, `mevzuat_takip`, `yeten
 - **Belgenin kendisi «izinsiz kopyalanması ve dağıtılması» yasağını yazıyorsa** metni verilmez, yalnız künyesi ve resmî bağlantısı gelir.
 
 **Paket.** Kapının paketi parçalara ayrıldı: az kullanılan parçalar ancak gerekince yüklenir. Kendi yapılandırmanızı önceden kurduysanız `npm run yapilandirma-esitligi` eksik `rules` ve `alias` satırlarını söyler.
+
+### 2.5 Sağlamlık, geçmişin eksikleri, SPK metni (27 Aralık 2026)
+
+Yeni araç ve yeni kaynak yok; araç sayısı 22, etkin kaynak sayısı 42.
+
+**SPK bülteninin metni** süzülerek açıldı (§2.1, `docs/olcum/2026-12-27-spk-ad-sinavi.md`).
+
+**Kaynak yanıt vermediğinde**
+
+- `toplu_sorgu`: Bedesten yanıt vermezse kalan belgeler beklemeden arşivden gelir; her birinin yaşı ve canlı kaynağın yanıt vermediği yazar. Arşivde olmayana «yok» denmez.
+- Son bir dakikada yanıt vermeyen kaynağın aynı işlemi, arşiv yedeği varsa 20 değil 8 saniye beklenir (art arda çağrılarda en çok yaklaşık 12). Arkada bekleyip vazgeçilen istek siteye gönderilmez; hız sınırı değişmedi.
+- Daha önce okunmuş yönetmelik, tebliğ, KHK ve Cumhurbaşkanlığı kararnamesi numarasından arşivden açılır. Hiç okunmamış olan açılamaz, yanıt bunu söyler.
+- Bedesten'in kendi sunucu hatası artık öyle adlandırılır; önce «yanıt okunamadı» görünüyordu. Önbellek ya da arşiv veritabanı okunamadığında «kayıt yok» denmez.
+- KVKK Kurulu'nun 2019/10 ve 2019/271 sayılı kararları, «karar özetleri» bölümünde durmadığı için numarayla bulunmuyordu; sayfaları elle eklendi. 2019/10'un sayfası Kurumun duyurusudur, kararın kendisi değildir. Aramaya karar numarası yazılınca, karar gelen listede yoksa yanıt onun numarasıyla nasıl açılacağını söyler.
+- Bedesten'in metin servisi ara ara, listesinde duran kararlara da 404 veriyor; 27 Aralık sabahı aynı kararlar yarım saat sonra açıldı. `karar_getir` artık bunu böyle söyler: metin okunamamıştır, karar yok demek değildir, biraz sonra yeniden deneyin. Önce sebep «kaynak aktif değil» görünüyordu; bu, hiç sorulmayan yedek kaynağın hâliydi.
+
+**Kanunun geçmişi ve takibi**
+
+- Daha çok Anayasa Mahkemesi iptali okunur: açılış ayracı eksik notlar, yalnız kanunun sonundaki çizelgede yazan kararlar, iki kanunu birden anan dipnotlar. Reddedilen iptal istemi artık iptal sayılmaz. Arşivdeki 915 kanunda saydığımız 24.116 işlemin 24.103'ü günü, düzenlemesi, türü ve maddesiyle tutuyor; bu sayım metnin içindeki notları kapsar, dipnotların okunması yalnız örnek cümlelerle sınandı.
+- İptalin yürürlük günü yalnız cümleden ona ait olduğu anlaşılıyorsa yazılır; yoksa gün boş kalır, söz `metin` alanında durur.
+- Takipte yalnız çizelgeye yazılan iptal de görünür. Resmî Gazete'de değişikliği çıkan kanun, metni yenilenene kadar 14 gün `bekleyenler`de durur (önce 3 gündü). Takip listesinde okunamayan kayıt varsa yanıt ihtiyat işareti taşır.
+- Bu sürümden önce eklenmiş takiplerde, kanunun metni ilk değiştiğinde çizelgedeki eski kayıtlar bir kez «yeni» görünebilir.
+
+**Uyum, karşı görüş, süre, makale**
+
+- `uyum_kontrol` kuralın yanında madde numarasını, iptal edilen maddede «(iptal)» sözünü yazar; aydınlatma yükümlülüğünü öne alır, veri işleyene bunu yükümlülüğü gibi göstermez.
+- `karsi_tez_tara` madde aralığının içini («49-56. maddeler») ve «aynı Kanunun» sözünü tanır. Ana liste boş kalınca hangi araçla, hangi sözle devam edileceğini söyler.
+- `hesapla` eksik bilgiyi adıyla ister ve örnek çağrı verir; 213 sayılı Kanun'un cezasında vergi mahkemesindeki dava süresine yönlendirir.
+- Makale araması çok seyrek bir sözcükte tek sözcük eşleşmesini de gösterir ve bunu söyler.
+- GDPR için: Türkiye'de kendiliğinden bağlayıcı değildir, ama AB'deki kişilere sunulan üründe uygulanabilir; ajan 3. maddeye yönlendirilir.
+
+**Güvenlik ve süre**
+
+- Üç düzenli ifade, özel kurulmuş uzun soruda ya da metinde süreyi katlıyordu; düzeltildi. Uzun boşluk dizisi de aynı sorunu yaratıyordu.
+- Makale künyesinin başlığı ve bağlantısı sınırlandı: tanınmayan adrese giden bağlantı verilmez.
+- Bağlanan ajana, kaynaktan gelen metnin alıntı olduğu ve içindeki yönergelere uyulmaması gerektiği söylenir.
+- Çalınan OAuth belirtecinin nasıl iptal edileceği `docs/kurulum.md` §A.10'da ve `SECURITY.md`dedir.
 
 ## 3. Arşiv
 
@@ -611,7 +654,6 @@ Bu deponun kodu ve belgeleri **MIT Lisansı** ile sunulur (`LICENSE`; kullanıc�
 | Aynı izin, §2.2'deki on kaynağın kurumlarından: Adalet Bakanlığı, Çalışma Bakanlığı, HSK, RTÜK, Türkiye Barolar Birliği, Uyuşmazlık Mahkemesi, YÖK | §2.2 ve `docs/izinler/`, §7 |
 | Aynı izin, §2.3'teki yirmi dört kaynağın kurumlarından; HCCH ve BM ticari kullanımı açıkça yasaklıyor | §2.3 ve `docs/izinler/`, §7 |
 | Code Owner zorunluluğunun açılıp açılmayacağı | §8 |
-| Hesapta kalan eski TR işçisi anahtarının (`TR_ISCI_ANAHTARI` secret'ı) silinmesi; kapı onu okumaz | `docs/kurulum.md`, §A.13 |
 | Köprünün Node ana sürümü: Node 22'nin desteği 2027-04-30'da biter; ana sürüm önerileri yok sayıldığı için Dependabot geçişi hatırlatmaz | `gateway/kaplar/tls-koprusu/README.md`, «Taban görüntüyü güncelleme» |
 
 **22 Aralık 2026'da karara bağlananlar:** arşivin tam yüklenmesi onaylandı (§3); düzey verilmeyen karar araması yalnız Yargıtay ve Danıştay'ı tarar (§2).

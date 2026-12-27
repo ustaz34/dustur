@@ -236,6 +236,37 @@ describe("degisiklikNotlari", () => {
       ]);
     });
 
+    test.each([
+      ["şeklinde, virgülle", "“31/12/2015” ibaresi 25/12/2015 tarihli ve 6655 sayılı Kanunun 3 üncü maddesiyle “31/12/2020” şeklinde, 11/11/2020 tarihli ve 7256 sayılı Kanunun 24 üncü maddesiyle “31/12/2023” şeklinde değiştirilmiştir."],
+      ["olarak, virgülle", "“%1” oranı 25/12/2015 tarihli ve 6655 sayılı Kanunla “%2” olarak, 11/11/2020 tarihli ve 7256 sayılı Kanunla “%3” olarak değiştirilmiştir."],
+      ["şeklinde, daha sonra", "“31/12/2015” ibaresi 25/12/2015 tarihli ve 6655 sayılı Kanunla “31/12/2020” şeklinde, daha sonra 11/11/2020 tarihli ve 7256 sayılı Kanunla “31/12/2023” şeklinde değiştirilmiştir."],
+      ["noktalı virgül", "“31/12/2015” ibaresi 25/12/2015 tarihli ve 6655 sayılı Kanunla “31/12/2020” şeklinde; 11/11/2020 tarihli ve 7256 sayılı Kanunla “31/12/2023” şeklinde değiştirilmiştir."],
+    ])("ortak_fiil_virgulle_ayrilmis_iki_duzenlemenindir: %s", (_ad, tanim) => {
+      expect(oz(madde, kanun(tanim)).map((n) => [n.tarih, n.tur, n.kanun_no])).toEqual([
+        ["2020-11-11", "degisik", "7256"],
+        ["2015-12-25", "degisik", "6655"],
+      ]);
+    });
+
+    test("uc_duzenleme_ortak_fiil", () => {
+      const tanim = "“2010” ibaresi 1/2/2010 tarihli ve 6000 sayılı Kanunla “2012” şeklinde, 3/3/2013 tarihli ve 6400 sayılı Kanunla “2015” şeklinde ve 5/5/2015 tarihli ve 6600 sayılı Kanunla “2018” şeklinde değiştirilmiştir.";
+      expect(oz(madde, kanun(tanim)).map((n) => [n.kanun_no, n.tur])).toEqual([["6600", "degisik"], ["6400", "degisik"], ["6000", "degisik"]]);
+    });
+
+    // Reddedilen istem maddeyi değiştirmez; iptal eden karar bütün yazımlarıyla okunur.
+    const KARAR = "Anayasa Mahkemesinin 4/7/2013 tarihli ve E.: 2012/100, K.: 2013/84 sayılı Kararı ile bu fıkranın";
+    test.each(["iptali istemi reddedilmiştir", "iptali isteminin reddine karar verilmiştir", "iptal istemi reddedilmiştir", "iptal talebi reddedilmiştir", "iptal talebinin reddine karar verilmiştir", "iptali talebi reddedilmiştir", "iptaline ilişkin talep reddedilmiştir", "iptaline yönelik istemin reddine karar verilmiştir", "iptali için yapılan başvuru reddedilmiştir", "iptal edilmesi istemi reddedilmiştir", "iptali isteği reddedilmiştir", "iptal davası reddedilmiştir"])("reddedilen_istem_iptal_degildir: %s", (soz) => {
+      expect(oz(madde, kanun(`${KARAR} ${soz}.`))).toEqual([]);
+    });
+    test.each(["iptal edilmiştir", "iptaline karar verilmiştir", "iptali istemi kabul edilerek fıkra iptal edilmiştir", "“ve” ibaresi iptal edilmiş, kalan bölümünün iptali istemi reddedilmiştir", "iptaline ve yürürlüğünün durdurulması isteminin reddine karar verilmiştir"])("iptal_eden_karar_okunur: %s", (soz) => {
+      expect(oz(madde, kanun(`${KARAR} ${soz}.`)).map((n) => [n.tarih, n.tur])).toEqual([["2013-07-04", "iptal"]]);
+    });
+
+    test("fiili_olmayan_atif_ortak_fiil_almaz", () => {
+      const tanim = "Bu fıkra, 1/2/2010 tarihli ve 6000 sayılı Kanunla düzenlenen usule uygun olarak 3/3/2013 tarihli ve 6400 sayılı Kanunla değiştirilmiştir.";
+      expect(oz(madde, kanun(tanim)).map((n) => n.kanun_no)).toEqual(["6400"]);
+    });
+
     test("metindeki_not_dipnottakiyle_yinelenmez", () => {
       expect(oz(`${madde}\n(3) (Ek: 20/7/2017-7035/31 md.) Metin.`, `[15] ${TANIM}`)).toEqual([{ ...DIPNOT, tur: "ek", kaynak: "metin" }]);
       // Dipnotun kapsamı geniş olsa da metindeki not kalır.

@@ -917,6 +917,7 @@
       "required": ["kimlik", "surum", "baslik", "alan", "durum", "bayat", "lisans_gerektirir", "celiski_taramasi", "dayanak_tr_uri", "netlestiren_alanlar", "celiski_notu_var", "istisna_sayisi", "parametre_sayisi"],
       "properties": {
         "kimlik": { "type": "string" },
+        "madde": { "type": ["string", "null"], "description": "Kuralın dayandığı maddelerin kısa yazımı (örn. 6698 m.5, m.6); eski yanıtta yoktur." },
         "surum": { "type": "integer", "minimum": 1, "description": "Kuralın sürümü: karar kaydındaki sürümle karşılaştırılır." },
         "baslik": { "type": "string" },
         "alan": { "enum": ["kvkk", "e_ticaret", "ticari_ileti", "internet", "odeme", "bankacilik", "saglik", "kamu"] },
@@ -1758,7 +1759,7 @@
       }
     },
     "TarihceKaydi": {
-      "description": "Bir düzenlemenin (kanun, KHK, iptal kararı) bu yasada yaptığı bütün değişiklikler. tarih kabul ya da karar günüdür (tarih_turu), yürürlük günü değildir; yalnız çizelgede duran kayıtta null'dır. not_metni, eski_metin ve yeni_metin yalnız tek madde sorulunca yazılır: null, metnin bu kaynakta olmadığını söyler. madde null: madde dışı (tarife, cetvel, künye, işlenemeyen hüküm).",
+      "description": "Bir düzenlemenin (kanun, KHK, iptal kararı) bu yasada yaptığı bütün değişiklikler. tarih kabul ya da karar günüdür (tarih_turu), yürürlük günü değildir; yalnız çizelgede duran kanun ve KHK'de null'dır. tarih dolu, tarih_turu null ise gün notta yazılıdır ama ne günü olduğu bilinmez. not_metni, eski_metin ve yeni_metin yalnız tek madde sorulunca yazılır: null, metnin bu kaynakta olmadığını söyler. madde null: madde dışı (tarife, cetvel, künye, işlenemeyen hüküm).",
       "type": "object",
       "additionalProperties": false,
       "required": ["tarih", "tarih_turu", "degistiren", "degisiklikler", "yururluk"],
@@ -1803,6 +1804,16 @@
               "metin": { "type": ["string", "null"] },
               "maddeler": { "type": ["string", "null"] }
             }
+          }
+        },
+        "resmi_gazete": {
+          "description": "İptal kararının yayımlandığı Resmî Gazete; notta yazmıyorsa alan yoktur.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["gun", "sayi"],
+          "properties": {
+            "gun": { "$ref": "#/$defs/Tarih" },
+            "sayi": { "type": ["string", "null"] }
           }
         }
       }

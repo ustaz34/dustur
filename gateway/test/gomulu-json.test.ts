@@ -63,8 +63,8 @@ describe("büyük gömülü JSON'lar", () => {
   test("`?raw` ile içe aktarılan her JSON'u paket denetimi betikte görünce yazar; hiçbiri `?raw`sız içe aktarılmaz", () => {
     const metinler = KAYNAKLAR.map((d) => ({ d, m: icerik(d) }));
     const hamlar = metinler.flatMap(({ d, m }) => [...m.matchAll(/^import \w+ from "(\.[^"]+\.json)\?raw";$/gmu)].map((x) => relative(GATEWAY, resolve(dirname(d), x[1]!)).replaceAll("\\", "/")));
-    // `reklam-sozluk.json` iki yerden okunur: Reklam bülteni ve karar süzgeci (`karar-sozluk.json` ona, `tihek-sozluk.json` ikisine ektir).
-    expect([...new Set(hamlar)].sort()).toEqual(["src/doktrin/dergiler.json", "src/i-kokleri.json", "src/kaynak/karar-sozluk.json", "src/kaynak/reklam-sozluk.json", "src/kaynak/tihek-sozluk.json", "src/kucuk-kanun-nolari.json", ...["html-varliklari", "kenar-basliklari", "konu-sozlugu", "kurallar", "manifestler", "sapka-sozlugu", "sureler"].map((ad) => `src/uretilen/${ad}.json`)]);
+    // Dördü bir sözlüğün parçasıdır: `karar-sozluk.json` ve `spk-sozluk.json` `reklam-sozluk.json`a, `tihek-sozluk.json` ikisine ektir; aynı dosya birden çok yerden okunur.
+    expect([...new Set(hamlar)].sort()).toEqual(["src/doktrin/dergiler.json", "src/i-kokleri.json", "src/kaynak/karar-sozluk.json", "src/kaynak/reklam-sozluk.json", "src/kaynak/spk-sozluk.json", "src/kaynak/tihek-sozluk.json", "src/kucuk-kanun-nolari.json", ...["html-varliklari", "kenar-basliklari", "konu-sozlugu", "kurallar", "manifestler", "sapka-sozlugu", "sureler"].map((ad) => `src/uretilen/${ad}.json`)]);
     for (const yol of hamlar) {
       const meta = { inputs: { "src/index.ts": { imports: [] }, [yol]: { imports: [] } }, outputs: { "index.js": { entryPoint: "src/index.ts", inputs: { "src/index.ts": { bytesInOutput: 1 }, [yol]: { bytesInOutput: 1 } } } } };
       expect(paketSorunlari({ meta, toplam: 2, betik: 2 }), yol).toEqual([expect.stringContaining(yol)]);

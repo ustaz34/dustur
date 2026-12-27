@@ -640,7 +640,7 @@ describe("liste kayması (I-1)", () => {
   test("getir_karar_no_bos_aramada_yok_denmez_dogrulanamadi", async () => {
     const { istemci, ag } = istemciYap("kvkk", html(KANITSIZ_BOS));
     const h = await hata(() => getir(istemci, { karar_no: "2024/2196" }));
-    expect(h).toMatchObject({ sebep: "ayristirma_kaymasi", ayrinti: "arama_sonucu_dogrulanamadi" });
+    expect(h).toMatchObject({ sebep: "indeks_yok", ayrinti: "bolumde_cikmadi/0" });
     expect(ag.cagri).toBe(1);
   });
 
@@ -908,14 +908,14 @@ describe("getir karar_no: çok sayfalı arama yanıtı yokluk kanıtı değildir
   test.each(["2024/9999", "2019/1"])("gercek_36_sayfalik_liste_arama_yaniti_olarak_%s_karar_bulunamadi_DENMEZ", async (no) => {
     const { istemci, ag } = istemciYap("kvkk", html(LISTE));
     const h = await hata(() => getir(istemci, { karar_no: no }));
-    expect(h).toMatchObject({ sebep: "ayristirma_kaymasi", ayrinti: "arama_sonucu_dogrulanamadi" });
+    expect(h).toMatchObject({ sebep: "indeks_yok", ayrinti: "bolumde_cikmadi/10+" });
     expect(h.ayrinti).not.toBe("karar_bulunamadi");
     expect(ag.cagri).toBe(1);
   });
 
   test("iki_sayfalik_arama_yaniti_ilk_sayfada_eslesme_yoksa_dogrulanamadi", async () => {
     const iki = liste([oge("/Icerik/1/2024-5", baslikOf("A", "01/01/2024", "2024/5"))], 2);
-    expect(await hata(() => getir(istemciYap("kvkk", html(iki)).istemci, { karar_no: "2024/9999" }))).toMatchObject({ sebep: "ayristirma_kaymasi", ayrinti: "arama_sonucu_dogrulanamadi" });
+    expect(await hata(() => getir(istemciYap("kvkk", html(iki)).istemci, { karar_no: "2024/9999" }))).toMatchObject({ sebep: "indeks_yok", ayrinti: "bolumde_cikmadi/1+" });
   });
 
   test("cok_sayfali_yanitta_ilk_sayfada_tek_eslesme_varsa_cozulur", async () => {
@@ -928,7 +928,42 @@ describe("getir karar_no: çok sayfalı arama yanıtı yokluk kanıtı değildir
   test("sayfalamasi_tanimsiz_aramada_da_yokluk_soylenmez", async () => {
     // Sayfalama işaretleri var ama okunamıyor: kaç sayfa olduğu bilinmiyor.
     const belirsiz = `<html><body><section class="members">${oge("/Icerik/1/2024-5", baslikOf("A", "01/01/2024", "2024/5"))}</section><ul class="pagination"><li class="page-item"><a class="page-link" href="?p=2">2</a></li></ul></body></html>`;
-    expect(await hata(() => getir(istemciYap("kvkk", html(belirsiz)).istemci, { karar_no: "2024/9999" }))).toMatchObject({ ayrinti: "arama_sonucu_dogrulanamadi" });
+    expect(await hata(() => getir(istemciYap("kvkk", html(belirsiz)).istemci, { karar_no: "2024/9999" }))).toMatchObject({ ayrinti: "bolumde_cikmadi/1+" });
+  });
+});
+
+// Karar özetleri bölümünün dışında duran kararlar (27 Aralık 2026): adres elle yazılı listeden gelir, sayfa yine kendini kanıtlar. Sayfalar uydurmadır.
+describe("getir: karar özetleri bölümünün dışındaki kararlar", () => {
+  const DUYURU = (cumle: string) => makale(`<h2 class="news__detail-article-title">Veri İhlali Bildirimi</h2><p>Sentetik giriş.</p><p>${cumle}</p>`);
+  const CUMLE = "Kurulun 24.01.2019 tarih ve 2019/10 sayılı Kararına ilişkin sentetik duyuru.";
+
+  test("listedeki_numara_aramaya_gitmeden_acilir", async () => {
+    for (const [karar_no, yol, tarih, sayfa] of [
+      ["2019/10", "/Icerik/5362/Veri-Ihlali-Bildirimi", "2019-01-24", DUYURU(CUMLE)],
+      ["2019-271", "/Icerik/5547/2019-271", "2019-09-18", makale(`<h2 class="news__detail-article-title">Sentetik konu hakkında Kişisel Verileri Koruma Kurulunun 18/09/2019 tarihli ve 2019/271 sayılı Kararı</h2><p>Sentetik metin.</p>`)],
+    ] as const) {
+      const { istemci, ag } = istemciYap("kvkk", html(sayfa));
+      const belge = await getir(istemci, { karar_no });
+      expect([ag.cagri, new URL(String(ag.istekler[0]!.url)).pathname], karar_no).toEqual([1, yol]);
+      expect(belge.kunye, karar_no).toMatchObject({ kimlik: `kvkk:${karar_no.replace("/", "-")}`, karar_no: karar_no.replace("-", "/"), karar_tarihi: tarih, resmi_link: `https://www.kvkk.gov.tr${yol}` });
+      expect(belge.uyarilar).toEqual([]);
+    }
+  });
+
+  test("ayni_sayfa_adresiyle_de_o_karardir", async () => {
+    for (const yol of ["/Icerik/5362/Veri-Ihlali-Bildirimi", "/Icerik/5362/veri-ihlali-bildirimi"]) {
+      const belge = await getir(istemciYap("kvkk", html(DUYURU(CUMLE))).istemci, { yol }); // sayfayı numarası belirler
+      expect(belge.kunye, yol).toMatchObject({ kimlik: "kvkk:2019-10", karar_tarihi: "2019-01-24" });
+    }
+  });
+
+  test("numarasi_ve_tarihi_birlikte_dogrulanmayan_sayfa_verilmez", async () => {
+    for (const cumle of ["Numarasız metin.", "24.01.2019 tarihinde duyuruldu; 2019/10 sayılı karar anılır.", CUMLE.replace("24.01.2019", "25.01.2019"), CUMLE.replace("2019/10 ", "2019/101 "), CUMLE.replace("2019/10 ", "2019/11 ")]) {
+      const h = await hata(() => getir(istemciYap("kvkk", html(DUYURU(cumle))).istemci, { karar_no: "2019/10" }));
+      expect(h, cumle).toMatchObject({ sebep: "ayristirma_kaymasi", ayrinti: "kimlik_dogrulanamadi" });
+    }
+    const baska = makale(`<h2 class="news__detail-article-title">Kurulun 18/09/2019 tarihli ve 2019/272 sayılı Kararı</h2><p>Metin.</p>`);
+    expect(await hata(() => getir(istemciYap("kvkk", html(baska)).istemci, { karar_no: "2019/271" }))).toMatchObject({ ayrinti: "kimlik_uyusmazligi" });
   });
 });
 

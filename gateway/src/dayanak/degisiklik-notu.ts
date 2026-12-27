@@ -20,7 +20,7 @@ const AZAMI_METIN = 200;
 /** Kapanışı bu kadar karakterde bulunmayan ayraç kapanmamış sayılır. */
 const AZAMI_AYRAC = 1500;
 /** Yazım hatası olan yıl (`17/8/1883`) not sayılmaz. */
-const ILK_YIL = 1923;
+export const ILK_YIL = 1923;
 const SON_YIL = 2099;
 
 // Kalıplar Türkçe küçültülmüş metinde aranır.
@@ -61,9 +61,11 @@ const YALNIZ_DIPNOT = /^(?:\s|\[\d{1,3}\])*$/u;
 
 /**
  * `yer`: değişen parça, notun kendi sözüyle (`ikinci fıkra`) ya da önündeki imle (`(3)`, `a)`); okunamadıysa null. `mahkeme`: değişikliği Anayasa Mahkemesi yapmış; `aym`: kararının sayısı. `rg`: gün Resmî Gazete'nindir.
- * `tanim`: notu taşıyan dipnotun bütünü ve bu değişikliğin oradaki yeri.
+ * `tanim`: notu taşıyan dipnotun bütünü ve bu değişikliğin oradaki yeri; `tek`: dipnotun andığı tek düzenleme budur. `karar`: mahkeme kararının yayımı ve yürürlüğü.
  */
-export type NotEki = { yer: string | null; mahkeme: boolean; aym: { esas: string; karar: string } | null; rg: boolean; tanim: { metin: string; bas: number; son: number } | null };
+export type NotEki = { yer: string | null; mahkeme: boolean; aym: { esas: string; karar: string } | null; rg: boolean; tanim: { metin: string; bas: number; son: number; tek: boolean } | null; karar: KararEki | null };
+/** Notta yazan Resmî Gazete ve yürürlük sözü (kanunda yalnız `itibar`ınki); `yururluk.gun` yalnız gün yazılıysa doludur (`altı ay sonra (13/9/2015)`), hesaplanmaz. */
+export type KararEki = { gazete: { gun: string; sayi: string | null } | null; yururluk: { gun: string | null; metin: string } | null };
 export type Aday = DegisiklikNotu & { ek: NotEki };
 /** Ekleri ve okunamayan notları toplayan okuyucu (`not-eki.ts`). Yalnız tarihçe verir: kalıpları kapının betiğine girmez. */
 export type EkOkuyucu = {
@@ -79,16 +81,34 @@ export type EkOkuyucu = {
   parcala: (ic: string) => string[];
   /** Ayraçta en az kaç işlem yazılı; okunandan çoksa ayraç okunamayan sayılır. */
   beklenen: (ic: string) => number;
+  /** `TUR_SOZU`nde olmayan tür sözü: `yeniden yürürlük`, `ihya`, `düzenleme`. */
+  tur: (soz: string) => DegisiklikTuru | null;
+  /** `Mülga: 31/12/1989 tarih itibarı ile; 25/3/1987 - 3332/Geçici 1 md.`: ilk gün yürürlüğündür. `k`: o söz atılmış not. */
+  itibar: (k: string, ham: string) => { k: string; karar: KararEki } | null;
   /** Mahkemenin adı önde: `Anayasa Mahkemesinin … Kararı ile İptal`. */
   ters: (k: string) => boolean;
   /** `7/5225 sayılı Bakanlar Kurulu Kararı`: sayı kanunun değildir. */
   kararSayisi: (gundenSonra: string) => boolean;
   /** `bas`taki ayraç not yazımında ama günü okunamıyor. */
   bicimsiz: (k: string, bas: number) => boolean;
+  /** `DIPNOT_GUNU` ve mahkeme kararının öbür yazımları; ilk yedi grup aynıdır. */
+  dipnotGunleri: (ortulu: string) => RegExpExecArray[];
+  /** `yürürlükten kaldırılmış ve madde metninden`: ardındaki «çıkarılmıştır» ayrı işlem değildir. */
+  kaldirilip: RegExp;
+  /** Değişikliği yapan düzenleme: `… maddesiyle`, `… Kanunla`, `… Kararı ile`. */
+  yapan: RegExp;
+  /** `… sayılı Kanunla eklenen bu fıkra`: değişikliği yapan değil, hükmün eski kaynağıdır. */
+  eskiKaynak: RegExp;
+  /** Kararı anan sözün başı: `İptal: Anayasa Mahkemesinin`, `Anayasa Mahkemesinin E.: …, K.: … sayılı ve`; yoksa günün yeri. */
+  kararBasi: (ortulu: string, gun: number) => number;
+  /** Ayraçta kararın günü; Resmî Gazete'nin günü değil. */
+  kararGunu: RegExp;
+  /** `tarih`: kararın günü. */
+  kararEki: (ham: string, tarih: string) => KararEki;
 };
 
 /** Eşleşmenin verilen üç grubu gün, ay, yıldır; takvimde olmayan gün `null`. */
-function gunOku(gun: string, ay: string, yil: string): string | null {
+export function gunOku(gun: string, ay: string, yil: string): string | null {
   const tarih = `${yil}-${ay.padStart(2, "0")}-${gun.padStart(2, "0")}`;
   return Number(yil) >= ILK_YIL && Number(yil) <= SON_YIL && gunMu(tarih) ? tarih : null;
 }
@@ -131,29 +151,32 @@ function konumKapsami(k: string, basSonu: number | null, bas: number): Degisikli
 
 /** `(…)` içindeki bir değişiklik; not değilse `null`. `ham`, `k` ile aynı uzunluktadır. `im`: notun önündeki fıkra ya da bent imi. */
 function parcaOku(k: string, ham: string, konum: DegisiklikKapsami, im: string | null, o?: EkOkuyucu): Aday | null {
+  const itibar = o?.itibar(k, ham) ?? null;
+  if (itibar !== null) k = itibar.k;
   if (o?.ters(k)) k = `iptal: ${k}`;
   const gun = ILK_GUN.exec(k);
   if (gun === null) return null;
   const nokta = k.indexOf(":");
   const sozSonu = nokta >= 0 && nokta < gun.index ? nokta : gun.index;
   const soz = k.slice(0, sozSonu);
-  if (soz.length > 130 || soz.search(TUR) < 0) return null;
+  const ekTur = o?.tur(soz) ?? null;
+  if (soz.length > 130 || (ekTur === null && soz.search(TUR) < 0)) return null;
   // İki noktasız yazım yalnız `(Değişik 1/2/2010-6000/1 md.)` biçiminde nottur: `(mülga 22/4/1926 tarihli ve 818 sayılı Kanun)` başka kanunu anar.
   if (sozSonu !== nokta && !IKI_NOKTASIZ.test(k)) return null;
-  const tur = turOku(soz);
+  const tur = ekTur ?? turOku(soz);
   let govde = k.slice(sozSonu === nokta ? nokta + 1 : sozSonu);
   const mahkeme = tur === "iptal" ? govde.search(MAHKEME) : -1;
   const rg = RG.exec(govde);
   if (mahkeme >= 0) govde = govde.slice(mahkeme);
   else if (rg !== null) govde = govde.slice(rg[0].length);
-  const e = (mahkeme >= 0 ? ILK_GUN : GOVDE_BASI).exec(govde);
+  const e = (mahkeme >= 0 ? (o?.kararGunu ?? ILK_GUN) : GOVDE_BASI).exec(govde);
   const tarih = e === null ? null : gunOku(e[1]!, e[2]!, e[3]!);
   if (e === null || tarih === null) return null;
   const gundenSonra = govde.slice(e.index + e[0].length, e.index + e[0].length + 40);
   const no = mahkeme >= 0 || o?.kararSayisi(gundenSonra) ? null : NUMARA.exec(gundenSonra);
   const kanun_no = no === null || (rg !== null && no[3] === undefined) ? null : `${no[1] === undefined ? "" : "KHK-"}${no[2]}`;
   const kapsam = PARCA_SOZU.test(soz) || HUKUM_SOZU.test(soz) ? "parca" : konum;
-  const ek: NotEki = { yer: kapsam === "butun" ? null : (o?.yer(soz) ?? im), mahkeme: mahkeme >= 0, aym: (mahkeme >= 0 && o?.aym(govde)) || null, rg: rg !== null && mahkeme < 0 && kanun_no === null, tanim: null };
+  const ek: NotEki = { yer: kapsam === "butun" ? null : (o?.yer(soz) ?? im), mahkeme: mahkeme >= 0, aym: (mahkeme >= 0 && o?.aym(govde)) || null, rg: rg !== null && mahkeme < 0 && kanun_no === null, tanim: null, karar: mahkeme >= 0 ? (o?.kararEki(ham, tarih) ?? null) : (itibar?.karar ?? null) };
   return { tarih, tur, kapsam, metin: kisalt(ham), kanun_no, kaynak: "metin", ek };
 }
 
@@ -227,8 +250,8 @@ export function metinNotlari({ ham, k, basSonu }: Madde, o?: EkOkuyucu): Aday[] 
  * Dipnotun andığı düzenleme ya da karar: `G/A/Y tarihli ve N sayılı Kanun`, `… sayılı Resmî Gazete’de yayımlanan N sayılı Kanun`, `… E.: …`. Dördüncü grup boşsa gün mahkeme kararınındır; son iki
  * grup gazetede yayımlanan düzenlemenin numarası ve türüdür.
  */
-const SAYILI = "(\\d{1,5})\\s{1,3}sayılı\\s{1,3}";
-const CINS = "kanun hükmünde|khk|kanun";
+export const SAYILI = "(\\d{1,5})\\s{1,3}sayılı\\s{1,3}";
+export const CINS = "kanun hükmünde|khk|kanun";
 const DIPNOT_GUNU = new RegExp(
   `${GUN}\\s{1,3}tarih(?:li)?\\s{1,3}(?:ve\\s{1,3})?(?:${SAYILI}(${CINS}|resm[iî] gazete)(?:[’'‘]?\\s?[dt]e\\s{1,3}yayımlanan\\s{1,3}${SAYILI}(${CINS}))?|e(?:sas)?(?!\\p{L}))`,
   "gu",
@@ -238,11 +261,13 @@ const DIPNOT_GUNU = new RegExp(
 export const TIRNAK = /[„“”"][^„“”"]*[“”"]/g;
 /** Yalnız yapılmış değişikliği bildiren biçimler: `kaldırılmak üzere`, `çıkarılanlara`, `eklenen` gibi sözler başka bir işi anlatır. */
 const DIPNOT_FIILI = /(yeniden düzenlen|değiştiril|eklen|(?<!kaldırılmış (?:olup,?|ve) (?:madde )?metinden )çıkart?ıl|yürürlükten kaldır(?:ıl|l)?)(?:m[iı]ş(?!\s(?:olduğ|olduk|olmakla))|[ea]r[ea]k|mek suretiyle|mesi hüküm alt)/gu;
-/** `yürürlükten kaldırılmış ve madde metninden çıkarılmıştır` tek işlemdir. */
-const KALDIRILIP = /kaldırılmış,?\s(?:olup,?|ve)\s(?:madde\s)?met(?:in|nin)den\s{1,3}$/u;
-/** Fiili sonrakiyle ortak: `… maddesiyle “31/12/2020” şeklinde ve daha sonra …` (3065 geçici m.23). */
-const FIILI_SONRAKIYLE = /(?:madde(?:siyle|si ile)|kanunla|şeklinde),?\sve(?:\sdaha\ssonra)?\s*$/u;
-const IPTAL = /iptal(?!\s{1,3}(?:istem|dava|başvuru|talep))/u;
+/** Fiili sonrakiyle ortak: `… maddesiyle “31/12/2020” şeklinde ve daha sonra …` (3065 geçici m.23), `… “2012” şeklinde, 3/3/2013 tarihli …`. Virgüllüsü örtülmüş tırnağın hemen ardındadır: `usule uygun olarak, …` değildir. */
+const FIILI_SONRAKIYLE = /(?:(?:madde(?:siyle|si ile)|kanunla|şeklinde),?\sve|(?<=\s{2})(?:şeklinde|biçiminde|olarak)[,;])(?:\sdaha\ssonra)?\s*$/u;
+/** İptal eden söz; istemi ya da davayı anan (`iptali istemi`, `iptaline ilişkin talep`) değil: istem reddedilmiş olabilir. */
+export const IPTAL_SOZU = "iptal(?!(?:i|ine|inin)?(?:\\s{1,3}edilmesi(?:ne|nin)?)?\\s{1,3}(?:(?:için|ilişkin|yönelik|yönündeki|yolundaki|hakkındaki)\\s{1,3}(?:(?:yapılan|açılan)\\s{1,3})?)?(?:iste[mnkğ]|dava|başvur|tale[pb]))";
+const IPTAL = new RegExp(IPTAL_SOZU, "u");
+/** Sonraki düzenlemenin sözü de başlamış: `… “bir yıl” şeklinde, “üç yıl” ibaresi 3/3/2013 tarihli …`. */
+const SEKLINDE_SONRAKI = /(?<=\s{2})(?:şeklinde|biçiminde|olarak)(?:[,;]|,?\sve(?!\p{L}))[^.;]{0,300}$/u;
 /** `… 213 sayılı Kanunun 368 inci maddesine eklenmiş`, `… sayılı Kanuna uymayan`, `… maddesinde yeniden düzenlenmiştir`: anılan kanun değiştiren değil, değiştirilendir. */
 const DEGISTIRILEN_KANUN = /^[^,;]{0,40}?sayılı\s{1,3}kanun(?:lar)?(?:a|un\s[^,;.]{0,40}madde(?:sine(?!\s{1,3}(?:göre|istinaden))|sinde\s{1,3}yeniden))(?!\p{L})/u;
 const BUTUN_MADDE = /(?:^|[\s,])bu madde(?:nin yürürlükten kaldırılması|,?\s(?:başlığı\S{0,3}\s(?:ile\s)?birlikte\s)?(?:değiştiril|yürürlükten|iptal|yeniden))/u;
@@ -256,35 +281,46 @@ function fiilTuru(kok: string): DegisiklikTuru {
 export function dipnotNotlari(tanim: string, o?: EkOkuyucu): Aday[] {
   const { ham, k } = kucult(tanim);
   const ortulu = k.replace(TIRNAK, (x) => " ".repeat(x.length));
-  const gunler = [...ortulu.matchAll(DIPNOT_GUNU)];
+  const gunler = o?.dipnotGunleri(ortulu) ?? [...ortulu.matchAll(DIPNOT_GUNU)];
   const kapsam: DegisiklikKapsami = BUTUN_MADDE.test(k) ? "butun" : PARCA_SOZU.test(k) ? "parca" : "belirsiz";
   const metin = kisalt(ham);
   const notlar: Aday[] = [];
   let kararSonu = ortulu.length;
   let sonraki = ortulu.length;
   let sonrakiTur: DegisiklikTuru | null = null;
+  // Kararın ya da kanunun yayımlandığı gazete ayrı düzenleme değildir.
+  const tek = gunler.filter((g) => !g[5]?.startsWith("resm") || g[6] !== undefined).length === 1;
+  let eksik = false;
   // Sondan başa: fiil günden sonradır ve bir sonraki düzenlemenin gününe dek aranır. Fiilsiz anılan düzenleme (`… ile düzenlenen bu hüküm`) değişiklik değildir.
-  for (const g of gunler.reverse()) {
+  for (const [i, g] of gunler.reverse().entries()) {
     const parca = ortulu.slice(g.index, sonraki);
-    const fiiller = [...parca.matchAll(DIPNOT_FIILI)].filter((f) => o === undefined || !f[1]!.startsWith("çıkar") || !KALDIRILIP.test(parca.slice(Math.max(0, f.index - 60), f.index)));
+    const eskiKaynak: boolean = g[4] !== undefined && o?.eskiKaynak.test(parca) === true;
+    if (eskiKaynak && gunler[i + 1] !== undefined) {
+      const arasi = ortulu.slice(gunler[i + 1]!.index, g.index);
+      if (arasi.search(DIPNOT_FIILI) < 0 && !IPTAL.test(arasi)) continue; // fiil öncekinindir
+    }
+    const fiiller = [...parca.matchAll(DIPNOT_FIILI)].filter((f) => !f[1]!.startsWith("çıkar") || !o?.kaldirilip.test(parca.slice(Math.max(0, f.index - 60), f.index)));
     const fiil = fiiller.at(-1);
     let tur: DegisiklikTuru | null = null;
+    const kararBasi = o?.kararBasi(ortulu, g.index) ?? g.index;
     if (g[4] === undefined) {
       // Yalnız mahkeme iptal eder. Araya iptal edilen kanunun günü girebilir (6009 m.62); sınır bir sonraki karardır.
-      if (fiil !== undefined || IPTAL.test(ortulu.slice(g.index, kararSonu))) tur = "iptal";
+      if (fiil !== undefined || IPTAL.test(ortulu.slice(kararBasi, kararSonu))) tur = "iptal";
       kararSonu = g.index;
-    } else if (!DEGISTIRILEN_KANUN.test(parca)) {
-      tur = fiil !== undefined ? fiilTuru(fiil[1]!) : FIILI_SONRAKIYLE.test(parca) ? sonrakiTur : null;
+    } else if (!DEGISTIRILEN_KANUN.test(parca) && !eskiKaynak) {
+      tur = fiil !== undefined ? fiilTuru(fiil[1]!) : FIILI_SONRAKIYLE.test(parca) || (sonrakiTur === "degisik" && SEKLINDE_SONRAKI.test(parca)) ? sonrakiTur : null;
     }
+    // Ne yaptığı okunamayan düzenleme sessiz kalmaz: `birinci fıkrası … 6000 sayılı Kanunla, ikinci fıkrası ise …`.
+    if (tur === null && (eskiKaynak ? fiil !== undefined : sonraki < ortulu.length && !DEGISTIRILEN_KANUN.test(parca) && o?.yapan.test(parca) === true)) eksik = true;
     // Tarihçe her fiili ayrı işlem sayar: `… şeklinde değiştirilmiş ve ikinci fıkrasına … eklenmiştir`.
     const cokFiilli: boolean = o !== undefined && g[4] !== undefined && tur !== null && fiiller.length > 1;
     [sonraki, sonrakiTur] = [g.index, cokFiilli ? fiilTuru(fiiller[0]![1]!) : tur];
     const tarih = gunOku(g[1]!, g[2]!, g[3]!);
     if (tur === null || tarih === null) continue;
     const [no, cins] = g[5]?.startsWith("resm") ? [g[6], g[7]] : [g[4], g[5]];
-    const aym = (g[4] === undefined && o?.aym(ortulu.slice(g.index, g.index + 120))) || null;
+    const aym = (g[4] === undefined && (o?.aym(ortulu.slice(g.index, g.index + 120)) ?? o?.aym(ortulu.slice(kararBasi, g.index)))) || null;
     const ekle = (tur: DegisiklikTuru, kapsam: DegisiklikKapsami, bas: number, son: number): void => {
-      const ek: NotEki = { yer: null, mahkeme: g[4] === undefined, aym, rg: g[5]?.startsWith("resm") === true, tanim: { metin: ham, bas, son } };
+      const ek: NotEki = { yer: null, mahkeme: g[4] === undefined, aym, rg: g[5]?.startsWith("resm") === true, tanim: { metin: ham, bas, son, tek }, karar: g[4] === undefined ? (o?.kararEki(ham.slice(bas, son), tarih) ?? null) : null };
       notlar.push({ tarih, tur, kapsam, metin, kanun_no: no === undefined ? null : cins === "kanun" ? no : `KHK-${no}`, kaynak: "dipnot", ek });
     };
     // Dipnotun ilk düzenlemesinden önceki söz de onundur: `Bu fıkrada yer alan “x” ibaresi, 1/2/2010 tarihli …`.
@@ -297,6 +333,7 @@ export function dipnotNotlari(tanim: string, o?: EkOkuyucu): Aday[] {
       ekle(fiilTuru(f[1]!), BUTUN_MADDE.test(k.slice(ilk, son)) ? "butun" : PARCA_SOZU.test(k.slice(ilk, son)) ? "parca" : "belirsiz", ilk, son);
     }
   }
+  if (eksik) o?.okunamayan.push(metin);
   return notlar.reverse();
 }
 

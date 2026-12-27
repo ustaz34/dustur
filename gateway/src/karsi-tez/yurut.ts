@@ -15,7 +15,7 @@
 
 import type { KarsiTezBolumu, KarsiTezGirdisi } from "../araclar/karsi-tez";
 import { zarfKur, type KaynakDurumuGirdisi } from "../araclar/ortak";
-import { dislananlarsiz } from "../arama-ifadesi";
+import { dislananlarsiz, TIRNAK } from "../arama-ifadesi";
 import type { ArsivBaglami } from "../arsiv/baglam";
 import { butceyle, KARAR_ARA_BUTCESI_MS } from "../arsiv/karar-kolu";
 import { OkumaKotasiDolu } from "../arsiv/okuma-kotasi";
@@ -34,13 +34,13 @@ import type { Saat } from "../saat";
 import { istanbulZamani, sebepGecerliMi, SONUC_TURLERI, type Bolum, type DayanakDurumu, type DayanakMaddesi, type KarsiTezKarari, type KarsiTezSonucu, type Kunye, type Sebep } from "../tipler";
 import { arsivleBirlestir, kunyeleriTekillestir, type Zarf } from "../zarf";
 import { aramaIstegi, bosListe, dusenListe, LISTE_ADAY_AZAMI, LISTE_PAYI, listeAdaylari, MAHKEMELER, metinleriOku, sicakAdaylar, sogukEsle, sogukSonTarih, type AramaIstegi, type ArsivSonu, type ListeSonucu, type SicakSonucu } from "./aday";
-import { aramaDonemleri, CANLI_ISTEK_AZAMI, canliAra, canliMetin, dusenArama, gunKaydir, IstekSayaci, tarihliMi, type CanliMetin, type CanliSonucu } from "./canli";
+import { aramaDonemleri, arananPencere, CANLI_ISTEK_AZAMI, canliAra, canliMetin, dusenArama, gunKaydir, IstekSayaci, tarihliMi, type CanliMetin, type CanliSonucu } from "./canli";
 import { dagilimBolumu, maddesizDagilim, type DagilimBolumu } from "./dagilim";
 import { eleVeGrupla, etiketlenmemeNedeni, grupImleri, grupla, karariOku, type ElenenGruplar } from "./grupla";
 import { ISTISNA_ACIK, istisnaCumleleri } from "./istisna";
 import { konuYeriYukle } from "./konu-yeri";
-import { canliDususleri, donemYaz, elemeNedeni, kapsamCumleleri, kararAraOnerisi, kararAraYapabilir, konuSuzgeciCumlesi, nedenYaz, OPENAIRE_ATFI, sonrakiAdim, soylenemeyenCumleleri, type Alinan, type Donem, type KapsamDurumu, type ListeDurumu, type MahkemeKunyeleri } from "./metinler";
-import { konuBicimi, konuSuzgeci, konuYanYana, maddeSuzgeci, maddeYazimi, type Madde } from "./suzgec";
+import { canliDususleri, donemYaz, elemeNedeni, kapsamCumleleri, kararAraOnerisi, kararAraYapabilir, konuSuzgeciCumlesi, konuYolu, nedenYaz, OPENAIRE_ATFI, sonrakiAdim, soylenemeyenCumleleri, type Alinan, type Donem, type KapsamDurumu, type ListeDurumu, type MahkemeKunyeleri } from "./metinler";
+import { kisaKonu, konuBicimi, konuSuzgeci, konuYanYana, maddeSuzgeci, maddeYazimi, type Madde } from "./suzgec";
 import type { KararAdayi, OkunanKarar } from "./tipler";
 
 /** Aracın toplam süresi. Kova boşken jeton 22 sn'de dolar: arşivin dönemine giden arama onu bekleyebilmelidir. */
@@ -221,6 +221,13 @@ function arsivMahkemesi({ mahkeme, daire }: AramaIstegi): Mahkeme | null {
 const KARAR_ARA_ALANLARI: Readonly<Record<Mahkeme, string>> = { yargitay: 'alan: ["hukuk", "ceza"]', danistay: 'alan: ["idare"]' };
 const kararAraSuzgeci = ({ mahkeme, daire }: AramaIstegi): string | null =>
   mahkeme !== undefined ? KARAR_ARA_ALANLARI[mahkeme] : daire !== undefined && daireCoz(daire) !== null ? `daire: "${daire}"` : null;
+
+/** `karar_ara`nın olduğu gibi gönderilebilen çağrısı: ajanın konusu (dışladığı sözle), sorduğu dönem ve mahkeme. */
+function kararAraCagrisi({ ctx, g, istek }: Soru, mahkeme = istek.mahkeme): string {
+  const { daire } = istek;
+  const suzgec = mahkeme !== undefined ? { alan: mahkeme === "danistay" ? ["idare"] : ["hukuk", "ceza"] } : daire !== undefined && daireCoz(daire) !== null ? { daire } : {};
+  return `karar_ara ${JSON.stringify({ metin: g.konu, boyut: 100, ...suzgec, ...(tarihliMi(istek) ? arananPencere(ctx, istek) : {}) })}`;
+}
 
 /** Aranacak dönemler. `kurulamadi`: arşivin dönemi gerekebilir ama kurulamadı; nedeni. */
 async function donemleriSec({ ctx, ab, istek }: Soru, sonTarihler: SonTarihler): Promise<ReturnType<typeof aramaDonemleri> & { kurulamadi: string | null }> {
@@ -728,19 +735,26 @@ async function kararlariTopla(s: Soru, dagilimSozu: Promise<DagilimSonucu> | nul
   ];
   const bakilamadi =
     kararlar.length + elenen.length > 0 ? null : adaylar.length > 0 ? `${adaylar.length} aday kararın hiçbirinin metni okunmadı; sonuçları bilinmiyor` : sicak.basarisiz !== null && kaynakDustu !== null ? "karar aranamadı" : null;
-  const imler = { yalnizMadde: s.konu === null, dislamaVar: s.konu !== (s.g.konu?.trim() ?? null), ...(s.g.konu === undefined ? { tekSoz: false, konuTirnakli: false } : konuBicimi(s.g.konu)) };
-  /** Karar okundu ama hiçbiri gruplara giremedi: sonraki adım. */
+  const imler = { yalnizMadde: s.konu === null, dislamaVar: s.konu !== (s.g.konu?.trim() ?? null), ...(s.g.konu === undefined ? { tekSoz: false, konuTirnakli: false, konuKisa: false } : konuBicimi(s.g.konu)) };
+  const kisa = s.g.konu === undefined ? null : kisaKonu(s.g.konu);
   const okunamayanAna = gruplar.sonuc_gruplari.veri?.okunamayan ?? 0;
-  const gruplanmaz = (s.istek.mahkeme ?? s.istek.daire) !== undefined && kararlar.every((k) => k.konu_yeri_nedeni != null);
-  const kararAra = kaynakDustu === null || kararAraYapabilir(kaynakDustu) ? kararAraOnerisi({ yalnizMadde: false, kararAraSuzgeci: kararAraSuzgeci(s.istek) }) : null;
-  const anaBos = kararlar.length === 0 || gosterilmeyen === null || gruplar.sonuc_gruplari.durum !== "bos" ? null : { okunamayan: okunamayanAna, adim: sonrakiAdim(kararAra, okunamayanAna > 0 ? "sonucu_okunamadi" : gruplanmaz ? "gruplanmaz" : null) };
+  const gruplanmaz = kararlar.length > 0 && (s.istek.mahkeme ?? s.istek.daire) !== undefined && kararlar.every((k) => k.konu_yeri_nedeni != null);
+  /** Mahkeme sorulmadı ve okunanların çoğu, konusu geçen Danıştay kararı: konu orada çözülüyor, ana liste ise yalnız Yargıtay dairelerini alır. Elenenler de okunmuştur: paydadadır. */
+  const danistayKonusu = s.konu !== null && kararlar.filter((k) => k.kunye.mahkeme === MAHKEMELER.danistay).length * 2 > kararlar.length + elenen.length;
+  /** Ana liste boş kalırsa sonraki adım: hangi araç, hangi söz. */
+  const bosDurumu = okunamayanAna > 0 ? "sonucu_okunamadi" : gruplanmaz ? "gruplanmaz" : danistayKonusu ? "danistay" : null;
+  const kararAra = kaynakDustu !== null && !kararAraYapabilir(kaynakDustu) ? null : s.konu === null ? kararAraOnerisi({ yalnizMadde: true, kararAraSuzgeci: kararAraSuzgeci(s.istek) }) : kararAraCagrisi(s, bosDurumu === "danistay" ? "danistay" : undefined);
+  /** Hiç karar okunmadı ve bir kol yanıt vermedi: boşluk konunun yazımından gelmiyor olabilir, konuyu değiştirmek önerilmez. */
+  const kolDustu = kararlar.length + elenen.length === 0 && [sicak.basarisiz, sogukDustu, aramalar.canliDustu, aramalar.arsivAramasiDustu].some((x) => x !== null);
+  const adim = sonrakiAdim(kararAra, bosDurumu, kolDustu ? "aynı konuyu biraz sonra yeniden sorun" : konuYolu(s.konu?.split(TIRNAK).join("").trim() ?? null, imler.konuKisa, kisa));
+  const anaBos = kararlar.length === 0 || gosterilmeyen === null || gruplar.sonuc_gruplari.durum !== "bos" ? null : { okunamayan: okunamayanAna, adim };
   const elenenSozu = (hepsi: boolean): string | null => (elenen.length === 0 ? null : `okunan ${elenen.length} karar${hepsi ? "ın hiçbiri" : ""} sayılmadı (${elemeNedeni(imler)})`);
   const sonuc_gruplari: typeof gruplar.sonuc_gruplari = {
     ...gruplar.sonuc_gruplari,
     neden:
       kararlar.length > 0
         ? nedenleriBirlestir(gruplar.sonuc_gruplari.neden, gosterilmeyen?.soz ?? null, elenenSozu(false), anaBos?.adim ?? null)
-        : `${elenenSozu(true) ?? "sayılabilecek karar metni okunmadı"}; neye bakıldığını kapsam alanı yazar, bu boşluk farklı sonuçlu karar olmadığını göstermez`,
+        : `${elenenSozu(true) ?? "sayılabilecek karar metni okunmadı"}; ${adim}; neye bakıldığını kapsam alanı yazar, bu boşluk farklı sonuçlu karar olmadığını göstermez`,
   };
   // Elenenler arasında üst karar olabilir: «okunan üst karar yok» denmez.
   const ust_kararlar: typeof gruplar.ust_kararlar =
@@ -775,6 +789,8 @@ async function kararlariTopla(s: Soru, dagilimSozu: Promise<DagilimSonucu> | nul
       dislamaVar: imler.dislamaVar,
       tekSoz: imler.tekSoz,
       konuTirnakli: imler.konuTirnakli,
+      konuKisa: imler.konuKisa,
+      kisaKonu: kisa?.konu ?? null,
       sorulanMahkeme: s.istek.mahkeme === undefined || s.konudanSuzgec !== null ? null : MAHKEMELER[s.istek.mahkeme],
       kararAraSuzgeci: kararAraSuzgeci(s.istek),
       mahkemeler: mahkemeSayilari(gosterilmeyen === null ? kararlar : kararlar.filter((k) => !gosterilmeyen.kimlikler.has(k.kunye.kimlik))),
@@ -874,9 +890,11 @@ async function doktrineBak(s: Soru): Promise<YanBolum<NonNullable<KarsiTezSonucu
     const neden = dustu === "depo_yok" ? "makale deposu henüz toplanmadı" : `makale deposu okunamadı (${nedenYaz(dustu!)})`;
     return { bolum: { durum: "yapilamadi", neden: `${neden}; bu, makale olmadığını göstermez, arama_sayfalari ile arayın`, veri: { makaleler: [], arama_sayfalari, depo_tarihi: null } }, soruldu: true, dustu };
   }
-  const { makaleler, depo_tarihi } = r.deger;
+  const { makaleler, depo_tarihi, tekSozle } = r.deger;
   const veri = { makaleler, arama_sayfalari, depo_tarihi };
-  const bolum: Bolum<typeof veri> = makaleler.length > 0 ? { durum: "tamam", neden: null, veri } : { durum: "bos", neden: "depodaki makale başlıklarında konu bulunamadı; bu, makale olmadığını göstermez, arama_sayfalari ile arayın", veri };
+  const tekSoz =
+    tekSozle === undefined ? null : `${tekSozle.adet === makaleler.length ? "makalelerin hepsi" : `son ${tekSozle.adet} makale`} konunun yalnız tek sözcüğüyle eşleşti (${tekSozle.sozler.join(", ")}): konusu başka olabilir, başlığına bakın`;
+  const bolum: Bolum<typeof veri> = makaleler.length > 0 ? { durum: "tamam", neden: tekSoz, veri } : { durum: "bos", neden: "depodaki makale başlıklarında konu bulunamadı; bu, makale olmadığını göstermez, arama_sayfalari ile arayın", veri };
   return { bolum, soruldu: true, dustu: null };
 }
 
@@ -997,6 +1015,8 @@ export async function karsiTezTara(ctx: FederasyonBaglami, sorgu: KarsiTezGirdis
       dislamaVar: false,
       tekSoz: false,
       konuTirnakli: false,
+      konuKisa: false,
+      kisaKonu: null,
       sorulanMahkeme: null,
       kararAraSuzgeci: null,
       mahkemeler: [],

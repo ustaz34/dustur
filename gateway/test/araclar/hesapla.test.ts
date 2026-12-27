@@ -157,6 +157,44 @@ describe("hesapla: girdi", () => {
     expect(await soz("odeme_emrine_itiraz")).toContain("borçluya tebliğ edildiği gün)");
   });
 
+  // İki eksik iki ayrı yanıtta söylenirse ajan aracı üç kez çağırır.
+  test("gunle_birlikte_eksik_kosul_da_ornek_cagriyla_soylenir", async () => {
+    const soz = async (girdi: Json) => metin(await hesaplaAraci(girdi, baglam()));
+    for (const [sure, alan, tarif, deger] of [
+      ["idari_dava", "mahkeme", "idare ya da vergi", "idare"],
+      ["kvkk_kurula_sikayet", "yanit_tarihi", "yanıtın günü, gelmediyse yok", "yok"],
+    ] as const) {
+      const yanit = await soz({ sure });
+      expect(yanit, sure).toContain(`, ${alan} alanı da eksik, örnek: hesapla {`);
+      const ornek = JSON.parse(/örnek: hesapla (\{.*\})$/u.exec(yanit)![1]!);
+      expect(ornek, sure).toEqual({ sure, baslangic: "YYYY-AA-GG", [alan]: tarif });
+      expect(tarif).toContain(deger); // tarifin söylediği değer tarih verir
+      const ornekGirdi = { ...ornek, baslangic: "2026-12-01", [alan]: deger };
+      expect((await hesaplaZarfi(baglam(), ornekGirdi, GERCEK)).sonuclar[0], sure).toMatchObject({ neden: null });
+      expect(await soz({ sure, [alan]: ornekGirdi[alan] }), sure).not.toContain("alanı da eksik"); // yazılmışsa istenmez
+    }
+    for (const sure of ["cayma", "hukuk_cevap_dilekcesi", "listede_yok"]) expect(await soz({ sure }), sure).not.toContain("örnek:");
+  });
+
+  // Örnekteki tarif aynen gönderilirse ret iletisi ne yazılacağını söyler; tarih verilmez.
+  test("tarif_aynen_gonderilirse_gecerli_degerler_soylenir", async () => {
+    const soz = async (girdi: Json) => metin(await hesaplaAraci({ baslangic: "2026-12-01", ...girdi }, baglam()));
+    expect(await soz({ sure: "idari_dava", mahkeme: "idare ya da vergi" })).toBe("Geçersiz girdi: mahkeme: idare ya da vergi yazın, bilmiyorsanız kullanıcıya sorun");
+    expect(await soz({ sure: "kvkk_kurula_sikayet", yanit_tarihi: "yanıtın günü, gelmediyse yok" })).toMatch(/^Geçersiz girdi: yanit_tarihi: .*YYYY-AA-GG.*yok yazın/u);
+    expect(await soz({ sure: "cayma", mahkeme: "idare" })).not.toContain("idare ya da vergi yazın"); // değer geçerli, alan bu sürede kullanılmaz
+  });
+
+  // 213'te kanun_no ile süre bulunmaz: gün sorulurken doğru yol da söylenir, ikinci çağrı boşa gitmez.
+  test("gun_yokken_213_sorulursa_vergi_davasi_yolu_soylenir", async () => {
+    const soz = async (girdi: Json) => metin(await hesaplaAraci(girdi, baglam()));
+    for (const sure of ["idari_para_cezasi", "kabahat_cezasina_basvuru", "idari_dava"]) expect(await soz({ sure, kanun_no: "213" }), sure).toContain("vergi cezasında kanun_no yazmadan sure: idari_dava, mahkeme: vergi ile sorun");
+    for (const girdi of [{ sure: "idari_para_cezasi", kanun_no: "5326" }, { sure: "idari_para_cezasi" }, { sure: "ceza_indirimli_odeme", kanun_no: "213" }]) expect(await soz(girdi), JSON.stringify(girdi)).not.toContain("vergi cezasında");
+  });
+
+  test("sure_alani_ek_alan_isteyenleri_bastan_soyler", () => {
+    expect(HESAPLA_TANIMI.sema.shape.sure.description!.split("\n")[0]).toContain("idari_dava için mahkeme, kvkk_kurula_sikayet için yanit_tarihi alanı da zorunludur.");
+  });
+
   test("gun_baska_alana_yazildiysa_kullaniciya_sorulmaz", async () => {
     for (const ek of [{ tarih: "2026-12-01" }, { teblig_tarihi: "01.12.2026" }, { gun: "1 Aralık 2026" }])
       for (const sure of ["cayma", "hukuk_istinaf_temyiz", "listede_yok"]) {
@@ -338,6 +376,9 @@ describe("hesapla: yayımlanan şema ve açıklama", () => {
     const tarihi = async (g: HesapGirdisi): Promise<string | null> => ((await hesaplaZarfi(baglam(), g, GERCEK)).sonuclar[0] as Json).en_gec?.tarih ?? null;
     expect(await tarihi(VERGI)).toBe("2026-12-30");
     for (const kanun_no of ["213", "4458"]) expect(await tarihi({ ...VERGI, kanun_no }), kanun_no).toBeNull();
+    const yonu = async (kanun_no: string) => ((await hesaplaZarfi(baglam(), { sure: "idari_para_cezasi", baslangic: "2026-11-30", kanun_no }, GERCEK)).sonuclar[0] as Json).ne_yapmali;
+    expect(await yonu("213")).toContain('hesapla {"sure":"idari_dava","baslangic":"2026-11-30","mahkeme":"vergi"}');
+    expect(await yonu("4458")).not.toContain("hesapla {");
   });
 
   // Tebliğle başlayan on sürenin dosyasındaki iki cümle şemada da durur: ajan onları yanıttan sonra değil, girdiyi yazarken okur.

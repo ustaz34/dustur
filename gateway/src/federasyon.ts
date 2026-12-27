@@ -79,7 +79,7 @@ import { arsivdenKararGetir, arsivKararAra, korpusKimligiCoz, onbellegeUygunKuny
 import { hamYazVeKuyrukla } from "./arsiv/kuyruk";
 import { daireAnahtari } from "./atif-ayikla";
 import type { BekciDurumu, CagriIstegi } from "./bekci";
-import { bekciReddiNotu, type CagriDurumu } from "./bekci-reddi";
+import { bekciReddiNotu, YOKLUK_DEGIL, type CagriDurumu } from "./bekci-reddi";
 import { cagriAnahtari } from "./cagri-anahtari";
 import { daireCoz, yargitayAlani } from "./daire-normal";
 import { tokenTahmini } from "./derinlik";
@@ -93,8 +93,8 @@ import { yonetmelikGuncelligi } from "./araclar/metin-tarihi";
 import { emirNotlari } from "./kaynak/genel-emir";
 import { DAMGA_CEKINCESI } from "./kaynak/gizlilik";
 import { KOPYA_NOTU, KOPYA_YASAGI } from "./kaynak/kopya-uyarisi";
-import { ayriKararlarMi, kunyeBul, kunyeKaydet, type KimlikliSonuc } from "./kunye-onbellek";
-import { KVKK_KURUL, kvkkKararKimligiCoz, kvkkKararNoMetni, kvkkKimligi, kvkkSlugKarari, kvkkYolCoz, type KvkkKararKimligi } from "./kurul-kvkk";
+import { ayriKararlarMi, KUNYE_TTL_SN, kunyeBul, kunyeKaydet, type KimlikliSonuc } from "./kunye-onbellek";
+import { bolumDisiKarar, KVKK_HOST, KVKK_KURUL, kvkkKararKimligiCoz, kvkkKararNoMetni, kvkkKimligi, kvkkSlugKarari, kvkkYolCoz, type KvkkKarar, type KvkkKararKimligi } from "./kurul-kvkk";
 import { istenenSatirlar, kurumMetni, listeAdresi, yilSayfasiNotu, type Cagir } from "./kurum-getir";
 import { ikiAdliMi, kurumKimligiCoz, LISTE_KURUMLARI, listeAyari, listeKurumuMu, merkeziKopyaNotu, type KurumKimligi, type ListeKurumu } from "./kurumlar";
 import { listeBilgisiMi } from "./liste-bilgisi";
@@ -377,26 +377,26 @@ export async function arkaPlanda(ctx: Pick<FederasyonBaglami, "arkaPlan">, is: (
   await soz;
 }
 
-/** Saklı künye; yoksa ya da KV hata verdiyse `null`, `sureMs` içinde yanıtlamadıysa `undefined`: kaydın olup olmadığı bilinmiyor. */
-async function kunyeOku(ctx: FederasyonBaglami, anahtar: string, sureMs: number): Promise<KimlikliSonuc | null | undefined> {
+type OkumaHatasi = "zaman_asimi" | "baglanti_kesildi";
+/** Saklı künye, yoksa `null`. KV iki kez hata verdiyse ya da `sureMs` içinde yanıtlamadıysa sebebi döner: kaydın olup olmadığı bilinmiyor. */
+async function kunyeOku(ctx: FederasyonBaglami, anahtar: string, sureMs: number): Promise<KimlikliSonuc | null | OkumaHatasi> {
   const iptal = new AbortController();
+  const oku = () => kunyeBul(ctx.env, anahtar);
   try {
-    const kunye = await Promise.race([kunyeBul(ctx.env, anahtar), saatAl(ctx).bekle(sureMs, iptal.signal).then(() => undefined)]);
-    if (kunye === undefined) sabitHataGunlugu("onbellek_hatasi");
+    const kunye = await Promise.race([oku().catch(oku).catch((): OkumaHatasi => "baglanti_kesildi"), saatAl(ctx).bekle(sureMs, iptal.signal).then((): OkumaHatasi => "zaman_asimi")]);
+    if (typeof kunye === "string") sabitHataGunlugu("onbellek_hatasi");
     return kunye;
-  } catch {
-    sabitHataGunlugu("onbellek_hatasi");
-    return null;
   } finally {
     iptal.abort(); // zamanlayıcı askıda kalmasın
   }
 }
-/** Saklı künye; yoksa, KV hata verdiyse ya da `YANIT_OKUMA_MS` içinde yanıtlamadıysa `null`: çağıranın başka yolu vardır. */
-export const kunyeBulGuvenli = async (ctx: FederasyonBaglami, anahtar: string): Promise<KimlikliSonuc | null> => (await kunyeOku(ctx, anahtar, YANIT_OKUMA_MS)) ?? null;
-/** Belgeye yalnız saklı künyeden gidiliyorsa okuma daha uzun, araç bütçesini aşmadan beklenir; süre dolarsa `undefined`. */
+const okunanKunye = (k: KimlikliSonuc | null | OkumaHatasi): KimlikliSonuc | null => (typeof k === "string" ? null : k);
+/** Saklı künye; yoksa, KV hata verdiyse ya da `YANIT_OKUMA_MS` içinde yanıtlamadıysa `null`: çağıranın başka yolu vardır, yokluğunu söylemez. */
+export const kunyeBulGuvenli = async (ctx: FederasyonBaglami, anahtar: string): Promise<KimlikliSonuc | null> => okunanKunye(await kunyeOku(ctx, anahtar, YANIT_OKUMA_MS));
+/** Belgeye yalnız saklı künyeden gidiliyorsa okuma daha uzun, araç bütçesini aşmadan beklenir. */
 const KUNYE_TEK_YOL_MS = 10_000;
 const tekYolKunyesi = (ctx: FederasyonBaglami, butce: Butce, anahtar: string) => kunyeOku(ctx, anahtar, Math.max(0, Math.min(KUNYE_TEK_YOL_MS, butce.bitis - saatAl(ctx).simdi())));
-const KUNYE_OKUNAMADI = "saklı künye okunamadı (süre doldu); yeniden deneyin";
+const KUNYE_OKUNAMADI = "saklı künye okunamadı; yeniden deneyin";
 
 /** Siteye sorulmadan yanıtın kendisi olabilen künye. `nereden` seçildiyse (`oku: false`) depoya bakılmaz: 30 günlük kayıt ne arşivindir ne canlıdır. */
 const tekBasinaKunye = async (ctx: FederasyonBaglami, anahtar: string): Promise<KimlikliSonuc | null> => (ctx.yanitOnbellegi?.oku === false ? null : kunyeBulGuvenli(ctx, anahtar));
@@ -1086,6 +1086,12 @@ export async function tekCagri(ctx: FederasyonBaglami, butce: Butce, kaynak: str
   return sonuc;
 }
 
+/** Kararların ve kanunların arşivi bu kaynağın yedeğidir: az önce yanıt vermediyse isteği kısa beklenir (`bekci.ts` "Kısa bekleyiş"). */
+export const ARSIV_YEDEKLI = "bedesten";
+/** Canlı yanıt vermeyince arşive düşen işlemler. Karar metnine arşivde önce bakılır, gerekçe orada yoktur: ikisinin yedeği kalmamıştır, sonuna dek beklenir. */
+const YEDEKLI_ISLEMLER: ReadonlySet<string> = new Set(["ara", "mevzuat_ara", "mevzuat_metni", "madde_agaci"]);
+export const arsivYedekliMi = ({ kaynak, islem }: { kaynak: string; islem: string }): boolean => kaynak === ARSIV_YEDEKLI && YEDEKLI_ISLEMLER.has(islem);
+
 /** Kaynağa (bekçiye) giden çağrı. */
 async function canliCagri(ctx: FederasyonBaglami, butce: Butce, kova: string, kaynak: string, islem: string, govde: Record<string, unknown>, baslamaSiniriMs?: number): Promise<TekSonuc> {
   const saat = saatAl(ctx);
@@ -1094,7 +1100,7 @@ async function canliCagri(ctx: FederasyonBaglami, butce: Butce, kova: string, ka
     try {
       const anahtar = await cagriAnahtari(kaynak, islem, govde);
       if (butceBitti(ctx, butce)) return ZAMAN_ASIMI; // özet beklenirken bütçe bitti: gönderme
-      return await bekciCagir(ctx, kova, { kaynak, islem, govde, anahtar, ...(baslamaSiniriMs === undefined ? {} : { baslama_siniri_ms: baslamaSiniriMs }) });
+      return await bekciCagir(ctx, kova, { kaynak, islem, govde, anahtar, ...(baslamaSiniriMs === undefined ? {} : { baslama_siniri_ms: baslamaSiniriMs }), ...(arsivYedekliMi({ kaynak, islem }) && arsivAl(ctx) !== null ? { arsiv_yedekli: true } : {}) });
     } catch {
       return BEKCI_RPC_HATASI;
     }
@@ -1278,12 +1284,20 @@ export const ARSIV_DISLAMA_NOTU = "arşiv kolu dışlamayı (-) uygulayamaz: ar�
 const dislamaNotu = (kaynak: string): string => `${kaynak} dışlamayı (-) uygulayamaz: ${kaynak} sonuçlarında dışlanan sözcük geçebilir`;
 const UYUSMAZLIK_ARANMADI_NOTU =
   "yok_sayilan_filtre: uyusmazlik: metin (site aramayı uygulamamış olabilir; bunlar son 20 karar. Ya da sözünüz hemen her kararda geçiyor). Kararın metnine bakmadan dayanmayın; ayırt edici söz ekleyin ya da esas_no ile arayın";
+const UYUSMAZLIK_SITESI = "https://kararlar.uyusmazlik.gov.tr/";
 /** Numara araması boş dönünce. Kapı numarayı baştaki sıfırı atarak gönderir (`uyusmazlik.ts: numaraOku`); sitenin sıfırla yazılmış numarayı öyle bulup bulmadığı denenmedi. */
 const UYUSMAZLIK_SIFIR_NOTU =
-  "uyusmazlik: site numarayı başında sıfırla yazmışsa (2021/077) arama onu bulamamış olabilir: kapı numarayı sıfırsız arar, sitenin bunu eşleştirdiği denenmedi. Emin olmak için sitenin kendi aramasından bakın: https://kararlar.uyusmazlik.gov.tr/";
+  `uyusmazlik: site numarayı başında sıfırla yazmışsa (2021/077) arama onu bulamamış olabilir: kapı numarayı sıfırsız arar, sitenin bunu eşleştirdiği denenmedi. Emin olmak için sitenin kendi aramasından bakın: ${UYUSMAZLIK_SITESI}`;
 /** Numara araması `istemci_tarafi_suzme` taşıyorsa: numara bulunsa da bulunmasa da görülmeyen satır kalmıştır. */
 const UYUSMAZLIK_SAYFA_NOTU =
   "uyusmazlik: numara araması sayfayı doldurdu (20 satır) ya da site aramayı uygulamadı; sonraki sayfaya bakılmadı: bu numarayı taşıyan başka karar olabilir. Emin olmak için sitenin kendi aramasından bakın: https://kararlar.uyusmazlik.gov.tr/";
+const uyusmazlikNumarasi = (no: string | undefined): string | null => {
+  const n = numaraAyir(no);
+  return n === null ? null : `${n.yil}-${n.sira}`;
+};
+/** Arama iki istektir ve site yavaştır (ölçüldü: 12–26 sn). Kendiliğinden yinelenmez, ne yapılacağı yazılır. */
+const uyusmazlikYavasNotu = (g: KararAraGirdisi): string =>
+  `uyusmazlik: site yavaş, arama süresinde bitmedi; ${YOKLUK_DEGIL} (daha dar bir sözle). Esas numarası belliyse aramadan açın: karar_getir, kimlik: "uyusmazlik:${uyusmazlikNumarasi(g.esas_no) ?? "<esas yılı>-<esas no>"}". Sitenin kendi araması: ${UYUSMAZLIK_SITESI}`;
 /** Metin manifestte kapalıyken (`metin: yok`) `UYUSMAZLIK_AD_NOTU`nun yerine: karar taşıyan aramada ve kimlikle istenen her kararda. `toplu/kosu.ts` metinsizliğin nedenini bu nottan okur. */
 export const UYUSMAZLIK_METIN_NOTU = "uyusmazlik: metin verilmiyor: bazı kararlarda kişi adı açık kalmış; resmî bağlantıdan açın";
 /** Onunla birlikte, sözle aranınca: künyede aranan söz yazmaz. */
@@ -1377,8 +1391,11 @@ function eksikKunyeNotu(kunyeler: readonly KararKunyesi[]): string | null {
   return eksikler.length === 0 ? null : `${eksikler.join(", ")} sitenin listesinden okunamadı; resmî bağlantıdan bakın`;
 }
 
-/** Sonuç görüldükten sonra düşen uyarı ve notlar: 0 sonuç ya da eksik uygulanan süzgeç ajana kesin bilgi gibi görünmesin. `durum` değişmez. `girdi`, `suzgec`: planın kurulduğu girdi ve metinden kurulan süzgeç (`metniSadelestir`). */
-function sonucuAcikla(zarf: Zarf, yon: Yonlendirme, { girdi, suzgec }: { girdi: KararAraGirdisi; suzgec: string | null }, parcalar: readonly KaynakSonucu[], uyusmazlik: UyusmazlikHali): Zarf {
+/**
+ * Sonuç görüldükten sonra düşen uyarı ve notlar: 0 sonuç ya da eksik uygulanan süzgeç ajana kesin bilgi gibi görünmesin. `girdi`, `suzgec`: planın kurulduğu girdi ve metinden kurulan süzgeç (`metniSadelestir`).
+ * `sakli`: Uyuşmazlık sitesi yanıt vermediğinde istenen kararın depodaki künyesi; sonuçlara eklenir, `durum` yalnız onunla değişir.
+ */
+function sonucuAcikla(zarf: Zarf, yon: Yonlendirme, { girdi, suzgec }: { girdi: KararAraGirdisi; suzgec: string | null }, parcalar: readonly KaynakSonucu[], uyusmazlik: UyusmazlikHali, yavas: boolean, sakli: KararKunyesi | null): Zarf {
   const uyarilar: string[] = [];
   const notlar: string[] = [];
   /** Canlı parça gerçekten boş mu? Hata, istemci süzmesi, sayfa ötesi ve bozuk kanarya `erisilemedi`dir (`kaynaklar_durumu` plan sırasındadır). */
@@ -1394,7 +1411,12 @@ function sonucuAcikla(zarf: Zarf, yon: Yonlendirme, { girdi, suzgec }: { girdi: 
     notlar.push(DAIRE_ADI_NOTU);
   }
   const uyusmazliklar = parcalar.flatMap((p) => (p.kaynak === "uyusmazlik" && p.tamam ? [p] : []));
-  const uyusmazlikKararlari = uyusmazliklar.flatMap((p) => p.ogeler).filter((o): o is KararKunyesi => o.tip === "karar");
+  const uyusmazlikKararlari = [...uyusmazliklar.flatMap((p) => p.ogeler).filter((o): o is KararKunyesi => o.tip === "karar"), ...(sakli === null ? [] : [sakli])];
+  if (yavas) notlar.push(uyusmazlikYavasNotu(girdi));
+  if (sakli !== null) {
+    uyarilar.push("bayat_veri");
+    notlar.push(`${sakli.kimlik} künyesi depodandır: siteden en çok ${KUNYE_TTL_SN / 86_400} gün önce alındı, bu çağrıda doğrulanmadı`);
+  }
   if (uyusmazliklar.some((p) => p.uyarilar.includes("filtre_yok_sayildi"))) notlar.push(UYUSMAZLIK_ARANMADI_NOTU);
   if (uyusmazliklar.some((p) => p.uyarilar.includes("istemci_tarafi_suzme"))) notlar.push(UYUSMAZLIK_SAYFA_NOTU);
   if ((girdi.esas_no !== undefined || girdi.karar_no !== undefined) && uyusmazliklar.some((p) => p.ogeler.length === 0)) notlar.push(UYUSMAZLIK_SIFIR_NOTU);
@@ -1437,11 +1459,12 @@ function sonucuAcikla(zarf: Zarf, yon: Yonlendirme, { girdi, suzgec }: { girdi: 
 
   if (notlar.length === 0) return zarf;
   const uyari = benzersiz([...zarf.uyari, ...uyarilar]);
+  const son: Zarf = sakli === null ? zarf : { ...zarf, durum: "sonuc_var", sebep: null, sonuclar: [...zarf.sonuclar, sakli], toplam: (zarf.toplam ?? 0) + 1 };
   return Zarf.parse({
-    ...zarf,
+    ...son,
     uyari,
     sorgu_yorumu: { ...zarf.sorgu_yorumu, notlar: benzersiz([...zarf.sorgu_yorumu.notlar, ...notlar]) },
-    agent_action_hint: ajanIpucu({ durum: zarf.durum, uyari, kaynaklar_durumu: zarf.kaynaklar_durumu, kapsam_notu: zarf.kapsam_notu }),
+    agent_action_hint: ajanIpucu({ durum: son.durum, uyari, kaynaklar_durumu: zarf.kaynaklar_durumu, kapsam_notu: zarf.kapsam_notu }),
   });
 }
 
@@ -1475,7 +1498,11 @@ export async function federasyonAra(ctx: FederasyonBaglami, g: KararAraGirdisi):
     sayfalama: yon.plan.map(sayfalamaOku),
     arsiv,
   });
-  const zarf = sonucuAcikla(birlesik, yon, sade, parcalar, uyusmazlikHali(ctx.manifestler));
+  const yavas = parcalar.some((p) => p.kaynak === "uyusmazlik" && !p.tamam && p.sebep === "zaman_asimi");
+  // Arama yanıtı saklanmaz (docs/izinler/uyusmazlik-2026-12-25.md §7): depodan yalnız iki numarasıyla istenen kararın künyesi verilebilir.
+  const [esas, karar] = [uyusmazlikNumarasi(girdi.esas_no), uyusmazlikNumarasi(girdi.karar_no)];
+  const sakli = yavas && esas !== null && karar !== null ? await tekBasinaKunye(ctx, `uyusmazlik:${esas}:${karar}`) : null;
+  const zarf = sonucuAcikla(birlesik, yon, sade, parcalar, uyusmazlikHali(ctx.manifestler), yavas, sakli?.tip === "karar" ? sakli : null);
   if (ab !== null && zarf.durum === "sonuc_yok") zarf.sorgu_yorumu.notlar.push(...(await (await import("./karsi-tez/arsiv-sonu")).arsivSonuNotu(ab, yon.arsivGirdisi)));
   const ogeler = parcalar.flatMap((p) => (p.tamam ? p.ogeler : []));
   // Arşiv-only (canlıda dönmeyen) sonuçlardan, sıcak anahtarı künye kimliğinden FARKLI (türetilen `tr://` adresi) olanların künyesi de önbelleğe girer (sunum alanları atılmış): `karar_getir{kimlik}` bu künyeden sıcak anahtarına
@@ -1576,9 +1603,27 @@ export function hamYazilabilir(ctx: FederasyonBaglami, kaynak: string): boolean 
 }
 
 /**
+ * Numarayla istenen KVKK kararı açılamadı. Sitenin araması yalnız karar özetleri bölümünü tarar ve numarayı metninde ANAN kararları da verir: orada çıkmayan karar Kurulun başka bölümünde olabilir. Sayfası bilinen
+ * kararda (`bolumDisiKarar`) resmî adres yazılır. `ayrinti`: `bolumde_cikmadi/<n>[+]` (adaptör).
+ */
+function kvkkYolGoster(gidis: Gidis, karar: KvkkKarar, ayrinti: string | undefined): void {
+  const no = kvkkKararNoMetni(karar);
+  const ananlar = `onu anan kararlar için kurum_karari_ara, sorgu: "${no}"`;
+  const bilinen = bolumDisiKarar(karar);
+  if (bilinen !== undefined) return notEkle(gidis, `kvkk: ${no} için resmî adres: https://${KVKK_HOST}${bilinen.yol}; ${ananlar}`);
+  const [, sayi, cok] = /^bolumde_cikmadi\/(\d+)(\+?)$/.exec(ayrinti ?? "") ?? [];
+  if (sayi === undefined && ayrinti !== "karar_bulunamadi") return;
+  notEkle(
+    gidis,
+    `kvkk: ${no} karar özetleri bölümünde çıkmadı, başka bölümde olabilir; resmî adresini biliyorsanız karar_id alanına yazın` +
+      (Number(sayi ?? 0) > 0 ? `. Sitenin aramasında bu numarayla ${cok === "" ? "" : "en az "}${sayi} karar çıktı; ${ananlar}` : ""),
+  );
+}
+
+/**
  * (f) KVKK Kurul kararı. Sayfa adresi (`/Icerik/<sayfa_no>/<ad>`) karar numarasından TÜRETİLEMEZ: önce künye önbelleği (bir `kurum_karari_ara` sonucundan: `resmi_link`),
  * yoksa karar numarası (adaptör sitenin aramasıyla sayfayı bulur: ikinci istek, 5 sn hız). Numarası okunamayan kimlik (`kvkk:s<sayfa_no>`) yalnız önbellekten çözülür;
- * önbellekte yoksa `http_404` + `eslesme_belirsiz` (adres UYDURULMAZ), önbellek süresinde okunamadıysa `zaman_asimi`. Ham belge arşive yazılmaz (`sources/kvkk.yaml` `ham_saklama: false`; `hamYazilabilir`).
+ * önbellekte yoksa `http_404` + `eslesme_belirsiz` (adres UYDURULMAZ), önbellek okunamadıysa `zaman_asimi` ya da `baglanti_kesildi`. Ham belge arşive yazılmaz (`sources/kvkk.yaml` `ham_saklama: false`; `hamYazilabilir`).
  */
 async function kvkkMetniGetir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, ayr: Extract<KimlikAyrisimi, { tur: "kvkk" }>, bilinenKunye: Sonuc | null): Promise<GetirSonucu> {
   const h = ayr.hedef;
@@ -1587,15 +1632,15 @@ async function kvkkMetniGetir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis
     govde = { yol: h.yol.yol };
   } else {
     const onbellek = bilinenKunye ?? (await (h.tur === "karar" ? kunyeBulGuvenli(ctx, ayr.kimlik) : tekYolKunyesi(ctx, butce, ayr.kimlik)));
-    const yol = onbellek?.tip === "karar" ? kvkkYolCoz(onbellek.resmi_link) : null;
+    const yol = typeof onbellek !== "string" && onbellek?.tip === "karar" ? kvkkYolCoz(onbellek.resmi_link) : null;
     if (yol !== null) {
       govde = { yol: yol.yol };
     } else if (h.tur === "karar") {
       govde = { karar_no: kvkkKararNoMetni(h.karar) };
-    } else if (onbellek === undefined) {
-      gidis.durumlar.set(KVKK_KURUL, { durum: "erisilemedi", sebep: "zaman_asimi" });
+    } else if (typeof onbellek === "string") {
+      gidis.durumlar.set(KVKK_KURUL, { durum: "erisilemedi", sebep: onbellek });
       gidis.notlar.push(`${ayr.kimlik}: ${KUNYE_OKUNAMADI}`);
-      return { tamam: false, sebep: "zaman_asimi" };
+      return { tamam: false, sebep: onbellek };
     } else {
       gidis.durumlar.set(KVKK_KURUL, { durum: "erisilemedi", sebep: "http_404" });
       uyariEkle(gidis, "eslesme_belirsiz");
@@ -1608,18 +1653,20 @@ async function kvkkMetniGetir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis
   if (!r.tamam) {
     // Ayrıntı (`kopru_yok`, `karar_bulunamadi`, `karar_belirsiz`, `kimlik_uyusmazligi` …) ajan için yararlıdır: arama zarfındaki `ayrinti.<kaynak>: …` notuyla aynı biçim.
     if (r.ayrinti !== undefined) notEkle(gidis, ayrintiNotu(KVKK_KURUL, r.ayrinti));
+    if (h.tur === "karar") kvkkYolGoster(gidis, h.karar, r.ayrinti);
     return { tamam: false, sebep: r.sebep };
   }
   if (r.islem !== "getir") return { tamam: false, sebep: "ayristirma" };
 
   const orijinal = r.veri;
+  const acilan = bolumDisiKarar(null, kvkkYolCoz(orijinal.kunye?.tip === "karar" ? orijinal.kunye.resmi_link : null)?.sayfaNo);
+  if (acilan?.duyuru === true) notEkle(gidis, `kvkk: açılan sayfa Kurumun ${kvkkKararNoMetni(acilan.karar)} sayılı karara ilişkin duyurusudur; kararın tam metni olmayabilir`);
   const kunye = orijinal.kunye ?? bilinenKunye ?? (await kunyeBulGuvenli(ctx, ayr.kimlik));
   if (orijinal.kunye !== null) await arkaPlanda(ctx, () => kunyeKaydet(ctx.env, [orijinal.kunye!]), "onbellek_hatasi");
   if (hamYazilabilir(ctx, KVKK_KURUL)) await arkaPlanda(ctx, () => hamYazVeKuyrukla(ctx.env, KVKK_KURUL, ayr.kimlik, orijinal, { kunye, tamlik: belgeTamligi(orijinal) }), "ham_yazma_hatasi");
   return { tamam: true, kaynak: KVKK_KURUL, belge: { ...orijinal, kunye, ham_b64: null } };
 }
 
-const UYUSMAZLIK_SITESI = "https://kararlar.uyusmazlik.gov.tr/";
 /**
  * (i) Uyuşmazlık Mahkemesi kararı açılamadı: ne olduğu ve elle açılacak resmî adres. Adres esas numarasından kurulur; site dosyayı başka adla koymuş olabilir, bu yüzden 404 kararın yokluğunu göstermez.
  * `islem`: metin kapalıyken belge değil arama istenir, 404 belgeyi anlatmaz.
@@ -1628,6 +1675,7 @@ function uyusmazlikNotlari(gidis: Gidis, esasNo: string, r: Extract<TekSonuc, { 
   const site = UYUSMAZLIK_SITESI;
   if (resimdenMi(r)) uyariEkle(gidis, GOVDE_RESIM_UYARISI);
   if (r.ayrinti !== undefined) notEkle(gidis, ayrintiNotu("uyusmazlik", r.ayrinti));
+  if (r.sebep === "zaman_asimi") notEkle(gidis, `uyusmazlik: site yavaş, süresinde yanıt vermedi; ${YOKLUK_DEGIL}`);
   if (r.ayrinti === "erisim_kodu_ayrilamadi") notEkle(gidis, "uyusmazlik: metin alındı, UYAP erişim kodu ayıklanamadığı için verilmedi; kararı resmî bağlantıdan açın");
   if (r.ayrinti === "bolumler_okunamadi") notEkle(gidis, "uyusmazlik: metin alındı, gerekçesi ve sonucu ayrılamadığı için verilmedi; kararı resmî bağlantıdan açın");
   const adres = `${site}Uploads/${esasNo.replace("/", "-")}.pdf`;
@@ -1748,11 +1796,14 @@ async function metinGetir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, ay
   return { tamam: true, kaynak, belge: { ...orijinal, kunye, ham_b64: null } };
 }
 
+const YEDEK_KAPALI_NOTU =
+  "bedesten metin servisi 404 verdi; yedek yol yalnız Yargıtay kararları içindir ve şu an kapalı: metin okunamadı; karar yok demek değildir; arıza geçici olabilir, birkaç dakika sonra yeniden deneyin, okumadığınız metni alıntılamayın";
+
 /**
  * (b) Bedesten metin servisi 404 verdi (Yargıtay kararlarında ölçülen durum). Künye önbellekten alınır; Yargıtay künyesi ise Yargıtay REST `ara`
  * ile (`esas_*`, `karar_*`, `daire_adlari`) aranır ve TAM künye eşleşmesi (esas no, karar no, daire slug'ı) TEK ise onun metni alınır
- * (`bedesten_metin_servisi_yok`). Eşleşme 0 ya da >1 ise ya da künye yoksa `http_404` + `eslesme_belirsiz`: uydurma eşleşme ya da boş metin yok. Künye süresinde okunamadıysa `zaman_asimi`.
- * Yargıtay olmayan künye (yerel, istinaf, Danıştay) için metin servisi tek yoldur: `http_404`.
+ * (`bedesten_metin_servisi_yok`). Eşleşme 0 ya da >1 ise ya da künye yoksa `http_404` + `eslesme_belirsiz`: uydurma eşleşme ya da boş metin yok. Künye okunamadıysa `zaman_asimi` ya da `baglanti_kesildi`.
+ * Yargıtay olmayan künye (yerel, istinaf, Danıştay) için metin servisi tek yoldur: `http_404`. Yargıtay REST aktif değilse sorulmaz; sebep yine sorulan kaynağınkidir.
  */
 async function bedestenYargitayaDus(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, ayr: Extract<KimlikAyrisimi, { tur: "bedesten" }>, bilinenKunye: Sonuc | null): Promise<GetirSonucu> {
   const belirsiz = (not: string): GetirSonucu => {
@@ -1760,10 +1811,14 @@ async function bedestenYargitayaDus(ctx: FederasyonBaglami, butce: Butce, gidis:
     gidis.notlar.push(not);
     return { tamam: false, sebep: "http_404" };
   };
+  if (ctx.manifestler.kaynaklar["yargitay"]?.durum !== "aktif") {
+    gidis.notlar.push(YEDEK_KAPALI_NOTU);
+    return { tamam: false, sebep: "http_404" };
+  }
   const kunye = bilinenKunye ?? (await tekYolKunyesi(ctx, butce, ayr.kimlik));
-  if (kunye === undefined) {
+  if (typeof kunye === "string") {
     gidis.notlar.push(`bedesten metin servisi 404 verdi, Yargıtay'da aranamadı: ${KUNYE_OKUNAMADI}`);
-    return { tamam: false, sebep: "zaman_asimi" };
+    return { tamam: false, sebep: kunye };
   }
   if (kunye === null) return belirsiz("bedesten metin servisi 404 verdi ve karar künyesi önbellekte yok: Yargıtay'da eşleştirilemedi");
   if (kunye.tip !== "karar" || kunye.mahkeme !== "Yargıtay") {
@@ -1982,9 +2037,11 @@ async function arsivdenGetir(
   kimlik: KimlikAyrisimi | null,
   uri: string | null,
   imlecSha: string | null,
-): Promise<{ sonuc: GetirSonucu | null; kunye: Sonuc | null; imlecUyusmadi: boolean }> {
+): Promise<{ sonuc: GetirSonucu | null; kunye: Sonuc | null; imlecUyusmadi: boolean; kunyeOkunamadi: boolean }> {
   const anahtar = kimlik !== null ? kimlik.kimlik : uri;
-  const onbellek = anahtar === null ? null : await kunyeBulGuvenli(ctx, anahtar);
+  const okunan = anahtar === null ? null : await kunyeOku(ctx, anahtar, YANIT_OKUMA_MS);
+  const kunyeOkunamadi = typeof okunan === "string";
+  const onbellek = okunanKunye(okunan);
   const kunye: Sonuc | null = onbellek !== null && onbellek.tip === "karar" ? onbellek : null;
   // Soğuktan okunan kararın sıcağa alınması arka planda sürer; `arkaPlan` dikişi yoksa söz burada BEKLENİR (arkaPlanda ile aynı kural).
   const bekleyen: Promise<void>[] = [];
@@ -2004,14 +2061,14 @@ async function arsivdenGetir(
   if (a.durum === "bulundu") {
     kaydet(gidis, ARSIV_KAYNAGI, { tamam: true });
     for (const u of a.uyarilar) uyariEkle(gidis, u);
-    return { sonuc: { tamam: true, belge: a.belge, kaynak: ARSIV_KAYNAGI }, kunye, imlecUyusmadi: false };
+    return { sonuc: { tamam: true, belge: a.belge, kaynak: ARSIV_KAYNAGI }, kunye, imlecUyusmadi: false, kunyeOkunamadi };
   }
   if (a.durum === "hata") {
     kaydet(gidis, ARSIV_KAYNAGI, { tamam: false, sebep: a.sebep });
     gidis.notlar.push(`ayrinti.${ARSIV_KAYNAGI}: ${a.ayrinti}`);
   }
   if (a.durum === "yok") for (const u of a.uyarilar ?? []) uyariEkle(gidis, u); // arşiv araması atlandı (okuma kotası; N-2)
-  return { sonuc: null, kunye, imlecUyusmadi: a.durum === "yok" && a.imlecUyusmadi === true };
+  return { sonuc: null, kunye, imlecUyusmadi: a.durum === "yok" && a.imlecUyusmadi === true, kunyeOkunamadi };
 }
 
 /** `korpus:` kimliğinin canlı karşılığı yoktur: arşivde bulunamadıysa `http_404` (arşiv hatası verdiyse onun sebebi), arşiv kapalıysa `kaynak_aktif_degil`. */
@@ -2063,6 +2120,8 @@ function getirZarfi(sorgu: Record<string, unknown>, gidis: Gidis, simdi: number,
 /** `kimlik`le gelen istek arşivde künye önbelleği olmadan çözülemedi ve canlı da vermedi: arşivdeki karar `tr_uri` ile bulunabilir. */
 export const KIMLIK_ARSIV_NOTU = "kimlik arşivde yalnız künye önbelleğiyle (30 gün) çözülür ve bu kimlik için önbellek boş: karar arşivde olabilir, tr_uri ile yeniden deneyin";
 
+const KIMLIK_ARSIV_OKUNAMADI_NOTU = "künye önbelleği okunamadı: karar arşivde olabilir, yeniden deneyin ya da tr_uri verin";
+
 /** `kararGetir` seçenekleri (arşiv-önce okuma için). */
 export type KararGetirSecenegi = {
   /** İstekteki `devam_imleci`nin metin özeti (`derinlik.ts` `imlecShasi`): verilirse arşiv YALNIZ özeti eşleşen kopyayı sunar, eşleşmezse zincir canlıya düşer (imleç başka metne uygulanmaz; Görev 12a düzeltme 1, I1). */
@@ -2103,19 +2162,22 @@ export async function kararGetir(ctx: FederasyonBaglami, k: KararKimligi, secene
     let arsivdenGelen: GetirSonucu | null = null;
     let bilinenKunye: Sonuc | null = null;
     let imlecUyusmadi = false;
+    let arsivNotu = KIMLIK_ARSIV_NOTU;
     if (ab !== null) {
       const a = await arsivdenGetir(ctx, ab, gidis, kimlikAyr, uri, secenek.imlecSha ?? null);
       arsivdenGelen = a.sonuc;
       bilinenKunye = a.kunye;
       imlecUyusmadi = a.imlecUyusmadi;
+      if (a.kunyeOkunamadi) arsivNotu = KIMLIK_ARSIV_OKUNAMADI_NOTU;
     }
+    const canli: FederasyonBaglami = { ...ctx, arsiv: null }; // arşive bakıldı: canlı isteğin yedeği yoktur
     let sonuc: GetirSonucu;
     if (arsivdenGelen !== null) sonuc = arsivdenGelen;
     else if (kimlikAyr !== null && kimlikAyr.tur === "korpus") sonuc = korpusBulunamadi(gidis, ab !== null, imlecUyusmadi);
-    else if (kimlikAyr !== null) sonuc = await metinGetir(ctx, butce, gidis, kimlikAyr, bilinenKunye);
-    else sonuc = await uriIleGetir(ctx, butce, gidis, uri!, uriAyr!);
+    else if (kimlikAyr !== null) sonuc = await metinGetir(canli, butce, gidis, kimlikAyr, bilinenKunye);
+    else sonuc = await uriIleGetir(canli, butce, gidis, uri!, uriAyr!);
     // `kimlik` ile gelen istek arşivde künye önbelleği olmadan çözülemez ve canlı da vermediyse: kararın arşivde `tr_uri` ile bulunabileceği açıkça söylenir (Görev 12a yeniden inceleme, M-R1).
-    if (!sonuc.tamam && ab !== null && arsivdenGelen === null && kimlikAyr !== null && kimlikAyr.tur !== "korpus" && bilinenKunye === null) gidis.notlar.push(KIMLIK_ARSIV_NOTU);
+    if (!sonuc.tamam && ab !== null && arsivdenGelen === null && kimlikAyr !== null && kimlikAyr.tur !== "korpus" && bilinenKunye === null) gidis.notlar.push(arsivNotu);
     const dondu = getirZarfi({ ...girdi }, gidis, saatAl(ctx).simdi(), sonuc);
     return imlecUyusmadi && !sonuc.tamam ? { ...dondu, imlecUyusmadi: true } : dondu;
   } finally {

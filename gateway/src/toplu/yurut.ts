@@ -222,7 +222,7 @@ async function aramalariKos({ ctx, pay, k }: Cagri, ogeler: readonly Oge<"aramal
 
 /**
  * Belgeler sırayla, yanıtta kalan yeri paylaşarak gelir. Metnin boyu okunmadan bilinmez: her belge önce aynı payla okunur, artan yer sonra kesilen metinlere eşit bölünür; onlar bellekten yeniden okunur, istek gitmez.
- * Yer kalmadıysa sıradaki belge istenmez: istek boşa gitmesin.
+ * Yer kalmadıysa sıradaki belge istenmez: istek boşa gitmesin. Mevzuat kararlardan önce koşar: karar jeton da bekleyebilir, onun bekleyişi arşivde duran kanunların süresini bitirmesin. Yanıttaki sıra girdinindir.
  */
 async function belgeleriKos({ ctx, pay, k }: Cagri, g: TopluSorguGirdisi): Promise<void> {
   const [oncekiIsler, oncekiZarflar] = [k.isler, k.zarflar];
@@ -258,7 +258,7 @@ async function belgeleriKos({ ctx, pay, k }: Cagri, g: TopluSorguGirdisi): Promi
 
   const bellek = belgeBellegi();
   const ilkPay = Math.max(BELGE_ASGARI, Math.floor(yerlestir() / kosacak.length) - BELGE_ZARFI);
-  for (const { ad, is } of kosacak) {
+  for (const { ad, is } of kosacak.toSorted((a, b) => Number(a.is.arac === "karar_getir") - Number(b.is.arac === "karar_getir"))) {
     const yer = yerlestir() - BELGE_ZARFI;
     bitenler.set(ad, yer < BELGE_ASGARI ? { is: kosmayan(ad, is.arac, "yer_yok"), zarf: null } : belgeSonu(ad, is.arac, await metinKos(pay, is, Math.min(ilkPay, yer), bellek)));
   }

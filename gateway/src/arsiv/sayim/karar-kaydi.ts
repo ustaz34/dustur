@@ -23,6 +23,7 @@ import { Tarih, type SonucTuru } from "../../tipler";
 import { trKucuk } from "../../turkce";
 import { KAYNAK_TURU, type KorpusKaynagi } from "../soguk";
 import type { SogukKunye } from "../tipler";
+import { ARALIK, acilmaz, aralikOneki } from "./aralik";
 import { ARDI_AZAMI, degistirenMi, MADDESIZ_DEGISTIREN, sucMaddesiOlabilir, USUL_KANUNLARI, usulMu } from "./usul-maddeleri";
 
 /** Madde anahtarı `"6098/352"`, `"6100/geçici 3"`, `"5510/7/A"` (kanun ilk `/`dan öncesidir); hepsi karar başına tekil, metindeki sırayla. */
@@ -78,16 +79,6 @@ function anilanlar({ atiflar, yerler }: AtifAyiklamaSonucu): Anilanlar {
   return c;
 }
 
-/** Aralık en çok bu kadar maddeyse (iki uç dahil) açılır. */
-export const ARALIK_AZAMI = 10;
-/**
- * "344-347", "344. ila 347.", "344'üncü ilâ 347'nci", "49 ile 52. maddeleri arasında". İkinci uç ileri bakışta okunur: "50-51-53"te 51 iki çifte de girer. "49/2-3" (fıkra), "2015/2-5" ve "12-15.05.2015"
- * tutmaz. Gruplar: uç, harfi, «ile», uç, harfi.
- */
-const ARALIK =
-  /(?<![\d/]|\d\.)(\d{1,4})(\/\p{L}(?!\p{L}))?(?:['’]?\s?[ıiuü]?nc[ıiuü])?\.?\s?(?:[-–—]\s?|il[aâ]\s|(ile)\s(?=\d{1,4}\.?\s?(?:['’]?\p{L}{2,4}\s)?maddeler\p{L}{0,6}\saras))(?=(\d{1,4})(?!\d|\.\d)(\/\p{L}(?!\p{L}))?)/gu;
-const ONEK = /(?<!\p{L})(ek|geçici|mükerrer|muvakkat)\s(?:madde(?:ler)?\s)?$/u;
-
 /**
  * Atıfları okur; kısa aralıkların ortadaki maddelerini de. Aralık metinde "344-345-346-347" diye açılıp yeniden okutulur: hangi kanunun maddeleri olduğuna yine ayıklayıcı karar verir. Yalnız iki ucu aynı
  * kanunun maddesi olarak okunmuş aralığa bakılır.
@@ -102,16 +93,13 @@ function atiflariOku(metin: string): Okuma {
   const acilmayan = new Set<string>();
   const acilan: { bas: number; son: number; ilk: number; son_madde: number; nolar: string[] }[] = [];
   for (const m of ciftler) {
-    const [soz, ilk, ilkHarf, ile, son, sonHarf] = m as unknown as [string, string, string | undefined, string | undefined, string, string | undefined];
-    const onek = ONEK.exec(trKucuk(metin.slice(Math.max(0, m.index - 24), m.index)))?.[1];
+    const [soz, ilk, ilkHarf, , son, sonHarf] = m as unknown as [string, string, string | undefined, string | undefined, string, string | undefined];
+    const onek = aralikOneki(metin, m);
     const uc = (n: string, harf: string | undefined): string[] => (onek !== undefined ? [`${onek} ${n}`] : harf === undefined ? [n] : [n, `${n}${harf.toUpperCase()}`]);
     const nolar = [...kanunlar].filter((no) => [uc(ilk, ilkHarf), uc(son, sonHarf)].every((l) => l.some((x) => okunan.has(`${no}/${x}`))));
     if (nolar.length === 0) continue;
     const [x, y] = [Number(ilk), Number(son)];
-    const ardi = metin.slice(m.index + soz.length + son.length);
-    const liste = /\d\s?[-–—]\s?$/u.test(metin.slice(Math.max(0, m.index - 4), m.index)) || /^\s?[-–—]\s?\d/u.test(ardi); // "50-52-53"
-    const fikrali = /^\/\d/u.test(ardi); // "3-5/1": 3 ile 5/1 de olabilir
-    if (onek !== undefined || ilkHarf !== undefined || sonHarf !== undefined || ile !== undefined || liste || fikrali || y - x >= ARALIK_AZAMI) acilmayan.add(`${ilk}-${son}`);
+    if (acilmaz(metin, m)) acilmayan.add(`${ilk}-${son}`);
     else acilan.push({ bas: m.index, son: m.index + soz.length, ilk: x, son_madde: y, nolar });
   }
   if (acilan.length === 0) return { a, metin, acilmayan: acilmayan.size };

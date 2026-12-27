@@ -1961,7 +1961,7 @@ def test_kvkk_kovasi_baska_kaynakla_paylasilmaz():
     [
         ("reklam", "ticaret", "ticaret.gov.tr", "yuksek", 200, "tam|yok"),  # metin yaml'da tek satırla açılır ve kapanır
         ("rekabet", "rekabet", "www.rekabet.gov.tr", "dusuk", 10, "tam"),
-        ("spk", "spk", "spk.gov.tr", "yuksek", 1, "yok"),
+        ("spk", "spk", "spk.gov.tr", "yuksek", 1, "tam|yok"),
     ],
 )
 def test_liste_kurullari_manifest_degerleri(kimlik, kova, host, kisisel_veri, beklenen_en_az, metin):
@@ -2100,7 +2100,7 @@ def test_cellar_manifest_degerleri():
     assert (m.kanarya.islem, m.kanarya.govde, m.kanarya.beklenen_en_az, m.kanarya.elle_dogrulandi) == ("ara", {"kimlik": "cellar:32016R0679"}, 1, date(2026, 12, 25))
     assert (m.olcum.tarih, m.olcum.rapor) == (date(2026, 12, 25), "docs/olcum/2026-12-25-yeni-kaynaklar-2-denemesi.md")
     assert m.veri is not None and (m.veri.tur, m.veri.sorgu, m.veri.atif, m.veri.sozlesmeler) == ("uluslararasi_belge", "zorunlu", "Kaynak: AB Yayın Ofisi, CC BY 4.0 (lisans metni okunmadı)", None)
-    for kimlik, uyar in {"62018CJ0311": True, "21964A1229(01)": True, "32016R0679R(02)": False, "32016R0679\n": False, "12016E/TXT": False, '32016R0679"': False}.items():
+    for kimlik, uyar in {"62018CJ0311": True, "21964A1229(01)": True, "32016R0679R(02)": False, "32016R0679\n": False, "12016E/TXT": True, "12016M/TXT": True, "32016E/TXT": False, '32016R0679"': False}.items():
         assert (re.fullmatch(m.veri.kimlik, f"cellar:{kimlik}") is not None) is uyar, kimlik
 
 

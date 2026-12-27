@@ -75,6 +75,9 @@ function pencere(g: AramaIstegi, bugun: string): { tarih_bas: string; tarih_bit:
 const sonucsuz = (aranan: ReturnType<typeof pencere>, basarisiz: string, uyarilar: string[] = []): CanliSonucu => ({ toplam: null, kunyeler: [], ...aranan, basarisiz, uyarilar, notlar: [] });
 const bugunu = (ctx: FederasyonBaglami): string => istanbulZamani(saatAl(ctx).simdi()).slice(0, 10);
 
+/** Yıl verilen sorunun iki ucu da belli dönemi: `karar_ara` tek taraflı tarihi almaz. */
+export const arananPencere = (ctx: FederasyonBaglami, g: AramaIstegi): ReturnType<typeof pencere> => pencere(g, bugunu(ctx));
+
 /** Yıl verildi mi? Verilmediyse yeni kararların dönemi son 6 aydır. */
 export const tarihliMi = (g: AramaIstegi): boolean => g.tarih_bas !== undefined || g.tarih_bit !== undefined;
 

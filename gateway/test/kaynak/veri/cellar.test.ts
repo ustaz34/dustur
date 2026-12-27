@@ -383,6 +383,18 @@ describe("başlık araması", () => {
       expect(s.toplam).toBe(1);
     }
   });
+
+  test("antlaşmanın CELEX'i (`12012E/TXT`) kimliktir (tur 23, 8)", async () => {
+    for (const [celex, kucuk] of [["12012E/TXT", "12012e/txt"], ["12016M/TXT", "CELEX:12016M/TXT"], ["12016ME/TXT", "12016me/txt"]] as const) {
+      const satirlar = dillerle({ celex, tur: `${TUR}TREATY`, tarih: "2012-10-26", baslik: "Consolidated version of the Sample Treaty" }, "ENG", "TUR");
+      for (const govde of [{ kimlik: `cellar:${celex}` }, { metin: kucuk }]) {
+        const s = await ara(sparql(satirlar), govde);
+        expect(sorguOku(s.ag.istekler[0]!)).toBe(kimlikSorgusu(celex));
+        expect(s.ogeler).toMatchObject([{ kimlik: `cellar:${celex}`, metin_durumu: "acilabilir", resmi_link: `https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:${celex}` }]);
+      }
+    }
+    for (const kimlik of ["12012E/", "12012E/TXT2", "12012/TXT", "32016R/TXT", '12012E/TXT"}']) expect(await hatasi(sparql([]), "ara", { kimlik: `cellar:${kimlik}` }), kimlik).toEqual({ sebep: "ayristirma", ayrinti: "gecersiz_kimlik", istek: 0 });
+  });
 });
 
 describe("bozuk_yanit", () => {
@@ -460,6 +472,11 @@ describe("resmi_veri ile", () => {
     expect(istek).toBe(1);
     for (const n of ["Atıf: Kaynak: AB Yayın Ofisi, CC BY 4.0 (lisans metni okunmadı)", "metni verilmiyor", "Hukuki dayanak değildir"]) expect(notlar).toContain(n);
     expect((await sor(sparql([]), { sorgu: "unknown" })).notlar).toContain("AB Yayın Ofisi, CC BY 4.0");
+  });
+
+  test("antlaşma önekli ve öneksiz kimlikle açılır", async () => {
+    const satirlar = dillerle({ celex: "12016M/TXT", tur: `${TUR}TREATY`, tarih: "2016-06-07", baslik: "Consolidated version of the Sample Treaty" }, "ENG");
+    for (const kimlik of ["12016M/TXT", "cellar:12016M/TXT"]) expect((await sor(sparql(satirlar), { kimlik })).zarf, kimlik).toMatchObject({ durum: "sonuc_var", sonuclar: [{ kimlik: "cellar:12016M/TXT" }] });
   });
 
   test("bulunamayan işlem numarası notta yazar", async () => {

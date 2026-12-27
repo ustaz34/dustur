@@ -23,6 +23,7 @@ import { bayt, fixtureYolu, html, istemciYap, jsonYanit } from "./kaynak/yardimc
 import aktifJson from "./manifestler/aktif.json";
 import { docxYap } from "./yardimci/docx-yap";
 import "./yardimci/reklam-metni";
+import { spkMetni } from "./yardimci/spk-metni";
 
 // --- sahte altyapı ---------------------------------------------------------------------------------------------------------
 
@@ -792,7 +793,7 @@ test("YANIT_SURUMU beş işlemin çıktısına kilitlidir: özet değiştiyse s�
     await mevzuatMetni(istemciYap("bedesten", jsonYanit({ data: { content: Buffer.from(govdesiResimPdf()).toString("base64"), mimeType: "application/pdf" }, metadata: { FMTY: "SUCCESS", FMTE: "" } })).istemci, { mevzuat_id: "1" }),
     altinHtml.map((v) => htmlMetne(v.girdi)),
   ];
-  expect({ surum: YANIT_SURUMU, ozet: await sha256Hex(JSON.stringify(ciktilar)) }).toEqual({ surum: 5, ozet: "2fed58477a148aa1dd9c644c4c257ad5ec88aa5cef8c919a42f5798eb857874d" });
+  expect({ surum: YANIT_SURUMU, ozet: await sha256Hex(JSON.stringify(ciktilar)) }).toEqual({ surum: 6, ozet: "2fed58477a148aa1dd9c644c4c257ad5ec88aa5cef8c919a42f5798eb857874d" });
 });
 
 // Reklam metninin özeti ayrıdır: gerekçe süzgeci (`reklam-bulteni.ts`) öbürlerinden bağımsız değişir. Kaynağı manifestte hiç `aktif` olmamış kurumun saklanmış yanıtı da yoktur: o hâlde yalnız özet güncellenir, sürüm artmaz.
@@ -805,7 +806,10 @@ test("YANIT_SURUMU üç kurumun çıktısına da kilitlidir: özet değiştiyse 
     expect(ogeler.length, kurum).toBeGreaterThan(0);
     return { ogeler, toplam, uyarilar };
   };
+  spkMetni("tam");
   const [reklam, rekabet, spk] = [await liste("reklam"), await liste("rekabet"), await liste("spk")];
+  const spkBulteni = ["2026/92 22/12/2026", "C. SUÇ DUYURUSU, İDARİ PARA CEZASI İLE DİĞER YAPTIRIM VE TEDBİRLER", "1. Örnekad UYDURMASOY hakkında 6362 sayılı Kanun’un 101 inci maddesi uyarınca işlem yasağı uygulanmasına karar verilmiştir.", "2. Deneme Yatırım Menkul Değerler AŞ’nin talebinin olumlu karşılanmasına karar verilmiştir."];
+  const spkMetin = (await cagirTek("spk", "getir", bayt(docxYap(spkBulteni)), { adres: (spk.ogeler[0] as { resmi_link: string }).resmi_link, sayi: "2026/92" })).metin;
   const karar = ["REKABET KURULU KARARI", "Karar Sayısı : 26-32/939-397", "Karar Tarihi : 03.10.2026", "Başvuran: T.C. 10000000146, ornek@ornek.test", "26-32/939-397", "2/2", "J. SONUÇ"];
   const kararMetni = (await cagirTek("rekabet", "getir", bayt(docxYap(karar)), { adres: (rekabet.ogeler[0] as { resmi_link: string }).resmi_link, sayi: "26-32/939-397" })).metin;
   const kararlar = ["Örnek Gıda A.Ş.", "Örnekad UYDURMASOY"].flatMap((taraf, i) => [
@@ -824,7 +828,7 @@ test("YANIT_SURUMU üç kurumun çıktısına da kilitlidir: özet değiştiyse 
   const resimliPdf = pdfKur([satirYaz(["Toplantı Sayısı : 336", ...kararlar]), { resimler: [["Govde", 40, 60, 515, 700]] }], { Govde: { en: 1937, boy: 2600 } });
   const resimli = await cagirTek("reklam", "getir", bayt(resimliPdf), { adres, sayi: "336" });
   expect(resimli.uyarilar).toEqual(["govde_resim_olabilir"]);
-  expect({ surum: YANIT_SURUMU, kurumlar: await sha256Hex(JSON.stringify([reklam, rekabet, spk, kararMetni])), reklam_metni: await sha256Hex(bultenMetni), reklam_resimli: await sha256Hex(resimli.metin) }).toEqual({ surum: 5, kurumlar: "ec247b49026aa4ca5ebb6f35f701bc51d01794bd2784bf6bf270b14dad6d4441", reklam_metni: "d6d355168c2d718ae33b844a00b7810738ecc6add05172ee347445edf45750f6", reklam_resimli: "a0590423782b80f80a73720327d778dbe2b22f976f7faa01afdcd5b951e77ae1" });
+  expect({ surum: YANIT_SURUMU, kurumlar: await sha256Hex(JSON.stringify([reklam, rekabet, spk, kararMetni])), reklam_metni: await sha256Hex(bultenMetni), reklam_resimli: await sha256Hex(resimli.metin), spk_metni: await sha256Hex(spkMetin) }).toEqual({ surum: 6, kurumlar: "4974e03182f7e4ab9a3e248cc40cf4741dc58f66002ce179b4c3c985db8d4368", reklam_metni: "d6d355168c2d718ae33b844a00b7810738ecc6add05172ee347445edf45750f6", reklam_resimli: "a0590423782b80f80a73720327d778dbe2b22f976f7faa01afdcd5b951e77ae1", spk_metni: "fc3427405a5a4a0affa7a1ef5ea9ae6eee0a8d4d005a8c2f900315d63301cdf1" });
 });
 
 // --- mevzuat_getir ------------------------------------------------------------------------------------------------------------

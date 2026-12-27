@@ -3,7 +3,7 @@
 // Yer: `dokum`a her zaman 4.000 karakter ayrılır, `kalanlar` hiç kesilmez (en çok 8.000). Satırlar kalan yere `kisalt` ile sığar. Satırı düşen iş yapılamamış sayılır ve `kalanlar`a girer; `kalanlar` uzadığı için
 // hesap yinelenir.
 
-import { GIZLILIK_NOTU, METIN_KAPALI_NOTU } from "../araclar/bulten-getir";
+import { GIZLILIK_NOTU, METIN_KAPALI_NOTU, SPK_GIZLILIK_NOTU } from "../araclar/bulten-getir";
 import { ZARF_AZAMI_KARAKTER, type TopluSorguGirdisi } from "../araclar/toplu-sorgu";
 import { OKUMA_KOTASI_UYARISI } from "../arsiv/okuma-kotasi";
 import { UYUSMAZLIK_AD_NOTU, UYUSMAZLIK_ESLESME_NOTU, UYUSMAZLIK_METIN_NOTU } from "../federasyon";
@@ -107,10 +107,10 @@ const NEDEN_SEBEBI: Readonly<Record<Neden, Sebep>> = {
 const enTemkinli = (ipuclari: readonly AjanIpucu[]): AjanIpucu => ipuclari.reduce((a, b) => (AGENT_ACTION_HINTLERI.indexOf(b) > AGENT_ACTION_HINTLERI.indexOf(a) ? b : a));
 
 /**
- * Kurumun kişisel veri notu (Reklam Kurulu, Uyuşmazlık Mahkemesi) çağrının notlarında bir kez yazar, satırlarda yazmaz (`diz`): satırda kalsaydı yanıt kısalınca öbür notlarla düşerdi. Koşul, işin yanıtında
+ * Kurumun kişisel veri notu (Reklam Kurulu, SPK, Uyuşmazlık Mahkemesi) çağrının notlarında bir kez yazar, satırlarda yazmaz (`diz`): satırda kalsaydı yanıt kısalınca öbür notlarla düşerdi. Koşul, işin yanıtında
  * notun bulunmasıdır: Reklam'ın her yanıtındadır (`gizlilikUyarisi`), Uyuşmazlık'ın karar taşıyan her yanıtındadır; ikisinde de metnin açık ya da kapalı oluşuna göre değişir.
  */
-const GIZLILIK_NOTLARI: readonly string[] = [GIZLILIK_NOTU, METIN_KAPALI_NOTU, UYUSMAZLIK_AD_NOTU, UYUSMAZLIK_METIN_NOTU, UYUSMAZLIK_ESLESME_NOTU];
+const GIZLILIK_NOTLARI: readonly string[] = [GIZLILIK_NOTU, METIN_KAPALI_NOTU, SPK_GIZLILIK_NOTU, UYUSMAZLIK_AD_NOTU, UYUSMAZLIK_METIN_NOTU, UYUSMAZLIK_ESLESME_NOTU];
 const gizlilikNotlari = (zarflar: readonly Zarf[]): string[] => GIZLILIK_NOTLARI.filter((not) => zarflar.some((z) => z.sorgu_yorumu.notlar.includes(not)));
 
 type Taslak = Omit<Zarf, "dokum">;

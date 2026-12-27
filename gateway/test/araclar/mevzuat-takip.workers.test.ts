@@ -145,6 +145,65 @@ describe("mevzuat_takip", () => {
     expect(zarf.agent_action_hint).toBe("proceed_with_caveat");
   });
 
+  test("torba_kanunda_disarida_kalan_takip_bekleyenlerde_adiyla_soylenir", async () => {
+    const yaz = (metin: string, gun: string) => yazBelge(ab, kanun("4857", { ad: "İŞ KANUNU" }), metin, { vektorle: false, alinma_zamani: `${gun}T01:00:00.000Z` });
+    await yaz(ESKI, "2026-12-20");
+    await cagir({ islem: "ekle", mevzuat_no: "4857" });
+    await cagir({ islem: "ekle", mevzuat_no: "4857", madde: "18" });
+    await durumYaz(TAKIP_HATALAR_ADI, { disarida: [{ id: "rg:20261224-1", gun: "2026-12-24", nolar: ["5237", "4857"] }, { id: "rg:20261205-1", gun: "2026-12-05", nolar: ["4857"] }, { id: "rg:20261223-1", gun: "2026-12-23", nolar: ["5237"] }, "bozuk", { id: 1 }] });
+    const { s, notlar, zarf } = await cagir({ islem: "degisenler" });
+    const bekleyen = [{ mevzuat_no: "4857", rg_gunu: "2026-12-24", rg_kimlik: "rg:20261224-1" }];
+    // 5 Aralık günlü torbadan on beş gün sonra metin yeniden okunmuş: o artık bekleyen değildir.
+    expect(s.bekleyenler).toEqual(bekleyen);
+    expect(notlar).toContain("4857 İŞ KANUNU");
+    expect(notlar).toContain("takiptekiler öne alınır");
+    expect(zarf.agent_action_hint).toBe("proceed_with_caveat");
+    expect(yasakSozBul(notlar)).toEqual([]);
+    // Ertesi gün de dört gün sonra da okunan metin değişikliği daha taşımayabilir.
+    for (const gun of ["2026-12-25", "2026-12-28"]) {
+      await yaz(ESKI, gun);
+      expect((await cagir({ islem: "degisenler" })).s.bekleyenler).toEqual(bekleyen);
+    }
+    await yaz(YENI, "2027-01-08");
+    const sonra = await cagir({ islem: "degisenler" });
+    expect(sonra.s.bekleyenler).toEqual([]);
+    expect(sonra.s.degisenler).toHaveLength(2);
+    expect(sonra.notlar).not.toContain("4857 İŞ KANUNU");
+  });
+
+  test("yalniz_cizelgeye_dusen_iptal_takipte_gorunur_ve_kaybolmaz", async () => {
+    // 492'nin çizelgesi: iptal kararının maddede notu yok, yalnız çizelgede satırı var.
+    const BASLIK = "4857 SAYILI KANUNA EK VE DEĞİŞİKLİK GETİREN MEVZUATIN YÜRÜRLÜĞE GİRİŞ TARİHİNİ GÖSTERİR LİSTE\n5763\n18\n26/5/2008";
+    const KARAR = "Anayasa Mahkemesinin 10/12/2026 tarihli ve E: 2026/11, K: 2026/157 sayılı Kararı\n41\n24/9/2027";
+    await isKanunu(`${ESKI}\n${BASLIK}`);
+    for (const madde of [undefined, "18", "41"]) await cagir({ islem: "ekle", mevzuat_no: "4857", ...(madde === undefined ? {} : { madde }) });
+    await isKanunu(`${ESKI}\n${BASLIK}\n${KARAR}`);
+    const { s, notlar, zarf } = await cagir({ islem: "degisenler", okundu: true });
+    expect(s.degisenler.map((d) => [d.madde, d.toplam, d.notsuz_degisim])).toEqual([[null, 1, false], ["41", 1, false]]);
+    expect(s.degisenler[1]!.kayitlar).toMatchObject([{ tarih: "2026-12-10", tarih_turu: "karar", degistiren: { tur: "aym", no: "E. 2026/11, K. 2026/157" }, degisiklikler: [], yururluk: [{ gun: "2027-09-24", maddeler: "41" }] }]);
+    expect(notlar).toContain("yalnız kanunun sonundaki yürürlük çizelgesinde");
+    expect(notlar).not.toContain("yalnız kaynağın yazımı da değişmiş olabilir");
+    expect(zarf.agent_action_hint).toBe("proceed_with_caveat");
+    expect(yasakSozBul(notlar)).toEqual([]);
+    expect((await cagir({ islem: "degisenler" })).s.degisenler).toEqual([]); // okundu sayılan karar yinelenmez
+    // Kayıt eklenirken çizelgede duran karar yeni sayılmaz.
+    await cagir({ islem: "cikar", mevzuat_no: "4857", madde: "41" });
+    await cagir({ islem: "ekle", mevzuat_no: "4857", madde: "41" });
+    await isKanunu(`${ESKI.replace("Fazla çalışma.", "Fazla  çalışma .")}\n${BASLIK}\n${KARAR}`);
+    expect((await cagir({ islem: "degisenler" })).s.degisenler).toEqual([]);
+  });
+
+  test("notuyla_gorulmus_duzenleme_madde_yeniden_yazilinca_cizelgeden_yeni_diye_gelmez", async () => {
+    const BASLIK = "4857 SAYILI KANUNA EK VE DEĞİŞİKLİK GETİREN MEVZUATIN YÜRÜRLÜĞE GİRİŞ TARİHİNİ GÖSTERİR LİSTE\n5763\n18\n26/5/2008";
+    await isKanunu(`${ESKI}\n${BASLIK}`);
+    for (const madde of [undefined, "18"]) await cagir({ islem: "ekle", mevzuat_no: "4857", ...(madde === undefined ? {} : { madde }) });
+    // 7600 maddeyi baştan yazdı: 5763'ün notu silindi, çizelgedeki satırı kaldı.
+    await isKanunu(`${ESKI.replace("(Değişik: 15/5/2008-5763/1 md.)\nFesih sebebi.", "(Değişik: 18/12/2026-7600/3 md.)\nYeni metin.")}\n${BASLIK}`);
+    const { s } = await cagir({ islem: "degisenler", okundu: true });
+    expect(oz(s)).toEqual([["4857", null, 1, ["2026-12-18 7600 18:degisik"]], ["4857", "18", 1, ["2026-12-18 7600 18:degisik"]]]);
+    expect((await cagir({ islem: "degisenler" })).s.degisenler).toEqual([]);
+  });
+
   test("cok_bekleyen_ve_cok_takip_24_kb_i_asmaz", async () => {
     await yazBelge(ab, kanun("4857", { ad: "İŞ KANUNU" }), Array.from({ length: 60 }, (_, i) => `Madde ${i + 1} – Hüküm.`).join("\n"), { vektorle: false });
     for (let i = 1; i <= 60; i++) await cagir({ islem: "ekle", mevzuat_no: "4857", madde: String(i) });
@@ -180,6 +239,7 @@ describe("mevzuat_takip", () => {
     const { zarf, notlar } = await cagir({ islem: "degisenler" });
     expect(notlar).toContain("şu günlerin Resmî Gazetesi okunamadı: 2026-12-19, 2026-12-20 (mükerrer)");
     expect(notlar).toContain("3 Resmî Gazete kalemi işlenemeden bırakıldı");
+    expect(notlar).toContain("yönetmelik ve tebliğler de sayılır");
     expect(zarf.agent_action_hint).toBe("proceed_with_caveat");
     // Son bakıştan çok önceki boşluk bugünkü yanıtı ilgilendirmez.
     await durumYaz(TAKIP_HATALAR_ADI, { ...bos, gunler_yok: ["2026-09-01"], atlanan: ["rg:20260901-4"] });
@@ -188,13 +248,70 @@ describe("mevzuat_takip", () => {
     expect(eski.zarf.agent_action_hint).toBe("auto_proceed");
   });
 
+  /** `KUNYE_KV`nin bir işlevi başka davranan bağlam. */
+  const kvIle = (ad: "list" | "get", is: (...a: unknown[]) => unknown): FederasyonBaglami => {
+    const kv = new Proxy(env.KUNYE_KV, { get: (h, x) => (x === ad ? is : (Reflect.get(h, x) as (...a: unknown[]) => unknown).bind(h)) });
+    return { ...ctx, env: Object.create(env, { KUNYE_KV: { value: kv } }) as typeof env } as FederasyonBaglami;
+  };
+  const gecikmisListe = () => kvIle("list", async () => ({ keys: [], list_complete: true, cacheStatus: null }));
+
   test("cikar_liste_geciktiginde_de_siler", async () => {
     await isKanunu(ESKI);
     await cagir({ islem: "ekle", mevzuat_no: "4857" });
-    const gecikmis = new Proxy(env.KUNYE_KV, { get: (h, ad) => (ad === "list" ? async () => ({ keys: [], list_complete: true, cacheStatus: null }) : (Reflect.get(h, ad) as (...a: unknown[]) => unknown).bind(h)) });
-    const { zarf } = await cagir({ islem: "cikar", mevzuat_no: "4857" }, { ...ctx, env: Object.create(env, { KUNYE_KV: { value: gecikmis } }) as typeof env } as FederasyonBaglami);
+    const { zarf } = await cagir({ islem: "cikar", mevzuat_no: "4857" }, gecikmisListe());
     expect(zarf.durum).toBe("sonuc_var");
     expect((await env.KUNYE_KV.list()).keys).toEqual([]);
+  });
+
+  test("ekle_liste_geciktiginde_duran_kaydi_ezmez", async () => {
+    await isKanunu(ESKI);
+    await cagir({ islem: "ekle", mevzuat_no: "4857" });
+    await isKanunu(YENI);
+    bugun = "2027-01-05";
+    const e = await cagir({ islem: "ekle", mevzuat_no: "4857" }, gecikmisListe());
+    expect(e.s).toMatchObject({ toplam: 1, takipler: [{ eklenme: "2026-12-26", son_bakis: "2026-12-26" }] });
+    expect(e.notlar).toContain("zaten takipte");
+    expect((await cagir({ islem: "degisenler" })).s.degisenler).toHaveLength(1);
+  });
+
+  test("okundu_sayilamayan_takip_soylenir_yanit_dusmez", async () => {
+    await isKanunu(ESKI);
+    await cagir({ islem: "ekle", mevzuat_no: "4857" });
+    await cagir({ islem: "ekle", mevzuat_no: "4857", madde: "18" });
+    await isKanunu(YENI);
+    const okuma = (metinle: (adlar: string[]) => unknown) => kvIle("get", (...a) => (a[1] === "text" ? metinle(a[0] as string[]) : (env.KUNYE_KV.get as (...x: unknown[]) => unknown)(...a)));
+    // Kayıtların durup durmadığı okunamıyor.
+    const hata = await cagir({ islem: "degisenler", okundu: true }, okuma(() => Promise.reject(new Error("kv"))));
+    expect(hata.hata).toBeNull();
+    expect(hata.s.degisenler).toHaveLength(2);
+    expect(hata.notlar).toContain("2 takip okundu sayılamadı");
+    expect(hata.notlar).not.toContain("bakılanlar okundu sayıldı");
+    // Biri yerinde görünmüyor.
+    const eksik = await cagir({ islem: "degisenler", okundu: true }, okuma(async (adlar) => new Map(adlar.map((ad) => [ad, ad.endsWith("/18") ? null : "{}"]))));
+    expect(eksik.notlar).toContain("1 takip okundu sayılamadı");
+    expect(yasakSozBul(eksik.notlar)).toEqual([]);
+    const kalan = await cagir({ islem: "degisenler", okundu: true });
+    expect(oz(kalan.s).map((x) => x[1])).toEqual(["18"]);
+    expect(kalan.notlar).toContain("bakılanlar okundu sayıldı");
+  });
+
+  test("kv_hatasi_yaniti_dusurmez_ve_takip_yok_denmez", async () => {
+    await isKanunu(ESKI);
+    await cagir({ islem: "ekle", mevzuat_no: "4857" });
+    await isKanunu(YENI);
+    const patlayan = (hangi: (ad: string, tur: unknown) => boolean): FederasyonBaglami => {
+      const kv = new Proxy(env.KUNYE_KV, { get: (h, ad) => (...a: unknown[]) => (hangi(String(ad), a[1]) ? Promise.reject(new Error("kv")) : (Reflect.get(h, ad) as (...b: unknown[]) => unknown).apply(h, a)) });
+      return { ...ctx, env: Object.create(env, { KUNYE_KV: { value: kv } }) as typeof env } as FederasyonBaglami;
+    };
+    const d = await cagir({ islem: "degisenler", okundu: true }, patlayan((ad, tur) => ad === "get" && tur === "text"));
+    expect(d.s.degisenler).toHaveLength(1);
+    expect(d.notlar).toContain("takip okundu sayılamadı");
+    expect(d.notlar).not.toContain("bakılanlar okundu sayıldı");
+    for (const islem of ["listele", "degisenler"]) {
+      const { zarf, notlar } = await cagir({ islem }, patlayan((ad) => ad === "list"));
+      expect([zarf.durum, zarf.sebep], islem).toEqual(["kaynak_erisilemedi", "baglanti_kesildi"]);
+      expect(notlar, islem).toContain("takip listesi okunamadı");
+    }
   });
 
   test("okundu_surerken_cikarilan_takip_geri_yazilmaz", async () => {
@@ -244,6 +361,53 @@ describe("mevzuat_takip", () => {
     expect(gorulen.sort()).toEqual(["6001", "6002", "6003", "6004"]);
   });
 
+  test("tek_basina_sigmayan_takipte_okundu_yalniz_gosterilenleri_ilerletir", async () => {
+    const N = 330;
+    const metin = (n: number) => Array.from({ length: N }, (_, i) => `Madde ${i + 1} – ${n === 0 ? "" : `(Değişik: 18/12/2026-${7100 + i}/${i + 1} md.) `}Hüküm ${n}.`).join("\n");
+    await yazBelge(ab, kanun("6001", { ad: "KANUN 6001" }), metin(0), { vektorle: false });
+    await cagir({ islem: "ekle", mevzuat_no: "6001" });
+    await yazBelge(ab, kanun("6001", { ad: "KANUN 6001" }), metin(1), { vektorle: false });
+    const gorulen: string[] = [];
+    for (let i = 0; i < 12 && gorulen.length < N; i++) {
+      const { s, bayt, notlar } = await cagir({ islem: "degisenler", okundu: true });
+      expect(bayt).toBeLessThanOrEqual(24 * 1024);
+      const [d] = s.degisenler;
+      expect(d!.toplam).toBe(N - gorulen.length);
+      expect(d!.kayitlar.length).toBeGreaterThan(0);
+      gorulen.push(...d!.kayitlar.map((k) => k.degistiren.no!));
+      if (gorulen.length < N) expect(notlar).toContain("kalanı okundu: true verildikten sonraki çağrıda gelir");
+      expect(yasakSozBul(notlar)).toEqual([]);
+    }
+    expect(new Set(gorulen).size).toBe(N);
+    expect(gorulen).toHaveLength(N);
+    expect((await cagir({ islem: "degisenler" })).s.degisenler).toEqual([]);
+  });
+
+  test("tek_kayit_bile_sigmazsa_degisikligi_kisaltilir_ve_soylenir", async () => {
+    const metin = (n: number) => Array.from({ length: 600 }, (_, i) => `Madde ${i + 1} – ${n === 0 ? "" : `(Değişik: 18/12/2026-7600/${i + 1} md.) `}Hüküm ${n}.`).join("\n");
+    await yazBelge(ab, kanun("6001", { ad: "KANUN 6001" }), metin(0), { vektorle: false });
+    await cagir({ islem: "ekle", mevzuat_no: "6001" });
+    await yazBelge(ab, kanun("6001", { ad: "KANUN 6001" }), metin(1), { vektorle: false });
+    const { s, bayt, notlar } = await cagir({ islem: "degisenler", okundu: true });
+    expect(bayt).toBeLessThanOrEqual(24 * 1024);
+    const n = s.degisenler[0]!.kayitlar[0]!.degisiklikler.length;
+    expect(n).toBeGreaterThan(100);
+    expect(notlar).toContain(`600 değişikliğinden ilk ${n} tanesi verildi; hepsi mevzuat_tarihce'de`);
+    expect((await cagir({ islem: "degisenler" })).s.degisenler).toEqual([]);
+  });
+
+  test("cok_maddede_yururluk_sozu_olan_karar_takipte_de_sigar", async () => {
+    const metin = (not: string) => Array.from({ length: 200 }, (_, i) => `Madde ${i + 1} – ${not}`).join("\n");
+    await yazBelge(ab, kanun("6001", { ad: "KANUN 6001" }), metin("Hüküm."), { vektorle: false });
+    await cagir({ islem: "ekle", mevzuat_no: "6001" });
+    await yazBelge(ab, kanun("6001", { ad: "KANUN 6001" }), metin("(İptal: Anayasa Mahkemesinin 7/12/2026 tarihli ve E.: 2018/117, K.: 2026/212 sayılı Kararı ile. İptal hükmü, Kararın Resmî Gazete’de yayımlandığı 14/12/2026 tarihinden başlayarak oniki ay sonra (14/12/2027) yürürlüğe girer.)"), { vektorle: false });
+    const { s, bayt, notlar } = await cagir({ islem: "degisenler" });
+    expect(bayt).toBeLessThanOrEqual(24 * 1024);
+    const [k] = s.degisenler[0]!.kayitlar;
+    expect(k!.yururluk.length).toBeGreaterThan(20);
+    expect(notlar).toContain(`200 değişikliğinden ilk ${k!.degisiklikler.length}, 200 yürürlük satırından ilk ${k!.yururluk.length} tanesi verildi; hepsi mevzuat_tarihce'de`);
+  });
+
   test("yuz_takip_24_kb_a_sigar_yuz_birincisi_reddedilir", async () => {
     const uzunAd = `${"ÇĞİÖŞÜ ".repeat(40)}KANUNU`;
     await yazBelge(ab, kanun("4857", { ad: uzunAd }), Array.from({ length: TAKIP_AZAMI + 1 }, (_, i) => `Geçici Madde ${i + 1} – Hüküm ${i + 1}.`).join("\n"), { vektorle: false });
@@ -275,6 +439,34 @@ describe("mevzuat_takip", () => {
     const l = await cagir({ islem: "listele" }, bozuk);
     expect(l.s.takipler).toMatchObject([{ mevzuat_no: "4857", metin_gunu: null }]);
     expect(l.notlar).toContain("okunamadı");
+  });
+
+  test("bos_okunan_takip_sessizce_atlanmaz", async () => {
+    // KV, az önce olmayan anahtarın yanıtını bir dakika saklar: listede görünen kayıt boş okunabilir.
+    await isKanunu(ESKI);
+    await cagir({ islem: "ekle", mevzuat_no: "4857" });
+    await cagir({ islem: "ekle", mevzuat_no: "4857", madde: "18" });
+    const bosOkuyan = (bos: readonly string[]) => {
+      const { KUNYE_KV: kv } = env;
+      const get = async (a: string | string[], tur: "json") => (Array.isArray(a) ? new Map([...(await kv.get(a, tur))].map(([ad, d]) => [ad, bos.includes(ad.split(":").at(-1)!) ? null : d])) : kv.get(a, tur));
+      return { ...ctx, env: { ...env, KUNYE_KV: { list: kv.list.bind(kv), put: kv.put.bind(kv), delete: kv.delete.bind(kv), get } } } as unknown as FederasyonBaglami;
+    };
+    const biri = bosOkuyan(["4857/18"]);
+    const { s, notlar, zarf } = await cagir({ islem: "degisenler", okundu: true }, biri);
+    expect(s.bakilamayan).toEqual(["4857 m. 18"]);
+    expect(notlar).toContain("takip kaydı okunamadı: 4857 m. 18; az önce ekleyip çıkardıysanız bir dakika sonra yeniden sorun");
+    expect(zarf.agent_action_hint).toBe("proceed_with_caveat");
+    const eksikListe = await cagir({ islem: "listele" }, biri);
+    expect(eksikListe.notlar).toContain("takip kaydı okunamadı: 4857 m. 18");
+    expect(eksikListe.zarf.agent_action_hint).toBe("proceed_with_caveat"); // liste eksik: sayısı kesinmiş gibi sunulmaz
+    // Hiçbiri okunamadıysa «takipte kanun yok» denmez.
+    const hicbiri = bosOkuyan(["4857/18", "4857/"]);
+    for (const girdi of [{ islem: "degisenler" }, { islem: "listele" }, { islem: "degisenler", mevzuat_no: "4857", madde: "18" }]) {
+      const y = await cagir(girdi, hicbiri);
+      expect(y.notlar).toContain("4857 m. 18");
+      expect(y.notlar).not.toMatch(/takipte (?:kanun yok|değil)/);
+      expect(y.zarf.durum).toBe("kaynak_erisilemedi");
+    }
   });
 
   test("bozuk_kayit_soylenir_ve_cikarilabilir", async () => {

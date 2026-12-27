@@ -17,6 +17,7 @@ import { Zarf } from "../src/zarf";
 import { pdfKur, type Sayfa } from "./kaynak/pdf-kur";
 import { bayt, html, sahteAg } from "./kaynak/yardimci";
 import { reklamMetni } from "./yardimci/reklam-metni";
+import "./yardimci/spk-metni";
 
 const METIN = "hakkında idari para cezası verilmesine karar verilmiştir";
 const yazi = (...satirlar: string[]): Sayfa => ({ metin: satirlar.map((s, i) => [50, 780 - 14 * i, s] as const) });

@@ -78,7 +78,7 @@ test("üretilen yanıtlar: her süre, her koşul", async () => {
   );
   // tarih verilmeyen ceza soruları: genel yol, kendi yolu, belirsiz, taranmamış, kendi süresi olan iki kanun
   for (const sure of ["kvkk_cezasina_dava", "tuketici_cezasina_dava", "idari_dava", "kabahat_cezasina_basvuru", "ceza_indirimli_odeme"] as const)
-    for (const kanun_no of ["2918", "4854", "3194", "9999", "6698", "6502"]) girdiler.push({ sure, baslangic: "2026-10-13", kanun_no });
+    for (const kanun_no of ["2918", "4854", "3194", "9999", "6698", "6502", "213"]) girdiler.push({ sure, baslangic: "2026-10-13", kanun_no });
   const metinler = new Set<string>();
   const hesaplanan = new Set<string>();
   for (const g of girdiler) {

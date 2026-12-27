@@ -6,13 +6,14 @@
 // Konunun sözcükleri uzun kararda birbirinden kopuk yerlerde de bulunur: «imar para cezası» araması imar planını, başka bir para alacağını ve hapis cezasını anan kurul kararını getirir. Canlıda gösterilen 58
 // kararın 28'i konuyla ilgisizdi (ölçüm 2026-12-25); bu yüzden sözcükler bir arada aranır. Bu, yeni konularda ilgisizi azaltmadı (`KONU_PENCERESI`): süzgeçten geçen karar «konuyla ilgili» demek değildir.
 //
-// Elenen karar «ilgisizdir» demek değildir: istenen madde metinde kanunuyla birlikte okunamamış olabilir («aynı Kanunun 53. maddesi»), konu eş anlamlı sözle ya da sözcükleri dağınık yazılmış olabilir. Yürütücü kaç
+// Elenen karar «ilgisizdir» demek değildir: istenen madde metinde kanunuyla birlikte okunamamış olabilir («anılan Kanunun 53. maddesi»), konu eş anlamlı sözle ya da sözcükleri dağınık yazılmış olabilir. Yürütücü kaç
 // kararın elendiğini yanıtta yazar.
 
 import { maddeNoCoz, maddeNoYaz } from "../araclar/madde-ayikla";
 import { aramaIfadesi, ifadeTerimleri, tekSozcukYazimlari, TIRNAK } from "../arama-ifadesi";
 import { ftsSorgusu, kokMetin, normalMetin, SORGU_DURAK_SOZCUKLERI } from "../arsiv/normal";
-import { atiflariAyikla } from "../atif-ayikla";
+import { acilmaz, ARALIK } from "../arsiv/sayim/aralik";
+import { atiflariAyiklaDetay } from "../atif-ayikla";
 import { kararKanundanEskiMi } from "../dayanak/kanun-kabul-yili";
 import { YURURLUK_GUNU } from "../dayanak/yururluk-gunu";
 import { trBuyuk, trKucuk } from "../turkce";
@@ -30,12 +31,33 @@ export function maddeYazimi({ kanun_no, madde }: Madde): Madde {
 /** Karar, kanunun yürürlük gününden (bilinmiyorsa kabul yılından) eskiyse o adla eski kanunu anıyordur (`dayanak/durum.ts` ile aynı ölçüt). */
 const kanundanEski = (kanun_no: string, tarih: string | null): boolean => tarih !== null && (kararKanundanEskiMi(kanun_no, tarih) === true || tarih < (YURURLUK_GUNU.get(kanun_no) ?? ""));
 
-/** Metin, istenen maddelerden en az birini KENDİ kanunuyla birlikte anıyor mu? Atıf ayıklama pahalıdır (100 bin karakterde ≈ 130 ms): madde numarası metinde hiç geçmiyorsa başlamaz. */
+/** Kısa aralıklara, içinde kalan maddeleri de yazar: "49-56" → "49-53-56". Hangi kanunun maddesi olduğuna yine ayıklayıcı karar verir. Yazılacak yer yoksa `null`. `maddeler` sıralıdır. */
+function araligaYaz(metin: string, maddeler: readonly number[]): string | null {
+  let acik = "";
+  let son = 0;
+  for (const m of metin.matchAll(ARALIK)) {
+    const ic = maddeler.filter((n) => Number(m[1]) < n && n < Number(m[4]));
+    if (ic.length === 0 || acilmaz(metin, m)) continue;
+    acik += `${metin.slice(son, m.index)}${[m[1], ...ic].join("-")}-`;
+    son = m.index + m[0].length;
+  }
+  return son === 0 ? null : acik + metin.slice(son);
+}
+
+/**
+ * Metin, istenen maddelerden en az birini KENDİ kanunuyla birlikte anıyor mu? «Aynı Kanun'un 53. maddesi» son anılan kanunundur; kısa aralığın («49-56. maddeleri») içindeki madde de anılmıştır. Atıf ayıklama
+ * pahalıdır (100 bin karakterde ≈ 130 ms): madde numarası metinde geçmiyorsa ve bir aralığın içinde olamıyorsa başlamaz.
+ */
 export function maddeSuzgeci(maddeler: readonly Madde[]): (metin: string, karar_tarihi: string | null) => boolean {
   const istenen = maddeler.map(maddeYazimi).map((m) => ({ ...m, sayi: new RegExp(`(?<!\\d)${/\d+/.exec(m.madde)?.[0] ?? "\\d"}(?!\\d)`) }));
+  const duzler = [...new Set(istenen.map((m) => Number(m.madde)).filter(Number.isInteger))].sort((a, b) => a - b); // «geçici 3» düz aralığın içinde değildir
   return (metin, karar_tarihi) => {
-    const aranan = istenen.filter((m) => !kanundanEski(m.kanun_no, karar_tarihi) && m.sayi.test(metin));
-    return aranan.length > 0 && atiflariAyikla(metin).some((a) => a.tur === "kanun" && aranan.some((m) => m.kanun_no === a.no && m.madde === a.madde));
+    const aranan = istenen.filter((m) => !kanundanEski(m.kanun_no, karar_tarihi));
+    if (aranan.length === 0) return false;
+    const anilir = (t: string): boolean => atiflariAyiklaDetay(t, false, true).atiflar.some((a) => a.tur === "kanun" && aranan.some((m) => m.kanun_no === a.no && m.madde === a.madde));
+    if (aranan.some((m) => m.sayi.test(metin)) && anilir(metin)) return true;
+    const acik = araligaYaz(metin, duzler);
+    return acik !== null && anilir(acik);
   };
 }
 
@@ -137,10 +159,34 @@ export const KONU_PENCERESI = 60;
  */
 export const konuTerimleri = (konu: string): { isaret: string; sozcukler: string[] }[] => ifadeTerimleri(aramaIfadesi(gonderimleriYaz(konu), { kip: "zorunlu", alan: "konu" }).ifade);
 
-/** `tekSoz`: aranan tek sözcük ya da tek tırnaklı söz var. `konuTirnakli`: aranan sözlerden biri tırnaklı. */
-export function konuBicimi(konu: string): { tekSoz: boolean; konuTirnakli: boolean } {
+/** `tekSoz`: aranan tek sözcük ya da tek tırnaklı söz var. `konuKisa`: en çok iki söz aranıyor, kısaltılamaz. `konuTirnakli`: aranan sözlerden biri tırnaklı. */
+export function konuBicimi(konu: string): { tekSoz: boolean; konuKisa: boolean; konuTirnakli: boolean } {
   const aranan = konuTerimleri(konu).filter((t) => t.isaret !== "-");
-  return { tekSoz: aranan.length === 1, konuTirnakli: konu.split(TIRNAK).length > 2 && aranan.some((t) => t.sozcukler.length > 1) };
+  return { tekSoz: aranan.length === 1, konuKisa: aranan.length < 3, konuTirnakli: konu.split(TIRNAK).length > 2 && aranan.some((t) => t.sozcukler.length > 1) };
+}
+
+/** Konunun sözcüklerini birbirine bağlayan sözler. Aranır ama ayırt etmez. */
+const BAGLAYAN: ReadonlySet<string> = new Set("nedeniyle sebebiyle dolayı kaynaklanan doğan ilişkin hakkında".split(" "));
+/** Bununla biten söz öbeği yarıdır: «imar para», «işçinin haklı», «anonim şirket», tamlayan ekli «iş sözleşmesinin» önerilmez. */
+const YARIM_KALAN = /^(?:para|maddi|manevi|haksız|haklı|idari|fazla|yıllık|iş|genel|şirket|ziynet)$|[ıiuü]n$/u;
+
+/** `atilan`: önerinin düşürdüğü sözcükler. Konunun hukuki sorununu onlar taşıyabilir («haksız fiil zamanaşımı»): öneriyle birlikte yazılır. */
+export type KisaKonu = { konu: string; atilan: string[] };
+
+/**
+ * Uzun konunun ayırt eden ilk iki sözcüğü: ad öbeğinde ayırt eden söz baştadır («psikolojik taciz nedeniyle tazminat», «meslek hastalığı tazminatı»). Yalnız öneridir, arama yazılan konuyla yapılır. Konunun bütün
+ * sözcükleri gerekçenin tek cümlesinde arandığı için uzun konu boş döner. Üçüncü canlı sınavda boş kalan beş Yargıtay konusu için yazılan 10 uydurma gerekçenin tam konuyla 3'ü, kısa sözle 7'si alıntı verdi (27 Aralık
+ * 2026); canlıda ölçülmedi.
+ * `null`: konu zaten kısa, tırnak ya da sayı taşıyor ya da söz öbeği yarıda kalıyor. Dışlanan söz öneride kalır.
+ */
+export function kisaKonu(konu: string): KisaKonu | null {
+  const terimler = konuTerimleri(konu);
+  const aranan = terimler.filter((t) => t.isaret !== "-");
+  if (aranan.length < 3 || aranan.some((t) => t.sozcukler.length > 1 || /\p{N}/u.test(t.sozcukler[0]!))) return null;
+  const [ilk, ikinci, ...atilan] = aranan.map((t) => t.sozcukler[0]!).filter((s) => !BAGLAYAN.has(trKucuk(s)));
+  if (ikinci === undefined || YARIM_KALAN.test(trKucuk(ikinci))) return null;
+  const dislanan = terimler.filter((t) => t.isaret === "-").map(({ sozcukler: l }) => (l.length > 1 ? `-"${l.join(" ")}"` : `-${l[0]}`));
+  return { konu: [ilk, ikinci, ...dislanan].join(" "), atilan };
 }
 
 /** Konunun terimleri ve belirteçlerde nerede geçtikleri. */

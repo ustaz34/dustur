@@ -119,6 +119,34 @@ describe("ceza sorusunda yanlış süre", () => {
     for (const no of ["5326", "6698"]) expect(await metin("idari_dava", no), no).toMatch(/verilen ceza için araçta ayrı bir süre var\./);
   });
 
+  // Vergi cezasına davanın süresi araçta var, ama yalnız kanun_no yazılmadan: ajan bunu yanıttan öğrenir.
+  test("213: hangi süreyle sorulursa sorulsun vergi mahkemesindeki davanın çağrısı yazar, çağrı tarih verir", async () => {
+    const vergili = katalogda((k) => k.ceza_yollari.push({ kanun_no: "213", ad: "Vergi Usul Kanunu", yol: "baska", odeme: "kendi", madde: "m.377 (başvuru), m.368 (ödeme)", not: null }));
+    for (const g of [
+      { sure: "idari_para_cezasi" },
+      { sure: "idari_para_cezasi", teblig: "elektronik", tatilde_gorulur: "hayir" },
+      { sure: "kabahat_cezasina_basvuru" },
+      { sure: "idari_dava" },
+      { sure: "idari_dava", mahkeme: "vergi" },
+      { sure: "idari_dava", mahkeme: "idare" },
+      { sure: "kvkk_cezasina_dava", yanit_tarihi: "yok" },
+    ] as const) {
+      const { sonuc } = await hesapla({ ...g, baslangic: "2026-12-02", kanun_no: "213" }, vergili);
+      const ad = JSON.stringify(g);
+      expect(sonuc, ad).toMatchObject({ neden: "baska_yol_var", en_erken: null });
+      expect(sonuc.ne_yapmali, ad).toContain("kanun_no alanını yazmadan");
+      const cagri = JSON.parse(/Örnek çağrı: hesapla (\{[^}]*\})/u.exec(sonuc.ne_yapmali!)![1]!) as HesapGirdisi;
+      const { sure: _sure, yanit_tarihi: _yanit, ...kosullar } = g as Partial<HesapGirdisi>;
+      expect(cagri, ad).toEqual({ ...kosullar, sure: "idari_dava", baslangic: "2026-12-02", mahkeme: "vergi" });
+      expect((await hesapla(cagri, vergili)).sonuc, ad).toMatchObject({ neden: null, en_erken: expect.anything() });
+      // süre araçta var: «geçerli olup olmadığına maddeden bakın» denmez
+      expect(sonuc.ne_yapmali, ad).not.toContain("geçerli olup olmadığına");
+    }
+    // ödeme süresi kanunun kendisindedir; gümrük ve öbür kanunlar bu yola girmez
+    expect(await metin("ceza_indirimli_odeme", "213", vergili)).not.toContain("Örnek çağrı");
+    for (const no of ["4458", "4854", "3194", "9999"]) for (const sure of ["idari_para_cezasi", "idari_dava"] as const) expect(await metin(sure, no, vergili), `${sure} ${no}`).not.toContain("Örnek çağrı");
+  });
+
   test("yol sorulunca tebligata ya da tutanağa, ödeme sorulunca karara baktırılır", async () => {
     const TEBLIGAT = /cezanın tebligatına ya da tutanağına baksın.*başvuru yolu, mercii ve süresi.*\(5326 m\.26\)/;
     const odemesiBelirsiz = katalogda((k) => (k.ceza_yollari.find((c) => c.kanun_no === "3194")!.odeme = "belirsiz"));
@@ -186,6 +214,20 @@ describe("hesaplanamadi", () => {
 
   test("mahkeme sorusu Danıştay'ı da söyler", async () => {
     expect((await hesapla({ sure: "idari_dava", baslangic: "2026-12-01" })).sonuc.ne_yapmali).toMatch(/Danıştayda ilk derecede açılacak davada idare yazın/);
+  });
+
+  // Ajan ilk yanıttan doğru çağrıyı kurabilsin: eksik alan adıyla, çağrı kendi girdisiyle yazar. Bilinmeyen alanda değer değil tarif durur: «idare» ya da «yok» aynen gönderilirse daha geç bir son gün çıkardı.
+  test.each<[string, HesapGirdisi, string[], [alan: "mahkeme" | "yanit_tarihi", tarif: string, degerler: string[]]]>([
+    ["idari_dava", { sure: "idari_dava", baslangic: "2026-12-01" }, ["teblig", "tatilde_gorulur"], ["mahkeme", "idare ya da vergi", ["idare", "vergi"]]],
+    ["idari_dava, tebliğ yazılı", { sure: "idari_dava", baslangic: "2026-12-01", teblig: "elektronik" }, [], ["mahkeme", "idare ya da vergi", ["idare", "vergi"]]],
+    ["kvkk_kurula_sikayet", { sure: "kvkk_kurula_sikayet", baslangic: "2026-12-01" }, [], ["yanit_tarihi", "yanıtın günü, gelmediyse yok", ["yok", "2026-12-10"]]],
+  ])("eksik koşul örnek çağrıyla söylenir, yerine tarif yazılır, doldurulan çağrı tarih verir: %s", async (_ad, girdi, sozler, [alan, tarif, degerler]) => {
+    const { ne_yapmali, neden } = (await hesapla(girdi)).sonuc;
+    expect(neden).toBe("kosul_gerekli");
+    for (const soz of sozler) expect(ne_yapmali).toContain(soz);
+    const cagri = JSON.parse(/Örnek çağrı: hesapla (\{[^}]*\})/u.exec(ne_yapmali!)![1]!) as Record<string, unknown>;
+    expect(cagri).toEqual({ ...girdi, [alan]: tarif });
+    for (const deger of degerler) expect((await hesapla({ ...cagri, [alan]: deger } as unknown as HesapGirdisi)).sonuc, deger).toMatchObject({ neden: null, en_erken: expect.anything() });
   });
 
   test("en eski doğrulama yazar; izi olmayan madde doğrulanmamıştır", async () => {

@@ -269,7 +269,7 @@ describe("karsiTezTara", () => {
       expect(s.sonuc_gruplari.neden, konu).toMatch(/okunan 3 kararın hiçbiri sayılmadı \(metinde konunun bütün sözcükleri bir arada geçmiyor\).*kapsam/);
       expect(s.ust_kararlar, konu).toMatchObject({ durum: "bos", neden: expect.stringContaining("okunan 3 karar sayılmadı") });
       // Gelen, elenen ve öneri birbiriyle çelişmez.
-      expect(s.kapsam.join(" "), konu).toMatch(/Metni okunan 3 kararın hiçbiri sayılmadı: metinde konunun bütün sözcükleri bir arada geçmiyor\. .*2–4 sözcükle.*3 aday karar geldi, 3 tanesi sayılmadı\./);
+      expect(s.kapsam.join(" "), konu).toMatch(/Metni okunan 3 kararın hiçbiri sayılmadı: metinde konunun bütün sözcükleri bir arada geçmiyor\. .*(?:2–4 sözcükle|başka sözcükle).*3 aday karar geldi, 3 tanesi sayılmadı\./);
       expect(s.kapsam.join(" "), konu).not.toMatch(/Aday karar çıkmadı|0 aday/);
       expect(s.soylenemeyen.join(" "), konu).toContain("olmadığını göstermez");
       expect(JSON.stringify(zarf), konu).not.toMatch(/karşı karar yok/i);
@@ -654,10 +654,12 @@ describe("madde listesi", () => {
     const { s } = await calistir(MADDE, hepsine(arama([canliEsi(k!)])));
     expect(s.sonuc_gruplari.veri!.okunan).toBe(1);
     expect(s.kapsam.join(" ")).not.toContain("sayılmadı");
-    // Aynı metin yalnız aramadan gelseydi elenirdi: süzgeç aralığı açmaz.
+    // Aynı metin yalnız aramadan gelince de elenmez: süzgeç aralığın içini tanır.
     await R2.delete("sayim/guncel.json");
     sayimOnbelleginiBosalt();
-    expect((await calistir(MADDE, hepsine(arama([canliEsi(k!)])))).s.kapsam.join(" ")).toContain("Metni okunan 1 kararın hiçbiri sayılmadı");
+    const aramadan = (await calistir(MADDE, hepsine(arama([canliEsi(k!)])))).s;
+    expect(aramadan.sonuc_gruplari.veri!.okunan).toBe(1);
+    expect(aramadan.kapsam.join(" ")).not.toContain("sayılmadı");
   });
 
   test("usul_maddesinde_eski_yol", async () => {
@@ -1117,13 +1119,13 @@ describe("canlı istek payı", () => {
     const { s, istekler } = await calistir(TAHLIYE, yanitla(arama([], 0), arama([yeniKunye(5, { karar_tarihi: "2021-05-05" })], 1), HATA));
     expect(istekler.map((i) => i.islem)).toEqual(["ara", "ara", "getir"]);
     expect(s.canli).toMatchObject({ durum: "tamam", veri: { toplam: 0, kunyeler: [{ kimlik: "bedesten:95" }] } });
-    expect(s.kapsam.join(" ")).not.toMatch(/Aday karar çıkmadı|2–4 sözcük/);
+    expect(s.kapsam.join(" ")).not.toMatch(/Aday karar çıkmadı|başka sözcükle/);
     // Metni okunmadı: «yok» değil «okunamadı».
     expect(s.sonuc_gruplari).toMatchObject({ durum: "yapilamadi" });
 
     const bos = await calistir(TAHLIYE, hepsine(arama([], 0)));
     expect(bos.istekler).toHaveLength(2);
-    expect(bos.s.kapsam.join(" ")).toMatch(/Aday karar çıkmadı.*2–4 sözcük/);
+    expect(bos.s.kapsam.join(" ")).toMatch(/Aday karar çıkmadı.*başka sözcükle/);
   });
 
   test("arsiv_doneminin_aramasi_duserse_yenininki_kalir_ve_soylenir", async () => {
@@ -1192,7 +1194,7 @@ describe("canlı istek payı", () => {
     const bos = await calistir(TAHLIYE, yanitla(arama([], 0), HATA), { arsiv });
     expect(bos.s.sonuc_gruplari).toMatchObject({ durum: "kismi", neden: expect.stringContaining(YAPILAMADI), veri: { gruplar: [], okunan: 0 } }); // «bos» eksiksiz bakıldığını söylerdi
     expect(bos.s.kapsam.join(" ")).toContain(KAPSAMDA);
-    expect(bos.s.kapsam.join(" ")).not.toMatch(/Aday karar çıkmadı|2–4 sözcük/);
+    expect(bos.s.kapsam.join(" ")).not.toMatch(/Aday karar çıkmadı|başka sözcükle/);
     expect(bos.s.soylenemeyen.join(" ")).toContain("Arşive eksik bakıldığı için");
     // İstenen yılların bütün künyeleri tek aramada geldiyse arşivin dönemi ayrıca aranmazdı: eksik denmez.
     const tam = await calistir({ ...TAHLIYE, yil_bas: 2015 }, yanitla(arama(yeniler, 3), HATA), { arsiv });
@@ -1380,8 +1382,8 @@ describe("ilgisiz karar sayılmaz", () => {
   });
 
   test("elenen_karar_gelmemis_gibi_yazilmaz", async () => {
-    // «aynı Kanunun 53. maddesi» kanununa bağlanamaz: üç ilgili karar elenir. Yanıt aday çıkmadığını söyleyemez.
-    const anlati = "6098 sayılı Türk Borçlar Kanununun 49. maddesi ile aynı Kanunun 53. maddesi uyarınca tazminat istenmiştir.";
+    // «anılan Kanunun 53. maddesi» kanununa bağlanamaz: üç ilgili karar elenir. Yanıt aday çıkmadığını söyleyemez.
+    const anlati = "6098 sayılı Türk Borçlar Kanununun 49. maddesi ile anılan Kanunun 53. maddesi uyarınca tazminat istenmiştir.";
     for (let i = 1; i <= 3; i++) await sicakYaz(sicakKunye(i, i === 1 ? { daire: "Hukuk Genel Kurulu" } : {}), metin(ONAMA, "2015-03-04", anlati));
     const { s } = await calistir(TBK53, hepsine(arama([], 0)));
     const hepsi = JSON.stringify(s);

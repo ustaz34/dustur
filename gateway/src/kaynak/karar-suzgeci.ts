@@ -108,15 +108,31 @@ const OLUMSUZ = new RegExp(
 const YON = R`(?<!\p{L})(?:ihlal\p{L}{0,8}|yerine|kabul(?:ü\p{L}{0,4})?|ret|reddi\p{L}{0,4}|uygun(?:lu[kğ]\p{L}{0,4})?|olumlu|olumsuz|haklı|yeterli|aykırı\p{L}{0,8}|geçerli|gerekli|mümkün|makul|orantılı|maruz|muamelede|ayrımcı muamele(?= olarak))`;
 /** `yapıldığı`, `olduğundan`: ancak cümle gizli eylemle bitiyorsa. */
 const ORTAC = R`(?<!\p{L})\p{L}+[dt][ıiuü](?:ğ[ıiuü]|kl[ae]r[ıi])\p{L}{0,4}`;
-/** Ardındaki söz ya da cümlenin sonundaki eylem gizliyse yön sözü de gizlenir: gizli eylem olumsuz olabilir. Cümle `[…] anlaşılmıştır` gibi sürse de öyledir. `… edildiği iddiası […]` yön göstermez. */
-const YONU_BELIRSIZ = new RegExp(R`(?:${YON}|${ORTAC})(?:(?: (?:\p{L}+|\[…\])){1,5}(?<! iddia(?:s[ıi]|lar[ıi])(?:n[ıiae]|n[ıi]n|yla)?))? \[…\](?= ?[^\p{L}0-9 ]| (?:(?:ve|veya|ya|ancak|ama|fakat|ise)(?!\p{L})|kanaat|sonu[cç]|anlaşıl|değerlendiril|görül|tespit|saptan)|$|\n)|${YON} \[…\]`, "gu");
+/** Yön sözünden sonra, gizli eylemden önce durabilenler. `… edildiği iddiası […]` yön göstermez. */
+const ARADAKILER = R`(?:(?: (?:\p{L}+|\[…\])){1,5}(?<! iddia(?:s[ıi]|lar[ıi])(?:n[ıiae]|n[ıi]n|yla)?))?`;
+/** Cümleciğin gizli eylemle bittiği yer; `yargi`: cümle `[…] anlaşılmıştır` gibi sürebilir. */
+const bitiste = (yargi: string): string => R` \[…\](?= ?[^\p{L}0-9 ]| (?:(?:ve|veya|ya|ancak|ama|fakat|ise)(?!\p{L})|${yargi})|$|\n)`;
+const YARGI = "kanaat|sonu[cç]|anlaşıl|değerlendiril|görül|tespit|saptan";
+/** Ardındaki söz ya da cümlenin sonundaki eylem gizliyse yön sözü de gizlenir: gizli eylem olumsuz olabilir. */
+const YONU_BELIRSIZ = new RegExp(R`(?:${YON}|${ORTAC})${ARADAKILER}${bitiste(YARGI)}|${YON} \[…\]`, "gu");
+
+/** `edebileceği`, `yapılacağını`, `kullanmaya`: olumsuzu gizli eylemde kalır (`… hareket edebileceği anlamına […]`). `yapılabileceği bir […]`de gizli söz eylem değil addır. */
+const GELECEK = R`(?<!\p{L})(?!sözleşme|düzenleme)\p{L}+(?:[ae]c[ae](?:ğ[ıi]|kl[ae]r[ıi])\p{L}{0,4}|m[ae]y[ae])(?! (?:bir|diğer) \[)`;
+/** Yönünü tek başına ardındaki eylemden alan sözler: `ortadan […]`, `şartı […]`, `belgeye […]`, `ayrımcılık olarak […]`. */
+const YONSUZ = R`(?<!\p{L})(?:anlamına|orta(?:dan|ya)|sebebiyet|sahip|ihtiyaç|tabi|engel|neden(?:in)?(?: de)?|ihtimali|şartı|koşulu|hakkı|yetkisi|zorunluluğu|yükümlülüğü|belgeye|bilgiye|delile|bulguya|ayrımcılık(?! \[…\]:)(?:tan| olarak)?)`;
+/** Koşulu gizli tanım cümlesinin yargısı: `… ilişkisi […] ayrımcılık teşkil eder`. */
+const TANIM = R`\[…\],?(?: \p{L}+){0,3} (?:teşkil ed(?:er|en)|oluşturur|sayılır|doğurur|yol açar|ihlal eder|aykırıdır)(?!\p{L})`;
+/** `YONU_BELIRSIZ` durulduktan sonra aranır: verilen metin onun bıraktığından yalnız daha dar olur. */
+const YONU_BELIRSIZ_EK = new RegExp(R`(?:(?:${YON}|(?<!\p{L})(?:meşru|ölçülü)|${ORTAC}|${GELECEK})${ARADAKILER}|${YONSUZ})${bitiste(`${YARGI}|(?:belirtil|vurgulan|ifade edil|kabul edil)m|gerek(?:tiğ|mekted)`)}|(?<!\p{L})\p{L}+[ae]c[ae]k${ARADAKILER} \[…\](?= (?:${YARGI}))|${TANIM}`, "gu");
 
 const YON_SOZU = new RegExp(`${YON}(?!\\p{L})`, "gu");
 const EN_COK_GECIS = 20;
 
 /** Süzülmüş TİHEK metninde yönü ters okunabilecek söz de gizlenir. Yeni maske öncekini de etkileyebilir: değişmeyene dek yinelenir; bitmezse bütün yön sözleri gizlenir. */
 export function yonuGizle(metin: string, gecis = 0): string {
-  const yeni = kucukteDegis(metin, gecis < EN_COK_GECIS ? YONU_BELIRSIZ : YON_SOZU, GIZLI).replace(/\[…\](?: \[…\])+/g, GIZLI);
+  const gizle = (kalip: RegExp): string => kucukteDegis(metin, kalip, GIZLI).replace(/\[…\](?: \[…\])+/g, GIZLI);
+  let yeni = gizle(gecis < EN_COK_GECIS ? YONU_BELIRSIZ : YON_SOZU);
+  if (yeni === metin && gecis < EN_COK_GECIS) yeni = gizle(YONU_BELIRSIZ_EK);
   return yeni === metin || gecis === EN_COK_GECIS ? yeni : yonuGizle(yeni, gecis + 1);
 }
 

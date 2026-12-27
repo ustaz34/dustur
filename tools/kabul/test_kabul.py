@@ -227,7 +227,7 @@ def kurum_kunyesi(kurum: str, link: str | None) -> dict:
     sayi, ad, adres = {"reklam": ("374", "Reklam Kurulu", "https://ticaret.gov.tr/data/sentetik/374.pdf"), "spk": ("2026/92", "Sermaye Piyasası Kurulu", "https://spk.gov.tr/data/sentetik/2026-92.pdf")}[kurum]
     return {
         "tip": "kurum_belgesi", "kaynak": kurum, "kimlik": f"{kurum}:{sayi.replace('/', '-')}", "kurum": ad, "tur": "BULTEN", "sayi": sayi, "tarih": None,
-        "baslik": f"{sayi} sayılı bülten", "metin_durumu": "acilabilir" if kurum == "reklam" else "verilmiyor", "resmi_link": link or adres, "tr_uri": None,
+        "baslik": f"{sayi} sayılı bülten", "metin_durumu": "acilabilir", "resmi_link": link or adres, "tr_uri": None,
     }
 
 

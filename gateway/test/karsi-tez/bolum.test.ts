@@ -466,9 +466,9 @@ describe("süre", () => {
     // GitHub koşucusunun hızı bilinmiyor ve değişkendir: orada pay geniştir, asıl sınırı yerel koşu ölçer. Karesel büyümeyi aşağıdaki sınama ayrıca yakalar.
     const MAKINE_PAYI = process.env.CI ? 6 : 1.5;
     const karar = `${doldur("Davacı vekili taahhüdün geçersiz olduğunu ileri sürmüştür. Mahkemece dava reddedilmiştir. ", 8_000)}\nDosya incelendi, gereği düşünüldü:\n${ADDA}${doldur("Kiracının verdiği yazılı söz serbest iradeyle verilmiştir. Yargıtay Hukuk Genel Kurulu da bu yöndedir. ", 17_000)}`;
-    const kirk = (): number => Array.from({ length: 40 }, () => olc(karar, KUNYE)).reduce((a, b) => a + b, 0);
-    kirk(); // ısınma
-    expect(Math.min(kirk(), kirk(), kirk())).toBeLessThanOrEqual(300 * MAKINE_PAYI);
+    // Kırk karar aynı metindir: tek kararın en kısa süresi ölçülür. Toplamda, makine doluyken araya giren her iş sayılırdı.
+    const sureler = Array.from({ length: 160 }, () => olc(karar, KUNYE));
+    expect(40 * Math.min(...sureler.slice(40))).toBeLessThanOrEqual(300 * MAKINE_PAYI); // ilk kırkı ısınma
   });
 
   test.each(KOTU)("dogrusaldir: %s", (_ad, metin) => {

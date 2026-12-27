@@ -41,8 +41,8 @@ PAYDA_NOTLARI = {
     ),
     "rekabet": "Kurumun yayımladığı gerekçeli kararlar: 10.585 kayıt (23 Aralık 2026).",
     "spk": (
-        "2025 ve 2026 bültenleri. Yalnız künye ve resmî bağlantı verilir, metin verilmez: "
-        "bültenin duyuru bölümü de kişilere konan yaptırımı adlarıyla yazıyor."
+        "2025 ve 2026 bültenleri. Metin süzülerek verilir: kişi ve şirket adları gizlidir, "
+        "kişi listelerinin, Yaptırımlar bölümündeki ve yaptırım sözü geçen kararlardaki tabloların satırları verilmez; tam metin resmî bağlantıdadır."
     ),
     # Tur 17 (taslak kurumlar): sayılar 24 Aralık 2026'da kaydedilen listelerdendir.
     "rtuk": (

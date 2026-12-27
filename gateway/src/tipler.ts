@@ -104,7 +104,7 @@ export const BILINEN_UYARILAR = [
   "metin_karsilastirilamadi",
   // toplu_sorgu: en az bir iş yapılamadı ya da yarım kaldı (hangisi: `dokum`)
   "toplu_eksik",
-  // Reklam Kurulu gerekçesinde olağan bir sözcükle aynı yazılan kişinin, Uyuşmazlık Mahkemesi kararında kapatılmamış bir kişinin adı kalmış olabilir (bilgidir, ipucunu değiştirmez)
+  // Reklam Kurulu gerekçesinde ve SPK bülteninde olağan bir sözcükle aynı yazılan kişinin, Uyuşmazlık Mahkemesi kararında kapatılmamış bir kişinin adı kalmış olabilir (bilgidir, ipucunu değiştirmez)
   "ucuncu_kisi_adi_kalabilir",
   // karar_getir, kurum_karari_getir, toplu_sorgu: açılan kurum belgesinin (genelge, tarife) kendi numarası okunamadı; istenen belge olduğu doğrulanamadı
   "kimlik_dogrulanamadi",
@@ -611,6 +611,8 @@ export type UyumKosullu = z.infer<typeof UyumKosullu>;
  */
 export const UyumKuralOzeti = z.strictObject({
   kimlik: z.string(),
+  /** Kuralın dayandığı maddelerin kısa yazımı (`6698 m.5, m.6`): yalnız adresi görünen maddeyi ajan kullanıcıya yazmıyor. 27 Aralık 2026'dan önceki yanıtta yoktur. */
+  madde: z.string().nullable().optional(),
   /** Kuralın sürümü: karar kaydındaki sürümle karşılaştırılır (`docs/karar-kaydi.md`). */
   surum: z.number().int().min(1),
   baslik: z.string(),
@@ -1072,7 +1074,7 @@ export const CIZELGE_DURUMLARI = ["okundu", "yok", "okunamadi"] as const;
 export const TAKIP_ISLEMLERI = ["ekle", "listele", "cikar", "degisenler"] as const;
 
 /**
- * Bir düzenlemenin (kanun, KHK, iptal kararı) bu yasada yaptığı bütün değişiklikler. `tarih` kabul ya da karar günüdür (`tarih_turu`), yürürlük günü değildir; yalnız çizelgede duran kayıtta null'dır.
+ * Bir düzenlemenin (kanun, KHK, iptal kararı) bu yasada yaptığı bütün değişiklikler. `tarih` kabul ya da karar günüdür (`tarih_turu`), yürürlük günü değildir; yalnız çizelgede duran kanun ve KHK'de null'dır. `tarih` dolu, `tarih_turu` null ise gün notta yazılıdır ama ne günü olduğu bilinmez.
  * `not_metni`, `eski_metin` ve `yeni_metin` yalnız tek madde sorulunca yazılır: null, metnin bu kaynakta olmadığını söyler. `madde` null: madde dışı (tarife, cetvel, künye, işlenemeyen hüküm).
  */
 export const TarihceKaydi = z.strictObject({
@@ -1090,7 +1092,10 @@ export const TarihceKaydi = z.strictObject({
       yeni_metin: z.string().nullable().optional(),
     }),
   ),
+  /** `gun` null, `metin` dolu: gün yazılmamış, süreyi `metin` söyler; hesaplanmaz. */
   yururluk: z.array(z.strictObject({ gun: Tarih.nullable(), metin: z.string().nullable(), maddeler: z.string().nullable() })),
+  /** İptal kararının yayımlandığı Resmî Gazete; notta yazmıyorsa alan yoktur. */
+  resmi_gazete: z.strictObject({ gun: Tarih, sayi: z.string().nullable() }).optional(),
 });
 export type TarihceKaydi = z.infer<typeof TarihceKaydi>;
 

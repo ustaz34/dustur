@@ -743,20 +743,23 @@ describe("belgeler", () => {
   test("dayanagi_gelmeyen_uzatma_alinmaz", async () => {
     const anilan = Array.from({ length: 12 }, (_, i) => `6098 sayılı Kanunun ${300 + i}. maddesi`).join(", ");
     const k = { ...KARAR, metin: `${anilan}. ${"Sentetik gerekçe sözü. ".repeat(400)}` };
-    const maddeler = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
-    const g = { belgeler: [{ ad: "k1", kimlik: kararKunyesi(k).kimlik, sorgu: "gerekçe" }, ...maddeleri("9001", maddeler).belgeler] };
+    const ikinci = { ...KARAR, karar: "2025/9999", metin: "Sentetik kısa karar." };
+    const maddeler = ["1", "2", "3", "4", "5", "6", "7", "8"];
+    const g = { belgeler: [{ ad: "k1", kimlik: kararKunyesi(k).kimlik, sorgu: "gerekçe" }, { ad: "k2", kimlik: kararKunyesi(ikinci).kimlik }, ...maddeleri("9001", maddeler).belgeler] };
     const boylar: number[] = [];
     for (const duser of [false, true]) {
-      const d = kur({ kararlar: [k], kanunlar: [uzunluklu("9001", Object.fromEntries(maddeler.map((m) => [m, 300])))] });
+      const d = kur({ kararlar: [k, ikinci], kanunlar: [uzunluklu("9001", Object.fromEntries(maddeler.map((m) => [m, 300])))] });
       const kaynak = d.bekci.ucu("bedesten");
+      let okunan = 0;
       d.bekci.yanit("bedesten/getir", async () => {
-        const yanit = await belge(k.metin);
-        return yanit.tamam ? { ...yanit, veri: { ...(yanit.veri as object), kunye: kararKunyesi(k) } } : yanit;
+        const gelen = okunan++ === 0 ? k : ikinci;
+        const yanit = await belge(gelen.metin);
+        return yanit.tamam ? { ...yanit, veri: { ...(yanit.veri as object), kunye: kararKunyesi(gelen) } } : yanit;
       }); // tarihi bilinmeyen kararın maddeleri arşive sorulmaz
       const bozul = () => {
         throw new Error("sahte_d1_hatasi");
       };
-      d.ctx.bekci = () => ({ ...kaynak, cagir: async (istek) => (duser && istek.islem === "mevzuat_metni" && Object.assign(d.sicak, { prepare: bozul }), kaynak.cagir(istek)) });
+      d.ctx.bekci = () => ({ ...kaynak, cagir: async (istek) => (duser && okunan === 1 && Object.assign(d.sicak, { prepare: bozul }), kaynak.cagir(istek)) });
       const z = await kos(d, g);
       expect(metni(z, "k1").dayanak_durumu!.maddeler, String(duser)).toHaveLength(12);
       boylar.push(metni(z, "k1").metin.length);
@@ -822,7 +825,7 @@ describe("belgeler", () => {
     const maddeler = ["1", "2", "3", "4", "5", "6", "7"];
     const d = kur({ kararlar, kanunlar: [uzunluklu("9001", Object.fromEntries(maddeler.map((m) => [m, 300])))] });
     const z = await kos(d, { belgeler: [...kararlar.map((k, i) => ({ ad: `k${i}`, kimlik: kararKunyesi(k).kimlik, sorgu: "gerekçe sözü" })), ...maddeleri("9001", maddeler).belgeler] });
-    expect(d.bekci.izler).toEqual(["bedesten/getir", "bedesten/getir", "bedesten/getir", "bedesten/mevzuat_ara", "bedesten/mevzuat_metni"]);
+    expect(d.bekci.izler).toEqual(["bedesten/mevzuat_ara", "bedesten/mevzuat_metni", "bedesten/getir", "bedesten/getir", "bedesten/getir"]); // mevzuat önce koşar
     expect(z.dokum).toMatchObject({ tam: 10 });
     for (const ad of ["k0", "k1", "k2"]) expect(metni(z, ad), ad).toMatchObject({ devam_imleci: null, metin: expect.stringMatching(/^[\s\S]{2000}/u) });
   });

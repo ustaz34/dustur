@@ -100,16 +100,15 @@ describe("docs/kurulum.md: Zero Trust'sız geçici yayın (geliştirme anahtarı
   });
 
   test("anahtar_uretimi_powershell_ve_bash_karsiliklari", () => {
-    expect(bolum).toContain("secrets.token_urlsafe(48)");
-    expect(bolum).toContain("export GELISTIRME_API_ANAHTARI=");
-    expect(bolum).toContain("$env:GELISTIRME_API_ANAHTARI = python");
+    const uretim = `node -p "require('crypto').randomBytes(48).toString('base64url')"`;
+    expect(bolum).toContain(`export GELISTIRME_API_ANAHTARI="$(${uretim})"`);
+    expect(bolum).toContain(`$env:GELISTIRME_API_ANAHTARI = ${uretim}`);
   });
 
   test("uretilen_anahtar_asgari_uzunlugu_gecer_ve_belge_siniri_soyler", () => {
-    // `secrets.token_urlsafe(N)` N bayttan ceil(4N/3) karakterlik (dolgusuz base64url) metin üretir.
-    const bayt = Number(/secrets\.token_urlsafe\((\d+)\)/.exec(bolum)?.[1]);
+    const bayt = Number(/randomBytes\((\d+)\)\.toString\('base64url'\)/.exec(bolum)?.[1]);
     expect(Number.isInteger(bayt)).toBe(true);
-    expect(Math.ceil((bayt * 4) / 3)).toBeGreaterThanOrEqual(GELISTIRME_ANAHTARI_ASGARI_UZUNLUK);
+    expect(Buffer.alloc(bayt).toString("base64url").length).toBeGreaterThanOrEqual(GELISTIRME_ANAHTARI_ASGARI_UZUNLUK);
     expect(bolum).toContain(`**${GELISTIRME_ANAHTARI_ASGARI_UZUNLUK} karakterden kısa**`);
     expect(bolum).toContain("GELISTIRME_ANAHTARI_ASGARI_UZUNLUK");
     expect(bolum).toMatch(/SESSİZCE reddeder/);

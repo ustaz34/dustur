@@ -754,8 +754,8 @@ const MADDE_RE = /(?<![\p{L}\p{N}_])(?:(?:madde|mad|md)[\s.:-]*|m\s*\.\s*)([0-9]
 // Sıralı madde göndermeleri (`madde 49` ile aynı belirtece iner): `49. madde`, `49. maddesi`, `49 uncu madde`, `49'uncu maddesi`, `5 inci madde`, `6 ncı madde` ...
 // Sıra eki varsa (`'uncu`) gönderme kesindir. Yalnız noktalıysa (`49. madde`) ve ardından rakam geliyorsa bu bir önceki cümlenin sayısı ve yeni bir başlıktır
 // (`... 12.05.2020. MADDE 3`): dokunulmaz, `MADDE_RE` başlığı alır. `(?![\p{L}])` geri izlemenin `madd` + `e 3` gibi kısa eşleşmeye düşmesini önler.
-const SIRALI_MADDE_RE = /(?<![\p{L}\p{N}_])([0-9]+)\s*['’]?\s*(?:ıncı|inci|uncu|üncü|ncı|nci|ncu|ncü)\s+madde\p{L}*/gu;
-const NOKTALI_MADDE_RE = /(?<![\p{L}\p{N}_])([0-9]+)\s*\.\s*madde\p{L}*(?![\p{L}])(?!\s*[.:-]*\s*[0-9])/gu;
+const SIRALI_MADDE_RE = /(?<![\p{L}\p{N}_])([0-9]+)\s*(?:['’]\s*)?(?:ıncı|inci|uncu|üncü|ncı|nci|ncu|ncü)\s+madde\p{L}*/gu;
+const NOKTALI_MADDE_RE = /(?<![\p{L}\p{N}_])([0-9]+)\s*\.\s*madde\p{L}*(?![\p{L}])(?!\s*(?:[.:-]+\s*)?[0-9])/gu;
 // `6098 sayılı`, `6098 sayili`, `6098 S.K.`
 // `/` lookbehind'de: `2023/567 sayılı karar` esas numarasının ikinci yarısıdır, kanun numarası DEĞİL (`kanun_567` olmaz).
 const KANUN_RE = /(?<![\p{L}\p{N}_/])([0-9]{1,9})\s*(?:sayılı|sayili|s\s*\.\s*k\s*\.?)(?![\p{L}\p{N}])/gu;

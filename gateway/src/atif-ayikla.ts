@@ -184,7 +184,7 @@ export function atifMetni(a: Atif): string {
  * `numaralar`: `satirNumaralari`.
  */
 /** `satirlar`: özgün metnin satır başları; cümle içinde bölünen satırın sonu boşluğa çevrilse de. */
-type Metin = { t: string; oz: string; satirlar: readonly { bas: number }[]; sirasiz: number; essiz: readonly { bas: number }[]; tireliler: readonly TireliNumara[]; numaralar: readonly SatirNumarasi[]; surenCumle?: boolean };
+type Metin = { t: string; oz: string; satirlar: readonly { bas: number }[]; sirasiz: number; essiz: readonly { bas: number }[]; tireliler: readonly TireliNumara[]; numaralar: readonly SatirNumarasi[]; surenCumle?: boolean; ayniKanun?: boolean };
 
 // Aracı en çok yapay zekâ ajanları çağırır; taslakları Markdown'dır ya da bir sayfadan kopyalanmış basit HTML taşır. İşaret atıfın iki parçasını ayırmasın diye katlamadan ÖNCE atılır:
 // iki kopya da aynı temiz metinden üretildiği için hizalama bozulmaz (konumlar ham metne çevrilmez, yalnız sıralamada kullanılır).
@@ -1060,6 +1060,8 @@ type KanunCapasi = {
   ciplak: boolean;
   /** Numara adın yanında yazmıyor, başka bir cümledeki ya da sonradan yapılan tanımdan geldi ve tablo bu ada başka bir kanun veriyor: o kanun. */
   tablodaki?: TablodakiKanun;
+  /** «aynı Kanun»un numarasını aldığı çapa (`ayniKanunuBagla`). */
+  ayni?: KanunCapasi;
 };
 
 const katliHarfler = (s: string): string => katla(s).replace(/[^a-z]/g, "");
@@ -1610,7 +1612,25 @@ function kanunCapalariniBul(m: Metin): KanunCapasi[] {
     const numara = nosu === null ? ayractakiNumara(m, ek.son, null) : { no: String(Number(nosu[1])), son: ek.son + nosu[0].length };
     numarasiz.push({ bas, son: numara?.son ?? ek.son, no: numara?.no ?? null, anahtar: `${onceki} kanun`, tamlayan: ek.tamlayan, ciplak: false });
   }
-  return sirala([...capalar, ...numarasiz]);
+  const hepsi = sirala([...capalar, ...numarasiz]);
+  if (m.ayniKanun) ayniKanunuBagla(m, hepsi);
+  return hepsi;
+}
+
+/**
+ * «aynı Kanun» son anılan kanundur. Kuşkuda çözülmez: son anılan Anayasa'ysa (kanun diye anılmaz), kapanmış bir ayracın içindeyse («TBK m. 49 (818 sayılı Kanun m. 41); aynı Kanun …») ya da aynı cümlede ondan
+ * önce başka bir kanun da varsa. Son anılanın maddesi yazılmamışsa atfı `kanunAdaylari` düşürür.
+ */
+function ayniKanunuBagla(m: Metin, capalar: readonly KanunCapasi[]): void {
+  for (const [i, c] of capalar.entries()) {
+    const son = capalar[i - 1];
+    if (c.anahtar !== "ayni kanun" || c.no !== null || son === undefined || son.no === null || son.no === ANAYASA_SATIRI.no) continue;
+    if (m.t.slice(son.son, c.bas).includes(")") && /\([^()]*$/.test(m.t.slice(Math.max(0, son.bas - BAGSIZ_UZAKLIGI), son.bas))) continue;
+    const cumleBasi = c.bas - m.t.slice(Math.max(0, c.bas - BAGSIZ_UZAKLIGI), c.bas).split(CUMLE_SONU).at(-1)!.length;
+    let j = i - 2;
+    while (j >= 0 && capalar[j]!.bas >= cumleBasi && (capalar[j]!.no === son.no || capalar[j]!.no === ANAYASA_SATIRI.no)) j--;
+    if (j < 0 || capalar[j]!.bas < cumleBasi) [c.no, c.ayni] = [son.no, son];
+  }
 }
 
 // --- kanun atfı: madde ifadeleri ---------------------------------------------------------------------------------------------------
@@ -3096,6 +3116,11 @@ function kanunAdaylari(metin: Metin): { adaylar: Aday[]; cozulemeyen: number } {
     dusenAl(k, liste.dusen);
   }
 
+  // «HMK uyarınca …; aynı Kanun'un 53. maddesi»: HMK'nın maddesi yazılmamış, son madde atfı başka bir kanunundur. Çapalar sıralıdır: düşene dayanan da düşer.
+  const maddeli = new Set(adaylar.map((a) => a.yer.sahip));
+  for (const k of capalar) if (k.ayni !== undefined && !maddeli.has(k.ayni)) maddeli.delete(k);
+  const kesinler = m.ayniKanun ? adaylar.filter((a) => maddeli.has(a.yer.sahip)) : adaylar;
+
   // Bağlanamayan madde sessiz kalmaz: kanunu aynı cümlede, bölümün başlığında ya da önceki cümlede anılıyorsa sayılır. Aynı maddesi başka bir yerde zaten çıkmışsa yeni bir anış değildir.
   const cikan = new Set(adaylar.map(({ atif }) => (atif.tur === "kanun" ? `${atif.no}|${atif.madde}` : "")));
   const say = (kanun: KanunCapasi | null, ogeler: readonly Pick<MaddeOgesi, "sayi" | "madde" | "ozel">[]): void => {
@@ -3140,7 +3165,7 @@ function kanunAdaylari(metin: Metin): { adaylar: Aday[]; cozulemeyen: number } {
     return k !== undefined && k.no !== null && BITISIK_ARA.test(m.t.slice(k.son, konum).replace(ONEK_ONCESI, "")) ? k : null;
   };
   for (const x of m.t.matchAll(NOKTALI_MADDE)) sayMadde(onundeki(x.index), String(Number(x[1] ?? x[2])));
-  return { adaylar, cozulemeyen: cozulemeyen.size };
+  return { adaylar: kesinler, cozulemeyen: cozulemeyen.size };
 }
 
 /** Atıfın metindeki sözünün en büyük uzunluğu. */
@@ -3217,12 +3242,12 @@ export type AtifAyiklamaSonucu = {
 
 /**
  * `atiflariAyikla`nın ayrıntılı hali: kesilme durumlarını da bildirir. `surenCumle`: metni aracı çağıran yazdı, "2004 m. 62 uyarınca" İcra ve İflas Kanunu'dur. Karar metinlerinde verilmez: tam sayımın kaydını
- * değiştirirdi (`SAYIM_SURUMU`).
+ * değiştirirdi (`SAYIM_SURUMU`). `ayniKanun`: «aynı Kanun'un 53. maddesi» son anılan kanuna bağlanır (`ayniKanunuBagla`). O da aynı nedenle yalnız istenince.
  */
-export function atiflariAyiklaDetay(metin: string, surenCumle = false): AtifAyiklamaSonucu {
+export function atiflariAyiklaDetay(metin: string, surenCumle = false, ayniKanun = false): AtifAyiklamaSonucu {
   if (typeof metin !== "string" || metin === "") return { atiflar: [], yerler: new Map(), ayiklanamayanNumara: 0, cozulemeyenKanunMaddesi: 0, genelKurulYazimi: null, gecersizFikra: new Set(), tanimdanGelen: new Map(), zincirdenGelen: new Set(), atifTavaniAsildi: false, metinKesildi: false };
   const metinKesildi = metin.length > ATIF_METIN_AZAMI;
-  const m = { ...metniHazirla(metinKesildi ? metin.slice(0, ATIF_METIN_AZAMI) : metin), surenCumle };
+  const m = { ...metniHazirla(metinKesildi ? metin.slice(0, ATIF_METIN_AZAMI) : metin), surenCumle, ayniKanun };
   const kullanilan = new Set<string>();
   const kanunlar = kanunAdaylari(m);
   const kurumlar = kurumlariBul(m);

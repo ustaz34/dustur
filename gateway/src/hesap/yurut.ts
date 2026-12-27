@@ -64,7 +64,8 @@ type Durdu = { neden: HesapNedeni; ne_yapmali: string };
 type Hedef = { sure: HesapSuresi; satir: CezaYolu | null };
 
 /** Nedenler 1–3 (ve ceza listesi yayında değilse 5): girdideki süreden sayılacak süre. */
-function hedefBul({ sure, kanun_no }: HesapGirdisi, k: SureKatalogu): Hedef | Durdu {
+function hedefBul(g: HesapGirdisi, k: SureKatalogu): Hedef | Durdu {
+  const { sure, kanun_no } = g;
   if (sure === "listede_yok") return { neden: "sure_listede_yok", ne_yapmali: NE_YAPMALI.listedeYok };
   // Dava süresi cezanın kanunuyla sorulduysa tarih verilmez, o cezanın yolu aranır (§4.3). 8 ve 9 yalnız kendi kanununun numarasını kabul eder, idari dava hiçbirini.
   const davaCezayla = (sure === "idari_dava" || kendiKanunu(sure) !== undefined) && kanun_no !== undefined && kanun_no !== kendiKanunu(sure);
@@ -81,13 +82,13 @@ function hedefBul({ sure, kanun_no }: HesapGirdisi, k: SureKatalogu): Hedef | Du
   if (neden === "kural_yayinda_degil" && davaCezayla) return { neden, ne_yapmali: NE_YAPMALI.yolListesiYok(kanun_no, sure) };
   if (neden === "kural_yayinda_degil") return { neden, ne_yapmali: NE_YAPMALI.yayindaDegil(SURE_BILGISI[soru === "yol" ? "kabahat_cezasina_basvuru" : "ceza_indirimli_odeme"].tr_uri) };
   if (satir === null) return { neden, ne_yapmali: NE_YAPMALI.kanunTaranmadi(kanun_no, sure) };
-  return { neden, ne_yapmali: neden === "baska_yol_var" ? NE_YAPMALI.baskaYol(satir, soru, sure) : NE_YAPMALI.yolBelirsiz(satir, soru, sure) };
+  return { neden, ne_yapmali: neden === "baska_yol_var" ? NE_YAPMALI.baskaYol(satir, soru, g) : NE_YAPMALI.yolBelirsiz(satir, soru, sure) };
 }
 
 /** Neden 4: süreyi değiştiren koşul eksik. Süre dosyası yayında olmasa da bakılır. */
 function eksikKosul(sure: HesapSuresi, g: HesapGirdisi): Durdu | null {
-  if (sure === "idari_dava" && g.mahkeme === undefined) return { neden: "kosul_gerekli", ne_yapmali: NE_YAPMALI.mahkeme };
-  if (sure === "kvkk_kurula_sikayet" && g.yanit_tarihi === undefined) return { neden: "kosul_gerekli", ne_yapmali: NE_YAPMALI.yanitTarihi };
+  if (sure === "idari_dava" && g.mahkeme === undefined) return { neden: "kosul_gerekli", ne_yapmali: NE_YAPMALI.mahkeme(g) };
+  if (sure === "kvkk_kurula_sikayet" && g.yanit_tarihi === undefined) return { neden: "kosul_gerekli", ne_yapmali: NE_YAPMALI.yanitTarihi(g) };
   return null;
 }
 

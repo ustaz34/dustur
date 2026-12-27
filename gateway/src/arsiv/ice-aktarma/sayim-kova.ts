@@ -314,7 +314,7 @@ async function kayitlariTopla(girdi: Girdi, gecis: readonly Birim[]): Promise<Ma
 /**
  * Bitmiş kovanın sonucu, dizininden: duran iş sürerken kova yeniden birleştirilmez. Dizin `.bin`den sonra yazılır; o yoksa kova yarımdır (`null`).
  * Başka kodun kovası alınmaz: yanlış dağılımı ne kova toplamı ne denetim görür (denetim yalnız liste satırlarını arar).
- * @throws kalıcı `kova_eski`: kova başka `KOVA_SURUMU` ile birleşmiş, `kova/` silinip sürdürülür (docs/kurulum.md §D.4); `kova_tutmuyor`: dizin bozuk ya da `.bin` onun gösterdiği boyda değil
+ * @throws kalıcı `kova_eski`: kova başka `KOVA_SURUMU` ile birleşmiş, `kova/` silinip sürdürülür (docs/karar-sayimi.md); `kova_tutmuyor`: dizin bozuk ya da `.bin` onun gösterdiği boyda değil
  */
 export async function hazirKova(ab: ArsivBaglami, surum: string, kova: number): Promise<KovaSonucu | null> {
   const d = await kovaDizini(ab, surum, kova, "kova_tutmuyor");

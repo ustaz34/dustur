@@ -24,6 +24,8 @@ GIZLILIK_NOTU, GIZLILIK_UYARISI = kk.sabit_uyari(REPO)
 
 SIRKET = "Örnekil Gıda Sanayi ve Ticaret A.Ş."
 KISI = "Zirtapoz Uydurmaoğlu"  # uydurma ad
+SPK_METNI = f"## C.1 · Yaptırımlar: idari para cezası\n[…] hakkında 1.250.000.000 TL idari para cezası uygulanmıştır.\n\n## E.1 · Diğer\n{KISI} başvurusu olumlu karşılanmıştır."
+SPK_NOTU = "spk: bülten metninde […] gizlenen sözdür"
 
 URETICI = Path(__file__).resolve().parent / "kurum_zarflari_uret.mjs"
 KURUM_ZARFLARI = json.loads((Path(__file__).resolve().parent / "kurum_zarflari.json").read_text(encoding="utf-8"))
@@ -64,6 +66,8 @@ class Saat:
 class SahteKapi(FakeMCP):
     """Üç kurulu ve KVKK'yı yanıtlayan kapı. `ozel` verilirse önce o sorulur; `None` dönerse olağan yanıt gelir."""
 
+    spk_hali = {"metin": "tam"}  # `spk_metni` fikstürü değiştirir
+
     def __init__(self, saat: Saat) -> None:
         super().__init__()
         self.saat = saat
@@ -91,17 +95,27 @@ class SahteKapi(FakeMCP):
         if "reklam" in kurumlar and not z.pop("uyarisiz", False) and GIZLILIK_UYARISI not in z["uyari"]:
             z["uyari"] = [*z["uyari"], GIZLILIK_UYARISI]
             z["sorgu_yorumu"]["notlar"].append(GIZLILIK_NOTU)
+        if "spk" in kurumlar and self.spk_acik and not z.pop("uyarisiz", False):
+            z["uyari"] = list(dict.fromkeys([*z["uyari"], GIZLILIK_UYARISI]))
+            z["sorgu_yorumu"]["notlar"].append(SPK_NOTU)
         return z
 
+    @property
+    def spk_acik(self) -> bool:
+        return self.spk_hali["metin"] != "yok"
+
     def toplu(self, g: dict, kalan: tuple[str, ...] = ()) -> dict:
-        """Metni verilmeyen belgeler: künyesi ve bağlantısı gelir. `kalan`daki işler yapılamamış sayılır, satırları yoktur."""
-        satirlar = []
+        """Metni verilmeyen belgenin künyesi satırındadır; metni verilen SPK bülteninin satırı boştur, künyesi belgenin içindedir (toplu/yurut.ts: `belgeSonu`). `kalan`daki işler yapılamamış sayılır, satırları yoktur."""
+        satirlar, belgeler = [], []
         for b in g["belgeler"]:
             kurum, no = b["kimlik"].split(":")
             kunye = self.bulten(int(no)) if kurum == "reklam" else self.spk(*map(int, no.split("-")))
             if b["ad"] not in kalan:
-                satirlar.append({"tip": "toplu_is", "ad": b["ad"], "arac": "karar_getir", "kosu": "tam", "neden": None, "kayitlar": [kunye], "belge_sirasi": None})
+                metinli = kurum == "spk" and self.spk_acik
+                satirlar.append({"tip": "toplu_is", "ad": b["ad"], "arac": "karar_getir", "kosu": "tam", "neden": None, "kayitlar": [] if metinli else [kunye], "belge_sirasi": len(belgeler) if metinli else None})
+                belgeler += self.belge(kunye, "1. C.1 · Yaptırımlar: idari para cezası\n\n2. E.1 · Diğer")["belgeler"] if metinli else []
         z = zarf(sonuclar=satirlar, durumlar=[tamam(k, None) for k in kurumlari(g)])
+        z["belgeler"] = belgeler
         if not satirlar:
             z |= {"durum": "kaynak_erisilemedi", "sebep": "baglanti_kesildi"}  # kapı sebebi işin nedeninden türetir (toplu/yanit.ts: NEDEN_SEBEBI)
         z["dokum"] = {"istenen": len(g["belgeler"]), "tam": len(satirlar), "yarim": 0, "yapilamayan": len(kalan), "gecersiz": 0, "satirlar": []}
@@ -242,9 +256,8 @@ class SahteKapi(FakeMCP):
         self.saklanan |= {n} - self.saklanmayan
         return z
 
-    @staticmethod
-    def spk(yil: int, n: int) -> dict:
-        return {**kurum_kunyesi("spk", None), "kimlik": f"spk:{yil}-{n}", "sayi": f"{yil}/{n}"}
+    def spk(self, yil: int, n: int) -> dict:
+        return {**kurum_kunyesi("spk", None), "kimlik": f"spk:{yil}-{n}", "sayi": f"{yil}/{n}", "metin_durumu": "acilabilir" if self.spk_acik else "verilmiyor"}
 
     def _spk_ara(self, g: dict) -> dict:
         numaralar, yil = (self.spk_2025, 2025) if "tarih_baslangic" in g else ([n for n in range(92, 0, -1)], 2026)
@@ -259,6 +272,8 @@ class SahteKapi(FakeMCP):
 
     def _spk_getir(self, g: dict) -> dict:
         yil, n = map(int, g["karar_id"].split("/"))
+        if yil == 2026 and self.spk_acik:
+            return self.belge(self.spk(yil, n), SPK_METNI if g.get("depth") == "full" else "1. C.1 · Yaptırımlar: idari para cezası")
         if yil == 2026:
             z = zarf(sonuclar=[self.spk(yil, n)], durumlar=[tamam("spk", 1)])
             z["sorgu_yorumu"]["notlar"].append("metni verilmiyor; resmî bağlantıdan açın")
@@ -277,6 +292,22 @@ def reklam_metni(monkeypatch):
     def oku(kok: Path) -> dict:
         m = asil(kok)
         m["reklam"]["genel_adaptor"]["metin"] = hal["metin"]
+        return m
+
+    monkeypatch.setattr(kk, "_manifestler", oku)
+    return lambda metin: hal.update(metin=metin)
+
+
+@pytest.fixture(autouse=True)
+def spk_metni(monkeypatch):
+    """`reklam_metni`nin eşi: hem manifest hem sahte kapı değişir. Testler SPK metnini AÇIK bulur."""
+    hal = {"metin": "tam"}
+    monkeypatch.setattr(SahteKapi, "spk_hali", hal)
+    asil = kk._manifestler
+
+    def oku(kok: Path) -> dict:
+        m = asil(kok)
+        m["spk"]["genel_adaptor"]["metin"] = hal["metin"]
         return m
 
     monkeypatch.setattr(kk, "_manifestler", oku)
@@ -314,6 +345,7 @@ def kos(kapi, ham, monkeypatch, capsys):
         c = capsys.readouterr()
         return kod, rapor.read_text(encoding="utf-8") if rapor.exists() else "", c.out + c.err
 
+    _kos.kok = ham.parent
     return _kos
 
 
@@ -1184,9 +1216,95 @@ def test_spk_listesi_baska_yilin_numaralarini_verirse_kaldi(kos, kapi):
     assert "**KALDI**" in b and "2025 numarası taşıyan bülten yok" in b
 
 
-def test_spk_metin_verirse_kaldi(kos, kapi):
-    kapi.ozel = yerine(lambda ad, g: ad.endswith("_getir") and g["kurum"] == "spk" and g["karar_id"].startswith("2026"), lambda _: kapi.belge(kapi.spk(2026, 92), "bülten metni"))
+def son_bulten(ad: str, g: dict) -> bool:
+    return ad.endswith("_getir") and g["kurum"] == "spk" and g["karar_id"] == "2026/92"
+
+
+def test_spk_metni_kapaliyken_yalniz_kunye_gecer_metin_verirse_kaldi(kos, kapi, spk_metni):
+    spk_metni("yok")
+    b = olcu(kos()[1], "S1")
+    assert "**GECTI**" in b and "metin verilmiyor" in b and "0 karakter metin" in b
+    assert [g for ad, g in kapi.cagrilar if ad.endswith("_getir") and g.get("karar_id") == "2026/92"] == [{"kurum": "spk", "karar_id": "2026/92"}]
+
+
+def test_spk_metni_kapaliyken_metin_verirse_kaldi(kos, kapi, spk_metni):
+    spk_metni("yok")
+    kapi.ozel = yerine(son_bulten, lambda _: kapi.belge(kapi.spk(2026, 92), "bülten metni"))
     assert hukum(kos()[1], "S1") == "KALDI"
+
+
+def test_spk_metni_acikken_metni_denetler_ama_yazmaz(kos, kapi):
+    _, rapor, cikti = kos()
+    b = olcu(rapor, "S1")
+    assert "**GECTI**" in b and f"{len(SPK_METNI)} karakter metin, 2 bölüm" in b and f"uyarı={GIZLILIK_UYARISI}" in b
+    assert KISI not in rapor + cikti and "Yaptırımlar" not in rapor + cikti and "1.250.000.000" not in rapor + cikti
+
+
+def test_spk_kapinin_gercek_yanitiyla_gecer(kos, kapi):
+    """Liste ve belge, kapının `gateway/test/kurum-yanitlari-sabit.test.ts`te kilitli gerçek yanıtlarıdır (metin açık; belge içindekilerdir)."""
+    yanitlar = json.loads((REPO / "gateway" / "test" / "fixtures" / "kurullar" / "arac-yanitlari.json").read_text(encoding="utf-8"))
+    gercekler = {ad: yanitlar[f"spk {ad}"]["structuredContent"] for ad in ("liste", "getir")}
+    kapi.ozel = lambda ad, g: gercekler["getir"] if son_bulten(ad, g) else gercekler["liste"] if g == {"kurum": "spk"} else None
+    b = olcu(kos()[1], "S1")
+    assert "**GECTI**" in b and "2026/92 istendi: 1 künye, 34 karakter metin" in b
+
+
+def test_spk_metninin_acik_olmasi_cagri_sayisini_artirmaz(kos, kapi, spk_metni, tmp_path):
+    kos()
+    acik = [ad for ad, g in kapi.cagrilar if "spk" in kurumlari(g)]
+    kapi.cagrilar.clear()
+    spk_metni("yok")
+    kos("--ham-dizin", str(tmp_path / "ham2"))
+    assert [ad for ad, g in kapi.cagrilar if "spk" in kurumlari(g)] == acik
+
+
+@pytest.mark.parametrize(("acik", "durum"), [("tam", "verilmiyor"), ("tam", "okunamadi"), ("yok", "acilabilir")])
+def test_spk_kunyesi_metin_durumunda_manifestle_celisirse_kaldi(kos, kapi, spk_metni, acik, durum):
+    spk_metni(acik)
+    asil = kapi._spk_ara
+    kapi._spk_ara = lambda g: (lambda z: {**z, "sonuclar": [{**z["sonuclar"][0], "metin_durumu": durum}, *z["sonuclar"][1:]]})(asil(g))
+    b = olcu(kos()[1], "S1")
+    assert "**KALDI**" in b and "1 künyenin metin durumu manifestle çelişiyor" in b
+
+
+@pytest.mark.parametrize(("metin", "soz"), [
+    ("", "metin gelmedi"),
+    (" \n", "metin gelmedi"),
+    ("## C.1 · Diğer\nKimlik 12345678901 sayılı", "10–11 haneli numara: 1"),
+    ("## C.1 · Diğer\n1234567890, 98765432109", "10–11 haneli numara: 2"),
+    ("## C.1 · Diğer\nornek@ornek.test", "«@»: 1"),
+])
+def test_spk_metni_bossa_ya_da_numara_izi_tasiyorsa_kaldi(kos, kapi, metin, soz):
+    kapi.ozel = yerine(son_bulten, lambda _: kapi.belge(kapi.spk(2026, 92), metin))
+    _, rapor, cikti = kos()
+    b = olcu(rapor, "S1")
+    assert "**KALDI**" in b and soz in b
+    assert not re.search(r"12345678901|1234567890|98765432109|ornek@", rapor + cikti)
+
+
+def test_spk_metninde_tutar_ve_kisa_ya_da_uzun_sayi_numara_sayilmaz(kos, kapi):
+    kapi.ozel = yerine(son_bulten, lambda _: kapi.belge(kapi.spk(2026, 92), "## C.1 · Diğer\n1.250.000.000 TL, 12.345.678.901,50 TL, 123456789, 123456789012, 2026/92"))
+    assert hukum(kos()[1], "S1") == "GECTI"
+
+
+def test_spk_yaniti_gizlilik_uyarisi_tasimiyorsa_kaldi(kos, kapi):
+    kapi.ozel = yerine(son_bulten, lambda _: {**kapi.belge(kapi.spk(2026, 92), SPK_METNI), "uyarisiz": True})
+    b = olcu(kos()[1], "S1")
+    assert "**KALDI**" in b and f"{GIZLILIK_UYARISI} uyarısı yok" in b
+
+
+@pytest.mark.parametrize("kunye", [{"kimlik": "spk:2026-3"}, {"resmi_link": "https://ornek.test/2026-92.pdf"}, {"resmi_link": ""}])
+def test_spk_metni_baska_bultenin_ya_da_resmi_baglantisizsa_kaldi(kos, kapi, kunye):
+    kapi.ozel = yerine(son_bulten, lambda _: kapi.belge({**kapi.spk(2026, 92), **kunye}, SPK_METNI))
+    b = olcu(kos()[1], "S1")
+    assert "**KALDI**" in b and "başka bültenin künyesi" in b
+
+
+def test_spk_metni_tek_yanita_sigmazsa_elle_bakilir_ve_yeni_istek_atilmaz(kos, kapi):
+    kapi.ozel = yerine(son_bulten, lambda _: kapi.belge(kapi.spk(2026, 92), SPK_METNI, "imlec"))
+    b = olcu(kos()[1], "S1")
+    assert "**ELLE**" in b and "yalnız ilk sayfası denetlendi" in b
+    assert not any("devam_imleci" in g for _, g in kapi.cagrilar if g.get("kurum") == "spk")
 
 
 def test_olmayan_belge_ve_yil_durumu_yazilir(kos, kapi):
@@ -1240,12 +1358,30 @@ def test_yok_ile_bakilamadi_ayri_sayilir_ve_kapinin_notu_yazilir(kos, kapi):
 # --- ek 4: metni verilmeyen belge toplu işte ---
 
 
-def test_metni_verilmeyen_belgeler_toplu_iste_kunyesiyle_gelir(kos, kapi):
+@pytest.mark.parametrize("metin", ["tam", "yok"])
+def test_bultenler_toplu_iste_kunyesiyle_gelir(kos, kapi, spk_metni, metin):
+    spk_metni(metin)
     b = olcu(kos()[1], "T1")
     ((_, g),) = [c for c in kapi.cagrilar if c[0] == "toplu_sorgu"]
     spk, reklam = (x["kimlik"] for x in g["belgeler"])
     assert spk == "spk:2026-92" and 150 <= int(reklam.removeprefix("reklam:")) <= 226
     assert "**GECTI**" in b and spk in b and reklam in b
+
+
+def test_spk_metni_acikken_toplu_iste_metin_ve_numara_izi_denetlenir(kos, kapi):
+    def belgesi(**alanlar):
+        def uret(g):
+            z = kapi.toplu(g)
+            z["belgeler"][0] |= alanlar
+            return z
+
+        return uret
+
+    for i, (alanlar, soz) in enumerate([({"metin": ""}, "metin gelmedi"), ({"metin": "1. 12345678901"}, "10–11 haneli numara: 1"), ({"metin": "1. a@b"}, "«@»: 1"), ({"kunye": {**kapi.spk(2026, 92), "resmi_link": ""}}, "resmî bağlantısı yok")]):
+        kapi.ozel = yerine(lambda ad, _: ad == "toplu_sorgu", belgesi(**alanlar))
+        _, rapor, cikti = kos("--ham-dizin", str(kos.kok / f"ham{i}"))
+        assert hukum(rapor, "T1") == "KALDI" and soz in olcu(rapor, "T1"), soz
+        assert "12345678901" not in rapor + cikti
 
 
 @pytest.mark.parametrize("kalan", [("spk",), ("reklam",), ("spk", "reklam")])
@@ -1264,7 +1400,7 @@ def test_metinsiz_belge_kalanlara_girerse_kaldi_ve_kurum_kapatilmaz(kos, kapi, k
 def test_toplu_iste_resmi_baglanti_yoksa_kaldi(kos, kapi):
     def baglantisiz(g):
         z = kapi.toplu(g)
-        z["sonuclar"][0]["kayitlar"][0]["resmi_link"] = ""
+        z["sonuclar"][1]["kayitlar"][0]["resmi_link"] = ""
         return z
 
     kapi.ozel = yerine(lambda ad, _: ad == "toplu_sorgu", baglantisiz)
@@ -1325,7 +1461,7 @@ def test_sabit_uyari_okunamazsa_gecti_sayilmaz(tmp_path):
     ("araclar/kurum-belge.ts", "`${a.kurum}: ${sayi} taranmadı: ${NUMARA_RESIMDE_SOZU}`"),
     ("araclar/kurum-liste.ts", "`${a.kurum}: tarihi okunamayan ${tarihsiz} ${belgeAdi(a)} tarih süzgecine girmedi`"),
     ("araclar/kurum-belge.ts", "if (kurum === \"rekabet\") return !konu ? 1 : sayfa === 1 && rekabetSorgusu(sorgu.trim()).tam === null ? 2 : 3;"),  # site_istegi_azami
-    ("araclar/kurum-belge.ts", "return konu && ayar.metin !== \"yok\" ? listeSayfasi + BULTEN_TARAMA : listeSayfasi;"),
+    ("araclar/kurum-belge.ts", "return konu && konuAranirMi(kurum, ayar) ? listeSayfasi + BULTEN_TARAMA : listeSayfasi;"),
     ("kurum-getir.ts", "const LISTE_ISTEGI_AZAMI = 3;"),
     ("kurum-getir.ts", "`; sitede ${obur} yazılmış olabilir, öyle de sorun`"),
     ("federasyon.ts", "? \"liste\" : \"metin\"} önbellekten, ${alinmaYaz("),
@@ -2475,10 +2611,14 @@ def test_toplu_iste_pay_ya_da_sure_biterse_kaldi_degildir(kos, kapi, soz):
     assert hukum(kos()[1], "T1") == "DOGRULANMADI"
 
 
-def test_toplu_iste_verilmeyecek_metin_gelirse_kaldi(kos, kapi):
+@pytest.mark.parametrize("kurum", ["spk", "reklam"])
+def test_toplu_iste_verilmeyecek_metin_gelirse_kaldi(kos, kapi, spk_metni, kurum):
+    spk_metni("yok" if kurum == "spk" else "tam")
+
     def metinli(g):
         z = kapi.toplu(g)
-        z["belgeler"] = kapi.belge(kapi.spk(2026, 92), f"{KISI} hakkında işlem yasağı")["belgeler"]
+        kunye = kapi.spk(2026, 92) if kurum == "spk" else kapi.bulten(int(g["belgeler"][1]["kimlik"].removeprefix("reklam:")))
+        z["belgeler"] += kapi.belge(kunye, f"{KISI} hakkında işlem yasağı")["belgeler"]
         return z
 
     kapi.ozel = yerine(lambda ad, _: ad == "toplu_sorgu", metinli)

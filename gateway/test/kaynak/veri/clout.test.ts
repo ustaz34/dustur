@@ -239,6 +239,13 @@ describe("arama", () => {
     expect(await ara(KARARLAR, { metin: "120 ve 35 sayılı karar" })).toMatchObject({ nolar: ["120", "35"], uyarilar: ["eslesme_belirsiz"] });
     expect(await bul("120, 35 ve 1 sayılı karar")).toEqual(["120", "35", "1"]);
     expect(await bul("madde 39 ve 1 numaralı karar")).toEqual(["1"]);
+    // Tur 23, 7: söz başta da olsa sıralanan numaraların hepsi karardır; listede olmayanı sessiz kalmaz.
+    for (const metin of ["karar 35 ve 120", "karar 120 ve 35", "karar no: 35, 120", "dava 35 veya 120", "case 35 and 120"]) expect(await ara(KARARLAR, { metin }), metin).toMatchObject({ nolar: ["120", "35"], uyarilar: ["eslesme_belirsiz"] });
+    expect(await bul("kararlar 1, 35 ve 120")).toEqual(["120", "35", "1"]);
+    for (const metin of ["karar 36 ve 120", "120 ve 36 sayılı karar", "CLOUT 119, CLOUT 120"]) expect((await ara(KARARLAR, { metin })), metin).toMatchObject({ nolar: ["120"], uyarilar: expect.arrayContaining(["sorgu_dar_olabilir"]) });
+    expect(await bul("karar 35 ve madde 78")).toEqual(["35"]);
+    for (const metin of ["karar 121 ve 35 md", "karar 121 ve 35 m.", "karar 121 ve 35. madde"]) expect(await bul(metin), metin).toEqual(["121", "1"]); // 35 burada maddedir: 35 numaralı karar gelmez
+    expect(await hatasi(KARARLAR, { metin: "karar 35 ve 120 U 7" })).toEqual({ sebep: "indeks_yok", ayrinti: "sayi_clout_numarasi_olmayabilir" });
     expect(await hatasi(KARARLAR, { metin: "36 sayılı karar" })).toEqual({ sebep: "indeks_yok", ayrinti: "sayi_clout_numarasi_olmayabilir" });
     for (const metin of ["35 numaralı madde", "35 numaralı maddeyle ilgili kararlar"]) expect(await ara(KARARLAR, { metin }), metin).toMatchObject({ nolar: ["121", "1"], uyarilar: [] });
   });

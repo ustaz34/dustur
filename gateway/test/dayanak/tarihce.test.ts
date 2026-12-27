@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 
 import { maddeNoCoz } from "../../src/araclar/madde-ayikla";
 import { cizelgeOku, cizelgeyiBul } from "../../src/dayanak/cizelge";
-import { ibareler, maddeyeDokunur, tarihceKur, yeniOnce, type Tarihce } from "../../src/dayanak/tarihce";
+import { cizelgedeAnilir, ibareler, maddeyeDokunur, tarihceKur, yeniOnce, type Tarihce } from "../../src/dayanak/tarihce";
 
 const kur = (parcalar: [string | null, string][], dipnotlar: string | null = null, cizelge: string | null = null): Tarihce =>
   tarihceKur({ parcalar: parcalar.map(([madde_no, ham]) => ({ madde_no, ham })), dipnotlar, cizelge });
@@ -85,6 +85,17 @@ describe("tarihceKur", () => {
     ]);
   });
 
+  test("virgulle_ayrilmis_iki_kanunun_sozu_kendi_kanununa_yazilir", () => {
+    const t = kur(
+      [["23", "Geçici Madde 23 – Süre uzatılır.[1]"]],
+      "[1] 1/2/2010 tarihli ve 6000 sayılı Kanunla “2009” ibaresi “2012” şeklinde, 3/3/2013 tarihli ve 6400 sayılı Kanunla “2012” ibaresi “2015” şeklinde değiştirilmiştir.",
+    );
+    expect(t.kayitlar.map((k) => [k.degistiren.no, ...k.degisiklikler.map((d) => [d.eski, d.yeni])])).toEqual([
+      ["6000", ["2009", "2012"]],
+      ["6400", ["2012", "2015"]],
+    ]);
+  });
+
   // Ayraçların yazımı kaynağınkidir (5271 m.286, 1479 ek 2, 5434 ek 67 ve geçici 135, 2839 m.4, 657 m.178, 1136 m.30).
   test.each<[string, string, string[]]>([
     ["mahkeme adıyla başlayan", "(Anayasa Mahkemesinin 27/12/2018 tarihli ve E.:2018/71 K.:2018/118 sayılı Kararı ile İptal; Yeniden Düzenleme:20/2/2019-7165/7 md.)", ["2018-12-27 aym E. 2018/71, K. 2018/118 iptal", "2019-02-20 kanun 7165 yeniden_duzenleme"]],
@@ -97,6 +108,26 @@ describe("tarihceKur", () => {
     ["kabul değişiklik değildir", "(Değişik: 16/5/1983 - KHK 69/2 md.; Aynen kabül: 8/1/1985 - 3145/2 md.)", ["1983-05-16 khk 69 degisik"]],
     ["karar sayısı kanun sayılmaz", "(İptal: 23/10/1972 tarihli ve 7/5225 sayılı Bakanlar Kurulu Kararı.)", ["1972-10-23 diger null iptal"]],
     ["mahkemenin adından sonra bölünmüş", "(Ek cümle : 22/10/2009-5922/1 md.; İptal: Anayasa Mahkemesi’nin; 10/2/2011 tarihli ve E.: 2009/88, K.:2011/39 sayılı Kararı ile.)", ["2009-10-22 kanun 5922 ek", "2011-02-10 aym E. 2009/88, K. 2011/39 iptal"]],
+    // İki noktası yazılmamış ya da noktalı virgüle dönmüş iptaller (657 m.68, 2839 m.26, 5684 m.27, 278 geçici 11); esası ve kararı sayının ardında yazan karar.
+    ["iki noktasız iptal", "(Ek fıkra: 26/8/1993 – KHK-501/1 md.; İptal Anayasa Mahkemesinin 6/10/1993 tarihli ve E. 1993/32, K. 1993/32 sayılı kararı ile)", ["1993-08-26 khk 501 ek", "1993-10-06 aym E. 1993/32, K. 1993/32 iptal"]],
+    ["iki noktasız iptal, arada düzenleme", "(Değişik: 4/9/1990 – KHK-418/9 md.; iptal Anayasa Mahkemesinin 5/2/1992 tarih ve E. 1990/22, K. 1992/6 sayılı Kararı ile;Yeniden düzenleme: 18/5/1994 – KHK-527/10 md.)", ["1990-09-04 khk 418 degisik", "1992-02-05 aym E. 1990/22, K. 1992/6 iptal", "1994-05-18 khk 527 yeniden_duzenleme"]],
+    ["tek başına iki noktasız iptal", "(Son cümle iptal Anayasa Mahkemesinin 18/11/1995 tarihli ve E. 1995/54, K. 1995/59 sayılı kararı ile.)", ["1995-11-18 aym E. 1995/54, K. 1995/59 iptal"]],
+    ["iptalden sonra noktalı virgül", "(İptal üçüncü cümle; Anayasa Mahkemesinin 15/1/2026 tarihli ve E.: 2025/199, K.: 2026/16 sayılı Kararı ile.)", ["2026-01-15 aym E. 2025/199, K. 2026/16 iptal"]],
+    ["esas ve karardan sonra noktalı virgül", "(Ek: 22/8/2011 – KHK – 651/11 md.; İptal; Anayasa Mahkemesi’nin 8/11/2012 tarihli ve E.;2011/115, K.; 2012/177 sayılı kararı ile)", ["2011-08-22 khk 651 ek", "2012-11-08 aym E. 2011/115, K. 2012/177 iptal"]],
+    // «Yeniden yürürlük», «ihya», «Düzenleme» (1632 m.188, 1151 m.14, 5018 m.63); iki noktanın yerinde noktalı virgül (1632 m.48).
+    ["yeniden yürürlük", "(Değişik: 22/12/1934-2632/6 md.; Mülga: 11/12/1935-2862/14 md.; Yeniden yürürlük: 29/1/1936-2908/1 md.; Mülga: 31/1/2013-6413/45 md.)", ["1934-12-22 kanun 2632 degisik", "1935-12-11 kanun 2862 mulga", "1936-01-29 kanun 2908 yeniden_duzenleme", "2013-01-31 kanun 6413 mulga"]],
+    ["yeniden yürürlük, önünde virgül", "(Mülga: 11/12/1935-2862/14 md., Yeniden Yürürlük: 29/1/1936-2908/1 md.)", ["1935-12-11 kanun 2862 mulga", "1936-01-29 kanun 2908 yeniden_duzenleme"]],
+    ["tek başına yeniden yürürlük", "(Yeniden Yürürlük: 29/1/1936-2908/1 md.)", ["1936-01-29 kanun 2908 yeniden_duzenleme"]],
+    ["ihya", "(Mülga: 5/2/1951- 5713/1 md.; ihya: 16/7/1964- 502/1 md.)", ["1951-02-05 kanun 5713 mulga", "1964-07-16 kanun 502 yeniden_duzenleme"]],
+    ["düzenleme", "(Düzenleme ikinci fıkra: 22/12/2005-5436/10 md.)", ["2005-12-22 kanun 5436 degisik"]],
+    ["türden sonra noktalı virgül", "(Değişik; 12/5/1941 - 4026/1 md.)", ["1941-05-12 kanun 4026 degisik"]],
+    ["mahkemenin adı yanlış yazılmış", "(İptal ikinci cümle: Anayasa Mankemesi’nin 3/4/2007 tarihli ve E: 2005/52, K: 2007/35 sayılı Kararı ile.)", ["2007-04-03 aym E. 2005/52, K. 2007/35 iptal"]],
+    ["mahkemenin adı kısaltılmış", "(İptal: An. Mah. 24/2/1987 tarih ve E. 1985/24, K. 1987/6 sayılı Kararı ile)", ["1987-02-24 aym E. 1985/24, K. 1987/6 iptal"]],
+    ["sayının içinde boşluk", "(İptal: An. Mah. 2/12/1986 – E. 1986/22, K. 1986/ 28 sayılı kararı ile.)", ["1986-12-02 aym E. 1986/22, K. 1986/28 iptal"]],
+    ["sayıda tire", "(İptal: Anayasa Mahkemesinin 2/12/1963 tarihli ve E.: 1963/136, K.: 1963 - 285 sayılı Kararı ile.)", ["1963-12-02 aym E. 1963/136, K. 1963/285 iptal"]],
+    ["E. ve K. sayının ardında", "(İptal: Anayasa Mahkemesinin 4/12/2014 tarihli ve 2013/114 E., 2014/184 K. sayılı Kararı ile.)", ["2014-12-04 aym E. 2013/114, K. 2014/184 iptal"]],
+    ["Esas ve Karar sayının ardında", "(İptal: Anayasa Mahkemesinin 31/12/1992 tarihli ve 1992/40 Esas, 1992/55 Karar sayılı kararı ile.)", ["1992-12-31 aym E. 1992/40, K. 1992/55 iptal"]],
+    ["gün sayılardan sonra", "(İptal: Anayasa Mahkemesinin E.: 2014/177, K.: 2015/49 sayılı ve 14/5/2015 tarihli Kararı ile.)", ["2015-05-14 aym E. 2014/177, K. 2015/49 iptal"]],
   ])("ayraçtaki bütün işlemler okunur: %s", (_ad, not, beklenen) => {
     const t = kur([["286", `Madde 286 – ${not} Metin.`]]);
     expect(t.kayitlar.map((k) => `${k.tarih} ${k.degistiren.tur} ${k.degistiren.no} ${k.degisiklikler.map((d) => d.tur).join(" ")}`)).toEqual(beklenen);
@@ -110,13 +141,23 @@ describe("tarihceKur", () => {
 
   test.each([
     ["günü bozuk ikinci işlem", "(Ek: 1/7/2006-5538/18 md.; Mülga: 31/2/2010-6000/1 md.)", 1],
-    ["tanınmayan işlem", "(Mülga: 11/12/1935-2862/14 md.; Yeniden Yürürlük: 29/1/1936-2908/1 md.)", 1],
+    ["tanınmayan işlem", "(Mülga: 11/12/1935-2862/14 md.; Yeniden Meriyet: 29/1/1936-2908/1 md.)", 1],
     ["işlemi yazılmamış ilk not", "(25/8/1999 - 4447/17 md. ; Mülga: 31/5/2006-5510/106 md. )", 1],
     ["fıkraları önden sayan", "(Fıkra iki ve üç: Ek: 19/2/1980 - 2261/1 md.; Mülga: 2/6/2007-5681/6 md.)", 0],
+    ["günü yazılmamış iptal", "(İptal: Anayasa Mahkemesinin E.: 2014/177, K.: 2015/49 sayılı Kararı ile.)", 0],
+    ["kimin iptal ettiği okunamayan", "(İptal: Yüksek Mahkemenin 5/6/2008 tarihli Kararı ile.)", 0],
+    ["yalnız sözle anılan iptal", "(Anayasa Mahkemesince iptal edilmiştir.)", 0],
+    ["ekten sonra sözle anılan iptal", "(Ek: 1/7/2006-5538/18 md.; Anayasa Mahkemesince iptal edilmiştir.)", 1],
   ])("ayraçta okunamayan işlem sessizce düşmez: %s", (_ad, not, kayit) => {
     const t = kur([["17", `Madde 17 – ${not} Metin.`]]);
     expect(t.kayitlar).toHaveLength(kayit);
     expect(t.okunamayan.map((o) => o.madde)).toEqual(["17"]);
+  });
+
+  test("iki_noktasiz_iptalin_yeri_okunur_dava_anan_ayrac_not_degildir", () => {
+    const t = kur([["27", "Madde 27 – Metin. (İptal üçüncü cümle; Anayasa Mahkemesinin 15/1/2026 tarihli ve E.: 2025/199, K.: 2026/16 sayılı Kararı ile.)\nBaşvuru (Anayasa Mahkemesinde iptal davası açılması dâhil) ve (iptal istemi Anayasa Mahkemesinin 5/5/2000 tarihli kararı ile reddedilen) hükümler."]]);
+    expect(oz(t).map((x) => x[2])).toEqual(["27:iptal[üçüncü cümle]"]);
+    expect(t.okunamayan).toEqual([]);
   });
 
   test("aynen_kabul_ve_metindeki_ayraclar_okunamayan_sayilmaz", () => {
@@ -144,6 +185,17 @@ describe("tarihceKur", () => {
   test("birlikte_sayilan_fikralar_bolunmez", () => {
     const t = dipnotlu("1/7/2022 tarihli ve 7417 sayılı Kanunun 5 inci maddesinin ikinci fıkrasıyla, bu maddenin birinci ve üçüncü fıkralarında yer alan “on” ibareleri “yirmi” şeklinde değiştirilmiştir.");
     expect(islemler(t)).toEqual([["degisik", "birinci ve üçüncü fıkra", "on", "yirmi"]]);
+  });
+
+  test("duzenlemenin_yeri_okunur_metindeki_duzenleme_sozu_not_degildir", () => {
+    const t = kur([["63", "Madde 63 – Metin.\n(Düzenleme ikinci fıkra: 22/12/2005-5436/10 md.) Metin.\nj) Teknik kural (teknik düzenleme: 29/6/2001 tarihli ve 4703 sayılı Kanunda tanımlanan) ile (ihya edilen süreler: 5 yıl) uygulanır.\n(Yeniden yürürlük üçüncü fıkra: 29/1/2008-5908/1 md.) Metin."]]);
+    expect(oz(t).map((x) => x[2])).toEqual(["63:degisik[ikinci fıkra]", "63:yeniden_duzenleme[üçüncü fıkra]"]);
+    expect(t.okunamayan).toEqual([]);
+  });
+
+  test("dipnottaki_yeniden_yururluk_sessizce_dusmez", () => {
+    const t = dipnotlu("Bu madde 29/1/1936 tarihli ve 2908 sayılı Kanunun 1 inci maddesiyle yeniden yürürlüğe konulmuştur.");
+    expect([t.kayitlar.length, t.okunamayan.length]).toEqual([0, 1]);
   });
 
   test("sira_sayisinin_noktasi_islemi_bolmez", () => {
@@ -184,6 +236,126 @@ describe("tarihceKur", () => {
     expect(t.kayitlar[0]!.gunTuru).toBe("kabul");
   });
 
+  // Mahkeme kararını anan dipnotun yazımları; cümleler kaynağın kalıbıyla kurulmuştur, kararlar uydurmadır.
+  test.each<[string, string, (string | null)[][]]>([
+    ["E. ve K. önde", "Anayasa Mahkemesinin 4/12/2014 tarihli ve E.: 2013/114, K.: 2014/184 sayılı Kararı ile bu fıkra iptal edilmiştir.", [["2014-12-04", "aym E. 2013/114, K. 2014/184", "iptal"]]],
+    ["E. ve K. sayının ardında", "Anayasa Mahkemesinin 4/12/2014 tarihli ve 2013/114 E., 2014/184 K. sayılı Kararı ile bu fıkra iptal edilmiştir.", [["2014-12-04", "aym E. 2013/114, K. 2014/184", "iptal"]]],
+    ["Esas No ve Karar No", "Anayasa Mahkemesi’nin 16/7/2020 tarihli, Esas No.: 2018/104, Karar No.: 2020/39 sayılı Kararı ile bu fıkra iptal edilmiştir.", [["2020-07-16", "aym E. 2018/104, K. 2020/39", "iptal"]]],
+    ["gün sayılardan sonra", "Anayasa Mahkemesinin E.: 2014/177, K.: 2015/49 sayılı ve 14/5/2015 tarihli Kararı ile bu fıkra iptal edilmiştir.", [["2015-05-14", "aym E. 2014/177, K. 2015/49", "iptal"]]],
+    ["yalnız günü yazılı", "Bu fıkra Anayasa Mahkemesinin 27/12/2018 tarihli Kararı ile iptal edilmiştir.", [["2018-12-27", "aym null", "iptal"]]],
+    ["mahkemenin adı günden sonra", "Bu fıkra 27/12/2018 tarihli ve 2018/118 sayılı Anayasa Mahkemesi Kararı ile iptal edilmiştir.", [["2018-12-27", "aym null", "iptal"]]],
+    ["iptal sözü önde", "İptal: Anayasa Mahkemesinin 5/6/2008 tarihli ve E.: 2005/33, K.: 2008/119 sayılı Kararı.", [["2008-06-05", "aym E. 2005/33, K. 2008/119", "iptal"]]],
+    ["iptal ve yeniden düzenleme", "Bu fıkra Anayasa Mahkemesinin 4/12/2014 tarihli ve 2013/114 E., 2014/184 K. sayılı Kararı ile iptal edilmiş, 1/7/2022 tarihli ve 7417 sayılı Kanunun 5 inci maddesiyle yeniden düzenlenmiştir.", [["2014-12-04", "aym E. 2013/114, K. 2014/184", "iptal"], ["2022-07-01", "kanun 7417", "yeniden_duzenleme"]]],
+    ["gazete önde", "Anayasa Mahkemesinin, 4/10/2018 tarihli ve 30555 sayılı Resmî Gazete’de yayımlanan 5/7/2018 tarihli ve E.: 2017/120, K.: 2018/75 sayılı Kararı ile bu fıkra iptal edilmiştir.", [["2018-07-05", "aym E. 2017/120, K. 2018/75", "iptal"]]],
+    ["gazete sonda", "Anayasa Mahkemesinin 5/7/2018 tarihli ve E.: 2017/120, K.: 2018/75 sayılı Kararı (4/10/2018 tarihli ve 30555 sayılı Resmî Gazete) ile iptal edilen hüküm madde metninden çıkarılmıştır.", [["2018-07-05", "aym E. 2017/120, K. 2018/75", "iptal"]]],
+  ])("iptal kararını anan dipnot ayrı kayıttır: %s", (_ad, tanim, beklenen) => {
+    const t = dipnotlu(tanim);
+    expect(t.kayitlar.map((k) => [k.tarih, `${k.degistiren.tur} ${k.degistiren.no}`, ...k.degisiklikler.map((d) => d.tur)])).toEqual(beklenen);
+    expect(t.okunamayan).toEqual([]);
+  });
+
+  test.each([
+    ["kararnamenin sayısı esas sayılmaz", "Anayasa Mahkemesinin iptal kararı üzerine 15/6/2012 tarihli ve 2012/3305 sayılı Bakanlar Kurulu Kararı ile tutar yeniden belirlenmiştir.", 0],
+    ["kanunun ardından günü yazılmamış iptal", "1/7/2022 tarihli ve 7417 sayılı Kanunla bu fıkra değiştirilmiş, bu değişiklik Anayasa Mahkemesince iptal edilmiştir.", 1],
+    ["yürürlüğü durdurma", "Anayasa Mahkemesinin 6/2/2024 tarihli ve E.: 2024/1 sayılı Kararı ile bu fıkranın yürürlüğünün durdurulmasına karar verilmiştir.", 0],
+  ])("okunamayan iptal sayılır, uydurulmaz: %s", (_ad, tanim, kayit) => {
+    const t = dipnotlu(tanim);
+    expect(t.kayitlar).toHaveLength(kayit);
+    expect(t.kayitlar.every((k) => k.degistiren.tur !== "aym")).toBe(true);
+    expect(t.okunamayan.map((o) => o.madde)).toEqual(["5"]);
+  });
+
+  test.each(["iptali istemi reddedilmiştir", "iptal talebinin reddine karar verilmiştir", "yürürlüğünün durdurulması isteminin reddine karar verilmiştir"])("reddedilen_istem_kayit_da_eksik_de_degildir: %s", (soz) => {
+    const t = dipnotlu(`Anayasa Mahkemesinin 4/7/2013 tarihli ve E.: 2012/100, K.: 2013/84 sayılı Kararı ile bu fıkranın ${soz}.`);
+    expect([t.kayitlar, t.okunamayan]).toEqual([[], []]);
+  });
+
+  // Söz yalnız kendi bölümündeki düzenlemeye yazılır; okunamayan düzenleme sayılır.
+  const AYM = (gun: string, e: string, k: string) => `${gun} tarihli ve E.: ${e}, K.: ${k} sayılı Kararı ile`;
+  test.each<[string, string, string[], (string | null)[][], number]>([
+    ["iki kanunun ayrı ibareleri", "Bu maddede yer alan “altı ay” ibaresi, 1/2/2010 tarihli ve 6000 sayılı Kanunla “bir yıl” şeklinde, “üç yıl” ibaresi 3/3/2013 tarihli ve 6400 sayılı Kanunla “beş yıl” şeklinde değiştirilmiştir.", ["6000", "6400"], [["degisik", null, "altı ay", "bir yıl"], ["degisik", null, "üç yıl", "beş yıl"]], 0],
+    ["ilk kanunun şekli yazılmamış", "Bu fıkradaki “100” rakamı, 1/2/2010 tarihli ve 6000 sayılı Kanunun 5 inci maddesiyle “200”, 3/3/2013 tarihli ve 6400 sayılı Kanunun 7 nci maddesiyle “300” olarak değiştirilmiştir.", ["6400"], [["degisik", "(1)", null, null]], 1],
+    ["ayrı fıkralar, ortak fiil", "Bu maddenin birinci fıkrası 1/2/2010 tarihli ve 6000 sayılı Kanunla, ikinci fıkrası ise 3/3/2013 tarihli ve 6400 sayılı Kanunla değiştirilmiştir.", ["6400"], [["degisik", null, null, null]], 1],
+    ["iki ibare eklenmiş", "Bu fıkraya, 1/2/2010 tarihli ve 6000 sayılı Kanunun 5 inci maddesiyle “gerçek” ibaresinden sonra gelmek üzere “veya tüzel” ibaresi, 3/3/2013 tarihli ve 6400 sayılı Kanunun 7 nci maddesiyle de “kişi” ibaresinden sonra gelmek üzere “ya da kurum” ibaresi eklenmiştir.", ["6400"], [["ek", "(1)", null, "ya da kurum"]], 1],
+    ["iki karar", `Anayasa Mahkemesinin ${AYM("5/7/2018", "2017/120", "2018/75")} bu fıkranın birinci cümlesi ve ${AYM("17/1/2019", "2018/90", "2019/5")} de ikinci cümlesi iptal edilmiştir.`, ["E. 2018/90, K. 2019/5"], [["iptal", "ikinci cümle", null, null]], 1],
+    ["eklenmiş fıkrayı değiştiren kanun", "1/7/2022 tarihli ve 7417 sayılı Kanunun 5 inci maddesiyle, 1/1/2000 tarihli ve 4500 sayılı Kanunla eklenen fıkrada yer alan “a” ibaresi “b” şeklinde değiştirilmiştir.", ["7417"], [["degisik", null, "a", "b"]], 0],
+    ["fıkranın eski kaynağı", "1/2/2010 tarihli ve 6000 sayılı Kanunla eklenen bu fıkra, 3/3/2013 tarihli ve 6400 sayılı Kanunla değiştirilmiştir.", ["6400"], [["degisik", "(1)", null, null]], 0],
+    ["kaldıran kanun yazılmamış", "1/2/2010 tarihli ve 6000 sayılı Kanunla eklenen (a) bendi ile 3/3/2013 tarihli ve 6400 sayılı Kanunla eklenen (b) bendi yürürlükten kaldırılmıştır.", [], [], 1],
+    ["kaldıran kanun yazılmamış, tek kanun", "1/2/2010 tarihli ve 6000 sayılı Kanunla eklenen bu fıkra yürürlükten kaldırılmıştır.", [], [], 1],
+    ["kanunla yapılan değişiklik", "1/2/2010 tarihli ve 6000 sayılı Kanunla getirilen düzenleme ile bu fıkra değiştirilmiştir.", ["6000"], [["degisik", "(1)", null, null]], 0],
+    ["kanunun gazetesi ayrı düzenleme değildir", "1/7/2022 tarihli ve 7417 sayılı Kanunun 5 inci maddesiyle bu fıkrada yer alan “a” ibaresi “b” şeklinde değiştirilmiş, Kanun 5/7/2022 tarihli ve 31887 sayılı Resmî Gazete’de yayımlanmıştır.", ["7417"], [["degisik", "(1)", "a", "b"]], 0],
+  ])("birden çok düzenlemeli dipnot: %s", (_ad, tanim, nolar, beklenen, okunamayan) => {
+    const t = dipnotlu(tanim);
+    expect(t.kayitlar.map((k) => k.degistiren.no)).toEqual(nolar);
+    expect(islemler(t)).toEqual(beklenen);
+    expect(t.okunamayan).toHaveLength(okunamayan);
+  });
+
+  test("notu_okunan_iptali_gunsuz_anan_dipnot_okunamayan_sayilmaz", () => {
+    const t = dipnotlu("Anayasa Mahkemesince iptal edilen bu fıkra 1/7/2022 tarihli ve 7417 sayılı Kanunun 5 inci maddesiyle yeniden düzenlenmiştir.", "Madde 5 – (1) (İptal: Anayasa Mahkemesinin 5/7/2018 tarihli ve E.: 2017/120, K.: 2018/75 sayılı Kararı ile.) Birinci.[1]");
+    expect(t.kayitlar.map((k) => k.degistiren.no)).toEqual(["E. 2017/120, K. 2018/75", "7417"]);
+    expect(t.okunamayan).toEqual([]);
+  });
+
+  // Resmî Gazete günü ve sayısı; yürürlük günü yalnız yazılıysa, hesaplanmaz.
+  const KARAR = "Anayasa Mahkemesinin 14/1/2015 tarihli ve E.: 2014/100, K.: 2015/6 sayılı Kararı ile";
+  test.each<[string, string, unknown, (string | null)[][]]>([
+    ["gazetenin günü ve süre", `${KARAR} bu fıkra iptal edilmiş olup, iptal hükmünün, Kararın Resmî Gazete’de yayımlandığı 13/3/2015 tarihinden başlayarak altı ay sonra yürürlüğe girmesi hüküm altına alınmıştır.`, { gun: "2015-03-13", sayi: null }, [[null, "iptal hükmünün, Kararın Resmî Gazete’de yayımlandığı 13/3/2015 tarihinden başlayarak altı ay sonra yürürlüğe girmesi"]]],
+    ["ayraçta yazılı yürürlük günü", `${KARAR} bu fıkra iptal edilmiştir. Kararın Resmî Gazete’de yayımlandığı 13/3/2015 tarihinden başlayarak altı ay sonra (13/9/2015) yürürlüğe girer.`, { gun: "2015-03-13", sayi: null }, [["2015-09-13", "Kararın Resmî Gazete’de yayımlandığı 13/3/2015 tarihinden başlayarak altı ay sonra (13/9/2015) yürürlüğe girer"]]],
+    ["gazetenin sayısı", `${KARAR} bu fıkra iptal edilmiş, Karar 13/3/2015 tarihli ve 29294 sayılı Resmî Gazete’de yayımlanmıştır.`, { gun: "2015-03-13", sayi: "29294" }, []],
+    ["gazete kısaltması, günü önde", `${KARAR.replace(" ile", "")} (24/11/2015 tarihli ve 29542 sayılı R.G.) ile bu fıkra iptal edilmiştir.`, { gun: "2015-11-24", sayi: "29542" }, []],
+    ["gazete kısaltması", `${KARAR} bu fıkra iptal edilmiştir (RG: 13/3/2015-29294).`, { gun: "2015-03-13", sayi: "29294" }, []],
+    ["yürürlüğe girdiği gün", `${KARAR} bu fıkra iptal edilmiş olup iptal kararı 13/9/2015 tarihinde yürürlüğe girmiştir.`, null, [["2015-09-13", "iptal kararı 13/9/2015 tarihinde yürürlüğe girmiştir"]]],
+    ["ikisi de yazılmamış", `${KARAR} bu fıkra iptal edilmiştir.`, null, []],
+    ["karardan önceki gün gazetenin değildir", `${KARAR} 1/2/2010 tarihli ve 27480 sayılı Resmî Gazete’de yayımlanan hüküm iptal edilmiştir.`, null, []],
+    // Başka hükmün günü iptalin yürürlüğü diye verilmez: söz kalır, gün null'dır.
+    ["yeni hükmün yürürlüğü", `${KARAR} bu fıkra iptal edilmiş; 6728 sayılı Kanunla yeniden düzenlenen fıkra ise 1/1/2017 tarihinde yürürlüğe girmiştir.`, null, [[null, "6728 sayılı Kanunla yeniden düzenlenen fıkra ise 1/1/2017 tarihinde yürürlüğe girmiştir"]]],
+    ["iptal edilen cümlenin gireceği gün", `${KARAR} bu fıkranın 1/1/2016 tarihinde yürürlüğe girecek olan ikinci cümlesi iptal edilmiştir.`, null, [[null, `${KARAR} bu fıkranın 1/1/2016 tarihinde yürürlüğe girecek`]]],
+    ["«olan» yazılmamış", `${KARAR} bu fıkranın 1/1/2016 tarihinde yürürlüğe girecek ikinci cümlesi iptal edilmiştir.`, null, [[null, `${KARAR} bu fıkranın 1/1/2016 tarihinde yürürlüğe girecek`]]],
+    ["«öngörülen»", `${KARAR} 1/1/2016 tarihinde yürürlüğe girmesi öngörülen bu fıkra iptal edilmiştir.`, null, [[null, `${KARAR} 1/1/2016 tarihinde yürürlüğe girmesi`]]],
+    ["kararnameyle yeniden düzenlenen hüküm", `${KARAR} bu fıkra iptal edilmiştir. 1 sayılı Cumhurbaşkanlığı Kararnamesi ile yeniden düzenlenen hüküm 10/7/2018 tarihinde yürürlüğe girmiştir.`, null, [[null, "1 sayılı Cumhurbaşkanlığı Kararnamesi ile yeniden düzenlenen hüküm 10/7/2018 tarihinde yürürlüğe girmiştir"]]],
+    ["iptal üzerine eklenen hüküm", `${KARAR} bu fıkra iptal edilmiştir. İptal üzerine eklenen ikinci cümle 1/1/2017 tarihinde yürürlüğe girmiştir.`, null, [[null, "İptal üzerine eklenen ikinci cümle 1/1/2017 tarihinde yürürlüğe girmiştir"]]],
+    ["karardan önceki gün", `${KARAR} 1/1/2014 tarihinde yürürlüğe girmiş olan bu fıkra iptal edilmiştir.`, null, [[null, `${KARAR} 1/1/2014 tarihinde yürürlüğe girmiş`]]],
+    ["karardan önceki gün, sahibi karar gibi", `${KARAR} bu fıkra iptal edilmiştir. Karar 1/1/2014 tarihinde yürürlüğe girer.`, null, [[null, "Karar 1/1/2014 tarihinde yürürlüğe girer"]]],
+    ["önce hükmün, sonra kararın günü", `${KARAR} 1/1/2014 tarihinde yürürlüğe girmiş olan bu fıkra iptal edilmiştir. Karar 13/9/2015 tarihinde yürürlüğe girer.`, null, [["2015-09-13", "Karar 13/9/2015 tarihinde yürürlüğe girer"]]],
+    ["girmek üzere", `${KARAR} bu fıkra, 13/9/2015 tarihinde yürürlüğe girmek üzere iptal edilmiştir.`, null, [["2015-09-13", `${KARAR} bu fıkra, 13/9/2015 tarihinde yürürlüğe girmek üzere`]]],
+    ["iptaline ve girmesine karar", `${KARAR} 213 sayılı Kanunun bu fıkrasının iptaline ve kararın 13/9/2015 tarihinde yürürlüğe girmesine karar verilmiştir.`, null, [["2015-09-13", "kararın 13/9/2015 tarihinde yürürlüğe girmesine"]]],
+    ["sonraki kanunun yürürlüğü karara yazılmaz", `${KARAR} bu fıkra iptal edilmiş, 1/7/2022 tarihli ve 7417 sayılı Kanunla yeniden düzenlenen fıkra 1/1/2023 tarihinde yürürlüğe girmiştir.`, null, []],
+  ])("iptal kararının gazetesi ve yürürlüğü: %s", (_ad, tanim, gazete, yururluk) => {
+    const k = dipnotlu(tanim).kayitlar[0]!;
+    expect([k.tarih, k.degistiren.no]).toEqual(["2015-01-14", "E. 2014/100, K. 2015/6"]);
+    expect(k.resmiGazete).toEqual(gazete);
+    expect(k.yururluk).toEqual(yururluk.map(([gun, metin]) => ({ gun, metin, maddeler: "5" })));
+  });
+
+  test("ayractaki_iptalin_yururluk_gunu_ve_gazetesi", () => {
+    // 3346 m.12
+    const t = kur([
+      ["12", "Madde 12 – (İptal: Anayasa Mah. 28.1.1988 tarih ve E. 1987/12, K. 1988/3 sayılı Kararı ile. Bu karar 7.4.1989 tarihinde yürürlüğe girecektir.)"],
+      ["13", "Madde 13 – (İptal: Anayasa Mahkemesinin 4/10/2018 tarihli ve 30555 sayılı Resmî Gazete’de yayımlanan 5/7/2018 tarihli ve E.: 2017/120, K.: 2018/75 sayılı Kararı ile.)"],
+    ]);
+    expect(t.kayitlar.map((k) => [k.tarih, k.degistiren.no, k.resmiGazete, k.yururluk])).toEqual([
+      ["1988-01-28", "E. 1987/12, K. 1988/3", null, [{ gun: "1989-04-07", metin: "Bu karar 7.4.1989 tarihinde yürürlüğe girecektir", maddeler: "12" }]],
+      ["2018-07-05", "E. 2017/120, K. 2018/75", { gun: "2018-10-04", sayi: "30555" }, []],
+    ]);
+  });
+
+  test("ayni_kararin_yururluk_sozu_bir_kez_yazilir", () => {
+    const tanim = `${KARAR} bu fıkra iptal edilmiştir. Karar 13/9/2015 tarihinde yürürlüğe girer.`;
+    const t = kur([["5", "Madde 5 – (1) Birinci.[1]\n(2) İkinci.[2]"], ["6", "Madde 6 – Metin.[1]"]], `[1] ${tanim}\n[2] ${tanim}`);
+    expect(t.kayitlar).toHaveLength(1);
+    expect(t.kayitlar[0]!.yururluk.map((y) => [y.gun, y.maddeler])).toEqual([["2015-09-13", "5"], ["2015-09-13", "6"]]);
+  });
+
+  test("koseli_ayracsiz_sayfa_dipnotu_okunur", () => {
+    // 2981 m.14 ve geçici 4: sayfanın altındaki dipnot metnin içinde kalmıştır.
+    const t = kur([["4", "Geçici Madde 4 – Metin.\n——————————\n(1) Bu kısım 18/5/1987 tarih ve 3366 sayılı Kanunun 10 uncu maddesiyle değiştirilmiştir.\n(2) Bu cümlede yeralan \"İstanbul ve\" ibaresi, Ana.mah.nin 28/6/1989 tarih ve E: 1988/61, K: 1989/28 sayılı Kararıyla iptal edilmiştir.\n6360\n(3) Bu Kanunun 5 inci maddesi 1/7/1990 tarihli ve 3650 sayılı Kanunla değiştirilmiştir."]]);
+    expect(t.kayitlar.map((k) => [k.tarih, `${k.degistiren.tur} ${k.degistiren.no}`, k.degisiklikler.map((d) => [d.tur, d.eski])])).toEqual([
+      ["1987-05-18", "kanun 3366", [["degisik", null]]],
+      ["1989-06-28", "aym E. 1988/61, K. 1989/28", [["iptal", "İstanbul ve"]]],
+    ]);
+  });
+
   test("canli_metnin_sonundaki_dipnot_blogu_maddeden_ayrilir", () => {
     const t = kur([
       ["1", "Madde 1 – Metin.[1]"],
@@ -192,6 +364,22 @@ describe("tarihceKur", () => {
     ]);
     expect(oz(t)).toEqual([["2010-02-01", "kanun 6000", "1:degisik"]]);
     expect(t.kayitlar[0]!.degisiklikler[0]).toMatchObject({ eski: "özürlü", yeni: "engelli" });
+  });
+
+  // Açılış ayracı yazılmamış notlar, kaynağın yazımıyla.
+  test.each<[string, string, string[][]]>([
+    ["2876 m.5", "Madde 5 – (Değişik: 26/8/1993 - KHK - 519/2 md.) İptal: Anayasa Mahkemesinin 25/11/1993 tarihli ve E.1993/51, K.1993/53 sayılı Kararı ile.)", [["1993-08-26", "khk 519", "5:degisik[maddenin bütünü]"], ["1993-11-25", "aym E. 1993/51, K. 1993/53", "5:iptal[maddenin bütünü]"]]],
+    ["5402 m.2", "Madde 5 – (1) Birinci.[3]\n(2) İptal: (Anayasa Mahkemesinin 11/6/2009 tarihli ve E.:2006/42, K.: 2009/73 sayılı Kararı ile.)", [["2009-06-11", "aym E. 2006/42, K. 2009/73", "5:iptal[(2)]"]]],
+    ["926 ek m.3", "Madde 5 – (Ek: 1/2/1980 – 2200/1 md.) Metin. (Ek fıkra: 9/4/1990 – KHK – 418/19 md.); Mülga: 13/7/1993 – KHK – 486/27 md.)", [["1980-02-01", "kanun 2200", "5:ek[maddenin bütünü]"], ["1990-04-09", "khk 418", "5:ek[fıkra]"], ["1993-07-13", "khk 486", "5:mulga"]]],
+    ["2004 m.150/b", "Kiracılara haber verme:\nMadde 5 – Ek: 18/2/1965-538/72 md.; Değişik: 6/6/1985-3222/18 md.) Rehin.", [["1965-02-18", "kanun 538", "5:ek[maddenin bütünü]"], ["1985-06-06", "kanun 3222", "5:degisik[maddenin bütünü]"]]],
+    ["4071 m.8", "Madde 5 – Harca esas değerdir. Ek: 29/6/2001 - 4707/6 md.) Devir bedelinin hesabı.", [["2001-06-29", "kanun 4707", "5:ek"]]],
+    ["6802 m.29", "Madde 5 – İstisnalar:\ns) Ek : 20/6/2001 - 4684/20 md.) Kazançlar.\nt) (Ek : 28/6/2001 - 4697/1 md.) Başka.", [["2001-06-20", "kanun 4684", "5:ek[s)]"], ["2001-06-28", "kanun 4697", "5:ek[t)]"]]],
+    ["2981 m.18", "Madde 5 – Bedel.\ne) Birinci ve İkinci fıkralar Mülga : 18/5/1987 - 3366/6 md.) (Ek fıkralar : 18/5/1987 - 3366/6 md.) Kapsam.", [["1987-05-18", "kanun 3366", "5:mulga[birinci ve ikinci fıkralar] 5:ek[fıkralar]"]]],
+    ["ayracı tam not", "Madde 5 – (Ek: 1/2/2010-6000/1 md.; Mülga: 3/3/2013-6400/2 md.) Metin. Ek: 5/5/2015 tarihli çizelge (1) uygulanır.", [["2010-02-01", "kanun 6000", "5:ek[maddenin bütünü]"], ["2013-03-03", "kanun 6400", "5:mulga[maddenin bütünü]"]]],
+  ])("acilis_ayraci_yazilmamis_not_okunur: %s", (_ad, metin, beklenen) => {
+    const t = kur([["5", metin]], "");
+    expect(oz(t)).toEqual(beklenen);
+    expect(t.okunamayan).toEqual([]);
   });
 
   test("tarife_ve_islenemeyen_hukum_son_maddenin_sayilmaz", () => {
@@ -207,6 +395,24 @@ describe("tarihceKur", () => {
       ["2015-05-05", "kanun 6600", "null:degisik[kanuna işlenemeyen hüküm] null:ek[kanuna işlenemeyen hüküm]"],
     ]);
     expect(t.ikiMetinli).toEqual([]);
+  });
+
+  test("duzenlemesi_yazilmamis_itibariyla_gunu_kabul_gunu_sayilmaz", () => {
+    // 3332 m.5
+    const t = kur([["5", "Madde 5 – (Mülga: 31/12/1989 tarih itibarı ile)"], ["6", "Madde 6 – (Mülga:1/1/1990 tarihi itibariyle) Metin."], ["7", "Madde 7 – (Mülga: 3/3/2013-6400/2 md.)"]]);
+    expect(t.kayitlar.map((k) => [k.tarih, k.gunTuru, k.degistiren.no])).toEqual([["1989-12-31", null, null], ["1990-01-01", null, null], ["2013-03-03", "kabul", "6400"]]);
+  });
+
+  test("itibariyla_gununun_ardindaki_duzenleme_okunur", () => {
+    // 3332 m.5: önce kaldırmanın günü, sonra kaldıran düzenleme.
+    const t = kur([["5", "Madde 5 – Finansman güçlüğü.\na, b – (Mülga: 31/12/1989 tarih itibarı ile; 25/3/1987 - 3332/Geçici 1 md.)\nc) Karar.\nd, e, f, g – (Mülga:31/12/1989 tarih itibarı ile; 25/3/1987 - 3332/Geçici 1 md.)"], ["6", "Madde 6 – (Ek fıkra: 1/1/1990 tarihi itibariyle; 5/5/1989-3500/2 md.; Mülga: 3/3/2013-6400/2 md.)"]]);
+    expect(t.kayitlar.map((k) => [k.tarih, k.gunTuru, k.degistiren.no, k.degisiklikler.map((d) => `${d.madde}:${d.tur}`).join(" "), k.yururluk])).toEqual([
+      ["1987-03-25", "kabul", "3332", "5:mulga 5:mulga", [{ gun: "1989-12-31", metin: "31/12/1989 tarih itibarı ile", maddeler: "5" }]],
+      ["1989-05-05", "kabul", "3500", "6:ek", [{ gun: "1990-01-01", metin: "1/1/1990 tarihi itibariyle", maddeler: "6" }]],
+      ["2013-03-03", "kabul", "6400", "6:mulga", []],
+    ]);
+    expect(t.okunamayan).toEqual([]);
+    expect(t.kayitlar[0]!.degisiklikler[0]!.not).toBe("Mülga: 31/12/1989 tarih itibarı ile; 25/3/1987 - 3332/Geçici 1 md.");
   });
 
   test("topluca_baslik_aradaki_maddeye_de_dokunur", () => {
@@ -229,7 +435,52 @@ describe("tarihceKur", () => {
   });
 });
 
+describe("Anayasa Mahkemesi kararı yalnız çizelgede", () => {
+  test("basligi_olmayan_cizelge_okunur_kararin_gunu_hucreden_alinir", () => {
+    // 7085 sayılı Kanunun çizelgesi: «… GÖSTERİR LİSTE» başlığı yok, sütun adlarıyla başlıyor.
+    const t = kur([
+      ["1", "Madde 1 – (1) Metin.\n(2) (İptal: Anayasa Mahkemesinin 9/11/2022 tarihli ve E: 2018/80, K: 2022/136 sayılı Kararı ile.)"],
+      [null, "Değiştiren Kanunun/ İptal Eden Anayasa Mahkemesi Kararının Numarası\n7085 sayılı Kanunun değişen veya iptal edilen maddeleri\nYürürlüğe Giriş Tarihi\nAnayasa Mahkemesinin 9/11/2022 Tarihli ve E: 2018/80, K: 2022/136 Sayılı Kararı\n1,3,4,5\n20/7/2023\n1 inci maddenin ikinci fıkrası\n20/7/2023\ntarihinden başlayarak dokuz ay sonra\n(20/4/2024)\nAnayasa Mahkemesi’nin 18/7/2012 tarihli ve E.: 2011/113\nK.: 2012/108 sayılı Kararı\n12\n1/7/2013"],
+    ]);
+    expect(t.cizelge).toBe("okundu");
+    expect(t.okunamayan).toEqual([]);
+    expect(t.kayitlar.map((k) => [k.tarih, k.gunTuru, k.degistiren.no, k.degisiklikler.length, k.yururluk.map((y) => [y.gun, y.maddeler])])).toEqual([
+      ["2012-07-18", "karar", "E. 2011/113, K. 2012/108", 0, [["2013-07-01", "12"]]],
+      ["2022-11-09", "karar", "E. 2018/80, K. 2022/136", 1, [["2023-07-20", "1,3,4,5"], ["2024-04-20", "1 inci maddenin ikinci fıkrası"]]],
+    ]);
+  });
+
+  test("kanun_metnindeki_benzer_soz_cizelge_sayilmaz", () => {
+    expect(cizelgeyiBul("Madde 5 – Değiştiren kanunun numarası ile yürürlüğe giriş tarihi yazılır.")).toBeNull();
+    expect(cizelgeyiBul("Değiştiren Kanunun/KHK’nin Numarası\n209 Sayılı Kanunun Değişen Maddeleri\nYürürlüğe Giriş\nTarihi\n641\n1\n6/7/1965")).toBe("\n641\n1\n6/7/1965");
+  });
+
+  test.each<[string, string[], string[]]>([
+    ["44 ve Ek Madde 12", ["44", "ek 12"], ["12", "ek 44", "4"]],
+    ["3, 4, Geçici Madde 1", ["3", "4", "geçici 1"], ["1", "34"]],
+    ["28/a", ["28", "28/A"], ["28/B", "2"]],
+    ["12 nci maddenin ikinci fıkrası", ["12"], ["1", "2", "ek 12"]],
+    ["28, (8) sayılı Tarife", ["28"], ["8"]],
+    ["6 Sayılı Tarife", [], ["6"]],
+    ["1 ila 4,5,7", ["1", "3", "4", "5", "7"], ["6", "geçici 3"]],
+    ["Geçici Madde 1, 2", ["geçici 1", "geçici 2", "2"], ["1"]], // «2» hangisi belirsiz: ikisinde de gösterilir
+    ["Muvakkat Madde 4, Mükerrer 138", ["geçici 4", "mükerrer 138"], ["4"]],
+  ])("çizelge hücresi maddeyi anıyor mu: %s", (hucre, evet, hayir) => {
+    expect(evet.filter((m) => !cizelgedeAnilir(hucre, maddeNoCoz(m)!))).toEqual([]);
+    expect(hayir.filter((m) => cizelgedeAnilir(hucre, maddeNoCoz(m)!))).toEqual([]);
+  });
+});
+
 describe("günü ya da numarası bilinmeyen kayıt", () => {
+  test("hucreleri_bos_karar_satiri_notu_varsa_eksik_sayilmaz", () => {
+    // 7083: çizelgede kararın günü ve sayısı var, madde ve yürürlük hücresi boş.
+    const satir = "Anayasa Mahkemesi’nin 13/10/2022 tarihli ve E.: 2018/78, K.: 2022/114 sayılı Kararı ile.";
+    const notlu = kur([["1", "Madde 1 – (İptal: Anayasa Mahkemesinin 13/10/2022 tarihli ve E.: 2018/78, K.: 2022/114 sayılı Kararı ile.)"]], null, satir);
+    expect(notlu).toMatchObject({ cizelge: "okundu", okunamayan: [], kayitlar: [{ tarih: "2022-10-13", yururluk: [], degisiklikler: [{ tur: "iptal" }] }] });
+    // Kararın notu yoksa satır okunamamıştır.
+    expect(kur([["1", "Madde 1 – Metin."]], null, satir)).toMatchObject({ cizelge: "okunamadi", okunamayan: [{ not: "çizelge: 2022/114" }], kayitlar: [] });
+  });
+
   test("numarasi_da_degisikligi_de_olmayan_kayit_yazilmaz", () => {
     const t = kur([["1", "Madde 1 – (Değişik: 15/5/2008-5763/1 md.) Metin."]], null, "Anayasa Mahkemesi Kararının Numarası\n4857 Sayılı Kanunun Değiştirilen Maddeleri\n1.\n5763\n26/5/2008\n26/5/2008\n1\nAnayasa Mahkemesinin 3 üncü maddeyi iptal eden kararı\n3\n1/1/2009");
     expect(t.kayitlar).toHaveLength(1);
@@ -287,6 +538,50 @@ describe("cizelgeOku", () => {
       ["5281", "13", null, "1/1/2005 tarihinden geçerli olmak üzere 31/12/2004"],
       ["6487", "28", "2013-08-13", "13/2/2013 tarihinden başlayarak altı ay sonra (13/8/2013)"],
     ]);
+  });
+
+  test("satira_bolunmus_yururluk_sozu_maddeye_karismaz", () => {
+    // 7084 ve 7085'in çizelgeleri
+    expect(oku(["7079", "1, 3", "Kararın Resmî Gazete’de yayımlanmasından başlayarak", "dokuz ay sonra", "(9/2/2024)", "2", "20/7/2023", "tarihinden başlayarak dokuz ay sonra", "(20/4/2024)"])).toEqual([
+      ["7079", "1, 3", "2024-02-09", "Kararın Resmî Gazete’de yayımlanmasından başlayarak dokuz ay sonra (9/2/2024)"],
+      ["7079", "2", "2024-04-20", "20/7/2023 tarihinden başlayarak dokuz ay sonra (20/4/2024)"],
+    ]);
+  });
+
+  test("yil_yazim_hatasi_gun_diye_verilmez", () => {
+    // 500 sayılı Kanunun çizelgesi: 1975 yerine 1875 yazılmış.
+    expect(oku(["2106", "Geçici Madde 2", "1/3/1875", "2449", "7", "1/3/1975"])).toEqual([["2106", "Geçici Madde 2", null, "1/3/1875"], ["2449", "7", "1975-03-01", "1/3/1975"]]);
+  });
+
+  test("gunu_bos_hucreden_sonra_gelen_sayi_kanun_numarasi_olabilir_gun_yazilmaz", () => {
+    const son = 1535;
+    expect(oku(["5378", "108", "903", "5", "24/7/1967"], [], son)).toEqual([["5378", "108 | 903 | 5", null, "24/7/1967"]]);
+    // Tek sayılık ve virgüllü madde hücresinde kuşku yoktur; sıra numaralı düzende satırın sonu bellidir.
+    expect(oku(["6552", "903", "24/7/1967"], [], son)).toEqual([["6552", "903", "1967-07-24", "24/7/1967"]]);
+    expect(oku(["6552", "108, 903", "5", "24/7/1967"], [], son)).toEqual([["6552", "108, 903 | 5", "1967-07-24", "24/7/1967"]]);
+    expect(oku(["1.", "5378", "7/7/2005", "7/7/2005", "108", "903"], [], son)).toEqual([["5378", "108 | 903", "2005-07-07", "7/7/2005"]]);
+  });
+
+  test("sira_numarasi_olmayan_cizelgede_noktali_sayi_dusmez", () => {
+    expect(oku(["6552", "36", "11/9/2014", "4.", "7061", "3", "5/12/2017"])).toEqual([
+      ["6552", "36", "2014-09-11", "11/9/2014"],
+      ["6552", "4.", null, null],
+      ["7061", "3", "2017-12-05", "5/12/2017"],
+    ]);
+  });
+
+  test("ayracli_gunle_biten_madde_hucresi_gun_sayilmaz", () => {
+    expect(oku(["6552", "Geçici Madde 5 (1/7/2012)", "7061", "3", "5/12/2017"])).toEqual([["6552", "Geçici Madde 5 (1/7/2012)", null, null], ["7061", "3", "2017-12-05", "5/12/2017"]]);
+    expect(oku(["6552", "Geçici Madde 5 (1/7/2012)", "11/9/2014"])).toEqual([["6552", "Geçici Madde 5 (1/7/2012)", "2014-09-11", "11/9/2014"]]);
+    // Madde hücresinden sonra gelen aynı yazım yürürlüktür.
+    expect(oku(["6552", "5", "Geçici Madde 5 (1/7/2012)"])).toEqual([["6552", "5", "2012-07-01", "Geçici Madde 5 (1/7/2012)"]]);
+  });
+
+  test("cizelgeden_sonraki_ek_cetvel_son_kanuna_yazilmaz", () => {
+    const son = ["7061", "3", "2017-12-05", "5/12/2017"];
+    expect(oku(["7061", "3", "5/12/2017", "EK (I) SAYILI CETVEL VE (II) SAYILI LİSTE", "Kadro", "1/1/2020"])).toEqual([son]);
+    // Ardından günü gelen hücre çizelgenin satırıdır.
+    expect(oku(["7061", "3", "5/12/2017", "EK (I) SAYILI CETVEL", "1/1/2020"])).toEqual([son, ["7061", "EK (I) SAYILI CETVEL", "2020-01-01", "1/1/2020"]]);
   });
 
   test("cumhurbaskani_karari_kanun_sayilmaz", () => {
@@ -431,5 +726,28 @@ describe("cizelgeOku", () => {
     };
     olc(200);
     expect(olc(8000)).toBeLessThan(4000);
+  });
+
+  // Mahkeme kararını okuyan kalıplar: yinelenen kötü girdide süre katlanmaz.
+  test.each([
+    ["mahkeme adı", "anayasa mahkemesinin "],
+    ["iptal ve mahkeme", "iptal anayasa mah. "],
+    ["sayılar", "anayasa mah e. 2020/1, k. 2020/2 sayılı ve "],
+    ["gün ve karar", "anayasa mahkemesinin 1/1/2020 tarihli kararı "],
+    ["gün ve esas", "1/1/2020 tarihli ve 2020/1 e., 2020/2 k. "],
+    ["gazete", "anayasa mah 1/1/2020 tarihli ve 30000 sayılı resmî gazete "],
+    ["yürürlük", "anayasa mah 1/1/2020 tarihli ve e. olup yürürlüğe girer; "],
+    ["ayraçta iptal", "(iptal anayasa mah 1/1/2020 tarihli ve e.; "],
+    ["sayfa dipnotu", "\n——————\n(1) a\n(2) b"],
+    ["çizgi", "\n——————————"],
+    ["çizelge sütunu", "\nDeğiştiren Kanunun Numarası\n"],
+    ["çizelge sütunu, sonu yok", "\nDeğiştiren Kanun "],
+    ["yeniden yürürlük", "(yeniden yürürlük: 1/1/1936-1/1 md.; ihya: "],
+  ])("mahkeme_kararinda_sure_dogrusal: %s", (_ad, parca) => {
+    const kotu = parca.repeat(Math.ceil(200_000 / parca.length));
+    const bas = performance.now();
+    kur([["1", `Madde 1 – Metin.[1] ${kotu}`]], `[1] ${kotu}`);
+    kur([["1", `Madde 1 – (Değişik: ${kotu}`]]);
+    expect(performance.now() - bas).toBeLessThan(4000);
   });
 });

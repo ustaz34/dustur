@@ -17,9 +17,11 @@ uv run --locked pytest
 uv run --locked python ../sources/validate.py
 ```
 
+Tek dosya koşturmak için: `gateway/` içinde `npx vitest run test/<ad>.test.ts`, `adapters-tr/` içinde `uv run --locked pytest tests/<ad>.py`. Kabul betiğinin testleri: `uv run --locked pytest ../tools/kabul`.
+
 Testler hiçbir canlı siteye istek atmaz; yeni test de atmamalıdır. Test verisi yapaydır ya da kişisel veriden arındırılmıştır (`docs/kurulum.md` §C.2).
 
-`gateway/src/uretilen/` ve `contract/araclar.json` elle düzenlenmez. Kaynağını değiştirince üreten komutu koşturup sonucu da commit edin: `npm run manifest`, `npm run kurallar`, `npm run sureler`, `npm run araclar-sozlesme`. CI güncel olup olmadıklarına bakar.
+`gateway/src/uretilen/` ve `contract/araclar.json` elle düzenlenmez. Kaynağını değiştirince üreten komutu koşturup sonucu da commit edin: `npm run manifest`, `npm run kurallar`, `npm run sureler`, `npm run uyum-proje`, `npm run araclar-sozlesme`. CI güncel olup olmadıklarına bakar.
 
 ## Yeni kaynak
 

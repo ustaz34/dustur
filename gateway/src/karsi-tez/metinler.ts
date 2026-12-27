@@ -8,6 +8,7 @@ import type { ArsivSonu } from "./aday";
 import type { Gosterilmeyen } from "./ele";
 import type { GrupImleri } from "./grupla";
 import { ISTISNA_CUMLE_AZAMI } from "./istisna";
+import type { KisaKonu } from "./suzgec";
 
 /** `bas: null`: başlangıcı yok. `sonAltiAy`: yıl verilmedi, yeni kararların dönemi. */
 export type Donem = { bas: string | null; bit: string; sonAltiAy?: boolean };
@@ -89,6 +90,10 @@ export type KapsamDurumu = GrupImleri & {
   tekSoz: boolean;
   /** Aranan sözlerden biri tırnaklı. */
   konuTirnakli: boolean;
+  /** Konu en çok iki söz: kısaltmak önerilmez. */
+  konuKisa: boolean;
+  /** Konu uzunsa önerilecek kısa söz (`suzgec.ts` `kisaKonu`). */
+  kisaKonu: string | null;
   /** Kaynağın YENİ aramada (tarih verilmediyse son 6 ay) bildirdiği toplam; vermediyse `null`. */
   canliToplam: number | null;
   canliDonem: Donem | null;
@@ -478,14 +483,16 @@ function arsivTarihiCumlesi({ sogukSonTarih: { yargitay, danistay }, sonTarihDus
 }
 
 /** Boşluk konunun yazımından geliyor olabilir: ne yazılacağı. Öneri aramayı daraltmaz: tırnak sözcükleri yan yana arattığı, eklenen her sözcük zorunlu olduğu için önerilmez. */
-const yazimOnerisi = ({ konuVar, konuTirnakli, tekSoz }: KapsamDurumu): string =>
+const yazimOnerisi = ({ konuVar, konuTirnakli, tekSoz, konuKisa, kisaKonu }: KapsamDurumu): string =>
   !konuVar
     ? "Yeniden denemek için konu alanına 2–4 sözcük yazın (örn. tahliye taahhüdü)."
     : konuTirnakli
       ? "Tırnaklı söz metinde yan yana aranır: tırnağı kaldırarak yeniden sorun."
       : tekSoz
         ? "Eş anlamlı aranmaz: yazımı denetleyin ya da başka sözcükle yeniden sorun."
-        : "Bütün sözcükler zorunlu arandığı için uzun ya da yazımı hatalı konu boş döner: konuyu en çok 2–4 sözcükle ya da başka sözcüklerle yeniden yazın (örn. tahliye taahhüdü).";
+        : konuKisa
+          ? "Sözcüklerin hepsi zorunlu aranır, eş anlamlısı aranmaz: başka sözcükle yeniden sorun."
+          : `Bütün sözcükler zorunlu arandığı için uzun ya da yazımı hatalı konu boş döner: konuyu en çok 2–4 sözcükle ya da başka sözcüklerle yeniden yazın (örn. ${kisaKonu ?? "tahliye taahhüdü"}).`;
 
 /** Süzgecin kararı saymama nedeni. */
 export const elemeNedeni = ({ yalnizMadde, dislamaVar, tekSoz }: Pick<KapsamDurumu, "yalnizMadde" | "dislamaVar" | "tekSoz">): string =>
@@ -493,14 +500,26 @@ export const elemeNedeni = ({ yalnizMadde, dislamaVar, tekSoz }: Pick<KapsamDuru
     ? "istenen madde metinde kendi kanunuyla birlikte okunamadı"
     : `${tekSoz ? "konu metinde geçmiyor" : "metinde konunun bütün sözcükleri bir arada geçmiyor"}${dislamaVar ? " ya da dışlanan sözcük geçiyor" : ""}`;
 
+/** Boş kalan soru hangi sözle yeniden sorulur. `konu`: aranan sözcükler (dışlananlar ve tırnaklar olmadan), yalnız madde sorulduysa `null`. Kısa konuda sözü mevzuat verir: kanunun terimi kararda da geçer. */
+export const konuYolu = (konu: string | null, konuKisa: boolean, oneri: KisaKonu | null): string =>
+  konu === null
+    ? "konu alanına 2–3 sözcük yazarak yeniden sorun"
+    : konuKisa
+      ? `mevzuat_ara ${JSON.stringify({ ifade: konu })} ile kanundaki sözü ve maddeyi bulup konu ya da maddeler alanıyla yeniden sorun`
+      : oneri === null
+        ? "konuyu gerekçede geçecek 2–3 sözcükle yeniden sorun"
+        : `konunun bütün sözcükleri gerekçenin tek cümlesinde aranır; daha kısa konuyla yeniden sorun (örn. konu: ${JSON.stringify(oneri.konu)}${oneri.atilan.length === 0 ? "" : `; gelen kararda atılan sözcükleri ayrıca arayın: ${oneri.atilan.join(", ")}`})`;
+
 /**
- * Gruplar boş kaldığında yapılacak olan. `kararAra`: `kararAraOnerisi`; kaynak kendi sınırını koyduysa `null` (`karar_ara` da düşer). `gruplanmaz`: yalnız ilgisi ölçülmeyen bir mahkeme soruldu;
- * konuyu başka sözcükle yazmak orada bir şey değiştirmez. `sonucu_okunamadi`: kararlar var, sonuçları metinden okunmalı.
+ * Ana liste boş kaldığında yapılacak olan. `kararAra`: `karar_ara` çağrısı; kaynak kendi sınırını koyduysa `null` (`karar_ara` da düşer). `gruplanmaz`: yalnız ilgisi ölçülmeyen bir mahkeme soruldu;
+ * konuyu başka sözcükle yazmak orada bir şey değiştirmez. `sonucu_okunamadi`: kararlar var, sonuçları metinden okunmalı. `danistay`: okunanların çoğu Danıştay kararıdır; konuyu kısaltmak da listeyi doldurmaz.
+ * `yol`: `konuYolu`.
  */
-export const sonrakiAdim = (kararAra: string | null, durum: "gruplanmaz" | "sonucu_okunamadi" | null): string =>
-  durum === "sonucu_okunamadi" && kararAra !== null
-    ? `sonraki adım: kararları bulmak için ${kararAra}, sonuçlarını karar_getir ile metinden okuyun`
-    : `sonraki adım: ${durum === "gruplanmaz" ? "sorulan mahkemenin kararları ana listeye girmez, aynı konuyu mahkeme yazmadan sorun" : "konuyu gerekçede geçecek 2–3 sözcükle yeniden sorun"}${kararAra === null ? "" : ` ya da bütün künyeler için ${kararAra}`}`;
+export function sonrakiAdim(kararAra: string | null, durum: "gruplanmaz" | "sonucu_okunamadi" | "danistay" | null, yol: string): string {
+  if (durum === "sonucu_okunamadi" && kararAra !== null) return `sonraki adım: kararları bulmak için ${kararAra}, sonuçlarını karar_getir ile metinden okuyun`;
+  if (durum === "danistay" && kararAra !== null) return `sonraki adım: okunan kararların çoğu Danıştay kararıdır, ana listeye girmez; ${kararAra} ile arayıp karar_getir ile metinlerini okuyun`;
+  return `sonraki adım: ${durum === "gruplanmaz" ? "sorulan mahkemenin kararları ana listeye girmez, aynı konuyu mahkeme yazmadan sorun" : yol}${kararAra === null ? "" : ` ya da bütün künyeler için ${kararAra}`}`;
+}
 
 /** Gelen ama sayılmayan kararlar. Hepsi elendiyse konunun yazımı önerilir: kaynak da karar bulmamıştır ya da canlıdan gelenlerde konunun sözcükleri dağınıktır. */
 function elenenCumlesi(d: KapsamDurumu): string | null {

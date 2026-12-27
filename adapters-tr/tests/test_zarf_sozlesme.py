@@ -1131,7 +1131,7 @@ def test_uyum_ozet_alanlari_sema_ve_model_ayni():
         "kimlik", "baslik", "alan", "durum", "bayat", "lisans_gerektirir", "celiski_taramasi", "dayanak_tr_uri", "netlestiren_alanlar",
         "celiski_notu_var", "istisna_sayisi", "parametre_sayisi", "surum",
     }
-    assert set(tanim["properties"]) == beklenen == set(UyumKuralOzeti.model_fields)
+    assert set(tanim["properties"]) == beklenen | {"madde"} == set(UyumKuralOzeti.model_fields)  # madde sonradan eklendi: eski yanıtta yoktur
     assert set(tanim["required"]) == beklenen
     assert tanim["additionalProperties"] is False
 
@@ -1952,6 +1952,21 @@ def test_eski_zarflarda_toplu_alanlari_yazilmaz():
     for ad in sorted(BEKLENEN_GECERLI_ZARF.difference(TOPLU_ZARFLARI)):
         cikti = Zarf.model_validate(_fixture("zarf", ad)).model_dump(mode="json")
         assert not {"dokum", "kalanlar"} & set(cikti), ad
+
+
+def test_tarihce_kaydinin_gazetesi_istege_baglidir():
+    """İptal kararının Resmî Gazete'si notta yazmıyorsa alan hiç yoktur: null yazılmaz ve kabul edilmez."""
+    veri = _fixture("zarf", "gecerli_tarihce")
+    kayitlar = veri["sonuclar"][0]["kayitlar"]
+    cikti = Zarf.model_validate(veri).model_dump(mode="json")["sonuclar"][0]["kayitlar"]
+    assert [k.get("resmi_gazete", "yok") for k in cikti] == [k.get("resmi_gazete", "yok") for k in kayitlar]
+    assert {"gun": "2012-05-05", "sayi": None} in [k.get("resmi_gazete") for k in cikti]
+    dolu = next(k for k in kayitlar if "resmi_gazete" in k)
+    dolu["resmi_gazete"] = {"gun": "2012-05-05", "sayi": "28283"}
+    _zarf_gecerli_olmali(veri, "gazetenin sayısı")
+    for bozuk in (None, {"gun": None, "sayi": None}, {"gun": "2012-05-05"}):
+        dolu["resmi_gazete"] = bozuk
+        _zarf_gecersiz_olmali(veri)
 
 
 def test_kurum_belgesi_is_kaydidir_aday_degildir():

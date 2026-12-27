@@ -54,7 +54,17 @@
               "yer": "(1) SAYILI TARİFE"
             }
           ],
-          "yururluk": []
+          "yururluk": [
+            {
+              "gun": null,
+              "metin": "Kararın Resmî Gazete’de yayımlandığı 5/5/2012 tarihinden başlayarak altı ay sonra yürürlüğe girmesi",
+              "maddeler": "(1) SAYILI TARİFE"
+            }
+          ],
+          "resmi_gazete": {
+            "gun": "2012-05-05",
+            "sayi": null
+          }
         },
         {
           "tarih": "2010-02-01",

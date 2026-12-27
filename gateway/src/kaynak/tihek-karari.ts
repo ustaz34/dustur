@@ -35,8 +35,8 @@ const SAYFA_NO = /^(?:sayfa ?:? ?)?(?:[-–] ?)?[0-9]{1,3}(?: ?\/ ?[0-9]{1,3})?(
 const KACTA_KAC = /^[0-9]{1,2} ?\/ ?([0-9]{1,2})$/;
 /** Sayfanın son sözüne yapışan sayfa numarası: `koruma altına3 / 4`. */
 const YAPISIK_SAYFA = /(?<=\p{Ll}{2})[0-9]{1,2} \/ [0-9]{1,2}$/u;
-/** Kişiyi ya da yerini yazan etiketli satır; bölümlerin içinde yinelenirse de verilmez. Etiketten başka sözü olan satır (`Başvuran, dilekçesinde özetle:`) değildir. */
-const TARAF = /^(?:(?:Başvuran|Başvurucu|Başvuru Sahibi|Mağdur|Şik[aâ]yetçi|Muhatap|Vek[iİ]l|Temsilci|Raportör|Adres)(?:\p{Ll}{1,6})?(?: ?[/,] ?| ve | |$)(?:(?:Kurum|Kişi|Vekil|Temsilci|Kuruluş|Adres|Unvan|Ad|Soyad)(?:\p{Ll}{1,6})?(?: ?[/,] ?| ve | |$))*):/iu;
+/** Kişiyi ya da yerini yazan etiketli satır; bölümlerin içinde yinelenirse de verilmez. Etiketten başka sözü olan satır (`Başvuran, dilekçesinde özetle:`) değildir. `Adres` tek yoldan okunur: `Ad` + `res` de olsa süre her yinelemede katlanırdı. */
+const TARAF = /^(?:(?:Başvuran|Başvurucu|Başvuru Sahibi|Mağdur|Şik[aâ]yetçi|Muhatap|Vek[iİ]l|Temsilci|Raportör|Adres)(?:\p{Ll}{1,6})?(?: ?[/,] ?| ve | |$)(?:(?:Kurum|Kişi|Vekil|Temsilci|Kuruluş|Adres|Unvan|Ad(?!res)|Soyad)(?:\p{Ll}{1,6})?(?: ?[/,] ?| ve | |$))*):/iu;
 /** Karşı oy sayfasının başında yinelenen künye satırı; yalın gün ancak ondan hemen sonraysa öyledir. */
 const YINELENEN = /^(?:Başvuru|Karar|Toplantı) [^:]{2,30}: ?[0-9][ 0-9./-]*$/iu;
 const YALIN_GUN = /^[0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{4}$/;
@@ -167,11 +167,20 @@ const SESSIZ = /^(?:\(?(?:karşı ?oy(?: yazısı| gerekçesi| şerhi)?(?: ekted
 /** İmzadaki ad: her sözü büyük harfle başlar, sözlükte hiçbiri yoktur, hüküm gibi bitmez. */
 const adMi = (x: string): boolean => AD_SATIRI.test(x) && !/[.,;:]$/.test(x) && !ekBaslikMi(x) && !HUKUM_SONU.test(trKucuk(x)) && !/\p{L}/u.test(tihekSozcukleri(x));
 
-/** İmza bloğunun satırları: unvanlar ve onlara bitişik adlar. Ardındaki satır cümleyi sürdüren `Başkanı` imza değildir. Unvana bitişik olmayan ad satırında en az iki söz aranır. */
+/**
+ * İmza bloğunun satırları: unvanlar ve onlara bitişik adlar. Ardındaki satır cümleyi sürdüren `Başkanı` imza değildir; önündeki satırın cümlesi bitmemişken (ad da unvan da değilken) gün ve oy taşıyan «karar
+ * verildi» daha ilerideyse de değildir: imza oylamadan önce gelmez. Unvana bitişik olmayan ad satırında en az iki söz aranır.
+ */
 function imzalar(satirlar: readonly string[]): Set<number> {
   const at = new Set<number>();
+  const unvanlar = satirlar.map(imzaMi);
+  const oylama = unvanlar.includes(true) ? oylamaSonu(satirlar.join("\n")) : -1;
+  let ardi = 0; // satırdan sonraki satırın birleşik metindeki yeri
   satirlar.forEach((x, i) => {
-    if (!imzaMi(x) || /^\p{Ll}/u.test(satirlar[i + 1] ?? "")) return;
+    ardi += x.length + 1;
+    if (!unvanlar[i] || /^\p{Ll}/u.test(satirlar[i + 1] ?? "")) return;
+    const once = satirlar[i - 1] ?? "";
+    if (ardi < oylama && once !== "" && !CUMLE_SONU.test(once) && !unvanlar[i - 1] && !adMi(once)) return;
     at.add(i);
     for (const yon of [-1, 1]) for (let j = i + yon; satirlar[j] !== undefined && (yon === -1 && j === i - 1 ? true : satirlar[j]!.includes(" ")) && adMi(satirlar[j]!); j += yon) at.add(j);
   });

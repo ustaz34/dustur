@@ -2,6 +2,7 @@
 // ayrıntı kodundadır. Saf modüldür (düz Node'da yüklenir): kanarya, zarf ve federasyon `cloudflare:workers`a bağlanmadan aynı kodları okur.
 
 import type { BekciManifestleri } from "./bekci";
+import { KAYNAK_ARIZASI } from "./kaynak/sabitler";
 import { manifestler } from "./manifestler";
 import type { Sebep } from "./tipler";
 
@@ -35,16 +36,33 @@ export const BULTEN_400 = "kaynak bülten isteğini geri çevirdi (HTTP 400)";
 /** Kaynağın geçici olabilecek 400'ü mü? Sayfa ötesi, iki kez alınan 400 ve bültenin 400'ü kesin sayılır. */
 export const gecici400 = (sonuc: CagriDurumu): boolean => !sonuc.tamam && sonuc.sebep === "http_400" && sonuc.ayrinti !== SAYFA_OTESI && sonuc.ayrinti !== IKI_KEZ_400 && sonuc.ayrinti !== BULTEN_400;
 
+/** `zaman_asimi`nın ayrıntısı: kaynak son bir dakikada yanıt vermediği için arşiv yedeği olan bu istek `KISA_BEKLEME_MS`den çok beklenmedi (`bekci.ts`). */
+export const KISA_BEKLENDI = "kisa_beklendi";
+/** İsteğin siteye gittiği andan sayılır; sağlam kaynağın yanıtı birkaç saniyedir. */
+export const KISA_BEKLEME_MS = 8_000;
+
+/** Kaynak yanıt veremiyor mu: istek zaman aşımına uğradı ya da kaynak kendi arızasını bildirdi. İkisi de devreyi açmaz; aynı kaynağa hemen yeniden sormak yalnız bekletir. */
+export const yanitsizMi = (sonuc: CagriDurumu): boolean => !sonuc.tamam && (sonuc.sebep === "zaman_asimi" || sonuc.ayrinti === KAYNAK_ARIZASI);
+
+/** Kaynağın kendi arızasının ve kısa bekleyişin sözü, öbür sonuçlarda `null`: ajan bunları kendi sorgusunun ya da kapının hatası, «kayıt yok» ya da kaynağın son sözü sanmasın. */
+export const YOKLUK_DEGIL = "kaydın olmadığını göstermez, biraz sonra yeniden deneyin";
+export function yanitsizlikNotu(kaynak: string, { ayrinti }: CagriDurumu): string | null {
+  if (ayrinti === KAYNAK_ARIZASI) return `${kaynak}: kaynağın kendi sunucusu hata veriyor, sizin sorgunuzla ilgisi yok; ${YOKLUK_DEGIL}`;
+  if (ayrinti === KISA_BEKLENDI) return `${kaynak}: az önce yanıt vermedi, en çok ${KISA_BEKLEME_MS / 1000} saniye beklendi; ${YOKLUK_DEGIL}`;
+  return null;
+}
+
 const kaynaklar: BekciManifestleri["kaynaklar"] = manifestler.kaynaklar;
 
 /**
  * Bekçinin reddinde zarfa yazılan tek cümle: ne doldu ve ne zaman yeniden denenmeli; ret yoksa `null`. Süre bekletme sınırıdır (`BEKLEME_AZAMI_MS`): `jeton_yok`, önde en az o kadarlık iş var
  * demektir (dolu sıra da 3,5 sn aralıkla ona yakın sürer); erken dönen istek ya yine reddedilir ya da o işlerin arkasında bekler. Jeton kovası olmayan kaynakta bu sınır uygulanmaz: sayı uydurulmaz.
  * `istek_payi`nde beklenecek bir şey yoktur: pay çağrınındır, sonraki çağrı yeni payla başlar.
+ * Kaynağın kendi arızası ve kısa bekleyiş (`yanitsizlikNotu`) ret değildir ama aynı yerden anlatılır.
  */
 export function bekciReddiNotu(kaynak: string, sonuc: CagriDurumu): string | null {
   const kod = bekciReddi(sonuc);
-  if (kod === null) return null;
+  if (kod === null) return yanitsizlikNotu(kaynak, sonuc);
   if (kod === "istek_payi") return `${kaynak}: bu toplu çağrının istek payı doldu; iş kalanlar alanında, hemen yeniden gönderilebilir`;
   const dolan = kod === "jeton_yok" ? "arama ve karar okuma sınırı" : "istek sırası";
   const sure = kaynaklar[kaynak]?.hiz.jeton ? `yaklaşık ${BEKLEME_AZAMI_MS / 1000} sn` : "kısa süre";

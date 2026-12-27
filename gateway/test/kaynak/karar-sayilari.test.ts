@@ -57,3 +57,13 @@ test("uzun ve düşmanca metin çabuk biter", () => {
     expect(performance.now() - basla, s).toBeLessThan(5_000);
   }
 });
+
+test("belgenin kendi yazdığı maske dizisi süreyi katlamaz", () => {
+  // Birleştirme kalıbının iki boşluğu çakışırsa her tekrar süreyi ikiye katlar: 27 tekrar saniyeler, birkaç tekrar fazlası saatler sürer.
+  for (const ayrac of [" ", "  ", " - ", ". ", ""]) {
+    const metin = `[…]${ayrac}`.repeat(27) + "son";
+    const basla = performance.now();
+    expect(sayilariSuz(metin)).toBe(metin);
+    expect(performance.now() - basla, JSON.stringify(ayrac)).toBeLessThan(1_000);
+  }
+});

@@ -15,6 +15,7 @@ import { describe, expect, test } from "vitest";
 
 import { GOVDE_RESIM_UYARISI } from "../../src/govde-resim";
 import { AdaptorHatasi } from "../../src/kaynak/hata";
+import { KAYNAK_ARIZASI } from "../../src/kaynak/sabitler";
 import {
   BELGE_KIMLIGI_KALIBI,
   BELGE_SERVISI_ISARETLERI,
@@ -149,6 +150,16 @@ describe("veriyiAyikla", () => {
       "ayristirma",
       "Sentetik hata: kayıt sayısı sınırı aşıldı",
     ]);
+  });
+
+  // Canlıda görüldü (27 Aralık 2026): Bedesten kendi iç servisi düşünce 200 koduyla bu iletileri verdi. Bizim okuma hatamız değildir.
+  test.each(["Gerçekleştirdiğiniz işlemde Hata Oluştu !:emsal-karar-service null", "Gerçekleştirdiğiniz işlemde Hata Oluştu !:mevzuat-service null", " …:mevzuat-service  null\n"])("kaynagin_kendi_servis_arizasi_ayristirma_degildir %j", async (FMTE) => {
+    for (const FMTY of ["ERROR", "SUCCESS", null]) expect(await sebepAyrinti(() => veriyiAyikla({ data: null, metadata: { FMTY, FMTE } }))).toEqual(["http_503", KAYNAK_ARIZASI]);
+  });
+
+  // Sorguya bağlı ileti ve servis adını yalnız anan ileti olduğu gibi kalır.
+  test.each(["Kayıt sayısı 20'den fazla olamaz", "mevzuat-service null değer kabul etmez", "emsal-karar-service: geçersiz sorgu", "service null"])("sorguya_bagli_fmte_degismez %j", async (FMTE) => {
+    expect(await sebepAyrinti(() => veriyiAyikla({ data: null, metadata: { FMTY: "ERROR", FMTE } }))).toEqual(["ayristirma", FMTE]);
   });
 
   test("test_fmte_dolu_ise_data_olsa_bile_hata", async () => {

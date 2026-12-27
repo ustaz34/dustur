@@ -17,6 +17,7 @@ import { D1_OKUMA_TAHMINI_SOGUK_KUCUK, D1_OKUMA_TAVANI_AYLIK, type SogukKunye } 
 import type { BekciDurumu, CagriIstegi } from "../../src/bekci";
 import type { FederasyonBaglami } from "../../src/federasyon";
 import { kunyeDogrula } from "../../src/kunye-dogrula";
+import { KAYNAK_ARIZASI } from "../../src/kaynak/sabitler";
 import type { CagriSonucu, DogrulamaSonucu, Sebep, Sonuc } from "../../src/tipler";
 import { slug } from "../../src/tr-uri";
 import { Zarf } from "../../src/zarf";
@@ -50,7 +51,7 @@ class SahteBekci {
   }
 }
 const arama = (ogeler: Sonuc[]): CagriSonucu => ({ tamam: true, veri: { ogeler, toplam: ogeler.length, uyarilar: [] } });
-const hata = (sebep: Sebep): CagriSonucu => ({ tamam: false, sebep });
+const hata = (sebep: Sebep, ayrinti?: string): CagriSonucu => ({ tamam: false, sebep, ...(ayrinti === undefined ? {} : { ayrinti }) });
 
 /** Canlı kaynaklar düşük: kunyeCoz'un iki parçası (Bedesten + Yargıtay REST) da erişilemedi. */
 const canliDusuk = (sebep: Sebep = "baglanti_kesildi"): SahteBekci => new SahteBekci().yanit("bedesten", "ara", hata(sebep)).yanit("yargitay", "ara", hata(sebep));
@@ -165,6 +166,19 @@ describe("kunye_dogrula arşiv künye denetimi (Görev 12b)", () => {
     await sogukSatiri({ daire: "3. Hukuk Dairesi" });
     const z2 = gecerli(await kunyeDogrula(baglam(canliDusuk()), { atiflar: [YARGITAY] }));
     expect([sonuc(z2).var, sonuc(z2).hata_kodu, sonuc(z2).dogrulama_kaynagi]).toEqual(["bilinmiyor", "kaynak_erisilemedi", undefined]);
+  });
+
+  // 27 Aralık 2026 canlı denemesi: Bedesten 200 koduyla kendi servis arızasını verdi. Arşivdeki karar vardır; arşivde olmayana «yok» denmez, nedeni söylenir.
+  test("kaynak_arizasinda_arsivdeki_var_olmayan_bilinmiyor", async () => {
+    await sogukSatiri();
+    const YOK = { ...YARGITAY, esas_no: "2024/513", karar_no: "2025/881" };
+    const bekci = new SahteBekci();
+    for (const islem of ["ara", "getir", "mevzuat_ara", "mevzuat_metni"]) bekci.yanit("bedesten", islem, hata("http_503", KAYNAK_ARIZASI)).yanit("yargitay", islem, hata("baglanti_kesildi"));
+    const z = gecerli(await kunyeDogrula(baglam(bekci), { atiflar: [YARGITAY, YOK, { ...YARGITAY, alinti: "sentetik alıntı sözü" }, { tur: "kanun", no: "6098", madde: "49" }, { tur: "kanun", no: "4857", madde: "20" }] }));
+    expect([0, 1, 2, 3].map((i) => [sonuc(z, i).var, sonuc(z, i).dogrulama_kaynagi ?? null])).toEqual([[true, "arsiv"], ["bilinmiyor", null], [true, "arsiv"], ["bilinmiyor", null]]);
+    expect([1, 3].map((i) => sonuc(z, i).hata_kodu)).toEqual(["kaynak_erisilemedi", "kaynak_erisilemedi"]);
+    expect(z.kaynaklar_durumu.find((k) => k.kaynak === "bedesten")).toMatchObject({ durum: "erisilemedi", sebep: "http_503" });
+    expect(notlar(z).filter((n) => n.includes("kaynağın kendi sunucusu hata veriyor, sizin sorgunuzla ilgisi yok"))).toHaveLength(1);
   });
 
   test("kunye_dogrula_soguk_bulur: soğuk künye dizininde bulunan künye dogrulama_kaynagi 'arsiv' ile var sayılır (Uclu'da 'evet' yok: true)", async () => {

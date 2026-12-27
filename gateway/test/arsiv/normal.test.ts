@@ -116,6 +116,22 @@ describe("normalMetin", () => {
     expect(normalMetin("\n\t ")).toBe("");
   });
 
+  test("uzun_bosluk_kosusu_sureyi_katlamaz: ayırıcı koşusunu iki niceleyici paylaşmaz", () => {
+    const uzun = " ".repeat(200_000);
+    for (const [girdi, cikti] of [
+      [`1${uzun}x`, "1 x"],
+      [`1${uzun}'${uzun}x`, "1 x"],
+      [`1. madde${uzun}x`, "madde_1 x"],
+      [`1. madde${uzun}-${uzun}x`, "madde_1 x"],
+      [`1${uzun}'${uzun}inci madde`, "madde_1"],
+      [`1. madde${uzun}:${uzun}3`, "1 madde_3"],
+    ] as const) {
+      const bas = performance.now();
+      expect(normalMetin(girdi)).toBe(cikti);
+      expect(performance.now() - bas, cikti).toBeLessThan(1_000);
+    }
+  });
+
   test("ortak_ornekler", () => {
     for (const [girdi, normal] of NORMAL_ORNEKLERI) expect(normalMetin(girdi), JSON.stringify(girdi)).toBe(normal);
   });

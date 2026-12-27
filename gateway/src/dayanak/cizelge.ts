@@ -6,16 +6,19 @@
 // Yürürlük hücresi yalnız günse ya da sonunda ayraç içinde gün varsa (`11/6/2015 tarihinden başlayarak bir yıl sonra (11/6/2016)`) gün okunur; `7/7/2021 tarihinden geçerli olmak üzere 28/7/2021` gibi hücrede iki gün
 // vardır, hangisinin arandığı okuyana kalır: gün null, metin tam.
 // Boş hücre metinde iz bırakmaz; hücrelerin sırası iki türlü okunabiliyorsa gün hiçbir maddeye yazılmaz. Düzenlemesi okunamayan satır düşürülmez: `kanun_no`, `diger` ve `aym` üçü de null döner, çağıran sayar.
+// Hücreleri boş mahkeme kararı (7083) `aym` ile, `maddeler` ve `metin` null döner.
 
 import { trBuyuk, trKucuk } from "../turkce";
 import { gunMu } from "../gun";
+import { ILK_YIL } from "./degisiklik-notu";
 
 export type CizelgeSatiri = {
   /** `6552`, `KHK-700`; Anayasa Mahkemesi kararında ve `diger`de null. */
   kanun_no: string | null;
   /** Kanun ya da KHK olmayan düzenleme, yazıldığı gibi: `1314 sayılı Cumhurbaşkanı Kararı`, `10382` (o sayıda kanun yoktur). */
   diger: string | null;
-  aym: { esas: string; karar: string } | null;
+  /** `gun`: hücrede yazan karar günü. */
+  aym: { esas: string; karar: string; gun: string | null } | null;
   /** Değişen maddeler hücresi; boşsa (`—`) null. */
   maddeler: string | null;
   gun: string | null;
@@ -26,6 +29,8 @@ export type CizelgeSatiri = {
 const HUCRE_AZAMI = 600;
 /** Başlık satırlara bölünmüş olabilir: `… EK VE DEĞİŞİKLİK GETİREN` / `MEVZUATIN YÜRÜRLÜĞE GİRİŞ TARİHİNİ` / `GÖSTERİR LİSTE`. */
 const BASLIK = /DEĞİŞİKLİK\s+(?:GETİREN|YAPAN)[^]{0,200}?YÜRÜRLÜĞE\s+GİRİŞ\s+TARİH[^]{0,60}?(?:LİSTE|ÇİZELGE|TABLO|CETVEL)[^\n]*/u;
+/** Başlığı olmayan çizelge sütun adlarıyla başlar (7082–7090, 244). */
+const SUTUN_ADLARI = /(?:^|\n)\s{0,3}Değiştiren\s{1,3}(?:Kanun|KHK)[^]{0,150}?Numarası\s{0,3}\n[^]{0,150}?Yürürlüğe\s{1,3}Giriş\s{1,3}Tarihi/u;
 const NUMARA = /^(?:(khk)\s?[/\-–—. ]\s?)?(\d{1,5})(?: sayılı (?:kanun|khk))?(?:\s?\(.{1,60}\))?$/u;
 /** Kanun numaraları bugün 7.600'ün altındadır; bundan büyük sayı Cumhurbaşkanı kararınındır. */
 const KANUN_NO_SINIRI = 8000;
@@ -33,7 +38,7 @@ const BASKA_DUZENLEME = /^(?:\d{1,4}\/)?\d{1,5} sayılı (?:cumhurbaşkan|bakanl
 /** Hücreleri birleşmiş bozuk satır: `7491 13, 59 28/12/2023 98, 102`. */
 const BOZUK_SATIR = /^(\d{3,5}) .*\d{1,2}\/\d{1,2}\/\d{4}/u;
 /** Yürürlük hücresinin alt satıra düşen devamı: `dokuz ay sonra`, `(6/7/2023)`. */
-const DEVAM = /^(?:\((?!\d{1,3}\))|(?:tarihinde|itibaren|geçerli|üzere|sonra|başlayarak|\p{L}{2,7} (?:ay|yıl|gün|hafta)|\d{1,3} (?:ay|yıl|gün))(?!\p{L}))/u;
+const DEVAM = /^(?:\((?!\d{1,3}\))|(?:tarihinden?|itibaren|geçerli|üzere|sonra|başlayarak|\p{L}{2,7} (?:ay|yıl|gün|hafta)|\d{1,3} (?:ay|yıl|gün))(?!\p{L}))/u;
 const MAHKEME = /^(?:iptal ?:? ?)?(?:ana(?:yasa)?[\s.]{0,3}mah|aym(?!\p{L}))/u;
 /** Yürürlük günü; kararın kendi günü (`29/1/2012 tarihli ve …`) değil. */
 const yururlukGunu = (h: string): boolean => GUNLU.test(h) && !h.includes("tarihli");
@@ -43,18 +48,25 @@ const YALNIZ_GUN = new RegExp(`^\\(?${GUN}\\)?\\.?$`, "u");
 const SONDAKI_GUN = new RegExp(`\\(${GUN}\\)\\.?$`, "u");
 const GUNLU = new RegExp(`^\\(?${GUN}|${GUN}\\)?(?: tarihinde)?\\.?$`, "u");
 const TARIHLI = new RegExp(GUN, "u");
-const TARIHSIZ_YURURLUK = /(?:tarihinde|tarihte|yayımında|başında|(?:ay|yıl|gün) sonra)\.?$/u;
+const KARAR_GUNU = new RegExp(`${GUN}\\s{1,3}tarih`, "u");
+const TARIHSIZ_YURURLUK = /(?:tarihinde|tarihte|yayımında|başında|başlayarak|itibaren|(?:ay|yıl|gün) sonra)\.?$/u;
 /** Eski düzenin sıra numarası; noktasızı yalnız öncekini izliyor ve ardında kanun numarası varsa sayılır. */
 const SIRA_NO = /^(\d{1,3})(\.?)$/u;
 /** Büyük harfle yazılmış madde hücresinin sözleri (`EK MADDE 6, GEÇİCİ MADDE 13`, `EK (I) SAYILI CETVEL`): başka söz taşımayan hücre, yalnız rakamsa da, başlık değildir. */
 const MADDE_SOZU = /(?<!\p{L})(?:EK|GEÇİCİ|MUVAKKAT|MÜKERRER|MADDE(?:LER)?|VE|İLA|SAYILI|CETVEL|TARİFE|TABLO|LİSTE|[IVX]+|\p{L})(?!\p{L})/gu;
 const BOS = /^[\s\-–—.]*$/u;
+/** Ayraçlı günü maddenin parçası olan hücre: `Geçici Madde 5 (1/7/2012)`. */
+const GUNLU_MADDE = new RegExp(`^(?:(?:ek|geçici|muvakkat|mükerrer) ){0,2}madde \\d[^()]{0,40}\\(${GUN}\\)$`, "u");
+/** Çizelgeden sonra gelen cetvelin başlığı: `EK (I) SAYILI CETVEL VE (II) SAYILI LİSTE`. */
+const EK_CETVEL = /^EK(?!\p{L}).{0,80}(?:CETVEL|LİSTE)/u;
 
 function gunYaz(g: string | undefined, a: string | undefined, y: string | undefined): string | null {
   if (g === undefined || a === undefined || y === undefined) return null;
   const t = `${y}-${a.padStart(2, "0")}-${g.padStart(2, "0")}`;
-  return gunMu(t) ? t : null;
+  return gunMu(t) && Number(y) >= ILK_YIL ? t : null; // `1/3/1875`: yazım hatası
 }
+
+const gunTasir = (h: string | undefined): boolean => h !== undefined && (TARIHLI.test(h) || TARIHSIZ_YURURLUK.test(trKucuk(h)));
 
 /** Kaynağın ayrı alanda verdiği çizelge (`kaynak_veri.degisiklik_tablosu`) satır, `|` ya da sekme ile, belki JSON olarak bölünmüştür: biçimi hücre satırlarına indirilir. */
 function hucreler(ham: string): string[] {
@@ -78,7 +90,7 @@ function hucreler(ham: string): string[] {
 /** `tamMetin`in içindeki çizelge (başlığından sonrası); yoksa null. */
 export function cizelgeyiBul(tamMetin: string): string | null {
   // Büyük harf dönüşümü `ß` dışında uzunluğu değiştirmez; başlık yalnız büyük harfli yazılır, dönüşüme gerek yoktur.
-  const m = BASLIK.exec(tamMetin);
+  const m = BASLIK.exec(tamMetin) ?? SUTUN_ADLARI.exec(tamMetin);
   return m === null ? null : tamMetin.slice(m.index + m[0].length);
 }
 
@@ -137,6 +149,7 @@ export function cizelgeOku(ham: string, bilinenler: ReadonlySet<string>, sonMadd
   const kapat = (): void => {
     const ad = acik === null ? null : (acik.kanun_no ?? acik.diger ?? acik.aym?.karar ?? null);
     if (acik !== null && ad !== null && icerik.length > 0) for (const o of obekle(icerik, numarali)) satirlar.push({ ...acik, ...o });
+    else if (acik !== null && acik.aym !== null) satirlar.push({ ...acik, maddeler: null, gun: null, metin: null });
     // Düzenlemesi ya da hücresi okunamayan satır.
     else if (acik !== null || numarali) {
       const yazilan = (gun: boolean): string[] => [...new Set(icerik.filter((x) => x.gun === gun && !BOS.test(x.h)).map((x) => x.h))];
@@ -166,7 +179,9 @@ export function cizelgeOku(ham: string, bilinenler: ReadonlySet<string>, sonMadd
     const kanunOnunde = kanunGibi(hepsi[i + 1]);
     const izler = n === sira + 1 && (sira > 0 || acik === null);
     if (n === 0 || (no[2] === "" && !(kanunOnunde && izler))) return false;
-    if (acik === null || icerik.some((x) => x.gun)) return kanunOnunde || izler;
+    if (acik === null) return kanunOnunde || izler;
+    // Hiç sıra numarası görülmediyse sayı satırın kendi hücresidir.
+    if (icerik.some((x) => x.gun)) return (sira > 0 || n === 1) && (kanunOnunde || izler);
     return numarali && (icerik.length > 0 ? kanunOnunde || izler : kanunOnunde && izler);
   };
   /** Önceki hücrenin devamı olarak okunan son hücre. */
@@ -211,8 +226,9 @@ export function cizelgeOku(ham: string, bilinenler: ReadonlySet<string>, sonMadd
         e = ESAS_KARAR.exec(yazi);
         if (e !== null) atlanan = j;
       }
+      const g = KARAR_GUNU.exec(yazi);
       // İlk satırdan önce sayısı da rakamı da olmayan hücre sütun adıdır; sonra sayısı okunamayan karardır.
-      if (e !== null || /\d/.test(k) || satirlar.length > 0 || acik !== null || numarali) ac({ kanun_no: null, aym: e === null ? null : { esas: e[1]!, karar: e[2]! }, diger: null });
+      if (e !== null || /\d/.test(k) || satirlar.length > 0 || acik !== null || numarali) ac({ kanun_no: null, aym: e === null ? null : { esas: e[1]!, karar: e[2]!, gun: g === null ? null : gunYaz(g[1], g[2], g[3]) }, diger: null });
       continue;
     }
     // Sıra numarasının ardındaki düzenleme tanınmadı ya da numarası okunamayan satırın gününe gelindi.
@@ -223,6 +239,7 @@ export function cizelgeOku(ham: string, bilinenler: ReadonlySet<string>, sonMadd
     }
     if (acik === null) continue; // sütun adları
     // Dipnot bloğu ya da başka bir başlık çizelgeyi bitirir.
+    if (obek.gun && EK_CETVEL.test(h) && !gunTasir(hepsi[i + 1])) break;
     if (/^\[\d{1,3}\] /.test(h) || (h.length > 25 && h === trBuyuk(h) && !TARIHLI.test(h) && /\p{L}/u.test(h.replace(MADDE_SOZU, "")))) break;
     const son = icerik.at(-1);
     if (obek.gun && son?.gun === true && DEVAM.test(k)) {
@@ -230,9 +247,12 @@ export function cizelgeOku(ham: string, bilinenler: ReadonlySet<string>, sonMadd
       continue;
     }
     // Günü cümle içinde geçen hücre (`Yayımı olan 30/12/1988 tarihini takip eden aybaşı`) yürürlüktür: madde sayılırsa sonraki günler bu satıra yapışır.
-    const gun = GUNLU.test(k) || (!obek.gun && TARIHLI.test(k)) || ((obek.madde || (numarali && son === undefined)) && !obek.gun && TARIHSIZ_YURURLUK.test(k));
+    const gunluMadde = !obek.madde && GUNLU_MADDE.test(k);
+    const gun = (!gunluMadde && (GUNLU.test(k) || (!obek.gun && TARIHLI.test(k)))) || ((obek.madde || (numarali && son === undefined)) && !obek.gun && TARIHSIZ_YURURLUK.test(k));
     if (!gun && obek.gun && !numarali) obek = { madde: false, gun: false };
-    icerik.push({ gun, h, supheli: !gun && kanunOlabilir && (icerik.length > 0 || (buyuk && no[2]!.length >= 3)) });
+    // Günü boş satırdan sonra gelen üç haneli sayı (`108 | 903 | 5`) sonraki kanun olabilir.
+    const sonraki = !numarali && son?.gun === false && /^\d{3,}$/.test(h);
+    icerik.push({ gun, h, supheli: !gun && (sonraki || (kanunOlabilir && (icerik.length > 0 || (buyuk && no[2]!.length >= 3)))) });
     obek = gun ? { ...obek, gun } : { ...obek, madde: true };
   }
   kapat();

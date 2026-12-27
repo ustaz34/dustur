@@ -22,6 +22,7 @@ import type { HataIsaretleri, KaynakIstemcisi } from "./istemci";
 import { baytlariCoz } from "./kodlama";
 import { ayrintiMetni, belgeKur, kimlikDenetle as kimlikDenetleKalip, metinListesiDenetle, nesneMi, pythonMetni } from "./ortak";
 import { pdfMetne } from "./pdf";
+import { KAYNAK_ARIZASI } from "./sabitler";
 
 /** Adaptörün kaynak kimliği (`sources/bedesten.yaml`); içtihat ve mevzuat künyelerinde `kaynak` budur. */
 export const KAYNAK = "bedesten";
@@ -38,6 +39,12 @@ export const FMTY_BASARI = "SUCCESS";
  * yanıtlarını reddederdi); içtihat yanıtının gerçek yapısını taşıyan fixture (`sentetik_arama_gercek_yapi.json`) Python testlerine de girince aynı istisna oraya da eklendi.
  */
 export const FMTE_BASARI_METNI = "İşlem başarıyla gerçekleştirildi!";
+
+/**
+ * Kaynağın kendi iç servisinin arızası: «Gerçekleştirdiğiniz işlemde Hata Oluştu !:mevzuat-service null» (canlıda görüldü, 27 Aralık 2026; içtihatta `emsal-karar-service`). HTTP kodu 200'dür; sorguyla ya da bizim
+ * okumamızla ilgisi yoktur, bu yüzden `ayristirma` değil `http_503`/`KAYNAK_ARIZASI` olur. Yalnız iletinin sonundaki `…-service null` tanınır: öbür iletiler sorguya bağlı olabilir.
+ */
+const SERVIS_ARIZASI = /-service\s+null$/;
 
 /**
  * Kaynağın verdiği kimlikler (`documentId`, `mevzuatId`, `maddeId`, `gerekceId`) için güvenli belirteç kalıbı. Python `BELGE_KIMLIGI_KALIBI` (`fullmatch` ile kullanılır):
@@ -79,7 +86,7 @@ export function turleriDenetle(turler: unknown): string[] {
  * `FMTE` doluysa (`FMTY = SUCCESS` ile gelen `FMTE_BASARI_METNI` hariç) ya da `FMTY` var (ve null değil) ama `FMTY_BASARI` değilse, ayrıca `data` null/beklenen tipte değilse
  * `AdaptorHatasi("ayristirma", ...)`. `FMTY` yoksa ve `FMTE` boşsa yanıt başarılıdır.
  *
- * @throws {AdaptorHatasi} `ayristirma`: `govde_nesne_degil`, `FMTE` metni (en çok 200 karakter, denetim karakterleri boşluk), `FMTY=<değer>`, `data_yok`.
+ * @throws {AdaptorHatasi} `ayristirma`: `govde_nesne_degil`, `FMTE` metni (en çok 200 karakter, denetim karakterleri boşluk), `FMTY=<değer>`, `data_yok`. `http_503`/`KAYNAK_ARIZASI`: `SERVIS_ARIZASI`.
  */
 export function veriyiAyikla(govde: unknown, listeOlabilir?: false): Record<string, unknown>;
 export function veriyiAyikla(govde: unknown, listeOlabilir: boolean): Record<string, unknown> | unknown[];
@@ -89,7 +96,9 @@ export function veriyiAyikla(govde: unknown, listeOlabilir = false): Record<stri
   const fmte = meta.FMTE;
   const fmty = meta.FMTY;
   const basariIletisi = fmty === FMTY_BASARI && typeof fmte === "string" && pyKirp(fmte) === FMTE_BASARI_METNI;
-  if (!basariIletisi && fmte !== null && fmte !== undefined && pyKirp(pythonMetni(fmte)) !== "") throw new AdaptorHatasi("ayristirma", ayrintiMetni(fmte));
+  const ileti = basariIletisi || fmte === null || fmte === undefined ? "" : pyKirp(pythonMetni(fmte));
+  if (SERVIS_ARIZASI.test(ileti)) throw new AdaptorHatasi("http_503", KAYNAK_ARIZASI);
+  if (ileti !== "") throw new AdaptorHatasi("ayristirma", ayrintiMetni(fmte));
   if (fmty !== null && fmty !== undefined && fmty !== FMTY_BASARI) throw new AdaptorHatasi("ayristirma", ayrintiMetni(`FMTY=${pythonMetni(fmty)}`));
   const veri = govde.data;
   if (!(nesneMi(veri) || (listeOlabilir && Array.isArray(veri)))) throw new AdaptorHatasi("ayristirma", "data_yok");

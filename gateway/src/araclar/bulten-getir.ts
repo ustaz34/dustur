@@ -24,17 +24,21 @@ export const GIZLILIK_NOTU =
 export const METIN_KAPALI_NOTU =
   "reklam: kararların metni şimdilik verilmiyor: kişi adlarını gizleyen adım canlı denemede bazı adları açıkta bıraktı; karar metni için resmî bağlantıdaki bülteni açın";
 
+/** SPK bülteninin metni açıkken (`sources/spk.yaml`); kapalıyken SPK yanıtına not yazılmaz. */
+export const SPK_GIZLILIK_NOTU =
+  "spk: bülten metninde […] gizlenen sözdür (kişi, şirket, site ve hesap adı); kişi listelerinin, Yaptırımlar bölümündeki ve yaptırım sözü geçen kararlardaki tabloların satırları verilmez, yerine türü, tutarlar, süreler ve anılan maddeler yazar, kime ait oldukları yazmaz; cümle içinde yazan ceza, adı gizlenerek verilir. Gizlenen adlarla arama yapılamaz, bunlarla arama boş döner, bu karar olmadığını göstermez; ad ve verilmeyen tablo için resmî bağlantıdaki bülteni açın. Olağan bir sözcükle aynı yazılan kişinin adı kalmış olabilir";
+
 /**
- * Reklam Kurulu yanıtlarının sabit notu, hata yanıtında da. Metin açıksa uyarı adı da yazar: toplu yanıt kısalırken de düşmez; bilgidir, ipucunu değiştirmez (`zarf.ts`).
+ * Reklam Kurulu yanıtlarının ve metni açıksa SPK yanıtlarının sabit notu, hata yanıtında da. Metin açıksa uyarı adı da yazar: toplu yanıt kısalırken de düşmez; bilgidir, ipucunu değiştirmez (`zarf.ts`).
  */
 export function gizlilikUyarisi(kurum: string, zarf: Zarf, manifestler: FederasyonBaglami["manifestler"]): Zarf {
-  if (kurum !== "reklam") return zarf;
   const { sorgu_yorumu: yorum } = zarf;
   const kapali = listeAyari(kurum, manifestler)?.metin === "yok";
+  if (kurum !== "reklam" && (kurum !== "spk" || kapali)) return zarf;
   return {
     ...zarf,
     uyari: kapali ? zarf.uyari : benzersiz([...zarf.uyari, "ucuncu_kisi_adi_kalabilir"]),
-    sorgu_yorumu: { ...yorum, notlar: benzersiz([...yorum.notlar, kapali ? METIN_KAPALI_NOTU : GIZLILIK_NOTU]) },
+    sorgu_yorumu: { ...yorum, notlar: benzersiz([...yorum.notlar, kapali ? METIN_KAPALI_NOTU : kurum === "spk" ? SPK_GIZLILIK_NOTU : GIZLILIK_NOTU]) },
   };
 }
 
@@ -49,6 +53,7 @@ export const metniVerilmediMi = (kurum: string, belge: Pick<Belge, "uyarilar">):
 const VERILMEDI_NOTU = "reklam: okunamayan sayfadaki bir ad açığa çıkmasın diye kararların yalnız dosya numarası verildi, metinlerinde arama yapılmadı";
 
 const ICINDEKILER_NOTU = 'ipucu: yalnız içindekiler döndü; bir kararın gerekçesi için sorgu alanına dosya numarasını ya da gerekçede geçen bir konuyu yazın, bütün metin için depth="full"';
+const SPK_ICINDEKILER_NOTU = 'ipucu: yalnız içindekiler döndü; bir kararın metni için sorgu alanına konusunu yazın (örn. "idari para cezası"), bütün metin için depth="full"';
 const KESILDI_NOTU = "metin uzun; sonrası için devam_imleci ile yeniden isteyin";
 
 /** Bültenin istenen derinlikteki metni. `icindekiler`: her satır bir karardır. */
@@ -57,7 +62,7 @@ type Gorunum = { metin: string; icindekiler: boolean; uyarilar: string[]; notlar
 /** Bültenin numarası doğrulanmadıysa notu; söz bültenin kendi uyarı bölümündendir. */
 export const numaraNotlari = (bolumler: readonly BultenBolumu[]): string[] => bolumler.filter((b) => b.baslik === NUMARA_DOGRULANMADI).map((b) => `${b.baslik}: ${b.govde}`);
 
-function gorunumSec(metin: string, depth: Derinlik, sorgu: string, verilmedi: boolean): Gorunum {
+function gorunumSec(kurum: string, metin: string, depth: Derinlik, sorgu: string, verilmedi: boolean): Gorunum {
   const bolumler = bultenBolumleri(metin);
   const uyari = bolumler.filter((b) => b.baslik === NUMARA_DOGRULANMADI);
   const kararlar = bolumler.filter((b) => b.baslik !== NUMARA_DOGRULANMADI);
@@ -73,7 +78,7 @@ function gorunumSec(metin: string, depth: Derinlik, sorgu: string, verilmedi: bo
     metin: icindekiler,
     icindekiler: true,
     uyarilar: depth === "extract" ? [sorgu.trim() === "" ? "extract_sorgusuz" : "extract_eslesme_yok"] : [],
-    notlar: [...notlar, ICINDEKILER_NOTU],
+    notlar: [...notlar, kurum === "spk" ? SPK_ICINDEKILER_NOTU : ICINDEKILER_NOTU],
   };
 }
 
@@ -92,7 +97,7 @@ export async function bultenGetirZarfi(ctx: FederasyonBaglami, hedef: KurumKimli
   const { zarf, belge } = await kurumBelgesiGetir(ctx, hedef, { ...g, depth });
   if (zarf.durum !== "sonuc_var" || belge === undefined) return gizlilikUyarisi(hedef.kurum, zarf, ctx.manifestler);
 
-  const secilen = gorunumSec(belge.metin, depth, g.sorgu ?? "", metniVerilmediMi(hedef.kurum, belge));
+  const secilen = gorunumSec(hedef.kurum, belge.metin, depth, g.sorgu ?? "", metniVerilmediMi(hedef.kurum, belge));
   const gosterilen = secilen.metin === belge.metin ? belge : { ...belge, metin: secilen.metin, ham_sha256: await sha256Hex(secilen.metin) };
   // Sınır yazılmadıysa en büyüğü uygulanır: bütün bülten 300 bin karakteri bulur, tek yanıta sığmaz.
   const istek: DerinlikIstegi = { depth: "full", max_tokens: g.max_tokens ?? MAX_TOKEN_AZAMI, devam_imleci: g.devam_imleci, json_azami: ctx.gorunumAzami };

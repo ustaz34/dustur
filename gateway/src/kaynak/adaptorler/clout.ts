@@ -158,6 +158,8 @@ const ACIK_MADDE = /\b(?:cisg|md?|madde[a-z]*|art[a-z]*)[\s.:]*(\d+)|(?<![\d./(]
 
 /** `35 numaralı karar`, `1 ve 35 sayılı kararlar`, `35 no mahkeme kararı`: 101'in altındaki sayı da karar numarasıdır. */
 const NUMARALI_KARAR = /(?<![\d./(])((?:(?<!\b(?:cisg|md?|madde[a-z]*|art[a-z]*)[\s.:]*)(?:\d\d?|10[01])\s*(?:,|ve(?:ya)?|ya da)\s*)*(?:\d\d?|10[01]))\s*(?:numarali|sayili|no\.?lu|no(?![a-z])\.?)\s*(?:(?!madde)[a-z]+\s+)?(?:karar|dava|case)/g;
+/** `karar 45 ve 120`: söz başta, numaralar ardında sıralı. `120 U 7` dosya numarasıdır. */
+const KARAR_LISTESI = /\b(?:case|karar(?:lar)?|dava(?:lar)?)(?![a-z])[\s.:#]*(?:(?:n[or]|numara[a-z]*)(?![a-z])[\s.:#]*)?((?:\d{1,5}\s*(?:,|ve(?:ya)?|ya da|and|or)\s*)+\d{1,5})(?![\d(/]|\.\d|\s*[a-z]{1,2}\s*\.?\s*\d|\s*\.?\s*m(?:adde[a-z]*|d)?\b)/g;
 const VEYA = /\b(?:(?:ve)?ya(?:hut)?|or)\b/;
 
 /** `maddeler`: her gruptan biri geçmelidir. `ayri`: ülke ile madde «veya»yla ayrılmış, biri yeter. `kuskulu`: sorguda mahkemenin dosya numarası olabilecek sayı var. */
@@ -171,8 +173,16 @@ function sorguOku(metin: string): Sorgu {
   s = al(s, /(?<![\d./(])((?:19[89]|20\d)\d)(?![\d/])/g, (yil) => yil !== "1980" && yillar.add(yil)); // 1980: Sözleşme'nin kendi yılı
   // `karar 45`: 101'in altındaki sayı da karar numarasıdır, ama mahkemeninki olabilir. Büyüğü aşağıda okunur.
   const kucukler: number[] = [];
+  const siralanan: number[] = [];
+  s = s.replace(KARAR_LISTESI, (yazi, liste: string) => {
+    const sirali = liste.match(/\d+/g)!.map(Number);
+    if (sirali.every((no) => no <= SON_MADDE)) return yazi; // `karar 45, 74`: 74 madde de olabilir
+    siralanan.push(...sirali);
+    return " ";
+  });
   s = al(s, /\b(?:case|karar|dava)(?![a-z])[\s.:#]*(?:(?:n[or]|numara[a-z]*)(?![a-z])[\s.:#]*)?(\d\d?|10[01])(?![\d(/]|\.\d|\s*\.?\s*m(?:adde[a-z]*|d)?\b(?!\.?\s*\d))/g, (no) => kucukler.push(Number(no)));
   const ilk = kucukler.length;
+  kucukler.push(...siralanan);
   s = al(s, NUMARALI_KARAR, (nolari) => kucukler.push(...nolari.match(/\d+/g)!.map(Number)));
   const acik = [...s.matchAll(ACIK_MADDE)].map((e) => Number(e[1] ?? e[2]));
   if (acik.some((no) => no > SON_MADDE)) throw new AdaptorHatasi("indeks_yok", "madde_yok_son_madde_101");
@@ -222,7 +232,7 @@ async function ara(istemci: KaynakIstemcisi, govde: Record<string, unknown>): Pr
   return AramaSonucu.parse({
     ogeler: uyan.slice(bas, bas + SAYFA_BOYU).map(ogeKur),
     toplam: uyan.length,
-    uyarilar: [...uyarilar, ...(yillar.size > 0 ? ["sorgu_dar_olabilir"] : []), ...(belirsiz ? ["eslesme_belirsiz"] : [])],
+    uyarilar: [...uyarilar, ...(yillar.size > 0 || (!bos && [...nolar].some((no) => !kararlar.some((k) => k.no === no))) ? ["sorgu_dar_olabilir"] : []), ...(belirsiz ? ["eslesme_belirsiz"] : [])],
   });
 }
 

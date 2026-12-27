@@ -16,7 +16,9 @@ import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } 
 
 import type { BekciDurumu, CagriIstegi, Saat } from "../../src/bekci";
 import { araclariKaydet } from "../../src/araclar";
+import { ResmiVeriGirdisi } from "../../src/araclar/resmi-veri";
 import type { Env } from "../../src/env";
+import { AB_HUKUKU } from "../../src/resmi-veri/kaynaklar";
 import type { FederasyonBaglami, FederasyonManifestleri } from "../../src/federasyon";
 import {
   adayKarsilastir,
@@ -858,7 +860,7 @@ const baytSayisi = (z: unknown): number => new TextEncoder().encode(JSON.stringi
 const jsonBaytTest = baytSayisi;
 
 // Ölçülen (Windows/Node, sentetik 60 kural, tam kayıt ≈ 1,9 KB): sınırsız ≈ 113 KB; bayt bütçesi altında ≈ 23–24 KiB; gerçek KVKK kataloğu için aşağıdaki "gerçek KVKK kataloğu" bloğu.
-const OZET_ANAHTARLARI = ["alan", "baslik", "bayat", "celiski_notu_var", "celiski_taramasi", "dayanak_tr_uri", "durum", "istisna_sayisi", "kimlik", "lisans_gerektirir", "netlestiren_alanlar", "parametre_sayisi", "surum"];
+const OZET_ANAHTARLARI = ["alan", "baslik", "bayat", "celiski_notu_var", "celiski_taramasi", "dayanak_tr_uri", "durum", "istisna_sayisi", "kimlik", "lisans_gerektirir", "madde", "netlestiren_alanlar", "parametre_sayisi", "surum"];
 const GRUP_ANAHTARLARI = ["alan", "kimlikler", "netlestiren_alanlar", "sayi"];
 
 const topla = (l: readonly { sayi: number }[]): number => l.reduce((t, g) => t + g.sayi, 0);
@@ -936,7 +938,7 @@ describe("yanıt boyutu sınırı (MCP çıktı tavanı, bayt bütçesi)", () =>
     expect(notlar(z)).toContain("netlestiren_alanlar doldurulup yeniden sorulursa koşullu liste daralır");
     expect(notlar(z)).toContain("alanlar süzgeci YALNIZ kurallar birden çok alana dağılmışsa");
     expect(notlar(z)).toContain("aynı sonucu verir");
-    expect(notlar(z)).toContain("özetteki kurallar için ek yol mevzuat_getir(tr_uri)"); // S-M5: gruptaki kuralın tr_uri'si yoktur; çare yalnız özetteki kurallar için
+    expect(notlar(z)).toContain("kaynak metin için mevzuat_getir(tr_uri) kullanın. Alan gruplarında tr_uri yoktur;"); // S-M5: çare yalnız özetteki kurallar için
     expect(notlar(z)).toContain("kimlikler: [kimlik, …] (en çok 12; özet ya da grup listesindeki kimlikler) ile yeniden çağırın"); // R2 I-1: ayrıntıya inme yolu kimlikler
     expect(notlar(z)).not.toContain("Tam kayıtlar için uyum_kontrol'ü alanlar süzgeciyle daraltarak çağırın");
     // sınır olmasaydı: tam kayıt başına ≈ 1,9 KB × 60 ≈ 110 KB (bu yanıtın ≥ 4 katı)
@@ -948,27 +950,27 @@ describe("yanıt boyutu sınırı (MCP çıktı tavanı, bayt bütçesi)", () =>
     expect(z.agent_action_hint).toBe("proceed_with_caveat");
   });
 
-  test("49_kuralli_katalog_hepsi_tetiklenir: yükümlülükler de bayt bütçesine bağlıdır; özetler tetiklenmiş kuralın kaynağını taşır", async () => {
+  test("46_kuralli_katalog_hepsi_tetiklenir: yükümlülükler de bayt bütçesine bağlıdır; özetler tetiklenmiş kuralın kaynağını taşır", async () => {
     const d = yeniDuzen();
-    const kurallar = buyukKatalog(49, { kisisel_veri: true });
+    const kurallar = buyukKatalog(46, { kisisel_veri: true }); // özet `madde` taşıyınca ≈ 30 bayt büyüdü: 49 kuralda ikinci tam kayda yer kalmıyordu
     const z = await kontrol(d, { profil: { kisisel_veri: true }, isaretci: false }, kaynak(kurallar));
     const s = uyumSonucu(z);
     expect(s.yukumlulukler.length).toBeGreaterThanOrEqual(2);
-    expect(s.yukumlulukler.length + s.yukumlulukler_ozeti.length).toBe(49);
+    expect(s.yukumlulukler.length + s.yukumlulukler_ozeti.length).toBe(46);
     expect(s.kosullu).toEqual([]);
     expect([...s.yukumlulukler.map((r) => r.kimlik), ...s.yukumlulukler_ozeti.map((r) => r.kimlik)].sort()).toEqual(kurallar.map((r) => r.kimlik).sort());
     expect(s.yukumlulukler_ozeti.every((o) => o.netlestiren_alanlar.length === 0)).toBe(true); // tetiklenmiş: netleştirilecek alan yok
     expect(s.yukumlulukler_ozeti.every((o) => o.dayanak_tr_uri.length === 2)).toBe(true);
-    expect(notlar(z)).toMatch(/yukumlulukler: 49 yükümlülükten \d+'i tam, \d+'i özet \(yukumlulukler_ozeti\)/);
+    expect(notlar(z)).toMatch(/yukumlulukler: 46 yükümlülükten \d+'i tam, \d+'i özet \(yukumlulukler_ozeti\)/);
     expect(z.uyari).toContain("yanit_kirpildi");
     expect(baytSayisi(z)).toBeLessThanOrEqual(YANIT_BAYT_HEDEFI);
   });
 
-  test("butce_altinda_hicbir_sey_ozetlenmez: 1..59 kuralda yanit_kirpildi yalnız bütçe aşılınca; her yanıt ≤ hedef; tam kayıt sayısı bütçeyle sınırlı", async () => {
+  test("butce_altinda_hicbir_sey_ozetlenmez: 1..55 kuralda yanit_kirpildi yalnız bütçe aşılınca; her yanıt ≤ hedef; tam kayıt sayısı bütçeyle sınırlı", async () => {
     const d = yeniDuzen();
     let kirpilmayanEnBuyuk = 0;
     let ilkKirpilan = 0;
-    for (let n = 1; n <= 59; n++) {
+    for (let n = 1; n <= 55; n++) {
       const z = await uyumKontrolZarfi(d.ctx, { profil: { kisisel_veri: true }, isaretci: false }, kaynak(buyukKatalog(n, { kisisel_veri: true })));
       const s = uyumSonucu(z);
       const bayt = baytSayisi(z);
@@ -979,7 +981,7 @@ describe("yanıt boyutu sınırı (MCP çıktı tavanı, bayt bütçesi)", () =>
       if (kirpildi) ilkKirpilan = ilkKirpilan === 0 ? n : ilkKirpilan;
       else kirpilmayanEnBuyuk = n;
     }
-    // kırpma bir kez başlar ve bir daha geri dönmez; bütçe birkaç kayda yeter, 59'a yetmez
+    // kırpma bir kez başlar ve bir daha geri dönmez; bütçe birkaç kayda yeter, 55'e yetmez
     expect(kirpilmayanEnBuyuk).toBeGreaterThanOrEqual(5);
     expect(ilkKirpilan).toBe(kirpilmayanEnBuyuk + 1);
   });
@@ -997,7 +999,7 @@ describe("yanıt boyutu sınırı (MCP çıktı tavanı, bayt bütçesi)", () =>
 
   test("profile_ozgu_kural_oncelikli (R-I1): kimlik sırasında SONDAKİ özgül kurallar tam kayıt alır, genel kurallar özetlenir", async () => {
     const d = yeniDuzen();
-    const genel = buyukKatalog(30, { kisisel_veri: true }, { alan: "kvkk" }).map((r, i) => ({ ...r, kimlik: `kvkk.t.a_genel_${String(i).padStart(2, "0")}` }));
+    const genel = buyukKatalog(27, { kisisel_veri: true }, { alan: "kvkk" }).map((r, i) => ({ ...r, kimlik: `kvkk.t.a_genel_${String(i).padStart(2, "0")}` }));
     const buyuk = { yukumluluk: "Sentetik yükümlülük metni; gerçek boyutu temsil eder. ".repeat(8).slice(0, 420), dayanaklar: [{ ...dayanak("tr://kanun/6698/m9/f4"), alinti: "A".repeat(298) }, { ...dayanak("tr://kanun/6698/m9/f5"), alinti: "B".repeat(298) }] };
     const ozgul = [
       kural({ kimlik: "kvkk.t.z_standart_sozlesme", tetik: { tum: [{ kisisel_veri: true }, { yurt_disi_aktarim: true }, { aktarim_dayanagi: "standart_sozlesme" }] }, ...buyuk }),
@@ -1010,7 +1012,7 @@ describe("yanıt boyutu sınırı (MCP çıktı tavanı, bayt bütçesi)", () =>
     const z = await kontrol(d, { profil, isaretci: false }, kaynak([...genel, ...ozgul]));
     const s = uyumSonucu(z);
     const tam = s.yukumlulukler.map((r) => r.kimlik);
-    expect(s.yukumlulukler_ozeti.length).toBeGreaterThan(10); // bütçe aşıldı (34 kural; 30 genel; özetler R2 I-1 ile ≈ 65 bayt büyüdü, bu yüzden 40/36 değil: notlar uzayınca 40 genelde artık hiç tam genel kayıt kalmıyordu)
+    expect(s.yukumlulukler_ozeti.length).toBeGreaterThan(10); // bütçe aşıldı (31 kural; 27 genel; özetler R2 I-1 ile ≈ 65, `madde` ile ≈ 30 bayt büyüdü, bu yüzden 40/36 değil: notlar uzayınca 40 genelde artık hiç tam genel kayıt kalmıyordu)
     // özgül dördü de tam kayıt (kimlik sırası onları sona atardı); genel kurallardan yalnız bütçenin kalanı
     for (const k of ozgul.map((r) => r.kimlik)) expect(tam, k).toContain(k);
     // geri kalan tam kayıtlar genel kuralların kimlik sırasındaki KESİN ön eki
@@ -1019,7 +1021,7 @@ describe("yanıt boyutu sınırı (MCP çıktı tavanı, bayt bütçesi)", () =>
     expect(tamGenel).toEqual(genel.map((r) => r.kimlik).sort().slice(0, tamGenel.length));
     expect(tam).toHaveLength(ozgul.length + tamGenel.length);
     expect(s.yukumlulukler_ozeti.every((o) => o.kimlik.startsWith("kvkk.t.a_genel_"))).toBe(true);
-    expect(s.yukumlulukler.length + s.yukumlulukler_ozeti.length).toBe(34);
+    expect(s.yukumlulukler.length + s.yukumlulukler_ozeti.length).toBe(31);
   });
 
   test("kesin_yukumluluk_bekleyenden_once: bütçe kısıtlıyken tetiklenmiş kurallar tam, tetiği bilinmeyenler sonra gelir", async () => {
@@ -1658,9 +1660,8 @@ describe("veri_yeri hükmünün kaynağı (I-4)", () => {
       const s = uyumSonucu(z);
       expect([s.yukumlulukler_ozeti, s.kosullu_ozeti, s.veri_yeri?.gerekce_ozeti ?? []].map((x) => Math.sign(x.length)), ad).toEqual(dolu);
       const not = z.sorgu_yorumu.notlar.find((n) => n.startsWith("yanit_kirpildi: yanıt boyut hedefi"))!;
-      expect(not.includes("Özet kimlik, surum, başlık,"), ad).toBe(anlatir);
+      expect(not.includes("Özette yükümlülük metni"), ad).toBe(anlatir);
       expect(not.includes("yükümlülük metni ve alıntı yoktur: bir kuralın tam kaydı için kimlikler: "), ad).toBe(anlatir);
-      expect(not.includes("; özetteki kurallar için ek yol mevzuat_getir(tr_uri)"), ad).toBe(anlatir);
       expect(/\. Bir kuralın tam kaydı için kimlikler: /.test(not), ad).toBe(!anlatir);
       expect(not, ad).toMatch(/\. Hiçbir kural düşmedi: tam \+ özet \+ grup sayıları tüm kuralları kapsar\.$/);
     }
@@ -1668,21 +1669,21 @@ describe("veri_yeri hükmünün kaynağı (I-4)", () => {
 
   test("suzgec_disi_gerekce_butcede_bolunur: süzgeç dışı gerekçe kuralları gerekce_kurallari (tam) ve gerekce_ozeti (özet) olarak yanıtta; hiçbiri düşmez", async () => {
     const d = yeniDuzen();
-    const kurallar = buyukKatalog(48, { kamu_kurumu_musterisi: true }, { veri_yeri_etkisi: "yurt_ici_zorunlu" });
+    const kurallar = buyukKatalog(46, { kamu_kurumu_musterisi: true }, { veri_yeri_etkisi: "yurt_ici_zorunlu" });
     const z = await kontrol(d, { profil: { kamu_kurumu_musterisi: true }, alanlar: ["kvkk"], sorular: ["veri_nerede_durabilir"], isaretci: false }, kaynak(kurallar));
     const s = uyumSonucu(z);
     const v = s.veri_yeri!;
-    const disarida = kurallar.filter((r) => r.alan !== "kvkk").map((r) => r.kimlik).sort(); // 42 kural süzgeç dışında
-    expect(disarida.length).toBe(42);
+    const disarida = kurallar.filter((r) => r.alan !== "kvkk").map((r) => r.kimlik).sort(); // 40 kural süzgeç dışında
+    expect(disarida.length).toBe(40);
     expect([...v.gerekce_kurallari, ...v.gerekce_ozeti].map((r) => r.kimlik).sort()).toEqual(disarida);
     expect(v.gerekce_ozeti.length).toBeGreaterThan(0);
     for (const o of v.gerekce_ozeti) expect(o).toMatchObject({ durum: "ajan_incelemeli", bayat: false, dayanak_tr_uri: ["tr://kanun/6698/m9/f4", "tr://kanun/6563/m6"], netlestiren_alanlar: [] });
     for (const r of v.gerekce_kurallari) expect(r.dayanaklar.length).toBeGreaterThanOrEqual(1);
     // süzgeç içindeki 6 kural yukumlulukler(+ozeti)'nde
     expect(s.yukumlulukler.length + s.yukumlulukler_ozeti.length).toBe(6);
-    expect(v.gerekce).toHaveLength(48);
+    expect(v.gerekce).toHaveLength(46);
     expect(z.uyari).toContain("yanit_kirpildi");
-    expect(notlar(z)).toMatch(/veri_yeri\.gerekce_kurallari: 42 süzgeç dışı gerekçe kuralından \d+'i tam, \d+'i özet \(veri_yeri\.gerekce_ozeti\)/);
+    expect(notlar(z)).toMatch(/veri_yeri\.gerekce_kurallari: 40 süzgeç dışı gerekçe kuralından \d+'i tam, \d+'i özet \(veri_yeri\.gerekce_ozeti\)/);
     expect(baytSayisi(z)).toBeLessThanOrEqual(YANIT_BAYT_HEDEFI);
   });
 });
@@ -2578,6 +2579,13 @@ describe("celiski_taramasi: kismi (düzeltme turu 3): yanıt tam taramaymış gi
     for (const kimlik of ["kvkk.t.tam_yuk", "kvkk.t.katalogda_yok"]) expect(await not([kimlik]), kimlik).toEqual(["3", "istenmeyen 3 kural"]);
   });
 
+  test("hemen_hepsi_kismiyse_ayrik_olan_yazilir: on ad ve «+N daha» yerine", async () => {
+    const kismiler = buyukKatalog(54, { kisisel_veri: true }).map((r) => ({ ...r, celiski_taramasi: "kismi" as const }));
+    const not = async (kurallar: Kural[]): Promise<string> => (await kontrol(yeniDuzen(), { profil: { kisisel_veri: true }, isaretci: false }, kaynak(kurallar))).sorgu_yorumu.notlar.find((n) => n.startsWith("celiski_taramasi_kismi: "))!;
+    expect(KISMI_NOTU.exec(await not(kismiler))!.slice(1)).toEqual(["54", "yanıttaki kuralların hepsi"]);
+    expect(KISMI_NOTU.exec(await not([...kismiler, TAM_YUK]))!.slice(1)).toEqual(["54", "kvkk.t.tam_yuk dışında yanıttaki kuralların hepsi"]);
+  });
+
   test("kismi_yoksa_uyari_ve_not_yok", async () => {
     const d = yeniDuzen();
     const z = await kontrol(d, { profil: { kisisel_veri: true }, isaretci: false }, kaynak([TAM_YUK, HIC_YUK]));
@@ -2587,10 +2595,10 @@ describe("celiski_taramasi: kismi (düzeltme turu 3): yanıt tam taramaymış gi
     expect(bos.uyari).not.toContain("celiski_taramasi_kismi");
   });
 
-  test("ozet_ve_gruplarda: bütçe yüzünden özete/gruba inen kısmi kurallar da özetlerde celiski_taramasi taşır ve notta SAYILIR; hedef aşılmaz (54 kural, her ikinci kural kısmi)", async () => {
+  test("ozet_ve_gruplarda: bütçe yüzünden özete/gruba inen kısmi kurallar da özetlerde celiski_taramasi taşır ve notta SAYILIR; hedef aşılmaz (50 kural, her ikinci kural kısmi)", async () => {
     const d = yeniDuzen();
-    // 54 kural: özet/grup sınırının (≈ 58–75 kural; notlar uzadıkça düşer) güvenle altında ama tam kayda sığmayacak kadar çok. Şema turu inceleme notları (≈ +0,25 KB) 60'ı sınırın üstüne itti.
-    const kurallar = buyukKatalog(54, { kisisel_veri: true }).map((r, i) => (i % 2 === 0 ? { ...r, celiski_taramasi: "kismi" as const } : r));
+    // 50 kural: özet/grup sınırının (≈ 54–70 kural; notlar ve özetler uzadıkça düşer) güvenle altında ama tam kayda sığmayacak kadar çok. Şema turu inceleme notları (≈ +0,25 KB) 60'ı sınırın üstüne itti.
+    const kurallar = buyukKatalog(50, { kisisel_veri: true }).map((r, i) => (i % 2 === 0 ? { ...r, celiski_taramasi: "kismi" as const } : r));
     const toplamKismi = kurallar.filter((r) => r.celiski_taramasi === "kismi").length;
     for (const z of [await kontrol(d, { profil: { kisisel_veri: true }, isaretci: false }, kaynak(kurallar)), await tara(d, { sema: [{ tablo: "t", sutunlar: [{ ad: "email" }] }], profil: { kisisel_veri: true }, isaretci: false }, kaynak(kurallar))]) {
       const s = uyumSonucu(z);
@@ -2602,7 +2610,7 @@ describe("celiski_taramasi: kismi (düzeltme turu 3): yanıt tam taramaymış gi
       expect(z.uyari).toContain("celiski_taramasi_kismi");
       expect(Number(KISMI_NOTU.exec(notlar(z))![1])).toBe(toplamKismi);
       expect(notlar(z)).toMatch(new RegExp(`\\(\\+${toplamKismi - 10} daha\\)`));
-      // özet/tam kayıt varken ek cümle yok: grup yok (54 kural özetlenir)
+      // özet/tam kayıt varken ek cümle yok: grup yok (50 kural özetlenir)
       expect(s.yukumlulukler_gruplari.length + s.kosullu_gruplari.length).toBe(0);
       expect(notlar(z)).not.toMatch(/Bunlardan \d+'i alan gruplarında/);
     }
@@ -3146,6 +3154,102 @@ describe("şema turu: gerçek katalog ve geniş 7545 kuralıyla yanıt bütçesi
 const FIKSTUR_PROFILLERI = (JSON.parse(readFileSync(join(KOK, "contract", "fixtures", "uyum-profilleri.json"), "utf-8")) as { profiller: { kimlik: string; profil: Record<string, unknown> }[] }).profiller;
 const fiksturProfili = (onek: string): Record<string, unknown> => FIKSTUR_PROFILLERI.find((p) => p.kimlik.startsWith(`${onek}-`))!.profil;
 
+// Üçüncü kart ölçümü (24 Aralık 2026, `25c6967d`): yalnız kimliği yazılan kuralın maddesini ajan kullanıcıya göstermedi, numarası yazılanı gösterdi; 6698 m.10'u yanıtta olduğu hâlde atladı;
+// çelişki notunu «kurma» diye okuyup kanunun istediği adımı koddan çıkardı.
+describe("üçüncü kart ölçümünün araca düşen üç bulgusu", () => {
+  const PROFILLER: Record<string, unknown>[] = [
+    { kisisel_veri: true },
+    { kisisel_veri: true, elektronik_ticaret: true, internet_hizmet_rolleri: ["yer_saglayici"] },
+    { kisisel_veri: true, odeme_hizmeti_sunma: true, yurt_disi_aktarim: true },
+    { elektronik_ticaret: true },
+  ];
+  const sor = async (girdi: unknown) => kontrol(yeniDuzen(), girdi, gercek);
+
+  test("özet, kuralın kimliğinin yanında maddesini de yazar", async () => {
+    const maddeler = new Map<string, string>();
+    for (const { profil } of FIKSTUR_PROFILLERI) {
+      const s = uyumSonucu(await sor({ profil }));
+      for (const o of [...s.yukumlulukler_ozeti, ...s.kosullu_ozeti]) maddeler.set(o.kimlik, o.madde!);
+    }
+    expect(maddeler.size).toBeGreaterThan(30);
+    // ilk madde kuralın ilk dayanağıdır; aynı kanunun numarası yinelenmez, üçten sonrası sayıyla söylenir
+    for (const [kimlik, madde] of maddeler) {
+      const [, no, sayi] = /^tr:\/\/kanun\/(\d+)\/m(\d+)/.exec(gercek.katalog.kurallar.find((k) => k.kimlik === kimlik)!.dayanaklar[0]!.tr_uri)!;
+      expect(madde, kimlik).toMatch(new RegExp(`^${no} m\\.${sayi}(?:[,/ ]|$)`));
+      expect(madde.length, kimlik).toBeLessThanOrEqual(40);
+    }
+    expect(maddeler.get("kvkk.ilgili_kisi.haklar")).toBe("6698 m.11");
+    expect(maddeler.get("kvkk.isleme.isleme_sartlari")).toBe("6698 m.5, m.6");
+    expect(maddeler.get("kamu.siber_guvenlik.bilgi_verme_ve_olay_bildirimi")).toBe("7545 m.2, m.7, m.16 (+1)");
+    // iki kanuna dayanan kuralda ikincinin de numarası yazılır
+    const [ozet] = uyumSonucu(await kontrol(yeniDuzen(), { profil: { kisisel_veri: true } }, kaynak(buyukKatalog(46, { kisisel_veri: true })))).yukumlulukler_ozeti;
+    expect(ozet!.madde).toBe("6698 m.9, 6563 m.6");
+  });
+
+  test("aydınlatma yükümlülüğü doğuyorsa maddesiyle ikinci nottur; doğmuyorsa yazılmaz", async () => {
+    const aydinlatma = (z: Zarf): string[] => z.sorgu_yorumu.notlar.filter((n) => n.includes("aydınlatma"));
+    for (const profil of PROFILLER.slice(0, 3)) {
+      const { notlar: n } = (await sor({ profil })).sorgu_yorumu;
+      expect(n[1]).toMatch(/^6698 m\.10: (?:veri sorumlusuysanız )?aydınlatma .*kvkk\.aydinlatma\.zorunlu_unsurlar.*maddesiyle/u);
+    }
+    for (const girdi of [{ profil: { elektronik_ticaret: true } }, { profil: { kisisel_veri: "bilinmiyor" } }, { profil: { kisisel_veri: false } }, { profil: { kisisel_veri: true }, alanlar: ["odeme"] }]) expect(aydinlatma(await sor(girdi)), JSON.stringify(girdi)).toEqual([]);
+    // Yükümlü «veri sorumlusu veya yetkilendirdiği kişi»dir (6698 m.10/1): not, işleyene ya da rolünü bilmeyene kesin söz söylemez
+    const rolle = async (veri_isleme_rolu?: string): Promise<string> => (await sor({ profil: { kisisel_veri: true, ...(veri_isleme_rolu !== undefined && { veri_isleme_rolu }) } })).sorgu_yorumu.notlar[1]!;
+    for (const rol of ["sorumlu", "her_ikisi"]) expect(await rolle(rol), rol).toMatch(/^6698 m\.10: aydınlatma yükümlülüğü doğuyor/u);
+    for (const rol of [undefined, "bilinmiyor"]) expect(await rolle(rol), rol).toMatch(/^6698 m\.10: veri sorumlusuysanız aydınlatma yükümlülüğü doğuyor/u);
+    expect(await rolle("isleyen")).not.toContain("doğuyor");
+    expect(await rolle("isleyen")).toMatch(/^6698 m\.10: aydınlatmanın yükümlüsü veri sorumlusudur .*yalnız onun yetkilendirdiği/u);
+    // istenen metinler için yapılan ikinci çağrıda yer onlarındır
+    expect(aydinlatma(await sor({ profil: { kisisel_veri: true }, kimlikler: ["kvkk.isleme.genel_ilkeler"] }))).toEqual([]);
+  });
+
+  test("çelişki notu yükümlülüğü listeden çıkartmaz, iptal edilen hükmü de dayanak yaptırmaz", async () => {
+    const celiski = (z: Zarf): string[] => z.sorgu_yorumu.notlar.filter((n) => n.startsWith("celiski_notu:"));
+    const YER_SAGLAYICI = { kisisel_veri: true, internet_hizmet_rolleri: ["yer_saglayici"] };
+    const [not, ...fazla] = celiski(await sor({ profil: YER_SAGLAYICI }));
+    expect(fazla).toEqual([]);
+    expect(not).toContain("internet.yer_saglayici.hukuka_aykiri_icerik (5651 m.5, m.9 (iptal))"); // alıntısı «(İptal:Anayasa Mahkemesinin …)»
+    expect(not).toContain("«yapmayın» demek değildir");
+    expect(not).toMatch(/yalnız bu not yüzünden çıkarmayın/u);
+    expect(not).toMatch(/notu kullanıcıya bildirin/u);
+    // iki e-ticaret kuralında iptal ileride yürürlüğe girer (≈2/3/2027): hüküm o güne kadar uygulanır, sonra dayanak olmaz
+    const [pazaryeri] = celiski(await sor({ profil: { elektronik_ticaret: true, b2c_satis: true, aracilik_hizmeti: true } }));
+    expect(pazaryeri).toContain("e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet (6563 m.2, m.9)");
+    for (const n of [not, pazaryeri]) {
+      expect(n).toContain("İptal edilen hükme, iptalin yürürlük gününden sonra dayanmayın");
+      expect(n).not.toMatch(/gerektirdiğini kurun/u);
+    }
+    // iptalden söz etmeyen notta (72 saat) iptal cümlesi yoktur
+    const [ihlal] = celiski(await sor({ profil: { kisisel_veri: true, veri_isleme_rolu: "sorumlu" } }));
+    expect(ihlal).toContain("kvkk.veri_ihlali.bildirim_en_kisa_surede");
+    expect(ihlal).not.toMatch(/iptal/iu);
+    // notlu kural yoksa ya da yalnız koşulluysa söylenmez: koşullu kural henüz yükümlülük değildir
+    expect(celiski(await sor({ profil: { kisisel_veri: false, internet_hizmet_rolleri: [] } }))).toEqual([]);
+    expect(celiski(await sor({ profil: { kisisel_veri: true } }))).toEqual([]);
+    // notun metni istenince de söylenir; istenmeyen kural için söylenmez
+    expect(celiski(await sor({ profil: YER_SAGLAYICI, kimlikler: ["internet.yer_saglayici.hukuka_aykiri_icerik"] }))).toHaveLength(1);
+    expect(celiski(await sor({ profil: YER_SAGLAYICI, kimlikler: ["kvkk.isleme.genel_ilkeler"] }))).toEqual([]);
+  });
+
+  // Canlı deneme (27 Aralık 2026): ajan metnin kapıdan okunduğunu bilmediği için GDPR'ı ezberden yazdı.
+  test("AB'de kullanıcı olabilirse GDPR'ın nereden okunacağı yazılır", async () => {
+    const gdpr = (z: Zarf): string[] => z.sorgu_yorumu.notlar.filter((n) => n.includes("GDPR"));
+    for (const kullanici_ulkeleri of [undefined, "bilinmiyor", ["TR", "DE"], ["NO"]]) {
+      const [not, ...fazla] = gdpr(await sor({ profil: { kisisel_veri: true, ...(kullanici_ulkeleri !== undefined && { kullanici_ulkeleri }) } }));
+      expect(fazla).toEqual([]);
+      expect(ResmiVeriGirdisi.parse(JSON.parse(/resmi_veri (\{[^}]*\})/u.exec(not!)![1]!))).toEqual({ kaynak: AB_HUKUKU, kimlik: "cellar:32016R0679", sorgu: "Article 17" });
+      expect(not).toContain("Türkiye'de kendiliğinden bağlayıcı değildir");
+      expect(not).toContain("mal ya da hizmet sunuyorsanız uygulanıp uygulanmadığını Article 3'ten okuyun"); // yalnız önceki cümle, AB'de kullanıcısı olana «uygulanmaz» diye okunur
+    }
+    for (const girdi of [{ profil: { kisisel_veri: true, kullanici_ulkeleri: ["TR"] } }, { profil: { elektronik_ticaret: true } }, { profil: { kisisel_veri: true }, alanlar: ["e_ticaret"] }, { profil: { kisisel_veri: true }, kimlikler: ["kvkk.isleme.genel_ilkeler"] }])
+      expect(gdpr(await sor(girdi)), JSON.stringify(girdi)).toEqual([]);
+  });
+
+  test("hedef boyut yine aşılmaz", async () => {
+    for (const { kimlik, profil } of FIKSTUR_PROFILLERI) for (const ek of [{}, { alanlar: ["kvkk"] }]) expect(baytSayisi(await sor({ profil, ...ek })), kimlik).toBeLessThanOrEqual(YANIT_BAYT_HEDEFI);
+  });
+});
+
 describe("R2 I-1: kimlikler (tam kayıt seçimi), özet alanları ve öncelik sırası", () => {
   const CELISKI = { not: "TEST çelişki notu: kaynak ikincil.", tr_uri: [] as string[] };
   const ISTISNA = { ozet: "TEST istisna özeti", dayanak: dayanak("tr://kanun/6698/m28") };
@@ -3175,8 +3279,8 @@ describe("R2 I-1: kimlikler (tam kayıt seçimi), özet alanları ve öncelik s�
 
   test("tam_kayit_onceligi: celiski_notu/istisnasi olanlar kimlik sırasında SONDA olsa da tam kayıt alır; kesin yükümlülük bekleyenden önce; profile özgüllük bunların ardından", async () => {
     const d = yeniDuzen();
-    // 53 dolgu kuralı: bütçe izli iki kurala yeter, üçüncü bir tam kayda yetmez (nöbet bölümü yanıtta yer tutar)
-    const normal = buyukKatalog(53, { kisisel_veri: true }, { alan: "kvkk" }).map((r, i) => ({ ...r, kimlik: `kvkk.t.a_${String(i).padStart(2, "0")}` }));
+    // 49 dolgu kuralı: bütçe izli iki kurala yeter, üçüncü bir tam kayda yetmez (nöbet bölümü yanıtta yer tutar)
+    const normal = buyukKatalog(49, { kisisel_veri: true }, { alan: "kvkk" }).map((r, i) => ({ ...r, kimlik: `kvkk.t.a_${String(i).padStart(2, "0")}` }));
     const notlu = kural({ kimlik: "kvkk.t.zz_notlu", tetik: { kisisel_veri: true }, celiski_taramasi: "kismi", celiski_notu: CELISKI });
     const istisnali = kural({ kimlik: "kvkk.t.zz_istisnali", tetik: { kisisel_veri: true }, istisnalar: [ISTISNA] });
     const bekleyenNotlu = kural({ kimlik: "kvkk.t.zz_bekleyen_notlu", tetik: { tum: [{ kisisel_veri: true }, { yurt_disi_aktarim: true }] }, celiski_taramasi: "kismi", celiski_notu: CELISKI });
@@ -3399,7 +3503,7 @@ describe("N-M3/N-M5: yükseltme sırası — çelişki notu, sonra istisna; iste
 
   test("entegrasyon: bütçe tek izli kurala yetiyorsa çelişki NOTLU kural istisnalıdan önce tam kayıt alır (kimlik sırasında sonda olsa da)", async () => {
     const d = yeniDuzen();
-    const dolgu = buyukKatalog(38, { kisisel_veri: true });
+    const dolgu = buyukKatalog(35, { kisisel_veri: true });
     const uzun = "Uzun sentetik yükümlülük metni. ".repeat(160); // ≈ 5 KB
     const istisnali = kural({ kimlik: "kvkk.t.aaa_istisnali", tetik: { kisisel_veri: true }, istisnalar: [ISTISNA], yukumluluk: uzun });
     const notlu = kural({ kimlik: "kvkk.t.zzz_notlu", tetik: { kisisel_veri: true }, celiski_taramasi: "kismi", celiski_notu: CELISKI, yukumluluk: uzun });
@@ -3410,7 +3514,7 @@ describe("N-M3/N-M5: yükseltme sırası — çelişki notu, sonra istisna; iste
     expect(tam, "önkoşul: iki izli kuraldan yalnız biri sığar").toHaveLength(1);
     expect(tam).toEqual(["kvkk.t.zzz_notlu"]);
     expect(s.yukumlulukler_ozeti.map((o) => o.kimlik)).toContain("kvkk.t.aaa_istisnali");
-    expect(yukSayisi(s)).toBe(40);
+    expect(yukSayisi(s)).toBe(37);
   });
 
   test("gercek_katalog: fikstür profillerinde çelişki notlu kesin yükümlülük tam kayıt olarak yanıta ulaşır (önceden özette kalıyordu)", async () => {
@@ -3782,7 +3886,7 @@ describe("S2-M3: notlardaki «çağırın» önerileri önerilen aracın gerçek
     const uk = kirpmaNotu(await kontrol(yeniDuzen(), { profil: fiksturProfili("p03"), isaretci: false }, gercek));
     expect(uk).toContain("bir kuralın tam kaydı için kimlikler: [kimlik, …] (en çok 12; özet ya da grup listesindeki kimlikler) ile yeniden çağırın, kaynak metin için mevzuat_getir(tr_uri) kullanın.");
     expect(uk).toContain("alanlar süzgeci YALNIZ kurallar birden çok alana dağılmışsa daraltır");
-    expect(uk).toContain("bunlar için netlestiren_alanlar/alanlar daraltması gerekir");
+    expect(uk).toContain("kimliği yazılmayan kurallar için netlestiren_alanlar/alanlar daraltması gerekir");
     expect(uk).not.toContain("uyum_kontrol'ü");
   });
 
@@ -3862,7 +3966,7 @@ describe("S2-M5: kimlikler ile istenen kural özetli tabana sığmıyorsa alan g
 
   test("esit_sayida_ilk_secim_korunur: tahminle sığan küçük kural gruplu tabanda da yerini korur; öncelikli büyük kural onun yanına sığmıyorsa özetli seçim aynen kalır, öbür kurallar gruba inmez", async () => {
     const d = yeniDuzen();
-    const dolgu = buyukKatalog(39, { kisisel_veri: true });
+    const dolgu = buyukKatalog(36, { kisisel_veri: true });
     const uzun = (kb: number): string => "Uzun sentetik yükümlülük metni. ".repeat(Math.ceil((kb * 1024) / 33));
     // öncelikli (çelişki notlu) büyük kural yalnız gruplu tabana, küçüğü ikisine de sığar; ikisi birlikte hiçbirine sığmaz
     const buyuk = kural({ kimlik: "kvkk.t.aaa_buyuk_notlu", tetik: { kisisel_veri: true }, yukumluluk: uzun(14), celiski_taramasi: "kismi", celiski_notu: { not: "TEST çelişki notu: kaynak ikincil.", tr_uri: [] } });
@@ -3879,16 +3983,16 @@ describe("S2-M5: kimlikler ile istenen kural özetli tabana sığmıyorsa alan g
     expect(topla(tekBuyuk.yukumlulukler_gruplari), "önkoşul: özetli tabanda sığmıyor").toBeGreaterThan(0);
     const ikisi = await cagir([buyuk.kimlik, kucuk.kimlik]);
     expect(tamKimlikler(ikisi)).toEqual([kucuk.kimlik]);
-    expect([ikisi.yukumlulukler_ozeti.length, topla(ikisi.yukumlulukler_gruplari)]).toEqual([40, 0]);
-    // sığan kural koşulluysa da: 41 yükümlülüğün hepsi özet kalır
+    expect([ikisi.yukumlulukler_ozeti.length, topla(ikisi.yukumlulukler_gruplari)]).toEqual([37, 0]);
+    // sığan kural koşulluysa da: 38 yükümlülüğün hepsi özet kalır
     const bekleyenle = await cagir([buyuk.kimlik, bekleyen.kimlik]);
     expect(tamKimlikler(bekleyenle)).toEqual([bekleyen.kimlik]);
-    expect([bekleyenle.yukumlulukler_ozeti.length, topla(bekleyenle.yukumlulukler_gruplari)]).toEqual([41, 0]);
+    expect([bekleyenle.yukumlulukler_ozeti.length, topla(bekleyenle.yukumlulukler_gruplari)]).toEqual([38, 0]);
   });
 
   test("ozetli_tabanda_sigan_istenen_kural_kaybolmaz: gruplu tabana geçilince öncelikli iki büyük kural, zaten tam gelen küçüğün yerini almaz; küçük kalır, üstüne sığan eklenir", async () => {
     const d = yeniDuzen();
-    const dolgu = buyukKatalog(40, { kisisel_veri: true });
+    const dolgu = buyukKatalog(37, { kisisel_veri: true });
     const boy = (kimlik: string, kb: number): Kural => kural({ kimlik, tetik: { kisisel_veri: true }, yukumluluk: "Uzun sentetik yükümlülük metni. ".repeat(Math.ceil((kb * 1024) / 33)) });
     // kimlik sırası = öncelik sırası; büyükler özetli tabana sığmaz. Gruplu tabanda ikisi birlikte sığar ama o zaman küçüğe yer kalmaz.
     const [a, b, kucuk] = [boy("kvkk.t.aaa_buyuk", 8), boy("kvkk.t.bbb_buyuk", 7), boy("kvkk.t.zzz_kucuk", 4)] as const;
@@ -4124,20 +4228,20 @@ describe("tam kayda yükseltmede tahmin payı, gerçekte sığan kaydı dışar�
 
   test("olculerek_giren_kucuk_kural_oncelikli_kuralin_yerini_almaz (kimlikler): özetli tabanın son boşluğuna sığan küçük kural, gruplu tabanda tam gelen büyük kuralı düşürmez", async () => {
     const d = yeniDuzen();
-    const dolgu = buyukKatalog(40, { kisisel_veri: true });
+    const dolgu = buyukKatalog(37, { kisisel_veri: true });
     const buyuk = kural({ kimlik: "kvkk.t.aaa_buyuk_notlu", tetik: { kisisel_veri: true }, yukumluluk: "x".repeat(14 * 1024), celiski_taramasi: "kismi", celiski_notu: { not: "TEST çelişki notu.", tr_uri: [] } });
     const cagir = async (uzunluk: number, ...istenen: string[]): Promise<{ tam: string[]; ozet: number; bayt: number }> => {
       const kucuk = kural({ kimlik: "kvkk.t.zzz_kucuk", tetik: { kisisel_veri: true }, yukumluluk: "x".repeat(uzunluk) });
       const z = await kontrol(d, { profil: { kisisel_veri: true }, kimlikler: istenen, isaretci: false }, kaynak([...dolgu, buyuk, kucuk]));
       const s = uyumSonucu(z);
       expect(baytSayisi(z)).toBeLessThanOrEqual(HEDEF);
-      expect(yukSayisi(s)).toBe(42);
+      expect(yukSayisi(s)).toBe(39);
       return { tam: s.yukumlulukler.map((r) => r.kimlik), ozet: s.yukumlulukler_ozeti.length, bayt: baytSayisi(z) };
     };
     // küçük kural tek başına istenince 400 bayt boşluk kalacak boya getirilir. İkisi istenince büyük kural için yazılan not (≈ 250 bayt) da eklenir: küçük kural tahmin payına (512) takılır ama ölçümle sığar.
     const kisa = await cagir(3_000, "kvkk.t.zzz_kucuk");
     const uzun = 3_000 + (HEDEF - kisa.bayt) - 400;
-    expect(await cagir(uzun, "kvkk.t.zzz_kucuk"), "önkoşul: özetli tabanda sığıyor").toEqual({ tam: ["kvkk.t.zzz_kucuk"], ozet: 41, bayt: HEDEF - 400 });
+    expect(await cagir(uzun, "kvkk.t.zzz_kucuk"), "önkoşul: özetli tabanda sığıyor").toEqual({ tam: ["kvkk.t.zzz_kucuk"], ozet: 38, bayt: HEDEF - 400 });
     expect((await cagir(uzun, buyuk.kimlik)).tam, "önkoşul: büyük kural tek başına gruplu tabanda sığıyor").toEqual([buyuk.kimlik]);
     // ikisi istenince öncelikli büyük kural tam gelir (B9 öncesinde de gelirdi)
     expect((await cagir(uzun, buyuk.kimlik, "kvkk.t.zzz_kucuk")).tam).toEqual([buyuk.kimlik]);

@@ -33,6 +33,12 @@ export type SuzgecSecenekleri = {
   alintiyiGizle?: boolean;
   /** Metnin türüne özgü kişi sözleri (`davacı`, `başvuran`), küçük harfle: yanındaki belirsiz sözcük ad sayılır. Genel olanlar (hitap, meslek, yakınlık) zaten bilinir. */
   kisiSozleri?: readonly string[];
+  /** Metnin türüne özgü, sözlüğe bakılmadan görünecek yazımlar (`II-15.1`, `AŞ`): `sakla(yazi)` yerine konacak işareti verir. Yazımın kişiyi göstermediğini çağıran bilir. Saklanan yazım cümle bitirmez; `sakla("")` ardındaki sözcüğün cümle başı sayılmasını önler. */
+  koru?: (metin: string, sakla: (yazi: string) => string) => string;
+  /** Bu köklerin çekimli biçimleri (`cekimliMi`) küçük harfle ve cümle başında olağan sayılır, sözlüğe yazılmaz. `belirsiz` üstündür; kuralın hangi adları açacağını sözlüğü üreten denetler. */
+  kokler?: ReadonlySet<string>;
+  /** `true`: büyük harfle başlayan söz cümle başında da açılmaz; tek sözcüklü öbek ve ay adı, bilinmeyen büyük harfli sözün ya da baş harfin (`Hasan Kurulu`, `H. Kurulu`) hemen ardında gizlenir. */
+  kati?: boolean;
   /** `true`: olağan sözcüğün sözlükte yazmayan çekimi (`görüşlerinde`) belirsiz sayılır: yalnız küçük harfliyken ve yanında kişiyi gösteren söz yokken görünür. Kök en az `EN_KISA_KOK` harflidir. */
   cekimler?: boolean;
   /** Bütünü uyan sözcük (`katla` biçiminde) sözlükte olmasa da, büyük harfle ya da maskenin yanında da görünür: kapalı bir kalıptır, ada benzeyen biçim yazılmaz. */
@@ -52,9 +58,9 @@ const BUYUK_BAS = /^\p{Lu}/u;
 /** Karşılaştırma biçimi: Türkçe küçük harf, şapkasız (`HÂKİM` → `hakim`). */
 const katla = (s: string): string => trKucuk(s).replace(/[âîû]/g, (h) => (h === "â" ? "a" : h === "î" ? "i" : "u"));
 
-type Sozluk = { olagan: Set<string>; belirsiz: Set<string>; obekler: Map<string, Obek[]>; kisiSozu: RegExp; cekimler: boolean; gorunur?: RegExp };
+type Sozluk = { olagan: Set<string>; belirsiz: Set<string>; obekler: Map<string, Obek[]>; kisiSozu: RegExp; kokler: ReadonlySet<string>; kati: boolean; cekimler: boolean; gorunur?: RegExp };
 
-function sozlukKur(ham: HamSozluk, kisiSozleri: readonly string[], cekimler: boolean, gorunur?: RegExp): Sozluk {
+function sozlukKur(ham: HamSozluk, kisiSozleri: readonly string[], kokler: ReadonlySet<string>, kati: boolean, cekimler: boolean, gorunur?: RegExp): Sozluk {
   const obekler = new Map<string, Obek[]>();
   for (const o of ham.obekler) {
     const sozler = o.replace(/[+,]/g, "").split(" ").map((w) => ({ w: katla(w), buyuk: BUYUK_BAS.test(w) }));
@@ -63,11 +69,24 @@ function sozlukKur(ham: HamSozluk, kisiSozleri: readonly string[], cekimler: boo
     obekler.set(ilk.slice(0, 4), [...(obekler.get(ilk.slice(0, 4)) ?? []), { sozler, ekli: o.endsWith("+") }]);
   }
   for (const l of obekler.values()) l.sort((a, b) => b.sozler.length - a.sozler.length); // uzunu önce
-  return { olagan: kumele(ham.olagan), belirsiz: kumele(ham.belirsiz), obekler, kisiSozu: kisiSozuKur(kisiSozleri), cekimler, gorunur };
+  return { olagan: kumele(ham.olagan), belirsiz: kumele(ham.belirsiz), obekler, kisiSozu: kisiSozuKur(kisiSozleri), kokler, kati, cekimler, gorunur };
 }
 
 /** Çekim eki (`katla` biçiminde): kesmeden sonra ve öbeğin son sözcüğünde. */
 export const EK = /^(?:l[ıiuü][kğ])?(?:l[ae]r)?(?:[ıiuü]m[ıiuü]z)?(?:[ns]?[ıiuü])?(?:n?[ıiuü]?n|n[ıiuü]|[ny]?[ae]|n?[dt][ae]n?|[yn]?l[ae]|n?c[ae]|[dt][ae]ki)?$/;
+/** `-ma` ile biten eylem adının ardından gelen: `açıklama` + `mış`, `dığı`, `yan`. Ardı ad gibi çekilir. */
+const EYLEM_EKI = /^(?:m[ıi]ş|y[ae]n|d[ıi][kğ]|y[ae]c[ae][kğ])/;
+const [CEKIMLI_EN_AZ, KOK_EN_AZ, EK_EN_COK] = [7, 4, 12];
+/** `w` (`katla` biçiminde) köklerden birinin çekimli biçimi mi? Yedi harften kısa sözcükte hiç: kısa adlar da köke benzer. */
+export function cekimliMi(w: string, kokler: ReadonlySet<string>): boolean {
+  if (w.length < CEKIMLI_EN_AZ) return false;
+  for (let i = Math.max(KOK_EN_AZ, w.length - EK_EN_COK); i < w.length; i++) {
+    const [kok, ek] = [w.slice(0, i), w.slice(i)];
+    const eylem = /m[ae]$/.test(kok) && (kokler.has(kok) || kokler.has(kok + (kok.endsWith("a") ? "sı" : "si"))) && EYLEM_EKI.test(ek) && EK.test(ek.replace(EYLEM_EKI, ""));
+    if (eylem || (kokler.has(kok) ? EK.test(ek) : kok.endsWith("ğ") && EK.test(ek) && kokler.has(`${kok.slice(0, -1)}k`))) return true;
+  }
+  return false;
+}
 /** Sayıya bitişik yazılan: sıra ve durum ekleri, ölçü. */
 const SAYI_EKI = /^(?:[ıiuü]?nc[ıiuü](?:s[ıiuü])?|[yns]?[ıiuüae]|n?[ıiuü]n|[dt][ae]n?|l[ıiu]k|l[ae]r|er|şer|ve|tl|gr|kg|mg|ml|lt|cm|mm|cc|gb|mb|saat|gün|ay|yıl|adet)$/;
 /** Sayıdan ayrı yazılan sıra eki ve ölçü: `61 inci`, `500 gr`. */
@@ -98,6 +117,10 @@ const M = "\uE001";
 const D = "\uE002";
 /** Numara aranırken tutarın yerini tutar. */
 const T = "\uE003";
+/** Saklanan yazımların (`koru`) işaretleri: her yazım kendi işaretini taşır, adresin içinde yutulan işaret öbürlerinin yerini kaydırmaz. İşaret biterse yazım saklanmaz, süzülür. */
+const [SAKLI_BAS, SAKLI_SON] = [0xe100, 0xf8ff];
+const SAKLI = /[\uE100-\uF8FF]/g;
+const SAKLI_MI = /^[\uE100-\uF8FF]$/;
 
 /** Tırnak içi → `A`. Tırnağın yönü komşusundan okunur: bir bültende açan da kapayan da `“` ya da `"` olabilir. Kapanmayan tırnak `kendiSozu`ne ya da sona kadar, açanı kayıp tırnak cümlenin başına kadar gizler. */
 function alintilariGizle(m: string, kendiSozu: RegExp | undefined): string {
@@ -141,7 +164,7 @@ const TANINAN_SAYI = /(?<![0-9/])(?:[0-9]{1,2}[./-][0-9]{1,2}[./ -](?:19|20)[0-9
 const MADDE_NO = /(?<![0-9/])[0-9]{1,3}\/[0-9]{1,2}(?![0-9/])/g;
 const TUTAR = /₺ ?[0-9]{1,3}(?:\.[0-9]{3})+(?:,[0-9]{1,2})?(?![0-9])|(?<![0-9.,])[0-9]{1,3}(?:[.,][0-9]{3})+(?:,[0-9]{1,2})?(?=(?:[.,]-)?[ \n]?-?[ \n]?(?:TL|₺|Türk [Ll]irası|lira))/g;
 /** Aradaki im ne olursa olsun tek dizi: numara `-`, `*`, `—`, ` -- `, ` ... ` ile de bölünür. */
-const DIZI = /[0-9](?:[^\p{L}\p{N}\uE000-\uE003]{0,6}[0-9])*/gu;
+const DIZI = /[0-9](?:[^\p{L}\p{N}\uE000-\uF8FF]{0,6}[0-9])*/gu;
 
 const haneler = (s: string): number => s.replace(/[^0-9]/g, "").length;
 
@@ -191,10 +214,19 @@ function parcalariGizle({ olagan }: Sozluk, m: string): string {
 type Hal = "G" | "M" | "A" | "B" | "C";
 /** `w`: kesmeden önceki kısım, `ek`: kesmeden sonrası (`katla` biçiminde). `ara`: önceki sözle arasındaki metin. */
 type Soz = { ham: string; oz: string; w: string; ek: string; ara: string; buyuk: boolean; hal: Hal | null; obekte: boolean };
-const SOZ = /[\uE000-\uE002]|([\p{L}\p{M}\p{N}]+)(?:['’‘`´]([\p{L}\p{M}]+))?/gu;
+const SOZ = /[\uE000-\uE002\uE100-\uF8FF]|([\p{L}\p{M}\p{N}]+)(?:['’‘`´]([\p{L}\p{M}]+))?/gu;
 
 /** Öbeğin son sözcüğü: kök + çekim eki; `k` ile biten kök yumuşar (`Yönetmelik` → `Yönetmeliği`). */
 const ekliUyar = (w: string, kok: string): boolean => (w.startsWith(kok) || (kok.endsWith("k") && w.startsWith(`${kok.slice(0, -1)}ğ`))) && EK.test(w.slice(kok.length));
+
+/** Baş harf ya da üç harfe kadar kısaltma; önceki söze bitişik ya da soyadıyla birlikte büyük yazılmış da olabilir. */
+export const BAS_HARF = /(?:^|[\p{Ll}\p{N}])\p{Lu}\p{L}{0,2}$|^\p{Lu}+$/u;
+/** Önceki söz bir ön ad ya da baş harf olabilir mi (`Hasan `, `H. `; bitişik yazılmış `üyesiHasan `, `üyesiH. `)? Uzun sözün ardındaki nokta cümle bitirir. */
+function adinArdi(onceki: Soz | undefined, ara: string): boolean {
+  if (onceki === undefined || onceki.obekte || onceki.hal === "G") return false;
+  const parca = onceki.oz === M || onceki.oz === D; // sözcüğe bakılmadan gizlenen: `Kaya-M.`
+  return (parca || /\p{Lu}/u.test(onceki.ham)) && (/^[\s-]+$/.test(ara) || ((parca || BAS_HARF.test(onceki.ham)) && /^\.[\s-]*$/.test(ara)));
+}
 
 /** Olağan bir sözcüğün çekimi mi (`görüşlerinde`, `niteliğe`)? */
 function cekimMi(olagan: ReadonlySet<string>, w: string): boolean {
@@ -206,20 +238,24 @@ function cekimMi(olagan: ReadonlySet<string>, w: string): boolean {
 }
 
 /** `i`de başlayan öbeğin sözcük sayısı, yoksa 0. */
-function obekBoyu({ obekler, olagan }: Sozluk, s: readonly Soz[], i: number): number {
-  const uyan = obekler.get(s[i]!.w.slice(0, 4))?.find(({ sozler, ekli }) =>
+function obekBoyu({ obekler, olagan, kati }: Sozluk, s: readonly Soz[], bas: number): number {
+  const bul = (i: number): Obek | undefined => (s[i] === undefined ? undefined : obekler.get(s[i]!.w.slice(0, 4))?.find(({ sozler, ekli }) =>
     sozler.every(({ w, buyuk }, n) => {
       const x = s[i + n];
-      if (x === undefined || (buyuk && !x.buyuk) || (n > 0 && !/^,?\s+$/.test(x.ara))) return false;
+      if (x === undefined || (buyuk && !x.buyuk) || (kati && /\p{Ll}\p{Lu}/u.test(x.ham)) || (n > 0 && !/^,?\s+$/.test(x.ara))) return false;
       return n < sozler.length - 1 ? x.w === w && x.ek === "" : EK.test(x.ek) && (x.w === w || (ekli && ekliUyar(x.w, w)));
     }),
-  );
+  ));
+  const [i, uyan] = [bas, bul(bas)];
   const boy = uyan?.sozler.length ?? 0;
+  // Öbeğin ilk sözü soyadı olabilir: `Hasan Uygun olarak`, `Hasan Yeşil Tahvil`.
+  if (kati && boy > 1 && s[i]!.buyuk && (!s[i + 1]!.buyuk || bul(i + 1) !== undefined) && adinArdi(s[i - 1], s[i]!.ara)) return 0;
   if (boy !== 1 || i === 0) return boy;
   // Tek sözcük (`Kanun`, `Bir`) soyadı da olabilir: gizli bir sözün hemen ardında öbek sayılmaz. Ek almış ya da ardından sayı gelen mevzuat sözü (`… Tebliği`, `… Kanun’un 5`) soyadı değildir.
   // Kısaltma noktası (`Dr. Bir`) cümle bitirmez.
   const onceki = s[i - 1]!;
   const { ara, w } = s[i]!;
+  if (kati && adinArdi(onceki, ara)) return 0;
   if (uyan!.ekli && (w !== uyan!.sozler[0]!.w || !onceki.buyuk || /^[0-9]{1,3}(?![0-9])/.test(s[i + 1]?.w ?? ""))) return 1;
   return onceki.hal === "G" || /^[0-9]/.test(onceki.w) || olagan.has(onceki.w) || /[!?:;…)\n]/.test(ara) || (ara.includes(".") && onceki.w.length > 3) ? 1 : 0;
 }
@@ -248,7 +284,7 @@ function cumleBasiMi(s: readonly Soz[], i: number): boolean {
   return hal === "G" && w.length > 2 && !/^[0-9]/.test(w) && /^["')\]]*[.!?…]["')\]]*\s+$/.test(s[i]!.ara);
 }
 
-function sozcukHali({ olagan, belirsiz, cekimler, gorunur }: Sozluk, s: readonly Soz[], i: number, ard: string): Hal {
+function sozcukHali({ olagan, belirsiz, kokler, kati, cekimler, gorunur }: Sozluk, s: readonly Soz[], i: number, ard: string): Hal {
   const { oz, w, ek, ara, buyuk } = s[i]!;
   const [onceki, sonraki] = [s[i - 1], s[i + 1]];
   if (oz === A) return "A";
@@ -263,12 +299,12 @@ function sozcukHali({ olagan, belirsiz, cekimler, gorunur }: Sozluk, s: readonly
   if (onceki?.oz === D && /^\s*\n\s*$/.test(ara) && !DEVAM_DEGIL.has(w)) return "M"; // satır sonunda bölünmüş adresin kalanı
   if (SAYI_ARDI.test(w) && RAKAM.test(onceki?.w ?? "") && /^\s$/.test(ara)) return "G";
   if (ek === "" && gorunur?.test(w)) return "G";
-  if (!buyuk) return /\p{Lu}/u.test(oz) ? "M" : olagan.has(w) ? "G" : ek === "" && (belirsiz.has(w) || (cekimler && cekimMi(olagan, w))) ? "B" : "M";
+  if (!buyuk) return /\p{Lu}/u.test(oz) ? "M" : olagan.has(w) ? "G" : belirsiz.has(w) ? (ek === "" ? "B" : "M") : ek === "" && cekimliMi(w, kokler) ? "G" : ek === "" && cekimler && cekimMi(olagan, w) ? "B" : "M";
   const yanlar = [[onceki, ara], [sonraki, ard]].flatMap(([x, bosluk]) => (typeof x === "object" && /^[\s-]+$/.test(bosluk as string) ? [x] : []));
-  const adArdi = onceki?.hal === "M" && onceki.buyuk && /^\s+$/.test(ara); // `Örnekad Ekim 2026`
+  const adArdi = kati ? adinArdi(onceki, ara) : onceki?.hal === "M" && onceki.buyuk && /^\s+$/.test(ara); // `Örnekad Ekim 2026`
   if (AY.has(w) && !adArdi && yanlar.some((x) => (x === onceki ? /^(?:[1-9]|[12][0-9]|3[01])$/ : /^(?:19|20)[0-9]{2}$/).test(x.w))) return "G";
-  if (NUMARALI.has(w) && yanlar.some((x) => /^[0-9]/.test(x.w) || NUMARALI.has(x.w))) return "G";
-  return olagan.has(w) && ek === "" && cumleBasiMi(s, i) ? "C" : "M";
+  if (NUMARALI.has(w) && !(kati && adArdi) && yanlar.some((x) => /^[0-9]/.test(x.w) || NUMARALI.has(x.w))) return "G";
+  return !kati && ek === "" && (olagan.has(w) || (!belirsiz.has(w) && cekimliMi(w, kokler))) && cumleBasiMi(s, i) ? "C" : "M";
 }
 
 /** `i`nin o yöndeki komşusu, en çok üç bağlaç atlanarak: `deniz ve […]`. */
@@ -300,7 +336,7 @@ function suz(z: Sozluk, m: string): string {
   let son = 0;
   for (const e of m.matchAll(SOZ)) {
     const oz = e[1] ?? e[0];
-    s.push({ ham: e[0], oz, w: katla(oz), ek: katla(e[2] ?? ""), ara: m.slice(son, e.index), buyuk: BUYUK_BAS.test(oz), hal: null, obekte: false });
+    s.push({ ham: e[0], oz, w: katla(oz), ek: katla(e[2] ?? ""), ara: m.slice(son, e.index), buyuk: BUYUK_BAS.test(oz), hal: SAKLI_MI.test(oz) ? "G" : null, obekte: false });
     son = e.index + e[0].length;
   }
   for (let i = 0; i < s.length; ) {
@@ -389,10 +425,14 @@ export function metniDuzenle(metin: string): string {
 }
 
 /** Süzgeci kurar; sözlük bir kez açılır. Büyük sözlük `gomuluJson(json, (ham) => suzgecKur(ham, …))` ile ilk kullanımda kurulur. */
-export function suzgecKur(ham: HamSozluk, { kendiSozu, alintiyiGizle = true, kisiSozleri = [], cekimler = false, gorunur }: SuzgecSecenekleri = {}): (metin: string) => string {
-  const z = sozlukKur(ham, kisiSozleri, cekimler, gorunur);
+export function suzgecKur(ham: HamSozluk, { kendiSozu, alintiyiGizle = true, kisiSozleri = [], koru, kokler = new Set(), kati = false, cekimler = false, gorunur }: SuzgecSecenekleri = {}): (metin: string) => string {
+  const z = sozlukKur(ham, kisiSozleri, kokler, kati, cekimler, gorunur);
   return (metin) => {
-    const m = metniDuzenle(metin);
-    return artiklariGizle(suz(z, parcalariGizle(z, alintiyiGizle ? alintilariGizle(m, kendiSozu) : m)));
+    const saklanan: string[] = [];
+    const sakla = (yazi: string): string => (saklanan.length > SAKLI_SON - SAKLI_BAS ? yazi : String.fromCharCode(SAKLI_BAS + saklanan.push(yazi) - 1));
+    const duz = metniDuzenle(metin); // belgenin kendi özel alan karakterleri burada atılır
+    const m = koru?.(duz, sakla) ?? duz;
+    const s = artiklariGizle(suz(z, parcalariGizle(z, alintiyiGizle ? alintilariGizle(m, kendiSozu) : m)));
+    return saklanan.length === 0 ? s : s.replace(SAKLI, (isaret) => saklanan[isaret.charCodeAt(0) - SAKLI_BAS]!);
   };
 }

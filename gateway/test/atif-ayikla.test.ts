@@ -537,6 +537,24 @@ describe("kanun atfı: ad ve kısaltma tablosu (E6)", () => {
     for (const m of ["2004 yılı m. 68", "12.03.2004 m. 68", "2004/68 m. 5", "2003-2004 m. 68", "2004 m. 68 dm2", "2004 m2 68"]) expect(ayikla(m), m).toEqual([]);
   });
 
+  test("«aynı Kanun»: yalnız `ayniKanun` istenince son anılan kanundur; varsayılan okuma (karar sayımı) değişmez", () => {
+    const metin = "TBK'nın 49. maddesi ile aynı Kanun'un 53. maddesi ve aynı Yasanın 56/2. maddesi";
+    const oku = (ayniKanun?: boolean): string[] => atiflariAyiklaDetay(metin, false, ayniKanun).atiflar.map((a) => (a.tur === "kanun" ? `${a.no}/${a.madde}` : a.tur));
+    expect(oku()).toEqual(["6098/49"]);
+    expect(oku(true)).toEqual(["6098/49", "6098/53", "6098/56"]);
+  });
+
+  test("«aynı Kanun»: son anılan kanun son madde atfının kanunu değilse ya da kuşku varsa çözülmez", () => {
+    const oku = (metin: string): string[] => atiflariAyiklaDetay(metin, false, true).atiflar.map((a) => (a.tur === "kanun" ? `${a.no}/${a.madde}` : a.tur));
+    expect(oku("TBK'nın 49. maddesi uygulanır. Anayasa'nın 36. maddesi gözetilir. Aynı Kanun'un 53. maddesi de uygulanır.")).toEqual(["6098/49", "2709/36"]); // Anayasa kanun diye anılmaz
+    expect(oku("TBK'nın 49. maddesi (818 sayılı Borçlar Kanunu m. 41) uygulanır; aynı Kanun'un 53. maddesi de uygulanır.")).toEqual(["6098/49", "818/41"]); // ayraç içi
+    expect(oku("TBK'nın 49. maddesine dayanılmış, HMK uyarınca bilirkişi raporu alınmıştır. Aynı Kanun'un 53. maddesi de uygulanır.")).toEqual(["6098/49"]); // HMK'nın maddesi yazılmamış
+    expect(oku("5237 sayılı TCK'nın 157. maddesi ve 5271 sayılı CMK'nın 231. maddesi uyarınca, aynı Kanun'un 53. maddesi uygulanır.")).toEqual(["5237/157", "5271/231"]); // iki anlamlı
+    // çözülemeyene dayanan zincir de çözülmez; araya giren çözülebilir atıf zinciri yeniden başlatır
+    expect(oku("HMK uyarınca karar verilmiştir. Aynı Kanun'un 53. maddesi ve aynı Kanun'un 54. maddesi uygulanır.")).toEqual([]);
+    expect(oku("HMK uyarınca karar verilmiştir. TBK'nın 49. maddesi ile aynı Kanun'un 53. maddesi uygulanır.")).toEqual(["6098/49", "6098/53"]);
+  });
+
   test("yıla benzeyen kanun numarası: `surenCumle` ile atıfı kanuna bağlayan sözden önce de kanundur, yıl olduğu belliyse yine değildir", () => {
     const suren = (m: string): [string[], number] => {
       const a = atiflariAyiklaDetay(m, true);

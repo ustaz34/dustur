@@ -26,8 +26,10 @@ Yayındaki kapıya MCP'den gider (`kabul.py`nin istemcisi) ve ajan gerektirmeyen
         yeni istenen yedek L3'ün denetiminden geçer, geçmezse örnek sayılmaz. Açık cadde/sokak adresi adayı da sayılır (hükme girmez, adresin kendisi hiçbir yere yazılmaz).
     L5  Reklam yanıtlarının hepsi kapının sabit gizlilik uyarısını taşır (metin kapının kaynağından okunur).
     L6  Okunan bir bültenin kendi gerekçesinden alınan söz o bülteni bulur, uydurma söz hiçbirini bulmaz.
-    S1  SPK künye ve bağlantı verir, metin vermez; 2025 listesinde görülmeyen numaralar sayılır.
-    T1  Metni verilmeyen iki belge (SPK bülteni, 150–226 arası Reklam bülteni) `toplu_sorgu`da künyesi ve resmî bağlantısıyla gelir, `kalanlar`a girmez, metinleri gelmez.
+    S1  SPK künyesi ve resmî bağlantısı gelir; 2025 listesinde görülmeyen numaralar sayılır. Metin manifestte açıksa son bültenin metni boş değildir, kişi adı uyarısını taşır, içinde 10–11 haneli
+        numara ya da `@` yoktur (tek yanıta sığmayan metnin yalnız ilk sayfasına bakılır, ELLE). Raporda metnin yalnız uzunluğu ve bölüm sayısı yazar; açık kişi adı burada aranmaz. Metin kapalıysa hiç gelmez.
+    T1  İki bülten (SPK'nın sonuncusu, 150–226 arası bir Reklam bülteni) `toplu_sorgu`da künyesi ve resmî bağlantısıyla gelir, `kalanlar`a girmez. Reklam bülteninin metni gelmez; SPK'nınki
+        manifestte açıksa gelir ve S1'deki numara denetiminden geçer, kapalıysa gelmez.
     Y1  Olmayan belge numarası ve olmayan yıl: ne döndüğü; «yok» mu dendi, «bakılamadı» mı.
     V1  KVKK yanıt verir.
     D1  `resmi_veri`: AB Başkanlığı'nın listesi kanaryanın beklediğinden kısa değildir, eksiksiz künye ve resmî bağlantı verir; manifestteki örnek belgesi kendi künyesi ve metniyle açılır; metni verilmeyen Dışişleri arşivinin örneği
@@ -35,7 +37,7 @@ Yayındaki kapıya MCP'den gider (`kabul.py`nin istemcisi) ve ajan gerektirmeyen
     E1  Betiğin ölçemediği, elle bakılacak şeyler (her zaman ELLE).
 
 METNİ KAPALI KURUL. Reklam Kurulu'nun metni manifestte kapalıysa (`metin: yok`) onu okuyan ya da uyarısını arayan ölçüler (L2–L6) atlanır, DOGRULANMADI yazar; L1 satırların metni
-«verilmiyor» göstermesini bekler, E1 bültenlerin metniyle ilgili satırlarını yazmaz.
+«verilmiyor» göstermesini bekler, E1 bültenlerin metniyle ilgili satırlarını yazmaz. SPK'nın metni kapalıysa ölçü atlanmaz: S1 ve T1 metnin gelmediğini sınar.
 
 HÜKÜM. GECTI ancak kanıtla verilir. KALDI, kapının ya da kaynağın yanlış davrandığı görüldüğünde verilir. Kapının geçici hatası, yerel disk hatası, biten süre ya da pay ve betiğin kendi hatası
 DOGRULANMADI'dır; yanıtın iki türlü okunabildiği yerde ELLE.
@@ -83,7 +85,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kabul  # noqa: E402
 from kabul import DOGRULANMADI, ELLE, GECTI, KALDI, KSonuc  # noqa: E402
 
-SURUM = "0.6.0"  # ölçünün kuralı ya da ham dizinin biçimi değişince artar: `--devam` başka sürümün ölçümünü sürdürmez
+SURUM = "0.7.0"  # ölçünün kuralı ya da ham dizinin biçimi değişince artar: `--devam` başka sürümün ölçümünü sürdürmez
 CIKIS_YARIM = 3
 CAGRI_AZAMI = 120  # bir bütçede siteye gidebilen araç çağrısı
 ONBELLEK_AZAMI = 200  # bir bütçede kapının önbelleğinden gelen devam sayfası
@@ -444,7 +446,7 @@ class Yanit:
         return ", ".join(parca) + (f"; not: {'; '.join(notlar)}" if notlar else "") + (f"; yazılmayan not: {yazilmayan} (ham dizinde)" if yazilmayan > 0 else "")
 
 
-GIZLILIK_UYARISI = "ucuncu_kisi_adi_kalabilir"  # Reklam Kurulu'nun her yanıtında; notu da vardır (L5 metnini kapının kaynağından okur)
+GIZLILIK_UYARISI = "ucuncu_kisi_adi_kalabilir"  # Reklam Kurulu'nun ve metni açıkken SPK'nın her yanıtında; notu da vardır (L5 Reklam'ınkini kapının kaynağından okur)
 
 
 def _adressiz(not_: str) -> str:
@@ -634,8 +636,8 @@ class Bulten:
     link: str = ""
 
 
-def reklam_metni_kapali(manifestler: dict) -> bool:
-    return manifestler["reklam"]["genel_adaptor"]["metin"] == "yok"
+def metni_kapali(manifestler: dict, kurum: str) -> bool:
+    return manifestler[kurum]["genel_adaptor"]["metin"] == "yok"
 
 
 @dataclass
@@ -667,7 +669,11 @@ class Olcum:
 
     @property
     def reklam_metinsiz(self) -> bool:
-        return reklam_metni_kapali(self.manifestler)
+        return metni_kapali(self.manifestler, "reklam")
+
+    @property
+    def spk_metinsiz(self) -> bool:
+        return metni_kapali(self.manifestler, "spk")
 
     def uzanti(self, bulten: int) -> str:
         return next(b.uzanti for b in self.bultenler if b.no == bulten)
@@ -1587,7 +1593,15 @@ def _cagri_adi(y: Yanit) -> str:
 _TARIHSIZ = re.compile(r"spk: tarihi okunamayan ([0-9]+) bülten tarih süzgecine girmedi")
 
 
-def spk_kunyesi(o: Olcum) -> tuple[str, str, list[str]]:
+def _spk_metin_kusurlari(metin: str) -> list[str]:
+    """Verilen SPK metninin kusurları; bulunan numara ya da adres yazılmaz, sayılır. Ayraçlı tutar (`1.250.000.000`) numara değildir."""
+    if not metin.strip():
+        return ["metin gelmedi"]
+    sayilar = {"10–11 haneli numara": len(re.findall(r"(?<!\d)\d{10,11}(?!\d)", metin)), "«@»": metin.count("@")}
+    return [f"metinde {ad}: {n}" for ad, n in sayilar.items() if n]
+
+
+def spk_bultenleri(o: Olcum) -> tuple[str, str, list[str]]:
     k = Kalemler()
     kanit = []
     y = o.kapi.ara("spk")
@@ -1599,16 +1613,27 @@ def spk_kunyesi(o: Olcum) -> tuple[str, str, list[str]]:
     else:
         kanit.append(satir)
         o.spk_kimligi = tam[0]["kimlik"]
-        if metinli := [s for s in tam if s["metin_durumu"] != "verilmiyor"]:
-            k.kaldi.append(f"{len(metinli)} künye metnin verildiğini söylüyor; tasarım gereği metin verilmez")
-        b = o.kapi.getir("spk", tam[0]["sayi"])
-        satir = f"{_no(tam[0]['sayi'])} istendi: {len(b.sonuclar)} künye, {len(b.metin)} karakter metin ({b.ozet()})"
+        # Bağlantı kalıbı yalnız PDF tanır: metin açıkken «okunamadı» diyen satır da olmamalı.
+        if celisen := sum(s["metin_durumu"] != ("verilmiyor" if o.spk_metinsiz else "acilabilir") for s in tam):
+            k.kaldi.append(f"{celisen} künyenin metin durumu manifestle çelişiyor (metin {'kapalı' if o.spk_metinsiz else 'açık'})")
+        b = o.kapi.getir("spk", tam[0]["sayi"], **({} if o.spk_metinsiz else {"depth": "full"}))
+        kunyeler = b.sonuclar or [b.kunye] * bool(b.kunye)  # metin geldiyse künye belgenin içindedir
+        bolum = "" if o.spk_metinsiz else f", {len(re.findall(r'^## ', b.metin, re.M))} bölüm"
+        satir = f"{_no(tam[0]['sayi'])} istendi: {len(kunyeler)} künye, {len(b.metin)} karakter metin{bolum} ({b.ozet()})"
+        kusurlar = [] if kunyeler else ["künyesi gelmedi"]
+        if any(s.get("kimlik") != tam[0]["kimlik"] or not _resmi(s) for s in kunyeler):
+            kusurlar.append(f"başka bültenin künyesi ya da resmî bağlantısı olmayan künye geldi ({_sayilar(_no(s.get('kimlik')) for s in kunyeler)})")
+        if o.spk_metinsiz:
+            kusurlar += ["verilmeyecek metin geldi"] if b.metin else []
+        else:
+            kusurlar += _spk_metin_kusurlari(b.metin)
+            kusurlar += [] if GIZLILIK_UYARISI in b.uyarilar else [f"{GIZLILIK_UYARISI} uyarısı yok"]
         if b.eksik:
             k.olculemedi.append(satir)
-        elif b.metin or not b.sonuclar:
-            k.kaldi.append(satir)
-        elif any(s.get("kimlik") != tam[0]["kimlik"] or not _resmi(s) for s in b.sonuclar):
-            k.kaldi.append(f"{satir}; başka bültenin künyesi ya da resmî bağlantısı olmayan künye geldi ({_sayilar(_no(s.get('kimlik')) for s in b.sonuclar)})")
+        elif kusurlar:
+            k.kaldi.append(f"{satir}; {'; '.join(kusurlar)}")
+        elif b.belge.get("devam_imleci") is not None:
+            k.elle.append(f"{satir}: metin tek yanıta sığmadı, yalnız ilk sayfası denetlendi; kalanında 10–11 haneli numara ve «@» olmadığına bakın")
         else:
             kanit.append(satir)
 
@@ -1644,7 +1669,8 @@ def spk_kunyesi(o: Olcum) -> tuple[str, str, list[str]]:
             k.elle.append(f"{satir}; {SPK_ATLANAN_AZAMI} numaradan çok: sitenin {SPK_YILI} sayfasıyla karşılaştırın")
         else:
             kanit.append(satir)
-    return k.hukum, "künye ve bağlantı geliyor, metin verilmiyor" if k.hukum == GECTI else "beklenmeyen ya da ölçülemeyen yanıt var", [*kanit, *k.satirlar()]
+    gecti = "künye ve bağlantı geliyor, metin verilmiyor" if o.spk_metinsiz else "künye, bağlantı ve metin geliyor; metinde numara izi yok (açık kişi adı aranmadı)"
+    return k.hukum, gecti if k.hukum == GECTI else "beklenmeyen ya da ölçülemeyen yanıt var", [*kanit, *k.satirlar()]
 
 
 def _toplu_kunyeleri(y: Yanit) -> dict[str, list[dict]]:
@@ -1657,7 +1683,7 @@ def _toplu_kunyeleri(y: Yanit) -> dict[str, list[dict]]:
 _PAY_SOZU = re.compile(r"süre bitti|istek payı bitti|hız sınırı|okuma payı bitti")
 
 
-def metinsiz_toplu(o: Olcum) -> tuple[str, str, list[str]]:
+def toplu_bultenler(o: Olcum) -> tuple[str, str, list[str]]:
     k = Kalemler()
     # Kapı «verilmiyor»u yalnız Reklam metni manifestte kapalıyken yazar, o zaman eski .doc bülteninde de (gateway/src/kaynak/adaptorler/liste-belge.ts: `metinDurumu`).
     eskiler = [b for b in o.bultenler if REKLAM_ILK <= b.no < OKUNUR_ILK]
@@ -1667,16 +1693,21 @@ def metinsiz_toplu(o: Olcum) -> tuple[str, str, list[str]]:
     if kapali := [x for x in ("spk", "reklam") if not o.aktif(x)]:
         return DOGRULANMADI, "atlandı", [f"manifestte aktif değil: {_sayilar(kapali)}"]
     if not eski or o.spk_kimligi is None:
-        return KALDI if k.kaldi else DOGRULANMADI, "denenemedi", ["listelerden metni verilmeyen bülten seçilemedi", *k.satirlar()]
+        return KALDI if k.kaldi else DOGRULANMADI, "denenemedi", ["listelerden sorulacak bülten seçilemedi", *k.satirlar()]
     isler = {"spk": o.spk_kimligi, "reklam": f"reklam:{random.Random(f'{TOHUM}-toplu').choice(eski)}"}
     y = o.kapi.toplu(isler)
     kayitlar = _toplu_kunyeleri(y)
     kalan = {b.get("ad") for b in (y.zarf.get("kalanlar") or {}).get("belgeler") or [] if isinstance(b, dict)}
+    belgeler = [b for b in y.zarf.get("belgeler") or [] if isinstance(b, dict)]
+    # Metni gelen belgenin satırı boştur, künyesi belgenin içindedir (gateway/src/toplu/yurut.ts: `belgeSonu`).
+    spk_belgesi = {} if o.spk_metinsiz else next((b for b in belgeler if isinstance(b.get("kunye"), dict) and b["kunye"].get("kimlik") == isler["spk"]), {})
     d = y.zarf.get("dokum") or {}
     dokum_satirlari = [s for s in d.get("satirlar") or [] if isinstance(s, str)]
     for kurum, kimlik in isler.items():
-        kunye = next((r for r in kayitlar.get(kurum, []) if r.get("kimlik") == kimlik), None)
+        kunye = next((r for r in kayitlar.get(kurum, []) if r.get("kimlik") == kimlik), None) or (spk_belgesi.get("kunye") if kurum == "spk" else None)
         kusurlar = ["künyesi gelmedi"] if kunye is None else [] if _resmi(kunye) else ["resmî bağlantısı yok"]
+        if kurum == "spk" and not o.spk_metinsiz:
+            kusurlar += _spk_metin_kusurlari(str(spk_belgesi.get("metin") or ""))
         if kurum in kalan:
             kusurlar.append("iş `kalanlar`da: aynı girdi yeniden sorulur, iş hiç bitmez")
         pay = next((e.group(0) for s in dokum_satirlari if s.startswith(f"{kurum}: ") and (e := _PAY_SOZU.search(s))), None)
@@ -1687,7 +1718,7 @@ def metinsiz_toplu(o: Olcum) -> tuple[str, str, list[str]]:
             k.kaldi.append(f"{_no(kimlik)}: {'; '.join(kusurlar)}")
         else:
             k.gecen += 1
-    if metinli := sum(isinstance(b, dict) and bool(str(b.get("metin") or "").strip()) for b in y.zarf.get("belgeler") or []):
+    if metinli := sum(b is not spk_belgesi and bool(str(b.get("metin") or "").strip()) for b in belgeler):
         k.kaldi.append(f"metni verilmeyecek belgelerden metin geldi: {metinli} belge")
     sayilar = _sayilar(f"{alan} {_sayi(d.get(alan))}" for alan in ("istenen", "tam", "yarim", "yapilamayan", "gecersiz"))
     kanit = [f"tek `toplu_sorgu`da soruldu: {_sayilar(map(_no, isler.values()))}", f"döküm: {sayilar}"]
@@ -1867,8 +1898,8 @@ OLCULER: tuple[Olcu, ...] = (
     Olcu("L2", "Reklam: üç bültenlik konu taraması", "reklam", 3, 12, reklam_taramasi, metinli=True),
     Olcu("L3", "Reklam: 10 PDF ve 10 DOCX bültenin metni", "reklam", 2 * BICIM_BASINA, 60, reklam_okuma, "resimli bültenin varsa sonraki sayfaları", metinli=True),
     Olcu("L6", "Reklam: başlığındaki söz bülteni bulur", "reklam", 2, 8, reklam_eslesmesi, metinli=True),
-    Olcu("S1", "SPK: künye ve bağlantı (metin yok)", "spk", 2 + SPK_SAYFA_AZAMI, 4 + SPK_SAYFA_AZAMI, spk_kunyesi),
-    Olcu("T1", "Metni verilmeyen belge toplu işte", None, 1, 4, metinsiz_toplu),
+    Olcu("S1", "SPK: künye, bağlantı, manifestte açıksa metin", "spk", 2 + SPK_SAYFA_AZAMI, 4 + SPK_SAYFA_AZAMI, spk_bultenleri),
+    Olcu("T1", "SPK ve eski Reklam bülteni toplu işte", None, 1, 4, toplu_bultenler),
     Olcu("Y1", "Olmayan belge numarası ve yıl", None, 4, 12, olmayanlar),
     Olcu("V1", "KVKK yanıt veriyor", "kvkk", 1, 1, kvkk_yaniti),
     Olcu("L4", "Reklam: 10 bültende açık kişi adı adayı", "reklam", YEDEK_AZAMI, 3 * YEDEK_AZAMI, reklam_adlari, f"{2 * AD_TARAMASI} bültenin sonraki sayfaları", metinli=True),
@@ -1983,7 +2014,7 @@ def kuru_metni(manifestler: dict) -> str:
     ]
     if kapali := [k for k, m in manifestler.items() if m["durum"] != "aktif"]:
         satirlar.append(f"Manifestte aktif olmadığı için atlanacak: {_sayilar(kapali)}.")
-    if reklam_metni_kapali(manifestler):
+    if metni_kapali(manifestler, "reklam"):
         satirlar.append(f"Reklam metni kapalı olduğu için atlanacak ölçüler: {_sayilar(x.kod for x in OLCULER if x.metinli)}.")
     return "\n".join(satirlar)
 

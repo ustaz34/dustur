@@ -13,8 +13,9 @@
 //     öğe) ve okunamayan sayfalama (kaç sayfa olduğu bilinmiyor) da aynı uyarıyla bildirilir: okunan döner, kayıp sessiz kalmaz. Göreli sayfalama bağlantıları sayfanın adresine göre çözülür.
 // - `getir({yol} | {karar_no})` → `Belge` (karar özeti metni + künye). `yol`: karar sayfasının yolu ya da tam adresi (`/Icerik/<sayfa_no>/<yıl>-<karar_no>`).
 //     `karar_no` (`YYYY/N` ya da `YYYY-N`) verilirse sayfa kimliği (`sayfa_no`) karar numarasından TÜRETİLEMEZ: önce sitenin aramasıyla bulunur (ikinci istek).
-//     `karar_bulunamadi` YALNIZ arama TEK sayfa, okunabilir ve hiçbir öğe atlanmadan dönüp hiçbiri eşleşmediğinde verilir; arama boşsa, bazı öğeler okunamadıysa, sayfalama
-//     okunamıyorsa ya da sonuç birden çok sayfaysa (yalnız ilk sayfaya bakılır) `ayristirma_kaymasi`/`arama_sonucu_dogrulanamadi` (yokluk kanıtlanamaz), liste kaymışsa
+//     Karar özetleri bölümünün dışında duran kararın (`kurul-kvkk.ts` `bolumDisiKarar`) sayfası bilinir: arama yapılmaz, sayfa o kararın numarasını VE tarihini taşımalıdır.
+//     `karar_bulunamadi` YALNIZ arama TEK sayfa, okunabilir ve hiçbir öğe atlanmadan dönüp hiçbiri eşleşmediğinde verilir; arama boşsa, sayfalama okunamıyorsa ya da sonuç birden çok sayfaysa (yalnız ilk sayfaya
+//     bakılır) `indeks_yok`/`bolumde_cikmadi/<ilk sayfadaki karar sayısı>[+]` (yokluk kanıtlanamaz), bazı öğeler okunamadıysa `ayristirma_kaymasi`/`arama_sonucu_dogrulanamadi`, liste kaymışsa
 //     `liste_ogeleri_okunamadi`. Birden çok eşleşme `ayristirma`/`karar_belirsiz`.
 //
 // Ölçülmüş kurallar (docs/izinler/kvkk-2026-12-20.md §2, gateway/test/fixtures/kvkk/):
@@ -44,6 +45,7 @@
 // Günlük yazılmaz. Kaydı `adaptorler/index.ts` yapar (bu dosya `kaydet` ÇAĞIRMAZ).
 
 import {
+  bolumDisiKarar,
   KVKK_KURUL,
   kvkkKararNoCoz,
   kvkkKararNoMetni,
@@ -52,6 +54,7 @@ import {
   kvkkSlugKarari,
   kvkkTrUri,
   kvkkYolCoz,
+  type BolumDisiKarar,
   type KvkkKarar,
 } from "../../kurul-kvkk";
 import type { Sonuc } from "../../tipler";
@@ -420,6 +423,7 @@ function satirDegeri(metin: string, etiketKalibi: string): string | null {
 
 /** Başlıktaki Kurul karar cümlesi: "<tarih> tarih(li) ve <yıl>/<no> sayılı". Karar numarası ve (cümlenin hemen önündeki) karar tarihi. */
 const KUNYE_BASLIK_KALIBI = /tarih(?:li)?\s+ve\s+((?:19|20)[0-9]{2})\s*\/\s*([0-9]{1,6})\s+[Ss]ay[ıiİI]l[ıiİI]/i;
+const KUNYE_BASLIK_HEPSI = new RegExp(KUNYE_BASLIK_KALIBI.source, "gi");
 const TARIH_KALIBI_HEPSI = new RegExp(TARIH_KALIBI.source, "g");
 const BASLIK_TARIH_PENCERESI = 30;
 
@@ -434,6 +438,15 @@ function kunyeBasligi(baslik: string): { no: KvkkKarar; tarih: string | null } |
   return { no: { yil: Number(e[1]), sira: Number(e[2]) }, tarih };
 }
 
+/** Bölüm dışındaki kararın sayfası (duyuru olabilir) kararı metninde "<tarih> tarihli ve <yıl>/<no> sayılı" diye, kendi tarihiyle anıyor mu? */
+function metinKanitlarMi(metin: string, { karar, tarih }: BolumDisiKarar): boolean {
+  for (const e of metin.matchAll(KUNYE_BASLIK_HEPSI)) {
+    const k = kunyeBasligi(metin.slice(Math.max(0, e.index - BASLIK_TARIH_PENCERESI), e.index + e[0].length));
+    if (k?.no.yil === karar.yil && k.no.sira === karar.sira && k.tarih === tarih) return true;
+  }
+  return false;
+}
+
 function pdfMi(mime: string | null, bayt: Uint8Array): boolean {
   if (mime !== null && /application\/pdf/i.test(mime)) return true;
   return bayt.length >= 5 && bayt[0] === 0x25 && bayt[1] === 0x50 && bayt[2] === 0x44 && bayt[3] === 0x46 && bayt[4] === 0x2d;
@@ -441,8 +454,8 @@ function pdfMi(mime: string | null, bayt: Uint8Array): boolean {
 
 /**
  * `karar_no` için sitenin aramasıyla sayfa yolunu bulur (tam bir eşleşme gerekir). `ara` ile AYNI ayrıştırmayı kullanır: liste kaymışsa `ayristirma_kaymasi` (ASLA
- * `karar_bulunamadi`). `karar_bulunamadi` yalnız arama okunabilir sonuç döndürüp (hiçbir öğe atlanmadan) hiçbiri eşleşmediğinde verilir; arama boşsa ya da bazı öğeler
- * okunamadıysa "yok" kanıtlanamaz (`arama_sonucu_dogrulanamadi`).
+ * `karar_bulunamadi`). `karar_bulunamadi` yalnız arama okunabilir sonuç döndürüp (hiçbir öğe atlanmadan) hiçbiri eşleşmediğinde verilir; arama boşsa ya da çok sayfalıysa
+ * (`bolumde_cikmadi`), bazı öğeler okunamadıysa (`arama_sonucu_dogrulanamadi`) "yok" kanıtlanamaz.
  */
 async function yoluBul(istemci: KaynakIstemcisi, karar: KvkkKarar): Promise<string> {
   const adres = listeAdresi(kvkkKararNoMetni(karar), 1);
@@ -457,7 +470,8 @@ async function yoluBul(istemci: KaynakIstemcisi, karar: KvkkKarar): Promise<stri
     // "Yok" yalnız arama TEK sayfaysa ve eksiksiz okunduysa söylenir: arama boşsa, bazı öğeler okunamadıysa, ya da sonuç birden çok sayfaysa (yalnız ilk sayfaya bakıldı;
     // canlı ölçüm sözcüklerle yapıldı, karar numarasıyla arama ayrıca ölçülmedi) ya da sayfalama okunamıyorsa kanıtlanamaz.
     const tekSayfa = liste.sonSayfa === null && !liste.sayfalamaBelirsiz;
-    if (liste.ogeler.length === 0 || liste.atlanan > 0 || !tekSayfa) throw new AdaptorHatasi("ayristirma_kaymasi", "arama_sonucu_dogrulanamadi");
+    if (liste.atlanan > 0) throw new AdaptorHatasi("ayristirma_kaymasi", "arama_sonucu_dogrulanamadi");
+    if (liste.ogeler.length === 0 || !tekSayfa) throw new AdaptorHatasi("indeks_yok", `bolumde_cikmadi/${liste.ogeler.length}${tekSayfa ? "" : "+"}`);
     throw new AdaptorHatasi("http_404", "karar_bulunamadi");
   }
   if (eslesen.size > 1) throw new AdaptorHatasi("ayristirma", "karar_belirsiz");
@@ -488,8 +502,9 @@ export async function getir(istemci: KaynakIstemcisi, govde: Record<string, unkn
   const verilenYol = yolVar ? kvkkYolCoz(yolGirdisi) : null;
   if (yolVar && verilenYol === null) throw new AdaptorHatasi("ayristirma", "gecersiz_yol");
 
-  const yol = verilenYol !== null ? verilenYol : kvkkYolCoz(await yoluBul(istemci, istenenNo!))!;
-  const istenen: KvkkKarar | null = istenenNo ?? kvkkSlugKarari(yol.slug);
+  const bolumDisi = bolumDisiKarar(istenenNo, verilenYol?.sayfaNo);
+  const yol = verilenYol !== null ? verilenYol : kvkkYolCoz(bolumDisi?.yol ?? (await yoluBul(istemci, istenenNo!)))!;
+  const istenen: KvkkKarar | null = istenenNo ?? bolumDisi?.karar ?? kvkkSlugKarari(yol.slug);
 
   const y = await istemci.istek("GET", adresi(yol.yol), { beklenen: "html", islem: "getir", basliklar: KABUL });
   const uyarilar: string[] = [];
@@ -525,7 +540,10 @@ export async function getir(istemci: KaynakIstemcisi, govde: Record<string, unkn
   // Karar numarası YALNIZ künye alanında ("Karar No" hücresi/satırı değerin tamamıyla) ya da başlıktaki Kurul karar cümlesinde ("… tarihli ve <yıl>/<no> sayılı") aranır.
   const baslikKunyesi = kunyeBasligi(baslikMetni);
   const noEslesmesi = noDegeri === null ? null : TAM_KARAR_NO.exec(noDegeri);
-  const sayfadakiNo: KvkkKarar | null = noEslesmesi !== null ? { yil: Number(noEslesmesi[1]), sira: Number(noEslesmesi[2]) } : (baslikKunyesi?.no ?? null);
+  const alandakiNo: KvkkKarar | null = noEslesmesi !== null ? { yil: Number(noEslesmesi[1]), sira: Number(noEslesmesi[2]) } : (baslikKunyesi?.no ?? null);
+  // Tek istisna, sayfası elle yazılmış karardır: duyuru sayfasının künye alanı yoktur, karar cümlesi numarası ve bilinen tarihiyle metinde aranır.
+  const metindekiKarar = alandakiNo === null && bolumDisi !== undefined && metinKanitlarMi(metin, bolumDisi) ? bolumDisi : undefined;
+  const sayfadakiNo = alandakiNo ?? metindekiKarar?.karar ?? null;
   // Kimlik kanıtı zorunlu: tanınabilir bir Kurul karar numarası taşımayan sayfa karar etiketi almaz (haber/duyuru ya da kaymış şablon).
   if (sayfadakiNo === null) {
     throw istenen !== null ? new AdaptorHatasi("ayristirma_kaymasi", "kimlik_dogrulanamadi") : new AdaptorHatasi("ayristirma", "karar_sayfasi_degil");
@@ -536,7 +554,8 @@ export async function getir(istemci: KaynakIstemcisi, govde: Record<string, unkn
   }
   // Tarih: etiketli alan, sonra başlıktaki karar cümlesinin hemen önündeki tarih. HTML başlığında (ölçülmüş şablon) son çare başlıktaki ilk tarih; PDF'te ASLA (düzeni
   // bilinmiyor: ilk rastlanan tarih yazdırma/yazı tarihi olabilir) → `null`.
-  const tarih = (tarihDegeri !== null ? tarihCikar(tarihDegeri) : null) ?? baslikKunyesi?.tarih ?? (pdf ? null : tarihCikar(baslikMetni));
+  const tarih = metindekiKarar?.tarih ?? (tarihDegeri !== null ? tarihCikar(tarihDegeri) : null) ?? baslikKunyesi?.tarih ?? (pdf ? null : tarihCikar(baslikMetni));
+  if (bolumDisi !== undefined && tarih !== bolumDisi.tarih) throw new AdaptorHatasi("ayristirma_kaymasi", "kimlik_dogrulanamadi");
   const konu = (konuDegeri !== null ? temizMetin(konuDegeri, KONU_AZAMI_KARAKTER) : "") || baslikKonusu(baslikMetni);
 
   // PDF düzeni canlıda hiç görülmedi: künye (tarih/konu) metin katmanından çıkarılır ve düşük güvenlidir; yetkili gibi sunulmaz (kayıtlı uyarı).

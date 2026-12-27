@@ -17,4 +17,4 @@ Kaynak sitelerin kendi açıkları kapsam dışıdır; onları siteyi işleten k
 
 ## Kendi kurulumunuz
 
-Her kurulum sahibinindir; ortak bir sunucu yoktur. Geliştirme anahtarı tek ortak anahtardır, süresi dolmaz: sızdığını düşünürseniz hemen yenileyin (`docs/kurulum.md` §A.10, 5. adım).
+Her kurulum sahibinindir; ortak bir sunucu yoktur. Geliştirme anahtarı tek ortak anahtardır, süresi dolmaz: sızdığını düşünürseniz hemen yenileyin (`docs/kurulum.md` §A.10, 5. adım). OAuth ile çalışan kurulumda çalınan belirteç 30 güne kadar geçerli kalabilir; aynı bölüm onu nasıl iptal edeceğinizi yazar.

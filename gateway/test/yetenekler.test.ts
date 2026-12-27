@@ -21,6 +21,7 @@ import { KurumKarariAraGirdisi, KurumKarariGetirGirdisi } from "../src/araclar/k
 import { MevzuatAraGirdisi, MevzuatGetirGirdisi } from "../src/araclar/mevzuat";
 import { MevzuatTakipGirdisi } from "../src/araclar/mevzuat-takip";
 import { ResmiGazeteAraGirdisi } from "../src/araclar/resmi-gazete";
+import { ResmiVeriGirdisi } from "../src/araclar/resmi-veri";
 import { MevzuatTarihceGirdisi } from "../src/araclar/tarihce";
 import { TopluSorguGirdisi } from "../src/araclar/toplu-sorgu";
 import { SemaTaraGirdisi, UyumKontrolGirdisi } from "../src/araclar/uyum";
@@ -61,6 +62,7 @@ const SIKI_SEMALAR: Readonly<Record<string, z.ZodType>> = {
   mevzuat_takip: MevzuatTakipGirdisi,
   mevzuat_tarihce: MevzuatTarihceGirdisi,
   resmi_gazete_ara: ResmiGazeteAraGirdisi,
+  resmi_veri: ResmiVeriGirdisi,
   sema_tara: SemaTaraGirdisi,
   toplu_sorgu: TopluSorguGirdisi,
   uyum_kontrol: UyumKontrolGirdisi,
@@ -155,6 +157,13 @@ describe.each(YETENEKLER.map((y) => [y.ad, y] as const))("%s", (ad, { aciklama, 
 test("yöntem yeteneği öbürlerinin hepsine yönlendirir", () => {
   const { govde } = YETENEKLER[0]!;
   for (const ad of ADLAR.slice(1)) expect(govde, ad).toContain(`\`${ad}\``);
+});
+
+test("KVKK incelemesi GDPR'ı ezberden yazdırmaz, metnini okutur", () => {
+  const { govde } = YETENEKLER.find((y) => y.ad === "kvkk-incelemesi")!;
+  expect(cagrilar(govde).find((c) => c.ad === "resmi_veri")?.girdi).toEqual({ kaynak: "cellar", kimlik: "cellar:32016R0679", sorgu: "Article 17" });
+  expect(govde).toContain("Türkiye'de kendiliğinden bağlayıcı değildir");
+  expect(govde).toContain("mal ya da hizmet sunuyorsa uygulanıp uygulanmadığını Article 3'ten okuyun");
 });
 
 describe("yetenek_getir", () => {

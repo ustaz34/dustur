@@ -1173,6 +1173,16 @@ describe("12a yeniden inceleme: M-R1 künye önbelleği boşken kimlikle çağr�
     expect(uriIle.zarf.sorgu_yorumu.notlar).not.toContain(KIMLIK_ARSIV_NOTU);
   });
 
+  test("KV okunamadıysa «önbellek boş» denmez: kayıt olabilir", async () => {
+    const kv = { get: async () => Promise.reject(new Error("kv okuma")), getWithMetadata: async () => Promise.reject(new Error("kv okuma")), put: async () => undefined };
+    const ctx = baglam(new SahteBekci(), { manifestler: kapaliManifestler() });
+    const r = await kararGetir({ ...ctx, env: Object.create(ctx.env, { KUNYE_KV: { value: kv } }) as typeof ctx.env }, { kimlik: `yargitay:${benzersiz("KH")}` });
+    expect(r.zarf.durum).toBe("kaynak_erisilemedi");
+    expect(r.zarf.sorgu_yorumu.notlar).not.toContain(KIMLIK_ARSIV_NOTU);
+    expect(r.zarf.sorgu_yorumu.notlar.join(" ")).toContain("künye önbelleği okunamadı");
+    expect(JSON.stringify(r.zarf)).not.toContain("önbellek boş");
+  });
+
   test("not yalnız gerçekten çözülemeyen kimlik çağrısında düşer: künye önbellekteyken ve korpus: kimliğinde düşmez", async () => {
     const k = canliKarar(benzersiz("N1"));
     await yazBelge(ab, k, "Kira alacağı not sınaması sentetik karar.");

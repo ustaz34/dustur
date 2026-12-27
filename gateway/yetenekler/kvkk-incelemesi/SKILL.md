@@ -12,7 +12,7 @@ Gerçek kişiye ilişkin veri toplanıyor, saklanıyor, aktarılıyor ya da sili
 ## Önce sorun
 
 - Veriyi kim, kimin adına işliyor? İnceleme hangi taraf için?
-- Kimin verisi: müşteri, çalışan, ziyaretçi, çocuk, hasta?
+- Kimin verisi: müşteri, çalışan, ziyaretçi, çocuk, hasta? Avrupa Birliği'nde kullanıcı var mı?
 - Hangi amaçla toplanıyor, kime veriliyor, hangi ülkede duruyor, ne zaman siliniyor?
 - Elde hangi belge var: aydınlatma metni, rıza kaydı, sözleşme, saklama politikası?
 - Olay varsa ne zaman öğrenildi, kaç kişi etkilendi?
@@ -34,9 +34,10 @@ Araca gerçek kişi verisi göndermeyin; veri türünün adı yeter.
 - Adım 1, yazılımda: `sema_tara(sema:"CREATE TABLE hasta (ad text, tani text)")`.
 - Adım 2 ve 3: `uyum_kontrol(profil:{kisisel_veri:true,veri_isleme_rolu:"sorumlu",ozel_nitelikli_veri:"bilinmiyor",yurt_disi_aktarim:true},alanlar:["kvkk"],sorular:["ne_kadar_saklanir"])`. `kosullu` kuralların `netlestiren_alanlar` sorularını sorup yeniden çağırın.
 - Adım 3: `mevzuat_getir(mevzuat_no:"6698",sorgu:"yurt dışına aktarım")`. İkincil düzenleme: `mevzuat_ara(ifade:"aydınlatma yükümlülüğü tebliğ")`; `metin_eski_olabilir` uyarısı varsa `mevzuat-degisikligi` planına geçin.
+- AB'de kullanıcı varsa GDPR'ı ezberden yazmayın, maddesini okuyun: `resmi_veri(kaynak:"cellar",kimlik:"cellar:32016R0679",sorgu:"Article 17")`. Ürün AB'deki kişilere mal ya da hizmet sunuyorsa uygulanıp uygulanmadığını Article 3'ten okuyun. Türkiye'de kendiliğinden bağlayıcı değildir: bulguyu KVKK maddesiyle kurun, GDPR'ı ayrı yazın.
 - Adım 4: `kurum_karari_ara(kurum:"kvkk",sorgu:"açık rıza")`. Kararda bitişik geçen 1–3 sözcük yazın, her konuyu ayrı arayın. Kararı açın: `kurum_karari_getir(kurum:"kvkk",karar_id:"kvkk:2024-2196",sorgu:"açık rıza")`; olguları sizinkiyle karşılaştırın.
 - Adım 6: `karar_ara(metin:"\"kişisel verilerin korunması\" \"açık rıza\"",alan:["idare"])` ve `karsi_tez_tara(konu:"açık rıza",maddeler:[{kanun_no:"6698",madde:"5"}])`.
-- Başvuru ya da şikâyet varsa: `hesapla(sure:"kvkk_basvuru_yaniti",baslangic:"2026-12-01")`; Kurula şikâyet ve Kurulun istediği belge süreleri de `sure` alanındadır.
+- Başvuru ya da şikâyet varsa: `hesapla(sure:"kvkk_basvuru_yaniti",baslangic:"2026-12-01")`; Kurula şikâyette (`kvkk_kurula_sikayet`) `yanit_tarihi` de yazılır, yanıt gelmediyse `yok`. Kurulun istediği belgenin süresi de `sure` alanındadır.
 - Veri ihlalinde ilk iş bildirim süresidir ve bu süre `hesapla` listesinde yoktur; yakın görünen başka bir süreyi seçmeyin. Süreyi kaynaktan okuyup aynen aktarın: `mevzuat_getir(tr_uri:"tr://kanun/6698/m12")` ve `kurum_karari_getir(kurum:"kvkk",karar_id:"kvkk:2019-10")`. Karar açılmazsa `kurum_karari_ara(kurum:"kvkk",sorgu:"veri ihlali bildirimi")` ile arayın; yine okunamazsa sayı yazmayın, sürenin kaynaktan okunamadığını ve beklenmemesi gerektiğini yazın. İnceleme bitmeden hukukçuya haber verilmesini isteyin.
 
 ## Son denetim

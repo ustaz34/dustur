@@ -1,4 +1,4 @@
-// K-1 kanaryası (docs/kurulum.md §D.4 B.2): 24 Aralık 2026 denemesinin (`sayim/deneme-kanarya-1`, eski kod `667a6a24`) sayımını yeni kodunkiyle karşılaştırır. Bağımlılıksızdır, ağa çıkmaz; indirilmiş dosyaları okur.
+// K-1 kanaryası (docs/karar-sayimi.md B.2): 24 Aralık 2026 denemesinin (`sayim/deneme-kanarya-1`, eski kod `667a6a24`) sayımını yeni kodunkiyle karşılaştırır. Bağımlılıksızdır, ağa çıkmaz; indirilmiş dosyaları okur.
 //
 //   node karsilastir.mjs yuk <dizin>/deneme      denemenin plan.json'undan üç kanaryanın yüklerini basar
 //   node karsilastir.mjs karsilastir <dizin>     <dizin>/deneme ile <dizin>/2027-01-kanarya-1a, 1b, 1c
@@ -13,7 +13,7 @@ import { gunzipSync } from "node:zlib";
 
 /**
  * Atfı denemeden sonra okunur olan kanunlar. 5253 ve 5510 kanun adları tablosuna girdi: adlarıyla da tanınır. Tablodaki dört haneli eski kanun numaraları ile 2004 artık «sayılı»sız da okunur («1475 m. 14»). Eskiden
- * bunlar kanuna bağlanamayan madde sayılıyordu: başka kanunun maddesi olmaktan çıkan beklenmez. Tek istisna `docs/kurulum.md` B.2'dedir (5510 ya da 5253 adı başka bir kanunun adıyla yan yana).
+ * bunlar kanuna bağlanamayan madde sayılıyordu: başka kanunun maddesi olmaktan çıkan beklenmez. Tek istisna `docs/karar-sayimi.md` B.2'dedir (5510 ya da 5253 adı başka bir kanunun adıyla yan yana).
  */
 export const OKUNAN_KANUNLAR = ["2004", "5253", "5510", "1475", "1630", "2634", "2675", "2908", "3713", "4077", "4925", "5607", "6762"];
 /** Bir kararın maddesi bunlardan birindedir. */

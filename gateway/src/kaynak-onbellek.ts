@@ -29,7 +29,7 @@ import { listeKurumuMu } from "./kurumlar";
 import { listeBilgisiMi } from "./liste-bilgisi";
 import { istanbulZamani, type AramaSonucu, type Belge, type Sonuc } from "./tipler";
 
-export const YANIT_SURUMU = 5;
+export const YANIT_SURUMU = 6;
 export const YANIT_OMRU_SN = 12 * 3600;
 /**
  * Bundan uzun kayıt yazılmaz. En kötü hâlde (karakter başına 3 bayt) 12 MiB eder: KV değer sınırının (25 MiB) altında. ÖLÇÜLDÜ (1.182 metin, 2026-12-23): en büyüğü 6102, 0,92 MiB; 5510 0,66, 213 0,51, 193 0,33;

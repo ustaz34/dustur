@@ -6,7 +6,8 @@
 //   kvkk:2024-2196                   (künye kimliği; numara okunamayan kayıtlarda `kvkk:s<sayfa_no>`: yalnız önbellekten çözülür)
 //   2024/2196   ya da   2024-2196    (karar numarası)
 //   https://www.kvkk.gov.tr/Icerik/8870/2024-2196   ya da   /Icerik/8870/2024-2196   (karar sayfası)
-// Sayfa kimliği (`8870`) karar numarasından türetilemez; numarayla gelen istek önce künye önbelleğine, orada yoksa sitenin aramasına gider (adaptör).
+// Sayfa kimliği (`8870`) karar numarasından türetilemez; numarayla gelen istek önce künye önbelleğine, orada yoksa sitenin aramasına gider (adaptör). Arama yalnız «karar özetleri» bölümünü (5406) tarar: Kurulun başka
+// bölümde yayımladığı kararların sayfası `BOLUM_DISI_KARARLAR`dadır.
 
 import { ayristir, kurulUri } from "./tr-uri";
 
@@ -27,6 +28,10 @@ export function kvkkKararNoCoz(metin: unknown): KvkkKarar | null {
   const e = KARAR_NO.exec(metin.trim());
   return e === null ? null : { yil: Number(e[1]), sira: Number(e[2]) };
 }
+
+/** Metnin kendisi ya da içinde geçen ilk karar numarası; tarihin parçası (`2019/10/24`), yıl aralığı (`2019-2020 yılları`) ve GDPR'ın numarası (2016/679) değildir. */
+export const metindekiKvkkKarari = (metin: string): KvkkKarar | null =>
+  kvkkKararNoCoz(metin) ?? kvkkKararNoCoz(/(?<!\d|\d[./-])(?!2016\s?\/\s?679(?!\d))(?:19|20)\d{2}\s?\/\s?\d{1,6}(?![\d/-]|\.\d)/.exec(metin)?.[0]);
 
 /** `2024/2196`. */
 export const kvkkKararNoMetni = (k: KvkkKarar): string => `${k.yil}/${k.sira}`;
@@ -52,6 +57,22 @@ export function kvkkYolCoz(deger: unknown): KvkkYol | null {
 export function kvkkSlugKarari(slug: string): KvkkKarar | null {
   return kvkkKararNoCoz(slug);
 }
+
+/** `duyuru`: sayfa kararın kendisi değil, karara ilişkin Kurum duyurusudur. `tarih`: sayfanın o karar olduğunu numarayla birlikte kanıtlar (adaptör denetler). */
+export type BolumDisiKarar = { karar: KvkkKarar; yol: string; tarih: string; duyuru: boolean };
+
+/**
+ * «Karar özetleri» bölümünde bulunmayan kararların sayfaları. ELLE yazılır, adres tahmin edilmez. Kaynak: arama motorunda çıkan kvkk.gov.tr adresleri (27 Aralık 2026); 2019/271'in sayfası aynı gün kapıdan açıldı
+ * (künyesi 18.09.2019), 2019/10'unki yayından sonra. Bir sayfa taşınırsa numarası ve tarihi doğrulanamaz, metni verilmez.
+ */
+const BOLUM_DISI_KARARLAR: readonly BolumDisiKarar[] = [
+  { karar: { yil: 2019, sira: 10 }, yol: "/Icerik/5362/Veri-Ihlali-Bildirimi", tarih: "2019-01-24", duyuru: true },
+  { karar: { yil: 2019, sira: 271 }, yol: "/Icerik/5547/2019-271", tarih: "2019-09-18", duyuru: false },
+];
+
+/** Numarası ya da sayfası listede olan karar. Sayfayı adresin numarası belirler: ardındaki ad başka yazılmış olabilir. */
+export const bolumDisiKarar = (karar: KvkkKarar | null, sayfaNo?: string): BolumDisiKarar | undefined =>
+  BOLUM_DISI_KARARLAR.find((b) => kvkkYolCoz(b.yol)!.sayfaNo === sayfaNo || (b.karar.yil === karar?.yil && b.karar.sira === karar.sira));
 
 export type KvkkKararKimligi =
   | { tur: "karar"; karar: KvkkKarar }

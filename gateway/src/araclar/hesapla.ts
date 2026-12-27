@@ -9,7 +9,7 @@ import { z } from "zod";
 
 import { arsivAl, girdiDogrula, saatAl, type FederasyonBaglami } from "../federasyon";
 import { gomuluJson } from "../gomulu-json";
-import { SURE_SECENEKLERI, type HesapGirdisi, type SureKatalogu } from "../hesap/tipler";
+import { SURE_SECENEKLERI, type HesapGirdisi, type HesapKosulu, type SureKatalogu, type SureSecenegi } from "../hesap/tipler";
 import { girdiSorunlari, sureHesapla, type HesapBaglami } from "../hesap/yurut";
 import { istanbulZamani, type HesapSonucu } from "../tipler";
 import surelerJson from "../uretilen/sureler.json?raw";
@@ -64,7 +64,7 @@ export const HesaplaGirdisi = z
   .strictObject({
     sure: z
       .enum(SURE_SECENEKLERI)
-      .describe(`Hesaplanacak süre; aranan süre listede yoksa en yakınını seçmeyin, listede_yok yazın. Süreye göre baslangic alanına yazılacak gün:${SURE_SECENEKLERI.map((s) => `\n${s}: ${BASLANGIC_GUNLERI[s]}.`).join("")}`),
+      .describe(`Hesaplanacak süre; aranan süre listede yoksa en yakınını seçmeyin, listede_yok yazın. idari_dava için mahkeme, kvkk_kurula_sikayet için yanit_tarihi alanı da zorunludur. Süreye göre baslangic alanına yazılacak gün:${SURE_SECENEKLERI.map((s) => `\n${s}: ${BASLANGIC_GUNLERI[s]}.`).join("")}`),
     baslangic: z
       .string()
       .meta({ pattern: `^${GUN_KALIBI}$` })
@@ -131,15 +131,22 @@ export const HESAPLA_TANIMI = {
   sema: HesaplaGirdisi,
 } as const;
 
+/** Başlangıç gününden başka, onsuz tarih verilmeyen alan ve örnek çağrıda onun yerine yazılan tarif. */
+const EK_ALANLAR: Partial<Record<SureSecenegi, [alan: HesapKosulu, deger: string]>> = {
+  idari_dava: ["mahkeme", "idare ya da vergi"],
+  kvkk_kurula_sikayet: ["yanit_tarihi", "yanıtın günü, gelmediyse yok"],
+};
+
 /**
  * Süre ya da başlangıç günü yazılmamışsa («kaç gün» sorusu) eksik olanı tek cümleyle söyler; gün varsayılmaz. Alan yazılmışsa `null`: ortak cümle kalır.
- * Listedeki sürenin gün sayısı araçtadır, eksik olan yalnız başlangıç günüdür; listede olmayanda gün sayısı da eksiktir. Gün tanınmayan bir alana yazılmışsa kullanıcıya sorulmaz, yeri söylenir.
+ * Listedeki sürenin gün sayısı araçtadır; listede olmayanda gün sayısı da eksiktir. Süre başka bir alan daha istiyorsa o da burada, örnek çağrıyla söylenir. Gün tanınmayan bir alana yazılmışsa kullanıcıya sorulmaz, yeri söylenir.
  */
 const eksikBilgi =
   (ham: unknown) =>
   (alan: string): string | null => {
-    const { sure, baslangic } = ham as Record<string, unknown>;
+    const { sure, baslangic, mahkeme, kanun_no } = ham as Record<string, unknown>;
     if (alan === "sure" && sure == null) return "sure: hangi sürenin sorulduğu eksik, listeden seçin, listede yoksa listede_yok yazın";
+    if (alan === "mahkeme" && mahkeme !== "idare" && mahkeme !== "vergi") return "mahkeme: idare ya da vergi yazın, bilmiyorsanız kullanıcıya sorun";
     if (alan !== "baslangic" || baslangic != null) return null;
     const baskaAlanda = Object.entries(ham as object).some(([ad, deger]) => !(ad in HesaplaGirdisi.shape) && typeof deger === "string" && /^\d{1,4}[-./ ](?:\d\d?|\p{L}+)[-./ ]\d\d/u.test(deger));
     const gun = baskaAlanda ? "başka alana yazdığınız gün buysa baslangic alanına yazın" : "kullanıcıya sorun";
@@ -147,7 +154,11 @@ const eksikBilgi =
     const secenek = SURE_SECENEKLERI.find((s) => s === sure);
     // Cümlenin günü anlatan bölümü, tek cümleye girecek biçimde: vekile tebliğ kalır, kapsam notu (`; yalnız …`) ile sonraki cümleler düşer.
     const olay = secenek === undefined ? "" : ` (${BASLANGIC_GUNLERI[secenek].split(/\. | \(|; yalnız /u)[0]!.replace(", kullanıcıya sorun", "").replaceAll(";", ",")})`;
-    return `baslangic: başlangıç günü eksik${olay}, ${gun}, tahmin etmeyin`;
+    const [ek, deger] = (secenek && EK_ALANLAR[secenek]) ?? [];
+    const ekEksik = ek === undefined || (ham as Record<string, unknown>)[ek] != null ? "" : `, ${ek} alanı da eksik, örnek: hesapla ${JSON.stringify({ sure, baslangic: "YYYY-AA-GG", [ek]: deger })}`;
+    // 213'ün cezasında dava süresi `kanun_no` ile bulunmaz (`metinler.ts` `vergiDavasi`)
+    const vergi = kanun_no === "213" && sure !== "ceza_indirimli_odeme" ? ", vergi cezasında kanun_no yazmadan sure: idari_dava, mahkeme: vergi ile sorun" : "";
+    return `baslangic: başlangıç günü eksik${olay}, ${gun}, tahmin etmeyin${ekEksik}${vergi}`;
   };
 
 // --- yanıt ------------------------------------------------------------------------------------------------------------

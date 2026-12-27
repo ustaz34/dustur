@@ -86,6 +86,10 @@ export function listeKurumuAktifMi(kurum: string, manifestler: Manifestler): kur
   return (manifestler.kaynaklar as Record<string, { durum: string } | undefined>)[kurum]?.durum === "aktif" && listeAyari(kurum, manifestler) !== null;
 }
 
+/** Konu bülten metinlerinde aranır mı? SPK'nın metni bütünüyle açıldığında aranmaz (Tur 22): konu, numarası bilinen bültenin içinde aranır (`kurum_karari_getir` + `sorgu`). */
+const konuAranirMi = (kurum: ListeKurumu, ayar: ListeBelgeAyari): boolean => ayar.metin !== "yok" && !(kurum === "spk" && ayar.metin === "tam");
+const SPK_KONU_NOTU = "spk: konu bültenlerin metninde aranmadı, dönen liste konunun sonucu değildir; bir bültenin içinde aramak için kurum_karari_getir'e numarasını ve sorgu alanına konuyu yazın";
+
 /** Aramanın kaynağa göndereceği isteğin en çoğu (`toplu_sorgu` payını buna göre ayırır); SPK'da numaranın sayfası aranır (`listedeBul`). */
 export function kurumAraIstegi(kurum: ListeKurumu, ayar: ListeBelgeAyari, { sorgu = "", sayfa = 1, tarih_baslangic, tarih_bitis }: KurumKarariAraGirdisi): number {
   const konu = sorgu.trim() !== "" && numarasi(kurum, kurumAdsiz(kurum, ayar, sorgu.trim())) === null;
@@ -93,13 +97,13 @@ export function kurumAraIstegi(kurum: ListeKurumu, ayar: ListeBelgeAyari, { sorg
   if (kurum === "rekabet") return !konu ? 1 : sayfa === 1 && rekabetSorgusu(sorgu.trim()).tam === null ? 2 : 3;
   if (!bultenKurumuMu(kurum)) return listeKurumuIstegi(ayar, konu, sorgu.trim() !== "" && !konu);
   const listeSayfasi = kurum === "spk" && sayfa > 1 && tarih_baslangic === undefined && tarih_bitis === undefined ? 2 : 1;
-  return konu && ayar.metin !== "yok" ? listeSayfasi + BULTEN_TARAMA : listeSayfasi;
+  return konu && konuAranirMi(kurum, ayar) ? listeSayfasi + BULTEN_TARAMA : listeSayfasi;
 }
 
 // --- aramanın durumu ---------------------------------------------------------------------------------------------------------
 
 /**
- * Konu nerede arandı; `toplu_sorgu` dökümü bunu yazar. `bultenler`: metni okunan bültenler (boşsa hiçbiri okunamadı). `aranmadi`: kurumun bülten metni verilmiyor, dönen liste konunun sonucu değildir.
+ * Konu nerede arandı; `toplu_sorgu` dökümü bunu yazar. `bultenler`: metni okunan bültenler (boşsa hiçbiri okunamadı). `aranmadi`: kurumun bülten metni verilmiyor ya da metninde konu aranmıyor (SPK), dönen liste konunun sonucu değildir.
  * `kisa_liste`: hiçbir başlık uymadı, kısa listenin tamamı döndü (`kurum-liste.ts` `KISA_LISTE`); o da konunun sonucu değildir.
  * `bulten_gelmedi`: tarih süzgecine uyan bülten yok. `not`: zarfta bunu söyleyen not, olduğu gibi.
  */
@@ -477,9 +481,9 @@ export async function kurumBelgeAra(baglam: AracBaglami, g: KurumKarariAraGirdis
   if (sorunlar.length > 0) throw new GirdiHatasi(sorunlar);
   return aramaZarfi(baglam, g, kurum, ayar, async (a) => {
     if (kurum === "rekabet") return rekabetAra(a);
-    if (a.sorgu !== "" && ayar.metin !== "yok") return konuAra(a);
+    if (a.sorgu !== "" && konuAranirMi(kurum, ayar)) return konuAra(a);
     if (a.sorgu === "") return bultenListesi(a);
-    const not = `${kurum}: bültenlerin metni verilmiyor; konu aranmadı`;
+    const not = ayar.metin === "yok" ? `${kurum}: bültenlerin metni verilmiyor; konu aranmadı` : SPK_KONU_NOTU;
     yokSayildi(a, not);
     return { ...(await bultenListesi(a)), kapsam: { tur: "aranmadi", not } };
   });

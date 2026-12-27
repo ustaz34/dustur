@@ -386,3 +386,16 @@ describe("tek kanun ve konu değilse okunmaz", () => {
     hicbiri('TBK "kira bedelinin tespiti"', "TBK kira -tahliye", "+TBK +kira");
   });
 });
+
+test("maddeden sonra uzayan ve noktalamayla kesilen konu süreyi katlamaz", () => {
+  // Kalıpta sözcük arası boş da olabilirse her harf süreyi 1,8 katına çıkarır: bu iki soru dakikalar sürer.
+  for (const [soru, konu] of [
+    ["4857 fesih madde 18 işe iadede ispat yükü kimdedir, süre", "fesih madde 18 işe iadede ispat yükü kimdedir, süre"],
+    ["4857 fesih m. 18 işe iade davasında ispat yükü (süre)", "fesih m. 18 işe iade davasında ispat yükü (süre"],
+  ] as const) {
+    const basla = performance.now();
+    expect(adliKonu(soru)?.konu).toBe(konu);
+    expect(performance.now() - basla, soru).toBeLessThan(500);
+  }
+  expect(adliKonu("4857 fesih m. 18 iade")).toBeNull();
+});

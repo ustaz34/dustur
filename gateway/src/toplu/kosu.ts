@@ -50,8 +50,8 @@ type Bitmeyen = { tamam: false; neden: Neden; gecersiz: boolean };
 type Biten<T> = { tamam: true; deger: T; is: IsPayi };
 
 /** İşi payıyla koşturur. Beklenmeyen hata yalnız bu işi düşürür; günlüğe girdisi yazılmaz. */
-export async function isiKos<T>(pay: CagriPayi, arac: TopluArac, ihtiyac: Ihtiyac, kovalar: readonly string[], islev: (ctx: FederasyonBaglami) => Promise<T>): Promise<Biten<T> | Bitmeyen> {
-  const alinan = pay.ayir(ihtiyac, kovalar);
+export async function isiKos<T>(pay: CagriPayi, arac: TopluArac, ihtiyac: Ihtiyac, kovalar: readonly string[], islev: (ctx: FederasyonBaglami) => Promise<T>, belge = false): Promise<Biten<T> | Bitmeyen> {
+  const alinan = pay.ayir(ihtiyac, kovalar, belge);
   if (!alinan.tamam) return { tamam: false, neden: alinan.neden, gecersiz: false };
   const is = alinan.pay;
   const saat = saatAl(is.ctx);
@@ -185,7 +185,8 @@ export async function aramaKos(pay: CagriPayi, arac: AracBaglami, is: CozulmusIs
   if (is.arsivOnce) return mevzuatKonusuAra(pay, is, sira);
   await sira.canliSirasi; // `nereden: "arsiv"` işinin kovası yoktur (`coz.ts`), beklemez
   const yalnizArsiv = is.girdi["nereden"] === "arsiv";
-  const kos = () => isiKos(pay, is.arac, is.ihtiyac, is.kovalar, async (ctx) => {
+  // Karar aramasının arşiv kolu canlıyla birlikte koşar: kovası kapalıyken de arşivin verdiğini verir.
+  const kos = () => isiKos(pay, is.arac, is.ihtiyac, is.arac === "karar_ara" ? [] : is.kovalar, async (ctx) => {
     if (is.arac === "kurum_karari_ara") return kurumKarariAraDetay({ ...ctx, env: arac.env, manifestler: arac.manifestler }, is.girdi);
     return { zarf: await (is.arac === "karar_ara" ? kararAraZarfi(ctx, is.girdi) : mevzuattaAra(ctx, is.girdi)), sureYetmedi: false };
   });
@@ -242,20 +243,20 @@ function retNotuyla(zarf: Zarf, is: IsPayi): Zarf {
 
 /**
  * Belgenin metni; `azami`: künyesiyle birlikte yanıttaki JSON'unun en çok boyu. Metin geldiyse iş tamdır; canlısı alınamayıp arşivdeki eski kopyası gelen mevzuat metni yarımdır (karar metni değişmez, arşivdeki de tamdır).
- * İstek payı bittiyse ya da kova kapandıysa karar bir de yalnız arşivde denenir: orada bulunan karar istek harcamaz.
+ * Kova kapandıysa ya da bu çağrıda yanıt vermez olduysa belge yalnız arşivde denenir, kaynak yeniden beklenmez; istek payı bittiyse yalnız karar: orada bulunan istek harcamaz.
  * Canlı kaynağın vermediği belgeyi arşiv verebilirdi: arşive bakılamadıysa iş kapanmaz, nedeni arşivin eksiğidir. Arşivin kendisi de «yok» dediyse, kapalıysa ya da kaydı okunamıyorsa kapanır.
  * Metni verilmeyen ya da okunamayan belgenin künyesi geldiyse iş yine tamdır: yeniden göndermek aynı künyeyi getirir.
  * `yeniden`: belge az önce okundu, yalnız daha uzun hâli isteniyor; pay ayrılmaz, bellekte olmayan istek gitmez.
  */
 export async function metinKos(pay: CagriPayi, is: CozulmusIs<BelgeAraci>, azami?: number, bellek: BelgeBellegi = belgeBellegi(), yeniden = false): Promise<MetinKosusu> {
   const [girdi, sinir] = azami === undefined ? [is.girdi, {}] : [{ ...is.girdi, max_tokens: Math.min(MAX_TOKEN_AZAMI, tokenTahmini(azami)) }, { gorunumAzami: azami }];
-  const getir = (ihtiyac: Ihtiyac, kovalar: readonly string[]) => isiKos(pay, is.arac, ihtiyac, kovalar, (ctx) => (is.arac === "karar_getir" ? kararGetirZarfi : mevzuatGetirZarfi)({ ...bellekli(ctx, bellek), ...sinir }, girdi));
+  const getir = (ihtiyac: Ihtiyac, kovalar: readonly string[]) => isiKos(pay, is.arac, ihtiyac, kovalar, (ctx) => (is.arac === "karar_getir" ? kararGetirZarfi : mevzuatGetirZarfi)({ ...bellekli(ctx, bellek), ...sinir }, girdi), true);
   const isteksiz = () => getir({ toplam: 0, karar: 0, okuma: 0 }, []);
   const mevzuat = mevzuatAdresi(is);
   const arsivde = is.girdi["nereden"] === "arsiv";
   let biten = yeniden ? await isteksiz() : await getir(is.ihtiyac, is.kovalar);
   let payYok: Neden | null = null;
-  if (!biten.tamam && (is.arac === "karar_getir" || (mevzuat !== null && bellek.okunan.has(mevzuat))) && ["istek_payi", "kaynak_hizi", "kaynak_engeli"].includes(biten.neden)) {
+  if (!biten.tamam && (["kaynak_hizi", "kaynak_engeli"].includes(biten.neden) || (biten.neden === "istek_payi" && (is.arac === "karar_getir" || (mevzuat !== null && bellek.okunan.has(mevzuat)))))) {
     payYok = biten.neden;
     biten = await isteksiz();
   }

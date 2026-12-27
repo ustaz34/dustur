@@ -25,6 +25,11 @@
 //     açılırken kuyrukta bekleyenler de gönderilmeden aynı sebeple çözülür. Başka hiçbir sonuç devreyi açmaz: özellikle
 //     `tr_isci_cevrimdisi` (eski işçi hattının sebebi: yeni çağrılarda üretilmez, tel sözleşmesinde geriye uyum için kalır), `ayristirma`,
 //     `zaman_asimi`, `tls` ve yerel/çağıran hataları kaynağı engellemez.
+//   - Kısa bekleyiş: arşiv yedeği olan istek (`arsiv_yedekli`), aynı kaynağın aynı işlemi son `YANITSIZ_SURESI_MS` içinde zaman aşımına uğradıysa ya da kaynak kendi arızasını bildirdiyse SİTEYE GİTTİKTEN
+//     `KISA_BEKLEME_MS` sonra `zaman_asimi/kisa_beklendi` alır; çağıran yedeğine geçer. Sırada ve jeton beklerken geçen süre sayılmaz: o bizimdir, kaynağın değil. İşarete gönderim anında bakılır; kaynağın yanıtı onu
+//     siler, düzelen kaynağın sıradaki istekleri kısa kesilmez. Giden istek yarıda kesilmez, yuvasını tutar; devre açılmaz. İşaret yalnız bellektedir.
+//   - Asılı istek: kısa kesilen istek kaynakta sürdükçe kuyruktaki aynı işlemin jeton istemeyen işlerinde arşiv yedeği olan çağıranlar, iş bekçiye geldikten `KISA_BEKLEME_MS` sonra (geçtiyse hemen) aynı sonucu alır.
+//     Bekleyeni kalmayan iş kuyruktan çıkar: siteye boşuna gitmez, arkasındakileri bekletmez. Uçuş bitince kural kalkar.
 //   - Kanarya: `islem === "kanarya"` sonucu `KanaryaSonucu`'na çevrilip kaynak başına saklanır (sağlık ölçütü: `kanarya-sonucu.ts`; beklenen künye alanları adaptörden:
 //     `kanarya-alanlari.ts`). `bozuk` ise nedeni günlüğe sabit, metinsiz bir kodla yazılır (aşağıda "Günlük").
 //
@@ -49,7 +54,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 
-import { BEKLEME_AZAMI_MS, type BekciReddi } from "./bekci-reddi";
+import { BEKLEME_AZAMI_MS, KISA_BEKLEME_MS, KISA_BEKLENDI, yanitsizMi, type BekciReddi } from "./bekci-reddi";
 import type { Env } from "./env";
 import type { kaynakCagirAyrintili } from "./kaynak/cagir";
 import { RETRY_AFTER_AZAMI_SN } from "./kaynak/sabitler";
@@ -106,8 +111,9 @@ export type BekciManifestleri = { readonly kaynaklar: Readonly<Record<string, Be
 /**
  * `baslama_siniri_ms`: jeton isteyen iş bekçiye ulaştıktan sonra en geç bu kadar sürede başlamalıdır; başlayamayacaksa gönderilmez ve `jeton_yok` alır, jeton harcanmaz. Çağıran o andan sonraki yanıtı
  * bekleyemeyecekse verir. `BEKLEME_AZAMI_MS`i uzatmaz; verilmediyse ya da geçersizse o geçerlidir. Tek uçuş anahtarına girmez.
+ * `kisa_bekle`: çağıran kaynağın az önce başka bir işlemde yanıt vermediğini gördü (`toplu/pay.ts`); kısa bekleyiş bekçinin kendi işareti olmadan da uygulanır, yalnız bunu isteyen çağırana.
  */
-export type CagriIstegi = { kaynak: string; islem: string; govde: unknown; anahtar: string; baslama_siniri_ms?: number };
+export type CagriIstegi = { kaynak: string; islem: string; govde: unknown; anahtar: string; baslama_siniri_ms?: number; arsiv_yedekli?: boolean; kisa_bekle?: boolean };
 
 // `KanaryaSonucu` ve değerlendirmesi saf modüldedir (`kanarya-sonucu.ts`, Task 17); eski içe aktarmalar için yeniden dışa açılır.
 export type { KanaryaSonucu } from "./kanarya-sonucu";
@@ -131,8 +137,12 @@ type JetonDurumu = { jeton: number; an: number };
 
 /** Sıralamanın baktığı alanlar. `jeton`: işin harcayacağı kova; jeton istemeyen işte `null`. */
 type SiraIsi = { readonly manifest: BekciKaynagi; readonly jeton: JetonAyari | null };
-/** `gelis`: çağrının bekçiye ulaştığı an. `sinir`: o andan sonra en çok bu kadar bekleyebilir; aynı anahtarla katılan çağrı uzatabilir. */
-type Oge = SiraIsi & { istek: CagriIstegi; gelis: number; sinir: number; coz: (sonuc: CagriSonucu) => void };
+/** `gelis`: çağrının bekçiye ulaştığı an. `sinir`: o andan sonra en çok bu kadar bekleyebilir; aynı anahtarla katılan çağrı uzatabilir. `yedeksiz`: arşiv yedeği olmayan bir çağıran da bekliyor. */
+type Oge = SiraIsi & { istek: CagriIstegi; gelis: number; sinir: number; coz: (sonuc: CagriSonucu) => void; readonly yedekliler: Yedekli[]; yedeksiz: boolean };
+/** İşin arşiv yedeği olan çağıranı. `istedi`: kısa bekleyişi kendisi istedi (`kisa_bekle`). */
+type Yedekli = { readonly coz: (sonuc: CagriSonucu) => void; readonly istedi: boolean };
+/** Aynı anahtarlı çağrıların ortak işi ve sonucu. */
+type Ucus = { readonly oge: Oge; readonly sonuc: Promise<CagriSonucu> };
 /** Sıralamanın baktığı bellek durumu: son gönderim anı ve jeton kovası (`null`: bekçi hiç gönderim yapmadı, dolu). */
 type HizDurumu = { readonly sonGonderim: number | null; readonly jeton: JetonDurumu | null };
 
@@ -142,6 +152,9 @@ const basarisiz = (sebep: Sebep, ayrinti?: string): CagriSonucu => (ayrinti === 
 const BILINMEYEN_ISLEM: CagriSonucu = basarisiz("ayristirma", "bilinmeyen_islem");
 const KUYRUK_DOLU: CagriSonucu = basarisiz("hiz_siniri", "kuyruk_dolu" satisfies BekciReddi);
 const JETON_YOK: CagriSonucu = basarisiz("hiz_siniri", "jeton_yok" satisfies BekciReddi);
+const KISA_BEKLENEN: CagriSonucu = basarisiz("zaman_asimi", KISA_BEKLENDI);
+/** Yanıtsız kalan isteğin izi bu kadar tutulur. */
+const YANITSIZ_SURESI_MS = 60_000;
 const IC_HATA: CagriSonucu = basarisiz("ayristirma", "bekci_ic_hata");
 /** Kaynak katmanı yüklenemedi: istek gitmedi. Neden kapının kendi kodudur ve bütün kaynakları birden durdurabilir; bu yüzden öbür iç hatalardan ayrı yazılır. */
 const KATMAN_YUKLENEMEDI: CagriSonucu = basarisiz("ayristirma", "bekci_katman_yuklenemedi");
@@ -151,6 +164,8 @@ function beklemeSiniri({ baslama_siniri_ms }: CagriIstegi): number {
   const verilen: unknown = baslama_siniri_ms;
   return typeof verilen === "number" && verilen >= 0 ? Math.min(verilen, BEKLEME_AZAMI_MS) : BEKLEME_AZAMI_MS;
 }
+
+const yanitsizAnahtari = ({ kaynak, islem }: CagriIstegi): string => `${kaynak}/${islem}`;
 
 /** Sonucun devreyi açıp açmadığı ve ne kadar süre (sn). İşçiden gelen sonuçlar için; yerel sonuçlar buraya hiç gelmez. */
 function devreSuresiSn(sebep: Sebep, manifestSn: number, retryAfterSn: number | null): number | null {
@@ -257,16 +272,20 @@ export class KovaBekcisi extends DurableObject<Env> {
   // Bellek durumu ve yardımcılar `#` özeldir: RPC ile erişilemez (RPC yüzeyi yalnız `cagir` ve `durum`).
   #devre: DevreKaydi | null = null;
   #sonKanarya: Record<string, KanaryaSonucu> = {};
+  /** Son isteği yanıtsız kalan işlem (`yanitsizAnahtari`) → yanıtsız kaldığı an (epoch ms). */
+  readonly #yanitsizlar = new Map<string, number>();
   /** GERÇEK son gönderim zamanı (epoch ms). Depoda `YENIDEN_BASLAMA_PAYI_MS` ileri tarihli tutulur; yüklenen değer de öyledir. */
   #sonGonderim: number | null = null;
   /** Jeton kovasının GERÇEK durumu; depodaki kayıt `son_gonderim` gibi payla ileri tarihlidir. `null`: bu bekçi hiç gönderim yapmamış, kova dolu. */
   #jeton: JetonDurumu | null = null;
   /** Bekleyen işler. Sırası gelen iş, gönderilene (ya da gönderilmeden çözülene) kadar burada kalır. */
   readonly #kuyruk: Oge[] = [];
-  readonly #tekUcus = new Map<string, Promise<CagriSonucu>>();
+  readonly #tekUcus = new Map<string, Ucus>();
   #pompada = false;
   /** Bir istek kaynakta mı (gönderildi, sonucu henüz işlenmedi)? */
   #ucusta = false;
+  /** Kaynakta süren ve kısa kesilmiş iş; `bitti`, kaynak yanıt verince ya da süresi dolunca kesilir. */
+  #asili: { readonly oge: Oge; readonly bitti: AbortSignal } | null = null;
   /**
    * Yüklenen (ya da yüklenmekte olan) kaynak katmanı. Pakette yükleme yarıda kalmaz: katman `index.js`in içindedir, `import()` onun üst düzeyini tek adımda çalıştırır. Söz yine de modülde değil bu örnekte durur:
    * katman bir gün betikten ayrılırsa (PDF.js gibi) `import()` onu başlatan bağlamla ölür (`kaynak/pdf.ts` `pdfjsYukle`) ve ölen bekçi öbür kovaları bekletirdi.
@@ -298,6 +317,15 @@ export class KovaBekcisi extends DurableObject<Env> {
    * `islem`, kaynağın `islemler` listesinde ya da `"kanarya"` olmalı; kaynağın kovası bu bekçinin kovası olmalıdır.
    */
   async cagir(istek: CagriIstegi): Promise<CagriSonucu> {
+    const bekle = ({ oge, sonuc }: Ucus): Promise<CagriSonucu> => {
+      if (istek.arsiv_yedekli !== true) {
+        oge.yedeksiz = true;
+        return sonuc;
+      }
+      const kisa = new Promise<CagriSonucu>((coz) => void oge.yedekliler.push({ coz, istedi: istek.kisa_bekle === true }));
+      this.#asiliysaKes(oge);
+      return Promise.race([sonuc, kisa]);
+    };
     // Bu noktadan kuyruğa girişe kadar `await` yoktur: kontrol ve sıraya alma bölünmez.
     // Kova denetimi `ctx.id.name`e dayanır (2026 workerd/agents'ta adlı kimlikle alınan Durable Object'te yereldir). Ad doldurulmazsa HER çağrı sessizce `bilinmeyen_islem` olurdu:
     // sabit, metinsiz tek satır yazılır (kaynak/işlem/gövde yazılmaz).
@@ -317,7 +345,7 @@ export class KovaBekcisi extends DurableObject<Env> {
       // Katılan daha uzun bekleyebiliyorsa iş onun sınırına dek sırada kalır: ilk çağıranın kısa sınırı başkasının isteğini düşürmez.
       const bekleyen = this.#kuyruk.find((k) => k.istek.anahtar === istek.anahtar);
       if (bekleyen !== undefined) bekleyen.sinir = Math.max(bekleyen.sinir, Math.min(this.saat.simdi() - bekleyen.gelis + sinir, BEKLEME_AZAMI_MS));
-      return ucustaki;
+      return bekle(ucustaki);
     }
 
     const acan = this.#acikDevre();
@@ -327,16 +355,18 @@ export class KovaBekcisi extends DurableObject<Env> {
     const gelis = this.saat.simdi();
     if (yeni.jeton !== null && tahminiBaslama(this.#kuyruk, yeni, this.#hizDurumu(gelis), gelis) - gelis > sinir) return JETON_YOK;
 
+    let oge!: Oge;
     const sonuc = new Promise<CagriSonucu>((coz) => {
-      this.#kuyruk.push({ ...yeni, istek, gelis, sinir, coz });
+      this.#kuyruk.push((oge = { ...yeni, istek, gelis, sinir, coz, yedekliler: [], yedeksiz: false }));
     });
-    this.#tekUcus.set(istek.anahtar, sonuc);
+    const ucus: Ucus = { oge, sonuc };
+    this.#tekUcus.set(istek.anahtar, ucus);
     void sonuc.then(() => {
-      if (this.#tekUcus.get(istek.anahtar) === sonuc) this.#tekUcus.delete(istek.anahtar);
+      if (this.#tekUcus.get(istek.anahtar) === ucus) this.#tekUcus.delete(istek.anahtar);
     });
     if (yeni.jeton === null) this.#uyandir?.(); // jeton istemeyen iş, jeton bekleyenin arkasında durmaz
     void this.#pompala();
-    return sonuc;
+    return bekle(ucus);
   }
 
   async durum(): Promise<BekciDurumu> {
@@ -444,6 +474,33 @@ export class KovaBekcisi extends DurableObject<Env> {
     return { sonGonderim: this.#sonGonderim, jeton: this.#jeton };
   }
 
+  /** İşin arşiv yedeği olan çağıranları daha çok beklemez; iş sürer. `yalnizIsteyen`: kaynağın yanıtsızlığını bekçi görmedi, çağıran söyledi. */
+  #kisaKes(oge: Oge, yalnizIsteyen = false): void {
+    for (const y of oge.yedekliler) if (y.istedi || !yalnizIsteyen) y.coz(KISA_BEKLENEN);
+  }
+
+  /** Uçuştaki `oge`yi asılı sayar; kuyruktaki aynı işlemin süresi dolan işleri de kısa kesilir. */
+  #asiliSay(oge: Oge, bitti: AbortSignal): void {
+    this.#kisaKes(oge);
+    this.#asili = { oge, bitti };
+    for (const k of [...this.#kuyruk]) this.#asiliysaKes(k); // kopya: kesilen iş kuyruktan çıkar
+  }
+
+  /**
+   * `oge` asılı işin kendisiyse hemen, onun arkasındaki aynı işlemse gelişinden `KISA_BEKLEME_MS` sonra kısa kesilir; kuyruktaki işi başka bekleyen yoksa iş de çıkarılır. Jeton isteyen iş kapının jetonunu da
+   * bekliyor olabilir: kesilmez. Asılı istek varken pompa `#isle` içinde kaynağın yanıtını bekler, `#siraBekle` bir iş seçiyor olamaz: kuyruktan çıkarma seçimle yarışmaz.
+   */
+  #asiliysaKes(oge: Oge): void {
+    const asili = this.#asili;
+    if (asili === null || (oge !== asili.oge && (oge.jeton !== null || yanitsizAnahtari(oge.istek) !== yanitsizAnahtari(asili.oge.istek)))) return;
+    const kalan = oge.gelis + KISA_BEKLEME_MS - this.saat.simdi();
+    if (kalan > 0) return void this.saat.bekle(kalan, asili.bitti).then(() => this.#asiliysaKes(oge));
+    this.#kisaKes(oge);
+    if (oge === asili.oge || oge.yedeksiz) return;
+    this.#kuyruktanCikar(oge);
+    oge.coz(KISA_BEKLENEN);
+  }
+
   #kuyruktanCikar(oge: Oge): void {
     const sira = this.#kuyruk.indexOf(oge);
     if (sira !== -1) this.#kuyruk.splice(sira, 1);
@@ -493,9 +550,21 @@ export class KovaBekcisi extends DurableObject<Env> {
     const kanarya = istek.islem === KANARYA;
     console.log(JSON.stringify({ zaman: istanbulZamani(simdi), kova: this.ctx.id.name, kaynak: istek.kaynak, islem: istek.islem, olay: "gonderildi" }));
 
+    const yanitsiz = yanitsizAnahtari(istek);
+    const yanitGeldi = new AbortController();
+    const bitti = yanitGeldi.signal;
+    const isaretli = simdi - (this.#yanitsizlar.get(yanitsiz) ?? -Infinity) < YANITSIZ_SURESI_MS;
+    if (isaretli || istek.kisa_bekle === true) {
+      void this.saat.bekle(KISA_BEKLEME_MS, bitti).then(() => bitti.aborted || (isaretli ? this.#asiliSay(oge, bitti) : this.#kisaKes(oge, true)));
+    }
     // Kanarya gövdesini çağırıcı kendi manifestinden alır; arayanın gövdesi taşınmaz.
-    const { sonuc, retryAfterSn, kaynakRetryAfterSn = null } = await this.kaynakCagir(this.env, istek.kaynak, istek.islem, kanarya ? {} : istek.govde);
+    const { sonuc, retryAfterSn, kaynakRetryAfterSn = null } = await this.kaynakCagir(this.env, istek.kaynak, istek.islem, kanarya ? {} : istek.govde).finally(() => {
+      yanitGeldi.abort();
+      this.#asili = null;
+    });
 
+    if (yanitsizMi(sonuc)) this.#yanitsizlar.set(yanitsiz, this.saat.simdi());
+    else this.#yanitsizlar.delete(yanitsiz);
     // Önce bellek (kanarya kaydı ve devre), sonra depo: depo hatası gerçek sonucu değiştirmez ve devrenin açılmasını engellemez.
     const yazilacak: Record<string, unknown> = {};
     if (kanarya) {

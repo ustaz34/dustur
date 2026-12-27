@@ -132,15 +132,67 @@ describe("mevzuat_tarihce", () => {
     expect((await cagir({ mevzuat_no: "5510", madde: "1" })).zarf.sorgu_yorumu.notlar.join("\n")).not.toContain("ilk metnin");
   });
 
+  test("topluca_baslikli_ikinci_metin_aradaki_maddede_de_soylenir", async () => {
+    // 6802'nin ek 1–5 başlığı
+    await yazBelge(ab, kanun("6802"), "Madde 1 – Amaç.\nEk Madde 1 – 5 – (Mülga: 16/5/2006-5502/43 md.)\nEk Madde 1 – 5 – (Ek:6/12/2019-7196/62 md.) İkinci metin.\nEk Madde 6 – Hüküm.", { vektorle: false });
+    const not = async (madde: string) => (await cagir({ mevzuat_no: "6802", madde })).zarf.sorgu_yorumu.notlar.join("\n");
+    expect(await not("ek 3")).toContain("yalnız ilk metnin notları okundu: ek 1–5");
+    expect(await not("ek 1")).toContain("yalnız ilk metnin notları okundu");
+    expect(await not("ek 6")).not.toContain("ilk metnin");
+    expect(await not("1")).not.toContain("ilk metnin");
+  });
+
   test("dipnottaki_yururluk_sozu_yok_sayilmaz", async () => {
     const tanim = `[1] 12/6/2014 tarihli ve E.: 2013/1, K.: 2014/2 sayılı Anayasa Mahkemesi Kararı ile bu maddenin ${"uzun bir gerekçe ".repeat(10)}iptal edilmiştir. Kararın Resmî Gazete’de yayımlandığı 13/3/2015 tarihinden başlayarak altı ay sonra yürürlüğe girer.`;
     await yazBelge(ab, kanun("4857"), "Madde 1 – Amaç.\nMadde 3 – Metin.[1]", tohum({ dipnotlar: tanim }));
     const { s, zarf } = await cagir({ mevzuat_no: "4857", madde: "3" });
-    expect(s.kayitlar[0]!.yururluk).toEqual([]);
+    expect(s.kayitlar[0]!.yururluk).toEqual([{ gun: null, metin: "Kararın Resmî Gazete’de yayımlandığı 13/3/2015 tarihinden başlayarak altı ay sonra yürürlüğe girer", maddeler: "3" }]);
+    expect(s.kayitlar[0]!.resmi_gazete).toEqual({ gun: "2015-03-13", sayi: null });
     expect(s.kayitlar[0]!.degisiklikler[0]!.not_metni).toContain("altı ay sonra yürürlüğe girer");
     const notlar = zarf.sorgu_yorumu.notlar.join("\n");
     expect(notlar).not.toContain("bu kaynakta yoktur");
     expect(notlar).toContain("dipnotta yazıyor olabilir");
+    expect(notlar).toContain("yururluk.gun null");
+  });
+
+  test("yeniden_yururluk_notu_turu_aciklar", async () => {
+    await yazBelge(ab, kanun("1632"), "Madde 147 – (Mülga: 11/12/1935-2862/14 md.; Yeniden Yürürlük: 29/1/1936-2908/1 md.) Metin.\nMadde 148 – (Yeniden düzenleme: 5/5/2015-6600/4 md.) Metin.", { vektorle: false });
+    const { s, zarf } = await cagir({ mevzuat_no: "1632" });
+    expect(oz(s)[1]).toEqual(["1936-01-29", "2908", "147:yeniden_duzenleme"]);
+    expect(zarf.sorgu_yorumu.notlar.join("\n")).toContain("«yeniden yürürlük» ya da «ihya»");
+    expect((await cagir({ mevzuat_no: "1632", madde: "148" })).zarf.sorgu_yorumu.notlar.join("\n")).not.toContain("ihya");
+  });
+
+  test("yalniz_cizelgede_duran_iptal_tek_maddede_de_gorunur", async () => {
+    // 492 m.28: metinde notu kalmamış, karar yalnız çizelgede.
+    const metin = "Madde 1 – Amaç.\nMadde 28 – Harcın ödenme zamanı.\nMadde 29 – Bu Kanunu Cumhurbaşkanı yürütür.\n492 SAYILI KANUNDA DEĞİŞİKLİK YAPAN MEVZUATIN YÜRÜRLÜĞE GİRİŞ TARİHLERİNİ GÖSTERİR LİSTE\nAnayasa Mahkemesinin 17/10/2012 tarihli ve E: 2012/70, K: 2012/157 sayılı Kararı\n28/a\n13/2/2013 tarihinden başlayarak altı ay sonra (13/8/2013)\n6217\n28\n14/4/2011";
+    await yazBelge(ab, kanun("492"), metin, { vektorle: false });
+    const { s, zarf } = await cagir({ mevzuat_no: "492", madde: "28" });
+    expect(s.kayitlar.map((k) => [k.tarih, k.degistiren.tur, k.degistiren.no, k.degisiklikler, k.yururluk.map((y) => [y.gun, y.maddeler])])).toEqual([
+      ["2012-10-17", "aym", "E. 2012/70, K. 2012/157", [], [["2013-08-13", "28/a"]]],
+      [null, "kanun", "6217", [], [["2011-04-14", "28"]]],
+    ]);
+    expect(s.eksikler.yalniz_cizelgede).toBe(2);
+    expect(zarf.sorgu_yorumu.notlar.join("\n")).toContain("2 kayıt bu madde için yalnız kanunun sonundaki yürürlük çizelgesinde var");
+    expect(zarf.agent_action_hint).toBe("proceed_with_caveat");
+    expect((await cagir({ mevzuat_no: "492", madde: "1" })).s.kayitlar).toEqual([]);
+  });
+
+  test("cizelgenin_andigi_madde_notu_olmasa_da_soylenir", async () => {
+    // 492: 2588'in notu m.1'de, çizelge satırı «1, 5».
+    const cizelge = "492 SAYILI KANUNA EK VE DEĞİŞİKLİK GETİREN MEVZUATIN YÜRÜRLÜĞE GİRİŞ TARİHİNİ GÖSTERİR LİSTE\n2588\n1, 5\n1/3/1982\n5763\n7\n26/5/2008";
+    await yazBelge(ab, kanun("492"), `Madde 1 – (Değişik: 21/1/1982-2588/1 md.) Konu.\nMadde 5 – Mükellef.\nMadde 7 – (Değişik: 15/5/2008-5763/3 md.) Oran.\nMadde 9 – Yürürlük.\n${cizelge}`, { vektorle: false });
+    const m5 = await cagir({ mevzuat_no: "492", madde: "5" });
+    expect(m5.s.kayitlar).toMatchObject([{ tarih: "1982-01-21", tarih_turu: "kabul", degistiren: { no: "2588" }, degisiklikler: [], yururluk: [{ gun: "1982-03-01", maddeler: "1, 5" }] }]);
+    expect(m5.s.eksikler.yalniz_cizelgede).toBe(1);
+    const notlar = m5.zarf.sorgu_yorumu.notlar.join("\n");
+    expect(notlar).not.toContain("değişiklik notu bulunamadı");
+    expect(notlar).toContain("1 kayıt bu madde için yalnız kanunun sonundaki yürürlük çizelgesinde var");
+    expect(m5.zarf.agent_action_hint).toBe("proceed_with_caveat");
+    const m1 = await cagir({ mevzuat_no: "492", madde: "1" });
+    expect([m1.s.kayitlar.length, m1.s.eksikler.yalniz_cizelgede]).toEqual([1, 0]);
+    expect((await cagir({ mevzuat_no: "492", madde: "9" })).s.kayitlar).toEqual([]);
+    expect((await cagir({ mevzuat_no: "492" })).s.eksikler.yalniz_cizelgede).toBe(0);
   });
 
   test("canli_metnin_eski_duzen_cizelgesi_uydurma_kayit_vermez_gunsuzler_sondadir", async () => {
@@ -195,6 +247,24 @@ describe("mevzuat_tarihce", () => {
     expect(new Set(gorulen).size).toBe(601);
     const ilk = await cagir({ mevzuat_no: "4857" });
     expect((await cagir({ mevzuat_no: "4857", sira: "eski_once", devam_imleci: ilk.s.devam_imleci! })).hata).toContain("bu sorguya ait değil");
+  });
+
+  test("cok_maddede_yururluk_sozu_olan_karar_24_kb_a_sigar", async () => {
+    const maddeler = Array.from({ length: 200 }, (_, i) => `Madde ${i + 1} – (İptal: Anayasa Mahkemesinin 7/12/2023 tarihli ve E.: 2018/117, K.: 2023/212 sayılı Kararı ile. İptal hükmü, Kararın Resmî Gazete’de yayımlandığı 4/6/2024 tarihinden başlayarak oniki ay sonra (4/6/2025) yürürlüğe girer.)`);
+    await yazBelge(ab, kanun("4857"), [...maddeler, "Madde 901 – Bu Kanunu Cumhurbaşkanı yürütür."].join("\n"), { vektorle: false });
+    const { s, zarf, bayt } = await cagir({ mevzuat_no: "4857" });
+    expect(bayt).toBeLessThanOrEqual(24 * 1024);
+    const [k] = s.kayitlar;
+    expect(k!.yururluk.length).toBeGreaterThan(20);
+    expect(k!.yururluk[0]).toMatchObject({ gun: "2025-06-04", maddeler: "1" });
+    expect(zarf.sorgu_yorumu.notlar.join("\n")).toContain(`200 değişikliğinden ilk ${k!.degisiklikler.length}, 200 yürürlük satırından ilk ${k!.yururluk.length} tanesi verildi`);
+  });
+
+  test("itibariyla_gununun_duzenlemesi_yazilmamissa_okunamadi_denir", async () => {
+    await yazBelge(ab, kanun("3332"), "Madde 5 – (Mülga: 31/12/1989 tarih itibarı ile)\nMadde 6 – Yürütme.", { vektorle: false });
+    const { s, zarf } = await cagir({ mevzuat_no: "3332" });
+    expect(s.kayitlar).toMatchObject([{ tarih: "1989-12-31", tarih_turu: null }]);
+    expect(zarf.sorgu_yorumu.notlar.join("\n")).toContain("değiştiren düzenleme de burada okunamadı");
   });
 
   test("arsivde_olmayan_kanun_degismemis_sayilmaz", async () => {

@@ -16,7 +16,7 @@ export function duzMetin(ham: unknown): string | null {
   let m = ham;
   // İki tur: Crossref başlıklarında çift kodlanmış varlık (`&amp;amp;`, `&lt;i&gt;`) görülür.
   for (let tur = 0; tur < 2 && /[<&]/.test(m); tur++) m = htmlMetne(m);
-  return metinYaDaNone(m.replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, "").replace(/\s+/g, " ").normalize("NFC"));
+  return metinYaDaNone(m.replace(/\p{Cf}+/gu, "").replace(/[\s\p{Cc}]+/gu, " ").normalize("NFC"));
 }
 
 /** Küçük harfli sözcükler; `ı` ile `i` birleşir: «EDITORIAL» ve «CİLT II» Türkçe küçültmede `ı` alır. */
