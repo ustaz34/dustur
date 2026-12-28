@@ -18,7 +18,7 @@ import {
   D1_OKUMA_TAHMINI_FTS,
   D1_OKUMA_TAHMINI_SOGUK_DAIRE,
   D1_OKUMA_TAHMINI_SOGUK_KUCUK,
-  D1_OKUMA_TAHMINI_SOGUK_PENCERE,
+  D1_OKUMA_TAHMINI_NUMARA,
   D1_OKUMA_TAVANI_AYLIK,
   type SogukKunye,
 } from "../../src/arsiv/tipler";
@@ -409,7 +409,7 @@ async function kunyeEkle(k: SogukKunye): Promise<void> {
 }
 
 describe("soğuk künye: TÜM sorgu biçimleri okuma kotasına bağlı (R1 I-1 + SEC-2)", () => {
-  const PENCERE = { esas_no: "2023/101", tarih_bas: "2024-01-01", tarih_bit: "2024-12-31" } as const;
+  const NUMARA = { esas_no: "2023/101" } as const;
   const DAIRE_TARIH = { daire: "3. H.D.", tarih_bas: "2024-01-01", tarih_bit: "2024-12-31" } as const;
   const NOKTA = { daire: "3. H.D.", esas_no: "2023/101" } as const;
   const SADECE_TARIH = { tarih_bas: "2024-01-01", tarih_bit: "2024-12-31" } as const;
@@ -418,9 +418,11 @@ describe("soğuk künye: TÜM sorgu biçimleri okuma kotasına bağlı (R1 I-1 +
 
   test("sogukSorguKur_okuma_tahmini_her_biçimde_vardir_dizin_onekini_asan_suzgec_buyuk_tahmin_alir", () => {
     const t = (f: Parameters<typeof sogukSorguKur>[0]): number | undefined => sogukSorguKur(f, 5)?.okumaTahmini;
-    // Dizin süzgeçle yetinmeyen (numara dizinsiz süzülür) pencere: en büyük tahmin.
-    expect(t(PENCERE)).toBe(D1_OKUMA_TAHMINI_SOGUK_PENCERE);
-    expect(t({ karar_no: "2024/1", tarih_bas: "2024-01-01", tarih_bit: "2024-01-31" })).toBe(D1_OKUMA_TAHMINI_SOGUK_PENCERE);
+    // Dairesiz numara (bütün daire adları): nokta aramasından büyük, daire taramasından küçük.
+    expect(t(NUMARA)).toBe(D1_OKUMA_TAHMINI_NUMARA);
+    expect(t({ karar_no: "2024/1", tarih_bas: "2024-01-01", tarih_bit: "2024-01-31" })).toBe(D1_OKUMA_TAHMINI_NUMARA);
+    expect(t({ daire: "HGK", esas_no: "2017/2122" })).toBe(D1_OKUMA_TAHMINI_SOGUK_KUCUK);
+    expect(t({ daire: "HGK", esas_no: "2017/2122", karar_no: "2020/5" })).toBe(D1_OKUMA_TAHMINI_SOGUK_KUCUK);
     // Daire öneki var ama tarih/kaynak süzgeci dizinsiz: daire taramasına kadar okuyabilir.
     expect(t(DAIRE_TARIH)).toBe(D1_OKUMA_TAHMINI_SOGUK_DAIRE);
     expect(t({ daire: "3. HD", source: "yargitay" })).toBe(D1_OKUMA_TAHMINI_SOGUK_DAIRE);
@@ -431,18 +433,18 @@ describe("soğuk künye: TÜM sorgu biçimleri okuma kotasına bağlı (R1 I-1 +
     expect(t(SADECE_DAIRE)).toBe(D1_OKUMA_TAHMINI_SOGUK_KUCUK);
     expect(t(SADECE_TARIH)).toBe(D1_OKUMA_TAHMINI_SOGUK_KUCUK);
     expect(t(KAYNAK_TARIH)).toBe(D1_OKUMA_TAHMINI_SOGUK_KUCUK);
-    expect(D1_OKUMA_TAHMINI_SOGUK_KUCUK).toBeLessThan(D1_OKUMA_TAHMINI_SOGUK_DAIRE);
-    expect(D1_OKUMA_TAHMINI_SOGUK_DAIRE).toBeLessThan(D1_OKUMA_TAHMINI_SOGUK_PENCERE);
+    expect(D1_OKUMA_TAHMINI_SOGUK_KUCUK).toBeLessThan(D1_OKUMA_TAHMINI_NUMARA);
+    expect(D1_OKUMA_TAHMINI_NUMARA).toBeLessThan(D1_OKUMA_TAHMINI_SOGUK_DAIRE);
   });
 
-  test("pencere_sorgusu_sayaca_yazilir_ve_sonuc_degismez", async () => {
+  test("dairesiz_numara_sorgusu_sayaca_yazilir_ve_sonuc_degismez", async () => {
     await kunyeEkle(kunyeSatiri(1, { karar_tarihi: "2024-03-15" }));
-    const s = await arsivAra(ab, { metin: null, kunye: PENCERE });
+    const s = await arsivAra(ab, { metin: null, kunye: NUMARA });
     expect(s.sogukKunyeler.map((k) => k.corpus_id)).toEqual(["yargitay:1001"]);
     expect(s.uyarilar).toEqual([]);
     const harcanan = await kullanilan();
     expect(harcanan).toBeGreaterThan(0);
-    expect(harcanan).toBeLessThan(D1_OKUMA_TAHMINI_SOGUK_PENCERE);
+    expect(harcanan).toBeLessThan(D1_OKUMA_TAHMINI_NUMARA);
   });
 
   // SEC-2: daire + tarih aralığı (ve her biçim) kotayı TÜKETİR: sayaçsız büyük okuma yolu kalmadı.
@@ -482,7 +484,7 @@ describe("soğuk künye: TÜM sorgu biçimleri okuma kotasına bağlı (R1 I-1 +
   test.each([
     ["daire + tarih aralığı", DAIRE_TARIH],
     ["yalnız tarih aralığı", SADECE_TARIH],
-    ["pencere (dairesiz + esas)", PENCERE],
+    ["dairesiz esas", NUMARA],
     ["daire + esas numarası (nokta)", NOKTA],
   ] as const)("SEC-2: sayaç doluysa %s sorgusu çalışmaz: arşiv kolu atlanır (arsiv_kolu_atlandi/okuma_kotasi), canlı etkilenmez", async (_ad, kunye) => {
     await kunyeEkle(kunyeSatiri(1, { karar_tarihi: "2024-03-15" }));

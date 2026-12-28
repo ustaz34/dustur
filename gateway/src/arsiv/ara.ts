@@ -1,7 +1,8 @@
 // Arşiv kolu araması (Görev 6): sıcak FTS5 (bm25) + anlam (Vectorize) + atıf anahtar araması + soğuk künye. Spec §5.3, §5.4.
 //
 // Akış (`arsivAra`):
-//   1. Dört alt sorgu PARALEL başlar: sıcak FTS5 (ilk `ADAY_SAYISI` parça), anlam araması (`anlamAra`, topK `ADAY_SAYISI`), atıf anahtar araması (aşağıda) ve soğuk künye (yalnız `kunye` alanı varsa).
+//   1. Beş alt sorgu PARALEL başlar: sıcak FTS5 (ilk `ADAY_SAYISI` parça), anlam araması (`anlamAra`, topK `ADAY_SAYISI`), atıf anahtar araması (aşağıda), soğuk künye (yalnız `kunye` alanı varsa) ve sıcakta numara
+//      araması (`sicakNumarayla`; yalnız `kunye`de esas ya da karar numarası varsa): canlıdan açılıp arşive alınmış yeni karar soğuk dizinde yoktur.
 //   2. Her alt sorgu, paylaşılan süre bütçesine (`ARSIV_BUTCESI_MS`'i aşamaz) `Promise.race` ile bağlanır; bütçeyi aşanın sonucu ATILIR (`*_zaman_asimi` uyarısı), kalanlar döner.
 //   3. Sıcak iki liste (FTS, anlam) parça düzeyinden BELGE düzeyine indirilir ve RRF ile birleşir (`rrf`, k = `RRF_K`). Soğuk künyeler ayrı gruptur (metin araması olmadığından RRF'e girmez).
 //      Vektörü henüz üretilmemiş belge (`indeks_durumu` `tamam` değil) anlam listesinde hiç bulunamaz. `tur: "mevzuat"`ta, anlam listesi doluysa, eksik payı kelime sırasından doldurulur. Karar ve türsüz aramada doldurulmaz:
@@ -12,7 +13,7 @@
 // Yalnız çağıran hatası fırlar: geçersiz `tur`, `mahkemeler`, `butceMs` ya da RRF `k` (`RangeError`). Uyarı adlarının KAPALI kümesi `ARSIV_KOLU_UYARILARI`, önekleri `ARSIV_KOLU_UYARI_ONEKLERI`
 // (üç önek: `hata/` kol düştü, `atlandi/` kol bilerek atlandı, `kesildi/` sonuç kesildi). Bu önekler `tipler.ts` `BILINEN_UYARI_ONEKLERI`'ne, `zarf.schema.json` `x-bilinen-onekler`'ine ve Python `zarf.py`'ye
 // Görev 12a'da KAYDEDİLDİ (dört taraf + bedesten testlerinin tam-eşitlik denetimi birlikte değişti; test/arsiv/zarf-alanlari.test.ts eşitliği denetler); bu dosya yalnız adları üretir.
-// `soguk_desteklenmiyor` `atlandi/` altındadır (Görev 12a ek 5): dizin kullanamayan künye filtresi (dairesiz esas/karar numarası…) bir ARŞİV HATASI değil, kolun bilerek atlanmasıdır.
+// `soguk_desteklenmiyor` `atlandi/` altındadır (Görev 12a ek 5): dizin kullanamayan künye filtresi (dairesiz tek uçlu tarih…) bir ARŞİV HATASI değil, kolun bilerek atlanmasıdır.
 // `okuma_kotasi` da `atlandi/` altındadır (son inceleme R1 I-1): FTS5 sorgusu ve TÜM soğuk künye sorguları D1 OKUNAN SATIR kotasına (`d1_okunan_satir`, `okuma-kotasi.ts`) bağlıdır; sayaç dolunca o alt sorgu
 // ÇALIŞTIRILMAZ (tahmin ayrılamaz), kalan kollar (atıf anahtar araması, anlam, künye) döner ve canlı kaynak etkilenmez.
 //
@@ -45,6 +46,7 @@
 //
 // Günlük: yalnız kol adları, sayılar ve süre (FTS/atıf için D1 `meta.rows_read` ve `meta.duration`); sorgu metni, alıntı ve hata iletisi ASLA yazılmaz.
 
+import { numaraAyir } from "../atif-ayikla";
 import { pyKirp } from "../py-bosluk";
 import { kanunUri } from "../tr-uri";
 import type { ArsivBaglami } from "./baglam";
@@ -54,8 +56,8 @@ import { KANUN_ADRES_ONEKI } from "./kanun-seri";
 import { FTS_SIRALAMA, SORGU_AZAMI_KARAKTER, SORGU_AZAMI_TERIM, SORGU_DURAK_SOZCUKLERI, ftsSorgusu, kokMetin, normalMetin } from "./normal";
 import { OkumaKotasiDolu, okumaKotasiyla } from "./okuma-kotasi";
 import { ALINTI_AZAMI_KARAKTER, alintiYap, gunluk } from "./sicak-depo";
-import { KORPUS_EMSAL_ONEKI, SogukSorguHatasi, sogukKunyeAra, sogukSorguDestekleniyorMu, type SogukKunyeFiltresi } from "./soguk";
-import { ARSIV_BUTCESI_MS, D1_OKUMA_TAHMINI_FTS, D1_OKUMA_TAHMINI_FTS_KANUN_ICI, RRF_K, type ArsivIsabeti, type KaynakKolu, type SogukKunye } from "./tipler";
+import { dairesizNumaraMi, KORPUS_EMSAL_ONEKI, SOGUK_SINIR_AZAMI, SogukSorguHatasi, sogukKunyeAra, sogukSorguDestekleniyorMu, type SogukKunyeFiltresi } from "./soguk";
+import { ARSIV_BUTCESI_MS, D1_OKUMA_TAHMINI_FTS, D1_OKUMA_TAHMINI_FTS_KANUN_ICI, D1_OKUMA_TAHMINI_NUMARA, D1_OKUMA_TAHMINI_SICAK_KARAR_NO, RRF_K, type ArsivIsabeti, type KaynakKolu, type SogukKunye } from "./tipler";
 import { ANLAM_TOPK_AZAMI, AnlamAramaHatasi, anlamAra } from "./vektor";
 
 // --- sabitler -------------------------------------------------------------------------------------------
@@ -74,14 +76,14 @@ export const ARSIV_KOLU_UYARILARI = [
   `${HATA}vektor`, // `anlamAra`: Vectorize sorgusu başarısız (bilinmeyen anlam hatası da)
   `${HATA}d1`, // `anlamAra`: kota sayacı ya da D1 birleştirmesi başarısız
   `${HATA}vektor_zaman_asimi`, // gömme + Vectorize + D1 birleştirmesi bütçeyi aştı
-  `${HATA}atif`, // atıf anahtar araması başarısız
+  `${HATA}atif`, // atıf anahtar araması ya da sıcakta numara araması başarısız
   `${HATA}atif_zaman_asimi`,
   `${HATA}soguk`, // soğuk künye sorgusu başarısız
   `${HATA}soguk_zaman_asimi`,
-  `${ATLANDI}soguk_desteklenmiyor`, // künye filtresi dizin kullanamıyor (dairesiz esas/karar, tek uçlu tarih, 256 karakteri aşan alan… `sogukSorguDestekleniyorMu` false): kol BİLEREK atlandı, tam tarama ASLA
+  `${ATLANDI}soguk_desteklenmiyor`, // künye filtresi dizin kullanamıyor (dairesiz ve numarasız tek uçlu tarih, 256 karakteri aşan alan… `sogukSorguDestekleniyorMu` false): kol BİLEREK atlandı, tam tarama ASLA
   `${ATLANDI}soguk_tur`, // `kunye` verildi ama `tur` mevzuat/rg: soğuk katman yalnız karar içerir
-  `${ATLANDI}okuma_kotasi`, // D1 okunan satır kotası (`d1_okunan_satir`) doldu: FTS5 ya da soğuk künye sorgusu ÇALIŞTIRILMADI (kalan kollar döner; hata değil, canlı kaynak etkilenmez)
-  `${KESILDI}soguk`, // soğuk künye sonucu `SOGUK_KUNYE_AZAMI`'ya kesildi
+  `${ATLANDI}okuma_kotasi`, // D1 okunan satır kotası (`d1_okunan_satir`) doldu: FTS5, soğuk künye ya da sıcakta numara sorgusu ÇALIŞTIRILMADI (kalan kollar döner; hata değil, canlı kaynak etkilenmez)
+  `${KESILDI}soguk`, // soğuk künye sonucu `sogukAzami`ya kesildi
 ] as const;
 export type ArsivKoluUyarisi = (typeof ARSIV_KOLU_UYARILARI)[number];
 
@@ -107,6 +109,9 @@ const ISTENEN_MADDE_ORANI = 0.2;
 export const ANLAM_YALNIZ_AZAMI = 5;
 /** `arsivAra`'nın döndürdüğü en çok soğuk künye (fazlası kesilir ve `arsiv_kolu_kesildi/soguk` uyarısı yazılır). */
 export const SOGUK_KUNYE_AZAMI = 20;
+/** Dairesi yazılmamış numara birçok dairede tutar (canlıda bir esas numarası 42 kararda çıktı): alan ve düzey süzgeci hepsini görsün diye sınır yüksektir. */
+export const SOGUK_DAIRESIZ_AZAMI = SOGUK_SINIR_AZAMI - 1;
+export const sogukAzami = (f: SogukKunyeFiltresi): number => (dairesizNumaraMi(f) ? SOGUK_DAIRESIZ_AZAMI : SOGUK_KUNYE_AZAMI);
 /** Atıf boyutu başına en çok değer (SQL parametresi ve sorgu maliyeti sınırı). */
 const ATIF_AZAMI = 8;
 /** Atıf anahtar aramasının döndürdüğü en çok parça (bir madde birden çok parçaya bölünmüş olabilir; belge düzeyine inince ≤ `ATIF_AZAMI`). */
@@ -372,8 +377,10 @@ const suzgecliFtsSql = (kume: string, karar = false): string => `SELECT p.belge_
 
 /** `tr://<mahkeme>/` önekinin bütün uzantıları: [`tr://aym/`, `tr://aym0`); `/`den hemen sonraki karakter `0`dır. */
 const adresAraligi = (mahkeme: string): [string, string] => [`tr://${mahkeme}/`, `tr://${mahkeme}0`];
+/** Kararların adresindeki mahkemeler. */
+const ADRES_MAHKEMELERI = ["aym", "danistay", "istinaf", "yargitay", "yerel"] as const;
 /** Mahkeme adreslerinin (hepsi karardır) dışında kalan kimlik aralıkları. Son sınır her kimlikten büyüktür (kimlikler ASCII'dir). Eksik bir mahkeme sonucu değil yalnız süreyi etkiler. */
-const MAHKEME_DISI_ARALIKLAR = ((sinirlar: string[]) => JSON.stringify(sinirlar.flatMap((alt, i) => (i % 2 === 0 ? [[alt, sinirlar[i + 1]]] : []))))(["", ...["aym", "danistay", "istinaf", "yargitay", "yerel"].flatMap(adresAraligi), "\uFFFD"]);
+const MAHKEME_DISI_ARALIKLAR = ((sinirlar: string[]) => JSON.stringify(sinirlar.flatMap((alt, i) => (i % 2 === 0 ? [[alt, sinirlar[i + 1]]] : []))))(["", ...ADRES_MAHKEMELERI.flatMap(adresAraligi), "\uFFFD"]);
 
 /**
  * `tur` verilip `mahkemeler` verilmeyince. Küme girdisi: tür. Karar aranırken küme karar OLMAYAN parçalardır (yön 0: sıcak parçaların çoğu karardır), öbür türlerde istenen türün parçaları (yön 1). İki kümede de karar
@@ -570,6 +577,38 @@ async function atifAra(ab: ArsivBaglami, plan: AtifPlani, metin: string, tur: "m
   return { liste, maliyet: maliyetOku(sonuc.meta) };
 }
 
+// --- sıcakta numara araması ---------------------------------------------------------------------------------
+
+/**
+ * Sıcakta esas numarası: anahtar `tr://<mahkeme>/<birim>/<esas>/<karar>` adresidir (AYM'de `tr://aym/<tip>/<no>`). Birimler anahtar dizininden birer birer atlanarak okunur, her birinde numaranın aralığı aranır
+ * (`…/2024-5` ile `…/2024-50` arası): `belge` taranmaz. Bağlama: mahkeme aralıkları (JSON), `YYYY-N`.
+ */
+const SICAK_ESAS_SQL = `WITH RECURSIVE a(alt, ust) AS (SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?1)),
+  o(alt, ust, ilk) AS (
+    SELECT alt, ust, (SELECT min(kimlik) FROM belge WHERE kimlik >= a.alt AND kimlik < a.ust) FROM a
+    UNION ALL
+    SELECT alt, ust, (SELECT min(kimlik) FROM belge WHERE kimlik >= substr(o.ilk, 1, length(o.alt) + instr(substr(o.ilk, length(o.alt) + 1), '/') - 1) || '0' AND kimlik < o.ust) FROM o WHERE o.ilk IS NOT NULL
+  ),
+  n(alt) AS (SELECT substr(ilk, 1, length(alt) + instr(substr(ilk, length(alt) + 1), '/')) || ?2 FROM o WHERE ilk IS NOT NULL)
+  SELECT b.kimlik AS kimlik FROM n CROSS JOIN belge b ON b.kimlik >= n.alt AND b.kimlik < n.alt || '0'`;
+/** Yalnız karar numarası: adresin sonundadır, istenen mahkemelerin sıcaktaki adresleri okunur (künyeleri değil). AYM adresi karar numarası taşımaz. */
+const SICAK_KARAR_SQL = `SELECT b.kimlik AS kimlik FROM json_each(?1) a CROSS JOIN belge b ON b.kimlik >= json_extract(a.value, '$[0]') AND b.kimlik < json_extract(a.value, '$[1]') WHERE b.kimlik GLOB '*/' || ?2`;
+
+/**
+ * Esas (yoksa karar) numarasını adresinde taşıyan sıcak kararların kimlikleri; öbür süzgeçler çağıranındır. Adresi üretilemeyen karar (dairesi ya da karar numarası yazılmamış, genel kurulun daireli esası) bulunamaz.
+ * @throws OkumaKotasiDolu okuma hakkı dolu; D1 hataları olduğu gibi yayılır.
+ * @internal
+ */
+export async function sicakNumarayla(ab: ArsivBaglami, k: Pick<SogukKunyeFiltresi, "esas_no" | "karar_no">, mahkemeler: readonly string[] | undefined): Promise<{ kimlikler: string[]; maliyet: D1Maliyeti }> {
+  const [esas, karar] = [numaraAyir(k.esas_no), numaraAyir(k.karar_no)];
+  const no = esas ?? karar;
+  const araliklar = ADRES_MAHKEMELERI.filter((m) => (mahkemeler?.includes(m) ?? true) && (esas !== null || m !== "aym")).map(adresAraligi);
+  if (no === null || araliklar.length === 0) return { kimlikler: [], maliyet: { rows_read: null, ms: null } };
+  const deyim = ab.env.ARSIV_SICAK.prepare(esas === null ? SICAK_KARAR_SQL : SICAK_ESAS_SQL).bind(JSON.stringify(araliklar), `${no.yil}-${no.sira}`);
+  const sonuc = await okumaKotasiyla(ab, esas === null ? D1_OKUMA_TAHMINI_SICAK_KARAR_NO : D1_OKUMA_TAHMINI_NUMARA, () => deyim.all<{ kimlik: string }>());
+  return { kimlikler: sonuc.results.map((s) => s.kimlik), maliyet: maliyetOku(sonuc.meta) };
+}
+
 // --- bütçe ----------------------------------------------------------------------------------------------
 
 /** Çağıranın verdiği bütçe (varsayılan `ARSIV_BUTCESI_MS`), `ARSIV_BUTCESI_MS` ile sınırlanır. Sonlu ve negatif olmayan bir sayı olmalıdır (`RangeError`). */
@@ -625,6 +664,8 @@ export type MaddeEslesmesi = "tutuyor" | "zayif" | "tasimiyor" | "yok";
 export type ArsivAramaSonucu = {
   isabetler: ArsivIsabeti[];
   sogukKunyeler: SogukKunye[];
+  /** Numarası tutan sıcak kararların kimlikleri (`sicakNumarayla`; künye süzgeçleri uygulanmamış, `isabetler`dekiler de içinde). Metin bunlarda aranmadı. Yalnız varsa bulunur. */
+  sicakNumarali?: string[];
   uyarilar: string[];
   notlar?: string[];
   yalnizAnlam?: ReadonlySet<string>;
@@ -725,12 +766,14 @@ export async function arsivAra(ab: ArsivBaglami, g: ArsivAramaGirdisi, butceMs?:
   let anlam: KolSonucu<ArsivIsabeti[]> | undefined;
   let atifSonucu: KolSonucu<KolCiktisi> | undefined;
   let soguk: KolSonucu<SogukKunye[]> | undefined;
+  let numara: KolSonucu<{ kimlikler: string[]; maliyet: D1Maliyeti }> | undefined;
   try {
-    [fts, anlam, atifSonucu, soguk] = await Promise.all([
+    [fts, anlam, atifSonucu, soguk, numara] = await Promise.all([
       ifade === null ? undefined : kolCalistir(() => ftsAra(ab, ifade, { tur, mahkemeler, kanun, istenenMadde, kanunIci: g.kanunIci === true && kanun === undefined }, ftsDurumu), butceSozu),
       anlamGerek ? kolCalistir(() => anlamAra(ab, metin, { tur, mahkemeler }, ADAY_SAYISI), butceSozu) : undefined,
       atifPlan === null ? undefined : kolCalistir(() => atifAra(ab, atifPlan, metin, tur), butceSozu),
-      sogukFiltresi === undefined ? undefined : kolCalistir(() => sogukKunyeAra(ab, sogukFiltresi, SOGUK_KUNYE_AZAMI + 1), butceSozu),
+      sogukFiltresi === undefined ? undefined : kolCalistir(() => sogukKunyeAra(ab, sogukFiltresi, sogukAzami(sogukFiltresi) + 1), butceSozu),
+      tur !== "karar" || kunye === undefined || (kunye.esas_no === undefined && kunye.karar_no === undefined) ? undefined : kolCalistir(() => sicakNumarayla(ab, kunye, mahkemeler), butceSozu),
     ]);
   } finally {
     clearTimeout(zamanlayici);
@@ -771,10 +814,15 @@ export async function arsivAra(ab: ArsivBaglami, g: ArsivAramaGirdisi, butceMs?:
 
   let sogukKunyeler: SogukKunye[] = [];
   if (soguk?.durum === "tamam") {
-    sogukKunyeler = soguk.deger.slice(0, SOGUK_KUNYE_AZAMI);
-    if (soguk.deger.length > SOGUK_KUNYE_AZAMI) uyari(`${KESILDI}soguk`);
+    const azami = sogukAzami(sogukFiltresi!);
+    sogukKunyeler = soguk.deger.slice(0, azami);
+    if (soguk.deger.length > azami) uyari(`${KESILDI}soguk`);
   } else if (soguk?.durum === "zaman_asimi") uyari(`${HATA}soguk_zaman_asimi`);
   else if (soguk?.durum === "hata") uyari(soguk.hata instanceof OkumaKotasiDolu ? `${ATLANDI}okuma_kotasi` : soguk.hata instanceof SogukSorguHatasi ? `${ATLANDI}soguk_desteklenmiyor` : `${HATA}soguk`);
+
+  const sicakNumarali = numara?.durum === "tamam" ? numara.deger.kimlikler : [];
+  if (numara?.durum === "zaman_asimi") uyari(`${HATA}atif_zaman_asimi`);
+  else if (numara?.durum === "hata") uyari(numara.hata instanceof OkumaKotasiDolu ? `${ATLANDI}okuma_kotasi` : `${HATA}atif`);
 
   const kelimePuani = new Map<string, number>();
   if (kanun !== undefined) for (const i of [...kanununki, ...ftsListe]) kelimePuani.set(i.belge_kimlik, Math.max(i.skor, kelimePuani.get(i.belge_kimlik) ?? 0));
@@ -812,6 +860,7 @@ export async function arsivAra(ab: ArsivBaglami, g: ArsivAramaGirdisi, butceMs?:
     atif: atifListe.length,
     isabet: isabetler.length,
     soguk: sogukKunyeler.length,
+    sicak_numara: sicakNumarali.length,
     uyari: uyarilar.length,
     fts_rows_read: ftsMaliyet.rows_read,
     fts_ms: ftsMaliyet.ms,
@@ -826,6 +875,7 @@ export async function arsivAra(ab: ArsivBaglami, g: ArsivAramaGirdisi, butceMs?:
     isabetler,
     sogukKunyeler,
     uyarilar,
+    ...(sicakNumarali.length > 0 ? { sicakNumarali } : {}),
     ...(kesilen > 0 ? { notlar: [terimKesmeNotu(kesilen)] } : {}),
     ...(fts?.durum === "tamam" && fts.deger.havuzDolu ? { havuzDolu: true as const } : {}),
     ...(anlamla.length > 0 ? { yalnizAnlam: new Set(anlamla.map((i) => i.belge_kimlik)) } : {}),

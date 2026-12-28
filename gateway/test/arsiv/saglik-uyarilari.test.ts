@@ -10,7 +10,7 @@ import { ZAMANLI_ISLER, type ZamanliIs } from "../../src/arsiv/is-izi";
 import { KOTA_KALEMLERI } from "../../src/arsiv/kota";
 import { OLU_ILETI_AZAMI, OLU_ILETILER_ADI } from "../../src/arsiv/olu-ileti-izi";
 import { IS_DURUMU_ADLARI } from "../../src/arsiv/saglik";
-import { durumUyarilari, kotaDoluNotu, kotaPayi, kotaYuzdeNotu, NOBET_DURUM_ADI, NOBET_ESKI_GUN, TAKIP_BASLANGIC, yuklemeSiniriNotu, type ArsivDurumu, type DurumSatiri, type Uyarilar } from "../../src/arsiv/saglik-uyarilari";
+import { durumUyarilari, DUSME_SOZU, kotaDoluNotu, kotaPayi, kotaYuzdeNotu, NOBET_DURUM_ADI, NOBET_ESKI_GUN, TAKIP_BASLANGIC, yuklemeSiniriNotu, type ArsivDurumu, type DurumSatiri, type Uyarilar } from "../../src/arsiv/saglik-uyarilari";
 import { TAKIP_BASLANGIC_GUNU } from "../../src/arsiv/takip";
 import { D1_YAZMA_TAVANI_AYLIK, KORPUS_YAZMA_TAVANI, KOTA_DONEM_GUNU } from "../../src/arsiv/tipler";
 import { istanbulZamani } from "../../src/tipler";
@@ -122,6 +122,30 @@ describe("zamanlanmış işler", () => {
     const kalici = sor({}, { ...gecici, "is:vektor_doldurma": iz(once(37), "kuyruk_olculemedi") });
     expect(kalici.uyarilar).toEqual(["arsiv_is_dustu:vektor_doldurma"]);
     expect(kalici.notlar).toHaveLength(2);
+  });
+
+  // Ölçü zaten bir günlük duruşu söyler: uyarı ayrıca iki gün beklemez. İki iş aynı kuyruğu ölçer, uyarı bir kez çıkar.
+  test("ilerlemeyen_kuyruk_ilk_olcumde_uyarir_ve_acikca_soylenir", () => {
+    const NOT = "Arşiv kuyruğu ilerlemiyor (2026-12-27 14:00 ölçümü): en eski iş bir günden uzun süredir bekliyor, okunan yeni belgeler arşive girmiyor.";
+    for (const ad of ["gece_vektor", "vektor_doldurma"]) {
+      const o = sor({}, { [`is:${ad}`]: iz(once(2), "kuyruk_ilerlemiyor") });
+      expect(o.uyarilar, ad).toEqual([`arsiv_is_dustu:${ad}`]);
+      expect(o.notlar.filter((n) => n === NOT), ad).toHaveLength(1);
+    }
+    const ikisi = sor({}, { "is:gece_vektor": iz(once(60), "kuyruk_ilerlemiyor"), "is:vektor_doldurma": iz(once(30), "kuyruk_ilerlemiyor") });
+    expect(ikisi.uyarilar).toEqual(["arsiv_is_dustu:vektor_doldurma"]);
+    expect(ikisi.notlar.filter((n) => n === NOT)).toHaveLength(1);
+  });
+
+  // Gece işinin ölçüsü ertesi geceye dek durur: kuyruk o arada düzelmiş olabilir, on dakikalık doldurma da vektör bekleyen yoksa kuyruğu ölçmez.
+  test("ilerlemeyen_kuyrugun_notu_olcumun_saatini_yazar", () => {
+    const olcum = (saat: number, zaman: unknown = once(saat)) => ({ ...iz(once(60), "kuyruk_ilerlemiyor"), son_kosu: zaman });
+    const not = (satirlar: Record<string, unknown>) => sor({}, satirlar).notlar.filter((n) => n.startsWith("Arşiv kuyruğu"));
+    const NOT = (olcumu: string) => [`Arşiv kuyruğu ilerlemiyor${olcumu}: en eski iş bir günden uzun süredir bekliyor, okunan yeni belgeler arşive girmiyor.`];
+    expect(not({ "is:gece_vektor": olcum(11.5) })).toEqual(NOT(" (2026-12-27 03:30 ölçümü)"));
+    // ikisi de ölçtüyse yenisi
+    expect(not({ "is:gece_vektor": olcum(11.5), "is:vektor_doldurma": olcum(0.5) })).toEqual(NOT(" (2026-12-27 14:30 ölçümü)"));
+    for (const bozuk of [null, "dün"]) expect(not({ "is:gece_vektor": olcum(0, bozuk) }), String(bozuk)).toEqual(NOT(""));
   });
 
   test("aylik_is_35_gun_sonra_duser", () => {
@@ -263,7 +287,10 @@ describe("gece takibi", () => {
     expect(notlar({ islenmeyen })).toEqual(["Gece takibinde 1 işlenmemiş değişiklik."]);
     const bakilamayan = [{ id: "rg:20261210-1", gun: "2026-12-10", no: "20237", g: "yonetmelik" }];
     expect(notlar({ islenmeyen, bakilamayan })).toEqual(["Gece takibinde 1 işlenmemiş değişiklik, 1 güncel metnine bakılamayan yönetmelik/tebliğ değişikliği (işlenmiş olabilir)."]);
-    for (const bos of [{}, { mukerrer_yok: [], islenmeyen: [] }, { mukerrer_yok: "x", islenmeyen: 3 }]) expect(notlar(bos)).toEqual([]); // alan yoksa sıfır
+    expect(notlar({ islenmeyen, metin_birakilan: ["rg:20261218-4", "rg:20261218-5"] })).toEqual(["Gece takibinde 1 işlenmemiş değişiklik, 2 metni okunmadan bırakılan kanun ya da kararname."]);
+    const anlasilamayan = [{ id: "rg:20261101-1", gun: "2026-11-01", no: "1", sha: "a", g: "cbk", degistiren: "191" }];
+    expect(notlar({ islenmeyen, anlasilamayan })).toEqual(["Gece takibinde 1 işlenmemiş değişiklik, 1 metne işlenip işlenmediği anlaşılamayan kararname değişikliği."]);
+    for (const bos of [{}, { mukerrer_yok: [], islenmeyen: [] }, { mukerrer_yok: "x", islenmeyen: 3, metin_birakilan: "x" }]) expect(notlar(bos)).toEqual([]); // alan yoksa sıfır
   });
 });
 
@@ -332,12 +359,35 @@ describe("ölü iletiler", () => {
 test("nobet_14_gunden_eskiyse_uyarir_haftalik_araliga_alarm_vermez_okunmamis_kanun_nottur", () => {
   const kanunlar = (...gunler: (string | null)[]) => ({ [NOBET_DURUM_ADI]: { surum: 1, kanunlar: Object.fromEntries(gunler.map((son_okuma, i) => [String(6000 + i), { son_okuma }])), degisenler: {} } });
   expect(sor({}, kanunlar("2026-12-25", "2026-12-13"))).toEqual({ uyarilar: [], notlar: [], ihtiyat: false });
-  expect(sor({}, kanunlar("2026-12-25", null, null))).toEqual({ uyarilar: [], ihtiyat: false, notlar: ["2 uyum kanunu henüz hiç okunmadı."] });
+  expect(sor({}, kanunlar("2026-12-25", null, null))).toEqual({ uyarilar: [], ihtiyat: false, notlar: ["Kaynak nöbetinde henüz hiç okunmayan kanun: 6001, 6002."] });
   for (const k of [kanunlar("2026-12-25", "20261225"), { [NOBET_DURUM_ADI]: { surum: 1 } }]) expect(sor({}, k)).toEqual({ uyarilar: [], notlar: [], ihtiyat: true, bicimsiz: [NOBET_DURUM_ADI] });
   expect(sor({}, kanunlar("2026-12-25", "2026-12-12", "2026-12-01"))).toEqual({
-    uyarilar: ["nobet_guncel_degil"], ihtiyat: true, notlar: ["Bir uyum kanunu 2026-12-01 gününden beri okunmadı."],
+    uyarilar: ["nobet_guncel_degil"], ihtiyat: true, notlar: ["Kaynak nöbetinin 14 günden uzun süredir okuyamadığı kanun: 6002 (son okuma 2026-12-01), 6001 (son okuma 2026-12-12)."],
   });
   expect([NOBET_DURUM_ADI, NOBET_ESKI_GUN]).toEqual([nobetModulu.NOBET_ADI, nobetModulu.NOBET_ESKI_GUN]);
+});
+
+test("nobetin_okuyamadigi_kanunun_numarasi_nedeni_ve_gecesi_notta_yazar", () => {
+  const satir = (kanunlar: Record<string, unknown>) => ({ [NOBET_DURUM_ADI]: { surum: 1, kanunlar, degisenler: {} } });
+  const okunmamis = (neden: string, ilk = "2026-12-26") => ({ son_okuma: null, dusme: { neden, ilk } });
+  const not = (neden: string): string => sor({}, satir({ "657": okunmamis(neden) })).notlar.join("|");
+  expect(not("metin_yarim")).toBe("Kaynak nöbetinde henüz hiç okunmayan kanun: 657 (2026-12-26 gecesinden beri metninin sonu görülemiyor).");
+  expect(not("kunye_yok")).toContain("657 (2026-12-26 gecesinden beri künyesi bulunamıyor).");
+  expect(not("kunye_belirsiz")).toContain("beri numarasını birden çok künye taşıyor).");
+  expect(not("madde_yok")).toContain("beri dayanılan maddeler metninde bulunamıyor).");
+  expect(not("bicimsiz")).toContain("beri kaynağın yanıtı çözülemiyor).");
+  for (const sebep of ["ayristirma", "ayristirma_kaymasi"]) expect(not(sebep), sebep).toContain("beri kaynağın yanıtı çözülemiyor).");
+  for (const sebep of ["http_503", "zaman_asimi", "http_403", "toString"]) expect(not(sebep), sebep).toContain("beri kaynaktan alınamıyor)."); // iç ad yazılmaz
+  for (const neden of nobetModulu.OKUMA_NEDENLERI) expect(DUSME_SOZU.has(neden), neden).toBe(true);
+  // bozuk neden, gün ve numara notu bozmaz
+  for (const dusme of [null, "x", { neden: 5, ilk: "2026-12-26" }, { neden: "kunye_yok", ilk: "dün" }]) expect(sor({}, satir({ "657": { son_okuma: null, dusme } })).notlar, JSON.stringify(dusme)).toEqual(["Kaynak nöbetinde henüz hiç okunmayan kanun: 657."]);
+  expect(sor({}, satir({ "<b>": { son_okuma: null } })).notlar).toEqual(["Kaynak nöbetinde henüz hiç okunmayan kanun: ?."]);
+  expect(sor({}, satir(Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [String(n), { son_okuma: null }])))).notlar).toEqual(["Kaynak nöbetinde henüz hiç okunmayan kanun: 1, 2, 3, 4, 5 ve 2 kanun daha."]);
+  // hiç okunamayan kanun da iki hafta sonra uyarıdır; ayrı iki not çıkmaz
+  expect(sor({}, satir({ "657": okunmamis("kunye_yok", "2026-12-12"), "6100": { son_okuma: "2026-12-10", dusme: { neden: "http_503", ilk: "2026-12-17" } } }))).toEqual({
+    uyarilar: ["nobet_guncel_degil"], ihtiyat: true,
+    notlar: ["Kaynak nöbetinin 14 günden uzun süredir okuyamadığı kanun: 6100 (son okuma 2026-12-10; 2026-12-17 gecesinden beri kaynaktan alınamıyor), 657 (2026-12-12 gecesinden beri künyesi bulunamıyor)."],
+  });
 });
 
 test("bos_arsiv_ve_yuklenmemis_tohum", () => {

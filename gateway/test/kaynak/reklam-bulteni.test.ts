@@ -313,7 +313,7 @@ describe("baska_bultenin_belgesi", () => {
     expect(NUMARA_DOGRULANMADI).toBe(UYARI.baslik);
     const metin = reklamBulteni(bulten([{}, {}, {}, {}, {}], { sayi: null }), { sayi: "336", eksik: false });
     expect(metin.startsWith(`## ${UYARI.baslik}\n${UYARI.govde}\n\n## 2026/1001 · `)).toBe(true);
-    const belge = { metin, ham_sha256: "a".repeat(64) } as Belge;
+    const belge: Belge = { kunye: null, mime: "text/plain", metin, ham_sha256: "a".repeat(64), ham_b64: null, uyarilar: [] };
     const parcalar: string[] = [];
     for (let imlec: string | undefined; ; ) {
       const p = derinlikUygula(belge, "full", { max_tokens: 60, ...(imlec === undefined ? {} : { devam_imleci: imlec }) });

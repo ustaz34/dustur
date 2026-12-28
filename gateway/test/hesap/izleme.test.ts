@@ -98,6 +98,6 @@ describe("okuma", () => {
   test("bozuk nöbet satiri bekleyen kalemi, bozuk bekleyen satiri nöbeti düsürmez", async () => {
     const isaret = { surum: 1, kanunlar: {}, degisenler: { "sure:hukuk_cevap_dilekcesi": { maddeler: { "6100 m.127": { neden: "metin_degisti" } }, ilk_gorulme: "2026-12-23" } } };
     expect(await oku(ornekArsiv(undefined, { satirlar: { [NOBET_ADI]: "{", "takip:bekleyen": { liste: [kalem([{ t: "no", no: "6100" }])] } } }))).toEqual({ ...BOS, okunamadi: true, bekleyen: [{ kanun_no: "6100", gun: "2026-12-22" }] });
-    expect(await oku(ornekArsiv(undefined, { satirlar: { [NOBET_ADI]: isaret, "takip:bekleyen": "{" } }))).toEqual({ ...BOS, degisen: ["6100 m.127"] });
+    expect(await oku(ornekArsiv(undefined, { satirlar: { [NOBET_ADI]: isaret, "takip:bekleyen": "{" } }))).toEqual({ ...BOS, degisen: [{ ad: "6100 m.127", okuma: null, gorulme: null }] });
   });
 });

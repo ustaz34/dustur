@@ -281,6 +281,7 @@ describe("tarihceKur", () => {
     ["eklenmiş fıkrayı değiştiren kanun", "1/7/2022 tarihli ve 7417 sayılı Kanunun 5 inci maddesiyle, 1/1/2000 tarihli ve 4500 sayılı Kanunla eklenen fıkrada yer alan “a” ibaresi “b” şeklinde değiştirilmiştir.", ["7417"], [["degisik", null, "a", "b"]], 0],
     ["fıkranın eski kaynağı", "1/2/2010 tarihli ve 6000 sayılı Kanunla eklenen bu fıkra, 3/3/2013 tarihli ve 6400 sayılı Kanunla değiştirilmiştir.", ["6400"], [["degisik", "(1)", null, null]], 0],
     ["kaldıran kanun yazılmamış", "1/2/2010 tarihli ve 6000 sayılı Kanunla eklenen (a) bendi ile 3/3/2013 tarihli ve 6400 sayılı Kanunla eklenen (b) bendi yürürlükten kaldırılmıştır.", [], [], 1],
+    ["eski kaynağın verdiği ibare, sonra değiştirilmiş", "Bu fıkrada yer alan “x” ibaresi, 1/2/2010 tarihli ve 6000 sayılı Kanunla eklenen haliyle “A” şeklinde, 3/3/2013 tarihli ve 6400 sayılı Kanunla “B” şeklinde değiştirilmiştir.", ["6400"], [["degisik", "(1)", null, null]], 1],
     ["kaldıran kanun yazılmamış, tek kanun", "1/2/2010 tarihli ve 6000 sayılı Kanunla eklenen bu fıkra yürürlükten kaldırılmıştır.", [], [], 1],
     ["kanunla yapılan değişiklik", "1/2/2010 tarihli ve 6000 sayılı Kanunla getirilen düzenleme ile bu fıkra değiştirilmiştir.", ["6000"], [["degisik", "(1)", null, null]], 0],
     ["kanunun gazetesi ayrı düzenleme değildir", "1/7/2022 tarihli ve 7417 sayılı Kanunun 5 inci maddesiyle bu fıkrada yer alan “a” ibaresi “b” şeklinde değiştirilmiş, Kanun 5/7/2022 tarihli ve 31887 sayılı Resmî Gazete’de yayımlanmıştır.", ["7417"], [["degisik", "(1)", "a", "b"]], 0],
@@ -306,6 +307,13 @@ describe("tarihceKur", () => {
     ["gazete kısaltması, günü önde", `${KARAR.replace(" ile", "")} (24/11/2015 tarihli ve 29542 sayılı R.G.) ile bu fıkra iptal edilmiştir.`, { gun: "2015-11-24", sayi: "29542" }, []],
     ["gazete kısaltması", `${KARAR} bu fıkra iptal edilmiştir (RG: 13/3/2015-29294).`, { gun: "2015-03-13", sayi: "29294" }, []],
     ["yürürlüğe girdiği gün", `${KARAR} bu fıkra iptal edilmiş olup iptal kararı 13/9/2015 tarihinde yürürlüğe girmiştir.`, null, [["2015-09-13", "iptal kararı 13/9/2015 tarihinde yürürlüğe girmiştir"]]],
+    // sözün sahibi yazılmamış: yayımdan sayılan ya da iptale «ve» ile bağlanan yürürlük iptalindir
+    ["yayımından sayılan gün", `${KARAR} bu fıkra iptal edilmiş olup, yayımı tarihinden başlayarak altı ay sonra (13/9/2015) yürürlüğe girmesi hüküm altına alınmıştır.`, null, [["2015-09-13", "yayımı tarihinden başlayarak altı ay sonra (13/9/2015) yürürlüğe girmesi"]]],
+    ["gazetede yayımından sayılan gün", `${KARAR} bu fıkra iptal edilmiştir. Resmî Gazete’de yayımlandığı 13/3/2015 tarihinden başlayarak altı ay sonra (13/9/2015) yürürlüğe girecektir.`, { gun: "2015-03-13", sayi: null }, [["2015-09-13", "Resmî Gazete’de yayımlandığı 13/3/2015 tarihinden başlayarak altı ay sonra (13/9/2015) yürürlüğe girecektir"]]],
+    ["iptale «ve» ile bağlanan gün", `${KARAR} bu fıkra iptal edilmiş ve 13/9/2015 tarihinde yürürlüğe girmiştir.`, null, [["2015-09-13", "ve 13/9/2015 tarihinde yürürlüğe girmiştir"]]],
+    ["«ve»nin ardında başka hüküm", `${KARAR} bu fıkra iptal edilmiş ve yerine konulan hüküm 13/9/2015 tarihinde yürürlüğe girmiştir.`, null, [[null, "ve yerine konulan hüküm 13/9/2015 tarihinde yürürlüğe girmiştir"]]],
+    ["yayımlanan başka hüküm", `${KARAR} bu fıkra iptal edilmiştir. Yayımlanan yeni hüküm 13/9/2015 tarihinde yürürlüğe girmiştir.`, null, [[null, "Yayımlanan yeni hüküm 13/9/2015 tarihinde yürürlüğe girmiştir"]]],
+    ["yayımından sayılan başka kanun", `${KARAR} bu fıkra iptal edilmiştir. Yayımı tarihinde 6728 sayılı Kanun 9/8/2016 tarihinde yürürlüğe girmiştir.`, null, [[null, "Yayımı tarihinde 6728 sayılı Kanun 9/8/2016 tarihinde yürürlüğe girmiştir"]]],
     ["ikisi de yazılmamış", `${KARAR} bu fıkra iptal edilmiştir.`, null, []],
     ["karardan önceki gün gazetenin değildir", `${KARAR} 1/2/2010 tarihli ve 27480 sayılı Resmî Gazete’de yayımlanan hüküm iptal edilmiştir.`, null, []],
     // Başka hükmün günü iptalin yürürlüğü diye verilmez: söz kalır, gün null'dır.

@@ -118,7 +118,7 @@ const GORUNMEZ = /[\u00ad\u200b-\u200d\u2060\ufeff]/g;
 /** Tablo satırının ve liste öğesinin başı, sayfanın metninde (Unicode'un metinde kullanılmayan bir kodu). */
 const SATIR_BASI = "\ufdd0";
 const satirBaslariniYaz = (html: string): string => html.replace(/<(?:tr|li)[\s>]/gi, (etiket) => SATIR_BASI + etiket);
-const temiz = (metin: string): string => metin.replace(GORUNMEZ, "").replace(/ {2,}/g, " ").trim().normalize("NFC");
+const temiz = (metin: string): string => metin.replace(GORUNMEZ, "").replace(/&nbsp;/gi, " ").replace(/ {2,}/g, " ").trim().normalize("NFC");
 
 /** `uyar`: adres kurumun belge kalıbına uyar. Uymuyorsa bağlantı yalnız belgeye benziyordur. */
 type BelgeBaglantisi = { adres: string; uyar: boolean };
@@ -193,21 +193,28 @@ function sayacAlanlari({ alan_bas, alan_son }: SatirSayaci, html: string): [numb
   }
   return alanlar;
 }
+/** Sözlerin arasındaki boşluğun sayfadaki yazımı; `&nbsp;` iki kez kaçışlı da olabilir. */
+const ARALIK = "(?:\\s|&(?:amp;)?nbsp;)+";
+/** Sayacın sözü → kalıbı: içindeki boşluk `ARALIK`tır, gerisi düz metindir. */
+const sozKalibi = (soz: string): RegExp => new RegExp(soz.split(" ").map((s) => s.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&")).join(ARALIK), "gu");
+const [HARF_ARALIGI, YAZI_ARALIGI] = [new RegExp(`(?<=\\p{L})${ARALIK}`, "gu"), new RegExp(`(?:<[^<>]*>|${ARALIK.slice(3, -2)})+`, "gu")];
 /** `satir_sayaci` ile sayılan satırların sayfadaki yerleri. Her karaktere en çok birkaç kez bakılır: süre bozuk sayfada da boyla doğru orantılıdır. */
 export function satirYerleri(sayac: SatirSayaci, html: string): number[] {
   const [butun, bas, iceren] = [html, sayac.bas, sayac.iceren ?? ""].map(kucult) as [string, string, string];
+  const kalip = sozKalibi(bas);
   const [son, icermeyen] = [sayac.son, sayac.icermeyen].map((s) => s && kucult(s)) as [string | null, string | null];
   const yerler: number[] = [];
   for (const [alanBasi, alanSonu] of sayacAlanlari(sayac, html)) {
     const sayfa = butun.slice(alanBasi, alanSonu);
-    for (let yer = sayfa.indexOf(bas); yer >= 0; ) {
-      const sonraki = sayfa.indexOf(bas, yer + bas.length);
-      const uzun = sayfa.slice(yer + bas.length, sonraki < 0 ? undefined : sonraki);
+    kalip.lastIndex = 0;
+    for (let e = kalip.exec(sayfa); e !== null; ) {
+      const [yer, basinSonu] = [e.index, kalip.lastIndex];
+      e = kalip.exec(sayfa);
+      const uzun = sayfa.slice(basinSonu, e?.index);
       const bitis = son === null ? -1 : uzun.indexOf(son);
       const ham = bitis < 0 ? uzun : uzun.slice(0, bitis);
-      const parca = !sayac.alan_bas ? ham : ham.replace(/(?:<[^<>]*>|\s|&nbsp;)+/g, " ");
+      const parca = ham.replace(sayac.alan_bas ? YAZI_ARALIGI : HARF_ARALIGI, " ");
       if (parca.includes(iceren) && (icermeyen === null || !parca.includes(icermeyen))) yerler.push(alanBasi + yer);
-      yer = sonraki;
     }
   }
   return yerler;

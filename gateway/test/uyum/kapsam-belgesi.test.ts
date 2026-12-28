@@ -81,13 +81,18 @@ describe("docs/uyum-kapsam.md katalogla aynı şeyi söyler", () => {
     for (const adres of adresler) expect(ayristir(adres), adres).not.toBeNull();
   });
 
-  // Kaynak bazı yönetmelik ve tebliğleri geç güncelliyor: adres verilen yerde metnin nereye kadar güncel olduğu söylenir. Kapıdaki metin yenilenince satır ve bu liste birlikte değişir.
-  test("§3: kapıdaki metni geride kalan ya da Kanunun gerisindeki düzenleme satırında söylenir; belge «güncel metin» vaat etmez", () => {
+  // Adres verilen yerde metinde görülen son değişiklik söylenir: okuyan, açtığı metnin o değişikliği taşıyıp taşımadığına bakar. Metin 28/12/2026'da resmî sitenin birleştirilmiş hâliyle okundu.
+  test("§3: düzenlemenin metinde görülen son değişikliği ve Kanunun gerisinde kalan hükmü satırında söylenir; belge «güncel metin» vaat etmez", () => {
     const satir = (adres: string): string => satirlar(3).find((s) => s.includes(`\`${adres}\``)) ?? "";
     for (const p of ["24/5/2025-32909", "1/1/2026", "m.5/1-g, k", "m.12/4–5", "m.13/3", "m.15/1-i", "m.15/1-ı, j, k"]) expect(satir("tr://yonetmelik/20237"), p).toContain(p);
     expect(satir("tr://yonetmelik/20237")).not.toMatch(/10\/8\/2024|orada yoktur/u); // resmî birleştirilmiş metin 28/12/2026'da okundu, değişiklik orada
-    for (const adres of ["tr://yonetmelik/39080", "tr://teblig/39081"]) expect(satir(adres), adres).toContain("kapıdaki metin geride: 4/9/2026");
-    expect(satir("tr://yonetmelik/200713012")).toContain("7/10/2026 değişikliği yok; kimlik tespiti tutarları iki katına çıktı");
+    for (const [adres, sozler] of [
+      ["tr://yonetmelik/39927", ["RG 8/3/2025-32835"]],
+      ["tr://yonetmelik/39080", ["RG 31/12/2025-33124 m.83/6", "RG 19/3/2026-33201 m.34/2–3, 35/3–4, 36/A", "RG 4/9/2026-33360 m.41/4"]],
+      ["tr://teblig/39081", ["RG 4/9/2026-33360 m.3, 10, 22"]],
+      ["tr://yonetmelik/200713012", ["RG 7/10/2026-33393; m.5, 16, 24, 24/A ve 38'i değiştirdi, m.5'teki kimlik tespiti tutarları 370.000 ve 30.000 TL oldu"]],
+    ] as const) for (const soz of sozler) expect(satir(adres), `${adres}: ${soz}`).toContain(soz);
+    expect(BELGE).not.toMatch(/metin geride|kapıdaki metinde .* yok/u); // 2.9.3'ten beri kapı bu metinleri resmî siteden okuyor
     for (const [adres, madde] of [["tr://yonetmelik/11746", "m.7/1-c"], ["tr://yonetmelik/11679", "m.16/1-c"]] as const) {
       expect(satir(adres), adres).toContain(`altı ay yazar (${madde})`);
       expect(satir(adres), adres).toContain("Kanundaki en az bir yıl geçerlidir (5651 m.5/3)");
@@ -98,7 +103,14 @@ describe("docs/uyum-kapsam.md katalogla aynı şeyi söyler", () => {
 
   test("§2: para cezaları satırı, kurallara giren yönetmelik ve tebliğ hükümlerine aykırılığın cezasını da sayar", () => {
     const satir = hukumSatiri(2, "6502 m.77, 6563 m.12, 6698 m.18, 6493 m.27, 7545 m.16");
-    for (const p of ["siber güvenlik denetimine açık tutmama (B9; 7545 m.16/11", "şirket devri hükümlerine aykırılık (B11; 7545 m.16/10", "Bakanlığın yönetmeliklerine aykırılık (6563 m.12/1-d: ticari ileti kurallarındaki ceza yalnız Kanuna aykırılık içindir)", "TCMB'nin yönetmelik ve tebliğine aykırılık (6493 m.27/1; yalnız ödeme bildirimi kuralında yazılı)"]) expect(satir, p).toContain(p);
+    for (const p of ["siber güvenlik denetimine açık tutmama (B9; 7545 m.16/11", "şirket devri hükümlerine aykırılık (B11; 7545 m.16/10", "Bakanlığın yönetmeliklerine aykırılık (6563 m.12/1-d: ticari ileti kurallarındaki ceza yalnız Kanuna aykırılık içindir; tutarı aracılık sözleşmesi kuralında yazılı)", "TCMB'nin yönetmelik ve tebliğine aykırılık (6493 m.27/1; ödeme bildirimi, fon koruma ve kimlik doğrulama kurallarında yazılı)"]) expect(satir, p).toContain(p);
+  });
+
+  // Ek maddenin adresi yazılabilir (ör. `tr://kanun/6563/ek-m1`); engel, dayanağı sınayan aracın ek maddeyi desteklememesidir. Belge nedeni yanlış söylerse kimse aracı düzeltmeyi düşünmez.
+  test("ek maddeye dayanan kuralın neden yazılmadığı doğru söylenir: adres değil, kural-dogrula", () => {
+    expect(ayristir("tr://kanun/6563/ek-m1")).not.toBeNull();
+    expect(BELGE).not.toContain("adreslenemediği");
+    for (const hukum of ["6493 ek m.1/1", "5651 ek m.4", "5651 ek m.5", "6563 ek maddeleri"]) expect(hukumSatiri(2, hukum), hukum).toMatch(/oğrulama aracı .*ek madde.* sınayamadığı için/u);
   });
 
   // Ajan yalnız araç açıklamasını görür; değerlerin tam tanımı §6'dadır, kısası JSON Şemadadır. Yanlış tanım kuralı sessizce düşürür: kapanan işletme «yok» yazarsa saklama kuralı dönmez.

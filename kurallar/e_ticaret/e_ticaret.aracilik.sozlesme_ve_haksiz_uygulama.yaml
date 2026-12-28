@@ -1,0 +1,99 @@
+# Kapsam notu: Kanunun ek m.1 ve 2'si metinde numarasıyla anılır, dayanak değildir: kural-dogrula ek maddeyi sınayamaz (onekli_madde_desteklenmiyor). Dayanak, Yönetmeliğe yetki veren m.11/1 ile ceza bentleridir.
+# Eşikli yükümlülükler (orta, büyük, çok büyük ölçek: 39927 m.11/6, 15/2, 20/6, 21-31) bilerek yazılmadı: profil işlem hacmini sormaz (docs/uyum-kapsam.md §2). Her ölçeği bağlayan m.19 ve 20/1-5 de bu kuralda yoktur (B40).
+kimlik: e_ticaret.aracilik.sozlesme_ve_haksiz_uygulama
+surum: 2
+baslik: "Pazar yeri: aracılık sözleşmesi ve haksız ticari uygulamalar"
+alan: e_ticaret
+tetik:
+  aracilik_hizmeti: true
+yukumluluk: >
+  Bu kuralda pazar yeri, elektronik ticaret aracı hizmet sağlayıcıdır: başkalarının mal ya da hizmeti için kendi
+  elektronik ticaret ortamında sözleşme yapılmasına veya sipariş verilmesine imkân sağlayan aracı (m.2/1-f, 2/1-h);
+  sözleşmeye ve siparişe imkân vermeden yalnız ilan yayımlayan ortam bu tanıma girmez. Satıcıyla (elektronik ticaret
+  hizmet sağlayıcı) ilişkisinin koşulları yazılı ya da elektronik aracılık sözleşmesiyle belirlenir
+  (tr://yonetmelik/39927/m15). Sözleşmede en az şunlar bulunur (Yönetmelik m.15/1): (a) sunulan hizmet; (b) hizmetin
+  hangi durumlarda ve hangi süreçle kısıtlanacağı, askıya alınacağı ya da sonlandırılacağı; (c) satıcıdan istenen
+  bedeller ile bunların hangi şartlarda farklılaşacağı ya da güncelleneceği; (ç) sıralama ve tavsiye parametreleri,
+  aralarındaki öncelik ve ödenen bedelin sıralamaya etkisi; (d) satıcıya ödeme süresi; (e) dâhili iletişim sistemine
+  erişim ve sistemin işleyişi; (f) sözleşmenin bu sistemde kolay erişilir biçimde saklanacağı; (g) 6502'dekinden uzun
+  cayma süresi belirlenmişse bu süre; (ğ) fikrî ve sınai hakkın ispatı, kullanımı ve ihlaline karşı önlemler; (h)
+  sözleşme bitince satıcının kendi faaliyetinden doğan verilere erişip erişemeyeceği ve süresi. (ç) bendi için, arama
+  sonuçlarının manipüle edilmesi yoluyla alıcının aldatılmasına ya da zararına yol açacak algoritmaya veya bilgiye
+  sözleşmede yer vermek zorunlu değildir (Yönetmelik m.15/3). Değişiklik satıcıya dâhili iletişim sistemi ve ayrıca
+  doğrulanmış telefonu ve e-postası üzerinden bildirilir, daha uzun süre belirlenmemişse on beş gün sonra uygulanır;
+  satıcının teknik geliştirme yapmasını gerektiren, bedeli artıran, hizmeti kısıtlayan, askıya alan ya da sonlandıran,
+  yeni cezai şart getiren, hak ve menfaat dengesini bozan ya da benzer sonuç doğuran değişiklikte süre otuz gündür ve
+  satıcı bu süre dolmadan sistemden bildirerek sözleşmeyi tazminatsız feshedebilir (Yönetmelik m.16/1–3). Satıcının
+  lehine olan ve ona bildirilen değişiklikte on beş günlük süre, düzenleyici ve denetleyici otoritenin karar ya da
+  düzenlemesi nedeniyle zorunlu değişiklikte ise iki süre de uygulanmaz (Yönetmelik m.16/2, 16/4). Hizmet yalnız
+  sözleşmede yazılı nesnel ölçütlerle kısıtlanır, askıya alınır ya da sonlandırılır: gerekçe açıkça yazılıp satıcıdan
+  açıklama istenir ve en az üç iş günü verilir; hizmet ancak açıklama yetersizse ya da hiç gelmezse kısıtlanabilir,
+  askıya alınabilir veya sonlandırılabilir. Karar, açıklamanın ulaşmasından itibaren yedi iş günü içinde, açıklama
+  gelmezse verilen sürenin sonunda bildirilir (Yönetmelik m.17/1–3). Hizmeti kısıtlanan, askıya alınan ya da
+  sonlandırılan satıcı, sözleşmeye ve hukuka uygun olmak kaydıyla yalnız mevcut siparişlerinin işlerini yürütür
+  (Yönetmelik m.17/5). Mevzuattan kaynaklanan sebeple ya da kamu düzenini ilgilendiren, gecikmesinde sakınca bulunan
+  veya dolandırıcılık, veri ihlali ya da başka siber güvenlik riski içeren durumda hizmet derhâl kısıtlanabilir,
+  askıya alınabilir veya sonlandırılabilir, gerekçe gecikmeksizin bildirilir (Yönetmelik m.17/7). Satıcının sistemden
+  yaptığı başvuru, Yönetmelikte başka süre yoksa on beş gün içinde sonuçlandırılır; satıcı sistemdeki bilgileri
+  sözleşme boyunca ve bitiminden sonra bir yıl görüntüleyebilir, kaydedebilir ve kopyalayabilir (Yönetmelik m.18/1,
+  18/3). Satıcının ticari faaliyetini önemli ölçüde bozan, makul karar verme yeteneğini azaltan ya da onu belirli bir
+  karara zorlayarak normalde girmeyeceği bir ilişkiye sokan uygulama haksızdır (ek m.1/1). Şunlar ise her durumda
+  haksız ticari uygulamadır (ek m.1/2; Yönetmelik m.11/2; f, g ve ğ yalnız Yönetmeliktedir): (a) satış bedelinin,
+  pazar yerinin tasarrufuna girdiği ve siparişin alıcıya ulaştığı tarihten itibaren beş iş günü içinde satıcıya
+  eksiksiz ödenmemesi; (b) satış fiyatını tek taraflı değiştirmek dâhil, satıcıyı kampanyaya zorlamak; (c) ilişkiyi
+  yazılı ya da elektronik sözleşmeye bağlamamak, sözleşmeyi açık ve anlaşılır yazmamak ya da satıcının erişeceği
+  biçimde sistemde saklamamak; (ç) sözleşmeyi satıcının aleyhine geçmişe yönelik ya da tek taraflı değiştirmek veya
+  buna imkân veren hüküm koymak; (d) hizmet vermeden ya da türü ve bedeli sözleşmede yazmadan bedel almak; (e)
+  sözleşmede nesnel ölçüt yokken ya da satıcı kamu kurumuna veya adli mercie başvurdu diye onu sıralamada düşürmek,
+  hizmetini kısıtlamak, askıya almak ya da sonlandırmak; (f) sözleşmede belirtmeden veya satıcının önceden onayını
+  almadan 6502'dekinden uzun cayma süresi belirlemek; (g) kendi ürün ve faaliyeti hakkında satıcıya gerçek dışı ya da
+  yanıltıcı açıklama yapmak; (ğ) satıcıdan sistem üzerinden açıklama istemeden cezai şart uygulamak (aracılık
+  sözleşmesinde belirtilen cezai şartı gerektiren durum belge ve kayıtla tespit edilebiliyorsa hariç). Yönetmelik
+  m.16, bildirimi ve süresi yapılan değişikliği (ç) bendindeki yasağın dışında tutan bir hüküm taşımaz. (a) bendinde,
+  pazar yerinin ekonomik bütünlük içinde bulunduğu ödeme hizmeti sağlayıcısına yapılan ödeme pazar yerine yapılmış
+  sayılır (ek m.1/3; Yönetmelik m.11/3). Pazar yeri, aracılık hizmetinden doğan muaccel alacağını ya da adli veya
+  idari merci kararıyla satıcı adına yaptığı ödemeyi mahsup ederse satış bedeli tam ödenmiş sayılır (Yönetmelik
+  m.11/4-a; taksitli satış ve bloke süresi: Yönetmelik m.11/4-b, 11/4-c). Ödeme, hukuka aykırı faaliyetin önlenmesi ve
+  mevzuattaki yükümlülüğün yerine getirilmesi gibi bir amaçla ertelenir ya da askıya alınırsa (a) bendi uygulanmaz
+  (Yönetmelik m.11/5). Orta, büyük ve çok büyük ölçekli pazar yerinin ek yükümlülükleri bu kuralda yoktur. Bakanlığın
+  düzenlemelerine (m.11/1) uymayana idari para cezası verilir (m.12/1-d; Kanunda yazan tutar her aykırılık için
+  10.000–100.000 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7); ek m.1'deki haksız uygulamaların cezası
+  ayrıca yazılıdır (m.12/1-ç ve g ila j).
+parametreler: []
+dayanaklar:
+  - tr_uri: "tr://kanun/6563/m2/f1/b-f"
+    tertip: "5"
+    alinti: "Elektronik ticaret aracı hizmet sağlayıcı: Elektronik ticaret pazar yerinde elektronik ticaret hizmet sağlayıcıların mal veya hizmetlerinin teminine yönelik sözleşme yapılmasına ya da sipariş verilmesine imkân sağlayan aracı hizmet sağlayıcıyı"
+    metin_sha256: "c7d69dd0c0898fbbad5a39e2053382584eff546c27704fd390702e5a3f5d4721"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m11/f1"
+    tertip: "5"
+    alinti: "hizmet sağlayıcı ve aracı hizmet sağlayıcının faaliyetlerine yönelik düzenleme yapmaya ve aracılık sözleşmesinde yer verilmesi zorunlu unsurları belirlemeye yetkilidir."
+    metin_sha256: "b42b8cea464cfd39c1010bd8e1d9247744ac351883efccad765f4d959671bcc9"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m12/f1/b-d"
+    tertip: "5"
+    alinti: "11 inci maddesinin birinci fıkrası kapsamında Bakanlıkça yapılan ikincil düzenlemelere uymayanlara her bir aykırılık için on bin Türk lirasından yüz bin Türk lirasına kadar"
+    metin_sha256: "c3f9654026e442a50bc66d3bfdf3412b11bc4fbe7c7b5d2a2bdec38f92742853"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - e_ticaret.aracilik.satici_dogrulama
+  - e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet
+  - e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null
+istisnalar:
+  - dayanak:
+      tr_uri: "tr://kanun/6563/m1/f3"
+      tertip: "5"
+      alinti: "ile bunların verdiği yetki dâhilinde münhasıran şans ve bahis oyunları alanında faaliyet gösterenler bu Kanunun uygulanmasında elektronik ticaret aracı hizmet sağlayıcı veya elektronik ticaret hizmet sağlayıcı kabul edilmez."
+      metin_sha256: "8435e24b9659f99b3d63615210949b1d692e6b9fb854feecac2ce5396b061d31"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "1618, 2920, 4632, 5411, 5684, 6361, 6362, 6493 ve 5809 sayılı Kanunlarla kuruluş ve faaliyetleri düzenlenen ve bu kanunlara göre yetkilendirilerek münhasıran yetkilendirildikleri konularda faaliyet gösterenler ile 5602 sayılı Kanunun 3/1-(ç) bendinde tanımlananlar ve onların verdiği yetki dâhilinde münhasıran şans ve bahis oyunları alanında faaliyet gösterenler, bu Kanunun uygulanmasında elektronik ticaret aracı hizmet sağlayıcı veya elektronik ticaret hizmet sağlayıcı kabul edilmez."

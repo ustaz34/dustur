@@ -3,16 +3,15 @@
 # - `konu`: yalnız konunun adı. Süre, sonuç cümlesi, adres ve bekleyen kural yazılmaz: satır «değerlendirilmedi» der, yükümlülük bildirmez.
 # - `isler`: konunun görüneceği işler; boşsa hiçbir karta girmez (konu başka bir satırla ya da dönen kuralın metninde zaten görünüyordur, ya da bir işe bağlı değildir).
 # - `tetik`: doğruysa kart durur, bilinmiyorsa alanı sorar, yanlışsa konu görünmez. Yoksa konu «söylemediği» listesindedir. Yalnız belli bir rolü ya da sektörü ilgilendiren konu, profilde alanı varsa tetik taşır.
-# - `adres`: bu maddeye ya da altına dayanan ilk kural satırı kapatır (derleyici reddeder). Madde aralığı ve ek madde (henüz adreslenemez) adressiz kalır.
+# - `adres`: bu maddeye ya da altına dayanan ilk kural satırı kapatır (derleyici reddeder). Madde aralığı ve ek madde adressiz kalır (ek maddenin adresi yazılabilir, ör. `tr://kanun/6563/ek-m1`, ama kural-dogrula ona dayanan kuralı sınayamaz).
 # - `metin`: kuralı yazmak için gereken metin. tohum = kanun metni eldeki mevzuat görüntüsünde; canli = canlı kaynaktan okunmalı. `canli`, adresteki metnin güncel olduğunu söylemez (belge §1).
 # Biçim: contract/schemas/kart-sozlugu.schema.json; içerik denetimi: gateway/scripts/kurallar-kart.mjs `sozlukHatalari`.
 bosluklar:
   # --- docs/uyum-kapsam.md §2: kapsanan kanunlarda kuralı olmayan hükümler
   - no: B1
-    konu: Ödeme aracının güvenlik bilgilerinin korunması
+    konu: Bankanın ödeme aracının güvenlik bilgilerini koruması
     isler: [odeme, guvenlik]
-    tetik: { herhangi: [{ odeme_hizmeti_sunma: true }, { elektronik_para_ihraci: true }] }
-    adres: tr://kanun/6493/m31/f2
+    tetik: { tum: [{ sektor: bankacilik }, { herhangi: [{ odeme_hizmeti_sunma: true }, { elektronik_para_ihraci: true }] }] } # kuruluşta aynı hükmü kimlik doğrulama kuralı söyler; o yüzden m.31/2 adresi yazılmaz
     metin: tohum
   - no: B2
     konu: Ödeme ve elektronik para kuruluşunun bağımsız denetimi
@@ -27,7 +26,7 @@ bosluklar:
     adres: tr://kanun/6493/m18/f4
     metin: tohum
   - no: B4
-    konu: Müşteri fonlarının korunması; kredi, faiz ve menfaat yasakları
+    konu: Ödeme ve elektronik para kuruluşunda kredi, faiz ve menfaat yasakları
     isler: [odeme]
     tetik: *odeme_kurulusu
     metin: tohum
@@ -35,7 +34,7 @@ bosluklar:
     konu: Bankanın elektronik para ihracı; elektronik parada faiz ve menfaat
     isler: [odeme]
     tetik: { tum: [{ sektor: bankacilik }, { elektronik_para_ihraci: true }] } # m.20/1, 2, 5 «elektronik para ihraç eden kuruluş»a seslenir; banka da öyledir (m.18/1)
-    adres: tr://kanun/6493/m20
+    adres: tr://kanun/6493/m20/f5
     metin: tohum
   - no: B5
     konu: Ödeme kuruluşunun ve müşterilerinin sırlarını açıklama suçu
@@ -133,8 +132,8 @@ bosluklar:
     adres: tr://kanun/5651/m2/f1/b-g # sınırı «kamuya açık» sözü çizer; yer sağlayıcı tanımına (b-m) trafik kaydı kuralı dayanıyor
     metin: tohum
   - no: B20
-    konu: "Pazaryerinin satıcıyla ilişkisi: ödeme, sözleşme, doğrulama, haksız uygulama"
-    isler: [satis, odeme]
+    konu: Pazaryerinin işlem hacmine bağlı yükümlülükleri; kendi markalı malını satması
+    isler: [satis]
     tetik: { aracilik_hizmeti: true }
     metin: tohum
   - no: B20
@@ -250,9 +249,9 @@ bosluklar:
     adres: tr://yonetmelik/20495
     metin: canli
   - no: B38
-    konu: Abonelik sözleşmesinin zorunlu içeriği
+    konu: Taahhütlü abonelik; elektrik, su, gaz ve haberleşme aboneliği
     isler: [abonelik]
-    adres: tr://yonetmelik/20480/m6
+    adres: tr://yonetmelik/20480/m14
     metin: canli
   - no: B39
     konu: Başkası adına ticari ileti gönderen aracının onay alması
@@ -260,14 +259,9 @@ bosluklar:
     adres: tr://yonetmelik/20914/m11
     metin: canli
   - no: B40
-    konu: Aracılık sözleşmesi, haksız ticari uygulama ve satıcının doğrulanması
+    konu: Pazaryerinin yönetmelikteki eşikli yükümlülükleri
     isler: [] # kartta B20 ile görünür
     adres: tr://yonetmelik/39927
-    metin: canli
-  - no: B41
-    konu: Müşteri fonlarının koruma hesabı
-    isler: [] # kartta B4 ile görünür
-    adres: tr://yonetmelik/39080/m34
     metin: canli
   - no: B41
     konu: Hesap bilgisi ve ödeme emri verisinin üçüncü kişiyle paylaşılması
@@ -286,7 +280,7 @@ bosluklar:
     adres: tr://yonetmelik/39080/m82
     metin: canli
   - no: B42
-    konu: Ödeme kuruluşunun bilgi sistemleri, bilgi güvenliği ve kimlik doğrulaması
+    konu: Ödeme kuruluşunun bilgi sistemleri ve bilgi güvenliği
     isler: [guvenlik]
     tetik: *odeme_kurulusu
     adres: tr://teblig/39081
@@ -298,15 +292,14 @@ bosluklar:
     adres: tr://teblig/39081/m23
     metin: canli
   - no: B43
-    konu: "Suç gelirlerinin aklanmasının önlenmesi: kimlik tespiti ve şüpheli işlem"
-    isler: [odeme, saklama]
+    konu: "Suç gelirlerinin aklanmasının önlenmesi: uyum programı, devamlı bilgi verme"
+    isler: [odeme]
     tetik: { herhangi: [{ odeme_hizmeti_sunma: true }, { elektronik_para_ihraci: true }, { alan: sektor, icinde: [bankacilik, fintech_odeme] }] }
-    adres: tr://kanun/5549
+    adres: tr://kanun/5549/m5
     metin: tohum
   - no: B43
     konu: "Suç gelirlerinin aklanmasını önleme: sigorta, taşınmaz, kripto, pazaryeri gibi"
-    isler: [satis, odeme]
-    adres: tr://kanun/5549
+    isler: [satis, odeme, saklama] # tetiksiz ve adressiz: yükümlünün alanını profil sormuyor; 5549'a dayanan kurallar yalnız ödeme kuruluşu ve bankaya döner
     metin: tohum
   - no: B44
     konu: Bankanın dış hizmet sözleşmesi, bilgi güvenliği ve elektronik bankacılığı

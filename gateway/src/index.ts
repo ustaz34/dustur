@@ -52,7 +52,7 @@ const KAYIT_YOLU = "/oauth/register";
 export const OAUTH_GOVDE_AZAMI_BAYT = 16 * 1024;
 
 /** Sürüm: package.json ile elle senkron tutulur. */
-const SUNUCU = { name: "loop-hukuk", version: "0.1.0" };
+const SUNUCU = { name: "loop-hukuk", title: "Düstur", version: "0.1.0" }; // `name` kayıtlı bağlantılarda durur, değişmez; ürünün adı `title`dadır
 /** Bağlama kısa kurulumda yoktur (tip var der). */
 const yonerge = (ortam: { ARSIV_SICAK?: unknown }): string => sunucuYonergesi(manifestler, ortam.ARSIV_SICAK !== undefined);
 

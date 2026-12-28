@@ -3,6 +3,9 @@
 import { expect, test } from "vitest";
 
 import { sayilariSuz } from "../../src/kaynak/karar-sayilari";
+import { karariSuz } from "../../src/kaynak/karar-suzgeci";
+import { spkMetniniSuz } from "../../src/kaynak/spk-bulteni";
+import { tihekSuz } from "../../src/kaynak/tihek-karari";
 
 test.each<[string, string]>([
   ["tarih", "08.10.2026 gün, 3/2/2026 tarihli, 08-10-2026 günü, 3 Şubat 2026 tarihinde, 2025 yılında"],
@@ -66,4 +69,55 @@ test("belgenin kendi yazdığı maske dizisi süreyi katlamaz", () => {
     expect(sayilariSuz(metin)).toBe(metin);
     expect(performance.now() - basla, JSON.stringify(ayrac)).toBeLessThan(1_000);
   }
+  // Uzun dizide de: her maskeden yeniden başlayan arama süreyi karesiyle büyütüyordu (160 bin karakter 6,8 sn).
+  for (const ayrac of [" ", ". ", "-", ""]) {
+    const metin = `[…]${ayrac}`.repeat(40_000) + "son";
+    const basla = performance.now();
+    expect(sayilariSuz(metin)).toBe(metin);
+    expect(performance.now() - basla, JSON.stringify(ayrac)).toBeLessThan(1_000);
+  }
+});
+
+/** Gizlenen her sayı komşusunu da gizletir. Yineleme başına bir sayı ilerleyen süzgeçte süre sayıların karesiyle büyüyordu: 8 bin karakter 16 sn. */
+const ZINCIRLER: readonly (readonly [string, (n: number) => string, string])[] = [
+  ["soldan sağa yıllar", (n) => "[…]" + "-2024".repeat(n) + " son", "[…] son"],
+  ["sağdan sola yıllar", (n) => "ilk " + "2024-".repeat(n) + "[…]", "ilk […]"],
+  ["iki yandan kısa sayılar", (n) => "[…]" + "-5".repeat(n) + "-[…]", "[…]"],
+  ["plaka sözünden sağa", (n) => "plaka 34" + " - […] 34".repeat(n) + " son", "plaka […] son"],
+  ["sicil sözüne doğru sola", (n) => "ilk 34 " + "[…] - 34 ".repeat(n) + "sicil", "ilk […] sicil"],
+  ["zincirin ortasında tarih", (n) => "[…]" + "-2024".repeat(n) + "-12-05-2020 son", "[…]-12-05-2020 son"],
+  ["ardında söz olan zincirler", (n) => `${"a […]" + "-5".repeat(100)} gün `.repeat(Math.ceil(n / 100)), ""],
+];
+/** [karakter, ms]. Yüksüz ölçüm bunların dörtte birinden azdır; karesel sürüm 8 bin karakterde 13 sn, 16 binde 50 sn'yi geçiyordu. Sınır yüklü ya da yavaş makineye (CI) pay bırakır. */
+const SURE_SINIRI = [[4_000, 2_500], [16_000, 6_000], [160_000, 20_000]] as const;
+test.each(ZINCIRLER)("sayı zinciri bütünüyle gizlenir, süre boyla orantılı kalır: %s", (_ad, kur, beklenen) => {
+  for (const n of [1, 7, 60]) if (beklenen !== "") expect(sayilariSuz(kur(n))).toBe(beklenen);
+  for (const [boy, sinir] of SURE_SINIRI) {
+    if (beklenen === "" && boy > 16_000) continue; // sözün yakınındaki her sayıda bütün kalıplar denenir: 160 bin karakter 6 sn
+    const metin = kur(Math.ceil(boy / (kur(200).length / 200)));
+    const basla = performance.now();
+    const cikan = sayilariSuz(metin);
+    expect(performance.now() - basla, String(boy)).toBeLessThan(sinir);
+    if (beklenen !== "") expect(cikan).toBe(beklenen);
+  }
+});
+
+test.each<[string, (metin: string) => string, string, string]>([
+  ["karar", karariSuz, "Uydurmasoy", "-2024"],
+  ["SPK bülteni", spkMetniniSuz, "Uydurmasoy", "-2024"],
+  ["TİHEK kararı", tihekSuz, "", "plaka 34 - hasta "],
+])("bütün süzgeçte de sayı zinciri süreyi katlamaz: %s", (_ad, suz, bas, parca) => {
+  for (const [boy, sinir] of SURE_SINIRI) {
+    const basla = performance.now();
+    const cikan = suz(bas + parca.repeat(Math.ceil(boy / parca.length)));
+    expect(performance.now() - basla, String(boy)).toBeLessThan(sinir);
+    expect(cikan).not.toMatch(/[0-9]/);
+  }
+});
+
+test("maskeyle yan yana gelen tanınmayan sayı tek maskede birleşir, tanınan sayı ve yalnız maske dizisi değişmez", () => {
+  expect(sayilariSuz("[…] […] 98765 […] sayılı")).toBe("[…] sayılı");
+  expect(sayilariSuz("98765 98764 metre")).toBe("[…] metre");
+  expect(sayilariSuz("[…]. […] 2026 yılı")).toBe("[…]. […] 2026 yılı");
+  expect(sayilariSuz("[…], 98765")).toBe("[…], […]");
 });

@@ -1,7 +1,7 @@
 {
   "surum": 1,
   "yazim_tarihi": "2026-12-24",
-  "bagimsizlik": "İlk liste (ec485d91) kod yazılmadan ve görülmeden, yalnız tasarım 2026-12-23 §4, planın Görev 2 metni ve kural dosyalarından çıkarıldı; sonraki değişiklikler koordinatörün 24 Aralık 2026 kararlarını işler. 2040ebbb'deki 29 adres ve 28 parametre bağını tasarımın «Kod incelemesinden sonra» kararlarına göre KODU YAZAN ajan yazdı; kodu yazmayan bir ajan bunları kural dosyalarından ve yerel kanun metninden yeniden türetip karşılaştırdı (24 Aralık 2026: 20 profil, 28 bağ, fark yok; yönetmelik maddeleri kaynaktan okunmadı). Fatura ve defter satırlarını ve e-ticaret satırının 6102 m.82 bağını, kuralları ve kodu yazmayan denetçi 213 m.253-254, 6102 m.82/5-6 ve 6563 m.11/3'ün yerel metninden yazdı; parametre ve başlangıç adları kural dosyasından, satırın kuralları `kayitlar.yaml`ın bekleyen satırlarından gelir (24 Aralık 2026). Bu satırlar üç saklama kuralının terfisini bekler. Kod bu dosyaya uydurulur; dosya koda uydurulmaz.",
+  "bagimsizlik": "İlk liste (ec485d91) kod yazılmadan ve görülmeden, yalnız tasarım 2026-12-23 §4, planın Görev 2 metni ve kural dosyalarından çıkarıldı; sonraki değişiklikler koordinatörün 24 Aralık 2026 kararlarını işler. 2040ebbb'deki 29 adres ve 28 parametre bağını tasarımın «Kod incelemesinden sonra» kararlarına göre KODU YAZAN ajan yazdı; kodu yazmayan bir ajan bunları kural dosyalarından ve yerel kanun metninden yeniden türetip karşılaştırdı (24 Aralık 2026: 20 profil, 28 bağ, fark yok; yönetmelik maddeleri kaynaktan okunmadı). Fatura ve defter satırlarını ve e-ticaret satırının 6102 m.82 bağını, kuralları ve kodu yazmayan denetçi 213 m.253-254, 6102 m.82/5-6 ve 6563 m.11/3'ün yerel metninden yazdı; parametre ve başlangıç adları kural dosyasından, satırın kuralları `kayitlar.yaml`ın bekleyen satırlarından gelir (24 Aralık 2026). Bu satırlar üç saklama kuralının terfisini bekler. Kimlik tespiti satırına giren MASAK bağını (p16, p18) sözlüğe bağlayan ajan yazdı (28 Aralık 2026): hangi profilde döneceği uyum-profilleri.json'un bağımsız yazılmış beklentisinden alındı, bağın ve adreslerin bağımsız incelemesi bekliyor. Kod bu dosyaya uydurulur; dosya koda uydurulmaz.",
   "okuma_kilavuzu": {
     "profiller": "Anahtar uyum-profilleri.json'daki kimliktir. `kayitlar` ve `donmeyen` sözlük sırasındadır (sıra: e-ticaret, fatura ve vergi belgesi, defter, yer sağlayıcı, erişim sağlayıcı, ödeme, ileti onayı, kimlik tespiti, temsilci, öbür kişisel veri, imha işlemi); `donmeyen` yalnız kayıt kimlikleridir.",
     "yazilmayan_alanlar": "Kaydın `ad` ve `aciklama`sı ile sürenin `dayanak_tr_uri`si burada yoktur: karşılaştırmadan önce yanıttan çıkarılır.",
@@ -2220,6 +2220,16 @@
           "netlestiren_alanlar": []
         },
         {
+          "kayit": "kimlik_tespiti_belgesi",
+          "durum": "metinde",
+          "en_az": null,
+          "en_cok": null,
+          "sureler": [],
+          "kurallar": ["odeme.masak.muhafaza_ve_bilgi"],
+          "adresler": ["tr://kanun/5549/m8/f1", "tr://yonetmelik/200713012/m46"],
+          "netlestiren_alanlar": []
+        },
+        {
           "kayit": "obur_kisisel_veri",
           "durum": "sure_yok",
           "en_az": null,
@@ -2240,7 +2250,7 @@
           "netlestiren_alanlar": []
         }
       ],
-      "donmeyen": ["yer_saglayici_trafik_bilgisi", "erisim_saglayici_trafik_bilgisi", "odeme_kaydi", "kimlik_tespiti_belgesi", "temsilci_belgesi"]
+      "donmeyen": ["yer_saglayici_trafik_bilgisi", "erisim_saglayici_trafik_bilgisi", "odeme_kaydi", "temsilci_belgesi"]
     },
     {
       "profil": "p17-banka-hizmet-saglayicisi-isleyen",
@@ -2497,8 +2507,8 @@
           "en_az": null,
           "en_cok": null,
           "sureler": [],
-          "kurallar": ["odeme.kayit.yurt_ici_saklama"],
-          "adresler": ["tr://kanun/6493/m23/f1", "tr://yonetmelik/200713012/m46"],
+          "kurallar": ["odeme.kayit.yurt_ici_saklama", "odeme.masak.muhafaza_ve_bilgi"],
+          "adresler": ["tr://kanun/6493/m23/f1", "tr://yonetmelik/200713012/m46", "tr://kanun/5549/m8/f1"],
           "netlestiren_alanlar": []
         },
         {

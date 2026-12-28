@@ -290,7 +290,7 @@ type Hedef = { adres: string | null; ad: string | null };
 /** `zayif`: `24. maddesiyle;` girişi. Altındaki bent değişen düzenlemeyi yazıyorsa kural oradadır, yazmıyorsa bu maddedir. */
 type Kural = { hedef: Hedef | null; maddeler: string[] | null; butunuyle: boolean; zayif?: boolean };
 /** Bir bendin altındakilere bıraktığı: son anılan düzenleme ve (yazılmışsa) kuralın yeri. */
-type Durum = { kanun: Hedef | null; /** `7326 sayılı Kanun’un;`: altındaki listenin düzenlemesi. */ kok: Hedef | null; kurallar: Kural[]; /** Girişte yer yazıyor ama madde okunamadı (`5. m@ddesinin (1) numaralı fıkrasının;`). */ okunamadi?: boolean; /** Madde üst bentten değil, aynı bentte sonucu yazılmış sınırsız bir parçadan geliyor: `4. maddesinin REDDİNE, …`. */ parcadan?: boolean; /** Sınırın daralttığı kuralların daralmadan önceki hâli (bkz. `daralt`): aynı bentteki sonraki hüküm öbür maddeyi anlatabilir. Yalnız «aykırı olduğuna»dan sonra taşınır, ardından aynı hükmün «İPTALİNE»si gelebilir. */ genis?: Kural[] };
+type Durum = { kanun: Hedef | null; /** `7326 sayılı Kanun’un;`: altındaki listenin düzenlemesi. */ kok: Hedef | null; kurallar: Kural[]; /** Girişte yer yazıyor ama madde okunamadı (`5. m@ddesinin (1) numaralı fıkrasının;`). */ okunamadi?: boolean; /** Madde üst bentten değil, aynı bentte sonucu yazılmış sınırsız bir parçadan geliyor: `4. maddesinin REDDİNE, …`. */ parcadan?: boolean; /** Sınırın daralttığı kuralların daralmadan önceki hâli (bkz. `daralt`): aynı bentteki sonraki hüküm öbür maddeyi anlatabilir. Yalnız «aykırı olduğuna»dan sonra taşınır, ardından aynı hükmün «İPTALİNE»si gelebilir. */ genis?: Kural[]; /** Parçadaki yerin konu mu sınır mı olduğu anlaşılmadı: `madde` kanunu belli, `kanun` o da belli değil (kayıt yazılır, kanun yazılmaz). */ kusku?: "madde" | "kanun" };
 const maddeliMi = ({ kurallar }: Durum): boolean => kurallar.some((x) => x.maddeler !== null && x.zayif !== true);
 const BOS: Durum = { kanun: null, kok: null, kurallar: [] };
 
@@ -454,29 +454,56 @@ function belirtecler(ortam: Ortam, bas: number, son: number): Belirtec[] {
 const SINIR_SOZU = /(?<!(?:şekil|konu|yetki|esas|içerik|usul)\s)(?<![a-zçğıöşü])(?:(?:yönünden|bakımından|açısından|kapsamında|bağlamında|için)(?![a-zçğıöşü])|(?<=l[ea]\s)sınırlı\s(?:olarak|olmak|kalmak))/gu;
 /** Kuralın yerini ya da parçasını söyleyen adlar, büyükten küçüğe; sırası olmayan her düzeyde bulunur. */
 const YER_SOZU = new RegExp(`(?<![${HARF}])(?:(?<s5>madde)|(?<s4>fıkra)|(?<s2>alt\\sben[dt])|(?<s3>ben[dt])|(?<s1>cümle|tümce)|(?<s0>ibare|sözcü|kelime|ifade|rakam)|paragraf|hüküm|hükm|kural|kısım|kısm|bölüm|düzenleme|liste|cetvel|tarife)[${HARF}]{0,16}`, "gu");
-const BAGLAC = /,|\s(?:ve|veya|ile)(?=\s)/gu;
+const BAGLAC = /,|\s(?:ve|veya|ya\sda|ile)(?=\s)/gu;
 /** İlgi hâli (`satırının`), ekinin bir harfi bozuk olanı da (`cbaresinib`, `cbaresinrn`). */
 const ILGI = /[ıiuü]n(?:[ıiuü][a-zçğıöşü]|[a-zçğıöşü]n)?$/u;
+/** Öyle biten ama ilgi hâli olmayan: ortaç (`yasaklılığı bulunan`, `hakkında tedbir alınan`) ve yalın ad (`kadın`). */
+const ILGI_DEGIL = new RegExp(`[ıiuü]n[ea]n$|(?<![${HARF}])(?:kadın|yayın|basın|yakın|altın|yığın|salgın|baskın|yangın|yaygın|aydın|metin|gelin|zengin|etkin|yetkin|yetişkin|kesin|derin|yemin|zemin|tahmin|ürün|bütün|gün|uygun|yoğun|olgun|sorun|uzun|sürgün|tütün|için)$`, "u");
+const ilgiMi = (s: string): boolean => ILGI.test(s) && !ILGI_DEGIL.test(s);
+/** İyelik eki almış söz (`işlenmesi`, `failleriyle`, `işlendiği`): önündeki ilgi hâlini yönetebilir. */
+const IYELIK = new RegExp(`(?<![${HARF}])(?!tabi(?![${HARF}]))[${HARF}]*[ıiuü](?:n[ıiuü]n|n?[dt][ea]n?|n[ea]|yl[ea])?(?![${HARF}])`, "u");
+/** İptal edilemeyen şeyin ilgi hâli (`suçların`, `kişilerin`, `mağdurlarının`): konu olamaz. Listede olmayan ad konu sayılabilir, o zaman kanun yazılmaz. */
+const KURAL_OLAMAZ = /^(?:suç|fiil|eylem|kişi|kimse|görevli|memur|personel|işçi|fail|mağdur|sanık|şüpheli|hükümlü|tutuklu)(?:l[ea]r)?(?:s?[ıiuü])?n?[ıiuü]n$/u;
+/**
+ * Son yerden sınır sözüne kadarki `ara`da ilgi hâli açıkta mı? `sürenin tutuklular yönünden`: süre konudur. `suçların işlenmesi yönünden`, `suçların kasten işlenmesi yönünden`: ilgi hâlinin adı var, sınırdır.
+ * `görevine` gibi yönelme hâli ve sondaki `görevlileri` ad sayılmaz: tamlama oldukları belli değildir. Suç ve kişi iptal edilemeyeceğinden sondaki iyelikli ad onları yönetir: `suçların kovuşturma evresi`.
+ */
+function ilgisiAcik(ara: string): boolean {
+  const sozler = ara.trim().split(/\s+/);
+  const n = sozler.findLastIndex(ilgiMi);
+  if (n < 0 || n === sozler.length - 1 || (IYELIK.test(sozler[n + 1]!) && !/n[ea]$/u.test(sozler[n + 1]!))) return false;
+  return !/(?:m[ae]s[ıi]|h[aâ]l[ıi]|h[aâ]ller|durumu)$/u.test(sozler.at(-1)!) && !(KURAL_OLAMAZ.test(sozler[n]!) && IYELIK.test(sozler.at(-1)!));
+}
 /**
  * Bir yerden sonraki yere kadarki `ara` ikisini bağlıyor mu? Bağlaçtan önceki ya da sonraki yere bitişik sözcük ilgi hâlindeyse arada adı tanınmayan konu vardır: `bendinde yer alan “…” cbaresinin, Anayasa’nın`.
  * Değilse ikisi de sınırdır: `53. maddesinde sayılan suçlar ile 5271 sayılı`.
+ * Bağlaçlı arada ilgi hâli tek başına yetmez: `53. maddesinde öngörülen sürenin, 5271 sayılı` konu, `53. maddesinde sayılan suçların, 58. maddesinde sayılan suçların işlenmesi yönünden` sınırdır. Kuralın sözü
+ * («yer alan», tırnak) yoksa «kuşku» döner. Bağlaçtan sonra ilgi hâli geliyorsa bağlaç konunun kendi içindedir: `5. maddesinde öngörülen süre ve şartların 5271 sayılı`.
  */
-function bagliMi(ara: string, hal: Hal): boolean {
-  const metin = ara.replace(/\S{1,12}\starihli\s(?:ve\s)?$/u, "");
+function bagliMi(ara: string, hal: Hal): boolean | "kusku" {
+  const metin = tarihsiz(ara);
   const baglac = [...metin.matchAll(BAGLAC)].at(-1);
   const ardi = (baglac === undefined ? metin : metin.slice(baglac.index + baglac[0].length)).trimEnd();
-  if (ILGI.test(ardi)) return false;
-  return baglac === undefined ? hal === "le" || /l[ea]$/u.test(ardi) : !ILGI.test(metin.slice(0, baglac.index).trimEnd());
+  if (baglac === undefined) return !ilgiMi(ardi) && (hal === "le" || /l[ea]$/u.test(ardi));
+  if (ilgiMi(ardi)) return false;
+  if (!ilgiMi(metin.slice(0, baglac.index).trimEnd())) return true;
+  return (hal === "de" || hal === "e" || hal === "den") && !/yer\salan|[“”"]/u.test(metin) ? "kusku" : false;
 }
 /** Yer adının geçerli çekimi; uymayanın eki bozuktur (`ibaresinib`, `ibaresinia`). */
 const YER_CEKIMI = /^(?:alt\s)?(?:madde|fıkra|cümle|tümce|ibare|kelime|ifade|düzenleme|liste|tarife|paragraf|rakam|cetvel|ben[dt]|hüküm|hükm|kural|kısım|kısm|bölüm|sözcü[kğ]?)(?:l[ea]r)?(?:s?[ıiuü])?(?:n?[ıiuü]n|[ny]?[ea]|n?[dt][ea](?:n|ki)?|y?l[ea]|n?c[ea]|n?[ıiuü])?$/u;
 type Yer = { sira: number | null; hal: Hal; bozuk: boolean; bas: number; son: number };
 
+/** İkinci yerin künyesi aradan çıkar: `26/9/2004 tarihli ve 5237 sayılı`daki «ve» bağlaç değildir. */
+const tarihsiz = (ara: string): string => ara.replace(/\S{1,12}\starihli\s(?:ve\s)?$/u, "");
+
+/** `b[bas, …)` sınırdır. `kuskulu`: ondan önce, konu da olabilen yerlerin ilk belirteçleri, soldan sağa (bkz. `bagliMi`); her yer bir sonrakine, sonuncusu `bas`a kadardır. `acik`: sınırın kendisi de konu olabilir (bkz. `ilgisiAcik`). */
+type SinirYeri = { bas: number; kuskulu: number[]; acik: boolean };
 /**
  * `b[alt, ust)` belirteçleri ile `yerler[y0, y1)` adlarının ardından `soz`da bir sınır sözü geliyor: sınır tamlamasının ilk belirteci; tamlamada düzenleme ya da madde yoksa `ust`.
  * `kanunlar[i]`: `b[i]`den önceki son düzenlemenin sırası, yoksa -1. Tamlamanın adı yalındır (`… ibaresi ile ikinci cümlesi yönünden`); «-in» ile biten yer konudur (`5. maddesinin yabancılar yönünden`), orada durulur.
  */
-function sinirBasi(p: string, b: readonly Belirtec[], kanunlar: readonly number[], alt: number, ust: number, yerler: readonly Yer[], y0: number, y1: number, soz: number): number {
+function sinirBasi(p: string, b: readonly Belirtec[], kanunlar: readonly number[], alt: number, ust: number, yerler: readonly Yer[], y0: number, y1: number, soz: number): SinirYeri {
+  const yok: SinirYeri = { bas: ust, kuskulu: [], acik: false };
   /** `b[i]`den önceki son yer adı ya da düzenleme. */
   const onceki = (i: number, y: number): { hal: Hal; bozuk?: boolean; son: number } | null => {
     const d = kanunlar[i]!;
@@ -485,19 +512,27 @@ function sinirBasi(p: string, b: readonly Belirtec[], kanunlar: readonly number[
     return yer !== null && (kanun === null || yer.bas > kanun.bas) ? yer : kanun;
   };
   const ad = onceki(ust, y1);
-  if (ad === null) return ust;
+  if (ad === null) return yok;
   const ara = p.slice(ad.son, soz);
   const bitisik = /^(?:\sile)?\s$/.test(ara);
   // `102. maddesinde belirtilen suçlar yönünden`, `8. maddesine tabi olanlar yönünden`, `2. maddesinin uygulanması yönünden`.
-  if (bitisik ? ad.hal !== "yalin" && ad.hal !== "le" : ara.length > 200 || !(["de", "e", "den"].includes(ad.hal) || /^\suygulan/.test(ara))) return ust;
+  if (bitisik ? ad.hal !== "yalin" && ad.hal !== "le" : ara.length > 200 || !(["de", "e", "den"].includes(ad.hal) || /^\suygulan/.test(ara))) return yok;
 
   let bas = ust;
+  /** Kuşkulu bağların ardındaki yerler, sondan başa; ilkine kadarki kesin sınırdır. */
+  const duraklar: number[] = [];
+  const acik = !bitisik && ilgisiAcik(ara);
+  /** `100. maddesi yönünden`, `100. maddesinde sayılan suçlar yönünden`: önceki yerin ilgi hâlini yönetecek ad yok, o yer konudur. */
+  const adsiz = bitisik || !IYELIK.test(ara);
+  const bitir = (): SinirYeri => (duraklar.length === 0 ? { bas, kuskulu: [], acik } : { bas: duraklar[0]!, kuskulu: [bas, ...duraklar.slice(1).reverse()], acik });
+  /** Anlatılan yer sınır değil, konudur; kuşkulu bağın ötesindeyse yalnız ötesi. */
+  const konudur = (): SinirYeri => (duraklar.length === 0 ? yok : { bas: duraklar[0]!, kuskulu: [], acik });
   let y = y1;
   for (let m = ust - 1; ; m = bas - 1) {
     while (m >= alt && b[m]!.tur !== "madde" && b[m]!.tur !== "kanun") m--;
-    if (m < alt) return bas;
+    if (m < alt) return bitir();
     const degisen = bas === ust && b.slice(m + 1, ust).some((x) => x.tur === "sifat");
-    if (b[m]!.tur === "kanun" && (bas !== ust || !bitisik || degisen)) return bas;
+    if (b[m]!.tur === "kanun" && (bas !== ust || !bitisik || degisen)) return bitir();
     // `5. maddesinin “…” ibaresinin (2) numaralı fıkrası`, `… ibaresinin aynı maddenin`: küçük yerin ardından büyüğü geliyorsa baştaki konudur.
     let kucuk: number | null = null;
     let ilkYer = y;
@@ -505,7 +540,7 @@ function sinirBasi(p: string, b: readonly Belirtec[], kanunlar: readonly number[
     for (let j = ilkYer; j < y; j++) {
       const { sira, hal, bozuk, son } = yerler[j]!;
       if (sira === null) continue;
-      if (kucuk !== null && sira >= kucuk) return bas;
+      if (kucuk !== null && sira >= kucuk) return bitir();
       kucuk = (hal === "in" || bozuk) && !/^\sve/.test(p.slice(son, son + 4)) ? sira : null;
     }
     bas = m;
@@ -522,7 +557,7 @@ function sinirBasi(p: string, b: readonly Belirtec[], kanunlar: readonly number[
         if (g - 1 < alt || degistiren === undefined || !("hal" in degistiren) || degistiren.hal !== "le") break;
         let d = g - 1;
         while (d > alt && b[d]!.tur === "birim") d--;
-        if (b[d]!.tur === "birim") return ust; // `(a) bendiyle değiştirilen`: değiştiren üst maddenin bendidir, anlatılan konudur
+        if (b[d]!.tur === "birim") return konudur(); // `(a) bendiyle değiştirilen`: değiştiren üst maddenin bendidir, anlatılan konudur
         if (b[d]!.tur === "madde" && d > alt && b[d - 1]!.tur === "kanun") d--;
         bas = d;
       } else break;
@@ -531,36 +566,128 @@ function sinirBasi(p: string, b: readonly Belirtec[], kanunlar: readonly number[
     // `86. maddesinin üçüncü fıkrası ile 5271 sayılı Kanun’un 100. maddesi yönünden`: bağlı yerler birlikte sınırdır.
     const bagli = onceki(bas, y);
     // `(a) bendiyle 3289 sayılı Kanun’un 5. maddesine eklenen fıkra yönünden`: üst maddenin değiştirdiği yerdir, konudur.
-    if (degisen && bagli?.hal === "le") return ust;
-    if (bagli === null || bagli.bozuk === true || bagli.hal === "in") return bas;
+    if (degisen && bagli?.hal === "le") return konudur();
+    if (bagli === null || bagli.bozuk === true || bagli.hal === "in") return bitir();
     const bastaki = b[bas]!;
-    if (!bagliMi(p.slice(bagli.son, bastaki.tur === "madde" ? bastaki.ilk : bastaki.bas), bagli.hal)) return bas;
+    const bag = bagliMi(p.slice(bagli.son, bastaki.tur === "madde" ? bastaki.ilk : bastaki.bas), bagli.hal);
+    if (bag === false || (bag === "kusku" && adsiz)) return bitir();
+    if (bag === "kusku") duraklar.push(bas);
   }
 }
 
 /** Adı düzenleme olarak okunmayan metin: `Avrupa İnsan Hakları Sözleşmesi’nin`, `… Konvansiyon’un`. */
-const YABANCI = new RegExp(`anayasa(?!\\s?’\\s?ya\\saykırı)|sözleşme|protokol|antlaşma|anlaşma|bildirge|şart[ıi]|tüzü[kğ]|yönetmeli|direktif|tebliğ|’\\s?n?[ıiuü]n(?![${HARF}])`, "u");
-/** Anayasa’nın ya da tanınmayan bir metnin maddeleri; ardından düzenleme anılıncaya kadar sürer (`Anayasa’nın 13. maddesi ile 20. maddesi`). */
-function yabanciMaddeler(p: string, b: readonly Belirtec[]): Set<Belirtec> {
-  const sonuc = new Set<Belirtec>();
-  let yabanci = false;
+const METIN_ADI = "sözleşme|protokol|antlaşma|anlaşma(?!z)|bildirge|şart[ıi]|tüzü[kğ]|yönetmeli|direktif|tebliğ";
+const YABANCI = new RegExp(`anayasa(?!\\s?’\\s?ya\\saykırı)|${METIN_ADI}|’\\s?n?[ıiuü]n(?![${HARF}])`, "u");
+/** Metin adı maddenin numarasına bitişik: `Sözleşmesi’nin 6.`, `Sözleşmesi’nin “…” başlıklı 6.` */
+const BITISIK_METIN = new RegExp(`(?:(?:${METIN_ADI})[${HARF}]{0,12}(?:\\s?’\\s?[${HARF}]{1,4})?|’\\s?n?[ıiuü]n)(?:\\s“[^”]{0,200}”\\s(?:kenar\\s)?başlıklı)?\\s?$`, "u");
+/** Bir metnin adı olmayan sözler, metnin kendi harfleriyle: cins ad (`yönetmelik çıkarılmasını öngören 21. maddesi`, `iş sözleşmesinin feshini düzenleyen 18. maddesi`, `kıdem şartını`) ve makam (`Cumhurbaşkanı’nın yetkisini düzenleyen 21. maddesi`). */
+const METIN_OLMAYAN =
+  /(?<!\p{L})(?:sözleşme|protokol|antlaşma|anlaşma|bildirge|tüzük|yönetmelik|direktif|tebliğ|şartı\p{Ll}*|(?:[İi]ş|[Hh]izmet|[Kk]ira)\ssözleşme\p{Ll}+)(?!\p{L}|\s?’)|(?:[Bb]aşkanı|[Bb]akanı|[Bb]aşkanlığı|[Bb]akanlığı|[Kk]urulu|[Kk]urumu|[Mm]ahkemesi|[Mm]eclisi|Danıştay|Yargıtay|Sayıştay)\s?’\s?n?[ıiuü]n(?!\p{L})/gu;
+/**
+ * Anayasa’nın ya da tanınmayan bir metnin maddeleri; ardından düzenleme anılıncaya kadar sürer (`Anayasa’nın 13. maddesi ile 20. maddesi`). `kusku`: arada bir metnin adı geçiyor ama madde onun mu, belli değil
+ * (`Sözleşme’nin … hakkını düzenleyen 6. maddesi`). `o`: aynı parça, metnin kendi harfleriyle.
+ */
+function yabanciMaddeler(p: string, o: string, b: readonly Belirtec[]): Map<Belirtec, "anayasa" | "metin" | "kusku"> {
+  const sonuc = new Map<Belirtec, "anayasa" | "metin" | "kusku">();
+  let yabanci: "anayasa" | "metin" | "kusku" | null = null;
   let son = 0;
   for (const x of b) {
-    if (x.tur === "kanun") yabanci = false;
-    else if (x.tur === "anayasa" || YABANCI.test(p.slice(son, x.bas))) yabanci = true;
-    if (yabanci && x.tur === "madde") sonuc.add(x);
+    const [bas, bitis] = [son, Math.max(son, x.tur === "madde" ? x.ilk : x.bas)];
     son = x.son;
+    if (x.tur === "kanun") yabanci = null;
+    else if (x.tur === "anayasa") yabanci = "anayasa";
+    else if (YABANCI.test(p.slice(bas, bitis))) {
+      if ((x.tur === "madde" || x.tur === "birim") && BITISIK_METIN.test(p.slice(Math.max(bas, bitis - 300), bitis))) yabanci = "metin";
+      else if (yabanci === null && YABANCI.test(kucult(o.slice(bas, bitis).replace(METIN_OLMAYAN, " ")))) yabanci = "kusku";
+    }
+    if (yabanci !== null && x.tur === "madde") sonuc.set(x, yabanci);
   }
   return sonuc;
+}
+
+/** İkinci yere bitişik bağlaç: `fıkrasının ve 6. maddesinde`; `“…” ve “…” ibarelerinin 5237 sayılı`daki «ve» konunun içindedir. */
+const BITISIK_BAGLAC = /(?:^|[\s,])(?:ve|veya|ya\sda|ile)\s(?:(?:anılan|aynı)\s)?$/u;
+const yerBasi = (x: Belirtec): number => (x.tur === "madde" ? x.ilk : x.bas);
+const ilgiler = (ara: string): string[] => ara.split(/[\s,]+/).filter(ilgiMi);
+/** Konu da olabilen yer (`5237 sayılı Kanun’un 53. maddesinde sayılan suçların, 5275 …`): `b[bas, son)`. `ilk`: sınırının ilk yeri. `kuyruk`: sınırın son yerinden «yönünden»e kadarki söz. */
+type KuskuluYer = { bas: number; son: number; ilk: boolean; kuyruk: string };
+/**
+ * Kuşkulu yerleri soldan sağa çözer; sınır olanları `sinirda`ya ekler, konu olanlara dokunmaz. Konudan sonra gelen yer bağlaçla ya da aynı kanunun içinde virgülle sıralanmışsa konu, bağsızsa sınırdır. Virgülden sonra
+ * başka kanun geliyorsa ve sayılan şey kuyruktakiyle aynı değilse (`suçların, … suçların işlenmesi` sınırdır) belli olmaz: yazılmaz, `ek` döner («başka bir düzenleme de olabilir»). Dayanak ve Anayasa’nın maddesi konu değildir.
+ * `dayanak`: konu bir kanunun maddesine göre anlatılmış (`5. maddesine göre alınan harcın`).
+ * Parçada konu yokken üst bendin maddesinden başka bir yer yazıyorsa hiçbir şey belli değildir: üst bendin kanunundansa `madde`, başka kanundansa `kanun` okunamadı.
+ */
+function supheliyiCoz(ortam: Ortam, p: string, o: string, b: readonly Belirtec[], yerler: readonly Yer[], sinirda: Set<Belirtec>, supheli: readonly KuskuluYer[], durum: Durum): "madde" | "kanun" | { ek: boolean; dayanak: boolean } {
+  const yabanci = yabanciMaddeler(p, o, b);
+  const adresi = (x: Hedef | null): string | null => x?.adres ?? null;
+  /** `b[bas, son)`un yazdığı kurallar, parçayı okuyanın kendi çözümüyle; `ortam` kopyadır, okuma iz bırakmaz. */
+  const oku = (bas: number, son: number, kanun: Hedef | null): { kurallar: Kural[]; kanun: Hedef | null } => {
+    const sonuc = parcaCoz({ ...ortam }, p.slice(0, yerBasi(b[son]!)), b.slice(bas, son).filter((x) => !sinirda.has(x) && yabanci.get(x) !== "metin"), { ...BOS, kanun }, true);
+    return { kurallar: sonuc.kurallar.filter((x) => x.maddeler !== null), kanun: sonuc.kanun ?? kanun };
+  };
+  const ustte = maddeliMi(durum) || durum.okunamadi === true;
+  let { kanun } = durum;
+  let konusu: Kural | undefined;
+  let okunan = 0;
+  let birakildi = false;
+  let ek = false;
+  let dayanak = false;
+  for (const { bas, son, ilk, kuyruk } of supheli) {
+    if (ilk) {
+      birakildi = false;
+      const onceki = oku(okunan, bas, kanun);
+      konusu = onceki.kurallar.at(-1) ?? konusu;
+      kanun = onceki.kanun;
+    }
+    okunan = son;
+    const yer = yerBasi(b[bas]!);
+    const yazili = birakildi ? null : oku(bas, son, kanun);
+    let konu = false;
+    if (yazili?.kurallar.length === 0) dayanak ||= b.slice(bas, son).some((x) => x.tur === "madde" && !yabanci.has(x));
+    if (yazili !== null && yazili.kurallar.length > 0) {
+      const ayniKanun = (x: Hedef | null): boolean => yazili.kurallar.every((y) => adresi(y.hedef) === adresi(x));
+      if (konusu !== undefined) {
+        const ara = tarihsiz(p.slice(b[bas - 1]!.son, yer));
+        const virgullu = /,\s?$/.test(ara);
+        konu = BITISIK_BAGLAC.test(ara) || (virgullu && ayniKanun(konusu.hedef));
+        const kuyrukta = ilgiler(kuyruk);
+        if (!konu && virgullu && !ilgiler(p.slice(b[son - 1]!.son, yerBasi(b[son]!))).some((x) => kuyrukta.includes(x))) ek = true;
+      } else if (!ustte) {
+        // `5. maddesine göre alınan harcın 5237 sayılı Kanun’un 103. maddesinde sayılan suçların ve …`: konu dayanağıyla yazılıdır, bu yer sınırdır.
+        const ara = bas === 0 ? "" : p.slice(b[bas - 1]!.son, yer);
+        konu = !(GORE.test(ara) && ilgiMi(ara.trimEnd()));
+      } else {
+        // `5. maddesinin;` altında `İkinci cümlesinin 5237 sayılı Kanun’un`: konunun yeri burada, maddesi üst benttedir.
+        const kuralYeri = yerler.findLast((x) => x.bas < yer);
+        if (!(kuralYeri?.hal === "in" && tarihsiz(p.slice(kuralYeri.son, yer)).trim() === "")) {
+          konu = yazili.kurallar.every((x) => x.maddeler!.every((no) => durum.kurallar.some((y) => adresi(y.hedef) === adresi(x.hedef) && y.maddeler?.includes(no) === true)));
+          // Aynı bentteki önceki hükümden sonra aynı kanunun başka maddesi yeni konudur.
+          if (!konu && !(durum.parcadan === true && ayniKanun(durum.kanun))) return durum.kanun !== null && ayniKanun(durum.kanun) ? "madde" : "kanun";
+          konu = true;
+        }
+      }
+      if (konu) {
+        konusu = yazili.kurallar.at(-1);
+        kanun = yazili.kanun;
+      }
+    }
+    if (!konu) {
+      birakildi = true;
+      for (const x of b.slice(bas, son)) sinirda.add(x);
+    }
+  }
+  return { ek, dayanak };
 }
 
 /**
  * «… yönünden» iptalin konusunu değil sınırını söyler: `İkinci cümlesinin; i. 668 sayılı KHK’nin 2. maddesinde yer alan “…” ibaresi yönünden`. Konu başka yerde yazılıysa (aynı parçada ya da üst bentte) sınırın
  * düzenlemesi ve maddesi okunmaz. Aynı bentte sınırsız bir hükümden sonra aynı kanunun başka maddesi yeni konudur: `4. maddesinin REDDİNE, 5. maddesinde yer alan “…” ibaresi yönünden İPTALİNE`. Başka konu yoksa (`5. maddesinin (2) numaralı fıkrası yönünden`) yazılı tek yer kuralın kendisidir, belirteçler olduğu gibi döner.
+ * Yazılı yerin konu mu sınır mı, bu düzenlemenin mi başka bir metnin mi olduğu anlaşılmıyorsa madde yakıştırılmaz: yalnız `kanun` döner. İki kanundan hangisi olduğu da anlaşılmıyorsa o da null’dır (`kusku: "kanun"`).
+ * `ek`: konu okundu ama yanındaki bir yerin de konu olup olmadığı belli değil.
  */
-function sinirsiz(p: string, b: Belirtec[], durum: Durum): Belirtec[] {
+function sinirsiz(ortam: Ortam, p: string, o: string, b: Belirtec[], durum: Durum): { kalan: Belirtec[]; ek: boolean } | { kanun: Hedef | null; kusku: "madde" | "kanun" } {
   const sozler = [...p.matchAll(SINIR_SOZU)];
-  if (sozler.length === 0) return b;
+  if (sozler.length === 0) return { kalan: b, ek: false };
   const yerler = Array.from(p.matchAll(YER_SOZU), (m): Yer => {
     const sira = Object.entries(m.groups!).find(([, v]) => v !== undefined)?.[0];
     return { sira: sira === undefined ? null : Number(sira.slice(1)), hal: sozHali(m[0].replace(/^alt\s/, "")), bozuk: !YER_CEKIMI.test(m[0]), bas: m.index, son: m.index + m[0].length };
@@ -568,26 +695,55 @@ function sinirsiz(p: string, b: Belirtec[], durum: Durum): Belirtec[] {
   const kanunlar = [-1];
   for (const [n, x] of b.entries()) kanunlar.push(x.tur === "kanun" ? n : kanunlar[n]!);
   const sinirda = new Set<Belirtec>();
+  const supheli: KuskuluYer[] = [];
+  let acik = false;
   let i = 0;
   let y = 0;
   for (const soz of sozler) {
     const [alt, y0] = [i, y];
     while (i < b.length && b[i]!.bas < soz.index) i++;
     while (y < yerler.length && yerler[y]!.bas < soz.index) y++;
-    for (let j = sinirBasi(p, b, kanunlar, alt, i, yerler, y0, y, soz.index); j < i; j++) sinirda.add(b[j]!);
+    const yer = sinirBasi(p, b, kanunlar, alt, i, yerler, y0, y, soz.index);
+    acik ||= yer.acik;
+    for (let j = yer.bas; j < i; j++) sinirda.add(b[j]!);
+    if (yer.kuskulu.length > 0) {
+      const kuyruk = p.slice(b[i - 1]!.son, soz.index);
+      yer.kuskulu.forEach((bas, n) => supheli.push({ bas, son: yer.kuskulu[n + 1] ?? yer.bas, ilk: n === 0, kuyruk }));
+    }
+  }
+  let ek = false;
+  let dayanak = false;
+  if (supheli.length > 0) {
+    const karar = supheliyiCoz(ortam, p, o, b, yerler, sinirda, supheli, durum);
+    if (typeof karar === "string") return { kanun: karar === "madde" ? durum.kanun : null, kusku: karar };
+    ({ ek, dayanak } = karar);
   }
   const ilk = b.find((x) => sinirda.has(x));
-  if (ilk === undefined) return b;
+  if (ilk === undefined) return { kalan: b, ek };
   const kalan = b.filter((x) => !sinirda.has(x));
   const madde = kalan.find((x) => x.tur === "madde");
   if (madde === undefined) {
-    const yabanci = yabanciMaddeler(p, b);
-    const baskaKanun = b.some((x) => sinirda.has(x) && (yabanci.has(x) || (x.tur === "kanun" && !x.ayni && x.hedef?.adres !== durum.kanun?.adres)));
+    const yabanci = yabanciMaddeler(p, o, b);
+    const adiyla = b.some((x) => sinirda.has(x) && x.tur === "kanun" && !x.ayni && x.hedef?.adres !== durum.kanun?.adres);
+    const baskaKanun = adiyla || b.some((x) => sinirda.has(x) && (yabanci.get(x) === "anayasa" || yabanci.get(x) === "metin"));
     const ustte = durum.okunamadi === true || (maddeliMi(durum) && (durum.parcadan !== true || baskaKanun));
-    return ustte || yerler.some((x) => x.hal === "in" && x.bas < ilk.bas) ? kalan : b;
+    if (yerler.some((x) => x.hal === "in" && x.bas < ilk.bas)) return { kalan, ek };
+    // `4. maddesinin REDDİNE, 7082 sayılı Kanun’un 5. maddesinde öngörülen sürenin tutuklular yönünden`: konu büyük olasılıkla yeni kanundur, önceki madde yazılmaz. Dayanakla anlatılan konu da önceki hükmün maddesi değildir.
+    if (ustte) return (acik || (dayanak && durum.parcadan === true)) && adiyla ? { kanun: null, kusku: "kanun" } : { kalan, ek };
+    // `5. maddesine göre alınan harcın, 5237 sayılı Kanun’un 53. maddesinde sayılan suçların failleri yönünden`: konu yazılı ama maddesi belli değil, sınırın kanunu yazılmaz.
+    if (dayanak) return { kanun: durum.kanun, kusku: "madde" };
+    // Anayasa’nın maddesini `parcaCoz` zaten atlar.
+    if (!b.some((x) => sinirda.has(x) && (yabanci.get(x) === "metin" || yabanci.get(x) === "kusku"))) return { kalan: b, ek };
+    // Kanunun ardından kendi maddesi geliyorsa sınırdır: `5271 sayılı Kanun’un 100. maddesi ile Sözleşme’nin 6. maddesi yönünden`; `6100 sayılı Kanun’un Sözleşme’nin 6. maddesi yönünden` konudur.
+    const maddesiz = (x: Belirtec, j: number): boolean => {
+      const madde = b.slice(j + 1).find((z) => z.tur === "madde" || z.tur === "kanun");
+      return madde?.tur !== "madde" || yabanci.has(madde);
+    };
+    const adi = b.findLast((x, j) => x.tur === "kanun" && !x.ayni && (!sinirda.has(x) || maddesiz(x, j)));
+    return { kanun: (adi?.tur === "kanun" ? adi.hedef : null) ?? durum.kanun, kusku: "madde" };
   }
   // `7082 sayılı Kanun’un 3. maddesi yönünden 5. maddesinin`: düzenleme iki yerin de düzenlemesidir.
-  return durum.kanun !== null || madde.bas < ilk.bas || kalan.some((x) => x.tur === "kanun") ? kalan : b.filter((x) => !sinirda.has(x) || x.tur === "kanun");
+  return { kalan: durum.kanun !== null || madde.bas < ilk.bas || kalan.some((x) => x.tur === "kanun") ? kalan : b.filter((x) => !sinirda.has(x) || x.tur === "kanun"), ek };
 }
 
 // --- parçanın kuralı ----------------------------------------------------------------------------------------------------------
@@ -618,10 +774,10 @@ const YONUNDEN = /yönünden|bakımından|açısından/u;
 const OKUNMAYAN_YER = /(?<![\d/.])\d{1,4}\s?\.\s|madde|fıkra|ben[dt]|cümle|tümce|ibare|sözcü|kural/u;
 const OBUR_MADDE = /diğer|öbür|öteki|kalan/u;
 /** Üst bent `5. ve 6. maddelerinin;`, alt bent `5. maddesi yönünden`: sınırın bütün maddeleri üst bendin maddelerindense kural yalnız onlardır; değilse (`Anayasa’nın 5. maddesi yönünden`) null. */
-function daralt(p: string, b: readonly Belirtec[], suzulen: readonly Belirtec[], kurallar: readonly Kural[]): Kural[] | null {
+function daralt(p: string, o: string, b: readonly Belirtec[], suzulen: readonly Belirtec[], kurallar: readonly Kural[]): Kural[] | null {
   if (OBUR_MADDE.test(p)) return null; // `5. maddesi yönünden OYBİRLİĞİYLE, diğer madde yönünden OYÇOKLUĞUYLA İPTALLERİNE`
   const kalan = new Set(suzulen);
-  const yabanci = yabanciMaddeler(p, b);
+  const yabanci = yabanciMaddeler(p, o, b);
   const yerler = new Set<string>();
   let adres = "";
   for (const x of b) {
@@ -655,10 +811,19 @@ function parcaOku(ortam: Ortam, bas: number, son: number, onceki: Durum, bitti: 
   const p = ortam.k.slice(bas, son);
   const durum = onceki.genis !== undefined && BASKA_KONU.test(p) ? genislet(onceki) : onceki;
   const b = belirtecler(ortam, bas, son);
-  const suzulen = sinirsiz(p, b, durum);
+  const o = ortam.o.slice(bas, son);
+  const sinir = sinirsiz(ortam, p, o, b, durum);
+  if ("kusku" in sinir) {
+    if (sinir.kusku === "kanun" || sinir.kanun !== null) ortam.sonKanun = sinir.kanun;
+    return { ...sinir, kok: durum.kok, kurallar: [], okunamadi: true };
+  }
+  const { kalan: suzulen, ek } = sinir;
   const sonuc = parcaCoz(ortam, p, suzulen, durum, bitti);
+  // Önceki hükmün kanunu anlaşılmadıysa kanunsuz yazılan yer iki kanunun da olabilir.
+  if (durum.kusku === "kanun" && sonuc.kanun === null) return durum;
+  if (ek) return { ...sonuc, kurallar: [...sonuc.kurallar, BILINMEYEN], parcadan: false };
   if (sonuc.kurallar === durum.kurallar && suzulen !== b) {
-    const dar = daralt(p, b, suzulen, durum.kurallar);
+    const dar = daralt(p, o, b, suzulen, durum.kurallar);
     if (dar !== null) return { ...durum, kurallar: dar, genis: durum.kurallar };
   }
   if (sonuc.kurallar.length > 0) return { ...sonuc, parcadan: bitti && (sonuc.kurallar === durum.kurallar ? durum.parcadan === true : suzulen === b) };
@@ -1147,7 +1312,7 @@ export function iptalleriBul(metin: string, { tam = true }: { tam?: boolean } = 
         bentBitti(x.yer);
         for (const alt of duzeyler.slice(duzey + 1)) if (acik.askida.length < ASKI_AZAMI) acik.askida.push(...alt.askida);
         if (!duzeyler.at(-1)!.sonuclu && acik.askida.length < ASKI_AZAMI && !OYLANDI.test(k.slice(bekleyen, x.yer)))
-          acik.askida.push(...(giris.kurallar.length > 0 || giris.kanun === acik.ust.kanun ? giris.kurallar : [{ hedef: giris.kanun, maddeler: null, butunuyle: false }]));
+          acik.askida.push(...(giris.kusku === "kanun" ? [BILINMEYEN] : giris.kurallar.length > 0 || (giris.kusku === undefined && giris.kanun === acik.ust.kanun) ? giris.kurallar : [{ hedef: giris.kanun, maddeler: null, butunuyle: false }]));
         duzeyler.length = duzey + 1;
         acik.deger = yeniAday!.deger;
         acik.kimlik = ++kimlik;
@@ -1166,7 +1331,9 @@ export function iptalleriBul(metin: string, { tam = true }: { tam?: boolean } = 
         const bunlar =
           parca.kurallar.length > 0
             ? parca.kurallar
-            : [parca.kanun !== null ? { hedef: parca.kanun, maddeler: null, butunuyle: false } : (konuOku() ?? (ortam.sonKanun === null || parca.okunamadi === true ? BILINMEYEN : { ...BILINMEYEN, hedef: ortam.sonKanun }))];
+            : parca.kusku === "kanun"
+              ? [BILINMEYEN]
+              : [parca.kanun !== null ? { hedef: parca.kanun, maddeler: null, butunuyle: false } : (konuOku() ?? (ortam.sonKanun === null || parca.okunamadi === true ? BILINMEYEN : { ...BILINMEYEN, hedef: ortam.sonKanun }))];
         // `aykırı olduğuna, [üyeler] karşıoyları ve OYÇOKLUĞUYLA, İPTALİNE`: iki söz, tek iptal.
         if (iptaller.at(-1)?.ortuk === true && yoldaMi(iptaller.at(-1)!.yol, yol) && yazilan < iptaller.length) iptaller.pop();
         kurallar.push(...askida, ...bunlar);

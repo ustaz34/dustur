@@ -11,7 +11,9 @@ import { parcalariCalistir, tekCagri, yeniButce, type FederasyonBaglami, type Fe
 import "../src/kaynak/adaptorler/index";
 import { gerekceGetir, maddeAgaci, maddeGetir, mevzuatAra, mevzuatMetni } from "../src/kaynak/adaptorler/bedesten-mevzuat";
 import { htmlMetne } from "../src/kaynak/html";
+import { karariSuz } from "../src/kaynak/karar-suzgeci";
 import { adaptorBul } from "../src/kaynak/kayit";
+import { tihekSuz } from "../src/kaynak/tihek-karari";
 import type { ListeKurumu } from "../src/kurumlar";
 import { YANIT_AZAMI_KARAKTER, YANIT_OMRU_SN, YANIT_SURUMU, yanitOnbellegi, type YanitOnbellegi } from "../src/kaynak-onbellek";
 import { kunyeDogrula } from "../src/kunye-dogrula";
@@ -794,7 +796,7 @@ test("YANIT_SURUMU beş işlemin çıktısına kilitlidir: özet değiştiyse s�
     await mevzuatMetni(istemciYap("bedesten", jsonYanit({ data: { content: Buffer.from(govdesiResimPdf()).toString("base64"), mimeType: "application/pdf" }, metadata: { FMTY: "SUCCESS", FMTE: "" } })).istemci, { mevzuat_id: "1" }),
     altinHtml.map((v) => htmlMetne(v.girdi)),
   ];
-  expect({ surum: YANIT_SURUMU, ozet: await sha256Hex(JSON.stringify(ciktilar)) }).toEqual({ surum: 7, ozet: "4d8e51aac264edd7846712bc3b7401ce0df3d6b49ff3e8194738eec56af452c5" });
+  expect({ surum: YANIT_SURUMU, ozet: await sha256Hex(JSON.stringify(ciktilar)) }).toEqual({ surum: 8, ozet: "4d8e51aac264edd7846712bc3b7401ce0df3d6b49ff3e8194738eec56af452c5" });
 });
 
 // Reklam metninin özeti ayrıdır: gerekçe süzgeci (`reklam-bulteni.ts`) öbürlerinden bağımsız değişir. Kaynağı manifestte hiç `aktif` olmamış kurumun saklanmış yanıtı da yoktur: o hâlde yalnız özet güncellenir, sürüm artmaz.
@@ -809,7 +811,7 @@ test("YANIT_SURUMU üç kurumun çıktısına da kilitlidir: özet değiştiyse 
   };
   spkMetni("tam");
   const [reklam, rekabet, spk] = [await liste("reklam"), await liste("rekabet"), await liste("spk")];
-  const spkBulteni = ["2026/92 22/12/2026", "C. SUÇ DUYURUSU, İDARİ PARA CEZASI İLE DİĞER YAPTIRIM VE TEDBİRLER", "1. Örnekad UYDURMASOY hakkında 6362 sayılı Kanun’un 101 inci maddesi uyarınca işlem yasağı uygulanmasına karar verilmiştir.", "2. Deneme Yatırım Menkul Değerler AŞ’nin talebinin olumlu karşılanmasına karar verilmiştir."];
+  const spkBulteni = ["2026/92 22/12/2026", "C. SUÇ DUYURUSU, İDARİ PARA CEZASI İLE DİĞER YAPTIRIM VE TEDBİRLER", "1. Örnekad UYDURMASOY hakkında 6362 sayılı Kanun’un 101 inci maddesi uyarınca işlem yasağı uygulanmasına karar verilmiştir.", "2. Deneme Yatırım Menkul Değerler AŞ’nin talebinin olumlu karşılanmasına karar verilmiştir.", "3. Başvurunun (D’Uydurmasoy) olumlu karşılanmasına, 4/B’li (D’tan) talebin reddine karar verilmiştir."];
   const spkMetin = (await cagirTek("spk", "getir", bayt(docxYap(spkBulteni)), { adres: (spk.ogeler[0] as { resmi_link: string }).resmi_link, sayi: "2026/92" })).metin;
   const karar = ["REKABET KURULU KARARI", "Karar Sayısı : 26-32/939-397", "Karar Tarihi : 03.10.2026", "Başvuran: T.C. 10000000146, ornek@ornek.test", "26-32/939-397", "2/2", "J. SONUÇ"];
   const kararMetni = (await cagirTek("rekabet", "getir", bayt(docxYap(karar)), { adres: (rekabet.ogeler[0] as { resmi_link: string }).resmi_link, sayi: "26-32/939-397" })).metin;
@@ -819,7 +821,7 @@ test("YANIT_SURUMU üç kurumun çıktısına da kilitlidir: özet değiştiyse 
     `Şikayet Edilen: ${taraf}`,
     "Şikayet Edilen Reklam: Örnek tanıtımlar",
     "Tespitler: Ürün, Denemead Uydurmacık isimli kişi ile @uydurmahesap hesabında tanıtılmıştır.",
-    "Değerlendirme/Karar: Reklamların durdurulmasına karar verilmiştir.",
+    "Değerlendirme/Karar: Reklamların (D’Uydurmasoy) 4/B’li (D’tan) durdurulmasına karar verilmiştir.",
   ]);
   const bulten = ["Reklam Kurulu Başkanlığı", "BASIN BÜLTENİ", "Toplantı Tarihi : 12.08.2025", "Toplantı Sayısı : 336", ...kararlar];
   const adres = reklam.ogeler.flatMap((o) => (o.tip === "kurum_belgesi" && o.sayi === "336" ? [o.resmi_link] : []))[0];
@@ -829,7 +831,11 @@ test("YANIT_SURUMU üç kurumun çıktısına da kilitlidir: özet değiştiyse 
   const resimliPdf = pdfKur([satirYaz(["Toplantı Sayısı : 336", ...kararlar]), { resimler: [["Govde", 40, 60, 515, 700]] }], { Govde: { en: 1937, boy: 2600 } });
   const resimli = await cagirTek("reklam", "getir", bayt(resimliPdf), { adres, sayi: "336" });
   expect(resimli.uyarilar).toEqual(["govde_resim_olabilir"]);
-  expect({ surum: YANIT_SURUMU, kurumlar: await sha256Hex(JSON.stringify([reklam, rekabet, spk, kararMetni])), reklam_metni: await sha256Hex(bultenMetni), reklam_resimli: await sha256Hex(resimli.metin), spk_metni: await sha256Hex(spkMetin) }).toEqual({ surum: 7, kurumlar: "4974e03182f7e4ab9a3e248cc40cf4741dc58f66002ce179b4c3c985db8d4368", reklam_metni: "d6d355168c2d718ae33b844a00b7810738ecc6add05172ee347445edf45750f6", reklam_resimli: "a0590423782b80f80a73720327d778dbe2b22f976f7faa01afdcd5b951e77ae1", spk_metni: "fc3427405a5a4a0affa7a1ef5ea9ae6eee0a8d4d005a8c2f900315d63301cdf1" });
+  expect(`${bultenMetni} ${spkMetin}`).not.toMatch(/uydurmasoy|d’tan/iu);
+  for (const m of [bultenMetni, spkMetin]) expect(m).toContain("4/B’li ([…])");
+  // TBB ile TİHEK aynı sürümden geçer: ayraç içindeki kesmeli soyadı sürüm 7'de açık kalıyordu; ekli bent numarası görünür kalır.
+  for (const suz of [karariSuz, tihekSuz]) expect(suz("başvuran (D’Uydurmasoy) ve (D’tan) hakkında 4/B’li")).toBe("başvuran ([…]) ve ([…]) hakkında 4/B’li");
+  expect({ surum: YANIT_SURUMU, kurumlar: await sha256Hex(JSON.stringify([reklam, rekabet, spk, kararMetni])), reklam_metni: await sha256Hex(bultenMetni), reklam_resimli: await sha256Hex(resimli.metin), spk_metni: await sha256Hex(spkMetin) }).toEqual({ surum: 8, kurumlar: "4974e03182f7e4ab9a3e248cc40cf4741dc58f66002ce179b4c3c985db8d4368", reklam_metni: "07eb47d78165f2e4a4cb211e46dd9a8d79329aef7ed5df6d103a934ceb60f103", reklam_resimli: "a0590423782b80f80a73720327d778dbe2b22f976f7faa01afdcd5b951e77ae1", spk_metni: "142ec9d378a77805783770324b2ef4b94b2465231527681c87e3a455c8506e6b" });
 });
 
 // --- mevzuat_getir ------------------------------------------------------------------------------------------------------------

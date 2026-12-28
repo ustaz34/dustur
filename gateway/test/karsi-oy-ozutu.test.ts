@@ -254,6 +254,17 @@ const SAHIPLER: readonly (readonly [ad: string, satirlar: readonly string[], bek
   ["karşı oyun kendi dava başlıkları, anlatılan ret kararı", [KUNYE, GIRIS, GEREKCE, COKLUK, "KARŞI OY", "Sayın çoğunluğun görüşüne aşağıdaki nedenlerle katılmıyorum.", "ASIL DAVA YÖNÜNDEN", "Taahhüt ASILSÖZÜ geçersizdir.", "BİRLEŞEN DAVA YÖNÜNDEN", "Mahkemece BİRLEŞENSÖZÜ davanın reddine karar verilmiştir. Bu sonuç isabetli olup hükmün onanması gerekir."], [["asılsözü", "karşı oy"], ["birleşensözü", "karşı oy"], ["ispatyükü", "ç"]]],
   ["dava başlığından sonra kimin karar verdiği okunamıyor", [KUNYE, GIRIS, GEREKCE, COKLUK, "KARŞI OY", BENIM, "BİRLEŞEN DAVA YÖNÜNDEN", "Mahkemece BİRLEŞENSÖZÜ davanın reddine karar verilmiştir."], [["karşısözü", "?"], ["birleşensözü", "?"]]],
   ["karşı oydan sonra kalemin notu", [KUNYE, GIRIS, GEREKCE, COKLUK, "KARŞI OY", BENIM, "Not: Kararın üçüncü sayfasındaki TASHİHSÖZÜ tarih maddi hata nedeniyle düzeltilmiştir."], [["karşısözü", "karşı oy"], ["tashihsözü", "?"]]],
+  // Kurul görüşmesindeki azınlığı anlatan cümle, her satırı ayrı paragraf olan aktarmada da
+  ["aktarılan Hukuk Genel Kurulu kararında «bir kısım üyeler»", ["A.B. BAŞVURUSU", "12. Yargıtayın emsal kararının ilgili kısmı şöyledir:", GEREKCE, "Hukuk Genel Kurulundaki görüşmeler sırasında", "bir kısım üyeler, taahhüdün AZINLIKSÖZÜ gereği geçersiz olduğunu, kiracının", "ORTASÖZ yönünden korunması gerektiğini ileri sürmüşler ise de, bu düşünce kabul edilmemiştir.", "O hâlde taahhüt SONRASÖZÜ geçerlidir.", BIRLIK], [["ispatyükü", "ç"], ["hukuk genel", "?"], ["azınlıksözü", "?"], ["ortasöz", "?"], ["sonrasözü", "ç"]]],
+  ["İdari Dava Daireleri Kurulunda «bazı üyeler»", [KUNYE, GIRIS, "Danıştay İdari Dava Daireleri Kurulunda yapılan görüşmelerde bazı üyeler işlemin AZINLIKSÖZÜ yönünden iptali gerektiğini savunmuşlardır.", GEREKCE, BIRLIK], [["azınlıksözü", "?"], ["ispatyükü", "ç"]]],
+  ["kooperatifin genel kurulunda «bir kısım üyeler» mahkemenin üyesi değildir", [KUNYE, GIRIS, "Kooperatif genel kurulunda yapılan görüşmeler sırasında bir kısım üyeler, aidatın ORTAKSÖZÜ nedeniyle artırılamayacağını ileri sürmüştür.", GEREKCE, BIRLIK], [["ortaksözü", "ç"], ["ispatyükü", "ç"]]],
+  // kanun yolu notu kalemindir; karşı oyun kendi savında geçen kanun yolu karşı oyundur
+  ...["Kararın tebliğinden itibaren on beş gün içinde YOLSÖZÜ Danıştay'a temyiz yolu açıktır.", "İşbu karara karşı YOLSÖZÜ iki hafta içinde istinaf yoluna başvurulabilir.", "Karara karşı YOLSÖZÜ karar düzeltme yolu kapalıdır.", "KARARIN TEBLİĞİNDEN İTİBAREN ON BEŞ GÜN İÇİNDE YOLSÖZÜ TEMYİZ YOLU AÇIKTIR. 12.11.2026"].flatMap((yol): (typeof SAHIPLER)[number][] => [
+    [`karşı oyun imzasından sonra «${yol}»`, [KUNYE, GIRIS, GEREKCE, COKLUK, "KARŞI OY", BENIM, "Üye A.B.", yol], [["ispatyükü", "ç"], ["karşısözü", "karşı oy"], ["yolsözü", "?"]]],
+    [`karşı oyun son sözünden sonra, heyetin imzasından önce «${yol}»`, [KUNYE, GIRIS, GEREKCE, COKLUK, "KARŞI OY", BENIM, yol, IMZA], [["karşısözü", "karşı oy"], ["yolsözü", "?"]]],
+  ]),
+  ["karşı oyun savında kanun yolu", [KUNYE, GIRIS, GEREKCE, COKLUK, "KARŞI OY", "Bu karara karşı SAVSÖZÜ temyiz yolu açıktır.", BENIM, "Üye A.B."], [["savsözü", "karşı oy"], ["karşısözü", "karşı oy"]]],
+  ["imza başlığın altında, karşı oyun savında kanun yolu", [KUNYE, GIRIS, GEREKCE, COKLUK, "KARŞI OY", "Üye A.B.", "Bu karara karşı SAVSÖZÜ temyiz yolu açıktır.", "Bu yüzden hükmün ARDSÖZÜ esastan incelenerek onanması gerekirdi."], [["savsözü", "karşı oy"], ["ardsözü", "karşı oy"]]],
   // Anayasa Mahkemesinin aktardığı karşı oy
   ["AYM: «ayrışık oy», içinde düz tırnaklar olan birkaç paragraf", ["10. Karar oyçokluğu ile alınmıştır. Ayrışık oy gerekçesinin ilgili kısmı şöyledir:", '"... İLKSÖZ düzenlenmiştir. Maddenin', '"yönetmelik yayımlanıncaya kadar uygulanır."', 'şeklindeki düzenlemesi "belirlilik" ilkesine ARASÖZ aykırıdır.', 'Bu nedenle SONSÖZ davanın reddine karar veren çoğunluk görüşüne katılamadık."', `11. ${GEREKCE}`, ...AYM_SONU], [["ilksöz", "karşı oy"], ["arasöz", "karşı oy"], ["sonsöz", "karşı oy"], ["ispatyükü", "ç"]]],
   ["HGK: numarasız, düz tırnak «denilmiştir» ile sürüyor", [HGK, GIRIS, "Özel Daire kararının karşı oy yazısı şöyledir:", '"KARŞISÖZÜ işlem hukuka aykırıdır, karara katılmıyorum." denilmiştir.', GEREKCE, "İlgili kural şöyledir:", '"Herkes hak arama hürriyetine sahiptir."', "Başvuru yolu SONRASÖZÜ açıktır.", BIRLIK], [["karşısözü", "karşı oy"], ["ispatyükü", "ç"], ["sonrasözü", "ç"]]],
@@ -410,6 +421,75 @@ describe("özüte sığmayan ve aralıklı paragraflar", () => {
   });
 });
 
+describe("tam metnin sayfası karşı oyun ortasından başlıyorsa", () => {
+  const UZUN = Array.from({ length: 20 }, (_, i) => `${i + 1}. Taahhüdün boş kâğıda alındığı dosyadaki belgelerden anlaşılmaktadır.`);
+  const GOVDE = [KUNYE, GIRIS, ...Array.from({ length: 20 }, (_, i) => `${i + 1}. ${GEREKCE}`), COKLUK, IMZA];
+  const KARAR = [...GOVDE, "KARŞI OY", ...UZUN, VEDA];
+  /** Bütün sayfalar; `bas`: sayfanın metindeki yeri. */
+  const sayfalar = (metin: string, k: Sonuc | null = kunye(), jeton = 150): (DerinlikSonucu & { bas: number })[] => {
+    const c: (DerinlikSonucu & { bas: number })[] = [];
+    let imlec: string | undefined;
+    let bas = 0;
+    do {
+      const s = derinlikUygula(belge(metin, k), "full", { max_tokens: jeton, ...(imlec === undefined ? {} : { devam_imleci: imlec }) });
+      c.push({ ...s, bas });
+      bas += s.metin.length;
+      imlec = s.devam_imleci;
+    } while (imlec !== undefined);
+    expect(c.map((s) => s.metin).join("")).toBe(metin);
+    return c;
+  };
+  const ORTASI = "bu sayfa kararın «karşı oy» bölümünün ortasından başlıyor: sayfanın ilk sözleri mahkemenin görüşü değildir";
+
+  // İmleç ham metnin yerini taşır, görüşün yeri arındırılmış metnindir: ayrışık harfli metinde ikisi ayrılır.
+  test.each([["birleşik harfli", "NFC"], ["ayrışık harfli", "NFD"]])("%s: başlığı önceki sayfada kalan her sayfa söyler, öbürleri söylemez", (_ad, bicim) => {
+    const metin = KARAR.join("\n\n").normalize(bicim);
+    const baslik = metin.indexOf("KARŞI OY".normalize(bicim));
+    const l = sayfalar(metin);
+    expect(l.filter((s) => s.bas > baslik).length).toBeGreaterThan(1);
+    expect(l.filter((s) => s.bas > 0 && s.bas <= baslik).length).toBeGreaterThan(1);
+    for (const s of l) expect({ uyarilar: s.uyarilar, notlar: s.notlar }, String(s.bas)).toEqual(s.bas > baslik ? { uyarilar: ["karsi_oy_paragrafi"], notlar: [ORTASI] } : { uyarilar: [], notlar: [] });
+  });
+
+  test("başlık sayfanın ilk satırıysa ya da belge bir defada verildiyse not yok", () => {
+    const metin = KARAR.join("\n\n");
+    const ilk = derinlikUygula(belge(metin), "full", { max_tokens: Math.ceil(metin.indexOf("KARŞI OY") / 3.5) });
+    const s = derinlikUygula(belge(metin), "full", { devam_imleci: ilk.devam_imleci! });
+    expect(s.metin).toMatch(/^KARŞI OY\n/);
+    expect(s).toMatchObject({ uyarilar: [], notlar: [] });
+    expect(derinlikUygula(belge(metin), "full")).toMatchObject({ metin, uyarilar: [], notlar: [] });
+  });
+
+  test("birden çok görüşte sayfanın başladığı görüşün adı söylenir", () => {
+    const son = sayfalar([...KARAR, "Üye", "EK GEREKÇE", ...UZUN].join("\n\n")).at(-1)!;
+    expect(son.notlar).toEqual(["bu sayfa kararın «ek gerekçe» bölümünün ortasından başlıyor: sayfanın ilk sözleri mahkemenin görüşü değildir"]);
+  });
+
+  test("görüşün yeri ayrılamadıysa sayfa kuşkuyu söyler", () => {
+    const kusku = "kararda karşı oy var ama yeri ayrılamadı; bu sayfanın başı karşı oydan olabilir: önceki sayfaya bakın";
+    // Karşı oydan sonra gelen kalem notunun ortası.
+    const not = sayfalar([...KARAR, `Not: Kararın üçüncü sayfasındaki maddi hata düzeltilmiştir. ${"Düzeltme bütün nüshalara işlenmiştir. ".repeat(30)}`].join("\n\n")).at(-1)!;
+    expect(not).toMatchObject({ uyarilar: ["karsi_oy_paragrafi"], notlar: [kusku] });
+    // Hiç yer bulunamadı ama gövdede karşı oyun izi var.
+    const izli = sayfalar([CGK, "Bir üye, İZSÖZÜ yönünde karşı oy bildirmiştir.", ...GOVDE.slice(1)].join("\n\n"));
+    expect(izli[0]).toMatchObject({ uyarilar: [], notlar: [] });
+    expect(izli.at(-1)).toMatchObject({ uyarilar: ["karsi_oy_paragrafi"], notlar: [kusku] });
+  });
+
+  test("karşı oyu olmayan ya da metni belgede bulunmayan kararda ve mevzuatta not yok", () => {
+    for (const satirlar of [[...GOVDE.slice(0, -2), BIRLIK, IMZA], GOVDE]) for (const s of sayfalar(satirlar.join("\n\n"))) expect(s).toMatchObject({ uyarilar: [], notlar: [] });
+  });
+
+  test("süre: uzun kararın devam sayfası", () => {
+    const metin = `${COKLUK}\nKARŞI OY\n${"Kararın tebliğinden itibaren temyiz yolu ".repeat(25_000)}`;
+    const ilk = derinlikUygula(belge(metin), "full", { max_tokens: 1000 });
+    const t = performance.now();
+    const s = derinlikUygula(belge(metin), "full", { max_tokens: 1000, devam_imleci: ilk.devam_imleci! });
+    expect(performance.now() - t).toBeLessThan(4000);
+    expect(s.notlar).toEqual([ORTASI]);
+  });
+});
+
 describe("ayriGorusler", () => {
   test.each([
     ["karşı oya kurulun yanıtı", HGK, "Özel Daire kararındaki karşı oyda ileri sürülen hususlara Kurulumuzun yanıtı şöyledir: “Taahhüdün KURULSÖZÜ geçerli olduğu açıktır.”"],
@@ -451,6 +531,11 @@ describe("ayriGorusler", () => {
       serhDuz: tekrar('karşı oy gerekçesi şöyledir: "') + son,
       benimsenmeyen: tekrar("Görüşmeler sırasında kurul çoğunluğunca benimsenmemiştir. ") + son,
       yarim: son + tekrar("KARŞI\n"),
+      gorusme: tekrar("Hukuk Genel Kurulundaki görüşmeler sırasında bir kısım üyeler ") + son,
+      gorusmeBosluk: `Hukuk Genel Kurulundaki görüşmeler${tekrar(" \n")}${son}`,
+      gorusmeYarim: tekrar("hukuk  genel  kurulu  ") + son,
+      yolNotu: `${son}KARŞI OY\n${BENIM}\n${tekrar("temyiz yolu açıktır.\n")}`,
+      yolTekSatir: `${son}KARŞI OY\n${BENIM}\n${tekrar("kararın temyiz yolu ")}`,
       harf: son + tekrar("k a r ş ı "),
       tekSatir: `${tekrar("söz ")}${son.trim()} KARŞI OY ${tekrar("söz ")}`.normalize("NFD"),
     };

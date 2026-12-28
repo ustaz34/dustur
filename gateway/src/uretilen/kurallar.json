@@ -2,21 +2,27 @@
   "kart_sozlugu": {
     "bosluklar": [
       {
-        "adres": "tr://kanun/6493/m31/f2",
         "isler": [
           "odeme",
           "guvenlik"
         ],
-        "konu": "Ödeme aracının güvenlik bilgilerinin korunması",
+        "konu": "Bankanın ödeme aracının güvenlik bilgilerini koruması",
         "metin": "tohum",
         "no": "B1",
         "tetik": {
-          "herhangi": [
+          "tum": [
             {
-              "odeme_hizmeti_sunma": true
+              "sektor": "bankacilik"
             },
             {
-              "elektronik_para_ihraci": true
+              "herhangi": [
+                {
+                  "odeme_hizmeti_sunma": true
+                },
+                {
+                  "elektronik_para_ihraci": true
+                }
+              ]
             }
           ]
         }
@@ -75,7 +81,7 @@
         "isler": [
           "odeme"
         ],
-        "konu": "Müşteri fonlarının korunması; kredi, faiz ve menfaat yasakları",
+        "konu": "Ödeme ve elektronik para kuruluşunda kredi, faiz ve menfaat yasakları",
         "metin": "tohum",
         "no": "B4",
         "tetik": {
@@ -99,7 +105,7 @@
         }
       },
       {
-        "adres": "tr://kanun/6493/m20",
+        "adres": "tr://kanun/6493/m20/f5",
         "isler": [
           "odeme"
         ],
@@ -373,10 +379,9 @@
       },
       {
         "isler": [
-          "satis",
-          "odeme"
+          "satis"
         ],
-        "konu": "Pazaryerinin satıcıyla ilişkisi: ödeme, sözleşme, doğrulama, haksız uygulama",
+        "konu": "Pazaryerinin işlem hacmine bağlı yükümlülükleri; kendi markalı malını satması",
         "metin": "tohum",
         "no": "B20",
         "tetik": {
@@ -622,11 +627,11 @@
         "no": "B37"
       },
       {
-        "adres": "tr://yonetmelik/20480/m6",
+        "adres": "tr://yonetmelik/20480/m14",
         "isler": [
           "abonelik"
         ],
-        "konu": "Abonelik sözleşmesinin zorunlu içeriği",
+        "konu": "Taahhütlü abonelik; elektrik, su, gaz ve haberleşme aboneliği",
         "metin": "canli",
         "no": "B38"
       },
@@ -643,16 +648,9 @@
       {
         "adres": "tr://yonetmelik/39927",
         "isler": [],
-        "konu": "Aracılık sözleşmesi, haksız ticari uygulama ve satıcının doğrulanması",
+        "konu": "Pazaryerinin yönetmelikteki eşikli yükümlülükleri",
         "metin": "canli",
         "no": "B40"
-      },
-      {
-        "adres": "tr://yonetmelik/39080/m34",
-        "isler": [],
-        "konu": "Müşteri fonlarının koruma hesabı",
-        "metin": "canli",
-        "no": "B41"
       },
       {
         "adres": "tr://yonetmelik/39080/m62",
@@ -691,7 +689,7 @@
         "isler": [
           "guvenlik"
         ],
-        "konu": "Ödeme kuruluşunun bilgi sistemleri, bilgi güvenliği ve kimlik doğrulaması",
+        "konu": "Ödeme kuruluşunun bilgi sistemleri ve bilgi güvenliği",
         "metin": "canli",
         "no": "B42",
         "tetik": {
@@ -728,12 +726,11 @@
         }
       },
       {
-        "adres": "tr://kanun/5549",
+        "adres": "tr://kanun/5549/m5",
         "isler": [
-          "odeme",
-          "saklama"
+          "odeme"
         ],
-        "konu": "Suç gelirlerinin aklanmasının önlenmesi: kimlik tespiti ve şüpheli işlem",
+        "konu": "Suç gelirlerinin aklanmasının önlenmesi: uyum programı, devamlı bilgi verme",
         "metin": "tohum",
         "no": "B43",
         "tetik": {
@@ -755,10 +752,10 @@
         }
       },
       {
-        "adres": "tr://kanun/5549",
         "isler": [
           "satis",
-          "odeme"
+          "odeme",
+          "saklama"
         ],
         "konu": "Suç gelirlerinin aklanmasını önleme: sigorta, taşınmaz, kripto, pazaryeri gibi",
         "metin": "tohum",
@@ -965,7 +962,7 @@
       "yurt_ici_aktarim": "Kişisel veriyi Türkiye'deki başka bir kişi, şirket ya da kurumla paylaşıyor musunuz (kargo, SMS, barındırma, muhasebe firması gibi)?"
     }
   },
-  "katalog_surumu": "43ab8632a058",
+  "katalog_surumu": "16d001dd9ea3",
   "kurallar": [
     {
       "alan": "bankacilik",
@@ -1433,9 +1430,70 @@
     },
     {
       "alan": "e_ticaret",
+      "baslik": "Tüketici abonelik sözleşmesinin biçimi ve zorunlu içeriği",
+      "celiski_notu": null,
+      "celiski_taramasi": "kismi",
+      "dayanaklar": [
+        {
+          "alinti": "Abonelik sözleşmesi, tüketicinin, belirli bir mal veya hizmeti sürekli veya düzenli aralıklarla edinmesini sağlayan sözleşmelerdir.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6502/m52/f1"
+        },
+        {
+          "alinti": "Yazılı veya mesafeli olarak kurulan bu sözleşmelerin bir nüshasının kâğıt üzerinde veya kalıcı veri saklayıcısı ile tüketiciye verilmesi zorunludur.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6502/m52/f2"
+        },
+        {
+          "alinti": "Belirli süreli abonelik sözleşmelerine sözleşmenin belirlenen süre kadar uzayacağına ilişkin hükümler konulamaz; ancak abonelik sözleşmesinin kurulmasından sonra, sözleşmenin sona ereceği tarihe kadar tüketicinin talepte bulunması veya onay vermesi hâlinde abonelik sözleşmesi uzatılabilir.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6502/m52/f3"
+        },
+        {
+          "alinti": "Sözleşmenin zorunlu içeriği, tüketici ile satıcı ve sağlayıcının hak ve yükümlülükleri ile diğer uygulama usul ve esasları yönetmelikle belirlenir.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6502/m52/f7"
+        }
+      ],
+      "durum": "ajan_incelemeli",
+      "ilgili": [
+        "e_ticaret.abonelik.fesih_ve_iade",
+        "e_ticaret.mesafeli_sozlesme.on_bilgilendirme"
+      ],
+      "kimlik": "e_ticaret.abonelik.sozlesme_icerigi",
+      "lisans_gerektirir": false,
+      "parametreler": [],
+      "surum": 2,
+      "tetik": {
+        "tum": [
+          {
+            "b2c_satis": true
+          },
+          {
+            "abonelik_modeli": true
+          }
+        ]
+      },
+      "veri_yeri_etkisi": null,
+      "yukumluluk": "Satıcı veya sağlayıcı, sunduğu mal veya hizmet için tüketiciyle bir abonelik sözleşmesi kurar (tr://yonetmelik/20480/m5); yazılı ya da mesafeli kurulan sözleşmenin bir nüshasını kâğıt üzerinde veya kalıcı veri saklayıcısı ile (ör. e-posta) tüketiciye verir (m.52/2). Sözleşme en az on iki punto büyüklüğünde, anlaşılabilir bir dilde, açık, sade ve okunabilir olur (Yönetmelik m.5/2). Sözleşmede şu bilgiler bulunur (m.52/7; Yönetmelik m.6/1): (a) tüketicinin ve satıcı ya da sağlayıcının adı ya da unvanı, açık adresi, telefonu, varsa MERSİS numarası ve öbür iletişim bilgileri; (b) sözleşmenin konusu ve varsa süresi; (c) düzenlendiği tarih; (ç) malın ilk teslim ya da hizmetin başlama tarihi; (d) bütün vergiler dâhil toplam fiyat; (ğ) hizmetin mücbir sebeple kesilebileceği yazılmışsa bu sebepler; (h) mal veya hizmet, satıcı ya da sağlayıcının kusuruyla sözleşmede belirtilen nitelikte sunulamazsa tüketicinin 6502 m.11 veya 15'teki hakları; (i) bedel dışında mevzuat gereği alınması zorunlu bedeller varsa bunların neler olduğu, o tarihteki tutarı ve yeni tutarın nasıl bildirileceği; (j) tüketicinin temerrüde düşmesinin hukuki sonuçları; (l) sözleşmenin feshi ve sonuçları; (n) uyuşmazlıkta tüketici mahkemesine ya da tüketici hakem heyetine başvurulabileceği. Elektrik, su, doğal gaz ve elektronik haberleşme dışındaki abonelikte (ör. yazılım ya da içerik aboneliği) yalnız şu altı bilgiye yer verilmeyebilir (Yönetmelik m.6/2): (e) bedel tarifeyle hesaplanıyorsa seçilen tarife, birim tüketim bedeli ve tüketim dönemi; (f) ödenmeyen faturada hizmetin nasıl ve ne kadar sürede durdurulup yeniden başlatılacağı; (g) aboneye verilen sayaç, modem ve benzeri cihazın değişimi; (ı) ölçüm cihazı arızalanırsa tüketimin nasıl belirleneceği; (k) güvence, depozito ya da teminat alınıyorsa tutarı ve iadesi; (m) fesihte iadesi öngörülen cihazın nasıl geri verileceği. Bu dört sektörde altısı da zorunludur; elektrik, su ve doğal gaz aboneliğinde yalnız (d) aranmaz (Yönetmelik m.6/3). Zorunlu bilgilerden biri eksikse sözleşme yine geçerlidir ve satıcı veya sağlayıcı teslimi ya da ifayı durduramaz; sözleşmeyi düzenleyen, eksikliği ek ödeme istemeden derhâl giderir, gidermezse tüketici cezai şart, tazminat ya da başka adla bir ödeme yapmadan sözleşmeyi feshedebilir (Yönetmelik m.7/1). Ön ödemeli hizmet dışında ücretlendirme, hizmetin tüketiciye fiilen sunulmasıyla başlar ve sağlayıcı sunmadığı hizmetin bedelini isteyemez (Yönetmelik m.8/2). Belirli süreli sözleşmenin süresi dolunca tüketiciden açık bir talep ya da onay almadan mal veya hizmet sunmayı sürdüren satıcı veya sağlayıcı, bunun için hiçbir bedel isteyemez (Yönetmelik m.13/2; uzatma m.52/3). Dört sektör dışındaki abonelikte Yönetmeliğin yalnız 5, 6, 7, 8, 13, 22, 23, 24 ve 25 inci maddeleri uygulanır (Yönetmelik m.2/2); dört sektöre özgü öbür yükümlülükler (ör. taahhütlü abonelik) bu katalogda yoktur. Fesih ve iade e_ticaret.abonelik.fesih_ve_iade, internetten kurulan sözleşmeden önce verilecek bilgi e_ticaret.mesafeli_sozlesme.on_bilgilendirme kuralındadır. O bilgi iki şeyi ayrıca içerir (Mesafeli Sözleşmeler Yönetmeliği: tr://yonetmelik/20237/m5): (k) bendi sözleşmeye yazılmasa da varsa tüketiciden istenen depozito ya da öbür mali teminat ile şartları; tüketici mahkemesinde dava açmadan önce arabulucuya başvurma şartı (ayrıkları 6502 m.73/A'dadır). 6502 m.52'deki yükümlülüklere aykırı davranana idari para cezası verilir (m.77/1-a; Kanunda yazan tutar her işlem ya da sözleşme için 2.200 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7; yıllık toplamın sınırı m.77/19'dadır).\n"
+    },
+    {
+      "alan": "e_ticaret",
       "baslik": "Elektronik ticaret aracı hizmet sağlayıcının hukuka aykırı içerik ve fikrî-sınaî hak şikâyetlerindeki yükümlülükleri",
       "celiski_notu": {
-        "not": "AYM E.2024/187, K.2026/42: 6563 m.9/1 tüketici sözleşmeleri yönünden iptal, ≈2/3/2027'de yürürlüğe girer; m.9/2–3 kapsam dışı (karar yalnız ikincil kaynaklarla doğrulandı: alomaliye RG metni, alomaliye haber, hukukihaber). Yargıtay HGK 2013/1138 E., 2014/16 K. ve 11. HD 2019/618 E., 2019/8167 K.: bildirim sonrası kaldırmama kusurlu sayılır; men/ref'î talepte kusur aranmaz. İkincil kaynak; Bedesten'de içtihat taraması yapılmadı.",
+        "not": "AYM 12/2/2026, E.2024/187, K.2026/42: 6563 m.9/1 'tüketici sözleşmeleri' yönünden iptal, yürürlük 2/3/2027 (6563'ün resmî birleştirilmiş metni, dipnot 2); m.9/2–3'te iptal dipnotu yoktur, karar metni resmî kaynaktan okunmadı. Yargıtay HGK 2013/1138 E., 2014/16 K. ve 11. HD 2019/618 E., 2019/8167 K.: bildirim sonrası kaldırmama kusurlu sayılır; men/ref'î talepte kusur aranmaz. Yargıtay kararları ikincil kaynaktandır; Bedesten'de içtihat taraması yapılmadı.",
         "tr_uri": [
           "tr://aym/norm/2024-187",
           "tr://yargitay/hukuk-genel-kurulu/2013-1138/2014-16",
@@ -1522,12 +1580,132 @@
       "kimlik": "e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet",
       "lisans_gerektirir": false,
       "parametreler": [],
-      "surum": 6,
+      "surum": 7,
       "tetik": {
         "aracilik_hizmeti": true
       },
       "veri_yeri_etkisi": null,
-      "yukumluluk": "Diğer kanunlarda aksine hüküm bulunmadıkça, aracı hizmet sağlayıcı, hizmet sağlayıcı tarafından sunulan içerik ve içeriğe konu mal veya hizmetle ilgili hukuka aykırı hususlardan sorumlu değildir (m.9/1). Elektronik ticaret aracı hizmet sağlayıcı (elektronik ticaret pazar yerinde, hizmet sağlayıcıların mal veya hizmetlerinin teminine yönelik sözleşme yapılmasına ya da sipariş verilmesine imkân sağlayan aracı), elektronik ticaret hizmet sağlayıcı tarafından sunulan içeriğin hukuka aykırı olduğundan haberdar olması hâlinde bu içeriği gecikmeksizin yayımdan kaldırarak hukuka aykırı hususu gerekçesiyle hizmet sağlayıcıya (tr://yonetmelik/39927/m10) ve ilgili kamu kurum ve kuruluşlarına bildirir (m.9/2). Hak sahibinin fikri ve sınai mülkiyet hakkı ihlaline dair bilgi ve belgeye dayanan şikâyeti üzerine, hizmet sağlayıcının şikâyete konu ürününü yayımdan kaldırarak durumu hizmet sağlayıcıya ve hak sahibine bildirir; hizmet sağlayıcının şikâyetin aksini gösteren bilgi ve belgeye dayanan itirazı üzerine şikâyete konu ürünü yeniden yayımlar. Şikâyet ve itirazda ilgililerin açık kimlik ve adres bilgileri, ihtilafa konu ürün hakkındaki bilgiler, ürünün yayımdan kaldırılması veya yayımlanmasının gerekliliğine dair gerekçeler ile yönetmelikle belirlenen diğer hususlar yer alır; ilgililerin adli ve idari mercilere başvurma hakları saklıdır (m.9/3). Kural, başkalarının elektronik ticaretine aracılık eden (aracilik_hizmeti) projeler içindir; f2 ve f3 yükümlülükleri Kanun metninde \"elektronik ticaret aracı hizmet sağlayıcı\" (pazar yeri) için konmuştur, genel aracı hizmet sağlayıcı için yalnız f1 geçerlidir: ajan bu ayrımı kendi olgularına göre değerlendirir. Not (iptal; yalnız ikincil kaynaklarla doğrulandı): Anayasa Mahkemesi 12/2/2026 tarihli ve E.2024/187, K.2026/42 sayılı Kararıyla (RG 2/6/2026-33268; karar metni ve Resmî Gazete resmî kaynaktan açılmadı) 9 uncu maddenin birinci fıkrasını 'tüketici sözleşmeleri' yönünden iptal etmiştir; iptal, yayımından dokuz ay sonra (yaklaşık 2/3/2027) yürürlüğe girer. Bu tarihten sonra aracı hizmet sağlayıcı, tüketici sözleşmeleriyle ilgili hukuka aykırılıklarda birinci fıkradaki sorumsuzluğa dayanamaz; ikinci ve üçüncü fıkralar iptal kapsamında değildir. Not (ilişki): 'Diğer kanunlarda aksine hüküm bulunmadıkça' kaydı nedeniyle 5651 sayılı Kanunun 5 inci maddesi, 6502 m.48/5–6 ve genel hükümler bu kuralla birlikte uygulanır. Yönetmelik kaldırmayı, haberdar olunmasından ya da şikâyetin ulaşmasından itibaren en geç 48 saatle, yeniden yayımı haklı itirazın ulaşmasından itibaren en geç 24 saatle sınırlar (Yönetmelik m.10/2, 12/3, 14/1); bilgisi ya da belgesi eksik başvuru işleme alınmaz, eksiklik başvurana bildirilir (Yönetmelik m.12/2, 13/2).\n"
+      "yukumluluk": "Diğer kanunlarda aksine hüküm bulunmadıkça, aracı hizmet sağlayıcı, hizmet sağlayıcı tarafından sunulan içerik ve içeriğe konu mal veya hizmetle ilgili hukuka aykırı hususlardan sorumlu değildir (m.9/1). Elektronik ticaret aracı hizmet sağlayıcı (elektronik ticaret pazar yerinde, hizmet sağlayıcıların mal veya hizmetlerinin teminine yönelik sözleşme yapılmasına ya da sipariş verilmesine imkân sağlayan aracı), elektronik ticaret hizmet sağlayıcı tarafından sunulan içeriğin hukuka aykırı olduğundan haberdar olması hâlinde bu içeriği gecikmeksizin yayımdan kaldırarak hukuka aykırı hususu gerekçesiyle hizmet sağlayıcıya (tr://yonetmelik/39927/m10) ve ilgili kamu kurum ve kuruluşlarına bildirir (m.9/2). Hak sahibinin fikri ve sınai mülkiyet hakkı ihlaline dair bilgi ve belgeye dayanan şikâyeti üzerine, hizmet sağlayıcının şikâyete konu ürününü yayımdan kaldırarak durumu hizmet sağlayıcıya ve hak sahibine bildirir; hizmet sağlayıcının şikâyetin aksini gösteren bilgi ve belgeye dayanan itirazı üzerine şikâyete konu ürünü yeniden yayımlar. Şikâyet ve itirazda ilgililerin açık kimlik ve adres bilgileri, ihtilafa konu ürün hakkındaki bilgiler, ürünün yayımdan kaldırılması veya yayımlanmasının gerekliliğine dair gerekçeler ile yönetmelikle belirlenen diğer hususlar yer alır; ilgililerin adli ve idari mercilere başvurma hakları saklıdır (m.9/3). Kural, başkalarının elektronik ticaretine aracılık eden (aracilik_hizmeti) projeler içindir; f2 ve f3 yükümlülükleri Kanun metninde \"elektronik ticaret aracı hizmet sağlayıcı\" (pazar yeri) için konmuştur, genel aracı hizmet sağlayıcı için yalnız f1 geçerlidir: ajan bu ayrımı kendi olgularına göre değerlendirir. Not (iptal): Anayasa Mahkemesi 12/2/2026 tarihli ve E.2024/187, K.2026/42 sayılı Kararıyla 9 uncu maddenin birinci fıkrasını 'tüketici sözleşmeleri' yönünden iptal etmiştir; iptal 2/3/2027'de yürürlüğe girer (6563 sayılı Kanunun resmî birleştirilmiş metni, dipnot 2). O günden başlayarak aracı hizmet sağlayıcı, tüketici sözleşmeleriyle ilgili hukuka aykırılıklarda birinci fıkradaki sorumsuzluğa dayanamaz. İkinci ve üçüncü fıkrada iptal dipnotu yoktur; karar metni resmî kaynaktan okunmadı. Not (ilişki): 'Diğer kanunlarda aksine hüküm bulunmadıkça' kaydı nedeniyle 5651 sayılı Kanunun 5 inci maddesi, 6502 m.48/5–6 ve genel hükümler bu kuralla birlikte uygulanır. Yönetmelik kaldırmayı, haberdar olunmasından ya da şikâyetin ulaşmasından itibaren en geç 48 saatle, yeniden yayımı haklı itirazın ulaşmasından itibaren en geç 24 saatle sınırlar (Yönetmelik m.10/2, 12/3, 14/1); bilgisi ya da belgesi eksik başvuru işleme alınmaz, eksiklik başvurana bildirilir (Yönetmelik m.12/2, 13/2).\n"
+    },
+    {
+      "alan": "e_ticaret",
+      "baslik": "Pazar yerinin satıcı bilgilerini doğrulaması",
+      "celiski_notu": null,
+      "celiski_taramasi": "kismi",
+      "dayanaklar": [
+        {
+          "alinti": "Elektronik ticaret aracı hizmet sağlayıcı: Elektronik ticaret pazar yerinde elektronik ticaret hizmet sağlayıcıların mal veya hizmetlerinin teminine yönelik sözleşme yapılmasına ya da sipariş verilmesine imkân sağlayan aracı hizmet sağlayıcıyı",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "c7d69dd0c0898fbbad5a39e2053382584eff546c27704fd390702e5a3f5d4721",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6563/m2/f1/b-f"
+        },
+        {
+          "alinti": "hizmet sağlayıcı ve aracı hizmet sağlayıcının faaliyetlerine yönelik düzenleme yapmaya ve aracılık sözleşmesinde yer verilmesi zorunlu unsurları belirlemeye yetkilidir.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "b42b8cea464cfd39c1010bd8e1d9247744ac351883efccad765f4d959671bcc9",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6563/m11/f1"
+        },
+        {
+          "alinti": "Ek 2 nci maddesinin birinci fıkrasının (ç) bendine aykırı hareket eden elektronik ticaret aracı hizmet sağlayıcıya, her bir aykırılık için on bin Türk lirası",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "c3f9654026e442a50bc66d3bfdf3412b11bc4fbe7c7b5d2a2bdec38f92742853",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6563/m12/f1/b-m"
+        }
+      ],
+      "durum": "ajan_incelemeli",
+      "ilgili": [
+        "e_ticaret.aracilik.sozlesme_ve_haksiz_uygulama",
+        "e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet",
+        "e_ticaret.hizmet_saglayici.sozlesme_oncesi_bilgi"
+      ],
+      "istisnalar": [
+        {
+          "dayanak": {
+            "alinti": "ile bunların verdiği yetki dâhilinde münhasıran şans ve bahis oyunları alanında faaliyet gösterenler bu Kanunun uygulanmasında elektronik ticaret aracı hizmet sağlayıcı veya elektronik ticaret hizmet sağlayıcı kabul edilmez.",
+            "dogrulama_kaynagi": "arsiv_tohum",
+            "dogrulama_tarihi": "2026-12-15",
+            "metin_sha256": "8435e24b9659f99b3d63615210949b1d692e6b9fb854feecac2ce5396b061d31",
+            "tertip": "5",
+            "tr_uri": "tr://kanun/6563/m1/f3"
+          },
+          "ozet": "1618, 2920, 4632, 5411, 5684, 6361, 6362, 6493 ve 5809 sayılı Kanunlarla kuruluş ve faaliyetleri düzenlenen ve bu kanunlara göre yetkilendirilerek münhasıran yetkilendirildikleri konularda faaliyet gösterenler ile 5602 sayılı Kanunun 3/1-(ç) bendinde tanımlananlar ve onların verdiği yetki dâhilinde münhasıran şans ve bahis oyunları alanında faaliyet gösterenler, bu Kanunun uygulanmasında elektronik ticaret aracı hizmet sağlayıcı veya elektronik ticaret hizmet sağlayıcı kabul edilmez."
+        }
+      ],
+      "kimlik": "e_ticaret.aracilik.satici_dogrulama",
+      "lisans_gerektirir": false,
+      "parametreler": [],
+      "surum": 2,
+      "tetik": {
+        "aracilik_hizmeti": true
+      },
+      "veri_yeri_etkisi": null,
+      "yukumluluk": "Bu kuralda pazar yeri, elektronik ticaret aracı hizmet sağlayıcıdır: başkalarının mal ya da hizmeti için kendi elektronik ticaret ortamında sözleşme yapılmasına veya sipariş verilmesine imkân sağlayan aracı (m.2/1-f, 2/1-h); sözleşmeye ve siparişe imkân vermeden yalnız ilan yayımlayan ortam bu tanıma girmez. Pazar yeri, satıcının (elektronik ticaret hizmet sağlayıcı) tanıtıcı bilgilerini, ilgili kurumların erişime açık elektronik sistemlerinden, bu mümkün değilse satıcıdan aldığı belgelerden doğrular (ek m.2/1-ç; tr://yonetmelik/39927/m6); bilgilerini doğrulamadığı satıcıya aracılık hizmeti sunamaz (Yönetmelik m.6/3). Doğrulanacak bilgiler şunlardır (Yönetmelik m.5/2–4): tacir, esnaf ya da sanatkâr satıcıda ticaret unvanı, işletme adı veya tescilli markadan en az biri, MERSİS numarası (esnaf ve sanatkârda vergi kimlik numarası), merkez adresi, e-posta adresi ve telefon numarası; öbür satıcıda ad, soyad, T.C. kimlik numarası, merkez adresinin bulunduğu il, e-posta adresi ve telefon numarası. Pazar yeri bilgilerin güncelliğini de sağlar: her takvim yılında en az bir kez doğruluklarını kontrol eder (satıcının ürün listelemediği yılda doğrulama zorunlu değildir); eskimiş bilgi bulursa satıcıya dâhili iletişim sistemi üzerinden bildirir ve en fazla üç iş günü süre verir; süresinde güncellemeyen satıcıya, güncelleyene kadar yalnız mevcut siparişleri için hizmet sunabilir (Yönetmelik m.6/3). Satıcıya ayrılan alanda tacir, esnaf ya da sanatkârın unvanı, işletme adı veya markası ile MERSİS ya da vergi kimlik numarası, öbür satıcının ise merkez adresinin ili gösterilir; pazar yeri bunun teknik imkânını sağlar (Yönetmelik m.5/2–3, 6/2). Pazar yeri aynı alanda, doğruladığı telefon ve e-postanın, ayrıca merkez adresinin (tacir, esnaf ya da sanatkâr olmayan satıcıda il, ad, soyad ve T.C. kimlik numarasının) kendisinde bulunduğunu yazar: istenen, bu bilgilerin kendisi değil pazar yerinde bulunduğu bilgisidir (Yönetmelik m.6/4). Satıcı, değişen bilgisini günceller ve en geç izleyen günün sonuna kadar dâhili iletişim sistemi üzerinden pazar yerine bildirir (Yönetmelik m.5/5). Yükümlülük her büyüklükteki pazar yerini bağlar. Münhasıran pazar yerinin kendi markasını taşıyan ürünlerin bayilik ve acentelik gibi sözleşmelerle satışa sunulduğu pazar yerinde bu doğrulama aranmaz; başka markanın ürünü de satılıyorsa doğrulama gerekir (ek m.2/11; Yönetmelik m.33/4). Doğrulama yükümlülüğüne (ek m.2/1-ç) aykırı davranan pazar yerine idari para cezası verilir (m.12/1-m; Kanunda yazan tutar her aykırılık için 10.000 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7); Bakanlığın düzenlemelerine uymamanın cezası ayrıdır (m.12/1-d).\n"
+    },
+    {
+      "alan": "e_ticaret",
+      "baslik": "Pazar yeri: aracılık sözleşmesi ve haksız ticari uygulamalar",
+      "celiski_notu": null,
+      "celiski_taramasi": "kismi",
+      "dayanaklar": [
+        {
+          "alinti": "Elektronik ticaret aracı hizmet sağlayıcı: Elektronik ticaret pazar yerinde elektronik ticaret hizmet sağlayıcıların mal veya hizmetlerinin teminine yönelik sözleşme yapılmasına ya da sipariş verilmesine imkân sağlayan aracı hizmet sağlayıcıyı",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "c7d69dd0c0898fbbad5a39e2053382584eff546c27704fd390702e5a3f5d4721",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6563/m2/f1/b-f"
+        },
+        {
+          "alinti": "hizmet sağlayıcı ve aracı hizmet sağlayıcının faaliyetlerine yönelik düzenleme yapmaya ve aracılık sözleşmesinde yer verilmesi zorunlu unsurları belirlemeye yetkilidir.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "b42b8cea464cfd39c1010bd8e1d9247744ac351883efccad765f4d959671bcc9",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6563/m11/f1"
+        },
+        {
+          "alinti": "11 inci maddesinin birinci fıkrası kapsamında Bakanlıkça yapılan ikincil düzenlemelere uymayanlara her bir aykırılık için on bin Türk lirasından yüz bin Türk lirasına kadar",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "c3f9654026e442a50bc66d3bfdf3412b11bc4fbe7c7b5d2a2bdec38f92742853",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6563/m12/f1/b-d"
+        }
+      ],
+      "durum": "ajan_incelemeli",
+      "ilgili": [
+        "e_ticaret.aracilik.satici_dogrulama",
+        "e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet",
+        "e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk"
+      ],
+      "istisnalar": [
+        {
+          "dayanak": {
+            "alinti": "ile bunların verdiği yetki dâhilinde münhasıran şans ve bahis oyunları alanında faaliyet gösterenler bu Kanunun uygulanmasında elektronik ticaret aracı hizmet sağlayıcı veya elektronik ticaret hizmet sağlayıcı kabul edilmez.",
+            "dogrulama_kaynagi": "arsiv_tohum",
+            "dogrulama_tarihi": "2026-12-15",
+            "metin_sha256": "8435e24b9659f99b3d63615210949b1d692e6b9fb854feecac2ce5396b061d31",
+            "tertip": "5",
+            "tr_uri": "tr://kanun/6563/m1/f3"
+          },
+          "ozet": "1618, 2920, 4632, 5411, 5684, 6361, 6362, 6493 ve 5809 sayılı Kanunlarla kuruluş ve faaliyetleri düzenlenen ve bu kanunlara göre yetkilendirilerek münhasıran yetkilendirildikleri konularda faaliyet gösterenler ile 5602 sayılı Kanunun 3/1-(ç) bendinde tanımlananlar ve onların verdiği yetki dâhilinde münhasıran şans ve bahis oyunları alanında faaliyet gösterenler, bu Kanunun uygulanmasında elektronik ticaret aracı hizmet sağlayıcı veya elektronik ticaret hizmet sağlayıcı kabul edilmez."
+        }
+      ],
+      "kimlik": "e_ticaret.aracilik.sozlesme_ve_haksiz_uygulama",
+      "lisans_gerektirir": false,
+      "parametreler": [],
+      "surum": 2,
+      "tetik": {
+        "aracilik_hizmeti": true
+      },
+      "veri_yeri_etkisi": null,
+      "yukumluluk": "Bu kuralda pazar yeri, elektronik ticaret aracı hizmet sağlayıcıdır: başkalarının mal ya da hizmeti için kendi elektronik ticaret ortamında sözleşme yapılmasına veya sipariş verilmesine imkân sağlayan aracı (m.2/1-f, 2/1-h); sözleşmeye ve siparişe imkân vermeden yalnız ilan yayımlayan ortam bu tanıma girmez. Satıcıyla (elektronik ticaret hizmet sağlayıcı) ilişkisinin koşulları yazılı ya da elektronik aracılık sözleşmesiyle belirlenir (tr://yonetmelik/39927/m15). Sözleşmede en az şunlar bulunur (Yönetmelik m.15/1): (a) sunulan hizmet; (b) hizmetin hangi durumlarda ve hangi süreçle kısıtlanacağı, askıya alınacağı ya da sonlandırılacağı; (c) satıcıdan istenen bedeller ile bunların hangi şartlarda farklılaşacağı ya da güncelleneceği; (ç) sıralama ve tavsiye parametreleri, aralarındaki öncelik ve ödenen bedelin sıralamaya etkisi; (d) satıcıya ödeme süresi; (e) dâhili iletişim sistemine erişim ve sistemin işleyişi; (f) sözleşmenin bu sistemde kolay erişilir biçimde saklanacağı; (g) 6502'dekinden uzun cayma süresi belirlenmişse bu süre; (ğ) fikrî ve sınai hakkın ispatı, kullanımı ve ihlaline karşı önlemler; (h) sözleşme bitince satıcının kendi faaliyetinden doğan verilere erişip erişemeyeceği ve süresi. (ç) bendi için, arama sonuçlarının manipüle edilmesi yoluyla alıcının aldatılmasına ya da zararına yol açacak algoritmaya veya bilgiye sözleşmede yer vermek zorunlu değildir (Yönetmelik m.15/3). Değişiklik satıcıya dâhili iletişim sistemi ve ayrıca doğrulanmış telefonu ve e-postası üzerinden bildirilir, daha uzun süre belirlenmemişse on beş gün sonra uygulanır; satıcının teknik geliştirme yapmasını gerektiren, bedeli artıran, hizmeti kısıtlayan, askıya alan ya da sonlandıran, yeni cezai şart getiren, hak ve menfaat dengesini bozan ya da benzer sonuç doğuran değişiklikte süre otuz gündür ve satıcı bu süre dolmadan sistemden bildirerek sözleşmeyi tazminatsız feshedebilir (Yönetmelik m.16/1–3). Satıcının lehine olan ve ona bildirilen değişiklikte on beş günlük süre, düzenleyici ve denetleyici otoritenin karar ya da düzenlemesi nedeniyle zorunlu değişiklikte ise iki süre de uygulanmaz (Yönetmelik m.16/2, 16/4). Hizmet yalnız sözleşmede yazılı nesnel ölçütlerle kısıtlanır, askıya alınır ya da sonlandırılır: gerekçe açıkça yazılıp satıcıdan açıklama istenir ve en az üç iş günü verilir; hizmet ancak açıklama yetersizse ya da hiç gelmezse kısıtlanabilir, askıya alınabilir veya sonlandırılabilir. Karar, açıklamanın ulaşmasından itibaren yedi iş günü içinde, açıklama gelmezse verilen sürenin sonunda bildirilir (Yönetmelik m.17/1–3). Hizmeti kısıtlanan, askıya alınan ya da sonlandırılan satıcı, sözleşmeye ve hukuka uygun olmak kaydıyla yalnız mevcut siparişlerinin işlerini yürütür (Yönetmelik m.17/5). Mevzuattan kaynaklanan sebeple ya da kamu düzenini ilgilendiren, gecikmesinde sakınca bulunan veya dolandırıcılık, veri ihlali ya da başka siber güvenlik riski içeren durumda hizmet derhâl kısıtlanabilir, askıya alınabilir veya sonlandırılabilir, gerekçe gecikmeksizin bildirilir (Yönetmelik m.17/7). Satıcının sistemden yaptığı başvuru, Yönetmelikte başka süre yoksa on beş gün içinde sonuçlandırılır; satıcı sistemdeki bilgileri sözleşme boyunca ve bitiminden sonra bir yıl görüntüleyebilir, kaydedebilir ve kopyalayabilir (Yönetmelik m.18/1, 18/3). Satıcının ticari faaliyetini önemli ölçüde bozan, makul karar verme yeteneğini azaltan ya da onu belirli bir karara zorlayarak normalde girmeyeceği bir ilişkiye sokan uygulama haksızdır (ek m.1/1). Şunlar ise her durumda haksız ticari uygulamadır (ek m.1/2; Yönetmelik m.11/2; f, g ve ğ yalnız Yönetmeliktedir): (a) satış bedelinin, pazar yerinin tasarrufuna girdiği ve siparişin alıcıya ulaştığı tarihten itibaren beş iş günü içinde satıcıya eksiksiz ödenmemesi; (b) satış fiyatını tek taraflı değiştirmek dâhil, satıcıyı kampanyaya zorlamak; (c) ilişkiyi yazılı ya da elektronik sözleşmeye bağlamamak, sözleşmeyi açık ve anlaşılır yazmamak ya da satıcının erişeceği biçimde sistemde saklamamak; (ç) sözleşmeyi satıcının aleyhine geçmişe yönelik ya da tek taraflı değiştirmek veya buna imkân veren hüküm koymak; (d) hizmet vermeden ya da türü ve bedeli sözleşmede yazmadan bedel almak; (e) sözleşmede nesnel ölçüt yokken ya da satıcı kamu kurumuna veya adli mercie başvurdu diye onu sıralamada düşürmek, hizmetini kısıtlamak, askıya almak ya da sonlandırmak; (f) sözleşmede belirtmeden veya satıcının önceden onayını almadan 6502'dekinden uzun cayma süresi belirlemek; (g) kendi ürün ve faaliyeti hakkında satıcıya gerçek dışı ya da yanıltıcı açıklama yapmak; (ğ) satıcıdan sistem üzerinden açıklama istemeden cezai şart uygulamak (aracılık sözleşmesinde belirtilen cezai şartı gerektiren durum belge ve kayıtla tespit edilebiliyorsa hariç). Yönetmelik m.16, bildirimi ve süresi yapılan değişikliği (ç) bendindeki yasağın dışında tutan bir hüküm taşımaz. (a) bendinde, pazar yerinin ekonomik bütünlük içinde bulunduğu ödeme hizmeti sağlayıcısına yapılan ödeme pazar yerine yapılmış sayılır (ek m.1/3; Yönetmelik m.11/3). Pazar yeri, aracılık hizmetinden doğan muaccel alacağını ya da adli veya idari merci kararıyla satıcı adına yaptığı ödemeyi mahsup ederse satış bedeli tam ödenmiş sayılır (Yönetmelik m.11/4-a; taksitli satış ve bloke süresi: Yönetmelik m.11/4-b, 11/4-c). Ödeme, hukuka aykırı faaliyetin önlenmesi ve mevzuattaki yükümlülüğün yerine getirilmesi gibi bir amaçla ertelenir ya da askıya alınırsa (a) bendi uygulanmaz (Yönetmelik m.11/5). Orta, büyük ve çok büyük ölçekli pazar yerinin ek yükümlülükleri bu kuralda yoktur. Bakanlığın düzenlemelerine (m.11/1) uymayana idari para cezası verilir (m.12/1-d; Kanunda yazan tutar her aykırılık için 10.000–100.000 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7); ek m.1'deki haksız uygulamaların cezası ayrıca yazılıdır (m.12/1-ç ve g ila j).\n"
     },
     {
       "alan": "e_ticaret",
@@ -1945,7 +2123,7 @@
       "alan": "e_ticaret",
       "baslik": "Mesafeli sözleşmeye aracılık eden aracı hizmet sağlayıcının talep ve bildirim sistemi ile müteselsil sorumlulukları",
       "celiski_notu": {
-        "not": "AYM E.2024/187, K.2026/42: 6502 m.48/6-(d) '…ile 11 inci…' ibaresi iptal; yürürlük ≈2/3/2027 (RG 2/6/2026 + 9 ay). '…ve 15 inci…' kısmı karar kapsamı dışında. Yalnız ikincil kaynaklarla doğrulandı; Bedesten'de içtihat taraması yapılmadı.",
+        "not": "AYM 12/2/2026, E.2024/187, K.2026/42: 6502 m.48/6-(d) '…ile 11 inci…' ibaresi iptal, yürürlük 2/3/2027 (6502'nin resmî birleştirilmiş metni, dipnot 14). Dipnot '…ve 15 inci…' kısmını ve bendin iptalden sonraki hâlini anmaz; karar metni okunmadı. Bedesten'de içtihat taraması yapılmadı.",
         "tr_uri": [
           "tr://aym/norm/2024-187",
           "tr://kanun/6502/m48/f6/b-d"
@@ -2076,13 +2254,13 @@
             "tertip": "5",
             "tr_uri": "tr://kanun/6502/m48/f6"
           },
-          "ozet": "Bedel tahsil eden aracı hizmet sağlayıcının teslim/ifa ve cayma hakkına ilişkin müteselsil sorumluluğu, bedelin teslim veya ifa sonrasında satıcıya veya sağlayıcıya aktarıldığı durumlar ile 11 inci ve 15 inci maddelerdeki hakların kullanımı bakımından uygulanmaz. (11 inci madde yönünden ayrık, AYM E.2024/187 K.2026/42 iptali yürürlüğe girince ≈2/3/2027'den itibaren uygulanmaz; yalnız ikincil kaynaklarla doğrulandı.)"
+          "ozet": "Bedel tahsil eden aracı hizmet sağlayıcının teslim/ifa ve cayma hakkına ilişkin müteselsil sorumluluğu, bedelin teslim veya ifa sonrasında satıcıya veya sağlayıcıya aktarıldığı durumlar ile 11 inci ve 15 inci maddelerdeki hakların kullanımı bakımından uygulanmaz. (11 inci maddeye ilişkin ayrığı kuran '…ile 11 inci…' ibaresini AYM E.2024/187, K.2026/42 iptal etti; iptal 2/3/2027'de yürürlüğe girer, o günden başlayarak bu ayrığa dayanmayın: 6502'nin resmî birleştirilmiş metni, dipnot 14.)"
         }
       ],
       "kimlik": "e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk",
       "lisans_gerektirir": false,
       "parametreler": [],
-      "surum": 8,
+      "surum": 10,
       "tetik": {
         "tum": [
           {
@@ -2094,7 +2272,7 @@
         ]
       },
       "veri_yeri_etkisi": null,
-      "yukumluluk": "Oluşturdukları sistem ile satıcı veya sağlayıcı adına mesafeli sözleşme kurulmasına aracılık eden aracı hizmet sağlayıcılar, sistem aracılığıyla kurulan mesafeli sözleşmelerden doğan hak ve yükümlülüklerin kullanım süresi boyunca tüketicilerin yönetmelikle belirlenen hususlara ilişkin talep ve bildirimlerini iletebilmelerine ve takip edebilmelerine elverişli bir sistemi kurmak ve kesintisiz olarak açık tutmakla yükümlüdür. Aracı hizmet sağlayıcılar ayrıca aracılık ettikleri mesafeli sözleşmelere ilişkin olarak şunlardan sorumludur (m.48/6): (a) ön bilgilendirmenin yapılmasından, teyidinden ve ispatından satıcı veya sağlayıcı ile birlikte müteselsilen; (b) yönetmelikle belirlenen ön bilgilendirmede bulunması zorunlu hususlardaki eksikliklerden (veri girişinin satıcı veya sağlayıcı tarafından yapıldığı durumlar hariç); (c) tüketicilerin satıcı veya sağlayıcılarla yaptıkları işlemlere ilişkin kayıtların tutulmasından ve istenilmesi hâlinde ilgili kamu kurum ve kuruluşları ile tüketicilere verilmesinden; (ç) aracılık sözleşmesine aykırı uygulamaları nedeniyle satıcı ve sağlayıcıların bu madde hükümlerine aykırı davranmasına sebep oldukları her işlemden; (d) satıcı veya sağlayıcı adına bedel tahsil etmesi hâlinde teslim veya ifa ile cayma hakkına ilişkin yükümlülüklerden satıcı veya sağlayıcı ile birlikte müteselsilen (bedelin teslim/ifa sonrası satıcıya aktarıldığı durumlar ile 11 inci ve 15 inci maddelerdeki hakların kullanımı hariç). Not (iptal; yalnız ikincil kaynaklarla doğrulandı): AYM, 12/2/2026 tarihli ve E.2024/187, K.2026/42 sayılı Kararıyla (RG 2/6/2026-33268; karar metni resmî kaynaktan açılmadı) bu bentteki 'ile 11 inci' ibaresini iptal etmiştir; iptal yaklaşık 2/3/2027'de yürürlüğe girer ve bu tarihten sonra 11 inci maddedeki (ayıplı mal) hakların kullanımı ayrığı uygulanmaz (iptalin tam metinsel sonucu karar metninden doğrulanmalıdır); (e) satıcı veya sağlayıcı onayı olmaksızın düzenledikleri kampanyalı, promosyonlu veya indirimli satışlarda sözleşmenin hiç ya da gereği gibi ifa edilmemesinden; (f) ön bilgilendirmede yer alan hususlar ile reklamlarında yer alan bilgilerin uyumlu olmasından ve ispatından. Kanuni istisnalar (b) ve (d) bentlerindeki kısmî ayrıklardır ve `istisnalar` alanındadır; yalnız bu iki bendi daraltır. Kapsam dışı sözleşmeleri (m.48/7) Mesafeli Sözleşmeler Yönetmeliği m.2/2 sayar: ör. finansal hizmetler (6502 m.49 uygulanır), konut kiralama, paket tur, yolcu taşıma (bazı yükümlülükler sürer); bu kuralı uygulamadan önce listeye bakın (tr://yonetmelik/20237/m2). Ön bilgilendirmenin ve sistemin ayrıntıları da bu Yönetmeliktedir (m.5–8, 12/A); m.5/1-g ve k 1/1/2026'da değişti (RG 24/5/2025-32909). İade masrafı, satıcının belirttiği taşıyıcıyla yapılan iadede de taşıyıcı hiç belirtilmemişse de tüketiciden istenemez. Taşıyıcının ön bilgilendirmede yer almaması ya da tüketicinin bulunduğu yerde şubesinin olmaması aracı hizmet sağlayıcıdan kaynaklanıyorsa masrafı ve malın tüketiciden alınmasını o karşılar (Yönetmelik m.12/5). Kural, başkalarının elektronik ticaretine aracılık eden (aracilik_hizmeti) ve tüketiciye yönelik satışa (b2c_satis) aracılık eden projeler içindir; yalnız işletmeler arası (B2B) aracılık 6502'nin mesafeli sözleşme hükümlerinin kapsamında değildir (mesafeli sözleşme: satıcı/sağlayıcı ile tüketici).\n"
+      "yukumluluk": "Oluşturdukları sistem ile satıcı veya sağlayıcı adına mesafeli sözleşme kurulmasına aracılık eden aracı hizmet sağlayıcılar, sistem aracılığıyla kurulan mesafeli sözleşmelerden doğan hak ve yükümlülüklerin kullanım süresi boyunca tüketicilerin yönetmelikle belirlenen hususlara ilişkin talep ve bildirimlerini iletebilmelerine ve takip edebilmelerine elverişli bir sistemi kurmak ve kesintisiz olarak açık tutmakla yükümlüdür. Aracı hizmet sağlayıcılar ayrıca aracılık ettikleri mesafeli sözleşmelere ilişkin olarak şunlardan sorumludur (m.48/6): (a) ön bilgilendirmenin yapılmasından, teyidinden ve ispatından satıcı veya sağlayıcı ile birlikte müteselsilen; (b) yönetmelikle belirlenen ön bilgilendirmede bulunması zorunlu hususlardaki eksikliklerden (veri girişinin satıcı veya sağlayıcı tarafından yapıldığı durumlar hariç); (c) tüketicilerin satıcı veya sağlayıcılarla yaptıkları işlemlere ilişkin kayıtların tutulmasından ve istenilmesi hâlinde ilgili kamu kurum ve kuruluşları ile tüketicilere verilmesinden; (ç) aracılık sözleşmesine aykırı uygulamaları nedeniyle satıcı ve sağlayıcıların bu madde hükümlerine aykırı davranmasına sebep oldukları her işlemden; (d) satıcı veya sağlayıcı adına bedel tahsil etmesi hâlinde teslim veya ifa ile cayma hakkına ilişkin yükümlülüklerden satıcı veya sağlayıcı ile birlikte müteselsilen (bedelin teslim/ifa sonrası satıcıya aktarıldığı durumlar ile 11 inci ve 15 inci maddelerdeki hakların kullanımı hariç). Not (iptal): Anayasa Mahkemesi 12/2/2026 tarihli ve E.2024/187, K.2026/42 sayılı Kararıyla bu bentteki '…ile 11 inci…' ibaresini iptal etmiştir; iptal 2/3/2027'de yürürlüğe girer (6502 sayılı Kanunun resmî birleştirilmiş metni, dipnot 14). O günden başlayarak 11 inci maddedeki (ayıplı mal) hakların ayrığına dayanmayın; bendin iptalden sonraki tam hâlini dipnot yazmaz, karar metni okunmadı; (e) satıcı veya sağlayıcı onayı olmaksızın düzenledikleri kampanyalı, promosyonlu veya indirimli satışlarda sözleşmenin hiç ya da gereği gibi ifa edilmemesinden; (f) ön bilgilendirmede yer alan hususlar ile reklamlarında yer alan bilgilerin uyumlu olmasından ve ispatından. Kanuni istisnalar (b) ve (d) bentlerindeki kısmî ayrıklardır ve `istisnalar` alanındadır; yalnız bu iki bendi daraltır. Kapsam dışı sözleşmeleri (m.48/7) Mesafeli Sözleşmeler Yönetmeliği m.2/2 sayar: ör. finansal hizmetler (6502 m.49 uygulanır), konut kiralama, paket tur, yolcu taşıma (bazı yükümlülükler sürer); bu kuralı uygulamadan önce listeye bakın (tr://yonetmelik/20237/m2). Ön bilgilendirmenin ve sistemin ayrıntıları da bu Yönetmeliktedir (m.5–8, 12/A); m.5/1-g ve k 1/1/2026'da değişti (RG 24/5/2025-32909). (c) bendindeki işlem kayıtları üç yıl tutulur (Yönetmelik m.12/A-5, 20/2); abonelik sözleşmesi, kamu hizmetlerinin tek noktadan sunulduğu ortak kamu elektronik platformu üzerinden kurulursa bu görev satıcı ya da sağlayıcınındır (Yönetmelik m.20/2). 6563 sayılı Kanun kapsamındaki iş ve işlemlerin kaydında on yıllık süre ayrıca işler, kayıt iki süre de dolmadan silinmez (e_ticaret.kayit.bilgi_belge_saklama). İade masrafı, satıcının belirttiği taşıyıcıyla yapılan iadede de taşıyıcı hiç belirtilmemişse de tüketiciden istenemez. Taşıyıcının ön bilgilendirmede yer almaması ya da tüketicinin bulunduğu yerde şubesinin olmaması aracı hizmet sağlayıcıdan kaynaklanıyorsa masrafı ve malın tüketiciden alınmasını o karşılar (Yönetmelik m.12/5). Kural, başkalarının elektronik ticaretine aracılık eden (aracilik_hizmeti) ve tüketiciye yönelik satışa (b2c_satis) aracılık eden projeler içindir; yalnız işletmeler arası (B2B) aracılık 6502'nin mesafeli sözleşme hükümlerinin kapsamında değildir (mesafeli sözleşme: satıcı/sağlayıcı ile tüketici).\n"
     },
     {
       "alan": "e_ticaret",
@@ -2314,7 +2492,7 @@
       "kimlik": "e_ticaret.mesafeli_sozlesme.on_bilgilendirme",
       "lisans_gerektirir": false,
       "parametreler": [],
-      "surum": 7,
+      "surum": 9,
       "tetik": {
         "tum": [
           {
@@ -2333,7 +2511,7 @@
         ]
       },
       "veri_yeri_etkisi": null,
-      "yukumluluk": "Tüketici, mesafeli sözleşmeyi ya da buna karşılık gelen herhangi bir teklifi kabul etmeden önce, ayrıntıları yönetmelikte belirlenen hususlarda ve siparişi onaylandığı takdirde ödeme yükümlülüğü altına gireceği konusunda açık ve anlaşılır şekilde satıcı veya sağlayıcı tarafından bilgilendirilir. Tüketicinin bilgilendirildiğine ilişkin ispat yükü satıcı veya sağlayıcıya aittir. Mesafeli sözleşme, tarafların eş zamanlı fiziksel varlığı olmaksızın, uzaktan pazarlama için kurulmuş bir sistem içinde, kurulduğu an da dâhil uzaktan iletişim araçlarıyla (ör. internet, telefon) kurulan sözleşmedir (m.48/1). Kapsam dışı sözleşmeleri (m.48/7) Mesafeli Sözleşmeler Yönetmeliği m.2/2 sayar: ör. finansal hizmetler (6502 m.49 uygulanır), konut kiralama, paket tur, yolcu taşıma (bazı yükümlülükler sürer); bu kuralı uygulamadan önce listeye bakın (tr://yonetmelik/20237/m2). Bilgilendirilecek hususların listesi Yönetmelik m.5/1'dedir. (g) ve (k) bentleri 1/1/2026'da değişti (RG 24/5/2025-32909): (g), cayma hakkı varsa, bu hakkın kullanılma şartlarını, süresini, usulünü ve satıcının iade için öngördüğü taşıyıcıya ilişkin bilgileri; (k), tüketici hakem heyetine ya da, dava açmadan önce arabulucuya başvurmak şartıyla (6502 m.73/A), tüketici mahkemesine başvurulabileceği bilgisini ister. İade masrafı, satıcının belirttiği taşıyıcıyla yapılan iadede de taşıyıcı hiç belirtilmemişse de tüketiciden istenemez (Yönetmelik m.12/5). Bilgilendirmenin biçimi, teyidi ve ilgili öbür yükümlülükler Yönetmelik m.6–8'dedir. Yolcu taşımada Yönetmelik m.5/1-a, b ve d'deki bilgiler yine verilir (Yönetmelik m.2/2-h). Finansal hizmetlere (banka, kredi, sigorta, bireysel emeklilik, yatırım, ödeme) ilişkin mesafeli sözleşmelerde bilgilendirme m.49/2–3'te ayrıca düzenlenir; usul ve esasları ayrı yönetmeliktedir (m.49/7; tr://yonetmelik/20495). Sözleşmeye aracılık eden aracı hizmet sağlayıcı (aracilik_hizmeti), ön bilgilendirmenin yapılmasından, teyidinden ve ispatından satıcı veya sağlayıcıyla birlikte müteselsilen sorumludur (m.48/6-a; öbür sorumlulukları e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk kuralındadır). Aykırılıkta idari para cezası verilir (m.77/1-a; Kanunda yazan tutar her işlem ya da sözleşme için 2.200 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7; yıllık toplamın sınırı m.77/19'dadır).\n"
+      "yukumluluk": "Tüketici, mesafeli sözleşmeyi ya da buna karşılık gelen herhangi bir teklifi kabul etmeden önce, ayrıntıları yönetmelikte belirlenen hususlarda ve siparişi onaylandığı takdirde ödeme yükümlülüğü altına gireceği konusunda açık ve anlaşılır şekilde satıcı veya sağlayıcı tarafından bilgilendirilir. Tüketicinin bilgilendirildiğine ilişkin ispat yükü satıcı veya sağlayıcıya aittir. Mesafeli sözleşme, tarafların eş zamanlı fiziksel varlığı olmaksızın, uzaktan pazarlama için kurulmuş bir sistem içinde, kurulduğu an da dâhil uzaktan iletişim araçlarıyla (ör. internet, telefon) kurulan sözleşmedir (m.48/1). Kapsam dışı sözleşmeleri (m.48/7) Mesafeli Sözleşmeler Yönetmeliği m.2/2 sayar: ör. finansal hizmetler (6502 m.49 uygulanır), konut kiralama, paket tur, yolcu taşıma (bazı yükümlülükler sürer); bu kuralı uygulamadan önce listeye bakın (tr://yonetmelik/20237/m2). Bilgilendirilecek hususların listesi Yönetmelik m.5/1'dedir. (g) ve (k) bentleri 1/1/2026'da değişti (RG 24/5/2025-32909): (g), cayma hakkı varsa, bu hakkın kullanılma şartlarını, süresini, usulünü ve satıcının iade için öngördüğü taşıyıcıya ilişkin bilgileri; (k), tüketici hakem heyetine ya da, dava açmadan önce arabulucuya başvurmak şartıyla (6502 m.73/A), tüketici mahkemesine başvurulabileceği bilgisini ister. İade masrafı, satıcının belirttiği taşıyıcıyla yapılan iadede de taşıyıcı hiç belirtilmemişse de tüketiciden istenemez (Yönetmelik m.12/5). Bilgilendirmenin biçimi, teyidi ve ilgili öbür yükümlülükler Yönetmelik m.6–8'dedir. Yolcu taşımada Yönetmelik m.5/1-a, b ve d'deki bilgiler yine verilir (Yönetmelik m.2/2-h). Satıcı veya sağlayıcı; cayma hakkı, bilgilendirme, teslimat ve Yönetmelikteki öbür yükümlülüklerine dair her işlemin bilgi ve belgesini üç yıl saklar (Yönetmelik m.20/1); 6563 sayılı Kanun kapsamındaki kayıtta on yıllık süre ayrıca işler, kayıt iki süre de dolmadan silinmez (e_ticaret.kayit.bilgi_belge_saklama). Finansal hizmetlere (banka, kredi, sigorta, bireysel emeklilik, yatırım, ödeme) ilişkin mesafeli sözleşmelerde bilgilendirme m.49/2–3'te ayrıca düzenlenir; usul ve esasları ayrı yönetmeliktedir (m.49/7; tr://yonetmelik/20495). Sözleşmeye aracılık eden aracı hizmet sağlayıcı (aracilik_hizmeti), ön bilgilendirmenin yapılmasından, teyidinden ve ispatından satıcı veya sağlayıcıyla birlikte müteselsilen sorumludur (m.48/6-a; öbür sorumlulukları e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk kuralındadır). Aykırılıkta idari para cezası verilir (m.77/1-a; Kanunda yazan tutar her işlem ya da sözleşme için 2.200 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7; yıllık toplamın sınırı m.77/19'dadır).\n"
     },
     {
       "alan": "e_ticaret",
@@ -5252,6 +5430,156 @@
     },
     {
       "alan": "odeme",
+      "baslik": "Müşteri fonlarının ayrı izlenmesi ve koruma hesabı",
+      "celiski_notu": null,
+      "celiski_taramasi": "kismi",
+      "dayanaklar": [
+        {
+          "alinti": "Ödeme kuruluşu tarafından ödeme hizmetinin gerçekleştirilmesi amacıyla alınan fonlar ile elektronik para kuruluşunun elektronik para ihracı karşılığında topladığı fonlar Bankaca çıkarılacak yönetmelikle belirlenecek usul ve esaslar çerçevesinde korunur.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "ea8c1a2ead19902762f634356d7eca1c7a62eb2ad3e9e8745b74fea632451b01",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6493/m22/f1"
+        },
+        {
+          "alinti": "Elektronik para kuruluşu, elektronik para ihracı karşılığında topladığı fonları 5411 sayılı Kanunda tanımlanan bankalar nezdinde açılacak ayrı bir hesaba aktarmak zorundadır.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "e23ce86b8ae6e06c2f54b2a02510ac89ea2d78926fc777200a51a3edb2e83e93",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6493/m20/f3"
+        },
+        {
+          "alinti": "Ödeme ve elektronik para kuruluşları, fon sahiplerinin haklarının tazmin edilmesinden sorumludur.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "ea8c1a2ead19902762f634356d7eca1c7a62eb2ad3e9e8745b74fea632451b01",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6493/m22/f3"
+        },
+        {
+          "alinti": "20 nci maddesinde yer alan hükümlere aykırı hareket eden elektronik para kuruluşunun görevlileri ve ilgili kişileri bir yıldan üç yıla kadar hapis ile beş bin güne kadar adli para cezası ile cezalandırılır.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "1d8367111c9de9d8167eb16a259e8ec95365f884282e5f108f3692d92bccf5e0",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6493/m34/f1"
+        },
+        {
+          "alinti": "başkasının zimmetine geçiren bu Kanun kapsamındaki sistem işleticisi, ödeme kuruluşu ve elektronik para kuruluşu ortakları, yönetim kurulu başkan ve üyeleri, mensupları, bunlar adına hareket eden kişiler ile görevlileri, altı yıldan on iki yıla kadar hapis ve beş bin güne kadar adli para cezası",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "41a9431bf6d68e4e30cddd5a507177b57ba5cf0e602a57d571498b688c028e47",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6493/m36/f1"
+        }
+      ],
+      "durum": "ajan_incelemeli",
+      "ilgili": [
+        "odeme.izin.odeme_hizmeti_tcmb_izni",
+        "odeme.izin.elektronik_para_ihraci_izni",
+        "odeme.kayit.yurt_ici_saklama"
+      ],
+      "kimlik": "odeme.fon.koruma_hesabi",
+      "lisans_gerektirir": false,
+      "parametreler": [],
+      "surum": 2,
+      "tetik": {
+        "tum": [
+          {
+            "herhangi": [
+              {
+                "odeme_hizmeti_sunma": true
+              },
+              {
+                "elektronik_para_ihraci": true
+              }
+            ]
+          },
+          {
+            "degil": {
+              "sektor": "bankacilik"
+            }
+          }
+        ]
+      },
+      "veri_yeri_etkisi": null,
+      "yukumluluk": "Ödeme kuruluşunun ödeme hizmetini gerçekleştirmek için aldığı fonlar ile elektronik para kuruluşunun elektronik para karşılığında topladığı fonlar korunur (m.22/1). Ödeme fonu (müşteri adına alınmış, henüz alıcıya ya da alıcının ödeme hizmeti sağlayıcısına ödenmemiş para; alınırken alıcısı belli olmayan fon da buna girer) öbür fonlardan ayrı izlenir, yalnız ödeme işlemi için kullanılır ve teminat gösterilemez (tr://yonetmelik/39080/m34). Alındığı günü izleyen iş günü saat 16.30'da (yarım iş gününde 12.00'de) hâlâ ödenmemiş tutar, bir bankada kuruluş adına açılan ve yalnız bu fonların korunmasına ayrılan ödeme fonları koruma hesabına yatırılır (Yönetmelik m.34/3; saatler RG 19/3/2026-33201 ile değişti). Elektronik para kuruluşu, elektronik para karşılığında topladığı fonu bankada ayrı bir hesaba aktarır (m.20/3): elektronik para koruma hesabına, tedavüldeki elektronik para tutarına girdiği iş gününün sonuna kadar olmak üzere mümkün olan en kısa sürede; ödeme aracıyla ya da insansız hizmet noktasından alınan fonu ise kuruluşun hesabına geçtiğinde ya da başka biçimde kullanımına hazır olduğunda, her durumda elektronik paranın ihracından itibaren beş iş gününü geçmeden (Yönetmelik m.35/1–2). Bu fon da ayrı izlenir, başka amaçla kullanılamaz ve teminat gösterilemez (Yönetmelik m.35/4); elektronik para için alınan ücret ve komisyon ayrı tahsil edilir, koruma hesabına yansıtılmaz (Yönetmelik m.35/8). Elektronik para kuruluşunun elektronik parayla yapılanlar dışındaki ödeme hizmetleri için aldığı fon, ödeme fonunun usulüyle korunur (Yönetmelik m.34, 35/5). Kayıtlar her müşterinin fonunu ayrı ayrı gösterir (anonim ön ödemeli araçta bu aranmaz); her iş günü, önceki iş gününün kayıtları banka ekstresiyle karşılaştırılır; önemli uyumsuzluk TCMB'ye (Kanundaki adıyla Banka) derhâl bildirilir (Yönetmelik m.34/5–6, 35/4, 35/6). Koruma hesabındaki bakiye, yabancı para hesapları dışında, aynı bankada gecelik vadeyle nemalandırılabilir: anaparanın korunması esastır, yalnız düşük riskli ve likit varlık kullanılır, anapara ve net nema ertesi iş günü koruma hesabına döner; faaliyet izni geçici olarak durdurulmuşsa nemalandırılamaz. Nemalandırma süresince fon hiçbir amaçla kullanılamaz, kuruluş hemen yapması gereken ödemeler için yeterli fon bulundurur (Yönetmelik m.36/A; RG 19/3/2026-33201 ile eklendi). Kuruluşun tasfiyesi ya da izninin iptali gibi bir durumda bu fonlar ve hesaplar, başka kanunlardaki önceliklere bakılmaksızın fon sahiplerinin haklarını karşılamak için kullanılır; hakların karşılanmasından kuruluş sorumludur (m.22/3). Kuruluş TCMB'de teminat da bulundurur; miktarı hizmete, müşteri ve temsilci sayısına göre değişir (Yönetmelik m.36); yalnız hesap bilgisi hizmeti sunan kuruluşta asgari teminat yerine mesleki sorumluluk sigortası da yeter (Yönetmelik m.33/9). Fon almadan verilen hizmette (ör. hesap bilgisi hizmeti) yatırılacak ödeme fonu oluşmaz. Kural izinli kuruluşun görevini anlatır; izin şartı odeme.izin.odeme_hizmeti_tcmb_izni ve odeme.izin.elektronik_para_ihraci_izni kurallarındadır. Lisanslı bir ödeme hizmeti sağlayıcısının hizmetini kendi satışlarının tahsilatı için kullanan mağaza ya da yazılım projesi ödeme hizmeti sunmuş olmaz (odeme_hizmeti_sunma: false). Bankalar (5411 kapsamında, sektor: bankacilik) bu kuralın kapsamı dışındadır: m.22/1 yalnız ödeme kuruluşu ile elektronik para kuruluşunu sayar, Yönetmelik de 34 ila 36/A maddelerini bankalara uygulanacaklar arasında saymaz (Yönetmelik m.83/2). Posta ve Telgraf Teşkilatı Anonim Şirketi de bu maddelerin dışında tutulmuştur (Yönetmelik m.83/1). Elektronik para fonunu ayrı hesaba aktarmamak dâhil m.20'ye aykırı davranan elektronik para kuruluşunun görevlileri ve ilgili kişileri bir yıldan üç yıla kadar hapis ve beş bin güne kadar adli para cezasıyla cezalandırılır (m.34/1). Koruma ve gözetimiyle yükümlü olduğu parayı kendisinin ya da başkasının zimmetine geçiren ortak, yönetici, mensup, görevli ya da bunlar adına hareket eden kişi altı yıldan on iki yıla kadar hapis ve beş bin güne kadar adli para cezasıyla cezalandırılır (m.36/1). Kanundaki ayrı cezası olmayan öbür aykırılıklarda kuruluşa idari para cezası verilir (m.27/1; Kanunda yazan tutar 40.000–900.000 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7; menfaat ya da zarar varsa onun en az iki katı).\n"
+    },
+    {
+      "alan": "odeme",
+      "baslik": "Güçlü kimlik doğrulama, uzaktan kimlik tespiti ve güvenlik bilgileri",
+      "celiski_notu": null,
+      "celiski_taramasi": "kismi",
+      "dayanaklar": [
+        {
+          "alinti": "ödeme aracını kullanmaya yetkili olanlar dışındaki üçüncü kişilerin ödeme aracı ile ilgili kişisel güvenlik bilgilerine erişimlerinin engellenmesi için gerekli önlemleri almayan",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "b6a7012c52969d24b81dff4ed06d5e42c11e53a3d39b230d4f917ae8edf05e41",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6493/m31/f2"
+        },
+        {
+          "alinti": "ödeme aracının ve ödeme aracı ile ilgili kişisel güvenlik bilgilerinin ödeme hizmeti kullanıcısına güvenli bir şekilde ulaştırılmasını sağlamayan kuruluşların görevlileri ve işlemi yapan kişiler, bir yıldan üç yıla kadar hapis ve bin güne kadar adli para cezası ile cezalandırılır.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "b6a7012c52969d24b81dff4ed06d5e42c11e53a3d39b230d4f917ae8edf05e41",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6493/m31/f2"
+        },
+        {
+          "alinti": "Bu maddenin ikinci fıkrasında tanımlanan suçun dikkatsizlik veya tedbirsizlik veya meslekte yetersizlik nedeniyle işlenmesi durumunda, ilgili kuruluşların görevlileri ve işlemi yapan kişiler bin güne kadar adli para cezası ile cezalandırılır.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "b6a7012c52969d24b81dff4ed06d5e42c11e53a3d39b230d4f917ae8edf05e41",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6493/m31/f3"
+        },
+        {
+          "alinti": "Ödeme kuruluşu ve elektronik para kuruluşunun faaliyetlerini yürütmede kullandıkları bilgi sistemlerine ilişkin usul ve esaslar Bankaca belirlenir.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "21b086fd8a145f285708438e989d11bac30104b8bccf91dc44a94bfc15d78362",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/6493/m23/f1"
+        }
+      ],
+      "durum": "ajan_incelemeli",
+      "ilgili": [
+        "odeme.masak.kimlik_tespiti",
+        "odeme.kayit.yurt_ici_saklama",
+        "odeme.izin.odeme_hizmeti_tcmb_izni"
+      ],
+      "kimlik": "odeme.guvenlik.kimlik_dogrulama",
+      "lisans_gerektirir": false,
+      "parametreler": [],
+      "surum": 4,
+      "tetik": {
+        "tum": [
+          {
+            "herhangi": [
+              {
+                "odeme_hizmeti_sunma": true
+              },
+              {
+                "elektronik_para_ihraci": true
+              }
+            ]
+          },
+          {
+            "degil": {
+              "sektor": "bankacilik"
+            }
+          }
+        ]
+      },
+      "veri_yeri_etkisi": null,
+      "yukumluluk": "Kuruluş, ödeme aracının kişisel güvenlik bilgilerini (ödeme aracını ve kullanıcısının kimliğini belirleyen bilgiler; ör. şifre, son kullanma tarihi, güvenlik numarası, m.3/1-ğ) yetkisiz kişilerin erişimine karşı korur, aracı ve bu bilgileri kullanıcıya güvenli biçimde ulaştırır. Bunun için gerekli önlemleri almayan ya da güvenli ulaştırmayı sağlamayan kuruluşun görevlileri ve işlemi yapan kişiler bir yıldan üç yıla kadar hapis ve bin güne kadar adli para cezasıyla (m.31/2); suç dikkatsizlik, tedbirsizlik ya da meslekte yetersizlikle işlenirse bin güne kadar adli para cezasıyla cezalandırılır (m.31/3). Kuruluşun bilgi sistemlerine ilişkin usul ve esasları TCMB (Kanundaki adıyla Banka) belirler (m.23/1). Müşterinin elektronik kanaldan (ör. mobil uygulama, internet şubesi, telefon, API) yaptığı finansal ya da finansal olmayan işlemde, düzenlemeler açıkça izin vermedikçe güçlü kimlik doğrulama kullanılır (tr://teblig/39081/m10): biri ele geçirilince öbürünün güvenliği bozulmayan en az iki bileşen; bunlar müşterinin bildiği, sahip olduğu ve biyometrik özelliği olan bileşen sınıflarından farklı ikisindendir. Kuruluşun uygulamasının değil cihaz üreticisinin denetimindeki parola, PIN ya da biyometrik veri (ör. telefonun kendi kilidi) bu bileşenlerden sayılmaz (Tebliğ m.10/8). Uygulama PIN'i ya da biyometrik veri, müşteriye özgü bir şifreleme anahtarını açar ve müşteriye bağlı biricik bir bilgi bu anahtarla kuruluşta çevrim içi doğrulanırsa güçlü kimlik doğrulama yapılmış sayılır (Tebliğ m.10/25). Güçlü kimlik doğrulamada müşterinin bildiği bileşeni (ör. parola) uygulama ya da tarayıcı hatırlayarak veya başka bir yerel kimlik doğrulama yöntemine bağlayarak kendiliğinden gönderemez, müşteri girer (Tebliğ m.10/22). Finansal işlemde, işlem bilgisiyle birlikte gösterilen ve alıcı ya da tutar değişince geçersiz olan bir işlem doğrulama kodu üretilir, müşterinin onayı bununla alınır (Tebliğ m.10/13). Kuruluşun mobil uygulamasını etkinleştirmiş müşteride SMS ile gelen kod, oturum açarken ve işlem doğrularken sahip olunan bileşen sayılmaz; uygulama kurulurken, etkinleştirilirken ya da kullanılamaz hâldeyken kullanılabilir (Tebliğ m.10/20). SIM kartını ya da işletmecisini değiştiren müşteride, müşteri değişikliği açıkça teyit etmedikçe 90 gün boyunca SIM karta dayalı yöntem kullanılamaz (Tebliğ m.10/21). Kimlik belgesi yerine geçen belgelerdeki bilgi ve anne kızlık soyadı kimlik doğrulamada kullanılamaz (Tebliğ m.10/16). Başarısız denemeler belirli sayıyı aşınca erişim bloke edilir, hatanın kullanıcı adında mı parolada mı olduğu söylenmez, işlem yapılmayan oturum belirli süre sonra kapatılır (Tebliğ m.10/7). Mobil uygulama müşterinin sahip olduğu bileşen olarak etkinse şu işlemlerde tek bileşen yeter (Tebliğ m.10/26): yalnız uygulamadan müşteri ve hesap bilgisi görüntüleme; göndereni ile alıcısı aynı ödeme; müşterinin talimatıyla düzenli ödeme; daha önce tanımlanmış güvenli alıcılar listesindeki alıcıya ödeme; düzenlemelerin güçlü kimlik doğrulamayı zorunlu tutmadığı ve kuruluşun risk değerlendirmesiyle karar verdiği öbür ödemeler. Bu ayrık yalnız genel kuralı (Tebliğ m.10/8) gevşetir. Uzaktan sözleşme kurulduktan sonra 5549 sayılı Kanuna göre kimlik tespiti gerektiren ödeme (sınırlar odeme.masak.kimlik_tespiti kuralındadır) elektronik kanaldan başlatılırsa, gönderen ile alıcı aynı olsa da güçlü kimlik doğrulama kullanılır; bunun zorunlu olmaması için müşterinin onayının sözleşmeyle ya da güvenli yöntemle alınmış olması ve alıcının güvenli alıcılar listesinde bulunması birlikte aranır, 5549'dan doğan yükümlülükler saklıdır (Tebliğ m.10/9, 10/12). Düzenli ödeme talimatı verilirken, hassas müşteri verisine erişilirken ve güvenli alıcılar listesi, tek bileşenle yapılabilecek işlemler listesi ya da ödeme ve doğrulama aracının ulaştırıldığı telefon ve adres gibi bilgiler değiştirilirken de güçlü kimlik doğrulama kullanılır (Tebliğ m.10/10–11). Uygulamadaki ilk oturumda ya da güçlü kimlik doğrulamayla açılan son oturumun üzerinden 90 günden fazla geçmişse güçlü kimlik doğrulama esastır (Tebliğ m.10/26). Telefonla yapılan işlemlerde, finansal olmayanlar dâhil, güçlü kimlik doğrulama esastır (Tebliğ m.10/27). Anonim ön ödemeli araçta güçlü kimlik doğrulama zorunlu değildir (Tebliğ m.10/15). Tek bileşenli işlemi ya da gereken yerde güçlü kimlik doğrulama sunulmadan yapılan işlemi müşterinin yaptığını kuruluş ispatlar (Tebliğ m.10/14, 10/26). Uzaktan kimlik tespitinde, TCMB'nin uygun bulduğu merkezî yapı kullanılmıyorsa, başlıca şunlar yapılır: kimlik belgesi (bu Tebliğde yalnız T.C. kimlik kartı, Tebliğ m.3/1-bbbb) esas olarak yakın alan iletişimiyle (NFC) doğrulanır, belgenin kontrolü kesintisiz kaydedilir, kişiye çevrim içi gerçek zamanlı canlılık testi yapılır, yüzü belgedeki fotoğrafla biyometrik olarak karşılaştırılır, biyometrik veri için onayı ve açık rızası kaydedilir; NFC ile doğrulama yapılamazsa kimlik kartında Tebliğ m.22/1-c'deki yöntemler uygulanır (Tebliğ m.22/1); bunlara ek olarak, sürekli iş ilişkisi kurulmadan önce ilk finansal hareketin kişinin başka bir finansal kuruluştaki hesabından yapılması zorunludur, o kuruluşta müşterinin tanınmasına ilişkin esaslar uygulanıyor olmalıdır (MASAK Genel Tebliği, Sıra No: 19, m.6/4). Kimlik kartıyla yapılan tespitte alınan adres ve kimlik bilgileri ayrıca Nüfus ve Vatandaşlık İşleri Genel Müdürlüğünün kimlik paylaşım sisteminden teyit edilir (aynı Genel Tebliğ, m.4/A-1). Bu maddenin şartlarına uyulmadan bu yolla sözleşme kurulamaz (Tebliğ m.22/10); hangi işlemde bu yöntemin zorunlu olmadığı Tebliğ m.22/3'tedir ve MASAK Genel Tebliği (Sıra No: 19) öncelikle uygulanır (Tebliğ m.22/14). Türk uyruklu olmayan gerçek kişinin uzaktan kimlik tespiti, ICAO 9303 standardına uygun, NFC özellikli pasaportla (Tebliğ m.22/16), pasaportla uzaktan kimlik tespiti konusunda özel eğitim verilmiş personelin görüntülü görüşmesiyle yapılabilir (MASAK Genel Tebliği, Sıra No: 19, tr://teblig/38566/m4-c). Pasaport yongasındaki kimlik bilgilerinin pasaporttakilerle eşleştiği NFC ile doğrulanamazsa uzaktan kimlik tespitiyle iş ilişkisi kurulamaz (38566 m.4/C). Kuruluş, riskli olarak belirlediği ülkelerin vatandaşını bu yolla müşteri kabul edemez; bu yolla edinilen müşteri yüksek risk grubundadır, adresi teyit edilmeden para transferi ve nakit çekim yapılamaz, hesapta başka işlem gerçekleştirilmeden önce kimlik bilgileriyle uyumlu bir banka hesabından ya da banka veya kredi kartından doğrulama transferi tamamlanır; hesaba para yalnız kişinin yurt dışında kendi adına açılmış banka hesaplarından gelir, yurt dışına da yalnız kendi adına açılmış banka hesaplarına çıkar (38566 m.6/2'ye göre yüz yüze kimlik tespiti yapılırsa bu sınır kalkar). Bunlar ve kalan koşullar 38566 m.4/C'dedir. Tebliğ m.10 ve 22'nin bazı hükümleri 4/9/2026'da değişti (RG 4/9/2026-33360). Banka ve kredi kartlarında 5464 sayılı Kanunun ve düzenlemelerinin yer verdiği hususlara 6493 ve bu Tebliğ uygulanmaz (m.24/1; Tebliğ m.31/3). Kural izinli kuruluşun görevini anlatır (izin: odeme.izin.odeme_hizmeti_tcmb_izni); ödemesini lisanslı bir sağlayıcıyla alan mağaza bu kapsamda değildir. Bankalar (5411 kapsamında, sektor: bankacilik) bu kuralın kapsamı dışındadır: Tebliğ m.10 ve 22 onlara uygulanmaz (Tebliğ m.31/2); bu, bankaların kimlik doğrulama yükümlülüğü bulunmadığı anlamına gelmez. Posta ve Telgraf Teşkilatı Anonim Şirketi ise Tebliğ m.16 dışında bu Tebliğe tabidir (Tebliğ m.31/1). Tebliğe aykırı davranan kuruluşa, ayrı bir cezası yoksa, idari para cezası verilir (m.27/1; Kanunda yazan tutar 40.000–900.000 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7; menfaat ya da zarar varsa onun en az iki katı).\n"
+    },
+    {
+      "alan": "odeme",
       "baslik": "Elektronik para ihracı yalnız bankalar, PTT ve izinli elektronik para kuruluşlarınca yapılabilir; Bankadan (TCMB) izin",
       "celiski_notu": null,
       "celiski_taramasi": "kismi",
@@ -5527,6 +5855,224 @@
       "yukumluluk": "Sistem işleticisi, ödeme kuruluşu ve elektronik para kuruluşu, 6493 sayılı Kanunda yer alan hususlar ile ilgili belgeleri ve kayıtları en az on yıl süreyle güvenli ve istenildiği an erişime imkân sağlayacak şekilde yurt içinde saklar (m.23/1 birinci cümle). Bu yükümlülük doğrudan KANUNDAN doğar; yönetmeliğe ya da Bankanın (TCMB) düzenlemesine bağlı değildir. Sistem işleticisinin faaliyetlerini yürütmede kullandığı bilgi sistemleri ve bunların yedekleri de Kanun gereği yurt içinde tutulur (m.23/1 ikinci cümle). Ödeme kuruluşu ve elektronik para kuruluşunun faaliyetlerini yürütmede kullandıkları bilgi sistemlerine ilişkin usul ve esasları ise Banka belirler (m.23/1 üçüncü cümle). Bankanın Tebliği bu kuruluşların birincil ve ikincil sistemleri ile veri yedekleme merkezlerini, ödeme işlemi için dış hizmet verenin sistem ve yedeklerini de yurt içinde tutmayı zorunlu kılar (tr://teblig/39081/m21). Göndereni ya da alıcısı yurt dışında olan ödemede TCMB izinli yabancı iş ortağının sistemi, bütün işlemler kuruluşun sisteminden geçer ve denetim izini kuruluş tutarsa yurt dışında olabilir (tr://yonetmelik/39080/m19). Bulut yurt içinde kurulu olur; müşteri verisi, kişisel veri ya da rekabete duyarlı veri (ücret, komisyon, faiz gibi) için yalnız kuruluşa ayrılmış özel bulut ya da Tebliğ m.16/7'deki koşullarla topluluk bulutu olabilir; müşteri verisi içermeyen test ve geliştirme ortamı, güvenlik tedbirleri alınırsa, bu sınırların dışındadır. Saklama yükümlülüğü projenin tüm verisini ya da tüm sistemlerini değil, 6493 sayılı Kanunda yer alan hususlarla ilgili belge ve kayıtları (ör. ödeme işlemi ve hesap kayıtları, sözleşmeler, izin ve denetim belgeleri) kapsar; yurt dışı taraflı işlemde yalnız gereken veri, yurt içindeki kaydı kalmak üzere, müşterinin talep ya da talimatıyla yurt dışına verilebilir (Tebliğ m.21/4; 6698 m.9 saklıdır). On yıl, Kanunda öngörülen en az saklama süresidir: bu belge ve kayıtlar kişisel veri içerse de süre dolmadan imha edilemez; Kanun, sürenin hangi andan başladığını yazmaz. On yıl dolsa da kimlik tespiti belgeleri hesap kapandıktan, hesap yoksa son işlemden sonra sekiz yıl (tr://yonetmelik/200713012/m46), temsilci belgeleri temsilcilik bittikten sonra en az on yıl (39080 m.18) saklanır. Kanundaki saklama yükümlülüğüne (m.23/1) uymamak m.31/1'e göre bir yıldan üç yıla kadar hapis ve beş yüz günden bin beş yüz güne kadar adli para cezası gerektiren suçtur. Sınır: sistem işleticiliği (6493 m.4-5) bu kuralın tetiğinde olmaz, profilde alanı da yoktur: kuralın dönmemesi sistem işleticisinin yükümlülüğü bulunmadığı anlamına gelmez. Bankalar (5411 kapsamında, sektor: bankacilik) bu kuralın kapsamı dışındadır: m.23/1 bankaları yükümlüler arasında saymaz; bu, bankaların kayıt saklama yükümlülüğü bulunmadığı anlamına gelmez.\n"
     },
     {
+      "alan": "odeme",
+      "baslik": "MASAK: işlemden önce kimlik tespiti",
+      "celiski_notu": null,
+      "celiski_taramasi": "kismi",
+      "dayanaklar": [
+        {
+          "alinti": "Yükümlü: Bankacılık, sigortacılık, bireysel emeklilik, sermaye piyasaları, ödünç para verme ve diğer finansal hizmetler",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "4ff44ea3c196798635a2ac992d0eb6be3d80edce22534b99ef8cebd52661de9d",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/5549/m2/f1/b-d"
+        },
+        {
+          "alinti": "Yükümlüler, müşterinin tanınmasına ilişkin esaslar kapsamında; kendileri nezdinde yapılan veya aracılık ettikleri işlemlerde işlem yapılmadan önce, işlem yapanlar ile nam veya hesaplarına işlem yapılanların kimliklerini tespit etmek ve gerekli diğer tedbirleri almak zorundadır.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "d6fb9338419269047b95447b9d1a595ae25338439c7b334a932618e815402871",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/5549/m3/f1"
+        },
+        {
+          "alinti": "kimlik tespitini gerektiren işlem türleri, bunların parasal sınırları ile müşterinin tanınmasına ilişkin ve konuyla ilgili diğer usûl ve esaslar yönetmelikle belirlenir.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "d6fb9338419269047b95447b9d1a595ae25338439c7b334a932618e815402871",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/5549/m3/f2"
+        },
+        {
+          "alinti": "3 ve 6 ncı maddeleri kapsamındaki yükümlülüklerden herhangi birini ihlâl eden yükümlülere otuz bin Türk lirası",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "db57ed33cefba4ddd8cc66e1a91e8a4888053188c4c042165c82470536a67014",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/5549/m13/f1"
+        }
+      ],
+      "durum": "ajan_incelemeli",
+      "ilgili": [
+        "odeme.masak.supheli_islem",
+        "odeme.masak.muhafaza_ve_bilgi",
+        "odeme.guvenlik.kimlik_dogrulama"
+      ],
+      "kimlik": "odeme.masak.kimlik_tespiti",
+      "lisans_gerektirir": false,
+      "parametreler": [],
+      "surum": 3,
+      "tetik": {
+        "herhangi": [
+          {
+            "odeme_hizmeti_sunma": true
+          },
+          {
+            "elektronik_para_ihraci": true
+          },
+          {
+            "sektor": "bankacilik"
+          }
+        ]
+      },
+      "veri_yeri_etkisi": null,
+      "yukumluluk": "5549 sayılı Kanunun yükümlü saydığı kişi, kendisinde yapılan ya da aracılık ettiği işlemden önce, işlemi yapanın ve adına ya da hesabına işlem yapılanın kimliğini tespit eder, gerekli öbür tedbirleri alır (m.3/1). Bankalar, ödeme kuruluşları ve elektronik para kuruluşları ile bunların şube, acente, temsilci, ticari vekil ve benzeri bağlı birimleri yükümlüdür (tr://yonetmelik/200713012/m4). Kimlik şu hâllerde tespit edilir (Yönetmelik m.5/1): (a) sürekli iş ilişkisi kurulurken (ör. hesap açılırken) tutar gözetmeksizin; (b) işlem tutarı ya da birbiriyle bağlantılı işlemlerin toplamı 370.000 TL veya üzerindeyse (kripto varlık hizmet sağlayıcıda sınır 30.000 TL'dir); (c) elektronik transferde bu tutar 30.000 TL veya üzerindeyse; (d) şüpheli işlem bildirimini gerektiren durumda tutar gözetmeksizin; (e) önceden alınan kimlik bilgisinin yeterliliği ya da doğruluğu şüpheliyse tutar gözetmeksizin. İki tutar da 7/10/2026'da değişti (RG 7/10/2026-33393). Elektronik transfer, başka bir finansal kuruluştaki alıcıya yapılan gönderimdir (Yönetmelik m.3/1-e): aynı kuruluş içinde, ör. cüzdandan cüzdana aktarımda sınır (b) bendindekidir. Kimlik bilgisi alınır ve doğruluğu teyit edilir; tespit, iş ilişkisi kurulmadan ya da işlem yapılmadan önce tamamlanır; işlemin gerçek faydalanıcısını ortaya çıkarmak için gerekli tedbirler de alınır (Yönetmelik m.5/1–2, 17/A). Gerçek kişide alınacak bilgiler ve teyit belgeleri Yönetmelik m.6'dadır. Banka, ödeme ve elektronik para kuruluşu, sürekli iş ilişkisi kurarken müşteriden başkası hesabına hareket edip etmediğine ilişkin yazılı beyan da alır; beyan sözleşmede ya da ayrı bir formda olabilir (Yönetmelik m.3/1-f, 17/1). Kimlik tespit edilemezse ya da iş ilişkisinin amacı hakkında yeterli bilgi alınamazsa iş ilişkisi kurulmaz, istenen işlem yapılmaz; isimsiz ya da hayalî isme hesap açılamaz (Yönetmelik m.22/1). (e) bendindeki şüphe üzerine gereken tespit ve teyit yapılamazsa iş ilişkisi sona erdirilir (Yönetmelik m.22/2). Kimliği daha önce usulünce tespit edilmiş müşterinin sürekli iş ilişkisindeki, kimlik tespiti gerektiren sonraki yüz yüze işleminde bilgiler kayıttakiyle karşılaştırılır, evraka işlemi yapanın adı soyadı yazılır ve imza örneği alınır. Banka, ödeme ve elektronik para kuruluşu, kimliği internet ya da mobil kanaldan veya müşterinin kayıtlı ve önceden doğrulanmış cep telefonuna kısa mesajla (SMS) gönderdiği tek kullanımlık kodla doğrularsa imza örneği almayabilir; doğrulama işlemin niteliğine ve riskine uygun olur, işlemi yapanın o müşteri olduğuna yeterli güvence verir ve yetkisiz işleme karşı güvenlik tedbiri içerir. Sonraki işlem yüz yüze olmayan sistemde yapılırsa müşterinin kimliğini doğrulayan ve bilgisini güncel tutan tedbirler alınır (Yönetmelik m.16). Uzaktan kimlik tespiti, yükümlünün kendi mevzuatı yüz yüze gelmeden sözleşme kurulmasına izin veriyorsa, gerçek kişi ya da ticaret siciline kayıtlı tüzel kişiyle sürekli iş ilişkisi kurulurken kullanılabilir (Yönetmelik m.6/A; ödeme ve elektronik para kuruluşundaki yöntem odeme.guvenlik.kimlik_dogrulama kuralındadır). Basitleştirilmiş tedbir ancak Hazine ve Maliye Bakanlığının izin verdiği işlemde uygulanabilir; aklama ya da terörün finansmanı riski oluşabilecekse uygulanamaz (Yönetmelik m.26). Kural izinli kuruluş ile bankayı anlatır; izinsiz ödeme hizmeti ayrıca suçtur (odeme.izin.odeme_hizmeti_tcmb_izni). Ödemesini lisanslı bir sağlayıcıyla alan mağaza ya da yazılım projesi bu nedenle yükümlü olmaz; ama Yönetmelik m.4/1 başka işleri de sayar (ör. kripto varlık hizmeti, taşınmaz ya da mücevher ticareti, orta ya da daha büyük ölçekli pazar yeri): işiniz o listedeyse listedeki sınırıyla size de uygulanır. Kimlik tespiti yükümlülüğünü (m.3) ihlal eden yükümlüye idari para cezası verilir (m.13/1; Kanunda yazan tutar 30.000 TL, her yıl yeniden değerleme oranında artar: 5549 m.28); banka, ödeme ve elektronik para kuruluşunda ceza, işlem tutarının yüzde beşinden az olmamak üzere iki kat uygulanır; yıllık toplamın sınırı m.13/5'tedir.\n"
+    },
+    {
+      "alan": "odeme",
+      "baslik": "MASAK: kayıtların saklanması ve bilgi verme",
+      "celiski_notu": null,
+      "celiski_taramasi": "kismi",
+      "dayanaklar": [
+        {
+          "alinti": "belgeleri düzenleme tarihinden, defter ve kayıtları son kayıt tarihinden, kimlik tespitine ilişkin belgeleri ise son işlem tarihinden itibaren sekiz yıl süreyle muhafaza ve istenmesi halinde yetkililere ibraz etmekle yükümlüdür.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "8e45f61b5333bed0443f3dabc80e4d997c73270063fed747a8e387512515310e",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/5549/m8/f1"
+        },
+        {
+          "alinti": "Başkanlık ve denetim elemanları tarafından istenilecek her türlü bilgi, belge ve bunlara ilişkin her türlü ortamdaki kayıtları, bu kayıtlara erişimi sağlamak veya okunabilir hale getirmek için gerekli tüm bilgi ve şifreleri tam ve doğru olarak vermek ve gerekli kolaylığı sağlamakla yükümlüdür.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "6b0ac62aeb1b8cc3dec276013c3791d9eb8010b38cb00c82a477a5bdbec46c93",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/5549/m7/f1"
+        },
+        {
+          "alinti": "savunma hakkına ilişkin hükümler saklı kalmak kaydıyla, özel kanunlarda yazılı hükümleri ileri sürerek bilgi ve belge vermekten kaçınamazlar.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "6b0ac62aeb1b8cc3dec276013c3791d9eb8010b38cb00c82a477a5bdbec46c93",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/5549/m7/f2"
+        },
+        {
+          "alinti": "Yükümlü: Bankacılık, sigortacılık, bireysel emeklilik, sermaye piyasaları, ödünç para verme ve diğer finansal hizmetler",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "4ff44ea3c196798635a2ac992d0eb6be3d80edce22534b99ef8cebd52661de9d",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/5549/m2/f1/b-d"
+        },
+        {
+          "alinti": "Bu Kanunun 4 üncü maddesinin ikinci fıkrası ile 7 ve 8 inci maddelerindeki yükümlülükleri ihlâl eden kimse bir yıldan üç yıla kadar hapis ve beşbin güne kadar adlî para cezası ile cezalandırılır.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "5e451662dd9c5735609508e72feae35eac48fa60ad38cd13592ab102e8893a3c",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/5549/m14/f1"
+        }
+      ],
+      "durum": "ajan_incelemeli",
+      "ilgili": [
+        "odeme.masak.kimlik_tespiti",
+        "odeme.masak.supheli_islem",
+        "odeme.kayit.yurt_ici_saklama",
+        "kvkk.imha.sebeplerin_ortadan_kalkmasi"
+      ],
+      "kimlik": "odeme.masak.muhafaza_ve_bilgi",
+      "lisans_gerektirir": false,
+      "parametreler": [
+        {
+          "ad": "muhafaza_suresi",
+          "birim": "yil",
+          "deger": 8,
+          "olcum_baslangici": null
+        }
+      ],
+      "surum": 2,
+      "tetik": {
+        "herhangi": [
+          {
+            "odeme_hizmeti_sunma": true
+          },
+          {
+            "elektronik_para_ihraci": true
+          },
+          {
+            "sektor": "bankacilik"
+          }
+        ]
+      },
+      "veri_yeri_etkisi": null,
+      "yukumluluk": "Yükümlü (bankalar, ödeme kuruluşları ve elektronik para kuruluşları da yükümlüdür), 5549 sayılı Kanunla getirilen yükümlülüklerine ve işlemlerine ilişkin her ortamdaki belgeyi düzenleme tarihinden, defter ve kaydı son kayıt tarihinden, kimlik tespiti belgesini son işlem tarihinden itibaren sekiz yıl saklar ve istenirse yetkililere ibraz eder (m.8/1). Hesapla ilgili kimlik tespiti belgesinde sekiz yıl, hesabın kapatıldığı tarihte başlar (tr://yonetmelik/200713012/m46). Şüpheli işlem bildiriminin ve uyum görevlisine yapılan dâhili bildirimin belge ve kayıtları, bildirimin ekleri ve bildirmeme kararının yazılı gerekçesi de saklanır (Yönetmelik m.46/2). Belge ve kayıt kişisel veri içerse de bu süre dolmadan imha edilemez. Başka bir kanun daha uzun süre istiyorsa o süre de işler: banka, aldığı yazıları ve faaliyetleriyle ilgili belgeleri on yıl saklar (5411 sayılı Kanun m.42); ödeme ve elektronik para kuruluşu, 6493 sayılı Kanunda yer alan hususlarla ilgili belge ve kayıtları en az on yıl yurt içinde saklar (odeme.kayit.yurt_ici_saklama). MASAK ve denetim elemanları isterse, her türlü bilgi, belge ve kayıt, kayda erişmek ya da onu okunur kılmak için gerekli bilgi ve şifrelerle birlikte, istenen usul, şekil ve sürede gecikmeksizin, tam ve doğru verilir, gerekli kolaylık sağlanır (m.7/1; Yönetmelik m.31/1). Savunma hakkı saklı kalmak üzere, özel kanunlardaki hükümler ileri sürülerek bilgi ve belge vermekten kaçınılamaz (m.7/2). Bu ikinci görev yalnız yükümlüleri değil, kendisinden istenen kamu kurumunu, gerçek ve tüzel kişiyi, tüzel kişiliği olmayan kuruluşu da bağlar. Bilgi ve belge acil hâller dışında yazıyla istenir ve en az yedi gün süre verilir; sözlü istek yazıyla teyit edilir (Yönetmelik m.31/4). Yükümlü, yerinde denetimde bilgi işlem sisteminin tamamını denetimin amacına uygun olarak denetim elemanlarına açar ve verilerin güvenliğini sağlar (Yönetmelik m.31/3). Saklama ve ibraz (m.8) ya da bilgi verme (m.7) yükümlülüğünü ihlal etmek bir yıldan üç yıla kadar hapis ve beş bin güne kadar adli para cezası gerektiren suçtur (m.14/1). Kural izinli kuruluş ile bankayı anlatır; Yönetmelik m.4/1'in saydığı başka işlerde de (ör. kripto varlık hizmeti, taşınmaz ya da mücevher ticareti) saklama yükümlülüğü vardır.\n"
+    },
+    {
+      "alan": "odeme",
+      "baslik": "MASAK: şüpheli işlem bildirimi ve gizliliği",
+      "celiski_notu": null,
+      "celiski_taramasi": "kismi",
+      "dayanaklar": [
+        {
+          "alinti": "işlemlere konu malvarlığının yasa dışı yollardan elde edildiğine veya yasa dışı amaçlarla kullanıldığına dair herhangi bir bilgi, şüphe veya şüpheyi gerektirecek bir hususun bulunması halinde bu işlemlerin yükümlüler tarafından Başkanlığa bildirilmesi zorunludur.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "4be9542d8ebc1278fc2db489f725c96ed1f56c17029243c646c24ba92c47ab76",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/5549/m4/f1"
+        },
+        {
+          "alinti": "Yükümlüler, Başkanlığa şüpheli işlem bildiriminde bulunulduğunu, yükümlülük denetimi ile görevlendirilen denetim elemanları ile yargılama sırasında mahkemeler dışında, işleme taraf olanlar dahil hiç kimseye açıklayamazlar.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "4be9542d8ebc1278fc2db489f725c96ed1f56c17029243c646c24ba92c47ab76",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/5549/m4/f2"
+        },
+        {
+          "alinti": "Yükümlü: Bankacılık, sigortacılık, bireysel emeklilik, sermaye piyasaları, ödünç para verme ve diğer finansal hizmetler",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "4ff44ea3c196798635a2ac992d0eb6be3d80edce22534b99ef8cebd52661de9d",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/5549/m2/f1/b-d"
+        },
+        {
+          "alinti": "4 üncü maddesinin birinci fıkrasında yer alan yükümlülüklerini ihlâl eden yükümlülere elli bin Türk lirası idari para cezası verilir.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "db57ed33cefba4ddd8cc66e1a91e8a4888053188c4c042165c82470536a67014",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/5549/m13/f1"
+        },
+        {
+          "alinti": "Bu Kanunun 4 üncü maddesinin ikinci fıkrası ile 7 ve 8 inci maddelerindeki yükümlülükleri ihlâl eden kimse bir yıldan üç yıla kadar hapis ve beşbin güne kadar adlî para cezası ile cezalandırılır.",
+          "dogrulama_kaynagi": "arsiv_tohum",
+          "dogrulama_tarihi": "2026-12-15",
+          "metin_sha256": "5e451662dd9c5735609508e72feae35eac48fa60ad38cd13592ab102e8893a3c",
+          "tertip": "5",
+          "tr_uri": "tr://kanun/5549/m14/f1"
+        }
+      ],
+      "durum": "ajan_incelemeli",
+      "ilgili": [
+        "odeme.masak.kimlik_tespiti",
+        "odeme.masak.muhafaza_ve_bilgi"
+      ],
+      "kimlik": "odeme.masak.supheli_islem",
+      "lisans_gerektirir": false,
+      "parametreler": [],
+      "surum": 3,
+      "tetik": {
+        "herhangi": [
+          {
+            "odeme_hizmeti_sunma": true
+          },
+          {
+            "elektronik_para_ihraci": true
+          },
+          {
+            "sektor": "bankacilik"
+          }
+        ]
+      },
+      "veri_yeri_etkisi": null,
+      "yukumluluk": "Yükümlü (bankalar, ödeme kuruluşları ve elektronik para kuruluşları da yükümlüdür: tr://yonetmelik/200713012/m4), kendisinde ya da aracılığıyla yapılan veya yapılmaya teşebbüs edilen işleme konu malvarlığının yasa dışı yollardan elde edildiğine ya da yasa dışı amaçlarla kullanıldığına dair bilgi, şüphe veya şüpheyi gerektirecek bir husus varsa, işlemi MASAK'a (Malî Suçları Araştırma Kurulu Başkanlığı) bildirir (m.4/1). Bildirim tutar gözetilmeksizin yapılır; terör eylemi, terör örgütü ya da terörün finansmanıyla bağlantı şüphesi de bunun içindedir (Yönetmelik m.27/1–2). Yükümlü gerekiyorsa yetki ve imkânı ölçüsünde araştırma yapar, Şüpheli İşlem Bildirim Formunu doldurur ve şüphenin oluştuğu tarihten itibaren en geç on iş günü içinde bildirir; sonradan yeni bilgi ya da bulgu elde ederse gecikmeksizin ek bildirim yapar (Yönetmelik m.28/1–3). Kimlik tespit edilemediği ya da iş ilişkisinin amacı yeterince öğrenilemediği için kurulmayan iş ilişkisinin ve yapılmayan işlemin, kimlik bilgisindeki şüphe üzerine gereken tespit ve teyit yapılamadığı için sona erdirilen iş ilişkisinin şüpheli işlem olup olmadığı ayrıca değerlendirilir (Yönetmelik m.22/3). Tüzel kişide bildirimi kanuni temsilci ya da onun yetkili kıldığı kişi, uyum görevlisi atanmışsa uyum görevlisi yapar (Yönetmelik m.27/2). İşlem devamlı bilgi verme kapsamında bildirilmiş olsa da şüpheli işlem bildirimi ayrıca yapılır (Yönetmelik m.27/4). Bildirim yapıldığı, işlemin tarafları dâhil hiç kimseye açıklanamaz; yükümlülük denetimiyle görevli denetim elemanları ile yargılama sırasında mahkemeler bunun dışındadır (m.4/2). Bildirimin yapılacağı da söylenemez ve yasak, bildirimi öğrenen personeli de bağlar (Yönetmelik m.29/1–2): müşteriye giden mesaj ya da ekran da bunu açıklayamaz. Uyum görevlisi atanan yükümlüde uyum görevlisine yapılan dâhili bildirimler de gizlilik kapsamındadır (Yönetmelik m.29/2). Müşteri hakkında bildirim yapıldığı bilgisi yurt dışındaki merkeze, şubeye, acenteye, temsilciye, ticari vekile ve benzeri bağlı birime de hiçbir şekilde verilemez (Yönetmelik m.29/3). Kural izinli kuruluş ile bankayı anlatır; Yönetmelik m.4/1'in saydığı başka işlerde de (ör. kripto varlık hizmeti, taşınmaz ya da mücevher ticareti) aynı yükümlülük vardır. Bildirim yükümlülüğünü (m.4/1) ihlal eden yükümlüye idari para cezası verilir (m.13/1; Kanunda yazan tutar 50.000 TL, her yıl yeniden değerleme oranında artar: 5549 m.28); banka, ödeme ve elektronik para kuruluşunda ceza, işlem tutarının yüzde beşinden az olmamak üzere iki kat uygulanır; yıllık toplamın sınırı m.13/5'tedir. Bildirimin gizliliğini (m.4/2) ihlal etmek bir yıldan üç yıla kadar hapis ve beş bin güne kadar adli para cezası gerektiren suçtur (m.14/1).\n"
+    },
+    {
       "alan": "ticari_ileti",
       "baslik": "Ticari elektronik iletinin içeriği: onaya uygunluk ve iletide bulunması gereken bilgiler",
       "celiski_notu": null,
@@ -5774,7 +6320,7 @@
   "saklama_sozlugu": {
     "kayitlar": [
       {
-        "ad": "E-ticaret işleminin kaydı ve belgesi (sipariş, sözleşme gibi)",
+        "ad": "E-ticaret işleminin kaydı ve belgesi (sipariş, sözleşme, cayma, teslimat gibi)",
         "kayit": "eticaret_islem_kaydi",
         "kurallar": [
           {
@@ -5986,7 +6532,7 @@
         "suresiz": "metinde"
       },
       {
-        "ad": "Ödeme ya da elektronik para kuruluşunun müşteri kimlik tespiti belgesi",
+        "ad": "Banka, ödeme ya da elektronik para kuruluşunun kimlik tespiti ve MASAK kaydı",
         "kanun_suresi_de_isler": true,
         "kayit": "kimlik_tespiti_belgesi",
         "kurallar": [
@@ -5996,6 +6542,14 @@
               "tr://yonetmelik/200713012/m46"
             ],
             "kimlik": "odeme.kayit.yurt_ici_saklama",
+            "parametreler": []
+          },
+          {
+            "adresler": [
+              "tr://kanun/5549/m8/f1",
+              "tr://yonetmelik/200713012/m46"
+            ],
+            "kimlik": "odeme.masak.muhafaza_ve_bilgi",
             "parametreler": []
           }
         ],
@@ -6074,12 +6628,8 @@
         "adres": "tr://kanun/5651/m7"
       },
       {
-        "ad": "Suç gelirleri mevzuatındaki işlem kaydı ve öbür yükümlülerin kimlik kaydı",
+        "ad": "Suç gelirleri mevzuatındaki öbür yükümlülerin kaydı",
         "adres": "tr://kanun/5549/m8"
-      },
-      {
-        "ad": "Mesafeli satışta bilgilendirme, cayma ve teslimat belgesi",
-        "adres": "tr://yonetmelik/20237/m20"
       }
     ]
   },

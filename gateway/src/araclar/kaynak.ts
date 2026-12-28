@@ -6,7 +6,7 @@
 // Yönlendirme (`depth: "full"`, `max_tokens: 8000`; metin bu bütçeyi aşarsa kesilir ve belge `devam_imleci` taşır, ama bir kaynak okumasında imleç
 // girdisi yoktur: devam için ilgili araç (`karar_getir`/`mevzuat_getir`) aynı adresle çağrılır):
 //   kanun, yonetmelik/teblig/cbk/khk/mulga → mevzuat_getir zinciri (`mevzuatGetirZarfi`)
-//   rg               → günün fihristi, sonra `kalem_getir` (`rgKalemZarfi`); RG kalem metni için ayrı bir araç YOKTUR. Adres `resmi_gazete_ara` ile aynı sınırlarda
+//   rg               → günün fihristi, sonra `kalem_getir` (`rgKalemZarfi`); aynı okuyucuyu `mevzuat_getir(tr_uri)` de çağırır. Adres `resmi_gazete_ara` ile aynı sınırlarda
 //                      denetlenir (1920-01-01 ≤ tarih ≤ bugün İstanbul; mükerrer 1–999999; sıra 0–9999): aşılırsa `KaynakHatasi`. Uzun metin bölüm bölüm
 //                      okunur (`…/b2`, `…/b3`): sıradaki adres künyede (`sonraki_bolum`) ve nottadır; olmayan bölüm girdi hatasıdır (kaç bölüm olduğunu söyler).
 //   yargitay/danistay/yerel/istinaf/aym → karar_getir zinciri (`kararGetirZarfi`; künye önbelleğinden ya da aramayla çözülür)
@@ -30,11 +30,11 @@ import type { AracBaglami } from "./baglam";
 import { kararGetirZarfi } from "./karar";
 import { mevzuatGetirZarfi } from "./mevzuat";
 import { hataSonucu } from "./ortak";
-import { rgAdresiGecerliMi, RG_MUKERRER_AZAMI, RG_SIRA_AZAMI, rgKalemZarfi } from "./resmi-gazete";
+import { rgAdresiCoz, rgAdresiGecerliMi, RG_MAX_TOKEN, RG_MUKERRER_AZAMI, RG_SIRA_AZAMI, rgKalemZarfi } from "./resmi-gazete";
 
 export const KAYNAK_SABLONU = "tr://{+yol}";
 export const KAYNAK_MIME = "application/json";
-export const KAYNAK_MAX_TOKEN = 8000;
+export const KAYNAK_MAX_TOKEN = RG_MAX_TOKEN;
 
 const GECERSIZ_ADRES =
   "Geçersiz kaynak adresi: tr:// ile başlayan kanonik bir adres gerekir (küçük harf, sondaki / ve sorgu olmadan). " +
@@ -60,8 +60,7 @@ export async function trKaynaginiOku(uri: string, ctx: FederasyonBaglami): Promi
 
   if (ayr.tur === "kanun" || (DIGER_MEVZUAT_TURLERI as readonly string[]).includes(ayr.tur)) return mevzuatGetirZarfi(ctx, girdi);
   if (ayr.tur === "rg") {
-    const p = ayr.parcalar;
-    const adres = { tarih: p["tarih"]!, mukerrer: p["mukerrer"] === undefined ? null : Number(p["mukerrer"]), sira: Number(p["sira"]), bolum: p["bolum"] === undefined ? null : Number(p["bolum"]) };
+    const adres = rgAdresiCoz(ayr.parcalar);
     if (!rgAdresiGecerliMi(adres, istanbulZamani(saatAl(ctx).simdi()).slice(0, 10))) throw new KaynakHatasi(GECERSIZ_RG_ADRESI);
     return rgKalemZarfi(ctx, adres, istek, girdi);
   }

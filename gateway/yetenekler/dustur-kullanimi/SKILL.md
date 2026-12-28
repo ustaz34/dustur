@@ -46,7 +46,8 @@ Birden çok madde, atıf ya da aramayı tek istekte toplayın: `toplu_sorgu(belg
 - Karar sorularını `toplu_sorgu` içinde toplayın. Bir çağrıda en çok üç canlı karar isteği gider; yetişmeyen iş `kalanlar` alanında döner, onu aynen yeniden gönderin. Aynı bağlantıda tek toplu iş koşar: ikincisi yapılmadan döner.
 - Koşut dağıtılabilecek işler: `mevzuat_ara` ve `mevzuat_getir`, `kurum_karari_ara`, yalnız makale için `karsi_tez_tara(konu:"tahliye taahhüdü",bolumler:["doktrin"])`. Bunlar karar sınırından harcamaz, ama her kaynağın kendi sırası vardır.
 - Bölüm yazılmayan `karsi_tez_tara` ve karar atfı taşıyan `kunye_dogrula` canlı karar da arar: karar işi sayın.
-- Arşiv, konu aramasında canlının yerine geçmez: sözü yalnız daha önce açılmış kararlarda arar. Numarası bilinen eski karar oradan istenebilir: `karar_ara(esas_no:"2020/1234",daire:"3. Hukuk Dairesi",nereden:"arsiv")`.
+- Numarası bilinen kararı konuyla aramayın, önce arşivden isteyin: `karar_ara(esas_no:"2020/1234",nereden:"arsiv")`. Arşiv, ortak karar sınırından harcamaz. Daire bilinmese de olur, biliniyorsa `daire` alanına yazın. Aynı numara birçok dairede bulunabilir: karar numarasını ya da tarihini künyeden eşleştirin. Orada yoksa nereden yazmadan yineleyin: arşivde bulunmamak kararın olmadığını göstermez.
+- Arşiv, konu aramasında canlının yerine geçmez: sözü yalnız daha önce açılmış kararlarda arar. Konuyu tırnak içinde ya da her sözcüğün başına + koyarak yazın: işaretsiz konu iki istek harcayabilir.
 - `hiz_siniri` görünce notta yazan süreyi bekleyip çağrıyı yineleyin, beklemeden döngüye almayın. Yarım kalan arama «karar yok» diye yazılmaz: bilinmiyor.
 
 **Yanıtı okuma**

@@ -370,10 +370,56 @@ describe("bentBul", () => {
     });
   });
 
-  test("adres ç ile c'yi ayırmaz: ikisi de varsa kesin değildir; alt bent ayrılmaz, üst bendi adaydır", () => {
-    expect(bentBul(FIKRA, "c")).toMatchObject({ tur: "belirsiz", neden: "adres (c) ile (ç) bentlerini ayırmaz", aday: null });
+  test("adres ç ile c'yi ayırmaz: ikisi de varsa kesin değildir, ikisinin de metni verilir; alt bent ayrılmaz, üst bendi adaydır", () => {
+    expect(bentBul(FIKRA, "c")).toEqual({ tur: "belirsiz", neden: "adres (c) ile (ç) bentlerini ayırmaz", aday: null, adaylar: ["c) Üç:\n1) alt,\n2) alt iki,", "ç) Dört,"], paragraf: null });
     expect(bentBul("(1) a) Bir,\nb) İki,\nc) Üç.", "c")).toMatchObject({ tur: "var", metin: "c) Üç." });
     expect(bentBul(FIKRA, "a-1")).toMatchObject({ tur: "belirsiz", neden: "alt bentler ayrılmaz", aday: "a) Bir," });
+  });
+
+  test("Türkçe harfle istenen bent kesindir: ç, c değildir; ı, i değildir", () => {
+    expect(bentBul(FIKRA, "ç")).toEqual({ tur: "var", metin: "ç) Dört,", hukumsuz: false });
+    const uzun = `(1) Şunlar:\n${[..."abcçdefgğhıi"].map((h) => `${h}) Tanım ${h},`).join("\n")}\nsayılır.`;
+    for (const h of "çğı") expect(bentBul(uzun, h)).toEqual({ tur: "var", metin: `${h}) Tanım ${h},`, hukumsuz: false });
+    expect(bentBul(uzun, "i")).toMatchObject({ tur: "belirsiz", adaylar: ["ı) Tanım ı,", "i) Tanım i,"] });
+    expect(bentBul("(1) a) Bir,\nb) İki,\nc) Üç,\nd) Dört.", "ç")).toEqual({ tur: "yok", son: "d" }); // eski kanunlar ç'yi atlar
+  });
+
+  // 5275 m. 25, 39, 44, 46, 51 ve 5271 m. 286: son bent (ı). `b-i` onun katlanmış adresi de olabilir.
+  test("adresteki i tek başına (ı) bendine uyuyorsa bendin harfi söylenir; harf aynıysa ya da Türkçe harfle sorulmuşsa söylenmez", () => {
+    const fikra = `(1) Şunlar:\n${[..."abcçdefgğhı"].map((h) => `${h}) Tanım ${h},`).join("\n")}`;
+    expect(bentBul(fikra, "i")).toEqual({ tur: "var", metin: "ı) Tanım ı,", hukumsuz: false, harf: "ı" });
+    expect(bentBul(fikra, "ı")).toEqual({ tur: "var", metin: "ı) Tanım ı,", hukumsuz: false });
+    expect(bentBul(fikra, "h")).toEqual({ tur: "var", metin: "h) Tanım h,", hukumsuz: false });
+    expect(bentBul(`(1) Şunlar:\n${[..."abcdefghi"].map((h) => `${h}) Tanım ${h},`).join("\n")}`, "i")).toEqual({ tur: "var", metin: "i) Tanım i,", hukumsuz: false });
+  });
+
+  // CBK 1 m. 37: bentler tek satırda, aralarında noktalama yok.
+  test.each([
+    ["noktalamasız (CBK 1 m. 37)", "(1) Kurumlar şunlardır.[29]\na) Devlet Arşivleri Başkanlığı b) Devlet Denetleme Kurulu c) Diyanet İşleri Başkanlığı ç) (Mülga: RG-15/7/2018-30479 - CK-4/799 md.) d) İletişim Başkanlığı"],
+    ["tek ayraçlı, fıkranın satırında", "(1) a) Arşiv Başkanlığı b) Denetleme Kurulu"],
+    ["çift ayraçlı", "(1) Kurul; (a) karar verir, (b) denetler."],
+    ["çift ayraçlı, büyük harfle", "(1) Kurul: (a) Karar verir. (b) Denetler."],
+    ["son bendin içinde", "(1) Şunlar:\na) Karar verir, (b) denetler."],
+  ])("satır içinde yazılmış bende «yok» denmez: %s", (_ad, fikra) => {
+    for (const bent of ["a", "b", "ç", "f"]) expect(bentBul(fikra, bent), bent).toMatchObject({ tur: "belirsiz", neden: "bentler satır içinde yazılmış" });
+  });
+
+  test("satır içindeki bent göndermesi kesinliği düşürmez", () => {
+    for (const soz of ["5 inci maddenin (a) bendi", "birinci fıkranın (a), (b) ve (c) bentleri", "aynı fıkranın; (a) ve (b) bentleri", "(ek a) Kurumu", "1 inci maddenin (a) fıkrası"]) expect(bentBul(`(2) Kurum ${soz} uyarınca karar verir.`, "a"), soz).toEqual({ tur: "yok", son: null });
+    expect(bentBul("(2) Şunlar:\na) Bir, (b) bendi hariç,\nb) İki (c) grubu.", "b")).toMatchObject({ tur: "var", metin: "b) İki (c) grubu." });
+    expect(bentBul("(2) Şunlar:\na) Bir, (b) hariç,\nb) İki.", "a")).toMatchObject({ tur: "var", metin: "a) Bir, (b) hariç," }); // b) satır başında duruyor: önceki söz göndermedir
+  });
+
+  test("bir cümlesi kaldırılan son bendin kalan cümlesi kesilmez", () => {
+    for (const not of ["(Mülga birinci cümle: 1/1/2020-7000/1 md.)", "(İptal ikinci cümle: Anayasa Mahkemesinin 11/6/2009 tarihli Kararı ile.)", "(Mülga ibare: 1/1/2020-7000/1 md.)"])
+      expect(bentBul(`(1) a) Bir,\nb) ${not}\nİkinci cümle hükmü sürer.`, "b")).toEqual({ tur: "var", metin: `b) ${not}\nİkinci cümle hükmü sürer.`, hukumsuz: false, sonuKesinDegil: true });
+    expect(bentBul("(1) a) Bir,\nb) (Mülga bent: 1/1/2020-7000/1 md.)\nuygulanır.", "b")).toEqual({ tur: "var", metin: "b) (Mülga bent: 1/1/2020-7000/1 md.)", hukumsuz: true });
+  });
+
+  test("«fıkra», «bent» sözcüğüyle başlayan bent gönderme sanılmaz", () => {
+    const fikra = "(1) Taslakta;\na) madde metni,\nb) fıkra metni,\nc) bent metni,\nd) bendin gerekçesi\nbulunur.";
+    for (const [harf, soz] of [["b", "b) fıkra metni,"], ["c", "c) bent metni,"], ["d", "d) bendin gerekçesi"]] as const) expect(bentBul(fikra, harf)).toMatchObject({ tur: "var", metin: expect.stringContaining(soz) });
+    expect(bentBul("(2) a) bendi ile b) fıkrası saklıdır.", "a")).toEqual({ tur: "yok", son: null });
   });
 
   test("olmayan bent «yok»tur; harfler sırayla gitmiyorsa, bentler satır içindeyse ya da büyük harfliyse söylenmez", () => {
@@ -387,7 +433,132 @@ describe("bentBul", () => {
   });
 });
 
+// Yerel tohumda dokuz maddede kadro cetveli, listesi ya da tarifesi son fıkranın ardında duruyor (CBK 1 geçici m. 1: 10.418 karakter).
+describe("son fıkranın ardındaki cetvel", () => {
+  test.each([
+    "(I) SAYILI CETVEL\n(Ek:RG-21/11/2025-33084-CK-190/2 md.)\nSIRA NO\nBÖLGE MÜDÜRLÜĞÜ",
+    "(I) Sayılı Liste\n(Değişik: RG-15/7/2018-30479 - CK-4/799 md.)\nA) Merkez Enstitüleri\n1. Ankara\n(II) SAYILI LİSTE\n1. Adana",
+    "EK LİSTE\nBölge Birimleri\nTR1 : İstanbul",
+    "(Ι) SAYILI TARİFE CETVELİ\n(Mülga:RG-15/6/2022-31867-C.K-105/2 md.)", // Yunan harfi
+    "(I) SAYILI CETVEL BAŞKANLIĞA BAĞLI MÜDÜRLÜKLER\nİL ADI",
+    "(I) SAYILI CETVEL",
+  ])("fıkranın metni sayılmaz, ardında durduğu söylenir: %s", (cetvel) => {
+    const baslik = cetvel.split("\n", 1)[0]!;
+    expect(fikraBul(`MADDE 5- (1) Bir.\n(2) Atıflar Genel Müdürlüğe yapılmış sayılır.\n${cetvel}`, 2)).toEqual({ tur: "var", metin: "(2) Atıflar Genel Müdürlüğe yapılmış sayılır.", hukumsuz: false, ardinda: baslik });
+    expect(fikraBul(`MADDE 5- (1) Bir.\n(2) İki.\n${cetvel}`, 1)).toEqual({ tur: "var", metin: "(1) Bir.", hukumsuz: false });
+    expect(fikraNotu(`MADDE 5- (1) Bir.\n${cetvel}`, { madde: "5", fikra: 1 })).toEqual({ uyari: null, not: `fıkra 1: «(1) Bir.»; ardında duran «${baslik}» fıkranın metnine alınmadı` });
+  });
+
+  test("cetveli anan söz cetvel başlığı değildir; mülga fıkranın ardındaki cetvel onu yürürlükte göstermez", () => {
+    for (const soz of ["Ekli (I) sayılı cetvelde yer alan", "(I) Sayılı Cetvelde yer alan kadrolar", "Ek listede yer alan kadrolar", "(I) SAYILI CETVEL’de yer alan kadrolar"]) expect(fikraBul(`MADDE 5- (1) Bir.\n(2) İki.\n${soz} iptal edilmiştir.`, 2)).toMatchObject({ metin: `(2) İki.\n${soz} iptal edilmiştir.` });
+    expect(fikraBul("MADDE 5- (1) Bir.\n(2) (Mülga: 1/1/2020-7000/1 md.)\n(I) SAYILI CETVEL\nKadro", 2)).toMatchObject({ metin: "(2) (Mülga: 1/1/2020-7000/1 md.)", hukumsuz: true });
+  });
+});
+
+// Bedesten 6100'ün dört maddesinde satır sonlarını yitirmiş (yerel tohumun 42.424 maddesinde başka örnek yok). Kanunda dipnot imi köşelidir; yönetmelikte `… yapılır.(2) Kurum …` dipnot imi de olabilir.
+describe("yapışık yazılmış fıkralar (6100 m. 132, 133, 164, 165)", () => {
+  const M132 =
+    "Karşı dava açılabilmesinin şartları\nMADDE 132- (1) Karşı dava açılabilmesi için;a) Asıl davanın açılmış olması,b) Bağlantının mevcut olması,şarttır.(2) Belirtilen bu şartlar gerçekleşmeden karşı dava açılacak olursa ayrılmasına karar verir.(3) Karşı davaya karşı, dava açılamaz. Karşı davanın açılması ve süresi";
+  const M133 = "MADDE 133- (1) Karşı dava, cevap dilekçesiyle açılır.(2) Süresinden sonra karşı dava açılması hâlinde, mahkeme davaların ayrılmasına karar verir. Asıl davanın sona ermesi";
+  const M164 = "Ön sorunun incelenmesi\nMADDE 164- (1) Hâkim, ön sorunu diğer tarafa tefhim veya tebliğ eder. (2) Ön sorun hakkında uyuşmazlık varsa, hâkim kararını verir. (3) Hâkim, kararını taraflara tefhim veya tebliğ eder. Bekletici sorun";
+  const M165 = "MADDE 165- (1) Bir davada yargılama bekletilebilir.(2) Bir davanın incelenmesi için uygun bir süre verir. Bu süre içinde başvurulmadığı takdirde karar verilir.";
+  const kanunda = (madde: string): unknown => {
+    const d = fikraDizini(madde, { kanun: true });
+    return d.tur === "numarali" ? d.fikralar.map((f) => f.metin) : d.neden;
+  };
+
+  test("kanunda ayrılır; sondaki kenar başlığı fıkranın metni sayılmaz", () => {
+    expect(kanunda(M132)).toEqual([
+      "(1) Karşı dava açılabilmesi için;a) Asıl davanın açılmış olması,b) Bağlantının mevcut olması,şarttır.",
+      "(2) Belirtilen bu şartlar gerçekleşmeden karşı dava açılacak olursa ayrılmasına karar verir.",
+      "(3) Karşı davaya karşı, dava açılamaz.",
+    ]);
+    expect(kanunda(M133)).toEqual(["(1) Karşı dava, cevap dilekçesiyle açılır.", "(2) Süresinden sonra karşı dava açılması hâlinde, mahkeme davaların ayrılmasına karar verir."]);
+    expect(kanunda(M164)).toHaveLength(3);
+    expect(kanunda(M165)).toEqual(["(1) Bir davada yargılama bekletilebilir.", "(2) Bir davanın incelenmesi için uygun bir süre verir. Bu süre içinde başvurulmadığı takdirde karar verilir."]);
+    expect(fikraBul(M132, 4, { kanun: true })).toEqual({ tur: "yok", son: 3 });
+    expect(fikraNotu(M164, { madde: "164", fikra: 3 }, { kanun: true })).toEqual({ uyari: null, not: "fıkra 3: «(3) Hâkim, kararını taraflara tefhim veya tebliğ eder.»; ardında duran «Bekletici sorun» fıkranın metnine alınmadı" });
+    expect(fikraNotu(M132, { madde: "132", fikra: 1, bent: "b" }, { kanun: true })).toMatchObject({ uyari: "fikra_duzeyi_desteklenmiyor", not: expect.stringContaining("bentler satır içinde yazılmış") });
+  });
+
+  test("kanun olduğu bilinmeyen metinde ayrılmaz: sayı dipnot imi de olabilir", () => {
+    for (const madde of [M132, M133, M164, M165]) expect(fikralar(madde)).toBe("(2) numarası satır içinde geçiyor");
+  });
+
+  test.each([
+    ["sırası gelmemiş numara", "(1) Bir yapılır.(3) Üç yapılır.", ["(1) Bir yapılır.(3) Üç yapılır."]],
+    ["gönderme", "(1) Usul uygulanır. (2) Sayılı liste ektedir.", ["(1) Usul uygulanır. (2) Sayılı liste ektedir."]],
+    ["ardı küçük harf", "(1) Başvuru yapılır. (2) e-Devlet üzerinden alınır.", "(2) numarası satır içinde geçiyor"],
+    ["önü cümle sonu değil", "(1) Başvuru yapılır (2) Kurum karar verir.", "(2) numarası satır içinde geçiyor"],
+    ["önü kısaltma", "(1) Bkz. md. (2) Kurum karar verir.", "(2) numarası satır içinde geçiyor"],
+    ["sonradan satır başında yinelenen numara", "(1) Bir yapılır.(2) İki yapılır.\n(2) Yine iki.", "fıkra numaraları sırayla gitmiyor"],
+    ["üçüncüsü ayrılamıyor", "(1) Bir yapılır.(2) İki yapılır.(3) 30 gün beklenir.", "(3) numarası satır içinde geçiyor"],
+    ["açık tırnağın içinde", "(1) “(1) Bir yapılır.(2) İki yapılır.”", "numaralı bir satır tırnak içinde"],
+    ["yeni metin haberi", "(1) 7 nci madde aşağıdaki şekilde değiştirilmiştir.(2) Yeni iki.", "fıkra yeni bir madde ya da fıkra metni haber veriyor"],
+    ["ilk fıkra numarasız", "Bir yapılır.(2) İki yapılır.", "maddenin fıkraları numaralı değil"],
+    ["nota bitişik dipnot imi kullanan madde", "(1) (Ek: 1/2/2020-7000/1 md.)(1) Bir yapılır.(2) Kurum karar verir.", "(2) numarası satır içinde geçiyor"],
+    ["iki düz tırnakla alıntı", "(1) 7 nci maddesi ''(1) Kurum karar verir.(2) Karar tebliğ edilir.'' şeklinde değiştirilmiştir.", "(2) numarası satır içinde geçiyor"],
+    ["iki eğri tırnakla alıntı", "(1) 7 nci maddesi ‘‘(1) Kurum karar verir.(2) Karar tebliğ edilir.’’ şeklinde değiştirilmiştir.", "(2) numarası satır içinde geçiyor"],
+    ["tek tırnakla alıntı", "(1) 7 nci maddesi ‘(1) Kurum karar verir.(2) Karar tebliğ edilir.’ şeklinde değiştirilmiştir.", "(2) numarası satır içinde geçiyor"],
+  ])("kuşkuda kanunda da ayrılmaz: %s", (_ad, govde, beklenen) => {
+    const sonuc = kanunda(`MADDE 5- ${govde}`);
+    if (typeof beklenen === "string") expect(sonuc).toEqual(expect.stringContaining(beklenen));
+    else expect(sonuc).toEqual(beklenen);
+  });
+
+  test.each(["Bu karar kesindir", "Karara karşı itiraz edilir", "Karara itiraz edilemez", "Kurum ayrıca karar verecek", "Süre tebliğle başlar", "Mahkeme ilgilileri davet eder", "Kararlar kesindirler", "Bu karar kesindir[12]"])("noktası unutulmuş son cümle kenar başlığı sanılmaz: «%s»", (soz) => {
+    const madde = `MADDE 5- (1) Kurum karar verir.(2) Karar tebliğ edilir. ${soz}`;
+    expect(kanunda(madde)).toEqual(["(1) Kurum karar verir.", `(2) Karar tebliğ edilir. ${soz}`]);
+    expect(fikraBul(madde, 2, { kanun: true })).not.toHaveProperty("ardinda");
+  });
+
+  test("sondaki uzun söz başlık olup olmadığına bakılmadan fıkrada kalır: süre karesel değildir", () => {
+    const bas = performance.now();
+    for (const [oge, son] of [["[1]", ""], ["[1]", ";"], ["[1] ", ";"], ["(1)", ";"], [" ", ";"]] as const) {
+      const soz = `X${oge.repeat(100_000 / oge.length)}${son}`;
+      expect(fikraBul(`MADDE 5- (1) Kurum karar verir.(2) Karar tebliğ edilir. ${soz}`, 2, { kanun: true })).not.toHaveProperty("ardinda");
+    }
+    expect(performance.now() - bas).toBeLessThan(1_000);
+  });
+
+  test("satır satır yazılmış maddede sonuç değişmez; uzun girdide süre doğrusaldır", () => {
+    const duz = "MADDE 9 – (1) Birinci.\n(2) Aşağıdakiler:\na) Bir,\nb) İki.\n(3) Üçüncü.";
+    expect(fikraDizini(duz, { kanun: true })).toEqual(fikraDizini(duz));
+    const bas = performance.now();
+    for (const oge of ["yapılır.(2) ", "yapılır.(2) Kurum ", ".(2)", "yapılır. ", "(2) Kurum", "yapılır.(1) Kurum ", "yapılır." + " ".repeat(50)]) fikraBul(`MADDE 5 – (1) ${oge.repeat(200_000 / oge.length)}x`, 2, { kanun: true });
+    fikraBul(`MADDE 5 – ${Array.from({ length: 99 }, (_, i) => `(${i + 1}) ${"Söz yapılır. ".repeat(150)}`).join("")}`, 99, { kanun: true });
+    for (const oge of ["b) Kurum ", ", (b) ", " b)", "(b", "a) x b) Y\n", "(I) SAYILI ", "(I) SAYILI CETVEL\n"]) for (const bent of ["b", "ç"]) bentBul(`(1) Şunlar:\na) ${oge.repeat(200_000 / oge.length)}`, bent);
+    expect(performance.now() - bas).toBeLessThan(2_500);
+  });
+});
+
 describe("fikraNotu", () => {
+  test("harfi adresten anlaşılmayan bentlerin ikisi de yazılır", () => {
+    expect(fikraNotu("MADDE 9 – (1) Şunlar:\na) Bir,\nb) İki,\nc) Üç,\nç) Dört.", { madde: "9", fikra: 1, bent: "c" })).toEqual({
+      uyari: "fikra_duzeyi_desteklenmiyor",
+      not: "fıkra 1, bent c kesin gösterilemiyor (adres (c) ile (ç) bentlerini ayırmaz); o olabilecek bentler: «c) Üç,», «ç) Dört.»; fıkra 1: «(1) Şunlar: a) Bir, b) İki, c) Üç, ç) Dört.»",
+    });
+  });
+
+  test("adresteki i, metinde (ı) bendiyse not söyler; uyarı düşmez, bent «yok» sayılmaz", () => {
+    const madde = `MADDE 46 – (1) Şunlar:\n${[..."abcçdefgğhı"].map((h) => `${h}) Tanım ${h},`).join("\n")}`;
+    const sor = (bent: string, secenek = {}) => fikraNotu(madde, { madde: "46", fikra: 1, bent }, secenek);
+    expect(sor("i")).toEqual({ uyari: null, not: "fıkra 1, bent i (adresteki i, metinde (ı) bendi; (i) bendi yok): «ı) Tanım ı,»" });
+    expect(sor("ı")).toEqual({ uyari: null, not: "fıkra 1, bent ı: «ı) Tanım ı,»" });
+    expect(sor("i", { eski: true }).not).toBe("fıkra 1, bent i (adresteki i, metinde (ı) bendi; (i) bendi yok; dönen metin güncel olmayabilir, sonradan eklenmiş olabilir): «ı) Tanım ı,»");
+    expect(sor("i", { baskasiOlabilir: true })).toEqual({ uyari: null, not: "fıkra 1, bent i (adresteki i, metinde (ı) bendi; dönen maddede (i) bendi yok): «ı) Tanım ı,»" });
+  });
+
+  test("dönen madde istenen madde olmayabiliyorsa fıkraya da bende de «yok» denmez", () => {
+    const madde = "GEÇİCİ MADDE 1 – (1) Bir.\n(2) Şunlar:\na) Bir,\nb) İki.";
+    expect(fikraNotu(madde, { madde: "geçici 1", fikra: 3 }, { baskasiOlabilir: true })).toEqual({
+      uyari: "fikra_duzeyi_desteklenmiyor",
+      not: "dönen madde geçici 1 metninde fıkra 3 yok (son fıkrası 2), ama istenen madde dönen madde olmayabilir: fıkranın olmadığı söylenemez",
+    });
+    expect(fikraNotu(madde, { madde: "geçici 1", fikra: 2, bent: "d" }, { baskasiOlabilir: true })).toMatchObject({ uyari: "fikra_duzeyi_desteklenmiyor", not: expect.stringMatching(/^dönen madde geçici 1, fıkra 2 içinde \(d\) bendi yok \(son bent \(b\)\), ama istenen madde dönen madde olmayabilir: bendin olmadığı söylenemez; fıkra 2: «/) });
+    expect(fikraNotu(madde, { madde: "geçici 1", fikra: 1 }, { baskasiOlabilir: true })).toEqual({ uyari: null, not: "fıkra 1: «(1) Bir.»" });
+  });
+
   const MADDE = "MADDE 9 – (1) Bir.\n(2) Aşağıdakiler:\na) Bent bir,\nb) Bent iki.\n(3) (Mülga: 1/1/2020-7000/1 md.)";
 
   test("kesin bulunan fıkranın uyarısı yoktur, not metnini verir; hükmü kalmamışsa söyler", () => {

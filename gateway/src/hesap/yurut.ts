@@ -279,8 +279,8 @@ export async function sureHesapla(g: HesapGirdisi, { katalog, kurallar, bugun, a
     izlemeOku(ab, dayanaklar, { kurallar, katalog }),
   ]);
   const { arsiv_metin_tarihi } = arsiv;
-  const kaynakta = izleme.degisen.filter((ad) => !arsiv.degisen.includes(ad));
-  const degisen = [...arsiv.degisen, ...kaynakta];
+  const kaynakta = izleme.degisen.filter(({ ad }) => !arsiv.degisen.includes(ad));
+  const degisen = [...arsiv.degisen, ...kaynakta.map(({ ad }) => ad)];
   if (degisen.length > 0) {
     const ne_yapmali = NE_YAPMALI.degismis(arsiv.degisen, kaynakta, adresler(dayanaklar).filter((u) => degisen.includes(maddeAdi(u))));
     return durdu({ neden: "madde_degismis", ne_yapmali }, { durum: "degismis", arsiv_metin_tarihi });

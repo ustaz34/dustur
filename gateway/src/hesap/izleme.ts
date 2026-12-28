@@ -9,17 +9,17 @@ import { gunluk } from "../arsiv/sicak-depo";
 import { baslikAnahtari, TAKIP_BEKLEYEN_ADI } from "../arsiv/takip";
 import { ayristir } from "../tr-uri";
 import { trKucuk } from "../turkce";
-import { dayanakNobeti, NOBET_ADI, NOBET_OKUMA_MS } from "../uyum/nobet";
+import { dayanakNobeti, NOBET_ADI, NOBET_OKUMA_MS, type DegisenMadde } from "../uyum/nobet";
 import type { Dayanak, Katalog } from "../uyum/tipler";
 import type { Gun, SureKatalogu } from "./tipler";
 
 /** Resmî Gazete'nin `gun` sayısında `kanun_no` sayılı Kanunu anan, arşive daha işlenmemiş düzenleme. */
 export type BekleyenKalem = { kanun_no: string; gun: Gun };
 /**
- * `degisen`: nöbetin kaynakta değişmiş gördüğü maddeler (`6698 m.18`). `okumalar`: dayanakların sırasıyla, maddenin doğrulanmış metniyle kaynakta son görüldüğü gün; görülmediyse `null`. `okunamadi`: nöbet satırı
+ * `degisen`: nöbetin kaynakta değişmiş gördüğü maddeler. `okumalar`: dayanakların sırasıyla, maddenin doğrulanmış metniyle kaynakta son görüldüğü gün; görülmediyse `null`. `okunamadi`: nöbet satırı
  * okunamadı (D1 hatası, süre aşımı, bozuk satır); satırın hiç olmaması (nöbetin koşmadığı kurulum) bu değildir.
  */
-export type Izleme = { degisen: string[]; okumalar: (Gun | null)[]; okunamadi: boolean; bekleyen: BekleyenKalem[] };
+export type Izleme = { degisen: DegisenMadde[]; okumalar: (Gun | null)[]; okunamadi: boolean; bekleyen: BekleyenKalem[] };
 
 /** Süre hesabının dayandığı kanunların adı, `baslikAnahtari` yazımıyla. Yeni kanun eklenirse sınama düşer. */
 export const DAYANAK_KANUN_ADLARI: Readonly<Record<string, string>> = {

@@ -3,6 +3,7 @@
 // - Künye sorguları (`sogukKunyeAra`) YALNIZ dizin kullanan biçimlerde çalışır: 11M satırlık tabloda dizinsiz tarama hem yavaştır hem de D1 okuma kotasını yer.
 //   Dizin sayısı üçle sınırlıdır (migrations/arsiv_soguk: her yeni dizin 11M ek satır yazımıdır); desteklenmeyen birleşim `SogukSorguHatasi` verir ve çağıran soğuk kolu atlar
 //   (`sogukSorguDestekleniyorMu`). Soğukta bulunmamak yokluk kanıtı değildir (spec §5.7).
+// - Dairesi yazılmamış numara bütün daire adlarında aranır: adlar aynı sorguda dizinden birer birer atlanarak okunur (canlıda 91 ad), her adda dizinin nokta araması yapılır. Ad listesi koda yazılmaz: arşive yeni daire girebilir.
 // - Metin (`sogukMetinGetir`): tek R2 aralık okuması + gzip üyesi açma. Paket sorunları `ArsivPaketHatasi` (zarfta `kaynak_erisilemedi(arsiv)`) olur.
 // - `korpusKunyesi`: soğuk künyeyi `Kunye` zarf tipine çevirir (`resmi_link_turu` dahil: tek alan); `tr_uri` canlı künyeyle AYNI üreticiden (`kunyedenUri`) gelir.
 //
@@ -11,17 +12,17 @@
 import { Kunye, Tarih, istanbulZamani } from "../tipler";
 import { sha256Hex } from "../ozet";
 import { pyKirp } from "../py-bosluk";
-import { arsivEtiketleri, daireNormal } from "../daire-normal";
+import { arsivEtiketleri, daireNormal, esasNormal, numaraNormal } from "../daire-normal";
 import { gorunmezsiz } from "../gorunmez";
 import { kunyedenUri } from "../tr-uri";
 import type { ArsivBaglami } from "./baglam";
 import { okumaKotasiyla } from "./okuma-kotasi";
 import { ArsivPaketHatasi, UYE_AZAMI_BAYT, uyeCoz } from "./paket";
-import { D1_OKUMA_TAHMINI_SOGUK_DAIRE, D1_OKUMA_TAHMINI_SOGUK_KUCUK, D1_OKUMA_TAHMINI_SOGUK_PENCERE, type SogukKunye } from "./tipler";
+import { D1_OKUMA_TAHMINI_SOGUK_DAIRE, D1_OKUMA_TAHMINI_SOGUK_KUCUK, D1_OKUMA_TAHMINI_NUMARA, type SogukKunye } from "./tipler";
 
 // --- daire adı normalleştirme: `../daire-normal` (yeniden dışa açılır) ------------------------------------------------
 
-export { DAIRE_NORMAL_SURUMU, daireNormal } from "../daire-normal";
+export { DAIRE_NORMAL_SURUMU, daireNormal, esasNormal, numaraNormal } from "../daire-normal";
 
 // --- künye sorguları -------------------------------------------------------------------------------------------
 
@@ -50,7 +51,7 @@ export type SogukKunyeFiltresi = {
 
 /** Desteklenmeyen/geçersiz künye sorgusu. `neden` sabit bir koddur (değer içermez). */
 export class SogukSorguHatasi extends RangeError {
-  constructor(readonly neden: "bos_filtre" | "dizin_yok" | "tarih_gecersiz" | "tarih_araligi_genis" | "sinir_gecersiz" | "alan_cok_uzun") {
+  constructor(readonly neden: "bos_filtre" | "dizin_yok" | "tarih_gecersiz" | "sinir_gecersiz" | "alan_cok_uzun") {
     super(`soguk_sorgu: ${neden}`);
     this.name = "SogukSorguHatasi";
   }
@@ -63,8 +64,6 @@ export const SOGUK_SINIR_AZAMI = 100;
  * (aksi halde uzun dizge D1 parametre boyutu hatası olarak yüzeye çıkardı; Task 7 Minor 5). Gerçek değerler çok daha kısadır (en uzun daire adı ≈ 80 karakter).
  */
 export const SOGUK_FILTRE_AZAMI_KARAKTER = 256;
-/** Dairesiz sorguda esas/karar numarası dizinsiz süzüldüğünden tarih aralığı bu kadar günle sınırlıdır. */
-export const SOGUK_DAIRESIZ_ARALIK_GUN = 366;
 
 const KUNYE_SUTUNLARI =
   "corpus_id, source, daire, esas_no, karar_no, karar_tarihi, metin_uzunlugu, maskeli_sayisi, paket, ofset, uzunluk, raw_sha256";
@@ -74,23 +73,26 @@ const doluMetin = (s: unknown): string | undefined => (typeof s === "string" && 
 /** Kod noktası sayısı `SOGUK_FILTRE_AZAMI_KARAKTER`'i aşıyor mu (UTF-16 uzunluğu tavanın altındaysa sayım yapılmaz). */
 const cokUzunMu = (s: string): boolean => s.length > SOGUK_FILTRE_AZAMI_KARAKTER && [...s].length > SOGUK_FILTRE_AZAMI_KARAKTER;
 
-/** `2023-567`, `2023 / 567` ve `2023/0567` yazımlarını korpusun `2023/567` biçimine getirir; başka biçime dokunmaz. */
-export function numaraNormal(s: string): string {
-  const m = /^([0-9]{4})\s*[/-]\s*0*([0-9]+)$/.exec(s);
-  return m === null ? s : `${m[1]}/${m[2]}`;
-}
+/** Numara verildi, daire verilmedi: bütün daire adlarında aranır. */
+export const dairesizNumaraMi = (f: SogukKunyeFiltresi): boolean => doluMetin(f.daire) === undefined && (doluMetin(f.esas_no) !== undefined || doluMetin(f.karar_no) !== undefined);
 
-const gunSayisi = (tarih: string): number => Date.UTC(Number(tarih.slice(0, 4)), Number(tarih.slice(5, 7)) - 1, Number(tarih.slice(8, 10))) / 86_400_000;
+/** Dizindeki daire adları, birer birer atlanarak (ad başına bir dizin araması; künyeler okunmaz). */
+const DAIRE_ADLARI_SQL = `WITH RECURSIVE d(ad) AS (
+    SELECT min(daire_normal) FROM kunye INDEXED BY kunye_daire_esas
+    UNION ALL
+    SELECT (SELECT min(daire_normal) FROM kunye INDEXED BY kunye_daire_esas WHERE daire_normal > d.ad) FROM d WHERE d.ad IS NOT NULL
+  ) `;
 
 /**
  * Künye sorgusunu kurar. Dönen SQL her zaman bir dizini ZORLAR (`INDEXED BY`): dizin yoksa (göç uygulanmamışsa) sorgu hata verir, 11M satırı sessizce taramaz.
  * - `daire` verilmişse: (daire_normal, esas_no) ya da (daire_normal, karar_no) dizini; diğer filtreler satır süzgecidir. Danıştay biriminin arşivdeki iki etiketi de (`arsivEtiketleri`) aynı sorguda, iki
  *   dizin önekiyle aranır; ikinci önek küçüktür (en çok 5.351 künye), okuma tahmini değişmez.
- * - `daire` yoksa: (source, karar_tarihi) dizini; `source` verilmemişse `kaynaklar` (o da yoksa beş korpus kaynağının hepsi) taranır. İKİ tarih ucu da şarttır; esas/karar numarası da verilmişse aralık
- *   en çok `SOGUK_DAIRESIZ_ARALIK_GUN` gündür (numara dizinsiz süzülür).
+ * - `daire` yok, esas ya da karar numarası varsa: `DAIRE_ADLARI_SQL`in her adında (daire_normal, esas_no) ya da (daire_normal, karar_no) dizini; öbür numara, tarih (tek ucu da olur) ve kaynak satır süzgecidir.
+ * - `daire` ve numara yoksa: (source, karar_tarihi) dizini; `source` verilmemişse `kaynaklar` (o da yoksa beş korpus kaynağının hepsi) taranır. İKİ tarih ucu da şarttır.
+ * - Genel kurul esası: yalnız sorudaki yazım düzleştirilir (`esasNormal`). Arşivdeki 35.620 kurul künyesinin (HGK 24.722, CGK 10.898; canlı sayım, 28 Aralık 2026) hepsi düz `2017/2122` yazımındadır.
  * Sonuç hiçbir satır dönemeyecekse `null` (SQL çalıştırılmaz): `daire` anahtara indirgenemiyorsa (örn. yalnız noktalama) ya da `tarih_bas > tarih_bit`.
  * `okumaTahmini`: sorgunun D1 okunan satır kotasından ön ayrılacak satır sayısı (`okuma-kotasi.ts`). TÜM biçimler ölçülür (SEC-2: dizin önekinin taramayı sınırlamadığı hiçbir yol sayaçsız kalmaz); sayaca GERÇEK `rows_read`
- * yazılır, tahmin yalnız ayırma kapısıdır. Biçime göre (bkz. `tipler.ts`): dairesiz esas/karar penceresi PENCERE; daire + dizinsiz süzgeç (tarih/kaynak) DAIRE; geri kalanı (daire + numara nokta araması, yalnız daire,
+ * yazılır, tahmin yalnız ayırma kapısıdır. Biçime göre (bkz. `tipler.ts`): dairesiz numara NUMARA; daire + dizinsiz süzgeç (tarih/kaynak) DAIRE; geri kalanı (daire + numara nokta araması, yalnız daire,
  * tarih aralığı ± kaynak: `LIMIT` dönene dek) KUCUK.
  * @throws {SogukSorguHatasi} Filtre boş, bir alan `SOGUK_FILTRE_AZAMI_KARAKTER`'den uzun, dizin kullanamayan bir birleşim, geçersiz tarih ya da sınır.
  * @internal Testler `EXPLAIN QUERY PLAN` için aynı SQL'i kullanır.
@@ -113,49 +115,35 @@ export function sogukSorguKur(f: SogukKunyeFiltresi, sinir: number): { sql: stri
 
   const kosul: string[] = [];
   const bag: Array<string | number> = [];
-  const ekle = (sql: (n: string) => string, deger: string): void => {
-    bag.push(deger);
-    kosul.push(sql(`?${bag.length}`));
-  };
+  const yer = (deger: string): string => `?${bag.push(deger)}`;
+  const dairesizNumara = dairesizNumaraMi(f);
 
-  let dizin: "kunye_daire_esas" | "kunye_daire_karar" | "kunye_tarih";
+  let dizin: "kunye_daire_esas" | "kunye_daire_karar" | "kunye_tarih" = esas === undefined && karar !== undefined ? "kunye_daire_karar" : "kunye_daire_esas";
   if (daireler !== undefined) {
-    dizin = esas === undefined && karar !== undefined ? "kunye_daire_karar" : "kunye_daire_esas";
     bag.push(...daireler);
     kosul.push(daireler.length === 1 ? "daire_normal = ?1" : "daire_normal IN (?1, ?2)");
+  } else if (dairesizNumara) {
+    kosul.push("daire_normal = d.ad");
   } else {
     if (bas === undefined || bit === undefined) throw new SogukSorguHatasi("dizin_yok");
-    if ((esas !== undefined || karar !== undefined) && gunSayisi(bit) - gunSayisi(bas) > SOGUK_DAIRESIZ_ARALIK_GUN) throw new SogukSorguHatasi("tarih_araligi_genis");
     dizin = "kunye_tarih";
   }
   if (bas !== undefined && bit !== undefined && bas > bit) return null;
 
-  if (kaynak !== undefined) ekle((p) => `source = ${p}`, kaynak);
-  else if (daireler === undefined) {
-    const yer: string[] = [];
-    for (const k of f.kaynaklar ?? KORPUS_KAYNAKLARI) {
-      bag.push(k);
-      yer.push(`?${bag.length}`);
-    }
-    kosul.push(`source IN (${yer.join(", ")})`);
-  }
-  if (esas !== undefined) ekle((p) => `esas_no = ${p}`, numaraNormal(esas));
-  if (karar !== undefined) ekle((p) => `karar_no = ${p}`, numaraNormal(karar));
-  if (bas !== undefined) ekle((p) => `karar_tarihi >= ${p}`, bas);
-  if (bit !== undefined) ekle((p) => `karar_tarihi <= ${p}`, bit);
+  if (kaynak !== undefined) kosul.push(`source = ${yer(kaynak)}`);
+  else if (daireler === undefined) kosul.push(`source IN (${(f.kaynaklar ?? KORPUS_KAYNAKLARI).map(yer).join(", ")})`);
+  if (esas !== undefined) kosul.push(`esas_no = ${yer(esasNormal(esas, ham ?? ""))}`);
+  if (karar !== undefined) kosul.push(`karar_no = ${yer(numaraNormal(karar))}`);
+  if (bas !== undefined) kosul.push(`karar_tarihi >= ${yer(bas)}`);
+  if (bit !== undefined) kosul.push(`karar_tarihi <= ${yer(bit)}`);
   bag.push(limit);
-  const numara = esas !== undefined || karar !== undefined;
-  const okumaTahmini =
-    daireler === undefined
-      ? numara
-        ? D1_OKUMA_TAHMINI_SOGUK_PENCERE // numara dizinsiz süzülür: penceredeki bütün künyeler
-        : D1_OKUMA_TAHMINI_SOGUK_KUCUK // (source, karar_tarihi) dizini iki uçlu aralığı tam sınırlar
-      : numara
-        ? D1_OKUMA_TAHMINI_SOGUK_KUCUK // (daire_normal, esas_no | karar_no) dizini nokta araması
-        : kaynak !== undefined || bas !== undefined || bit !== undefined
-          ? D1_OKUMA_TAHMINI_SOGUK_DAIRE // daire öneki taranır, tarih/kaynak süzgeci dizinsiz
-          : D1_OKUMA_TAHMINI_SOGUK_KUCUK; // yalnız daire: ilk `LIMIT` künye
-  return { sql: `SELECT ${KUNYE_SUTUNLARI} FROM kunye INDEXED BY ${dizin} WHERE ${kosul.join(" AND ")} LIMIT ?${bag.length}`, bag, okumaTahmini };
+  const okumaTahmini = dairesizNumara
+    ? D1_OKUMA_TAHMINI_NUMARA
+    : daireler !== undefined && esas === undefined && karar === undefined && (kaynak !== undefined || bas !== undefined || bit !== undefined)
+      ? D1_OKUMA_TAHMINI_SOGUK_DAIRE // daire öneki taranır, tarih/kaynak süzgeci dizinsiz
+      : D1_OKUMA_TAHMINI_SOGUK_KUCUK; // nokta araması, yalnız daire (ilk `LIMIT` künye) ya da iki uçlu tarih aralığı
+  const kaynakTablo = `${dairesizNumara ? "d CROSS JOIN " : ""}kunye INDEXED BY ${dizin}`;
+  return { sql: `${dairesizNumara ? DAIRE_ADLARI_SQL : ""}SELECT ${KUNYE_SUTUNLARI} FROM ${kaynakTablo} WHERE ${kosul.join(" AND ")} LIMIT ?${bag.length}`, bag, okumaTahmini };
 }
 
 /** `sogukKunyeAra` bu filtreyle çalışır mı (geçersiz tarih/boş filtre dahil `false`). Çağıran, `false` ise soğuk kolu atlar. */

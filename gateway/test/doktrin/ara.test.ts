@@ -5,7 +5,7 @@ import { expect, test, vi } from "vitest";
 
 import type { ArsivBaglami } from "../../src/arsiv/baglam";
 import { ftsSorgusu, KOKLEYICI_SURUMU, kokMetin, normalMetin } from "../../src/arsiv/normal";
-import { doktrinAra } from "../../src/doktrin/ara";
+import { doktrinAra, doktrinOnbelleginiBosalt } from "../../src/doktrin/ara";
 import { DEPO_ONEKI } from "../../src/doktrin/depo-tipi";
 
 // Gerçek işlev çalışır; test yalnız bir çağrının çıktısını değiştirir.
@@ -28,4 +28,20 @@ test("sorgu_bicimi_degisirse_hata_der", async () => {
   vi.mocked(ftsSorgusu).mockReturnValueOnce({ ifade: 'govde:"tahli"', kesilen: 0 });
   expect((await doktrinAra(baglam, "tahliye taahhüdü")).basarisiz).toBe("hata");
   expect((await doktrinAra(baglam, "tahliye taahhüdü")).makaleler).toHaveLength(1);
+});
+
+test("ayni_makale_listede_bir_kez_cikar_dolan_alanlarla", async () => {
+  const baslik = (son: string) => `7392 Sayılı Ön Ödemeli Konut Satışı ve Mesafeli Sözleşmeler Bakımından Kanunun Getirdiği ${son}`;
+  const doili = { ...kayit(baslik("Değişiklikler"), 7), cilt: null, sayi: null };
+  const doisiz = { ...kayit(baslik("Yenilikler"), 8), doi: null, link: "https://doaj.org/article/ab", kaynak: "doaj" };
+  const depo = gzipSync(JSON.stringify({ surum: 1, ay: "2026-12", toplanma_tarihi: "2026-12-01", kokleyici_surumu: KOKLEYICI_SURUMU, eksik_dergiler: [], kayitlar: [doisiz, doili, kayit("Vergi Mahremiyeti", 9)] }));
+  const env = { ARSIV_PAKET: { list: async () => ({ objects: [{ key: anahtar }] }), get: async () => ({ body: new Response(depo).body }) } };
+  doktrinOnbelleginiBosalt();
+  const ab = { env, saat: () => new Date("2026-12-23T09:00:00.000Z") } as unknown as ArsivBaglami;
+  // İki başlığa da uyan konu ile yalnız DOI'siz kaydın sözcüğüne uyan konu aynı tek künyeyi verir.
+  for (const konu of ["mesafeli sözleşmeler", "mesafeli yenilikler"]) {
+    const { makaleler } = await doktrinAra(ab, konu);
+    expect(makaleler.map((m) => [m.doi, m.cilt, m.sayi]), konu).toEqual([["10.99999/deneme.7", "1", "2"]]);
+  }
+  doktrinOnbelleginiBosalt();
 });

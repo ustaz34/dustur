@@ -1,0 +1,82 @@
+# Kapsam notu: tetik yalnız yükümlü olduğu kesin projeyi bağlar (200713012 m.4/1-a, e). Öbür yükümlüler (kripto varlık, taşınmaz, mücevher, orta ve üstü ölçekteki pazar yeri vb.) için profil alanı yoktur: docs/uyum-kapsam.md B43.
+kimlik: odeme.masak.kimlik_tespiti
+surum: 3
+baslik: "MASAK: işlemden önce kimlik tespiti"
+alan: odeme
+tetik:
+  herhangi:
+    - odeme_hizmeti_sunma: true
+    - elektronik_para_ihraci: true
+    - sektor: bankacilik
+yukumluluk: >
+  5549 sayılı Kanunun yükümlü saydığı kişi, kendisinde yapılan ya da aracılık ettiği işlemden önce, işlemi yapanın ve
+  adına ya da hesabına işlem yapılanın kimliğini tespit eder, gerekli öbür tedbirleri alır (m.3/1). Bankalar, ödeme
+  kuruluşları ve elektronik para kuruluşları ile bunların şube, acente, temsilci, ticari vekil ve benzeri bağlı
+  birimleri yükümlüdür (tr://yonetmelik/200713012/m4). Kimlik şu hâllerde tespit edilir (Yönetmelik m.5/1): (a) sürekli
+  iş ilişkisi kurulurken (ör. hesap açılırken) tutar gözetmeksizin; (b) işlem tutarı ya da birbiriyle bağlantılı
+  işlemlerin toplamı 370.000 TL veya üzerindeyse (kripto varlık hizmet sağlayıcıda sınır 30.000 TL'dir); (c) elektronik
+  transferde bu tutar 30.000 TL veya üzerindeyse; (d) şüpheli işlem bildirimini gerektiren durumda tutar gözetmeksizin;
+  (e) önceden alınan kimlik bilgisinin yeterliliği ya da doğruluğu şüpheliyse tutar gözetmeksizin. İki tutar da
+  7/10/2026'da değişti (RG 7/10/2026-33393). Elektronik transfer, başka bir finansal kuruluştaki alıcıya yapılan
+  gönderimdir (Yönetmelik m.3/1-e): aynı kuruluş içinde, ör. cüzdandan cüzdana aktarımda sınır (b) bendindekidir.
+  Kimlik bilgisi alınır ve doğruluğu teyit edilir; tespit, iş ilişkisi kurulmadan ya da işlem yapılmadan önce
+  tamamlanır; işlemin gerçek faydalanıcısını ortaya çıkarmak için gerekli tedbirler de alınır (Yönetmelik m.5/1–2,
+  17/A). Gerçek kişide alınacak bilgiler ve teyit belgeleri Yönetmelik m.6'dadır. Banka, ödeme ve elektronik para
+  kuruluşu, sürekli iş ilişkisi kurarken müşteriden başkası hesabına hareket edip etmediğine ilişkin yazılı beyan da
+  alır; beyan sözleşmede ya da ayrı bir formda olabilir (Yönetmelik m.3/1-f, 17/1). Kimlik tespit edilemezse ya da iş
+  ilişkisinin amacı hakkında yeterli bilgi alınamazsa iş ilişkisi kurulmaz, istenen işlem yapılmaz; isimsiz ya da
+  hayalî isme hesap açılamaz (Yönetmelik m.22/1). (e) bendindeki şüphe üzerine gereken tespit ve teyit yapılamazsa iş
+  ilişkisi sona erdirilir (Yönetmelik m.22/2). Kimliği daha önce usulünce tespit edilmiş müşterinin sürekli iş
+  ilişkisindeki, kimlik tespiti gerektiren sonraki yüz yüze işleminde bilgiler kayıttakiyle karşılaştırılır, evraka
+  işlemi yapanın adı soyadı yazılır ve imza örneği alınır. Banka, ödeme ve elektronik para kuruluşu, kimliği internet
+  ya da mobil kanaldan veya müşterinin kayıtlı ve önceden doğrulanmış cep telefonuna kısa mesajla (SMS) gönderdiği tek
+  kullanımlık kodla doğrularsa imza örneği almayabilir; doğrulama işlemin niteliğine ve riskine uygun olur, işlemi
+  yapanın o müşteri olduğuna yeterli güvence verir ve yetkisiz işleme karşı güvenlik tedbiri içerir. Sonraki işlem yüz
+  yüze olmayan sistemde yapılırsa müşterinin kimliğini doğrulayan ve bilgisini güncel tutan tedbirler alınır
+  (Yönetmelik m.16). Uzaktan kimlik tespiti, yükümlünün kendi mevzuatı yüz yüze gelmeden sözleşme kurulmasına izin
+  veriyorsa, gerçek kişi ya da ticaret siciline kayıtlı tüzel kişiyle sürekli iş ilişkisi kurulurken kullanılabilir
+  (Yönetmelik m.6/A; ödeme ve elektronik para kuruluşundaki yöntem odeme.guvenlik.kimlik_dogrulama kuralındadır).
+  Basitleştirilmiş tedbir ancak Hazine ve Maliye Bakanlığının izin verdiği işlemde uygulanabilir; aklama ya da terörün
+  finansmanı riski oluşabilecekse uygulanamaz (Yönetmelik m.26). Kural izinli kuruluş ile bankayı anlatır; izinsiz
+  ödeme hizmeti ayrıca suçtur (odeme.izin.odeme_hizmeti_tcmb_izni). Ödemesini lisanslı bir sağlayıcıyla alan mağaza ya
+  da yazılım projesi bu nedenle yükümlü olmaz; ama Yönetmelik m.4/1 başka işleri de sayar (ör. kripto varlık hizmeti,
+  taşınmaz ya da mücevher ticareti, orta ya da daha büyük ölçekli pazar yeri): işiniz o listedeyse listedeki sınırıyla
+  size de uygulanır. Kimlik tespiti yükümlülüğünü (m.3) ihlal eden yükümlüye idari para cezası verilir (m.13/1; Kanunda
+  yazan tutar 30.000 TL, her yıl yeniden değerleme oranında artar: 5549 m.28); banka, ödeme ve elektronik para
+  kuruluşunda ceza, işlem tutarının yüzde beşinden az olmamak üzere iki kat uygulanır; yıllık toplamın sınırı
+  m.13/5'tedir.
+parametreler: []
+dayanaklar:
+  - tr_uri: "tr://kanun/5549/m2/f1/b-d"
+    tertip: "5"
+    alinti: "Yükümlü: Bankacılık, sigortacılık, bireysel emeklilik, sermaye piyasaları, ödünç para verme ve diğer finansal hizmetler"
+    metin_sha256: "4ff44ea3c196798635a2ac992d0eb6be3d80edce22534b99ef8cebd52661de9d"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5549/m3/f1"
+    tertip: "5"
+    alinti: "Yükümlüler, müşterinin tanınmasına ilişkin esaslar kapsamında; kendileri nezdinde yapılan veya aracılık ettikleri işlemlerde işlem yapılmadan önce, işlem yapanlar ile nam veya hesaplarına işlem yapılanların kimliklerini tespit etmek ve gerekli diğer tedbirleri almak zorundadır."
+    metin_sha256: "d6fb9338419269047b95447b9d1a595ae25338439c7b334a932618e815402871"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5549/m3/f2"
+    tertip: "5"
+    alinti: "kimlik tespitini gerektiren işlem türleri, bunların parasal sınırları ile müşterinin tanınmasına ilişkin ve konuyla ilgili diğer usûl ve esaslar yönetmelikle belirlenir."
+    metin_sha256: "d6fb9338419269047b95447b9d1a595ae25338439c7b334a932618e815402871"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5549/m13/f1"
+    tertip: "5"
+    alinti: "3 ve 6 ncı maddeleri kapsamındaki yükümlülüklerden herhangi birini ihlâl eden yükümlülere otuz bin Türk lirası"
+    metin_sha256: "db57ed33cefba4ddd8cc66e1a91e8a4888053188c4c042165c82470536a67014"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - odeme.masak.supheli_islem
+  - odeme.masak.muhafaza_ve_bilgi
+  - odeme.guvenlik.kimlik_dogrulama
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

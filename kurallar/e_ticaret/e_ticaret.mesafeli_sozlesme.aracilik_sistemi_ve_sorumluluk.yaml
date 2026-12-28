@@ -1,5 +1,5 @@
 kimlik: e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk
-surum: 8
+surum: 10
 baslik: "Mesafeli sözleşmeye aracılık eden aracı hizmet sağlayıcının talep ve bildirim sistemi ile müteselsil sorumlulukları"
 alan: e_ticaret
 tetik:
@@ -9,34 +9,37 @@ tetik:
 yukumluluk: >
   Oluşturdukları sistem ile satıcı veya sağlayıcı adına mesafeli sözleşme kurulmasına aracılık eden aracı hizmet
   sağlayıcılar, sistem aracılığıyla kurulan mesafeli sözleşmelerden doğan hak ve yükümlülüklerin kullanım süresi
-  boyunca tüketicilerin yönetmelikle belirlenen hususlara ilişkin talep ve bildirimlerini iletebilmelerine ve
-  takip edebilmelerine elverişli bir sistemi kurmak ve kesintisiz olarak açık tutmakla yükümlüdür. Aracı hizmet
-  sağlayıcılar ayrıca aracılık ettikleri mesafeli sözleşmelere ilişkin olarak şunlardan sorumludur (m.48/6): (a)
-  ön bilgilendirmenin yapılmasından, teyidinden ve ispatından satıcı veya sağlayıcı ile birlikte müteselsilen; (b)
-  yönetmelikle belirlenen ön bilgilendirmede bulunması zorunlu hususlardaki eksikliklerden (veri girişinin satıcı
-  veya sağlayıcı tarafından yapıldığı durumlar hariç); (c) tüketicilerin satıcı veya sağlayıcılarla yaptıkları
-  işlemlere ilişkin kayıtların tutulmasından ve istenilmesi hâlinde ilgili kamu kurum ve kuruluşları ile
-  tüketicilere verilmesinden; (ç) aracılık sözleşmesine aykırı uygulamaları nedeniyle satıcı ve sağlayıcıların bu
-  madde hükümlerine aykırı davranmasına sebep oldukları her işlemden; (d) satıcı veya sağlayıcı adına bedel tahsil
-  etmesi hâlinde teslim veya ifa ile cayma hakkına ilişkin yükümlülüklerden satıcı veya sağlayıcı ile birlikte
-  müteselsilen (bedelin teslim/ifa sonrası satıcıya aktarıldığı durumlar ile 11 inci ve 15 inci maddelerdeki
-  hakların kullanımı hariç). Not (iptal; yalnız ikincil kaynaklarla doğrulandı): AYM, 12/2/2026 tarihli ve
-  E.2024/187, K.2026/42 sayılı Kararıyla (RG 2/6/2026-33268; karar metni resmî kaynaktan açılmadı) bu bentteki
-  'ile 11 inci' ibaresini iptal etmiştir; iptal yaklaşık 2/3/2027'de yürürlüğe girer ve bu tarihten sonra 11 inci
-  maddedeki (ayıplı mal) hakların kullanımı ayrığı uygulanmaz (iptalin tam metinsel sonucu karar metninden
-  doğrulanmalıdır); (e) satıcı veya sağlayıcı onayı olmaksızın düzenledikleri kampanyalı, promosyonlu veya
-  indirimli satışlarda sözleşmenin hiç ya da gereği gibi ifa edilmemesinden; (f) ön bilgilendirmede yer alan
-  hususlar ile reklamlarında yer alan bilgilerin uyumlu olmasından ve ispatından. Kanuni istisnalar (b) ve (d)
-  bentlerindeki kısmî ayrıklardır ve `istisnalar` alanındadır; yalnız bu iki bendi daraltır. Kapsam dışı sözleşmeleri
-  (m.48/7) Mesafeli Sözleşmeler Yönetmeliği m.2/2 sayar: ör. finansal hizmetler (6502 m.49 uygulanır), konut kiralama,
-  paket tur, yolcu taşıma (bazı yükümlülükler sürer); bu kuralı uygulamadan önce listeye bakın
+  boyunca tüketicilerin yönetmelikle belirlenen hususlara ilişkin talep ve bildirimlerini iletebilmelerine ve takip
+  edebilmelerine elverişli bir sistemi kurmak ve kesintisiz olarak açık tutmakla yükümlüdür. Aracı hizmet sağlayıcılar
+  ayrıca aracılık ettikleri mesafeli sözleşmelere ilişkin olarak şunlardan sorumludur (m.48/6): (a) ön
+  bilgilendirmenin yapılmasından, teyidinden ve ispatından satıcı veya sağlayıcı ile birlikte müteselsilen; (b)
+  yönetmelikle belirlenen ön bilgilendirmede bulunması zorunlu hususlardaki eksikliklerden (veri girişinin satıcı veya
+  sağlayıcı tarafından yapıldığı durumlar hariç); (c) tüketicilerin satıcı veya sağlayıcılarla yaptıkları işlemlere
+  ilişkin kayıtların tutulmasından ve istenilmesi hâlinde ilgili kamu kurum ve kuruluşları ile tüketicilere
+  verilmesinden; (ç) aracılık sözleşmesine aykırı uygulamaları nedeniyle satıcı ve sağlayıcıların bu madde hükümlerine
+  aykırı davranmasına sebep oldukları her işlemden; (d) satıcı veya sağlayıcı adına bedel tahsil etmesi hâlinde teslim
+  veya ifa ile cayma hakkına ilişkin yükümlülüklerden satıcı veya sağlayıcı ile birlikte müteselsilen (bedelin
+  teslim/ifa sonrası satıcıya aktarıldığı durumlar ile 11 inci ve 15 inci maddelerdeki hakların kullanımı hariç). Not
+  (iptal): Anayasa Mahkemesi 12/2/2026 tarihli ve E.2024/187, K.2026/42 sayılı Kararıyla bu bentteki '…ile 11 inci…'
+  ibaresini iptal etmiştir; iptal 2/3/2027'de yürürlüğe girer (6502 sayılı Kanunun resmî birleştirilmiş metni, dipnot
+  14). O günden başlayarak 11 inci maddedeki (ayıplı mal) hakların ayrığına dayanmayın; bendin iptalden sonraki tam
+  hâlini dipnot yazmaz, karar metni okunmadı; (e) satıcı veya sağlayıcı onayı olmaksızın düzenledikleri kampanyalı,
+  promosyonlu veya indirimli satışlarda sözleşmenin hiç ya da gereği gibi ifa edilmemesinden; (f) ön bilgilendirmede
+  yer alan hususlar ile reklamlarında yer alan bilgilerin uyumlu olmasından ve ispatından. Kanuni istisnalar (b) ve
+  (d) bentlerindeki kısmî ayrıklardır ve `istisnalar` alanındadır; yalnız bu iki bendi daraltır. Kapsam dışı
+  sözleşmeleri (m.48/7) Mesafeli Sözleşmeler Yönetmeliği m.2/2 sayar: ör. finansal hizmetler (6502 m.49 uygulanır),
+  konut kiralama, paket tur, yolcu taşıma (bazı yükümlülükler sürer); bu kuralı uygulamadan önce listeye bakın
   (tr://yonetmelik/20237/m2). Ön bilgilendirmenin ve sistemin ayrıntıları da bu Yönetmeliktedir (m.5–8, 12/A); m.5/1-g
-  ve k 1/1/2026'da değişti (RG 24/5/2025-32909). İade masrafı, satıcının belirttiği taşıyıcıyla yapılan iadede de
-  taşıyıcı hiç belirtilmemişse de tüketiciden istenemez. Taşıyıcının ön bilgilendirmede yer almaması ya da tüketicinin
-  bulunduğu yerde şubesinin olmaması aracı hizmet sağlayıcıdan kaynaklanıyorsa masrafı ve malın tüketiciden alınmasını o
-  karşılar (Yönetmelik m.12/5). Kural, başkalarının elektronik ticaretine aracılık eden (aracilik_hizmeti) ve tüketiciye
-  yönelik satışa (b2c_satis) aracılık eden projeler içindir; yalnız işletmeler arası (B2B) aracılık 6502'nin mesafeli
-  sözleşme hükümlerinin kapsamında değildir (mesafeli sözleşme: satıcı/sağlayıcı ile tüketici).
+  ve k 1/1/2026'da değişti (RG 24/5/2025-32909). (c) bendindeki işlem kayıtları üç yıl tutulur (Yönetmelik m.12/A-5,
+  20/2); abonelik sözleşmesi, kamu hizmetlerinin tek noktadan sunulduğu ortak kamu elektronik platformu üzerinden
+  kurulursa bu görev satıcı ya da sağlayıcınındır (Yönetmelik m.20/2). 6563 sayılı Kanun kapsamındaki iş ve işlemlerin
+  kaydında on yıllık süre ayrıca işler, kayıt iki süre de dolmadan silinmez (e_ticaret.kayit.bilgi_belge_saklama).
+  İade masrafı, satıcının belirttiği taşıyıcıyla yapılan iadede de taşıyıcı hiç belirtilmemişse de tüketiciden
+  istenemez. Taşıyıcının ön bilgilendirmede yer almaması ya da tüketicinin bulunduğu yerde şubesinin olmaması aracı
+  hizmet sağlayıcıdan kaynaklanıyorsa masrafı ve malın tüketiciden alınmasını o karşılar (Yönetmelik m.12/5). Kural,
+  başkalarının elektronik ticaretine aracılık eden (aracilik_hizmeti) ve tüketiciye yönelik satışa (b2c_satis)
+  aracılık eden projeler içindir; yalnız işletmeler arası (B2B) aracılık 6502'nin mesafeli sözleşme hükümlerinin
+  kapsamında değildir (mesafeli sözleşme: satıcı/sağlayıcı ile tüketici).
 parametreler: []
 dayanaklar:
   - tr_uri: "tr://kanun/6502/m48/f5"
@@ -119,7 +122,7 @@ veri_yeri_etkisi: null
 lisans_gerektirir: false
 celiski_taramasi: kismi
 celiski_notu:
-  not: "AYM E.2024/187, K.2026/42: 6502 m.48/6-(d) '…ile 11 inci…' ibaresi iptal; yürürlük ≈2/3/2027 (RG 2/6/2026 + 9 ay). '…ve 15 inci…' kısmı karar kapsamı dışında. Yalnız ikincil kaynaklarla doğrulandı; Bedesten'de içtihat taraması yapılmadı."
+  not: "AYM 12/2/2026, E.2024/187, K.2026/42: 6502 m.48/6-(d) '…ile 11 inci…' ibaresi iptal, yürürlük 2/3/2027 (6502'nin resmî birleştirilmiş metni, dipnot 14). Dipnot '…ve 15 inci…' kısmını ve bendin iptalden sonraki hâlini anmaz; karar metni okunmadı. Bedesten'de içtihat taraması yapılmadı."
   tr_uri: ["tr://aym/norm/2024-187", "tr://kanun/6502/m48/f6/b-d"]
 istisnalar:
   - dayanak:
@@ -137,4 +140,4 @@ istisnalar:
       metin_sha256: "9ee0bb89f51306bb9a51c2363d522ea3d9d514e44e64fddc98e77af61f6d0fcf"
       dogrulama_tarihi: 2026-12-15
       dogrulama_kaynagi: arsiv_tohum
-    ozet: "Bedel tahsil eden aracı hizmet sağlayıcının teslim/ifa ve cayma hakkına ilişkin müteselsil sorumluluğu, bedelin teslim veya ifa sonrasında satıcıya veya sağlayıcıya aktarıldığı durumlar ile 11 inci ve 15 inci maddelerdeki hakların kullanımı bakımından uygulanmaz. (11 inci madde yönünden ayrık, AYM E.2024/187 K.2026/42 iptali yürürlüğe girince ≈2/3/2027'den itibaren uygulanmaz; yalnız ikincil kaynaklarla doğrulandı.)"
+    ozet: "Bedel tahsil eden aracı hizmet sağlayıcının teslim/ifa ve cayma hakkına ilişkin müteselsil sorumluluğu, bedelin teslim veya ifa sonrasında satıcıya veya sağlayıcıya aktarıldığı durumlar ile 11 inci ve 15 inci maddelerdeki hakların kullanımı bakımından uygulanmaz. (11 inci maddeye ilişkin ayrığı kuran '…ile 11 inci…' ibaresini AYM E.2024/187, K.2026/42 iptal etti; iptal 2/3/2027'de yürürlüğe girer, o günden başlayarak bu ayrığa dayanmayın: 6502'nin resmî birleştirilmiş metni, dipnot 14.)"

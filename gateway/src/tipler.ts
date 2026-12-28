@@ -483,6 +483,7 @@ export const MaddeDugumu = z.strictObject({
 /**
  * `kunye_dogrula` sonucu (`tip: "dogrulama"`, Task 16). `resmi_link` isteğe bağlıdır. `dogrulama_kaynagi` (isteğe bağlı, Görev 12b): `arsiv` = bulgu arşivdeki künyeden geldi
  * (canlı kaynak kanıt vermedi); `canli`/yok = canlı kaynak. Arşivde bulunmamak yokluk kanıtı DEĞİLDİR: `bulunamadi` yalnız canlı kaynağın kesin boş yanıtıyla verilir.
+ * `alinti` (isteğe bağlı): kanun atfında bulunan maddenin ya da fıkranın sözü, fıkra kesin ayrılamadıysa maddenin başı; `atif.alinti` (sorulan söz) ve `alinti_eslesir` ile ilgisi yoktur.
  */
 export const DogrulamaSonucu = z.strictObject({
   tip: z.literal("dogrulama"),
@@ -494,6 +495,7 @@ export const DogrulamaSonucu = z.strictObject({
   hata_kodu: z.enum(HATA_KODLARI).nullable().default(null),
   resmi_link: z.string().nullable().default(null),
   dogrulama_kaynagi: z.enum(KUNYE_DOGRULAMA_KAYNAKLARI).nullable().optional(),
+  alinti: z.string().min(1).max(300).nullable().optional(),
   ...Ayrilmis,
 });
 export type DogrulamaSonucu = z.infer<typeof DogrulamaSonucu>;
@@ -534,6 +536,8 @@ export const ArsivSagligi = z.strictObject({
           gun_son: z.string().nullable(),
           istek: Sayac.nullable(),
           guncellenen: Sayac.nullable(),
+          /** Aday olmadan, yedi gündür okunmadığı için yeniden okunan yönetmelik ve tebliğ. Özeti eski sürüm yazdıysa null. */
+          tazelenen: Sayac.nullable().optional(),
           bekleyen: Sayac.nullable(),
           uyarilar: z.record(z.string(), Sayac),
         })

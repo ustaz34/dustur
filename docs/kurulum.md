@@ -712,6 +712,16 @@ PowerShell'de komutlar aynıdır. Her komut onay ister; var olmayan bir secret i
 
 Projeyi abone etmek için ajanınıza «bu projeyi mevzuata bağla» deyin; projeye giren dosyalar `tools/proje-takip/`dedir. Kaldırmak için «bu projenin aboneliğini kaldır» deyin.
 
+**Bulut oturumunda.** Bilgisayardaki MCP kaydı bulut oturumuna geçmez: kapıyı claude.ai hesabınıza [özel bağlayıcı](https://claude.com/docs/connectors/custom/add-unlisted) olarak ekleyin (adımlar README'de, «Bulut oturumunda, masaüstünde ve telefonda»). Bulut makinesi geçicidir:
+
+- `docs/hukuk/abonelik.json` commit edilip gönderilmelidir. Sunucu listeyi geri vermez.
+- `docs/hukuk/abonelik.yerel.json` `.gitignore`da olduğu için oturumla birlikte kaybolur. Kaybolan yalnız `neden` ve `yerler`dir (satırın gerekçesi ve koddaki yeri); abonelik ve haberler sürer.
+
+**Takip satırını yeniden kurma.**
+
+- *Gerekçesi ve yeri kaybolduysa:* ajanınıza «`abonelik.json`daki her satırın nedenini ve koddaki yerlerini yeniden çıkar, `abonelik.yerel.json`a yaz» deyin. Sunucuya bir şey gönderilmez.
+- *Satır listeden düştüyse:* `abonelik.json`un `takip` dizisine geri yazın: `{ "adres": "tr://kanun/6698/m9" }`; kanun dışındaki düzenlemede `ad` da zorunludur. GitHub bağlıysa dosyayı ana dala alın, değilse ajan listenin tamamını `proje_takip` `esitle` ile gönderir. Hangi satırın düştüğü o `esitle` yanıtındaki `cikan` alanında ve dosyanın git geçmişinde görünür.
+
 **Sınırları.**
 
 - Haber aynı gün hedeflidir, dakikasında değildir. Yalnız Resmî Gazete'de yayımlanan değişiklik görülür; KVKK, Reklam Kurulu ve Rekabet Kurulunun yalnız kendi sitelerinde yayımladığı kararlar görülmez.
@@ -1128,12 +1138,12 @@ Yeni kurulumda makale listesi ilk toplamaya kadar yoktur. Elle başlatılmaz; d�
 |---|---|---|
 | `arsiv_bos` | Arşivde hiç metin yok; konu araması sonuç vermez. Yeni kurulumda olağandır. | `mevzuat-tohum`u yükleyin (§D.4). |
 | `takip_geride:<gün>` | Gece takibi o günün Resmî Gazete'sini okumadı ya da üç günden çok geride. Takip 1 Aralık 2026'dan başlar; sonra yapılan kurulum aradaki günleri gecelere yayarak okur (23 gün ≈ 6 gece). Not son koşuyu yazar: «geride ama durmadı» diyorsa takip ilerliyor, «ilerlemiyor» ya da «düştü» diyorsa durmuştur; «açık kapanmıyor» diyorsa her gece yalnız bir gün okuyordur. | Yeni kurulumda ya da «durmadı» diyorsa bekleyin. Gün ilerlemiyorsa Resmî Gazete'nin durumuna bakın (`kaynak_saglik`, `kaynak="resmi_gazete"`; devre açıksa §B). O günden sonrası için `resmi_gazete_ara` kullanın. |
-| `arsiv_is_dustu:<iş>` | İş 50 saattir (`vektor_doldurma` 36 saattir, `doktrin` ve `openaire` 35 gündür) başarıyla bitmedi. Not son başarıyı ve son nedeni yazar. Gecede bir koşan işin tek düşmesi uyarı vermez, yalnız nottur. | Yerel kopyada dört Cron'un da yazılı olduğuna bakın (§A.4), sonra işin bölümüne: `gece_vektor` §D.6; `vektor_doldurma` §D.8; `doktrin`, `openaire` §D.10; `kanarya` §A.9 4. madde; `takip`, `nobet` için Resmî Gazete ve Bedesten'in durumu; `sinir_gunu` için `npx wrangler tail`de `sinir_gunu_hatasi`. |
+| `arsiv_is_dustu:<iş>` | İş 50 saattir (`vektor_doldurma` 36 saattir, `doktrin` ve `openaire` 35 gündür) başarıyla bitmedi. Not son başarıyı ve son nedeni yazar. Gecede bir koşan işin tek düşmesi uyarı vermez, yalnız nottur. `kuyruk_ilerlemiyor` ilk ölçümde uyarır: kuyruktaki en eski ileti bir günden uzun süredir bekliyor, yani tüketici durmuş; okunan yeni belgeler arşive girmez. | `kuyruk_ilerlemiyor`da `npx wrangler queues info ustaz-arsiv-ici` ile tüketicinin bağlı olduğuna bakın; değilse Worker'ı yeniden yayınlayın (§D.2). Öbür nedenlerde yerel kopyada dört Cron'un da yazılı olduğuna bakın (§A.4), sonra işin bölümüne: `gece_vektor` §D.6; `vektor_doldurma` §D.8; `doktrin`, `openaire` §D.10; `kanarya` §A.9 4. madde; `takip`, `nobet` için Resmî Gazete ve Bedesten'in durumu; `sinir_gunu` için `npx wrangler tail`de `sinir_gunu_hatasi`. |
 | `arsiv_yukleme_durdu` | Karar ya da kanun yüklemesi durdu ya da bir gündür ilerlemiyor. Kotanın yenilenmesini bekleyen yükleme (`beklemede:kota`) bu uyarıyı vermez. | `npx wrangler workflows instances describe` ile nedenine bakın, giderip yeni kimlikle yeniden başlatın (§D.4); biten bölümler atlanır. `durdu:sicak_tavan` depolama tavanıdır, yeniden başlatmak çözmez (§D.1). |
 | `arsiv_olu_ileti:<sayı>` | O kadar arka plan işi dört denemede bitmedi ve ölü mektup kuyruğunda duruyor (§D.2). Belge eksik olmayabilir. | Nottaki nedene bakın. Eksik vektörü gece işi yeniden dener (§D.6); arşive giremeyen belge canlıdan yeniden okununca yazılır. Uyarı, iletilerin saklama süresi dolunca ya da `npx wrangler queues purge ustaz-arsiv-ici-olu` ile kalkar. |
 | `kota_dolu:<kalem>` | Kalemin tavanı doldu; sonucunu not yazar. Canlı kaynaklar etkilenmez. | Aylık kalemler ayın 18'inde, `vektor_sorgu_gunluk` UTC gece yarısı kendiliğinden açılır. `vektor_saklanan` ve `r2_bayt` sıfırlanmaz: tavanı yükseltmek maliyet kararıdır (§D.1). |
 | `kota_yuzde_80:<kalem>` | Kalem tavanının %80'ine ulaştı; sonuçlar doğrudur. `d1_yazilan_satir`da ölçü, toplu yüklemenin bilerek durduğu 45 milyonun üstündeki gündelik paydır: o sınırda duran kota uyarı değil, nottur. | Bir şey yapmayın; not kalan miktarı ve sıfırlanma gününü yazar. Tavanı yükseltmek maliyet kararıdır (§D.1). |
-| `nobet_guncel_degil` | `uyum_kontrol` kurallarının dayandığı kanunlardan biri 14 günden uzun süredir okunmadı. | `arsiv_is_dustu:nobet` de varsa önce onu giderin; yoksa Bedesten'in durumuna bakın. O zamana kadar kuralın dayandığı maddeyi `mevzuat_getir` ile okuyun. |
+| `nobet_guncel_degil` | `uyum_kontrol` kurallarının ya da `hesapla` sürelerinin dayandığı kanunlardan biri 14 günden uzun süredir okunamadı; yanıtın notu hangisi olduğunu ve nedenini yazar. | `arsiv_is_dustu:nobet` de varsa önce onu giderin; yoksa Bedesten'in durumuna bakın. O zamana kadar kuralın dayandığı maddeyi `mevzuat_getir` ile okuyun. |
 
 İşin notu «`UA_ILETISIM` eksik ya da geçersiz» diyorsa iş düşmemiştir, ayar yazılmamıştır: §A.3. «Koştuğu bilinmeyen iş» notu yayından sonraki ilk geceye kadar olağandır; `openaire` ilk kez makale deposu yazıldıktan sonraki gece koşar.
 Parça sayımı beş dakika tutulur: yükleme bittikten hemen sonra eski sayıyı görebilirsiniz. Uyarılar ve işlerin durumu her çağrıda yeniden okunur.

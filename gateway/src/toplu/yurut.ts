@@ -3,6 +3,7 @@
 // Bir işin hatası yalnız o işi düşürür. Yapılamayan iş hiçbir yerde boş sonuç gibi görünmez: satırı yoktur, dökümde nedeni yazar, `kalanlar`dadır.
 // Girdinin sözü günlüğe yazılmaz; çağrının tek günlük satırı sayılardır.
 
+import { ABONELIK_NOTU, abonelikNotu } from "../abonelik-notu";
 import type { AracBaglami } from "../araclar/baglam";
 import type { TopluSorguGirdisi } from "../araclar/toplu-sorgu";
 import { ARSIV_KAYNAGI, type BelgeGorunumu, type Zarf } from "../zarf";
@@ -137,8 +138,9 @@ async function dogrula({ ctx, pay, k }: Cagri, gonderilen: readonly CozulenAtif[
   const istekler: AdayIstegi[] = [];
   const isler = gonderilen.map(({ oge, coz }, i): BitenIs => {
     const { kosu, neden } = kosular[i]!;
-    const dogrulama = detay.zarf.sonuclar[i]!;
-    if ((kosu !== "tam" && kosu !== "yarim") || dogrulama.tip !== "dogrulama") return kosmayan(oge.ad, "kunye_dogrula", neden ?? "ic_hata");
+    const sonuc = detay.zarf.sonuclar[i]!;
+    if ((kosu !== "tam" && kosu !== "yarim") || sonuc.tip !== "dogrulama") return kosmayan(oge.ad, "kunye_dogrula", neden ?? "ic_hata");
+    const { alinti: _alinti, ...dogrulama } = sonuc; // maddenin sözü satıra girmez: yanıtın yeri sınırlıdır, söz tekli araçta döner
     const hukum = atifHukmu(dogrulama, { kapsamEksik: detay.kapsamEksik.has(i), ihtiyat: detay.ihtiyat.has(i) });
     const satirNotlari = notlar.satir[i]!;
     if (kosu === "tam" && hukum === "tutmadi") {
@@ -320,7 +322,7 @@ export async function topluYurut(ham: AracBaglami, g: TopluSorguGirdisi): Promis
   };
   if (await aylikEsikAsildi(ctx)) return bitir(kosmadiZarfi(g, "aylik_esik", saat.simdi()));
 
-  const cagri: Cagri = { ctx, pay, k: { isler: [], zarflar: [], notlar: [] } };
+  const cagri: Cagri = { ctx, pay, k: { isler: [], zarflar: [], notlar: abonelikNotu(ctx.env) } }; // baştan: metinlere ve satırlara kalan yer hesabına girer
   await atiflariKos(cagri, g.atiflar ?? []);
   await aramalariKos(cagri, g.aramalar ?? []);
   await belgeleriKos(cagri, g);
@@ -328,5 +330,7 @@ export async function topluYurut(ham: AracBaglami, g: TopluSorguGirdisi): Promis
   if (isler.every((i) => i.kosu === "gecersiz")) throw new GirdiHatasi(isler.map((i) => `${i.ad}: ${i.aciklama}`));
   const ab = isler.some((i) => i.yalnizArsiv === "karar") ? arsivAl(ctx) : null;
   const son = ab && (await arsivinSonGunu(ab, "yargitay"));
-  return bitir(yanitiKur(g, { ...cagri.k, sonGun: son && tarihYaz(son) }, saat.simdi()));
+  const z = yanitiKur(g, { ...cagri.k, sonGun: son && tarihYaz(son) }, saat.simdi());
+  if (z.durum === "kaynak_erisilemedi") z.sorgu_yorumu.notlar = z.sorgu_yorumu.notlar.filter((n) => n !== ABONELIK_NOTU); // hiçbiri sonuç vermediyse iş bitmemiştir
+  return bitir(z);
 }

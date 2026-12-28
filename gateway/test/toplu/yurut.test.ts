@@ -3,6 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { ABONELIK_NOTU } from "../../src/abonelik-notu";
 import { TopluSorguGirdisi } from "../../src/araclar/toplu-sorgu";
 import { kararAraZarfi } from "../../src/araclar/karar";
 import { mevzuatGetirZarfi } from "../../src/araclar/mevzuat";
@@ -201,12 +202,47 @@ describe("bütün işler", () => {
   });
 });
 
+describe("abonelik notu", () => {
+  const g = {
+    atiflar: [atif("a1", "TBK m. 344")],
+    aramalar: ["kamera", "çerez"].map((sorgu, i) => ({ ad: `k${i}`, arac: "kurum_karari_ara", girdi: { kurum: "kvkk", sorgu } })),
+    belgeler: [{ ad: "b1", tr_uri: "tr://kanun/6098/m344" }],
+  };
+  const kosu = async (bagli: boolean, girdi: Json, kvkkDustu = false): Promise<Zarf> => {
+    const d = duzen({ kanunlar: [TBK] });
+    if (kvkkDustu) d.bekci.yanit("kvkk/ara", hata("http_500"));
+    if (bagli) (d.ctx.env as { BILDIRIM?: unknown }).BILDIRIM = { cagir: () => Promise.reject(new Error("çağrılmamalı")) };
+    return kos(d, girdi);
+  };
+  test("bildirim Worker'ı bağlıysa çağrının notlarında bir kez yazılır, iş satırlarında yazılmaz", async () => {
+    const [yok, var_] = [await kosu(false, g), await kosu(true, g)];
+    expect(JSON.stringify(yok)).not.toContain("proje_takip");
+    expect(var_.sorgu_yorumu.notlar).toEqual([ABONELIK_NOTU, ...yok.sorgu_yorumu.notlar]);
+    expect(JSON.stringify(var_.sonuclar)).not.toContain("proje_takip");
+    expect([var_.agent_action_hint, var_.uyari, var_.durum]).toEqual([yok.agent_action_hint, yok.uyari, yok.durum]);
+  });
+  test("hiçbir iş sonuç vermediyse yazılmaz: iş bitmemiştir", async () => {
+    const dusen = await kosu(true, { aramalar: g.aramalar }, true);
+    expect(dusen.dokum).toMatchObject({ istenen: 2, yapilamayan: 2 });
+    expect(JSON.stringify(dusen)).not.toContain("proje_takip");
+    const biri = await kosu(true, { atiflar: g.atiflar, aramalar: g.aramalar }, true);
+    expect(biri.dokum).toMatchObject({ tam: 1, yapilamayan: 2 });
+    expect(biri.sorgu_yorumu.notlar[0]).toBe(ABONELIK_NOTU);
+  });
+  test("işler «yarım» kalıp hiç kayıt vermediyse de yazılmaz", async () => {
+    const z = await kosu(true, { aramalar: [{ ad: "k0", arac: "kurum_karari_ara", girdi: { kurum: "boyle_kurum_yok", sorgu: "kamera" } }] });
+    expect([z.durum, z.dokum!.yarim]).toEqual(["kaynak_erisilemedi", 1]);
+    expect(JSON.stringify(z)).not.toContain("proje_takip");
+  });
+});
+
 describe("atıflar", () => {
   test("okunamayan_atif_sirayi_kaydirmaz", async () => {
     const d = kur({ kararlar: [KARAR] });
     const g = { atiflar: [atif("x1", "TBK m. 344"), atif("bozuk", "okunmayan bir söz"), atif("x2", "TBK m. 950"), atif("atif_9", `Yargıtay ${KARAR.daire}, ${KARAR.esas} E., ${KARAR.karar} K.`), atif("x4", "TBK m. 951")] };
     const z = await kos(d, g);
     expect(satirlari(z).map((s) => [s.ad, s.dogrulama!.var, (s.dogrulama!.atif as Json).madde ?? null])).toEqual([["x1", true, "344"], ["x2", false, "950"], ["atif_9", true, null], ["x4", false, "951"]]);
+    expect(satirlari(z).filter((s) => "alinti" in s.dogrulama!)).toEqual([]); // maddenin sözü tekli araçta döner; burada yer başka işlerindir
     expect(z.dokum).toMatchObject({ gecersiz: 1, tam: 4 });
     expect(dokumu(z)).toContain("bozuk: GEÇERSİZ (atıf okunamadı");
     expect(z.kalanlar).toBeNull(); // geçersiz iş yeniden gönderilmez
@@ -965,7 +1001,7 @@ describe("kayıt gelmeyen iş", () => {
     ["eslesmeyen_danistay_adresi", belgeIsi({ tr_uri: "tr://danistay/2-daire/2019-5/2020-7788" }), "http_404", 1, "künye araması eşleşme bulamadı"],
     ["metni_olmayan_bedesten_kimligi", belgeIsi({ kimlik: "bedesten:999999" }), "http_404", 1, "metin servisi 404 verdi"],
     ["arsivde_olmayan_korpus_kimligi", belgeIsi({ kimlik: "korpus:yargitay:123" }), "http_404", 0, null],
-    ["kapali_kaynagin_kimligi", belgeIsi({ kimlik: "yargitay:123456" }), "kaynak_aktif_degil", 0, "tr_uri ile yeniden deneyin", KAYNAK],
+    ["kapali_kaynagin_kimligi", belgeIsi({ kimlik: "yargitay:123456" }), "kaynak_aktif_degil", 0, "tr_uri ile ya da karar_ara'da esas_no ile yeniden deneyin", KAYNAK],
     ["numarasi_okunamayan_kvkk_kimligi", belgeIsi({ kimlik: "kvkk:s7777" }), "http_404", 0, "künyesi önbellekte yok"],
     ["olmayan_kvkk_karari", belgeIsi({ tr_uri: "tr://kurul/kvkk/2024-9999" }), "http_404", 1, null],
     ["bagli_olmayan_kurul", belgeIsi({ tr_uri: "tr://kurul/rekabet/24-10-100-50" }), "kaynak_aktif_degil", 0, null, KAYNAK],

@@ -249,7 +249,9 @@ export function payKur(ctx: FederasyonBaglami): CagriPayi {
               if (karar) is.karar.harcanan++;
               if (bulten) istenenBulten++;
               kayit.gidis = saat.simdi();
-              const yanit = await ucu.cagir(istek.arsiv_yedekli === true && yanitsizlar.has(servis(kova, !karar)) ? { ...istek, kisa_bekle: true } : istek).catch((hata: unknown) => {
+              const giden = istek.arsiv_yedekli === true && yanitsizlar.has(servis(kova, !karar)) ? { ...istek, kisa_bekle: true } : istek;
+              // Uyuşmazlık araması uzun süre almaz: belgeler aramalar bitince başlar ve işler 45 sn'de kesilir.
+              const yanit = await ucu.cagir(istek.kaynak === "uyusmazlik" ? { ...giden, kisa_sure: true } : giden).catch((hata: unknown) => {
                 dusen.push("baglanti_kesildi");
                 throw hata;
               });

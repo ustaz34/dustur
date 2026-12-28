@@ -9,7 +9,7 @@
 // - Günlük yalnız `tekCagri`nin satırıdır; konu ve metin yazılmaz.
 
 import type { BekciDurumu } from "../bekci";
-import { bekciReddi, bekciReddiNotu, kapiHatasiMi } from "../bekci-reddi";
+import { BEKLEME_AZAMI_MS, bekciReddi, bekciReddiNotu, kapiHatasiMi } from "../bekci-reddi";
 import { bedestenTurleri, BOYUT_AZAMI, durumAl, saatAl, tekCagri, yeniButce, yonlendirmeDetayi, type Butce, type FederasyonBaglami, type PlanOgesi } from "../federasyon";
 import { govdeEksikMi } from "../govde-resim";
 import { ALT_SINIR_TARIHI } from "../kaynak/adaptorler/bedesten";
@@ -113,6 +113,9 @@ function cagriDususu(r: { tamam: false; sebep: Sebep; ayrinti?: string }): { bas
   const not = bekciReddiNotu(KAYNAK, r);
   return { basarisiz: bekciReddi(r) ?? (kapiHatasiMi(r) ? "kapi_hatasi" : r.sebep), notlar: not === null ? [] : [not] };
 }
+
+/** Süreye sığmayan aramanın notu. Ret kodu yoktur; süreyi ortak sınırın mı, sıranın mı, kaynağın mı yediği buradan bilinmez, hiçbiri ileri sürülmez. Üçünde de öğüt aynıdır: bekçinin bekletme sınırı kadar sonra yeniden sormak. */
+export const SURE_NOTU = `${KAYNAK}: canlı arama bu sorunun süresine sığmadı (ortak sınırda ya da sırada beklemiş, kaynak geç yanıt vermiş olabilir); yaklaşık ${BEKLEME_AZAMI_MS / 1000} sn sonra yeniden deneyin`;
 
 /** Bedesten'e gidecek tek `ara`; kaynak kapalıysa `null`. `daireBelirsiz`: daire adı tanınmadı ya da kaynaktaki yazımı ölçülmedi, sıfır sonucu yokluk göstermez (`Yonlendirme.daireBelirsizler`). */
 function aramaPlani(ctx: FederasyonBaglami, g: AramaIstegi, { tarih_bas, tarih_bit }: { tarih_bas: string; tarih_bit: string }): (PlanOgesi & { daireBelirsiz: boolean }) | null {

@@ -1,9 +1,11 @@
 // `mevzuat_ara`da arşivden okunan mevzuat metni (canlı künyeye eklenen alıntı ya da yalnız arşivden gelen kayıt) bugün de geçerli mi? Ölçüt metnin yaşı değildir: gece takibi Resmî Gazete'de değiştiği görülen
 // mevzuatın metnini yeniler, öbürlerinin aylar önce okunmuş metni durur. Bakılan, metnin gününden bugüne kadar o mevzuata bakılıp bakılmadığıdır. Takip Anayasa Mahkemesi iptallerini izlemez: not bunu söyler.
 //
-// Metin şüphelidir (`eski`): takip `GERIDE_AZAMI` günden çok geride; mevzuat takibin kuyruğunda ya da işleyemediklerinin arasında; kuyrukta metni daha okunmamış yeni bir kanun var (hangi kanunları değiştirdiği
+// Metin şüphelidir (`eski`): takip `GERIDE_AZAMI` günden çok geride; mevzuat takibin kuyruğunda, işleyemediklerinin ya da işlenip işlenmediğini anlayamadıklarının arasında; kuyrukta metni daha okunmamış yeni bir kanun var (hangi kanunları değiştirdiği
 // bilinmiyor); metnin günü bilinmiyor ya da takibin başlangıcından önce; mevzuat izlenen türlerden (kanun, KHK, Cumhurbaşkanlığı kararnamesi) değil.
-// Takibin okuyamadığı ya da kısmen okuduğu gün ile işlenemeden bırakılmış kanun uyarı düşürmez: aylarca kayıtta kalırlar, her aramada uyarı olurdu. Notun istisnası olarak yazılırlar.
+// Takibin okuyamadığı ya da kısmen okuduğu gün ile işlenemeden bırakılmış kanun uyarı düşürmez: aylarca kayıtta kalırlar, her aramada uyarı olurdu. Notun istisnası olarak yazılırlar. Metni okunamayan yeni kanun da,
+// okunamadığı ilk geceden bir süre sonra (`OKUNAMAZ_GUNU`, kaynak yanıt vermiyorsa `YANITSIZ_GUNU`), numarası ve adresiyle oraya iner. Hiç istenmemiş metin inmez; başlığında adı geçen kanunda uyarı sürer.
+// İşlenip işlenmediği anlaşılamayan değişiklik de kaydı açıldıktan `ANLASILAMAZ_GUNU` gün sonra nota iner: not hiç yazılmazsa kaydı kalkmaz. O belge için «görmedi» yine denmez.
 //
 // Geçmiş ve takip gövdeleriyle aynı ayrı modüldedir (`tarihce-modulu.ts`); durumu `mevzuat_takip`in işlevleriyle okur.
 
@@ -21,6 +23,12 @@ const ANLATILAN_AZAMI = 3;
 const SURUM_BUTCESI_MS = 1_000;
 /** Kaynağın geç işlediği değişikliğin kaydı yayımdan `BOSLUK_GUNU` gün sonra açılır; metin o günden beri yenilendiyse 60 gün daha notta kalır. */
 const GEC_ISLENEN_GUNU = BOSLUK_GUNU + 60;
+
+/** Metninin içeriği okunamayan, kaynağın metnini vermediği yeni kanun ilk geceden bu kadar gün sonra uyarı değil nottur. */
+const OKUNAMAZ_GUNU = ISLENME_GUNU;
+const YANITSIZ_GUNU = 60;
+/** İşlenip işlenmediği anlaşılamayan değişiklik, kaydının açıldığı geceden bu kadar gün sonra uyarı değil nottur. */
+const ANLASILAMAZ_GUNU = ISLENME_GUNU;
 
 const nolari = (alintilar: readonly Alinti[]): string => [...new Set(alintilar.map((a) => a.no))].join(", ");
 const buMu = (b: Bekleyen) => (a: Alinti): boolean => a.no === b.mevzuat_no && a.g === b.g;
@@ -57,6 +65,10 @@ export async function alintiTazeligi(ab: ArsivBaglami, durum: TakipDurumu, alint
   const islenmeyen = await islenmeyenler(ab, gece.islenmeyen, izlenenler);
   ekle(gece.bekleyenler, "değiştiriyor görünüyor, arşivdeki metin değişikliği daha taşımayabilir");
   ekle(islenmeyen.bekleyen, "değiştiriyor görünüyor, kaynak değişikliği metne işlemedi");
+  // Metin sonradan yenilense de sürer: kaydı, notu gören takip düşürür. Açılış günü yazılmamış kayıt en erken yayımdan `BOSLUK_GUNU` gün sonra açılmıştır, ne kadar geç açıldığı bilinmez: `GEC_ISLENEN_GUNU` dolana dek uyarır.
+  const uyarir = ({ acilis, rg_gunu }: (typeof gece.anlasilamayan)[number]): boolean => (acilis === undefined ? gunFarki(rg_gunu, bugun) <= GEC_ISLENEN_GUNU : gunFarki(acilis, bugun) < ANLASILAMAZ_GUNU);
+  ekle(gece.anlasilamayan.filter(uyarir), "değiştiriyor görünüyor, değişikliğin metne işlenip işlenmediği anlaşılamadı");
+  const anlasilamaz = gece.anlasilamayan.filter((b) => !uyarir(b));
   ekle(gece.disarida.filter((b) => izlenenler.some((a) => buMu(b)(a) && !sonraOkundu(a, b))), "anıyor, değiştirip değiştirmediğine bakılamadı");
 
   const geride = gunFarki(sonGun, bugun);
@@ -72,14 +84,23 @@ export async function alintiTazeligi(ab: ArsivBaglami, durum: TakipDurumu, alint
     ...(onceki.length > 0 ? [`metni takibin başladığı ${kapi.TAKIP_BASLANGIC_GUNU} gününden eski, aradaki değişikliğe bakılmadı: ${nolari(onceki)}`] : []),
     ...(disi.length > 0 ? [`yalnız kanun, KHK ve Cumhurbaşkanlığı kararnamesi izlenir, sonradan değişmiş olabilir: ${nolari(disi)}`] : []),
   ];
+  const adresleri = (liste: readonly Bekleyen[]): string => liste.map((b) => `${turuyle(b, "Kanun", "")} (${rgAdresi(b)})`).join(", ");
+  // Adres en çok `ANLATILAN_AZAMI` kayda yazılır; kalan kayıtların belgeleri yine anılır, yoksa okuyan onları «öbürlerinde … görmedi»nin içinde sayar.
+  const belgesi = (b: Bekleyen): string => turuyle(b, "Kanun", "");
+  const adresli = anlasilamaz.slice(-ANLATILAN_AZAMI);
+  const adsizlar = [...new Set(anlasilamaz.slice(0, -ANLATILAN_AZAMI).map(belgesi))].filter((ad) => !adresli.some((b) => belgesi(b) === ad));
+  const kalanKayitlar = anlasilamaz.length > ANLATILAN_AZAMI ? ` ve ${anlasilamaz.length - ANLATILAN_AZAMI} değişiklik daha${adsizlar.length > 0 ? ` (bunlarda adı geçmeyen: ${adsizlar.join(", ")})` : ""}` : "";
+  const sozler = [
+    ...nedenler,
+    ...(anlasilamaz.length > 0 ? [`değişikliğin metne işlenip işlenmediği anlaşılamadı: ${adresleri(adresli)}${kalanKayitlar}`] : []),
+  ];
   const bakilan = izlenenler.filter((a) => !bekleyenler.has(anahtar(a, a.no)) && !gunsuz.includes(a) && !onceki.includes(a));
-  if (geride > GERIDE_AZAMI || bakilan.length === 0) return { eski: true, sozler: nedenler };
+  if (geride > GERIDE_AZAMI || bakilan.length === 0) return { eski: true, sozler };
 
   const okunmamis = gece.okunmamis.filter((k) => !bakilan.every((a) => sonraOkundu(a, k)));
-  if (okunmamis.length > 0) {
-    const yazilan = okunmamis.slice(-ANLATILAN_AZAMI).map((k) => kalemYaz(k, gece.kanunNolari)).join(", ");
-    return { eski: true, sozler: [...nedenler, `hangi kanunları değiştirdiği daha okunmamış yeni kanun: ${yazilan}${okunmamis.length > ANLATILAN_AZAMI ? ` ve ${okunmamis.length - ANLATILAN_AZAMI} kanun daha` : ""}`] };
-  }
+  const kanunlar = `${okunmamis.slice(-ANLATILAN_AZAMI).map((k) => kalemYaz(k, gece.kanunNolari)).join(", ")}${okunmamis.length > ANLATILAN_AZAMI ? ` ve ${okunmamis.length - ANLATILAN_AZAMI} kanun daha` : ""}`;
+  const okunamaz = ({ okunamadi: o }: (typeof okunmamis)[number]): boolean => o !== undefined && gunFarki(o.ilk, bugun) >= (o.kaynak ? YANITSIZ_GUNU : OKUNAMAZ_GUNU);
+  if (!okunmamis.every(okunamaz)) return { eski: true, sozler: [...sozler, `hangi kanunları değiştirdiği daha okunmamış yeni kanun: ${kanunlar}`] };
 
   const gunleri = (ne: string, hepsi: readonly string[]): string[] => {
     const gunler = hepsi.filter((g) => g >= esik);
@@ -90,11 +111,14 @@ export async function alintiTazeligi(ab: ArsivBaglami, durum: TakipDurumu, alint
   const istisnalar = [
     ...(geride > 1 ? [`${geride} gün geride`] : []),
     ...gunleri("bakılamayan", [...gece.atlananGunler, ...gece.bekleyenGunler].sort()),
+    ...gunleri("eski kurallarla okunmuş, yeniden okunacak", gece.eskiKurallar),
     ...gunleri("kısmen okunan", gece.kismen),
     ...(gece.eksikOzet === null || gece.eksikOzet.son < esik ? [] : [`${ozetGunleri(gece.eksikOzet)} kısmen okunan sayfa: ${gece.eksikOzet.sayfa}`]),
+    ...(okunmamis.length > 0 ? [`metni okunamayan, hangi kanunları değiştirdiği bilinmeyen kanun: ${kanunlar}`] : []),
     ...(bilinmeyen > 0 ? [`neyi değiştirdiği bilinmeyen kanun${izlenenler.some((a) => a.g !== undefined) ? " ya da kararname" : ""}: ${bilinmeyen}`] : []),
-    ...(gecIslenen.length > 0 ? [`kaynağın geç işlediği, metinde olup olmadığına bakılmayan değişiklik: ${gecIslenen.map((b) => `${turuyle(b, "Kanun", "")} (${rgAdresi(b)})`).join(", ")}`] : []),
+    ...(gecIslenen.length > 0 ? [`kaynağın geç işlediği, metinde olup olmadığına bakılmayan değişiklik: ${adresleri(gecIslenen)}`] : []),
   ];
-  const gordu = `Resmî Gazete takibi ${sonGun} gününe kadar bekleyen değişiklik görmedi${istisnalar.length === 0 ? "" : ` (${istisnalar.join("; ")})`}; yalnız kanunla yapılan değişiklik izlenir, Anayasa Mahkemesi iptalleri izlenmez`;
-  return { eski: nedenler.length > 0, sozler: [...nedenler, `${nedenler.length > 0 || oburleri ? "öbürlerinde " : ""}${gordu}`] };
+  const temiz = bakilan.some((a) => !anlasilamaz.some((b) => buMu(b)(a))); // yoksa «görmedi» denecek belge kalmamıştır, yalnız nereye bakıldığı yazılır
+  const takip = `Resmî Gazete takibi ${sonGun} gününe kadar ${temiz ? "bekleyen değişiklik görmedi" : "baktı"}${istisnalar.length === 0 ? "" : ` (${istisnalar.join("; ")})`}; yalnız kanunla yapılan değişiklik izlenir, Anayasa Mahkemesi iptalleri izlenmez`;
+  return { eski: nedenler.length > 0, sozler: [...sozler, `${temiz && (sozler.length > 0 || oburleri) ? "öbürlerinde " : ""}${takip}`] };
 }

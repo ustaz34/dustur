@@ -627,6 +627,12 @@
           "anyOf": [{ "$ref": "#/$defs/KunyeDogrulamaKaynagi" }, { "type": "null" }],
           "description": "arsiv: bulgu arşivdeki künyeden geldi (canlı kaynak kanıt vermedi); canli ya da yok: canlı kaynak. Arşivde bulunmamak yokluk kanıtı değildir."
         },
+        "alinti": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Kanun atfında bulunan maddenin, fıkra sorulduysa fıkranın sözü; fıkra kesin ayrılamadıysa (kunye_eslesir \"bilinmiyor\") maddenin başı. Sığmazsa «… (kırpıldı)» ile biter. Atıfta verilen sözü (atif.alinti) doğrulamaz."
+        },
         "validity_signal": { "type": "null" },
         "bayatlik": { "type": "null" },
         "consensus_signal": { "type": "null" }
@@ -712,6 +718,7 @@
                         "gun_son": { "type": ["string", "null"] },
                         "istek": { "type": ["integer", "null"], "minimum": 0 },
                         "guncellenen": { "type": ["integer", "null"], "minimum": 0 },
+                        "tazelenen": { "type": ["integer", "null"], "minimum": 0 },
                         "bekleyen": { "type": ["integer", "null"], "minimum": 0 },
                         "uyarilar": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
                       }

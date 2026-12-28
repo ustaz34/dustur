@@ -1575,15 +1575,15 @@ describe("açıklamalar", () => {
     const ilkCumle = (m: Manifestler): string => araclar(m).get("kurum_karari_ara")!.description.split("; ")[0]!;
     const m = etkin(["cigm", "higm"]);
     listeAyari("cigm", m)!.sinif = "yonetmelik";
-    expect(ilkCumle(m)).toBe("Kurul kararlarında, bakanlık genelgelerinde, belediye yönetmeliklerinde ve tarifelerde arar");
+    expect(ilkCumle(m)).toBe("Düstur (Türk hukuku): Kurul kararlarında, bakanlık genelgelerinde, belediye yönetmeliklerinde ve tarifelerde arar");
     listeAyari("higm", m)!.sinif = "genel_emir";
-    expect(ilkCumle(m)).toBe("Kurul kararlarında, bakanlık genelgelerinde, belediye yönetmeliklerinde, valilik genel emirlerinde ve tarifelerde arar");
-    expect(araclar(m).get("kurum_karari_getir")!.description).toMatch(/^Bir kurul kararını, bültenini, genelgesini, belediye yönetmeliğini, valilik genel emrini ya da tarifesini getirir\. /);
-    expect(araclar(etkin(ILK_DILIM)).get("kurum_karari_getir")!.description).toMatch(/^Bir kurul kararını, bültenini, genelgesini ya da tarifesini getirir\. /);
+    expect(ilkCumle(m)).toBe("Düstur (Türk hukuku): Kurul kararlarında, bakanlık genelgelerinde, belediye yönetmeliklerinde, valilik genel emirlerinde ve tarifelerde arar");
+    expect(araclar(m).get("kurum_karari_getir")!.description).toMatch(/^Düstur \(Türk hukuku\): Bir kurul kararını, bültenini, genelgesini, belediye yönetmeliğini, valilik genel emrini ya da tarifesini getirir\. /);
+    expect(araclar(etkin(ILK_DILIM)).get("kurum_karari_getir")!.description).toMatch(/^Düstur \(Türk hukuku\): Bir kurul kararını, bültenini, genelgesini ya da tarifesini getirir\. /);
     for (const { description } of araclar(m).values()) expect([...description].length).toBeLessThanOrEqual(2_048);
     (m.kaynaklar as unknown as Record<string, { durum: string }>)["cigm"]!.durum = "olculecek";
-    expect(ilkCumle(m)).toBe("Kurul kararlarında, bakanlık genelgelerinde, valilik genel emirlerinde ve tarifelerde arar");
-    expect(ilkCumle(etkin(ILK_DILIM))).toBe("Kurul kararlarında, bakanlık genelgelerinde ve tarifelerde arar");
+    expect(ilkCumle(m)).toBe("Düstur (Türk hukuku): Kurul kararlarında, bakanlık genelgelerinde, valilik genel emirlerinde ve tarifelerde arar");
+    expect(ilkCumle(etkin(ILK_DILIM))).toBe("Düstur (Türk hukuku): Kurul kararlarında, bakanlık genelgelerinde ve tarifelerde arar");
   });
 
   test.each<[string, Manifestler]>([
@@ -1607,11 +1607,11 @@ describe("açıklamalar", () => {
 
   test("hepsi etkinken arama ve metin kuralları kurum adıyla yazar", () => {
     const tanimlar = araclar(etkin());
-    expect(tanimlar.get("kurum_karari_ara")!.description).toMatch(/^Kurul kararlarında, bakanlık genelgelerinde, belediye yönetmeliklerinde, valilik genel emirlerinde ve tarifelerde arar; kurumlar kurum alanında yazar\. /);
+    expect(tanimlar.get("kurum_karari_ara")!.description).toMatch(/^Düstur \(Türk hukuku\): Kurul kararlarında, bakanlık genelgelerinde, belediye yönetmeliklerinde, valilik genel emirlerinde ve tarifelerde arar; kurumlar kurum alanında yazar\. /);
     expect(tanimlar.get("kurum_karari_ara")!.description).toContain(
       "kvkk dışında sorgu bir belge numarasıysa o belge aranır. rtuk, tbb ve tihek'te sorgu sitenin aramasına gider; öbür kurumların sitesi aramasızdır: sözcükler yalnız belge başlıklarında aranır. ",
     );
-    expect(tanimlar.get("kurum_karari_getir")!.description).toMatch(/^Bir kurul kararını, bültenini, genelgesini, belediye yönetmeliğini, valilik genel emrini ya da tarifesini getirir\. /);
+    expect(tanimlar.get("kurum_karari_getir")!.description).toMatch(/^Düstur \(Türk hukuku\): Bir kurul kararını, bültenini, genelgesini, belediye yönetmeliğini, valilik genel emrini ya da tarifesini getirir\. /);
     expect(tanimlar.get("kurum_karari_getir")!.description).toContain(
       "Öbür kurumlarda metin tam döner, sorgu yazılırsa yalnız ilgili bölümler. Metni verilmeyen (rtuk, csgb, tihek, bedk, mersinvalilik, giresunvalilik) ya da okunamayan belgede yalnız künye ve resmî bağlantı döner. ",
     );

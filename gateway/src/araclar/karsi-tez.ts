@@ -81,8 +81,8 @@ export const KARSI_TEZ_TARA_TANIMI = {
     "Sayıyı paydasıyla aktarın (sayılan 14 karardan 3'ü bozma). Boş sonuç yokluk kanıtı değildir: «şu kapsamda bulunamadı» deyin. " +
     "Yanıtın bölümleri: sonuc_gruplari (sonuç türü başına künye, hüküm özeti, karşı oy; okunan: sayılan kararlar, gösterilmeyenler hariç; okunamayan: sonucu okunamayanlar), ust_kararlar (içtihadı birleştirme, genel kurul; okunan'a dahil) ve sonda olculmeyen_kararlar (Danıştay, AYM): konu aramasında ilgileri ölçülmedi, sonuc_gruplari boşsa yerini tutmazlar; " +
     "dagilim (arşivde maddeyi ANAN kararların sayıları; payda ve okunamayan ile; yalnız sayım yapıldıysa), istisnalar (maddenin kendi metninden birebir cümleler), " +
-    "canli (kaynağın bildirdiği toplam ve en yeni künyeler; son iki ay eksik yayımlanmış olabilir), doktrin (makale künyesi ve linki; özet ve görüş yoktur). " +
-    "İlk derece kararları gruplara ve dağılıma girmez, ilk_derece alanında ayrı sayılır. " +
+    "canli (kaynağın bildirdiği toplam ve en yeni künyeler; son iki ay eksik olabilir), doktrin (makale künyesi ve linki; özet ve görüş yoktur). " +
+    "İlk derece kararları gruplara ve dağılıma girmez, ilk_derece'de sayılır. " +
     "Her bölümün kendi durum alanı vardır: tamam, kismi, bos, istenmedi, yapilamadi; neden alanı sebebini yazar, biri düşerse öbürleri döner. " +
     "kapsam neye bakıldığını, soylenemeyen yanıttan çıkarılamayacak olanı söyler: ikisini de kullanıcıya aktarın. " +
     "Kararın dayanak_durumu alanı, andığı maddeye karardan sonra düşülen değişiklik notlarını taşır (underlying_norm_amended uyarısı). " +

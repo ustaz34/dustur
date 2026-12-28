@@ -22,7 +22,7 @@ const ADIYLA = `1. Kanunu adıyla bulun: mevzuat_ara(ifade:"Türk Borçlar Kanun
 const GECMIS = ` Geçmişi: mevzuat_tarihce(mevzuat_no:"4857"); takibi: mevzuat_takip(islem:"degisenler").`;
 
 /** Kaynak metnini yazan başkasıdır (dilekçeden alıntı, makale başlığı): ajana seslenen söz taşıyabilir; kuralların ilki bu yüzden odur. */
-const govde = (arsiv: boolean): string => String.raw`Türk hukuku: mevzuat, mahkeme ve kurul kararları, süre hesabı. En sık iki iş:
+const govde = (arsiv: boolean): string => String.raw`Düstur (Türk hukuku): mevzuat, mahkeme ve kurul kararları, süre hesabı.
 ${arsiv ? KONUYLA : ADIYLA}
 2. Atıf yazmadan önce: kunye_dogrula(metin:"TBK m. 344"). Bütün taslak olur. Kanun, Yargıtay ve Danıştay atfı, var ve kunye_eslesir true ise vardır; sözünüzü destekler mi, metnine bakın. false ise yazmayın.
 

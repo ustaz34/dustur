@@ -297,7 +297,7 @@ test("nöbetin işareti, son okuması ve bekleyen kalem gerçek D1'den tek deyim
   await yaz("takip:son_gun", { gun: "2027-01-05" });
   const deyimler: string[] = [];
   const db = new Proxy(DB, { get: (h, ad) => (ad === "prepare" ? (sql: string) => (deyimler.push(sql), h.prepare(sql)) : (Reflect.get(h, ad) as () => unknown).bind(h)) });
-  expect(await izlemeOku(sahteBaglam({ env: baglamEnv(db) }), dayanaklar, kaynak)).toEqual({ degisen: ["7201 m.7/A"], okumalar: ["2027-01-05", "2027-01-03"], okunamadi: false, bekleyen: [{ kanun_no: "2004", gun: "2027-01-04" }] });
+  expect(await izlemeOku(sahteBaglam({ env: baglamEnv(db) }), dayanaklar, kaynak)).toEqual({ degisen: [{ ad: "7201 m.7/A", okuma: "2027-01-05", gorulme: null }], okumalar: ["2027-01-05", "2027-01-03"], okunamadi: false, bekleyen: [{ kanun_no: "2004", gun: "2027-01-04" }] });
   expect(deyimler).toHaveLength(1);
 });
 

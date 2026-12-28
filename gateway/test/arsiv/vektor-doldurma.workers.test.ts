@@ -154,6 +154,36 @@ describe("vektorKuyrugunuDoldur: kuyruk boşaldıkça dolar", () => {
     expect(olaylar("gece_yeniden_kuyruk_atlandi").map((o) => o.neden)).toEqual(bozuk.map(() => "kuyruk_olculemedi"));
   });
 
+  // Tüketici tümüyle durursa ölçü «dolu» görünür, iki iş de 0 (başarı) dönerdi: duruş ölü iletide de iş izinde de görünmezdi.
+  test("bir_gunden_eski_ileti_varsa_kuyruk_ilerlemiyordur_basari_sayilmaz", async () => {
+    await bekleyenler("karar", 5);
+    const yasli = (saat: number, sayi = BEKLEYEN_AZAMI): (() => unknown) => () => ({ backlogCount: sayi, oldestMessageTimestamp: new Date(SAAT.getTime() - saat * 3_600_000) });
+    for (const sayi of [1, BEKLEYEN_AZAMI]) {
+      kuyruk.olcu = yasli(24.1, sayi);
+      expect(await doldur()).toBe("kuyruk_ilerlemiyor");
+      expect(await gece()).toBe("kuyruk_ilerlemiyor");
+    }
+    expect(kuyruk.gonderilen).toEqual([]); // duran kuyruğa yenisi atılmaz
+    expect(olaylar("vektor_doldurma_atlandi").at(-1)).toMatchObject({ neden: "kuyruk_ilerlemiyor", kuyrukta: BEKLEYEN_AZAMI });
+    expect(olaylar("gece_yeniden_kuyruk_atlandi").at(-1)).toMatchObject({ neden: "kuyruk_ilerlemiyor", kuyrukta: BEKLEYEN_AZAMI });
+    // Platform zamanı sayı ya da metin de verebilir.
+    for (const an of [SAAT.getTime() - 25 * 3_600_000, new Date(SAAT.getTime() - 25 * 3_600_000).toISOString()]) {
+      kuyruk.olcu = () => ({ backlogCount: 3, oldestMessageTimestamp: an });
+      expect(await gece(), String(an)).toBe("kuyruk_ilerlemiyor");
+    }
+  });
+
+  test("bir_gunden_yeni_ya_da_zamani_okunamayan_ileti_durmus_sayilmaz", async () => {
+    await bekleyenler("karar", 5);
+    for (const an of [new Date(SAAT.getTime() - 23.9 * 3_600_000), undefined, null, 0, "biçimsiz", new Date(Number.NaN), new Date(0)]) {
+      kuyruk.olcu = () => ({ backlogCount: BEKLEYEN_AZAMI, oldestMessageTimestamp: an });
+      expect(await doldur(), String(an)).toBe(0);
+      expect(await gece(), String(an)).toBe(0);
+    }
+    kuyruk.olcu = () => ({ backlogCount: 0, oldestMessageTimestamp: new Date(SAAT.getTime() - 99 * 3_600_000) }); // boş kuyrukta eski zaman bir şey söylemez
+    expect(await gece()).toBe(5);
+  });
+
   test("kuyruk_bine_tamamlanir_dolu_kuyruga_atilmaz_kuyruktakiler_basarisiz_sayilmaz", async () => {
     await bekleyenler("karar", 1600, { parcali: false });
     expect(await doldur()).toBe(1000);

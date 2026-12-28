@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { mevzuatTakip } from "../../src/araclar/mevzuat-takip";
 import { TAKIP_AZAMI, TAKIP_OKUMA_AZAMI } from "../../src/araclar/mevzuat-takip-govde";
-import { degisiklikTemeli, TAKIP_BEKLEYEN_ADI, TAKIP_HATALAR_ADI, TAKIP_SON_GUN_ADI } from "../../src/arsiv/takip";
+import { degisiklikTemeli, TAKIP_BEKLEYEN_ADI, TAKIP_HATALAR_ADI, TAKIP_SON_GUN_ADI, TAKIP_SON_OZET_ADI } from "../../src/arsiv/takip";
 import type { FederasyonBaglami } from "../../src/federasyon";
 import { manifestler } from "../../src/manifestler";
 import type { TakipSonucu } from "../../src/tipler";
@@ -245,6 +245,24 @@ describe("mevzuat_takip", () => {
     expect(sonra.s.degisenler).toHaveLength(1);
   });
 
+  test("islenip_islenmedigi_anlasilamayan_degisiklik_bekleyenlerdedir_metin_degisince_duser", async () => {
+    await isKanunu(ESKI);
+    await cagir({ islem: "ekle", mevzuat_no: "4857" });
+    const { ham_sha256: sha } = (await DB.prepare("SELECT ham_sha256 FROM belge WHERE kimlik = 'tr://kanun/4857'").first<{ ham_sha256: string }>())!;
+    bugun = "2027-01-20";
+    await durumYaz(TAKIP_SON_GUN_ADI, { gun: "2027-01-19" });
+    const kayit = { id: "rg:20261218-1", gun: "2026-12-18", acilis: "2027-01-17", no: "4857", sha, degistiren: "191" };
+    await durumYaz(TAKIP_HATALAR_ADI, { anlasilamayan: [kayit, { ...kayit, id: "rg:20261218-2", g: "cbk" }, "bozuk"] });
+    const ilk = await cagir({ islem: "degisenler" });
+    expect(ilk.s.bekleyenler).toEqual([{ mevzuat_no: "4857", rg_gunu: "2026-12-18", rg_kimlik: "rg:20261218-1" }]);
+    expect(ilk.notlar).toContain("değişikliğin metne işlenip işlenmediği anlaşılamadı");
+    expect(ilk.notlar).not.toContain("yenilemedi");
+    expect(ilk.zarf.agent_action_hint).toBe("proceed_with_caveat");
+    expect(yasakSozBul(ilk.notlar)).toEqual([]);
+    await isKanunu(YENI);
+    expect((await cagir({ islem: "degisenler" })).s.bekleyenler).toEqual([]);
+  });
+
   test("yalniz_cizelgeye_dusen_iptal_takipte_gorunur_ve_kaybolmaz", async () => {
     // 492'nin çizelgesi: iptal kararının maddede notu yok, yalnız çizelgede satırı var.
     const BASLIK = "4857 SAYILI KANUNA EK VE DEĞİŞİKLİK GETİREN MEVZUATIN YÜRÜRLÜĞE GİRİŞ TARİHİNİ GÖSTERİR LİSTE\n5763\n18\n26/5/2008";
@@ -338,6 +356,27 @@ describe("mevzuat_takip", () => {
     expect(notlar).not.toContain("henüz bakılamadı");
     expect(notlar).toContain("gününe kadar bakıldı (bu gün dâhil);");
     expect(zarf.agent_action_hint).toBe("auto_proceed");
+  });
+
+  test("eski_kurallarla_okunmus_yeniden_okunacak_gunler_soylenir_ozet_bozuksa_yanit_dusmez", async () => {
+    await isKanunu(ESKI);
+    await cagir({ islem: "ekle", mevzuat_no: "4857" });
+    await durumYaz(TAKIP_SON_OZET_ADI, { kural: 2, eski_gunler: [{ gun: "2026-12-10", bilinen: [] }, { gun: "2026-12-04", sayi: 1, bilinen: [] }, { gun: 5 }, "bozuk"] });
+    for (const islem of ["degisenler", "listele"]) {
+      const { notlar, zarf } = await cagir({ islem });
+      expect(notlar.split("\n"), islem).toContain("şu günler eski kurallarla okundu, yeniden okunacak; o günlerin değiştirdiği bir kanun gözden kaçmış olabilir: 2026-12-04 (1. mükerrer), 2026-12-10");
+      expect(notlar, islem).toContain("2026-12-25 gününe kadar bakıldı (bu gün dâhil, aşağıda yazılı günler dışında)");
+      expect(zarf.agent_action_hint, islem).toBe("proceed_with_caveat");
+      expect(yasakSozBul(notlar)).toEqual([]);
+    }
+    for (const ozet of [{ kural: 2, eski_gunler: [] }, { eski_gunler: "bozuk" }, [], 5]) {
+      await durumYaz(TAKIP_SON_OZET_ADI, ozet);
+      const { notlar, zarf } = await cagir({ islem: "degisenler" });
+      expect(notlar, JSON.stringify(ozet)).not.toContain("eski kurallarla");
+      expect(zarf.agent_action_hint, JSON.stringify(ozet)).toBe("auto_proceed");
+    }
+    await DB.prepare("UPDATE is_durumu SET deger_json = '{' WHERE ad = ?1").bind(TAKIP_SON_OZET_ADI).run();
+    expect((await cagir({ islem: "degisenler" })).zarf.durum).toBe("sonuc_var");
   });
 
   test("kismen_okunan_gun_okunamayandan_ayri_soylenir_ozetlenen_eksikler_de", async () => {

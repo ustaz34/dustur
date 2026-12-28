@@ -13,6 +13,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import Ajv2020 from "ajv/dist/2020.js";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { ARAC_ONEKI } from "../src/araclar/ortak";
 import type { AracBaglami } from "../src/araclar/baglam";
 import { KANARYA_ESKI_MS, KANARYA_KAPSAM_NOTU, KAPSAM_DISI_NOTU, KAYNAK_SAGLIK_TANIMI, KaynakSaglikGirdisi, kaynakSaglik, kaynakSaglikAraciniKaydet, kaynakSaglikZarfi, type SaglikBaglami, type SaglikManifestleri } from "../src/araclar/kaynak-saglik";
 import type { BekciDurumu, KanaryaSonucu, Saat } from "../src/bekci";
@@ -557,7 +558,7 @@ describe("kaynak_saglik: MCP aracı", () => {
     expect(arac.inputSchema.required ?? []).toEqual([]);
     expect(arac.annotations).toMatchObject({ readOnlyHint: true });
     expect(arac.description).toContain("kanarya");
-    expect(arac.description).toBe(KAYNAK_SAGLIK_TANIMI.description); // istemciye giden açıklama tanımla aynı (D3 metni)
+    expect(arac.description).toBe(ARAC_ONEKI + KAYNAK_SAGLIK_TANIMI.description); // istemciye giden açıklama tanımla aynı (D3 metni)
     expect(arac.description).toContain("kanarya_yok");
   });
 

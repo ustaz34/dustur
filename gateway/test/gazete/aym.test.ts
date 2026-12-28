@@ -1103,6 +1103,166 @@ describe("«… yönünden» iptalin sınırıdır, konusu değil", () => {
     }
   });
 
+  test("aynı bentte retten sonra: başka metnin adı geçen cümle yeni konunun maddesini düşürmez", () => {
+    const K6 = [["tr://kanun/7082", ["6"]]];
+    const ayniBentte = (soz: string): unknown[][] => hukum("7082 sayılı Kanun’un;", `A. 5. maddesinin ${R} ${soz} yönünden ${Y}`, `B. 9. maddesinin ${R}`);
+    const ibare = "6. maddesinde yer alan “…bir…” ibaresi";
+    for (const soz of ["yönetmelik çıkarılmasını öngören", "tebliğ düzenlenmesine imkân veren", "sözleşme yapılmasını zorunlu kılan", "Cumhurbaşkanı’nın yetkisini düzenleyen", "Danıştay’ın görüşünün alınmasını öngören"]) expect(ayniBentte(`${soz} ${ibare}`), soz).toEqual(K6);
+    // Metnin adı maddeye bitişik: madde onundur, önceki hükmün konusu sürer.
+    for (const metin of ["Avrupa İnsan Hakları Sözleşmesi’nin", "Avrupa İnsan Hakları Sözleşmesi’nin “…adil…” başlıklı", "Sentetik İşler Yönetmeliği’nin", "Sentetik Konvansiyon’un"]) expect(ayniBentte(`${metin} 6. maddesi`), metin).toEqual(M5);
+    // Bitişik değil: kimin maddesi olduğu belli olmaz, ne önceki madde yazılır ne sonraki.
+    for (const soz of ["Avrupa İnsan Hakları Sözleşmesi’nin adil yargılanma hakkını düzenleyen", "Sentetik Konvansiyon’un sınırlarını gösteren", "Sözleşme’de düzenlenen adil yargılanma hakkı ile"]) expect(ayniBentte(`${soz} 6. maddesi`), soz).toEqual([["tr://kanun/7082", null]]);
+    // Hiç konu yazılmamışsa yabancı metnin maddesi kanuna yakıştırılmaz.
+    expect(hukum("7082 sayılı Kanun’un;", `A. Avrupa İnsan Hakları Sözleşmesi’nin 6. maddesi yönünden ${Y}`, `B. 9. maddesinin ${R}`)).toEqual([["tr://kanun/7082", null]]);
+    expect(hukum(`6100 sayılı Kanun’un Avrupa İnsan Hakları Sözleşmesi’nin 6. maddesi yönünden ${Y}`)).toEqual([["tr://kanun/6100", null]]);
+  });
+
+  test("bağlı sınırın ilk yarısı «-ın» ile bitse de başka kanun yakıştırılmaz", () => {
+    const T = "26/9/2004 tarihli ve 5237 sayılı Türk Ceza Kanunu’nun";
+    const aynidaDa = (sinir: string): unknown[][] => hukum(`7082 sayılı Kanun’un 5. maddesinin ${sinir} yönünden ${Y}`);
+    // Ortaç ve yalın ad ilgi hâli değildir.
+    for (const sinir of [
+      `${T} 53. maddesinde öngörülen yasaklılığı bulunan, 5275 sayılı Kanun’un 107. maddesinden yararlanan hükümlüler`,
+      `${T} 53. maddesine göre hakkında tedbir alınan ile 58. maddesine tabi olanlar`,
+      `${T} 53. maddesinde belirtilen kadın ve 58. maddesinde belirtilen çocuk hükümlüler`,
+      `${T} 53. maddesi ya da 58. maddesi`,
+    ]) {
+      expect(altta(`${sinir} yönünden`), sinir).toEqual(M5);
+      expect(aynidaDa(sinir), sinir).toEqual(M5);
+    }
+    // İlgi hâli iki yoruma açık. Üst bendin kanunundan başka kanun da anılıyorsa hangisi olduğu yazılmaz: kayıt haftalık listede herkese görünür.
+    for (const sinir of [
+      `${T} 53. maddesinde sayılan suçların, 5275 sayılı Kanun’un 107. maddesinde sayılan suçların işlenmesi`,
+      `${T} 53. maddesinde sayılan suçların faillerinin, 58. maddesinde sayılan suçların faillerinin cezalandırılması`,
+      `${T} 53. maddesinde sayılan suçların, 58. maddesinde sayılan suçların ve 61. maddesinde sayılan suçların işlenmesi`,
+      "53. maddesinde sayılan suçların, 58. maddesinde sayılan suçların işlenmesi",
+    ]) {
+      expect(altta(`${sinir} yönünden`), sinir).toEqual(sinir.startsWith("53.") ? [["tr://kanun/7082", null]] : [[null, null]]);
+      // Konu aynı parçada, önünde yazılı.
+      expect(aynidaDa(sinir), sinir).toEqual(M5);
+    }
+    // Üstte madde yoksa ya da yer üst bendin maddesiyse konu odur.
+    const surenin = "5. maddesinde öngörülen sürenin, 5271 sayılı Kanun’un 100. maddesi yönünden";
+    expect(hukum("7082 sayılı Kanun’un;", `A. ${surenin} ${Y}`, `B. 6. maddesinin ${R}`)).toEqual(M5);
+    expect(hukum("7082 sayılı Kanun’un;", `A. 4. maddesinin ${R} ${surenin} ${Y}`, `B. 6. maddesinin ${R}`)).toEqual(M5);
+    expect(altta(surenin)).toEqual(M5);
+    // «Yer alan» kuralın sözüdür: değişen kanunun maddesi konudur.
+    expect(hukum("7600 sayılı Kanun’un;", "A. 8. maddesinin;", `1. 7082 sayılı Kanun’un 5. maddesinde yer alan sürelerin, 5271 sayılı Kanun’un 100. maddesi yönünden ${Y}`, `2. (b) bendinin ${R}`)).toEqual(M5);
+  });
+
+  describe("üst bentte ya da önceki hükümde başka kanun varken", () => {
+    const T = "26/9/2004 tarihli ve 5237 sayılı Türk Ceza Kanunu’nun";
+    const retten = (kural: string): unknown[][] => hukum(`A. 7600 sayılı Kanun’un 4. maddesinin ${R} ${kural} ${Y}`, `B. 9. maddesinin ${R}`);
+    const ustte = (kural: string): unknown[][] => hukum("7600 sayılı Kanun’un;", "A. 8. maddesinin;", `1. ${kural} ${Y}`, `2. (b) bendinin ${R}`);
+    const SURENIN = "7082 sayılı Kanun’un 5. maddesinde öngörülen sürenin";
+
+    test("ardındaki sınırda ilgi hâlini yönetecek ad yoksa yer konudur", () => {
+      for (const sinir of ["5271 sayılı Kanun’un 100. maddesi", "5271 sayılı Kanun’un 100. maddesinde sayılan suçlar", `${T} 53. maddesi ile 5271 sayılı Kanun’un 100. maddesi`])
+        for (const oku of [retten, ustte]) expect(oku(`${SURENIN}, ${sinir} yönünden`), sinir).toEqual(M5);
+      expect(ustte("(a) bendiyle 7082 sayılı Kanun’un 5. maddesine eklenen fıkrada öngörülen sürenin, 5271 sayılı Kanun’un 100. maddesi yönünden")).toEqual(M5);
+      // Virgülle sıralanan iki kuralın ikisi de yazılır.
+      expect(hukum("7082 sayılı Kanun’un;", `A. 5. maddesinin (1) numaralı fıkrasının, 6. maddesinde öngörülen sürenin, 5271 sayılı Kanun’un 100. maddesi yönünden ${Y}`)).toEqual([["tr://kanun/7082", ["5", "6"]]]);
+      expect(hukum(`7082 sayılı Kanun’un 5. maddesinin, 7083 sayılı Kanun’un 6. maddesinde öngörülen sürenin, 5271 sayılı Kanun’un 100. maddesi yönünden ${Y}`)).toEqual([...M5, ["tr://kanun/7083", ["6"]]]);
+      expect(hukum("7082 sayılı Kanun’un;", `A. 5. maddesinin, 6. maddesinde öngörülen sürenin, 7. maddesinde öngörülen sürenin aşılması yönünden ${Y}`)).toEqual([["tr://kanun/7082", ["5", "6"]]]);
+    });
+
+    test("virgülden sonra başka kanun: sayılan şey kuyruktakiyle aynıysa sınırdır, değilse konunun yanına okunamadı yazılır", () => {
+      for (const konu of ["5. maddesinin", "5. maddesinde öngörülen sürenin"]) {
+        for (const oku of [retten, ustte]) expect(oku(`7082 sayılı Kanun’un 5. maddesinin, ${T} 53. maddesinde sayılan suçların, 58. maddesinde sayılan suçların işlenmesi yönünden`)).toEqual(M5);
+        const ikinci = (bag: string): unknown[][] => hukum("7082 sayılı Kanun’un;", `A. ${konu}${bag} 7083 sayılı Kanun’un 6. maddesinde öngörülen cezanın, 5271 sayılı Kanun’un 100. maddesinde sayılan suçların işlenmesi yönünden ${Y}`, `B. 9. maddesinin ${R}`);
+        expect(ikinci(","), konu).toEqual([...M5, [null, null]]);
+        expect(ikinci(" ve"), konu).toEqual([...M5, ["tr://kanun/7083", ["6"]]]);
+        // Aynı kanunun maddesi konudur, ondan sonraki sınır konuya katılmaz.
+        expect(hukum("7082 sayılı Kanun’un;", `A. ${konu}, 6. maddesinde öngörülen cezanın, ${T} 53. maddesinde sayılan suçların, 58. maddesinde sayılan suçların işlenmesi yönünden ${Y}`), konu).toEqual([["tr://kanun/7082", ["5", "6"]]]);
+      }
+    });
+
+    test("iki yoruma açık yerde kanun yakıştırılmaz, sonraki hükme de geçmez", () => {
+      const kuskulu = `${SURENIN}, 5271 sayılı Kanun’un 100. maddesinde öngörülen sürenin aşılması yönünden`;
+      for (const oku of [retten, ustte]) expect(oku(kuskulu)).toEqual([[null, null]]);
+      // Ardından kanunsuz yazılan madde iki kanunun da olabilir; kanunu yazılan okunur.
+      expect(retten(`${kuskulu} ${Y} 6. maddesinin`)).toEqual([[null, null]]);
+      expect(retten(`${kuskulu} ${Y} 7083 sayılı Kanun’un 6. maddesinin`)).toEqual([[null, null], ["tr://kanun/7083", ["6"]]]);
+      // Başvurunun konusu da kanunu belirlemez.
+      expect(iptalleriBul(karar([`A. 7600 sayılı Kanun’un 4. maddesinin ${R} ${kuskulu} ${Y}`], { konu: "İTİRAZIN KONUSU: 7600 sayılı Kanun’un 4. maddesinin iptali istemidir." })).iptaller.map((x) => x.adres)).toEqual([null]);
+      // Sonucu listenin sonunda yazılan bent de sessiz kalmaz.
+      expect(hukum("7600 sayılı Kanun’un 8. maddesinin;", `A. ${kuskulu}, B. 7083 sayılı Kanun’un 6. maddesinin, Anayasa’ya aykırı olduklarına ve İPTALLERİNE OYBİRLİĞİYLE,`)).toEqual([[null, null], ["tr://kanun/7083", ["6"]]]);
+    });
+
+    test("bağlaçsız konu önceki hükmün maddesine dönmez", () => {
+      for (const kimler of ["iş sözleşmesi askıda bulunan işçiler", "tutuklular", "görevine son verilen kamu görevlileri"]) for (const oku of [retten, ustte]) expect(oku(`${SURENIN} ${kimler} yönünden`), kimler).toEqual([[null, null]]);
+      // İlgi hâlini yöneten ad varsa sınırdır, konu üst bentte yazılıdır.
+      for (const sinir of ["işlenmesi", "mağdurları ile failleri", "kasten ve birden çok kişi tarafından işlenmesi", "faillerinin cezalandırılması", "işlendiği hâller"]) expect(altta(`${T} 53. maddesinde sayılan suçların ${sinir} yönünden`), sinir).toEqual(M5);
+    });
+
+    test("suç ve kişi iptal edilemez: ardındaki iyelikli ad araya sıfat girse de sınırdır, konu üst bentteki maddedir", () => {
+      const sinirlar = [
+        ...["mükerrer failleri", "soruşturma ve kovuşturma evreleri", "kovuşturma evresi", "çocuk mağdurları", "yetişkin olmayan failleri"].map((x) => `suçların ${x}`),
+        "suçun kovuşturma evresi", "suçların çocuk mağdurlarının yasal temsilcileri", "kişilerin yasal temsilcileri", "kişilerin eş ve çocukları", "görevlilerin sözleşmeli olanları",
+      ];
+      for (const sinir of sinirlar)
+        for (const soz of ["yönünden", "bakımından"]) {
+          const kural = `5271 sayılı Kanun’un 100. maddesinde sayılan ${sinir} ${soz} ${Y}`;
+          expect(hukum("7082 sayılı Kanun’un;", "A. 5. maddesinin;", `1. ${kural}`, `2. (b) bendinin ${R}`), sinir).toEqual(M5);
+          expect(hukum("7082 sayılı Kanun’un 5. maddesinin;", "A. (2) numaralı fıkrasının;", `1. ${kural}`, `2. İkinci cümlesinin ${R}`), sinir).toEqual(M5);
+        }
+      // Süre, ceza ve suçun cezası iptal edilebilir: hangi kanun olduğu belli değildir.
+      for (const konu of ["öngörülen sürenin", "öngörülen cezanın", "sayılan suçların cezasının"]) expect(ustte(`7082 sayılı Kanun’un 5. maddesinde ${konu} sağlık çalışanları yönünden`), konu).toEqual([[null, null]]);
+      // Sonda iyelikli ad yoksa suçu yöneten de yoktur.
+      expect(ustte("7082 sayılı Kanun’un 5. maddesinde sayılan suçların tutuklular yönünden")).toEqual([[null, null]]);
+    });
+
+    test("konu yalnız bir dayanakla anlatılmışsa sınırın kanunu yazılmaz", () => {
+      for (const dayanak of ["5. maddesine göre alınan harcın", "5. maddesine istinaden alınan harcın", "5. maddesine dayanılarak alınan kararın"]) {
+        const kural = `${dayanak}, 5237 sayılı Kanun’un 53. maddesinde sayılan suçların mükerrer failleri yönünden`;
+        expect(hukum("7082 sayılı Kanun’un;", `A. ${kural} ${Y}`, `B. 9. maddesinin ${R}`), dayanak).toEqual([["tr://kanun/7082", null]]);
+        // Virgülsüz de: sınırın kendi sayımı konu sanılmaz.
+        for (const sinir of ["103. maddesinde sayılan suçların ve 104. maddesinde sayılan suçun birlikte işlenmesi", "102. maddesinde sayılan suçların, 103. maddesinde sayılan suçların, 104. maddesinde sayılan suçların failleri"]) for (const bag of [" ", ", "])
+          expect(hukum("7082 sayılı Kanun’un;", `A. ${dayanak}${bag}5237 sayılı Kanun’un ${sinir} yönünden ${Y}`, `B. 9. maddesinin ${R}`), `${dayanak}${bag}${sinir}`).toEqual([["tr://kanun/7082", null]]);
+        // Üst bendin maddesi yazılır, önceki hükmün (reddedilen) maddesi yazılmaz.
+        expect(ustte(`7082 sayılı Kanun’un ${kural}`), dayanak).toEqual([["tr://kanun/7600", ["8"]]]);
+        expect(retten(`7082 sayılı Kanun’un ${kural}`), dayanak).toEqual([[null, null]]);
+        // Tek cümlelik hükümde başvurunun konusuna bakılır, o da belli değilse kanun yazılmaz.
+        expect(oku(karar(`7082 sayılı Kanun’un ${kural} ${Y}`, { konu: "İTİRAZIN KONUSU: Bir kuralın iptaline karar verilmesi talebidir." })), dayanak).toEqual(BILINMEYEN);
+      }
+    });
+
+    test("dayanak ve Anayasa maddesi konu sayılmaz", () => {
+      for (const sinir of ["5271 sayılı Kanun’un 100. maddesi", "5271 sayılı Kanun’un 100. maddesinde öngörülen sürenin aşılması"])
+        for (const on of ["6216 sayılı Kanun’un 43. maddesi gereğince", "6216 sayılı Kanun’un 43. maddesinin (4) numaralı fıkrası uyarınca", "6216 sayılı Kanun’un 43. maddesi ile 66. maddesi gereğince", "Anayasa’nın 2. maddesine aykırı görülen", "Anayasa’nın 152. maddesi uyarınca"])
+          expect(hukum(`${on} ${SURENIN}, ${sinir} yönünden ${Y}`), `${on} … ${sinir}`).toEqual(M5);
+    });
+  });
+
+  test("konunun kendi içindeki bağlaç sınırı konuya bağlamaz", () => {
+    const T = "26/9/2004 tarihli ve 5237 sayılı Türk Ceza Kanunu’nun";
+    const konular = ["5. maddesinde yer alan “…bir…” ve “…iki…” ibarelerinin", "5. maddesinin “…bir…” ibaresi ile “…iki…” ibaresinin", "5. maddesinde öngörülen süre ve şartların", "5. maddesinin (1) ve (2) numaralı fıkralarının", "5. maddesinde öngörülen süre veya şartların"];
+    for (const konu of konular)
+      for (const sinir of [`${T} 53. maddesinde sayılan suçların, 58. maddesinde sayılan suçların işlenmesi yönünden`, `${T} 53. maddesinde sayılan suçların ve 5271 sayılı Kanun’un 100. maddesinde sayılan suçların işlenmesi hâli için`, "5271 sayılı Kanun’un 100. maddesi yönünden"]) {
+        expect(hukum("7082 sayılı Kanun’un;", `A. ${konu} ${sinir} ${Y}`, `B. 9. maddesinin ${R}`), `${konu} ${sinir}`).toEqual(M5);
+        expect(hukum(`A. 7600 sayılı Kanun’un 4. maddesinin ${R} 7082 sayılı Kanun’un ${konu} ${sinir} ${Y}`, `B. 9. maddesinin ${R}`), `retten sonra ${konu} ${sinir}`).toEqual(M5);
+      }
+    // Konunun yeri parçada, maddesi üst bentte yazılı.
+    for (const konu of ["“…bir…” ve “…iki…” ibarelerinin", "İkinci cümlesinin", "(2) numaralı fıkrasının"])
+      expect(hukum("7082 sayılı Kanun’un;", "A. 5. maddesinin;", `1. ${konu} ${T} 53. maddesinde sayılan suçların, 58. maddesinde sayılan suçların işlenmesi yönünden ${Y}`, `2. (3) numaralı fıkrasının ${R}`), konu).toEqual(M5);
+    // Bağlaç kuşkulu yere bitişikse iki yer de konudur.
+    for (const bag of ["(1) numaralı fıkrasının ve", "(1) numaralı fıkrası ile", "“…bir…” ve “…iki…” ibarelerinin ve"]) expect(hukum("7082 sayılı Kanun’un;", `A. 5. maddesinin ${bag} 6. maddesinde öngörülen sürenin, 5271 sayılı Kanun’un 100. maddesinde öngörülen sürenin aşılması yönünden ${Y}`), bag).toEqual([["tr://kanun/7082", ["5", "6"]]]);
+  });
+
+  test("hiç kanun yazılmamışsa sınırın kanunu iptal edilmiş sayılmaz", () => {
+    for (const sinir of ["Avrupa İnsan Hakları Sözleşmesi’nin 6. maddesi ile 5271 sayılı Kanun’un 100. maddesi", "Sözleşme’nin adil yargılanma hakkını düzenleyen 6. maddesi ile 5271 sayılı Kanun’un 100. maddesi"]) {
+      expect(oku(karar(`A. ${sinir} yönünden ${Y}`, { konu: "İTİRAZIN KONUSU: Bir kuralın iptaline karar verilmesi talebidir." })), sinir).toEqual(BILINMEYEN);
+      // Başvurunun konusu tek kuralsa iptal edilen odur.
+      expect(oku(karar(`A. ${sinir} yönünden ${Y}`)), sinir).toEqual([["tr://kanun/5271", ["250"]]]);
+    }
+  });
+
+  test("cins adı yabancı metin sanılmaz", () => {
+    for (const soz of ["iş sözleşmesinin feshini düzenleyen", "kıdem şartını düzenleyen", "anlaşmazlıkların çözümünü düzenleyen"]) expect(hukum("4857 sayılı Kanun’un;", `A. 17. maddesinin ${R} ${soz} 18. maddesinde yer alan “…altı ay…” ibaresi yönünden ${Y}`, `B. 9. maddesinin ${R}`), soz).toEqual([["tr://kanun/4857", ["18"]]]);
+    // Metnin kendi adı büyük harfle yazılır.
+    expect(hukum("4857 sayılı Kanun’un;", `A. 17. maddesinin ${R} Avrupa Sosyal Şartı’nın sınırlarını gösteren 18. maddesi yönünden ${Y}`)).toEqual([["tr://kanun/4857", null]]);
+  });
+
   test("üst bent okunamadıysa sınırın maddesi yazılmaz", () => {
     for (const sinir of [SINIRLAR[0]!, SINIRLAR[2]!, SINIRLAR[7]!, "3. maddesinin (2) numaralı fıkrası yönünden", "3. maddesi yönünden"]) {
       // Kanun belli, madde okunamadı.
@@ -1150,6 +1310,9 @@ describe("süre", () => {
     ["sınır yığını", "657 sayılı Kanun’a tabi a b c d e f g h "],
     ["büyük harf yığını", "NANANANA"],
     ["yönünden yığını", "5. maddesinin fıkrası ile cümlesi yönünden "],
+    ["iki yoruma açık sınır yığını", "5237 sayılı Kanun’un 53. maddesinde sayılan suçların, "],
+    ["başka metnin maddesi yığını", "Sözleşme’nin hakkını düzenleyen 6. maddesi yönünden "],
+    ["başlığı kapanmayan metin yığını", "sözleşme “a "],
     ["sınırı bitmeyen birim yığını", "5. maddesinin (1) numaralı fıkrası ile "],
     ["adıyla erteleme yığını", " 5. maddesinin İPTALİNE, 5. maddeye ilişkin iptal hükümlerinin altı ay sonra yürürlüğe girmesine,"],
     ["tekil erteleme yığını", "5. maddesinin İPTALİNE, 6. maddesinin İPTALİNE, iptal hükmünün altı ay sonra yürürlüğe girmesine, "],

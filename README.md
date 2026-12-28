@@ -148,7 +148,7 @@ Her kurulum **tek sahiplidir**: kendi Cloudflare hesabınızda, kendi anahtarlar
 ```json
 {
   "mcpServers": {
-    "turk-hukuku": {
+    "dustur": {
       "type": "http",
       "url": "https://ustaz-hukuk.<alt-alan>.workers.dev/mcp",
       "headers": { "Authorization": "Bearer ${HUKUK_MCP_ANAHTARI}" }
@@ -160,31 +160,31 @@ Her kurulum **tek sahiplidir**: kendi Cloudflare hesabınızda, kendi anahtarlar
 Bütün projelerinizde kullanmak için aynı ayarı komutla ekleyin; tek tırnak önemlidir, anahtar dosyaya değil değişkenin adı yazılır:
 
 ```sh
-claude mcp add --transport http --scope user turk-hukuku 'https://ustaz-hukuk.<alt-alan>.workers.dev/mcp' --header 'Authorization: Bearer ${HUKUK_MCP_ANAHTARI}'
+claude mcp add --transport http --scope user dustur 'https://ustaz-hukuk.<alt-alan>.workers.dev/mcp' --header 'Authorization: Bearer ${HUKUK_MCP_ANAHTARI}'
 ```
 
 Ajanınız kapıya bağlıyken bile resmî sitelere kendi ağınızdan gidebilir (WebFetch, `curl`). İstemiyorsanız projenizin `CLAUDE.md` dosyasına şunu yazın:
 
 ```text
-Türk hukuku için yalnız turk-hukuku MCP'sini kullan, .gov.tr adreslerine doğrudan gitme
+Türk hukuku için yalnız Düstur MCP'sini (bağlantı adı: dustur) kullan, alt ajanlara da bunu yaz; .gov.tr adreslerine doğrudan gitme
 ```
 
 ### Bulut oturumunda, masaüstünde ve telefonda
 
 Bilgisayarınızdaki kayıt bulut oturumuna geçmez. Bunun yerine Düstur'u claude.ai hesabınıza [özel bağlayıcı](https://claude.com/docs/connectors/custom/add-unlisted) olarak ekleyin; aynı hesapla açtığınız bütün oturumlarda görünür.
 
-1. [Bağlayıcılar](https://claude.ai/customize/connectors) sayfasında özel bağlayıcı ekleyin, adresi yazın: `https://ustaz-hukuk.<alt-alan>.workers.dev/mcp`
+1. [Bağlayıcılar](https://claude.ai/customize/connectors) sayfasında özel bağlayıcı ekleyin; adını `Dustur`, adresini şöyle yazın: `https://ustaz-hukuk.<alt-alan>.workers.dev/mcp`
 2. Kimlik doğrulamada API anahtarını seçin; başlık `Authorization`, biçim `Bearer`, değer anahtarınızdır. Anahtarı sohbete ya da depoya yazmayın.
 3. Yeni bir oturumda «Düstur nasıl kullanılır?» diye sorun.
 
-Anahtarı değiştirirseniz bağlayıcıyı kaldırıp yeniden eklemeniz gerekir. Bulut makinesi geçicidir: ajanın projeye yazdığı `docs/hukuk/` dosyalarını commit edip gönderin. `.gitignore`daki `docs/hukuk/abonelik.yerel.json` gönderilmez, oturumla birlikte kaybolur; özel depoda bu ayrıntılar `abonelik.json`da durabilir.
+Anahtarı değiştirirseniz bağlayıcıyı kaldırıp yeniden eklemeniz gerekir. Bulut makinesi geçicidir: ajanın projeye yazdığı `docs/hukuk/` dosyalarını commit edip gönderin. `.gitignore`daki `docs/hukuk/abonelik.yerel.json` gönderilmez, oturumla birlikte kaybolur; özel depoda bu ayrıntılar `abonelik.json`da durabilir. Kaybolursa abonelik sürer; satırların nasıl yeniden kurulacağı [`docs/kurulum.md`](docs/kurulum.md) §A.14'tedir.
 
 ### OAuth ile
 
 `ORTAM=uretim`; varsayılan. Cloudflare Access ister ([`docs/kurulum.md`](docs/kurulum.md) §A.7). Anahtar tutmazsınız; Claude Code'da `/mcp` yazıp tarayıcıda onay verirsiniz. Bu yol testlerle sınandı, canlı bir kurulumda henüz denenmedi.
 
 ```sh
-claude mcp add --transport http turk-hukuku 'https://ustaz-hukuk.<alt-alan>.workers.dev/mcp'
+claude mcp add --transport http dustur 'https://ustaz-hukuk.<alt-alan>.workers.dev/mcp'
 ```
 
 ## Araçlar
@@ -255,7 +255,7 @@ Bunun için ayrı bir bildirim Worker'ı kurulur (`docs/kurulum.md` A.14); kurul
 
 <!-- sayilar: araç, kaynak, kural, süre ve iş planı sayıları yalnız bu bölümde geçer; araç listesi «Araçlar» bölümündedir -->
 
-27 Aralık 2026: 23 araç, 42 etkin kaynak, 65 uyum kuralı (57'si ajan incelemeli, 8'i taslak), 19 yasal süre, 13 iş planı.
+28 Aralık 2026: 23 araç, 42 etkin kaynak, 73 uyum kuralı (65'i ajan incelemeli, 8'i taslak), 19 yasal süre, 14 iş planı.
 
 Mevzuat, Resmî Gazete, mahkeme kararları, kurul ve kurum kararları, üç ilin genel emirleri, dört büyükşehir belediyesinin yönetmelikleri; ayrıca hukuki dayanak sayılmayan resmî veriler. Tam liste aşağıda.
 

@@ -86,7 +86,7 @@ describe("kararReddiNotu: reddedilen canlı karar araması ne demektir", () => {
     const numara = { ...KONU, numarayla: true };
     const yalin = "canlı karar araması yapılamadı: bu numarayla karar olup olmadığı BİLİNMİYOR; yaklaşık 45 sn sonra aynı çağrıyı yineleyin";
     expect(kararReddiNotu(RET, numara)).toBe(yalin);
-    expect(kararReddiNotu(RET, { ...numara, arsivOner: true })).toBe(`${yalin} ya da beklemeden daireyi de yazıp nereden: "arsiv" ile sorun: arşivin son gününden eski karar orada bulunabilir`);
+    expect(kararReddiNotu(RET, { ...numara, arsivOner: true })).toBe(`${yalin} ya da beklemeden nereden: "arsiv" ile sorun: arşivin son gününden eski karar orada bulunabilir`);
     expect(kararReddiNotu(RET, { ...numara, sonucVar: true, arsivden: true })).not.toContain("açılmış");
   });
 

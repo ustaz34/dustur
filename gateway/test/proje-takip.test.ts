@@ -781,7 +781,7 @@ describe("kayıt metni", () => {
     for (const soz of ["hangi maddenin değiştiği anlaşılamadı ve yürürlük günü okunamadı", "metin kısaltıldı, tamamı resmî metindedir", "eski metin bu habere sığmadı", "7 düzenleme daha", "3 satırı daha", "5651 sayılı Kanun", "**Yürürlük:** günü okunamadı"]) expect(govde).toContain(soz);
     const sigmayan = okunamayanlarHaberi({ projeNo: PROJE, kurulus_haftasi: "2027-W02", kalemler: [{ gun: GUN, baslik: "Karar Sayısı: 1", resmi_link: "https://ornek.invalid/1" }] })!;
     sigmayan.sigmayan = 4;
-    expect(kayitKur(sigmayan, baglam()).baslik).toBe("Resmî Gazete'de okunamayan 5 kalem");
+    expect(kayitKur(sigmayan, baglam()).baslik).toBe("Resmî Gazete'de izlediklerinizle ilgisi anlaşılamayan 5 kalem");
     expect(govdesi(sigmayan)).toContain("Listeye sığmayan 4 kalem daha var");
   });
 
@@ -790,11 +790,19 @@ describe("kayıt metni", () => {
     const h = (...kalemler: object[]) => ({ id: "okunamayan:2027-W02:p1", asama: "okunamayanlar", onceki: null, abonelikten_once: false, olaylar: [], kalemler }) as unknown as Haber;
     const gun = { gun: "2027-01-10", baslik: "", resmi_link: "https://ornek.invalid/10" };
     const { baslik, govde } = kayitKur(h(kalem, gun, { gun: "2027-01-11", aciklama: "fihrist @biri gelmedi" }), baglam());
-    expect(baslik).toBe("Resmî Gazete'de okunamayan 1 kalem ve 2 gün");
+    expect(baslik).toBe("Resmî Gazete'de izlediklerinizle ilgisi anlaşılamayan 1 kalem ve okunamayan 2 gün");
+    // İki sayı tutmaz, kayıt nedenini söyler: liste eşleşmeyenleri ve son listeden sonrasını, `durum` bugüne kadar metni okunamayanların hepsini sayar.
+    expect(govde).toContain("Bu listede izlediğiniz satırlarla eşleşmeyen ve son listeden sonra gelen kalemler var. `proje_takip` `durum` yanıtındaki «metni okunamadı» sayısı ise bugüne kadar metni okunamayan bütün kalemlerdir.");
+    // Düzenlemesi başlığından belli olan kalem de, izlenmiyorsa ve metni okunamadıysa listededir.
+    const belli = kayitKur(h({ ...kalem, baslik: "Mesafeli Sözleşmeler Yönetmeliğinde Değişiklik Yapılmasına Dair Yönetmelik" }), baglam());
+    expect(belli.govde).toContain("Mesafeli Sözleşmeler Yönetmeliğinde Değişiklik");
+    expect(belli.baslik + belli.govde).not.toMatch(/yer almaz|düzenlemeye değdiği çıkarılamayan/);
     expect(govde).toContain("- 14 Ocak 2027: Karar Sayısı: 1 · [resmî metin](https://ornek.invalid/1)\n- 10 Ocak 2027: bu günün gazetesi okunamadı · [resmî metin](https://ornek.invalid/10)\n");
     expect(gorunen(govde)).toContain("- 11 Ocak 2027: fihrist @biri gelmedi\n");
     expect(govde).not.toMatch(/@biri|undefined|null/);
-    expect(kayitKur(h(gun), baglam()).baslik).toBe("Resmî Gazete'de okunamayan 1 gün");
+    const yalnizGun = kayitKur(h(gun), baglam());
+    expect(yalnizGun.baslik).toBe("Resmî Gazete'de okunamayan 1 gün");
+    expect(yalnizGun.govde).not.toContain("proje_takip");
   });
 
   test("olası haber: neden geldiği ve kesin olmadığı yazılır", () => {

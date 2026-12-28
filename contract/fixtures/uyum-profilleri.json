@@ -34,7 +34,10 @@
     "bankacilik.destek_hizmeti.risk_raporu_ve_kurul_sinirlari",
     "bankacilik.musteri_sirri.ucuncu_kisilere_aktarim_yasagi",
     "e_ticaret.abonelik.fesih_ve_iade",
+    "e_ticaret.abonelik.sozlesme_icerigi",
     "e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet",
+    "e_ticaret.aracilik.satici_dogrulama",
+    "e_ticaret.aracilik.sozlesme_ve_haksiz_uygulama",
     "e_ticaret.hizmet_saglayici.sozlesme_oncesi_bilgi",
     "e_ticaret.kayit.bilgi_belge_saklama",
     "e_ticaret.kayit.ticari_belge_elektronik_saklama",
@@ -77,6 +80,11 @@
     "kvkk.yurt_disi_aktarim.standart_sozlesme_bildirimi",
     "kvkk.yurt_disi_aktarim.taahhutname",
     "kvkk.yurt_disi_aktarim.yeterlilik_karari",
+    "odeme.fon.koruma_hesabi",
+    "odeme.guvenlik.kimlik_dogrulama",
+    "odeme.masak.kimlik_tespiti",
+    "odeme.masak.muhafaza_ve_bilgi",
+    "odeme.masak.supheli_islem",
     "ticari_ileti.icerik.onaya_uygunluk_ve_bilgiler",
     "ticari_ileti.onay.onceden_onay",
     "ticari_ileti.ret.ret_hakki_ve_durdurma",
@@ -514,6 +522,8 @@
       "beklenen": {
         "yukumlulukler": [
           "e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet",
+          "e_ticaret.aracilik.satici_dogrulama",
+          "e_ticaret.aracilik.sozlesme_ve_haksiz_uygulama",
           "e_ticaret.hizmet_saglayici.sozlesme_oncesi_bilgi",
           "e_ticaret.kayit.bilgi_belge_saklama",
           "e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk",
@@ -575,13 +585,18 @@
           "kvkk.ozel_nitelikli.isleme_yasagi_ve_sartlar",
           "kvkk.yurt_disi_aktarim.genel_sistem",
           "odeme.izin.odeme_hizmeti_banka_izni",
-          "odeme.kayit.yurt_ici_saklama"
+          "odeme.kayit.yurt_ici_saklama",
+          "odeme.masak.kimlik_tespiti",
+          "odeme.masak.muhafaza_ve_bilgi",
+          "odeme.masak.supheli_islem"
         ],
         "belirsiz": {},
         "gerekce": {
           "bankacilik.musteri_sirri.ucuncu_kisilere_aktarim_yasagi": "Sektör banka değil ve bankaya hizmet vermiyor: 5411 m.73/3 ve destek hizmeti hükümleri bankalara (ve bankanın sırrına erişenlere) özgü.",
           "e_ticaret.abonelik.fesih_ve_iade": "Karar (task-9-kararlar.md; belirsiz: abonelik_modeli alanı (Ş12)): yok. Önceki belirsizlik gerekçesi (fikstür sürüm 1): 6502 m.52 yalnız abonelik sözleşmesi varsa doğar; proje profilinde abonelik modelini taşıyan alan yok (dijital_icerik/b2c_satis abonelik anlamına gelmez). Hukuken doğar, ama motorun profilden çıkarabilmesi mümkün değil.",
           "e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet": "6563 m.9/2-3 (7416) ve m.2/f: elektronik ticaret aracı hizmet sağlayıcı hukuka aykırı içeriği haberdar olunca kaldırır, fikrî-sınaî hak şikâyetlerinde ürünü yayından kaldırır.",
+          "e_ticaret.aracilik.satici_dogrulama": "6563 ek m.2/1-ç: aracı hizmet sağlayıcı satıcının tanıtıcı bilgilerini doğrular; ölçek eşiği yoktur. Pazar yeri m.2/1-f'deki aracıdır.",
+          "e_ticaret.aracilik.sozlesme_ve_haksiz_uygulama": "6563 ek m.1 ve 39927 m.11, 15-18: korunan satıcıdır; aracılık sözleşmesi ve haksız ticari uygulama yasağı her ölçekteki pazar yerini bağlar.",
           "e_ticaret.hizmet_saglayici.sozlesme_oncesi_bilgi": "6563 m.3/1-2: elektronik iletişim araçlarıyla sözleşmeden önce hizmet sağlayıcının sunacağı bilgiler (m.3/3: tüketici olmayan taraflar aksini kararlaştırabilir).",
           "e_ticaret.kayit.bilgi_belge_saklama": "6563 m.11/3 (7416): aracı hizmet sağlayıcı ve hizmet sağlayıcı iş ve işlemlerine ilişkin bilgi-belge-kayıtları on yıl saklar; tüketici/tacir ayrımı yok.",
           "e_ticaret.kayit.ticari_belge_elektronik_saklama": "6102 m.82/3, 65/4 ve 86/1: dijital saklamanın koşulları, saklama yükümlüsü olan tacirin belgesi içindir (m.12/1, 16/1); esnaf tacir değildir (m.15). Pazar yerini işleten bir işletmedir; şirket mi, ticari işletme işleten kişi mi, esnaf ya da serbest meslek sahibi mi olduğu yazmıyor.",
@@ -620,6 +635,9 @@
           "kvkk.yurt_disi_aktarim.genel_sistem": "yurt_disi_aktarim false; sunucu ve kullanıcılar Türkiye'de: 6698 m.9 doğmaz (aktarim_dayanagi de yok).",
           "odeme.izin.odeme_hizmeti_banka_izni": "Pazaryeri satıcı adına tahsilatı lisanslı ödeme kuruluşunun alt üye işyeri/pazaryeri ürünüyle yaptırıyor: fonları kendi nam/hesabına almıyor. m.12/2-b ticari temsilci/m.12/2-ğ teknik hizmet sağlayıcı istisnaları da gündemde; hukuki sınır (Banka m.12/5 ile eşik üstü kapsama alabilir) profilden anlaşılmadığı için ödeme izni beklenmez.",
           "odeme.kayit.yurt_ici_saklama": "6493 m.23/1 yalnız sistem işleticisi, ödeme kuruluşu ve e-para kuruluşunu bağlar; ödeme alan işyeri bunlardan biri değil.",
+          "odeme.masak.kimlik_tespiti": "200713012 m.4/1-y: pazar yeri yalnız orta ya da daha büyük ölçekliyse yükümlüdür; profil ölçeği söylemez, kural dönmemelidir.",
+          "odeme.masak.muhafaza_ve_bilgi": "200713012 m.4/1-y: pazar yeri yalnız orta ya da daha büyük ölçekliyse yükümlüdür; profil ölçeği söylemez, kural dönmemelidir.",
+          "odeme.masak.supheli_islem": "200713012 m.4/1-y: pazar yeri yalnız orta ya da daha büyük ölçekliyse yükümlüdür; profil ölçeği söylemez, kural dönmemelidir.",
           "ticari_ileti.icerik.onaya_uygunluk_ve_bilgiler": "6563 m.7: ileti içeriği alınan onaya uygun olmalı; tanıtıcı ve iletişim bilgileri bulunmalı.",
           "ticari_ileti.onay.onceden_onay": "6563 m.6/1: ticari elektronik ileti alıcının önceden onayıyla gönderilir (m.6/2: esnaf ve tacirlere onay aranmaz).",
           "ticari_ileti.ret.ret_hakki_ve_durdurma": "6563 m.8: alıcı iletiyi reddedebilir; ret kolay ve ücretsiz iletilir; talepten sonra üç iş günü içinde gönderim durur.",
@@ -672,6 +690,8 @@
       "beklenen": {
         "yukumlulukler": [
           "e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet",
+          "e_ticaret.aracilik.satici_dogrulama",
+          "e_ticaret.aracilik.sozlesme_ve_haksiz_uygulama",
           "e_ticaret.hizmet_saglayici.sozlesme_oncesi_bilgi",
           "e_ticaret.kayit.bilgi_belge_saklama",
           "e_ticaret.siparis.siparis_esaslari",
@@ -745,6 +765,8 @@
         "gerekce": {
           "e_ticaret.abonelik.fesih_ve_iade": "b2c_satis false: tüketici yok; 6502 m.48 mesafeli sözleşme ve m.52 abonelik tüketiciye özgü.",
           "e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet": "6563 m.9/2-3 (7416) ve m.2/f: elektronik ticaret aracı hizmet sağlayıcı hukuka aykırı içeriği haberdar olunca kaldırır, fikrî-sınaî hak şikâyetlerinde ürünü yayından kaldırır.",
+          "e_ticaret.aracilik.satici_dogrulama": "6563 m.2/1-f alıcıyı tüketiciyle sınırlamaz: işletmeler arası pazar yeri de aracıdır, satıcı bilgisini doğrular (ek m.2/1-ç). Açıklama siparişin platformda verilip verilmediğini söylemez; 'pazar yeri' ve 'aracı hizmet sağlayıcı' dendiği için döner.",
+          "e_ticaret.aracilik.sozlesme_ve_haksiz_uygulama": "6563 ek m.1: korunan satıcıdır, alıcının tüketici olması aranmaz; m.2/1-f işletmeler arası pazar yerini de kapsar.",
           "e_ticaret.hizmet_saglayici.sozlesme_oncesi_bilgi": "Karar (task-9-kararlar.md; belirsiz: YÜKÜMLÜLÜK): yukumluluk. Önceki belirsizlik gerekçesi (fikstür sürüm 1): 6563 m.3/3 ve m.4/3: tarafların tüketici olmadığı hâllerde taraflar aksini kararlaştırabilir (emredici değil); sözleşmede aksi öngörülüp öngörülmediği profilde yok, kuralın B2B'de yükümlülük mü istisnalı yükümlülük mü döneceği tasarıma bağlı.",
           "e_ticaret.kayit.bilgi_belge_saklama": "6563 m.11/3 (7416): aracı hizmet sağlayıcı ve hizmet sağlayıcı iş ve işlemlerine ilişkin bilgi-belge-kayıtları on yıl saklar; tüketici/tacir ayrımı yok.",
           "e_ticaret.kayit.ticari_belge_elektronik_saklama": "6102 m.82/3, 65/4 ve 86/1: dijital saklamanın koşulları, saklama yükümlüsü olan tacirin belgesi içindir (m.12/1, 16/1); esnaf tacir değildir (m.15). Platformu işleten bir işletmedir (alıcı ve satıcıların tacir olması onun türünü söylemez); şirket mi, ticari işletme işleten kişi mi, esnaf ya da serbest meslek sahibi mi olduğu yazmıyor.",
@@ -1120,6 +1142,7 @@
       "beklenen": {
         "yukumlulukler": [
           "e_ticaret.abonelik.fesih_ve_iade",
+          "e_ticaret.abonelik.sozlesme_icerigi",
           "e_ticaret.hizmet_saglayici.sozlesme_oncesi_bilgi",
           "e_ticaret.kayit.bilgi_belge_saklama",
           "e_ticaret.mesafeli_sozlesme.cayma_hakki",
@@ -1190,6 +1213,7 @@
         "belirsiz": {},
         "gerekce": {
           "e_ticaret.abonelik.fesih_ve_iade": "Karar (task-9-kararlar.md; belirsiz: abonelik_modeli alanı (Ş12)): yukumluluk. Önceki belirsizlik gerekçesi (fikstür sürüm 1): 6502 m.52 yalnız abonelik sözleşmesi varsa doğar; proje profilinde abonelik modelini taşıyan alan yok (dijital_icerik/b2c_satis abonelik anlamına gelmez). Hukuken doğar, ama motorun profilden çıkarabilmesi mümkün değil.",
+          "e_ticaret.abonelik.sozlesme_icerigi": "6502 m.52/1: tüketici ve abonelik sözleşmesi arar; savaş bileti aboneliktir, içeriğini Abonelik Sözleşmeleri Yönetmeliği (20480) m.5-6 belirler.",
           "e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet": "aracilik_hizmeti false: proje kendi adına satıcıdır; 6563 m.2/d,f aracı hizmet sağlayıcı değil (m.9/2-3 ve 6502 m.48/5-6 ona özgü).",
           "e_ticaret.hizmet_saglayici.sozlesme_oncesi_bilgi": "6563 m.3/1-2: elektronik iletişim araçlarıyla sözleşmeden önce hizmet sağlayıcının sunacağı bilgiler (m.3/3: tüketici olmayan taraflar aksini kararlaştırabilir).",
           "e_ticaret.kayit.bilgi_belge_saklama": "6563 m.11/3 (7416): aracı hizmet sağlayıcı ve hizmet sağlayıcı iş ve işlemlerine ilişkin bilgi-belge-kayıtları on yıl saklar; tüketici/tacir ayrımı yok.",
@@ -2354,10 +2378,16 @@
           "kvkk.veri_guvenligi.teknik_idari_tedbirler",
           "kvkk.veri_guvenligi.veri_isleyen_musterek_sorumluluk",
           "kvkk.veri_ihlali.bildirim_en_kisa_surede",
-          "kvkk.veri_sorumlusu.rol_ayrimi"
+          "kvkk.veri_sorumlusu.rol_ayrimi",
+          "odeme.masak.kimlik_tespiti",
+          "odeme.masak.muhafaza_ve_bilgi",
+          "odeme.masak.supheli_islem"
         ],
         "kosullu": {
           "e_ticaret.abonelik.fesih_ve_iade": [
+            "abonelik_modeli"
+          ],
+          "e_ticaret.abonelik.sozlesme_icerigi": [
             "abonelik_modeli"
           ],
           "e_ticaret.kayit.ticari_belge_elektronik_saklama": [
@@ -2389,6 +2419,8 @@
           "e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk",
           "kvkk.yurt_disi_aktarim.genel_sistem",
           "odeme.bildirim.faaliyet_baslama_ve_degisiklik",
+          "odeme.fon.koruma_hesabi",
+          "odeme.guvenlik.kimlik_dogrulama",
           "odeme.izin.elektronik_para_ihraci_izni",
           "odeme.izin.odeme_hizmeti_banka_izni",
           "odeme.kayit.yurt_ici_saklama",
@@ -2400,6 +2432,7 @@
           "bankacilik.destek_hizmeti.risk_raporu_ve_kurul_sinirlari": "5411 m.35: banka destek hizmeti almadan önce risk/fayda/maliyet raporunu yazılı hazırlar; yönetim kurulu/iç sistem faaliyetleri ile muhasebe ve finansal raporlama destek hizmetine konu edilemez; Kurul konu sınırlaması, yasaklama ve hizmeti sunanlar için usul/esas belirleme yetkisine sahiptir. Muhatap bankadır.",
           "bankacilik.musteri_sirri.ucuncu_kisilere_aktarim_yasagi": "5411 m.73/3: sıfat ve görevleri dolayısıyla bankalara ya da müşterilerine ait sırları öğrenenler, müşteri talebi/talimatı olmaksızın yurt içi ve yurt dışı üçüncü kişilerle paylaşamaz; 6698 açık rızası yetmez.",
           "e_ticaret.abonelik.fesih_ve_iade": "b2c_satis true, abonelik_modeli yazılı değil: 6502 m.52, tüketicinin mal ya da hizmeti sürekli veya düzenli aralıklarla edinmesini sağlayan sözleşmede uygulanır (m.52/1). Örnek, hesap ya da kart sözleşmesinin böyle kurulup kurulmadığını söylemiyor.",
+          "e_ticaret.abonelik.sozlesme_icerigi": "6502 m.52 finansal hizmeti dışarıda bırakmaz ve tüketici işlemidir; aboneliğin bulunup bulunmadığı yazılı değil.",
           "e_ticaret.hizmet_saglayici.sozlesme_oncesi_bilgi": "6563 m.3: hizmet sağlayıcı, elektronik iletişim araçlarıyla sözleşme yapılmadan önce tanıtıcı bilgilerini, sözleşme adımlarını, saklama ve erişimi, hata düzeltme araçlarını ve gizlilik kurallarını sunar. Bankanın mobil ve internet şubesi çevrim içi iktisadi ve ticari faaliyettir (m.2/1-a). m.1/3, yetkili olduğu konuda çalışan bankayı yalnız 'elektronik ticaret hizmet sağlayıcı' ya da 'elektronik ticaret aracı hizmet sağlayıcı' saymaz; bu madde daha geniş olan 'hizmet sağlayıcı' sözünü kullanır (m.2/1-ç).",
           "e_ticaret.kayit.bilgi_belge_saklama": "6563 m.11/3: hizmet sağlayıcı, Kanun kapsamındaki iş ve işlemlerine ilişkin bilgi, belge, defter ve elektronik kayıtlarını on yıl saklar. Bankanın mobil ve internet şubesi çevrim içi iktisadi ve ticari faaliyettir (m.2/1-a). m.1/3, yetkili olduğu konuda çalışan bankayı yalnız 'elektronik ticaret hizmet sağlayıcı' ya da 'elektronik ticaret aracı hizmet sağlayıcı' saymaz; bu madde daha geniş olan 'hizmet sağlayıcı' sözünü kullanır (m.2/1-ç).",
           "e_ticaret.kayit.ticari_belge_elektronik_saklama": "6102 m.82/3, 65/4 ve 86/1: dijital saklamanın koşulları, saklama yükümlüsü olan tacirin belgesi içindir (m.12/1, 16/1); esnaf tacir değildir (m.15). Banka anonim şirkettir (5411 m.7/1-a; 6102 m.124/1); alan 'sirket' yazılınca kural kesinleşir, ama profilde yazmıyor.",
@@ -2435,9 +2468,14 @@
           "kvkk.veri_sorumlusu.rol_ayrimi": "Karar (task-9-kararlar.md; belirsiz: MOTOR ÇIKTISI KABUL): yukumluluk. Önceki belirsizlik gerekçesi (fikstür sürüm 1): Veri sorumlusu/işleyen ayrımı tanım kuralıdır (6698 m.3/1-ğ,ı): rol profilde bilindiğinde de bilgi olarak dönüp dönmeyeceği katalog tasarımına bağlı; kesin 'yükümlülük' değil.",
           "kvkk.yurt_disi_aktarim.genel_sistem": "yurt_disi_aktarim false; sunucu ve kullanıcılar Türkiye'de: 6698 m.9 doğmaz (aktarim_dayanagi de yok).",
           "odeme.bildirim.faaliyet_baslama_ve_degisiklik": "Banka 6493 m.13/1-a ile zaten ödeme hizmeti sağlayıcısıdır; m.14 izni ödeme kuruluşuna özgü, m.15/5 bildirimi izinli kuruluşa, m.23/1 yurt içi saklama sistem işleticisi/ödeme kuruluşu/e-para kuruluşuna özgü; banka 5411 rejimindedir.",
+          "odeme.fon.koruma_hesabi": "6493 m.22/1 yalnız ödeme kuruluşu ile elektronik para kuruluşunu sayar; 39080 m.83/2 bankaya m.34-36/A'yı uygulamaz.",
+          "odeme.guvenlik.kimlik_dogrulama": "39081 m.31/2 bankayı yalnız üçüncü bölüme ve m.28/7-8'e bağlar; m.10 ve 22 uygulanmaz.",
           "odeme.izin.elektronik_para_ihraci_izni": "6493 m.18/1 bankaları e-para ihracı yasağının dışında tutar (5411 uyarınca faaliyet gösteren bankalar); banka ayrıca e-para kuruluşu izni almaz.",
           "odeme.izin.odeme_hizmeti_banka_izni": "Banka 6493 m.13/1-a ile zaten ödeme hizmeti sağlayıcısıdır; m.14 izni ödeme kuruluşuna özgü, m.15/5 bildirimi izinli kuruluşa, m.23/1 yurt içi saklama sistem işleticisi/ödeme kuruluşu/e-para kuruluşuna özgü; banka 5411 rejimindedir.",
           "odeme.kayit.yurt_ici_saklama": "Banka 6493 m.13/1-a ile zaten ödeme hizmeti sağlayıcısıdır; m.14 izni ödeme kuruluşuna özgü, m.15/5 bildirimi izinli kuruluşa, m.23/1 yurt içi saklama sistem işleticisi/ödeme kuruluşu/e-para kuruluşuna özgü; banka 5411 rejimindedir.",
+          "odeme.masak.kimlik_tespiti": "200713012 m.4/1-a: banka kesin yükümlüdür; kimlik tespiti (5549 m.3).",
+          "odeme.masak.muhafaza_ve_bilgi": "200713012 m.4/1-a: banka kesin yükümlüdür; saklama ve bilgi verme (5549 m.7-8).",
+          "odeme.masak.supheli_islem": "200713012 m.4/1-a: banka kesin yükümlüdür; şüpheli işlem bildirimi (5549 m.4).",
           "ticari_ileti.onay.onceden_onay": "ticari_ileti boş: 6563 m.6-8 ve m.11/5 doğmaz."
         }
       },
@@ -2628,12 +2666,20 @@
           "kvkk.veri_ihlali.bildirim_en_kisa_surede",
           "kvkk.veri_sorumlusu.rol_ayrimi",
           "odeme.bildirim.faaliyet_baslama_ve_degisiklik",
+          "odeme.fon.koruma_hesabi",
+          "odeme.guvenlik.kimlik_dogrulama",
           "odeme.izin.elektronik_para_ihraci_izni",
           "odeme.izin.odeme_hizmeti_banka_izni",
-          "odeme.kayit.yurt_ici_saklama"
+          "odeme.kayit.yurt_ici_saklama",
+          "odeme.masak.kimlik_tespiti",
+          "odeme.masak.muhafaza_ve_bilgi",
+          "odeme.masak.supheli_islem"
         ],
         "kosullu": {
           "e_ticaret.abonelik.fesih_ve_iade": [
+            "abonelik_modeli"
+          ],
+          "e_ticaret.abonelik.sozlesme_icerigi": [
             "abonelik_modeli"
           ],
           "e_ticaret.kayit.ticari_belge_elektronik_saklama": [
@@ -2675,6 +2721,7 @@
           "bankacilik.destek_hizmeti.risk_raporu_ve_kurul_sinirlari": "Sektör banka değil ve bankaya hizmet vermiyor: 5411 m.73/3 ve destek hizmeti hükümleri bankalara (ve bankanın sırrına erişenlere) özgü.",
           "bankacilik.musteri_sirri.ucuncu_kisilere_aktarim_yasagi": "Ödeme/e-para kuruluşu banka değil ve bankaya hizmet vermiyor (banka_hizmet_saglayicisi false): 5411 m.73/3 banka sırrı rejimi doğmaz (kendi 6493 rejimi var).",
           "e_ticaret.abonelik.fesih_ve_iade": "b2c_satis true, abonelik_modeli yazılı değil: 6502 m.52, tüketicinin mal ya da hizmeti sürekli veya düzenli aralıklarla edinmesini sağlayan sözleşmede uygulanır (m.52/1). Örnek, cüzdan sözleşmesinin böyle kurulup kurulmadığını söylemiyor.",
+          "e_ticaret.abonelik.sozlesme_icerigi": "6502 m.52 finansal hizmeti dışarıda bırakmaz ve tüketici işlemidir; aboneliğin bulunup bulunmadığı yazılı değil.",
           "e_ticaret.hizmet_saglayici.sozlesme_oncesi_bilgi": "6563 m.3: hizmet sağlayıcı, elektronik iletişim araçlarıyla sözleşme yapılmadan önce tanıtıcı bilgilerini, sözleşme adımlarını, saklama ve erişimi, hata düzeltme araçlarını ve gizlilik kurallarını sunar. Cüzdan, para transferi ve elektronik para hizmetini internetten sunmak çevrim içi iktisadi ve ticari faaliyettir (m.2/1-a). m.1/3, yetkili olduğu konuda çalışan ödeme ve elektronik para kuruluşunu yalnız 'elektronik ticaret hizmet sağlayıcı' ya da 'elektronik ticaret aracı hizmet sağlayıcı' saymaz; bu madde daha geniş olan 'hizmet sağlayıcı' sözünü kullanır (m.2/1-ç).",
           "e_ticaret.kayit.bilgi_belge_saklama": "6563 m.11/3: hizmet sağlayıcı, Kanun kapsamındaki iş ve işlemlerine ilişkin bilgi, belge, defter ve elektronik kayıtlarını on yıl saklar. Cüzdan, para transferi ve elektronik para hizmetini internetten sunmak çevrim içi iktisadi ve ticari faaliyettir (m.2/1-a). m.1/3, yetkili olduğu konuda çalışan ödeme ve elektronik para kuruluşunu yalnız 'elektronik ticaret hizmet sağlayıcı' ya da 'elektronik ticaret aracı hizmet sağlayıcı' saymaz; bu madde daha geniş olan 'hizmet sağlayıcı' sözünü kullanır (m.2/1-ç).",
           "e_ticaret.kayit.ticari_belge_elektronik_saklama": "6102 m.82/3, 65/4 ve 86/1: dijital saklamanın koşulları, saklama yükümlüsü olan tacirin belgesi içindir (m.12/1, 16/1); esnaf tacir değildir (m.15). Ödeme kuruluşu anonim şirkettir (6493 m.14/2-a; 6102 m.124/1); alan 'sirket' yazılınca kural kesinleşir, ama profilde yazmıyor.",
@@ -2708,9 +2755,14 @@
           "kvkk.veri_sorumlusu.rol_ayrimi": "Karar (task-9-kararlar.md; belirsiz: MOTOR ÇIKTISI KABUL): yukumluluk. Önceki belirsizlik gerekçesi (fikstür sürüm 1): Veri sorumlusu/işleyen ayrımı tanım kuralıdır (6698 m.3/1-ğ,ı): rol profilde bilindiğinde de bilgi olarak dönüp dönmeyeceği katalog tasarımına bağlı; kesin 'yükümlülük' değil.",
           "kvkk.yurt_disi_aktarim.genel_sistem": "yurt_disi_aktarim false; sunucu ve kullanıcılar Türkiye'de: 6698 m.9 doğmaz (aktarim_dayanagi de yok).",
           "odeme.bildirim.faaliyet_baslama_ve_degisiklik": "6493 m.15/5 (izinli kuruluş faaliyete başladığını on gün içinde Bankaya bildirir) ve m.23/3 (belge geçerliliğini etkileyen değişikliği derhâl bildirir).",
+          "odeme.fon.koruma_hesabi": "6493 m.22/1 ve m.20/3: ödeme kuruluşu ile elektronik para kuruluşunun topladığı fon korunur (39080 m.34-36/A).",
+          "odeme.guvenlik.kimlik_dogrulama": "6493 m.31/2 ve 39081 m.10, 22: ödeme ve elektronik para kuruluşu kişisel güvenlik bilgilerini korur, elektronik kanaldaki işlemde güçlü kimlik doğrulama kullanır.",
           "odeme.izin.elektronik_para_ihraci_izni": "6493 m.18/1-2: e-para ihracı yalnız banka, PTT ve izinli e-para kuruluşlarına açıktır; kuruluş Bankadan izin almak kaydıyla faaliyette bulunur.",
           "odeme.izin.odeme_hizmeti_banka_izni": "6493 m.12/1, m.13/2, m.14/1, m.15: ödeme hizmetini kendi sunan ödeme kuruluşu Bankadan (TCMB) izin almadan faaliyette bulunamaz; banka ve ödeme hizmeti sağlayıcısı dışındakiler ödeme hizmeti sunamaz.",
           "odeme.kayit.yurt_ici_saklama": "6493 m.23/1: ödeme kuruluşu ve e-para kuruluşu belge ve kayıtları en az on yıl yurt içinde saklar; bilgi sistemleri Bankaca belirlenen usule tabidir.",
+          "odeme.masak.kimlik_tespiti": "200713012 m.4/1-e: ödeme ve elektronik para kuruluşu kesin yükümlüdür; kimlik tespiti (5549 m.3).",
+          "odeme.masak.muhafaza_ve_bilgi": "200713012 m.4/1-e: ödeme ve elektronik para kuruluşu kesin yükümlüdür; saklama ve bilgi verme (5549 m.7-8).",
+          "odeme.masak.supheli_islem": "200713012 m.4/1-e: ödeme ve elektronik para kuruluşu kesin yükümlüdür; şüpheli işlem bildirimi (5549 m.4).",
           "ticari_ileti.onay.onceden_onay": "ticari_ileti boş: 6563 m.6-8 ve m.11/5 doğmaz."
         }
       },
@@ -2977,7 +3029,8 @@
       "2026-12-22 (kit planı, Görev 3e): p16, p18 ve p19'da elektronik_ticaret true oldu (6563 m.2/1-a her türlü çevrim içi iktisadi ve ticari faaliyeti kapsar; m.1/3 banka ile ödeme ve elektronik para kuruluşunu 'hizmet sağlayıcı' olmaktan çıkarmaz). Beklenen kümeye üç kural girdi: 6563 m.3, 4 ve 11/3. Küme motor çıktısına bakılmadan, Kanundan ve bu üç kuralın tetiğinden elle kuruldu. p17'de alan false kaldı, gerekçesi yazıldı.",
       "2026-12-22 (kit planı, Görev 3e eki): p11 ve p13'te elektronik_ticaret true oldu (hizmet internetten sunuluyor; ölçüt okuma_kilavuzu'nda). p16 ve p18'de b2c_satis true oldu: tüketiciyle kurulan bankacılık ve ödeme sözleşmesi tüketici işlemidir (6502 m.3/1-l); önceki false, bu hizmetlerin tüketiciye sunulmadığını söylüyordu. Beklenen kümelere p11 ve p13 için 6563 m.3, 4 ve 11/3, p16 ve p18 için 6502 m.48'in üç kuralı ile koşullu m.52 girdi. Kümeler Kanundan ve kuralların tetiğinden kuruldu. elektronik_ticaret'i false kalan on örneğin hepsinde neden artık ölçüte dayanıyor; p20'nin açıklamasına yazılımın müşterinin sistemlerinde çalıştığı eklendi.",
       "2026-12-22 (kit planı, Görev 3f): Mesafeli Sözleşmeler Yönetmeliği (mevzuat no 20237; aynı gün kapıdan alınan metin) okundu. p16 ve p18'in üç mesafeli sözleşme gerekçesi (finansal hizmet m.2/2-a ile kapsam dışı) ve p07'nin cayma gerekçesi (dijital istisna m.15/1-ğ) buna göre yazıldı. Profil değerleri ve beklenen kümeler değişmedi.",
-      "2026-12-24 (uyum ikinci turu, Görev 7): vergi defter ve belge, ticari defter ve belge, dijital saklama kuralları yirmi örneğin hepsinde koşullu [isletme_turu]. Kaynak 213 m.172-173, 253-254, 193 m.46, 6102 m.12, 15, 16, 65, 82, 86, 124 (yerel tohum) ve profil açıklamalarıdır; alan hiçbir örnekte yazılı değildir, eksik alan 'bilinmiyor' sayılır. Yazan, kuralları denetleyen ajandır: kural metinlerini ve tetiklerini önceden okumuştu; aynı sonucu saklama-beklenenleri.json'a yanıtı görmeden yazmıştı (3adf8064). Profil değerleri değişmedi. Kurallar taslaktan çıkana kadar kabul testi bu beklentilerde düşer."
+      "2026-12-24 (uyum ikinci turu, Görev 7): vergi defter ve belge, ticari defter ve belge, dijital saklama kuralları yirmi örneğin hepsinde koşullu [isletme_turu]. Kaynak 213 m.172-173, 253-254, 193 m.46, 6102 m.12, 15, 16, 65, 82, 86, 124 (yerel tohum) ve profil açıklamalarıdır; alan hiçbir örnekte yazılı değildir, eksik alan 'bilinmiyor' sayılır. Yazan, kuralları denetleyen ajandır: kural metinlerini ve tetiklerini önceden okumuştu; aynı sonucu saklama-beklenenleri.json'a yanıtı görmeden yazmıştı (3adf8064). Profil değerleri değişmedi. Kurallar taslaktan çıkana kadar kabul testi bu beklentilerde düşer.",
+      "2026-12-28 (28. tur): sekiz yeni kuralın (pazar yeri 2, abonelik içeriği 1, ödeme 2, MASAK 3) beklentisi girdi. Beklentiyi kuralları yazmayan iki inceleyen, motoru çalıştırmadan hükümden yazdı, sonra motorla karşılaştırdı (fark yok); ikisi de kuralları incelediği için tetikleri önceden görmüştü. Dosyaya kuralları yazan ajan işledi: üyelik inceleyenlerin listesidir, gerekçeler onların notlarındaki hükümlerdir. Profil değerleri değişmedi."
     ]
   }
 }

@@ -3,7 +3,7 @@
 - İnceleyen: claude-sonnet-5-5 (2026-12-21); kuralı yazan: ayrı ajan (inceleyen kuralı yazandan bağımsızdır; yazarın raporu okunmadı)
 - Bakılan kaynaklar: bkz. `## Bakılan kaynaklar`
 
-Kural-ozeti: 2eb1c6ce54631004acd8d8cfeb72e94b289a79e454b872c77bbe1dc9d8ba2f27
+Kural-ozeti: d3db97a6919586e6c2a93decb237cb07f0835e21b60cba694f0202f9ff995955
 
 ## Kapsam ve tetik
 
@@ -166,3 +166,23 @@ Metinde anılan ama dayanaklarda olmayan maddeler: 6502 m.48; 5651 m.5; Yönetme
 Bakılan kaynaklar: yerel CC0 tohum (`Deniz1923/turk-hukuku-endeksi`, commit `2dc6169aeac1`, görüntü tarihi 2026-12-15): 6563 m.1, 2, 9; Elektronik Ticaret Aracı Hizmet Sağlayıcı ve Elektronik Ticaret Hizmet Sağlayıcılar Hakkında Yönetmelik (`tr://yonetmelik/39927`; 2026-12-22'de kapıdan alınan metin, işlenmiş son değişiklik 15/3/2025-32842; m.1–14 okundu). Dayanak alıntıları bu surumda değişmedi; `kural-dogrula` bu turda koşulmadı. Hiçbir siteye gidilmedi; Kanunun 2026-12-15 sonrası değişiklikleri okunmadı.
 
 Model: claude-opus-5-6 · Tarih: 2026-12-22
+
+## Bağımsız yeniden inceleme (surum 7, ikinci tur)
+
+- İnceleyen: claude-sonnet-5-6 (2026-12-28); metni yazan ajandan ayrıdır. Yazarın raporu okunmadı.
+- İncelenen özet: `d3db97a6919586e6c2a93decb237cb07f0835e21b60cba694f0202f9ff995955` (`kurallar.mjs --ozet` çıktısı).
+- Karar (bu bölüm): **onay**. Durum en çok `ajan_incelemeli` kalır; bu not hukuki görüş değildir ve hukukçu onayı yerine geçmez.
+
+Surum 6'dan bu yana yalnız iptal notu ile `celiski_notu` değişti. İptalin günü (2/3/2027) ve kapsamı («tüketici sözleşmeleri», yalnız m.9/1) Kanunun dipnot 2'siyle aynı; m.9/2–3'te dipnot yok.
+
+Kuralın bütünü m.9/1–3 ve Yönetmelik m.10, 12, 13, 14 ile karşılaştırıldı; muhatap ayrımı (f1 bütün aracılar, f2–f3 pazar yeri), 48 ve 24 saatin başlangıçları doğru. `celiski_notu`ndaki Yargıtay künyeleri notta yazdığı gibi ikincil kaynaktandır; bu turda doğrulanmadı.
+
+Tetik (`aracilik_hizmeti`, ifade elle yürütüldü): pazaryeri (B2C, B2B) döner; yalnız ilan sitesi döner ve kendisi için yalnız f1'in geçerli olduğunu okur; kendi mağazasında satan firma, yazılım aboneliği satan firma, aracılığı olmayan cüzdan ve banka dönmez.
+
+Bloklamayan bulgular (Minor):
+
+1. Yeniden yayımda m.14/1'in koşulu «haklı olduğunun sunulan bilgi ve belgelerden açıkça anlaşılması»dır; metindeki «haklı itiraz» bunu kısaltıyor.
+2. m.14/2 (yeni belge yoksa aynı ürün ve iddiaya ilişkin şikâyet işleme alınmaz), m.12/1'in başvuru belgeleri ve kanalları (dâhili sistem, noter, KEP) ve m.10/3'ün «haberdar sayılma» hâlleri metinde yok.
+3. m.9/2–3'e aykırılığın cezası (m.12/1-ç) yazılı değil.
+
+Bakılan kaynaklar: 6563 sayılı Kanunun 2026-12-28'de alınan resmî birleştirilmiş metni (tamamı, dipnot 2 dâhil); Elektronik Ticaret Aracı Hizmet Sağlayıcı ve Elektronik Ticaret Hizmet Sağlayıcılar Hakkında Yönetmelik (`tr://yonetmelik/39927`), aynı gün alınan resmî metin, son değişiklik RG 15/3/2025-32842 (tamamı, geçici madde dâhil). Hiçbir siteye gidilmedi; `kural-dogrula` bu turda koşulmadı (dayanak alıntıları derleyici ve sınamalarla denetlenir). İçtihat ve Kurul kararı taranmadı; `celiski_taramasi: kismi` yalnız eldeki mevzuat metinleriyle yapılan karşılaştırmadır.

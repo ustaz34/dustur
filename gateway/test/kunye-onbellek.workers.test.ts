@@ -122,6 +122,8 @@ describe("künye önbelleği", () => {
   test.each([
     ["tihek", "2026-5", "İhlal Yapıldığına: Örnekad UYDURMASOY tarafından yapılan başvuru.", "İhlal Yapıldığına: […] tarafından yapılan başvuru."],
     ["tbb", "2026-907", "Örnekad UYDURMASOY hakkında disiplin cezası", null],
+    ["tihek", "2026-6", "İhlal Yapıldığına: başvuran (D’UYDURMASOY) hakkında", "İhlal Yapıldığına: başvuran ([…]) hakkında"], // süzgecin 28 Aralık 2026'dan önceki hâli bunu açık bırakıyordu
+    ["tbb", "2026-908", "avukat (D’UYDURMASOY) hakkında disiplin cezası", null],
   ])("süzülmeden saklanmış künyenin özeti okunurken süzülür: %s", async (kaynak, no, ham, beklenen) => {
     const uri = `tr://kurul/${kaynak}/${no}`;
     await kunyeKaydet(env, [karar(kaynak, no, { daire: ham, tr_uri: uri })]);

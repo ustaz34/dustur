@@ -34,14 +34,17 @@ type Kol = {
   asim: object;
   /** Çağrının bitişi verilmeyince: kurulan zamanlayıcılar (sırasıyla), yanıtın anı ve kendisi. Sayıysa tek zamanlayıcıdır ve yanıt `asim`dır. */
   bugun: number | { sureler: number[]; an: number; sonuc: object };
-  /** Çağrının bitişine 1.200 ms kala: arama bitişten 500 ms önce kesilir, kalanı bulunanın künyesi içindir. Yoksa kol 1.200 ms'de `asim` döner. */
+  /** Çağrının bitişine 1.200 ms kala: arama bitişten 500 ms önce kesilir, kalanı bulunanın künyesi içindir. Yoksa kol tek zamanlayıcıyla 1.200 ms'de `asim` döner. */
   yakin?: { sureler: number[]; an: number; sonuc: object };
 };
 const ARAMA_YAKIN = { ...ARAMA_BUGUN, sureler: [700, 1_200], an: 700 };
+const GETIR_ASIMI = { durum: "hata", sebep: "zaman_asimi", ayrinti: "arsiv_butcesi" };
 const KOLLAR: Kol[] = [
   { ad: "arsivKararAra", kos: (ab) => arsivKararAra(ab, { metin: "kira bedeli" }), asim: ARAMA_ASIMI, bugun: ARAMA_BUGUN, yakin: ARAMA_YAKIN },
   { ad: "arsivMevzuatAra", kos: (ab) => arsivMevzuatAra(ab, { ifade: "kira bedeli", boyut: 5 }), asim: ARAMA_ASIMI, bugun: ARAMA_BUGUN, yakin: ARAMA_YAKIN },
-  { ad: "arsivdenKararGetir", kos: (ab) => arsivdenKararGetir(ab, { kimlik: null, uri: ADRES, kunye: null }), asim: { durum: "hata", sebep: "zaman_asimi", ayrinti: "arsiv_butcesi" }, bugun: 10_000 },
+  { ad: "arsivdenKararGetir", kos: (ab) => arsivdenKararGetir(ab, { kimlik: null, uri: ADRES, kunye: null }), asim: GETIR_ASIMI,
+    // 1.000: soğuk künye sıcaktan önce en çok bu kadar beklenir (`SOGUK_KUNYE_BEKLEME_MS`); kolun süresini uzatmaz
+    bugun: { sureler: [1_000, 10_000], an: 10_000, sonuc: GETIR_ASIMI }, yakin: { sureler: [1_000, 1_200], an: 1_200, sonuc: GETIR_ASIMI } },
   { ad: "arsivMevzuatGetir", kos: (ab) => arsivMevzuatGetir(ab, { no: "6098" }), asim: { tur: "hata", sebep: "zaman_asimi" }, bugun: 10_000 },
   { ad: "arsivRgFihristi", kos: (ab) => arsivRgFihristi(ab, "2026-12-01", null), asim: { basarisiz: "zaman_asimi" }, bugun: 5_000 },
   { ad: "arsivdenKararKunyesi", kos: (ab) => arsivdenKararKunyesi(ab, { ...KUNYE, uri: ADRES, esas_no: "2020/1234" }), asim: { durum: "hata", sebep: "zaman_asimi" }, bugun: 3_000 },
@@ -192,7 +195,7 @@ describe("arama bitişten önce toparlanır: anlam kolu takılsa da kelime arama
     for (const [ms, an] of [[4_900, 4_700], [4_000, 3_800], [1_000, 800]] as const) expect(await sur(ara(yanitlayanArsiv(cevaplar, kalan(ms))))).toEqual({ an, sonuc: tekli.sonuc });
   });
 
-  test.each(KOLLAR.filter((k) => k.yakin !== undefined))("$ad: künye payı kadar süre kaldıysa arama hiç başlamaz", async (kol) => {
+  test.each(KOLLAR.filter((k) => k.asim === ARAMA_ASIMI))("$ad: künye payı kadar süre kaldıysa arama hiç başlamaz", async (kol) => {
     expect(await kos(kol, asiliArsiv(() => 500))).toMatchObject({ an: 0, sonuc: kol.asim });
     expect(sorgular).toEqual([]);
   });
@@ -209,8 +212,9 @@ describe("kesilen kol sıradaki soruyu sormaz", () => {
   const [GUNCEL_NO, ESKI_NO] = [/kunye_json FROM belge WHERE kimlik IN \(SELECT value FROM json_each\(\?1\)\) AND tur = 'mevzuat'/, /'\$\.tertip'/];
   const kararGetir = (kimlik: string | null, uri: string | null) => (ab: ArsivBaglami) => arsivdenKararGetir(ab, { kimlik, uri, kunye: null });
   const [ESKI, TOHUM] = [kanun("1234", "3"), kanun("6098", "5")];
-  test.each<[ad: string, kos: (ab: ArsivBaglami) => Promise<unknown>, cevaplar: Cevap[], geciken: RegExp]>([
-    ["karar_getir: korpus künyesinden sonra sıcak dizine bakılmaz", kararGetir("korpus:yargitay:1", null), [{ kalip: KORPUS_KUNYE, satirlar: [SOGUK] }], KORPUS_KUNYE],
+  /** `sure`: geciken yanıtın ve çağrının bitişinin anı. Korpus künyesi 1 sn'de gelmezse sıcağa bakılır: orada ikisi de o süreden kısadır. */
+  test.each<[ad: string, kos: (ab: ArsivBaglami) => Promise<unknown>, cevaplar: Cevap[], geciken: RegExp, sure?: [gec: number, bitis: number]]>([
+    ["karar_getir: korpus künyesinden sonra sıcak dizine bakılmaz", kararGetir("korpus:yargitay:1", null), [{ kalip: KORPUS_KUNYE, satirlar: [SOGUK] }], KORPUS_KUNYE, [800, 600]],
     ["karar_getir: bulunan sıcak kayıt okunmaz", kararGetir(null, ADRES), [{ kalip: SICAK_KIMLIK, satirlar: [{ kimlik: ADRES }] }], SICAK_KIMLIK],
     ["karar_getir: kimliğin kendi satırı okunmaz", kararGetir("bedesten:1", ADRES), [{ kalip: SICAK_KIMLIK, satirlar: [{ kimlik: ADRES }, { kimlik: "bedesten:1" }] }], SICAK_BELGE],
     ["karar_getir: sıcak kayıt okunamadıysa soğuk dizin aranmaz", kararGetir(null, ADRES), [{ kalip: SICAK_KIMLIK, satirlar: [{ kimlik: ADRES }] }], SICAK_BELGE],
@@ -221,9 +225,9 @@ describe("kesilen kol sıradaki soruyu sormaz", () => {
     ["mevzuat_getir: metnin görüntü günü okunmaz", (ab) => arsivMevzuatGetir(ab, { no: "6098" }), [{ kalip: SICAK_BELGE, satirlar: [satir(TOHUM.tr_uri!, TOHUM, "arsiv_tohum")] }], SICAK_BELGE],
     ["mevzuat_ara: kanunun numarasından sonra arama başlamaz", (ab) => arsivMevzuatAra(ab, { ifade: "kira bedeli", boyut: 5, kanun: { no: "1234" } }), [], ESKI_NO],
     ["kunye_dogrula: sıcakta yoksa soğuk dizin aranmaz", (ab) => arsivdenKararKunyesi(ab, { ...KUNYE, uri: ADRES, esas_no: "2020/1234" }), [], /^SELECT kimlik, kunye_json/],
-  ])("%s", async (_ad, kosul, hazir, geciken) => {
+  ])("%s", async (_ad, kosul, hazir, geciken, [gec, bitis] = [GEC, 2_000]) => {
     const gecikmeli = (gecikme: number): Cevap[] => [{ kalip: geciken, satirlar: hazir.find((c) => c.kalip.source === geciken.source)?.satirlar ?? [], gecikme }, ...hazir];
-    const cevaplar = gecikmeli(GEC);
+    const cevaplar = gecikmeli(gec);
     const asim = (sonuc: unknown): object => ("durum" in (sonuc as object) ? { durum: "hata", sebep: "zaman_asimi" } : "tur" in (sonuc as object) ? { tur: "hata", sebep: "zaman_asimi" } : { basarisiz: "zaman_asimi" });
     const gunlukler = vi.mocked(console.log).mock.calls;
     await sur(kosul(yanitlayanArsiv(cevaplar)));
@@ -234,8 +238,8 @@ describe("kesilen kol sıradaki soruyu sormaz", () => {
 
     sorgular = [];
     gunlukler.length = 0;
-    const r = await sur(kosul(yanitlayanArsiv(cevaplar, kalan(2_000))));
-    expect(r.an).toBe(2_000);
+    const r = await sur(kosul(yanitlayanArsiv(cevaplar, kalan(bitis))));
+    expect(r.an).toBe(bitis);
     expect(r.sonuc).toMatchObject(asim(r.sonuc));
     expect(sorgular).toEqual(kesilen);
     expect(gunlukler.filter(([g]) => !String(g).includes("zaman_asimi"))).toEqual([]); // kesilen kol arkada ikinci bir uyarı yazmaz
@@ -245,8 +249,8 @@ describe("kesilen kol sıradaki soruyu sormaz", () => {
     sorgular = [];
     gunlukler.length = 0;
     const bas = Date.now();
-    const erken = await sur(kosul(yanitlayanArsiv(gecikmeli(500), () => (Date.now() - bas < 500 ? 2_000 : -30_000))));
-    expect(erken.an).toBeLessThan(2_000);
+    const erken = await sur(kosul(yanitlayanArsiv(gecikmeli(500), () => (Date.now() - bas < 500 ? bitis : -30_000))));
+    expect(erken.an).toBeLessThan(bitis);
     expect(erken.sonuc).toEqual(r.sonuc);
     expect(sorgular).toEqual(kesilen);
     expect(gunlukler.length).toBeLessThanOrEqual(1);

@@ -10,18 +10,25 @@
 //   - sıradaki numara fıkranın içinde, ardında gönderme sözü (`numaralı`, `sayılı`, `ve`, virgül …) olmadan geçiyor ya da başka biçimde (`3)`) yazılı; fıkra numarasız eklenmiş; bir bent numaralı listeyle (`a) (1) …`) başlıyor;
 //   - fıkra yeni bir metin haber veriyor (`… aşağıdaki şekilde değiştirilmiştir.`) ve ardından bir madde ya da numaralı fıkra, ya da tanınan bir tırnakla açılmamış söz geliyor: numaralar o metnin olabilir;
 //   - metinde ikinci bir madde başlığı var ya da başlık birden çok maddenin.
+// İki ayrıksı yer: kanunun satır sonlarını yitirmiş maddesinde fıkralar cümle sonundan ayrılır (`yapisiklariAyir`); son fıkranın ardına ekli cetvel fıkranın metni sayılmaz (`ardindakiniAyir`).
 // Maddelerinin fıkraları numarasız kanunda (6098, 213) paragraflar sayılır, ama hangi satırın fıkra, hangisinin bent ya da onun devamı olduğu yazımdan kesin anlaşılmaz: sayı bilgidir, hüküm değildir.
 //
 // Bent: harfin ardında gönderme sürüyorsa (`(2) (a), (b) ve (c) bentleri gereğince`) bent değildir. `z`den sonra `aa`, `bb` … `zz`, `aaa` gelir (tohumda 11 tanım maddesi, 468 bent; hepsi doğru ayrılıyor); daha önce gelen `aa)` bir bendin alt bendidir. Son bendin ardındaki cümle, bent virgülle bitiyorsa ya da kaldırılmışsa fıkranındır; öbür durumlarda bentte bırakılır, kesin olmadığı söylenir.
 //
 // ÖLÇÜLDÜ (28 Aralık 2026, yerel tohum: 42.458 madde; kanun, KHK, CBK, tüzük): 9.975 maddenin fıkraları numaralı ve kesin ayrılıyor, 31.451'inin numarası yok. Numarası olup kesin sayılmayan ≈ 150 madde (yarısından
 // çoğunda ilk fıkra numarasız). Kanunların kendi maddelerine yaptığı «Bu Kanunun N inci maddesinin … fıkrası» göndermelerinden numaralı maddeye düşen 265'inin hepsi bulundu, hiçbirine «yok» denmedi. Bütün tohum 0,6 sn.
+// Aynı gün yapışık fıkralar, ekli cetvel ve satır içi bentler için yeniden ölçüldü: sonucu değişen 31 madde (6100'ün dört maddesi, 27 ekli cetvel); 857.088 bent sorusunda yeni bir «yok» çıkmadı. CBK 1 m. 37'nin
+// satır içi bentleri tohumda kesiktir, tam metninde denendi.
+// 104 fıkrada son bent (ı): `b-i` diye istenince döner, harfin istenenden farklı olduğu söylenir.
 // Tohumda yönetmelik yok: tek bir yönetmelikte (25 madde, 71 fıkra, 72 bent) satır başlarının bağımsız sayımıyla aynı sonuç çıktı.
 
+import { baslikOlabilir } from "./kenar-basligi";
 import { MADDE_ONEKI, MADDE_TIRESI } from "./madde-ayikla";
 
-/** `hukumsuz`: numaranın ardında yalnız değişiklik notu var (`(4) (Mülga: …)`): fıkra kaldırılmış ya da iptal edilmiş olabilir. */
-export type Fikra = { no: number; metin: string; hukumsuz: boolean };
+/** `hukumsuz`: numaranın ardında yalnız değişiklik notu var (`(4) (Mülga: …)`): fıkra kaldırılmış ya da iptal edilmiş olabilir. `ardinda`: son fıkranın ardında durup metnine alınmayan bölümün başlığı. */
+export type Fikra = { no: number; metin: string; hukumsuz: boolean; ardinda?: string };
+/** `kanun`: metin bir kanunun. Kanunda dipnot imi köşelidir; satır sonunu yitirmiş fıkralar (`… açılır.(2) Süresinden …`) yalnız orada ayrılır. */
+export type FikraSecenegi = { kanun?: boolean };
 export type FikraDizini =
   | { tur: "numarali"; fikralar: readonly Fikra[] }
   /** `numarasiz`: maddede hiç fıkra numarası yok. `paragraflar`: bentleri ve devam satırları kendilerine eklenmiş paragraflar. `numaralilar`: metinde `(N)` diye başlayan bölümler, sırasıyla. */
@@ -137,17 +144,41 @@ function yeniMetinKusku(satir: string, sonraki: string | null): boolean {
 
 // --- fıkralar --------------------------------------------------------------------------------------------------------------------
 
-/** Maddenin başlığından sonraki satırları; başlık yoksa, ortaksa ya da ikinci bir başlık varsa `neden`. */
-function govdeyiAl(madde: string): { satirlar: Satir[]; neden: string | null } {
+/** Cümle sonuna yapışmış fıkra numarası: `… karşı dava açılır.(2) Süresinden sonra …`. Kısaltmanın noktası (`md.`) cümle sonu sayılmaz. */
+const YAPISIK_NUMARA = /(?<=\p{Ll}{3}\.)\s?\(([1-9][0-9]?)\)\s?(?=\p{Lu}\p{Ll})/gu;
+/** Kanunun satır sonlarını yitirmiş maddesinde (6100 m. 132, 133, 164, 165) sırası gelen fıkrayı kendi satırına ayırır. Ayraçlı sayıyı dipnot imi olarak da kullanan ve tek tırnakla (`''…''`, `‘(1) …’`) alıntı yapan maddeye dokunmaz: öyle alıntı izlenemez. */
+function yapisiklariAyir(satirlar: readonly string[]): string[] {
+  if (satirlar.some((s) => /\)\([1-9][0-9]?\)|['‘’](?:['‘’]|\s?\([1-9][0-9]?\))/u.test(s))) return [...satirlar];
+  const cikti: string[] = [];
+  let no = 0;
+  for (const satir of satirlar) {
+    no = satirOku(satir).no ?? no;
+    let bas = 0;
+    for (const m of satir.matchAll(YAPISIK_NUMARA)) {
+      const ardi = m.index + m[0].length;
+      if (no === 0 || Number(m[1]) !== no + 1 || GONDERME_SOZU.test(satir.slice(ardi, ardi + 60))) continue;
+      cikti.push(satir.slice(bas, m.index));
+      bas = satir.indexOf("(", m.index);
+      no++;
+    }
+    cikti.push(satir.slice(bas));
+  }
+  return cikti;
+}
+
+/** Maddenin başlığından sonraki satırları; başlık yoksa, ortaksa ya da ikinci bir başlık varsa `neden`. `yapisik`: satırların bir bölümü yapışık fıkralardan ayrıldı. */
+function govdeyiAl(madde: string, kanun: boolean): { satirlar: Satir[]; neden: string | null; yapisik: boolean } {
   const ham = madde.split("\n");
   const baslikMi = (s: string): boolean => BASLIK_SATIRI.test(s.slice(0, BASLIK_AZAMI));
   const i = ham.findIndex(baslikMi);
-  if (i < 0) return { satirlar: [], neden: "maddenin başlığı metinde bulunamadı" };
+  if (i < 0) return { satirlar: [], neden: "maddenin başlığı metinde bulunamadı", yapisik: false };
   const basi = ham[i]!.slice(0, BASLIK_AZAMI);
   const [baslik] = BASLIK.exec(basi)!;
-  const satirlar = [ham[i]!.slice(baslik.length), ...ham.slice(i + 1)].map((s) => s.trim()).filter((s) => s !== "").map((s) => satirOku(s));
+  const govde = [ham[i]!.slice(baslik.length), ...ham.slice(i + 1)].map((s) => s.trim()).filter((s) => s !== "");
+  const ayrik = kanun ? yapisiklariAyir(govde) : govde;
+  const satirlar = ayrik.map((s) => satirOku(s));
   const neden = ORTAK_BASLIK.test(basi) ? "metin birden çok maddenin ortak başlığını taşıyor" : ham.slice(i + 1).some(baslikMi) ? "metinde birden çok madde başlığı var" : null;
-  return { satirlar, neden };
+  return { satirlar, neden, yapisik: ayrik.length > govde.length };
 }
 
 /** Numaranın ardındaki söz bir göndermenin devamı: `(1) sayılı tarifede`, `(2) SAYILI LİSTE`, `(3) numaralı bendi`, `(2) ve (3) …`. Harfli bentle başlayan fıkra (`(2) a) …`) değildir. */
@@ -221,9 +252,26 @@ function paragraflaraAyir(satirlar: readonly Satir[]): string[] {
   return cikti;
 }
 
+/** Son fıkranın ardına ekli cetvelin başlık satırı: `(I) SAYILI CETVEL`, `(I) Sayılı Liste`, `EK LİSTE`. Cetveli anan söz (`(I) sayılı cetvelde …`) değildir. Kaynak Romen rakamını Yunan harfiyle (`Ι`) de yazıyor. */
+const CETVEL_BASLIGI = /^(?:\(\s?[IVXΙ]{1,5}\s?\) ?(?:SAYILI|Sayılı) (?:[^\p{Ll},.;]{1,80} )?(?:TABLO|TARİFE|CETVEL|LİSTE|Tablo|Tarife|Cetvel|Liste)(?:S?[İU])?|EK (?:TABLO|TARİFE|CETVEL|LİSTE))(?![\p{L}'’])[^\p{Ll}]{0,150}$/u;
+
+/** Noktası unutulmuş cümlenin yüklemi: `Bu karar kesindir`, `… itiraz edilemez`. Böyle biten başlık da olabilir (`İhtiyati tedbir`): kuşkuda söz fıkrada kalır, metinden düşmez. */
+const YUKLEMLE_BITEN = /(?:[ıiuü]r|m[ae]z|[ae]c[ae]k|eder|yapar|başlar|uygular)(?:l[ae]r)?(?:\s?\[[0-9]{1,3}\]){0,4}$/u;
+
+/** Son fıkranın ardında durup onun olmayan söz: ekli cetvel; satır sonlarını yitirmiş maddede sonraki maddenin kenar başlığı da (`… tebliğ eder. Bekletici sorun`). */
+function ardindakiniAyir(satirlar: readonly Satir[], yapisik: boolean): { kendi: readonly Satir[]; ardinda: string | null } {
+  const i = satirlar.findIndex((s, i) => i > 0 && CETVEL_BASLIGI.test(s.metin));
+  if (i > 0) return { kendi: satirlar.slice(0, i), ardinda: satirlar[i]!.metin };
+  const son = satirlar.at(-1)!.metin;
+  const nokta = son.lastIndexOf(". ");
+  const soz = son.slice(nokta + 2);
+  if (!yapisik || nokta < 3 || !/\p{Ll}{3}$/u.test(son.slice(nokta - 3, nokta)) || !/^\p{Lu}/u.test(soz) || YUKLEMLE_BITEN.test(soz) || !baslikOlabilir(soz)) return { kendi: satirlar, ardinda: null };
+  return { kendi: [...satirlar.slice(0, -1), satirOku(son.slice(0, nokta + 1))], ardinda: soz };
+}
+
 /** Maddenin fıkraları. `madde`: başlığıyla, tercihen dipnot tanımları eklenmemiş metin; üstünde kenar başlığı olabilir. Saf ve doğrusaldır. */
-export function fikraDizini(madde: string): FikraDizini {
-  const { satirlar: okunan, neden: govdeNedeni } = govdeyiAl(madde);
+export function fikraDizini(madde: string, { kanun = false }: FikraSecenegi = {}): FikraDizini {
+  const { satirlar: okunan, neden: govdeNedeni, yapisik } = govdeyiAl(madde, kanun);
   // Maddede nota bitişik sayıdan başka numara yoksa sayı dipnot imidir, madde numarasızdır.
   const satirlar = okunan.some((s) => s.no !== null && !s.imOlabilir) ? okunan : okunan.map((s) => ({ ...s, no: null }));
   // Başlığın notları ayrı satırda olabilir: `MADDE 9- (Değişik: …)` ve altında `(1) …`.
@@ -252,23 +300,35 @@ export function fikraDizini(madde: string): FikraDizini {
   const numarasiz = bolumler.length === 0;
   if (numarasiz) neden ??= "maddenin fıkraları numaralı değil";
   if (neden !== null) return { tur: "belirsiz", neden, numarasiz, paragraflar: paragraflaraAyir(satirlar), numaralilar: bolumler.map((b) => ({ no: b.no, metin: birlestir(b.satirlar) })) };
-  return { tur: "numarali", fikralar: bolumler.map((b) => ({ no: b.no, metin: birlestir(b.satirlar), hukumsuz: b.satirlar.length === 1 && yalnizNotMu(b.satirlar[0]!.kalan) })) };
+  return {
+    tur: "numarali",
+    fikralar: bolumler.map((b, i) => {
+      const { kendi, ardinda } = i === bolumler.length - 1 ? ardindakiniAyir(b.satirlar, yapisik) : { kendi: b.satirlar, ardinda: null };
+      return { no: b.no, metin: birlestir(kendi), hukumsuz: kendi.length === 1 && yalnizNotMu(kendi[0]!.kalan), ...(ardinda === null ? {} : { ardinda }) };
+    }),
+  };
 }
 
 // --- arama -----------------------------------------------------------------------------------------------------------------------
 
 /** `yok`: numaralama kesin ve aranan onda yok; `son`: sonuncusu (hiç yoksa `null`). `belirsiz`: kesin ayrılamadı; `aday`: numarasına ya da sırasına göre o olabilecek bölüm. `paragraf`: numarasız maddenin paragraf sayısı.
- * `sonuKesinDegil`: metnin son sözü bendin mi, bentlerden sonra süren fıkranın mı kesin değil (yalnız bentte). */
-export type Bulgu<T> = { tur: "var"; metin: string; hukumsuz: boolean; sonuKesinDegil?: true } | { tur: "yok"; son: T | null } | { tur: "belirsiz"; neden: string; aday: string | null; paragraf: number | null };
+ * `adaylar`: adresin ayırmadığı bentlerin hepsi. `sonuKesinDegil`: metnin son sözü bendin mi, bentlerden sonra süren fıkranın mı kesin değil (yalnız bentte). `ardinda`: `Fikra`daki (yalnız fıkrada).
+ * `harf`: bulunan bendin harfi, istenenden farklıysa (yalnız bentte): `i` diye istenen (ı) bendi. */
+export type Bulgu<T> =
+  | { tur: "var"; metin: string; hukumsuz: boolean; sonuKesinDegil?: true; ardinda?: string; harf?: string }
+  | { tur: "yok"; son: T | null }
+  | { tur: "belirsiz"; neden: string; aday: string | null; adaylar?: readonly string[]; paragraf: number | null };
 
-export function fikraBul(madde: string, no: number): Bulgu<number> {
-  const d = fikraDizini(madde);
+export function fikraBul(madde: string, no: number, secenek: FikraSecenegi = {}): Bulgu<number> {
+  const d = fikraDizini(madde, secenek);
   if (d.tur === "belirsiz") {
     const adaylar = d.numaralilar.filter((f) => f.no === no);
     return { tur: "belirsiz", neden: d.neden, aday: d.numarasiz ? (d.paragraflar[no - 1] ?? null) : adaylar.length === 1 ? adaylar[0]!.metin : null, paragraf: d.numarasiz ? d.paragraflar.length : null };
   }
   const f = d.fikralar[no - 1];
-  return f === undefined ? { tur: "yok", son: d.fikralar.length } : { tur: "var", metin: f.metin, hukumsuz: f.hukumsuz };
+  if (f === undefined) return { tur: "yok", son: d.fikralar.length };
+  const { no: _no, ...bulunan } = f;
+  return { tur: "var", ...bulunan };
 }
 
 const ALFABE = "abcçdefgğhıijklmnoöprsştuüvyz";
@@ -285,15 +345,43 @@ function sirali(harfler: readonly string[]): boolean {
   }
   return true;
 }
+/** `harf`ten sonra gelebilecek harfler: kanun Türkçe harfi atlayabildiğinden `c`den sonra `ç` ya da `d`. Bent yoksa `a`. */
+function siradakiHarfler(harf: string | undefined): string[] {
+  const cikti: string[] = [];
+  for (let yer = harf === undefined ? 0 : (harf.length - 1) * ALFABE.length + ALFABE.indexOf(harf[0]!) + 1; yer < 3 * ALFABE.length; yer++) {
+    const h = ALFABE[yer % ALFABE.length]!;
+    cikti.push(h.repeat(Math.floor(yer / ALFABE.length) + 1));
+    if (!/[çğıöşü]/u.test(h)) break;
+  }
+  return cikti;
+}
 const BENT = /^\(?(\p{Ll}{1,3})\s?\)/u;
-/** Harfin ardındaki söz bir göndermenin devamı: `(a), (b) ve (c) bentleri`, `(e) bendi`, `a) ve b) bentleri`. */
-const BENT_GONDERMESI = /^\s?(?:[,;]|['’]\p{Ll}|(?:alt\s)?ben[dt]|fıkra|(?:ve|veya|ya da|ile|il[aâ])\s\(?\p{Ll}{1,3}\s?\))/u;
+/** Harfin ardındaki söz bir göndermenin devamı: `(a), (b) ve (c) bentleri`, `(e) bendi`, `a) ve b) bentleri`. Çift ayraçsız harf bent başının olağan yazımıdır: `b) fıkra metni`, `d) bendin gerekçesi` gönderme değildir, `b) fıkrası`, `b) bendinde` göndermedir. */
+const [CIFT_GONDERME, TEK_GONDERME] = ["ben[dt]|fıkra", "(?:bendi|bentleri)(?!n(?!\\p{L}))|fıkra(?:sı|ları)"].map((soz) => new RegExp(`^\\s?(?:[,;]|['’]\\p{Ll}|(?:alt\\s)?(?:${soz})|(?:ve|veya|ya da|ile|il[aâ])\\s\\(?\\p{Ll}{1,3}\\s?\\))`, "u")) as [RegExp, RegExp];
+const bentGondermesiMi = (cift: boolean, ardi: string): boolean => (cift ? CIFT_GONDERME : TEK_GONDERME).test(ardi);
 /** Satır başındaki bent harfi. `onceki`: önceki bendin harfi; iki ve üç harfli yazım ancak `z`den sonra benttir, öncesinde bir bendin alt ögesidir (7020 m. 3/3: `ç) … aa) … bb) …`). `fikraBasi`: söz fıkranın numarasının ardında; orada `(a)` küçük harfle sürüyorsa göndermedir (`(2) (a) grubu belgeler`): bent başı olsaydı ardından `(b)` gelir, sıra bozulur, sonuç kesin sayılmazdı. */
 function bentHarfi(govde: string, fikraBasi: boolean, onceki = ""): string | null {
   const m = BENT.exec(govde);
   if (m === null || (m[1]!.length > 1 && onceki !== "z" && onceki.length < 2)) return null;
   const ardi = govde.slice(m[0].length);
-  return BENT_GONDERMESI.test(ardi) || (fikraBasi && govde.startsWith("(") && /^\s?\p{Ll}/u.test(ardi)) ? null : m[1]!;
+  const cift = govde.startsWith("(");
+  return bentGondermesiMi(cift, ardi) || (fikraBasi && cift && /^\s?\p{Ll}/u.test(ardi)) ? null : m[1]!;
+}
+const HARF_GECISI = /(?<![\p{L}\p{N}(])(\(?)(\p{Ll}{1,3})\s?\)/gu;
+/**
+ * Sırası gelen bent satırın içinde mi geçiyor: `a) Arşiv Başkanlığı b) Denetleme Kurulu` (CBK 1 m. 37), `Kurul; (a) karar verir, (b) …`. Çift ayraçlı harf ancak noktalamanın ardında, tek ayraçlı harf ancak büyük
+ * harfin ya da değişiklik notunun önünde bent başı sayılır. `onceki`: son bendin harfi. Harfi, yoksa `null` döner.
+ */
+function satirIcindekiBent(soz: string, onceki: string | undefined): string | null {
+  const siradakiler = siradakiHarfler(onceki);
+  for (const m of soz.matchAll(HARF_GECISI)) {
+    if (!siradakiler.includes(m[2]!)) continue;
+    const once = soz.slice(Math.max(0, m.index - 300), m.index);
+    const ardi = soz.slice(m.index + m[0].length, m.index + m[0].length + 60);
+    if (bentGondermesiMi(m[1] !== "", ardi)) continue;
+    if (m[1] !== "" ? /[:;,.]\s?$/u.test(once) : once.lastIndexOf("(") <= once.lastIndexOf(")") && /^\s?(?:\p{Lu}|\(\s?(?:[Mm]ülga|[Dd]eğişik|[Ee]k|[İi]ptal|[Yy]eniden)(?!\p{L}))/u.test(ardi)) return m[2]!;
+  }
+  return null;
 }
 /** Fıkranın içindeki öge mi; göndermeyle başlayan söz (`(a) ve (b) bentleri …`) değildir. */
 const ogeMi = (govde: string): boolean => OGE.test(govde) && !(BENT.test(govde) && bentHarfi(govde, false, "z") === null);
@@ -301,10 +389,15 @@ const ogeMi = (govde: string): boolean => OGE.test(govde) && !(BENT.test(govde) 
 const BASKA_OGE = /^(?:\(?(?:\p{Lu}|[0-9]{1,2}|[IVX]{1,5})\s?[).]|\p{L}\s?[.–—-]\s)/u;
 /** `tr://` adresindeki harf: `ç` ile `c`, `ı` ile `i` aynı yazılır. */
 const adresHarfi = (harf: string): string => harf.replace(/[çğıöşü]/gu, (h) => "cgiosu"["çğıöşü".indexOf(h)]!);
+/** Bendin harfi aranan mı. Türkçe harfle arananın karşılığı tektir; `c` ise `ç` bendi de olabilir: adres onu öyle yazar. */
+const harfUyar = (harf: string, aranan: string): boolean => (/[çğıöşü]/u.test(aranan) ? harf : adresHarfi(harf)) === aranan;
 
 const sozu = (s: Satir): string => s.metin.slice(s.on.length);
-/** Notların sonuncusu kaldırma ya da iptal mi: `(Ek: …) (İptal: …)`. `(Mülga: …; Yeniden düzenleme: …)` ve `(Değişik: …)` değildir: sözü alt satıra düşmüş olabilir. */
-const kaldirilmisMi = (soz: string): boolean => yalnizNotMu(soz) && /^(?:mülga|[İi]ptal)$/iu.test([...soz.matchAll(/(?:^|[(;])\s?(mülga|[İi]ptal|değişik|ek|yeniden)(?!\p{L})/giu)].at(-1)?.[1] ?? "");
+/** Notların sonuncusu bendi kaldırıyor ya da iptal ediyor mu: `(Ek: …) (İptal: …)`. `(Mülga: …; Yeniden düzenleme: …)`, `(Değişik: …)` ve bendin bir parçasını kaldıran not (`(Mülga birinci cümle: …)`) değildir: bendin sözü alt satıra düşmüş olabilir. */
+function kaldirilmisMi(soz: string): boolean {
+  const son = [...soz.matchAll(/(?:^|[(;])\s?(mülga|[İi]ptal|değişik|ek|yeniden)(?!\p{L})([^:()]{0,60})/giu)].at(-1);
+  return son !== undefined && yalnizNotMu(soz) && /^(?:mülga|[İi]ptal)$/iu.test(son[1]!) && !/cümle|ibare|paragraf|alt ben[dt]/iu.test(son[2]!);
+}
 const VIRGULLE_BITEN = /[,;](?:\s?(?:\[[0-9]{1,3}\]|\([0-9]{1,3}\))){0,5}$/u;
 
 /**
@@ -319,7 +412,9 @@ function sonBendinSatirlari(satirlar: readonly Satir[], soz: string): { adet: nu
   return { adet: satirlar.length, kesin: false };
 }
 
-/** Fıkranın harfli bendi. `bent`: adresteki yazımı (`c`, `a-1`). Harfler `a`dan başlayıp sırayla gitmiyorsa, satır içindeyse ya da tırnağın içindeyse kesin sayılmaz; alt bent (`1)`, `z`den önceki `aa)`) hiç ayrılmaz. */
+const SATIR_ICINDE = "bentler satır içinde yazılmış";
+
+/** Fıkranın harfli bendi. `bent`: adresteki yazımı (`c`, `a-1`) ya da kendi harfi (`ç`). Harfler `a`dan başlayıp sırayla gitmiyorsa, satır içindeyse ya da tırnağın içindeyse kesin sayılmaz; alt bent (`1)`, `z`den önceki `aa)`) hiç ayrılmaz. */
 export function bentBul(fikra: string, bent: string): Bulgu<string> {
   const [aranan, ...alt] = bent.split("-");
   const satirlar = fikra.split("\n").map((s) => satirOku(s.trim()));
@@ -328,6 +423,8 @@ export function bentBul(fikra: string, bent: string): Bulgu<string> {
   let baskaOge = false;
   let altBent = false;
   let tirnakta = false;
+  /** Satır içinde geçen sıradaki bent; kendi satırı da gelirse geçiş göndermedir. */
+  let icerideki: string | null = null;
   const izle = tirnakIzle();
   for (const [i, s] of satirlar.entries()) {
     const govde = i === 0 ? s.kalan.slice(satirOku(s.kalan, true).on.length) : sozu(s);
@@ -336,27 +433,34 @@ export function bentBul(fikra: string, bent: string): Bulgu<string> {
     if (harf !== null) {
       if (tirnakta) neden ??= "bir bent tırnak içinde";
       if (harf.length > 1 && onceki?.harf === "z" && onceki.satirlar.at(-1)!.metin.endsWith(":")) neden ??= `(${harf}) z bendinin alt bendi de olabilir`;
+      if (icerideki !== null && icerideki !== harf) neden ??= SATIR_ICINDE;
+      icerideki = null;
       bentler.push({ harf, soz: govde.replace(BENT, "").trim(), satirlar: [s] });
     } else {
       baskaOge ||= BASKA_OGE.test(govde);
-      altBent ||= aranan!.length > 1 && ogeMi(govde) && adresHarfi(BENT.exec(govde)?.[1] ?? "") === aranan;
+      altBent ||= aranan!.length > 1 && ogeMi(govde) && harfUyar(BENT.exec(govde)?.[1] ?? "", aranan!);
       bentler.at(-1)?.satirlar.push(s);
     }
-    if (/[:;,.]\s*\p{Ll}\)\s/u.test(govde)) neden ??= "bentler satır içinde yazılmış";
+    if (/[:;,.]\s*\p{Ll}\)\s/u.test(govde)) neden ??= SATIR_ICINDE;
+    icerideki ??= satirIcindekiBent(harf === null ? govde : govde.replace(BENT, ""), bentler.at(-1)?.harf);
     tirnakta = izle(s.metin);
   }
+  if (icerideki !== null) neden ??= SATIR_ICINDE;
   if (!sirali(bentler.map((b) => b.harf))) neden ??= "bent harfleri sırayla gitmiyor";
   if (bentler.length === 0 && baskaOge) neden ??= "fıkranın ögeleri küçük harfli bent değil";
-  const bulunan = bentler.filter((b) => adresHarfi(b.harf) === aranan);
+  const kendiSatirlari = (b: (typeof bentler)[number]): { adet: number; kesin: boolean } => (b === bentler.at(-1) ? sonBendinSatirlari(b.satirlar, b.soz) : { adet: b.satirlar.length, kesin: true });
+  const bulunan = bentler.filter((b) => harfUyar(b.harf, aranan!));
+  if (bulunan.length > 1 && neden === null && alt.length === 0)
+    return { tur: "belirsiz", neden: `adres (${bulunan.map((b) => b.harf).join(") ile (")}) bentlerini ayırmaz`, aday: null, adaylar: bulunan.map((b) => birlestir(b.satirlar.slice(0, kendiSatirlari(b).adet))), paragraf: null };
   if (bulunan.length > 1) neden ??= `adres (${bulunan.map((b) => b.harf).join(") ile (")}) bentlerini ayırmaz`;
   const b = bulunan.length === 1 ? bulunan[0]! : null;
-  const { adet, kesin } = b !== null && b === bentler.at(-1) ? sonBendinSatirlari(b.satirlar, b.soz) : { adet: b?.satirlar.length ?? 0, kesin: true };
+  const { adet, kesin } = b === null ? { adet: 0, kesin: true } : kendiSatirlari(b);
   const metin = b === null ? null : birlestir(b.satirlar.slice(0, adet));
   if (metin !== null && alt.length > 0) neden ??= "alt bentler ayrılmaz";
   if (b === null && altBent) neden ??= `(${aranan}) başka bir bendin alt bendi, alt bentler ayrılmaz`;
   if (neden !== null) return { tur: "belirsiz", neden, aday: metin, paragraf: null };
   if (b === null || metin === null) return { tur: "yok", son: bentler.at(-1)?.harf ?? null };
-  return { tur: "var", metin, hukumsuz: yalnizNotMu(b.soz) && b.satirlar.slice(1, adet).every((s) => yalnizNotMu(s.metin)), ...(kesin ? {} : { sonuKesinDegil: true as const }) };
+  return { tur: "var", metin, hukumsuz: yalnizNotMu(b.soz) && b.satirlar.slice(1, adet).every((s) => yalnizNotMu(s.metin)), ...(kesin ? {} : { sonuKesinDegil: true as const }), ...(b.harf === aranan ? {} : { harf: b.harf }) };
 }
 
 // --- `mevzuat_getir`in notu ----------------------------------------------------------------------------------------------------------
@@ -373,22 +477,35 @@ const HUKUMSUZ = "; yerinde yalnız değişiklik notu var: kaldırılmış ya da
 
 /**
  * İstenen fıkranın (ve bendin) notu ve uyarısı; maddenin tamamı her durumda döner. `metin`: maddenin dipnotları eklenmemiş metni. `kusku`: metnin fıkraları baştan kesin sayılamıyorsa nedeni (kaldırılmış mevzuatın
- * belgesi). `eski`: metin güncel olmayabilir; olmayan fıkra sonradan eklenmiş olabilir.
+ * belgesi). `eski`: metin güncel olmayabilir; olmayan fıkra sonradan eklenmiş olabilir. `baskasiOlabilir`: aynı adı taşıyan başka bir madde istenmiş olabilir; dönen maddede olmayan fıkraya «yok» denmez.
  */
-export function fikraNotu(metin: string, istek: { madde: string; fikra: number; bent?: string }, { kusku = null, eski = false }: { kusku?: string | null; eski?: boolean } = {}): { uyari: "fikra_yok" | "fikra_duzeyi_desteklenmiyor" | null; not: string } {
+export function fikraNotu(
+  metin: string,
+  istek: { madde: string; fikra: number; bent?: string },
+  { kusku = null, eski = false, baskasiOlabilir = false, kanun = false }: { kusku?: string | null; eski?: boolean; baskasiOlabilir?: boolean } & FikraSecenegi = {},
+): { uyari: "fikra_yok" | "fikra_duzeyi_desteklenmiyor" | null; not: string } {
   const { madde, fikra, bent } = istek;
   const eskiSozu = eski ? "; dönen metin güncel olmayabilir, sonradan eklenmiş olabilir" : "";
-  const s: Bulgu<number> = kusku === null ? fikraBul(metin, fikra) : { tur: "belirsiz", neden: kusku, aday: null, paragraf: null };
+  const s: Bulgu<number> = kusku === null ? fikraBul(metin, fikra, { kanun }) : { tur: "belirsiz", neden: kusku, aday: null, paragraf: null };
+  const baskasi = (neyin: string): string => `, ama istenen madde dönen madde olmayabilir: ${neyin} olmadığı söylenemez${eskiSozu}`;
+  if (s.tur === "yok" && baskasiOlabilir) return { uyari: "fikra_duzeyi_desteklenmiyor", not: `dönen madde ${madde} metninde fıkra ${fikra} yok (son fıkrası ${s.son})${baskasi("fıkranın")}` };
   if (s.tur === "yok") return { uyari: "fikra_yok", not: `madde ${madde} metninde fıkra ${fikra} yok: maddenin son fıkrası ${s.son}${eskiSozu}` };
   if (s.tur === "belirsiz") {
     const sayim = s.paragraf === null ? "" : `, maddede ${s.paragraf} paragraf var`;
     const aday = s.aday === null ? "" : `; sayım kesin değil${sayim}, ${s.paragraf === null ? `(${fikra}) diye başlayan bölüm` : `${fikra}. paragraf`}: ${alintila(s.aday)}`;
     return { uyari: "fikra_duzeyi_desteklenmiyor", not: `fıkra ${fikra} kesin gösterilemiyor (${s.neden}): madde ${madde} metninin tamamı döndü${aday === "" && sayim !== "" ? `; sayım kesin değil${sayim}` : aday}` };
   }
-  const fikraSozu = `fıkra ${fikra}: ${alintila(s.metin)}${s.hukumsuz ? HUKUMSUZ : ""}`;
+  const fikraSozu = `fıkra ${fikra}: ${alintila(s.metin)}${s.hukumsuz ? HUKUMSUZ : ""}${s.ardinda === undefined ? "" : `; ardında duran «${s.ardinda}» fıkranın metnine alınmadı`}`;
   if (bent === undefined) return { uyari: null, not: fikraSozu };
   const b = bentBul(s.metin, bent);
-  if (b.tur === "yok") return { uyari: "fikra_yok", not: `madde ${madde}, fıkra ${fikra} içinde (${bent}) bendi yok: ${b.son === null ? "fıkranın harfli bendi yok" : `son bent (${b.son})`}${eskiSozu}; ${fikraSozu}` };
-  if (b.tur === "var") return { uyari: null, not: `fıkra ${fikra}, bent ${bent}: ${alintila(b.metin)}${b.hukumsuz ? HUKUMSUZ : ""}${b.sonuKesinDegil ? SONU_KESIN_DEGIL : ""}` };
-  return { uyari: "fikra_duzeyi_desteklenmiyor", not: `fıkra ${fikra}, bent ${bent} kesin gösterilemiyor (${b.neden})${b.aday === null ? "" : `; o olabilecek bent: ${alintila(b.aday)}`}; ${fikraSozu}` };
+  if (b.tur === "yok") {
+    const son = b.son === null ? "fıkranın harfli bendi yok" : `son bent (${b.son})`;
+    if (baskasiOlabilir) return { uyari: "fikra_duzeyi_desteklenmiyor", not: `dönen madde ${madde}, fıkra ${fikra} içinde (${bent}) bendi yok (${son})${baskasi("bendin")}; ${fikraSozu}` };
+    return { uyari: "fikra_yok", not: `madde ${madde}, fıkra ${fikra} içinde (${bent}) bendi yok: ${son}${eskiSozu}; ${fikraSozu}` };
+  }
+  // Adres (ı) bendini de `b-i` yazar: istenen o olabilir, «yok» denmez. (i) bendi arandıysa dönenin o olmadığı görülsün.
+  const harfNotu = b.tur !== "var" || b.harf === undefined ? "" : ` (adresteki ${bent}, metinde (${b.harf}) bendi; ${baskasiOlabilir ? "dönen maddede " : ""}(${bent}) bendi yok${eskiSozu})`;
+  if (b.tur === "var") return { uyari: null, not: `fıkra ${fikra}, bent ${bent}${harfNotu}: ${alintila(b.metin)}${b.hukumsuz ? HUKUMSUZ : ""}${b.sonuKesinDegil ? SONU_KESIN_DEGIL : ""}` };
+  const adaylar = b.adaylar !== undefined ? `; o olabilecek bentler: ${b.adaylar.map(alintila).join(", ")}` : b.aday === null ? "" : `; o olabilecek bent: ${alintila(b.aday)}`;
+  return { uyari: "fikra_duzeyi_desteklenmiyor", not: `fıkra ${fikra}, bent ${bent} kesin gösterilemiyor (${b.neden})${adaylar}; ${fikraSozu}` };
 }

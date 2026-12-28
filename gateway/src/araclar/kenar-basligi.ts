@@ -46,8 +46,12 @@ const ONCEKININ_SATIRI = new RegExp(`(?:${NOKTASIZ_YUKLEM}|SAYILI (?:CETVEL|LİS
 /** Biçimi tek başına yeten başlık: dipnot imiyle ya da iki noktayla biter. */
 const kesinBaslik = (satir: string): boolean => IMLI_BASLIK.test(satir) || (IKI_NOKTALI.test(satir) && !YUKLEMLI.test(satir) && !FIKRA.test(satir));
 
+/** Bundan uzun satıra bakılmaz: ifadelerin süresi karesel artar (100 bin karakterde 5–10 sn). ÖLÇÜLDÜ (28 Aralık 2026, 384.861 satır): biçimi uyan en uzun satır 538 karakter, o da başlık değil. */
+const BAKILAN_AZAMI = 1_000;
+
 /** Satır kenar başlığı olabilir mi: `ONCEKININ_SATIRI` değildir ve ya biçimi yeter ya da harfle (ardında ayraçsız dipnot numarası olabilir) biten kısa bir satırdır. */
 export const baslikOlabilir = (satir: string): boolean => {
+  if (satir.length > BAKILAN_AZAMI) return false;
   const imsiz = satir.replace(SONDAKI_IMLER, "");
   return !ONCEKININ_SATIRI.test(imsiz) && (kesinBaslik(satir) || (satir.length <= BASLIK_AZAMI && /\p{L}[0-9]{0,3}$/u.test(imsiz) && !FIKRA.test(satir)));
 };
@@ -140,7 +144,7 @@ export function birlesikBasligiAyir(satir: string): string[] | null {
  */
 export function sonrakiBasliklariAt(madde: string, fasil = true): string {
   let kalan = madde;
-  for (let n = kalan.lastIndexOf("\n"); n >= 0 && IMLI_BASLIK.test(kalan.slice(n + 1)) && baslikOlabilir(kalan.slice(n + 1)); n = kalan.lastIndexOf("\n")) kalan = pyKirp(kalan.slice(0, n));
+  for (let n = kalan.lastIndexOf("\n"); n >= 0 && baslikOlabilir(kalan.slice(n + 1)) && IMLI_BASLIK.test(kalan.slice(n + 1)); n = kalan.lastIndexOf("\n")) kalan = pyKirp(kalan.slice(0, n));
   let son = kalan.length;
   for (let i = 0, uc = kalan.length; i < BOLUM_BAKIS; i++) {
     const n = kalan.lastIndexOf("\n", uc - 1);

@@ -45,6 +45,13 @@ const duzYazim = (s: string): string =>
     .replace(/[\u00AD\u200B-\u200D\uFEFF]/g, "")
     .replace(/[\u00B2\u00B3\u00B9\u2070-\u2079*]/g, " ")
     .replace(/\( ?mülga ?\)/g, " ");
+/** Belge türünün adı: dipnot numarası ada ayraçsız ancak bunun ardında yapışır (`YÖNETMELİĞİ1`); `COVID19`, `KATEGORİ3` adın kendisidir. */
+const TUR_ADI = /^(?:yönetmeli(?:k|ği)|tebliği?|tüzü(?:k|ğü)|kararname(?:si)?|kararı?|kanunu?|esasları?|yönerge(?:si)?|genelge(?:si)?)$/u;
+const YAPISIK_NUMARA = /(?<![\p{L}\p{N}])(\p{L}{5,12})([1-9][0-9]?|[\u00B2\u00B3\u00B9\u2070-\u2079]{1,2})(?![\p{L}\p{N}\u00B2\u00B3\u00B9\u2070-\u2079]|[/.,–-]\s?\p{N})/gu;
+const yapisikNumaralar = (ad: string): string[] => Array.from(ad.matchAll(YAPISIK_NUMARA)).flatMap((m) => (TUR_ADI.test(trKucuk(m[1]!)) ? [m[2]!] : []));
+/** Mevzuatın adı, ayraçsız yapışmış dipnot numarası olmadan. Adın kendi numarası (`2026/1`, `No: 5`, `(4)`, `TEBLİĞ2026/1`) kalır. */
+export const imsizAd = (ad: string): string => ad.replace(YAPISIK_NUMARA, (hepsi: string, soz: string) => (TUR_ADI.test(trKucuk(soz)) ? soz : hepsi));
+
 /** `(1)`, `[2]`. Künyenin adında yalnız sözcüğe bitişik olanı dipnottur: «GENEL TEBLİĞİ (4)» seri numarası olabilir. */
 const DIPNOT_IMI = /[([] ?[0-9]{1,2} ?[)\]]/g;
 const BITISIK_DIPNOT = /(?<=[\p{L})\]])[([] ?[0-9]{1,2} ?[)\]]/gu;
@@ -94,14 +101,18 @@ function baslikBitiyorMu(ardi: string, parantezde: boolean): boolean {
 
 /**
  * Metin bu adı taşıyan mevzuatın metni mi? Metnin başlığı (en çok `AD_BOLGESI`, ilk maddeden önce) adın kendisi olmalıdır: önünde künyeden başka söz yoktur, ardında başlık sürmez. Adı içeren başka belge
- * («Özel Hastaneler Yönetmeliği», «… Yönetmeliğinde Değişiklik …», girişte anılan seri) o belge değildir. Addaki numara sayfada yoksa da kanıt yoktur: seriyi yalnız numara ayırır.
+ * («Özel Hastaneler Yönetmeliği», «… Yönetmeliğinde Değişiklik …», girişte anılan seri) o belge değildir. Addaki numara sayfada yoksa da kanıt yoktur: seriyi yalnız numara ayırır. Ayraçsız yapışan dipnot numarası
+ * (`imsizAd`) sayılmaz; iki yanda ayrıysa seri numarası da olabilir, kanıt yoktur.
  */
 export function ayniMevzuatMi(ad: string, metin: string): boolean {
-  const aranan = duzYazim(ad).replace(BITISIK_DIPNOT, " ");
+  const adinki = duzYazim(ad);
+  const aranan = imsizAd(adinki).replace(BITISIK_DIPNOT, " ");
   if (aranan.replace(/[^\p{L}\p{N}]+/gu, "").length < 8) return false; // «TEBLİĞ» gibi ad hiçbir şeyi ayırmaz
   const numarasiDipnotGibi = aranan.search(DIPNOT_IMI) >= 0;
   const bas = duzYazim(basi(metin));
-  const baslik = numarasiDipnotGibi ? bas : bas.replace(DIPNOT_IMI, " ");
+  const [addaki, sayfadaki] = [yapisikNumaralar(adinki), yapisikNumaralar(bas)];
+  if (addaki.length > 0 && sayfadaki.length > 0 && addaki.join() !== sayfadaki.join()) return false;
+  const baslik = imsizAd(numarasiDipnotGibi ? bas : bas.replace(DIPNOT_IMI, " "));
   const yer = adKalibi(aranan).exec(baslik);
   if (yer === null) return false;
   return yalnizKunyeMi(baslik.slice(0, yer.index)) && baslikBitiyorMu(baslik.slice(yer.index + yer[0].length), /\)[^\p{L}\p{N}]*$/u.test(aranan));

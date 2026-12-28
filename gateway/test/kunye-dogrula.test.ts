@@ -29,6 +29,7 @@ import { BILINEN_UYARILAR, istanbulZamani, type Belge, type CagriSonucu, type Do
 import { slug } from "../src/tr-uri";
 import { CAVEAT_UYARILARI, Zarf } from "../src/zarf";
 import aktifJson from "./manifestler/aktif.json";
+import { ARAC_ONEKI } from "../src/araclar/ortak";
 
 // --- sahte altyapı ------------------------------------------------------------------------------------------------------------
 
@@ -1498,7 +1499,7 @@ describe("E2: karar başına tek arama", () => {
       expect([sonuc(z, 0).var, sonuc(z, 0).kunye_eslesir, sonuc(z, 0).hata_kodu, sonuc(z, 0).resmi_link, z.uyari], ad).toEqual([true, false, "kunye_uyusmaz", "https://bedesten.invalid/ictihat/BUEK", ["olumsuz_bulgu_var"]]);
       const not = z.sorgu_yorumu.notlar.find((n) => n.includes("künye uyuşmuyor"));
       expect(not, ad).toContain("kayıtlı karar_no: 2025/700 (2025-06-03), 2025/1512 (2025-06-03))");
-      expect(not!.split("kayıtlı karar_no: 2025/700 (2025-06-03), 2025/1512 (2025-06-03))")[1], ad).toBe(yakin ? "; 2025/1512 atıftakine bir yazım hatası kadar yakın: karar numarası yanlış yazılmış olabilir, ama verilen bağlantı başka bir kaydındır" : "");
+      expect(not!.split("kayıtlı karar_no: 2025/700 (2025-06-03), 2025/1512 (2025-06-03))")[1], ad).toBe(yakin ? "; 2025/1512 atıftakine bir yazım hatası kadar yakın: karar numarası yanlış yazılmış olabilir, ama verilen bağlantı başka bir kaydındır" : karar_no === "2025/9999" ? "; kaynak bu kararı hiç taşımıyor olabilir, kayıttaki öbür karar odur sanılmasın" : "");
     }
   });
 
@@ -1915,7 +1916,8 @@ describe("E3: olumsuz hüküm kaynağın kapsamına bağlıdır", () => {
     expect((await uydurma({ esas_no: yeni.esas, karar_no: yeni.karar }, { bedesten: [yeni] })).s).toMatchObject({ var: true, kunye_eslesir: true, hata_kodu: null });
   });
 
-  test("kaynağın eksik olduğu yerde «uyuşmuyor» notu nedeni ve atıftaki kararın kaynakta olmayabileceğini söyler (ajan numarayı kayıttakiyle düzeltmesin); hüküm değişmez", async () => {
+  test("«uyuşmuyor» notu atıftaki kararın kaynakta olmayabileceğini, kaynağın eksiği biliniyorsa nedeniyle söyler (ajan numarayı kayıttakiyle düzeltmesin); hüküm değişmez", async () => {
+    const HIC = "; kaynak bu kararı hiç taşımıyor olabilir, kayıttaki öbür karar odur sanılmasın";
     const YENI = "kaynak yeni kararları aylar sonra tamamlıyor (180 günden yeni karar eksik olabilir)";
     const SECKI = "kaynak Danıştay kararlarının yalnız küçük bir bölümünü içeriyor";
     const DANISTAY = { mahkeme: "Danıştay", daire: "6. Daire" } as const;
@@ -1925,9 +1927,10 @@ describe("E3: olumsuz hüküm kaynağın kapsamına bağlıdır", () => {
     const YAKIN = "; 2008/700 atıftakine bir yazım hatası kadar yakın: karar numarası yanlış yazılmış olabilir";
     for (const [o, neden, yakin = ""] of [
       [{ karar_no: "2012/9999" }, "kaynak 2013 öncesi Yargıtay kararlarını tam içermiyor"],
-      [{ karar_no: "2013/1" }, null],
-      [{ karar_no: "2025/701" }, null],
-      [{ karar_no: "2026/10989", tarih: "2026-06-22" }, null], // 180 gün doldu
+      [{ karar_no: "2013/1" }, null, HIC],
+      [{ karar_no: "2025/701" }, null, HIC],
+      [{ karar_no: "2026/10989", tarih: "2026-06-22" }, null, HIC], // 180 gün doldu
+      [{ karar_no: "2025/701", tarih: KAYITLI.tarih }, null], // günü tutuyor: yanlış yazılan karar numarasıdır
       [{ karar_no: "2026/10989", tarih: "2026-06-23" }, YENI],
       [{ karar_no: "2026/10989" }, YENI], // tarih yok: 2026'nın son günü sayılır
       [{ karar_no: "2027/15" }, null], // yılı henüz gelmedi: böyle bir karar olamaz
@@ -2003,6 +2006,7 @@ describe("E3: olumsuz hüküm kaynağın kapsamına bağlıdır", () => {
     expect(a).toContain('Ek, geçici ve mükerrer madde adıyla sorulur: "geçici 3". '); // M-9
     expect(a).toContain('harfli, ek ya da geçici madde ve kaynakta olmayan kanun "bilinmiyor"dur'); // Tur 5 H1: bulunmayan önekli maddeye «yok» denmez
     expect(cekirdek.KunyeDogrulaGirdisi.shape.atiflar.description).toContain('tanınmayan adla (BAM, İBK) "yok" denmez'); // I-7
+    expect(cekirdek.KunyeDogrulaGirdisi.shape.atiflar.description).toContain("Kanun atfının sonucunda alinti, bulunan maddenin ya da fıkranın sözüdür (en çok 300 karakter)");
     expect(a).not.toContain("Arşiv hatası sonucu bozmaz");
     expect(a).toContain("Metinden ayıklanan atıfta atif.metindeki çıkarıldığı sözü gösterir; söz başka bir kanunu ya da mahkemeyi anlatıyorsa sonuca güvenmeyin.");
     // Bu cümleye yer açmak için çıkan ayrıntı alanın kendi açıklamasında durur (ajan ikisini birlikte okur).
@@ -2691,6 +2695,75 @@ describe("kanun atfı", () => {
     const yok = await fikraSor(METIN, ["1", 5], ["geçici 1", 3]);
     expect([yok.kunye, yok.z.sonuclar.map((_, i) => sonuc(yok.z, i).hata_kodu)]).toEqual([[false, false], ["kunye_uyusmaz", "kunye_uyusmaz"]]);
     expect(yok.notlar).toContain("atif_2: madde geçici 1 var, fıkra 3 yok: kanunun tam metninde maddenin son fıkrası 2");
+  });
+
+  test("fıkra: satır sonlarını yitirmiş maddede yapışık fıkra bulunur, sonuncusundan sonrası yoktur (6100 m. 133, 164)", async () => {
+    const { kunye, notlar } = await fikraSor("Madde 1 – (1) Karşı dava, cevap dilekçesiyle açılır.(2) Süresinden sonra açılırsa mahkeme davaları ayırır. Asıl davanın sona ermesi\nMadde 2 – (1) İki.\nMadde 3 – (1) Üç.", ["1", 2], ["1", 3]);
+    expect(kunye).toEqual([true, false]);
+    expect(notlar).toContain("atif_2: madde 1 var, fıkra 3 yok: kanunun tam metninde maddenin son fıkrası 2");
+  });
+
+  describe("alinti: doğrulanan maddenin ya da fıkranın metni", () => {
+    const UZUN = "Kurum başvuruyu inceler ve sonucunu ilgilisine yazıyla bildirir. ".repeat(20).trim();
+    const METIN = `Madde 1 – (1) Bir.\n(2) Şunlar:\na) Şu,\nb) Bu.\n(3) (Mülga: 1/2/2020-7000/1 md.)\nİkinci başlık\nMadde 2 – ${UZUN}\nÜçüncü başlık\nMadde 3 – (Mülga: 1/2/2020-7000/2 md.)\nMadde 4 – Dört.\nİki.`;
+    const alintilar = async (atiflar: readonly object[], metin = METIN): Promise<{ z: Zarf; alintilar: (string | null | undefined)[] }> => {
+      const d = yeniDuzen();
+      kayitlarDunyasi(d, { kunye: bedestenMevzuat("9999", "9999", "SENTETİK KANUN"), agac: ["1", "2", "3", "4"], metin });
+      const z = gecerli(await kunyeDogrula(d.ctx, { atiflar }));
+      return { z, alintilar: z.sonuclar.map((_, i) => sonuc(z, i).alinti) };
+    };
+    const atif = (madde: string, fikra?: number) => ({ ...kanun(madde, "9999"), ...(fikra === undefined ? {} : { fikra }) });
+
+    test("fıkra sorulduysa fıkranın, sorulmadıysa maddenin sözü; satır sonları boşluk olur, sonraki maddenin başlığı girmez", async () => {
+      const { z, alintilar: a } = await alintilar([atif("1"), atif("1", 2), atif("1", 3)]);
+      expect(a).toEqual(["Madde 1 – (1) Bir. (2) Şunlar: a) Şu, b) Bu. (3) (Mülga: 1/2/2020-7000/1 md.)", "(2) Şunlar: a) Şu, b) Bu.", "(3) (Mülga: 1/2/2020-7000/1 md.)"]);
+      expect(z.sonuclar.map((_, i) => sonuc(z, i).alinti_eslesir)).toEqual(Array(3).fill("bilinmiyor")); // alıntı kaynağın sözüdür, atıftaki bir sözü doğrulamaz
+    });
+
+    test("en çok 300 karakterdir, sözcük ortasından kesilmez ve kırpıldığını yazar; çok atıfta pay küçülür", async () => {
+      const [uzun] = (await alintilar([atif("2")])).alintilar;
+      expect(uzun!.length).toBeLessThanOrEqual(300);
+      expect(uzun!.length).toBeGreaterThan(270);
+      expect(uzun).toMatch(/^Madde 2 – Kurum başvuruyu .*\p{L}\.? … \(kırpıldı\)$/u);
+      expect(`Madde 2 – ${UZUN} `).toContain(`${uzun!.replace(/ … \(kırpıldı\)$/u, "")} `);
+      const cok = (await alintilar(Array.from({ length: 100 }, () => atif("2")))).alintilar;
+      expect(cok).toHaveLength(100);
+      expect(cok.join("").length).toBeLessThanOrEqual(9_000);
+      expect(cok[99]).toMatch(/ … \(kırpıldı\)$/u);
+    });
+
+    test("kesim yeri iki kod birimli harfin ortasına düşerse harf yarım kalmaz", async () => {
+      for (const bas of ["X", "XX"]) {
+        const [a] = (await alintilar([atif("1", 1)], `Madde 1 – (1)${bas}${"😀".repeat(300)}\nMadde 2 – İki.\nMadde 3 – Üç.\nMadde 4 – Dört.`)).alintilar;
+        expect([/\p{Cs}/u.test(a!), a!.length <= 300, a!.length > 270]).toEqual([false, true, true]); // `Cs`: eşi olmayan vekil
+      }
+    });
+
+    test("boşluksuz uzun metin de sınırı aşmaz", async () => {
+      const [a] = (await alintilar([atif("1", 1)], `Madde 1 – (1) ${"X".repeat(500)}\nMadde 2 – İki.\nMadde 3 – Üç.\nMadde 4 – Dört.`)).alintilar;
+      expect(a!.length).toBeLessThanOrEqual(300);
+      const [b] = (await alintilar([atif("1", 1)], `Madde 1 – (1)${"X".repeat(500)}\nMadde 2 – İki.\nMadde 3 – Üç.\nMadde 4 – Dört.`)).alintilar;
+      expect(b).toHaveLength(300);
+    });
+
+    test("kesin ayrılamayan fıkrada maddenin sözüdür; olmayan fıkrada, olmayan ya da kaldırılmış maddede ve kaynak düşükken alıntı yoktur", async () => {
+      const { z, alintilar: a } = await alintilar([atif("4", 2), atif("1", 9), atif("9"), atif("3")]);
+      expect(a).toEqual(["Madde 4 – Dört. İki.", undefined, undefined, undefined]);
+      expect(sonuc(z, 0).kunye_eslesir).toBe("bilinmiyor");
+      const dusuk = yeniDuzen();
+      dusuk.bekci.yanit("bedesten", "mevzuat_ara", hata("http_503"));
+      const dusukten = gecerli(await kunyeDogrula(dusuk.ctx, { atiflar: [atif("1")] }));
+      expect("alinti" in sonuc(dusukten, 0)).toBe(false);
+    });
+
+    test("hangi başlığın kanunun olduğu bilinmiyorsa ve yalnız kaldırılmış hükümlerin belgesi varsa alıntı verilmez", async () => {
+      const iki = await alintilar([atif("geçici 1")], "Madde 1 – Bir.\nGeçici Madde 1 – İlki.\nGeçici Madde 1 – İkincisi.\nMadde 4 – Bu Kanun hükümlerini Cumhurbaşkanı yürütür.");
+      expect([sonuc(iki.z, 0).var, iki.alintilar[0]]).toEqual([true, undefined]);
+      const d = yeniDuzen();
+      kayitlarDunyasi(d, { kunye: BK, agac: ["41"], metin: METIN_818 });
+      const mulga = gecerli(await kunyeDogrula(d.ctx, { atiflar: [kanun("41", "818")] }));
+      expect([sonuc(mulga, 0).yururlukte, sonuc(mulga, 0).alinti]).toEqual(["mulga", undefined]);
+    });
   });
 
   // Kaynak kenar başlığını `Madde N` satırının üstüne yazar: maddenin ayıklanan metni sonrakinin başlığıyla biter (5271 m. 275/2).
@@ -4656,7 +4729,7 @@ describe("araç kaydı", () => {
     const k = kayitlar[0]!;
     expect(k.ad).toBe("kunye_dogrula");
     expect(k.cfg["annotations"]).toMatchObject({ readOnlyHint: true, idempotentHint: true, openWorldHint: true });
-    expect(k.cfg["description"]).toBe(KUNYE_DOGRULA_TANIMI.description);
+    expect(k.cfg["description"]).toBe(ARAC_ONEKI + KUNYE_DOGRULA_TANIMI.description);
     expect(String(k.cfg["description"])).toContain("en çok 20 ayrı kanun ya da karar ve 50 sn");
     expect(String(k.cfg["description"])).toMatch(/50 sn/);
 

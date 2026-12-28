@@ -297,7 +297,8 @@ describe("MCP", () => {
   test("test_mcp_initialize_ve_araclar_listelenir", async () => {
     // Araçların tam listesi (11 + `kunye_dogrula` + `kaynak_saglik` + `uyum_kontrol` + `sema_tara` + `hesapla` + `toplu_sorgu` + `karsi_tez_tara`). Girdi şemaları `araclar.workers.test.ts`'te ve `contract/araclar.json`'da.
     const { oturum, baslangic } = await oturumAc();
-    expect(baslangic.result.serverInfo.name).toBe("loop-hukuk");
+    expect(baslangic.result.serverInfo.name).toBe("loop-hukuk"); // ad değişmez: kayıtlı bağlantılar ona bakar
+    expect(baslangic.result.serverInfo.title).toBe("Düstur");
     expect(baslangic.result.capabilities.tools).toBeDefined();
     expect(baslangic.result.instructions).toBe(SUNUCU_YONERGESI); // ajan bu metni araçları yüklemeden görür (içeriği: yonerge.test.ts)
 

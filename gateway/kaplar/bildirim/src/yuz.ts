@@ -19,6 +19,7 @@ export type OkumaDurumu = {
   son_tam_gun: string | null;
   acik_gunler: string[];
   bekleyen_kalem: number;
+  /** Defterdeki, METNİ okunamayan bütün kalemler. Haftalık `okunamayanlar` haberi başka şeyi sayar: son listeden sonra gelen, metni ya da düzenlemesi okunamayan ve projenin satırlarıyla eşleşmeyen kalemleri. */
   okunamayan: number;
   /** Defterin ilk günü; hiç okunmadıysa null. */
   defter_baslangici: string | null;

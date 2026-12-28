@@ -8,7 +8,7 @@
 //    içinde olmalı; değilse `AdaptorHatasi("ayristirma", "izinsiz_host")` (istek atılmaz).
 // 1. Hız: aynı istemcinin ardışık iki isteği arasında `hiz.saniye / hiz.istek` beklenir (ilk istekte beklenmez; her yönlendirme
 //    sıçraması da bir istektir). Kova/devre kesici bu dosyada DEĞİLDİR: bekçi DO'sundadır (`bekci.ts`).
-// 2. İstek gönderilir (toplam 20 sn, başlık ve gövde okuma dahil) ve `olay: "istek"` günlük satırı yazılır. Gövde akıştan okunur ve
+// 2. İstek gönderilir (toplam 20 sn, başlık ve gövde okuma dahil; adaptör tek istek için başka süre verebilir, `zamanAsimiMs`) ve `olay: "istek"` günlük satırı yazılır. Gövde akıştan okunur ve
 //    en çok `GOVDE_AZAMI_BAYT` bayta izin verilir (aşılırsa `ayristirma`/`govde_cok_buyuk`; kısmi gövde kimseye verilmez).
 //    Hata yanıtının (≥ 400) gövdesi yarıda kalırsa durum kodu ve `Retry-After` kaybolmaz: takılan ya da çözülemeyen gövde yanıtı yutmaz, 4. adım
 //    eldeki kısımla sınıflandırır; kaynak bağlantıyı KESTİYSE sebep `baglanti_kesildi` kalır (≥ 30 dk devre, daha uzun `Retry-After`'a uyulur).
@@ -113,11 +113,13 @@ export type HataIsaretleri = Readonly<Record<number, Readonly<Record<string, str
 export type IstekSecenekleri = {
   /**
    * @internal Yalnız `iptalGorunumu` doldurur: bu sinyal iptal edilmişse (adaptörün 45 sn işlem süresi aşıldı, çağrı terk edildi) istek ağa HİÇ çıkmaz ve hız sırasında yer
-   * tutmaz; `AdaptorHatasi("zaman_asimi", "islem_suresi")` fırlar. Uçuştaki (zaten gönderilmiş) istek kendi 20 sn sınırında biter.
+   * tutmaz; `AdaptorHatasi("zaman_asimi", "islem_suresi")` fırlar. Uçuştaki (zaten gönderilmiş) istek kendi süre sınırında biter; `zamanAsimiMs` veren istek hemen kesilir.
    */
   iptal?: AbortSignal;
   /** Yalnız günlük içindir. */
   islem?: string;
+  /** Bu isteğin (yönlendirmeleriyle her sıçramanın) süre sınırı; verilmezse istemcininki (`ZAMAN_ASIMI_MS`). Süre veren istek işlem sınırında (`cagir.ts`, 45 sn) uçuştayken de kesilir. */
+  zamanAsimiMs?: number;
   /** JSON gövde (`content-type: application/json`; çağıranın başlığı önceliklidir). `govde` ile birlikte verilemez. */
   json?: unknown;
   /** Ham gövde (UTF-8 olarak gönderilir; içerik türünü çağıran `basliklar` ile verir). `json` ile birlikte verilemez. */
@@ -532,16 +534,17 @@ export class KaynakIstemcisi {
   /**
    * Bu istemciye bağlı, ÇAĞRI-ÖZEL görünüm (R3 M-1). Adaptöre bu verilir: adaptörün işlem süresi (45 sn) dolup `iptal` sinyali iptal edilince terk edilen adaptör
    * `istek`/`metinAl`/`jsonAl` ile YENİ istek (ya da yönlendirme sıçraması, hız beklemesi) başlatamaz, `AdaptorHatasi("zaman_asimi", "islem_suresi")` alır.
-   * Çerez kavanozu, hız sırası ve manifest istemciyle ortaktır; yalnız iptal denetimi eklenir. Uçuştaki istek (en çok 20 sn) etkilenmez.
+   * Çerez kavanozu, hız sırası ve manifest istemciyle ortaktır; yalnız iptal denetimi eklenir. Uçuştaki istek (kendi süre sınırına dek) etkilenmez; `zamanAsimiMs` veren istek kesilir.
+   * `kisaSure`: isteklerin `zamanAsimiMs`i yok sayılır, hepsi istemcinin sınırında biter.
    * (`Proxy`: `#` özel alanlı sınıfta görünümün `this`'i hedefe bağlanmalıdır.)
    */
-  iptalGorunumu(iptal: AbortSignal): KaynakIstemcisi {
+  iptalGorunumu(iptal: AbortSignal, kisaSure = false): KaynakIstemcisi {
     return new Proxy(this, {
       get(hedef, ozellik) {
         if (ozellik === ASIL_ISTEMCI) return hedef;
         if (ozellik === "istek" || ozellik === "metinAl" || ozellik === "jsonAl") {
           const islev = Reflect.get(hedef, ozellik, hedef) as (yontem: string, url: string, secenekler: IstekSecenekleri) => unknown;
-          return (yontem: string, url: string, secenekler: IstekSecenekleri = {}) => islev.call(hedef, yontem, url, { ...secenekler, iptal });
+          return (yontem: string, url: string, secenekler: IstekSecenekleri = {}) => islev.call(hedef, yontem, url, { ...secenekler, iptal, ...(kisaSure ? { zamanAsimiMs: undefined } : {}) });
         }
         const deger: unknown = Reflect.get(hedef, ozellik, hedef);
         return typeof deger === "function" ? (deger as (...a: unknown[]) => unknown).bind(hedef) : deger;
@@ -573,7 +576,7 @@ export class KaynakIstemcisi {
   istek(yontem: "GET" | "POST", url: string, secenekler: IstekSecenekleri & { beklenen: "html" }): Promise<MetinYaniti>;
   istek(yontem: "GET" | "POST", url: string, secenekler?: IstekSecenekleri & BeklenenSecenegi): Promise<Yanit>;
   async istek(yontem: "GET" | "POST", url: string, secenekler: IstekSecenekleri & BeklenenSecenegi = {}): Promise<Yanit> {
-    const { islem = null, json, govde, basliklar, hataIsaretleri, beklenen = "bayt", iptal, yonlendirmeAzami = MAKS_YONLENDIRME, httpsYap = false } = secenekler;
+    const { islem = null, json, govde, basliklar, hataIsaretleri, beklenen = "bayt", iptal, yonlendirmeAzami = MAKS_YONLENDIRME, httpsYap = false, zamanAsimiMs } = secenekler;
     if (json !== undefined && govde !== undefined) throw new TypeError("json ve govde birlikte verilemez");
     // `fetch` GET/HEAD isteğine gövde verilince TypeError atar; bu çağıran hatası ağ kopması (devre açan `baglanti_kesildi`) sanılmasın diye ağa çıkmadan reddedilir.
     // (Tür yalnız GET|POST kabul eder; çalışma zamanı denetimi JS çağıranlarını ve `as` ile geçirilen `HEAD`'i de kapsar.)
@@ -604,7 +607,7 @@ export class KaynakIstemcisi {
       let yonlendirme: { kod: number; yeni: URL } | null = null;
       try {
         try {
-          const ham = await this.#tekIstek(yontemSimdi, hedef, baslik, govdeBayt);
+          const ham = await this.#tekIstek(yontemSimdi, hedef, baslik, govdeBayt, zamanAsimiMs, iptal);
           yanitBayti = ham.bayt.byteLength;
           const yeni = this.#yonlendirmeHedefi(ham, hedef, izlenen, yonlendirmeAzami, islem, httpsYap);
           if (yeni === null) return this.#yanitiIsle(ham, hedef, beklenen, isaretlerKodlu);
@@ -720,8 +723,12 @@ export class KaynakIstemcisi {
     hedef: URL,
     baslik: Record<string, string>,
     govde: Uint8Array | null,
+    zamanAsimiMs: number | undefined,
+    islemIptali: AbortSignal | undefined,
   ): Promise<HamYanit> {
-    const sinyal = AbortSignal.timeout(this.#zamanAsimiMs);
+    const sure = AbortSignal.timeout(zamanAsimiMs ?? this.#zamanAsimiMs);
+    // Uzatılmış istek işlem sınırını aşabilir: bekçi yuvayı bırakınca uçuşta kalmasın (`hiz.eszamanli`).
+    const sinyal = zamanAsimiMs === undefined || islemIptali === undefined ? sure : AbortSignal.any([sure, islemIptali]);
     const iptal = iptalSozu(sinyal);
     const basliklar = new Headers(baslik);
     basliklar.set("user-agent", this.#ua);

@@ -126,7 +126,7 @@ export function kalemTuru(baslik: string): KalemTuru {
   const ana = numarasiz(yalinlastir(baslik));
   const son = ana.slice(ana.lastIndexOf(" ") + 1);
 
-  if (/(?:^| )cumhurbaşkan(?:lığı|ı) kararname(?:si)?$/u.test(ana)) return "cbk"; // `mevzuatGrubu`, adında KHK geçen kararnameye KHK der: `Bazı Kanun Hükmünde Kararnamelerin … Dair Cumhurbaşkanlığı Kararnamesi`
+  if (/(?:^| )cumhurbaşkan(?:lığı|ı) kararname(?:si)?$/u.test(ana)) return "cbk"; // `Cumhurbaşkanı Kararnamesi` yazımı da; `mevzuatGrubu` onu tanımaz
   const grup = mevzuatGrubu(ana);
   if (grup === "yonetmelik") return universiteninMi(ana) ? "universite" : "yonetmelik";
   if (grup === "kanun" || grup === "khk" || grup === "cbk" || grup === "teblig") return grup;
@@ -175,7 +175,8 @@ export const parantezsiz = (baslik: string): string => baslik.replace(/\([^)]*\)
 
 /**
  * Bir RG kalem başlığının mevzuat grubu; mevzuat değilse `null`. SON sözcük belirler (parantez içleri atılır): `…Kanun(u)`, `…Yönetmelik(ği)`, `…Tebliğ(i)`, `…Kararname(si)` (KHK: `kanun hükmünde`,
- * CBK: `cumhurbaşkanlığı` geçiyorsa). "…Kanun Hükmünde Kararnamenin … Hakkında Kanun" kanundur. Cumhurbaşkanı kararı, genelge, ilan vb. `null`.
+ * CBK: `cumhurbaşkanlığı` geçiyorsa; ikisi de geçiyorsa sondaki). "…Kanun Hükmünde Kararnamenin … Hakkında Kanun" kanun, "… Kanun Hükmünde Kararnamelerin … Cumhurbaşkanlığı Kararnamesi" CBK'dır. Cumhurbaşkanı kararı,
+ * genelge, ilan vb. `null`.
  */
 export function mevzuatGrubu(baslik: string): MevzuatHedefTuru | null {
   const temiz = parantezsiz(baslik);
@@ -187,6 +188,7 @@ export function mevzuatGrubu(baslik: string): MevzuatHedefTuru | null {
   if (son.startsWith("tebliğ")) return "teblig";
   if (son.startsWith("kararname")) {
     const hepsi = kelimeler.join(" ");
+    if (kelimeler.at(-2) === "cumhurbaşkanlığı") return "cbk";
     if (hepsi.includes("kanun hükmünde")) return "khk";
     if (hepsi.includes("cumhurbaşkanlığı")) return "cbk";
   }

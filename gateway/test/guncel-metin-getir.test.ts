@@ -51,8 +51,9 @@ const GOV = yaz("Güncel", [ESKI, YENI]);
 
 const hata = (sebep: Sebep, ayrinti?: string): CagriSonucu => (ayrinti === undefined ? { tamam: false, sebep } : { tamam: false, sebep, ayrinti });
 const arama = (ogeler: Sonuc[]): CagriSonucu => ({ tamam: true, veri: { ogeler, toplam: ogeler.length, uyarilar: [] } });
-async function belge(metin: string): Promise<CagriSonucu> {
-  const ham = new TextEncoder().encode(metin);
+/** `sus`: yalnız ham baytlarda duran, metne geçmeyen parça (sayfanın üretildiği an, oturum anahtarı). */
+async function belge(metin: string, sus = ""): Promise<CagriSonucu> {
+  const ham = new TextEncoder().encode(metin + sus);
   const veri: Belge = { kunye: null, mime: "text/html", metin, ham_sha256: await sha256Hex(ham), ham_b64: Buffer.from(ham).toString("base64"), uyarilar: [] };
   return { tamam: true, veri };
 }
@@ -399,7 +400,10 @@ describe("yanıt geç gelirse", () => {
   test("sırada otuz saniyeden çok bekleyecek istek hiç gitmesin diye bekçiye sınır verilir; Bedesten'e verilmez", async () => {
     const d = duzen({});
     await d.getir();
-    expect(d.giden.map((i) => [i.islem, i.baslama_siniri_ms])).toEqual([["mevzuat_ara", undefined], ["mevzuat_metni", undefined], ["metin", 30_000]]);
+    const [ilk, ...birlikte] = d.giden.map((i) => [i.islem, i.baslama_siniri_ms]);
+    expect(ilk).toEqual(["mevzuat_ara", undefined]);
+    expect(Object.fromEntries(birlikte)).toEqual({ mevzuat_metni: undefined, metin: 30_000 }); // ikisi aynı anda gider, sıraları yüke bağlıdır
+    expect(birlikte).toHaveLength(2);
   });
 
   test("aynı çağrının canlı geçişi onu ikinci kez sormaz ve beklemez", async () => {
@@ -423,6 +427,39 @@ describe("yanıt geç gelirse", () => {
       expect([d.gov().length, d.sure.yanit < 20_000]).toEqual([1, true]); // her kayıt beklenseydi 30 saniyeyi geçerdi
       expect(notu(z)).toContain("mevzuat.gov.tr'deki metin kullanılmadı: bu çağrıda daha önce yanıt vermedi, yeniden sorulmadı");
     });
+
+    test.each<[string, Record<string, unknown>, Record<string, Yanit>]>([
+      ["madde hiçbirinde yok", { madde: "99" }, {}],
+      ["madde ilkinde var", { madde: "2" }, {}],
+      ["bütün metin", {}, {}],
+      ["Bedesten'in metni de alınamıyor", { madde: "99" }, { "bedesten/mevzuat_metni": hata("http_404") }],
+      ["Bedesten'in metni de listesi de alınamıyor", { madde: "2" }, { "bedesten/mevzuat_metni": hata("http_404"), "bedesten/madde_agaci": hata("http_503") }],
+      ["Bedesten'in metni boş", { madde: "99" }, { "bedesten/mevzuat_metni": belge("") }],
+    ])("asılı kalan site toplamda bir kez, 10 saniye beklenir: %s", async (_durum, girdi, yanitlar) => {
+      const d = duzen({ "bedesten/mevzuat_ara": arama(uc), "mevzuat_gov/metin": HIC, ...yanitlar });
+      await saatle(d, d.getir(girdi));
+      // İkinci bir bekleme 20 saniyeyi geçerdi. Aradaki pay sahte saatin adımlarınındır (ölçülen: 10,2–11,4 sn).
+      expect([d.gov().length, d.sure.yanit >= 10_000, d.sure.yanit < 15_000]).toEqual([1, true, true]);
+    });
+  });
+});
+
+describe("günü gazete sayısını tutmayan not", () => {
+  const TUTMAYAN = "\n(Ek:RG-28/11/2026-33944) Yeni fıkra."; // doğrusu 33444
+  const SOZ = "günü gazete sayısını tutmayan bir not sayılmadı: 28/11/2026 (RG 33944)";
+  test("dönen mevzuat.gov.tr metnindeyse notta yazar", async () => {
+    const z = await duzen({ "mevzuat_gov/metin": belge(GOV + TUTMAYAN) }).getir();
+    expect(metni(z)).toBe(GOV + TUTMAYAN);
+    expect(notu(z)).toContain(`işlenmiş son değişiklik 24/5/2025 (RG 32909); ${SOZ}; Bedesten'deki kopya 10/8/2024 (RG 32628) değişikliğinde kalmış. Güncel hâli için 24/5/2025 gününden sonrasını`);
+  });
+  test("dönen Bedesten metnindeyse «sonraki değişiklikler metinde yok» denmez", async () => {
+    const z = await duzen({ "bedesten/mevzuat_metni": belge(BEDESTEN + TUTMAYAN), "mevzuat_gov/metin": hata("http_503") }).getir();
+    expect(notu(z)).toContain(`; ${SOZ}. Sonraki değişikliklerin hepsi metinde olmayabilir`);
+    expect(notu(z)).not.toContain("sonraki değişiklikler metinde yok");
+  });
+  test("kullanılmayan sayfadaysa kullanılmama nedeninin yanında yazar", async () => {
+    const z = await duzen({ "mevzuat_gov/metin": belge(yaz("Güncel", []) + TUTMAYAN) }).getir();
+    expect(notu(z)).toContain(`hangisinin yeni olduğu bilinmiyor; ${SOZ}`);
   });
 });
 
@@ -496,6 +533,24 @@ describe("sayfalar aynı metinden sürer", () => {
     const imlec = (await d.getir({ max_tokens: 2000 })).belgeler[0]!.devam_imleci!;
     expect(metni(await d.getir({ max_tokens: 2000, devam_imleci: imlec }))).toContain("Güncel metninin");
     expect(d.gov()).toHaveLength(1);
+  });
+
+  // Ham baytlar her istekte oynayabilir (sayfadaki saat, oturum anahtarı); imleç metnin ofsetidir, metin aynıysa sayfa sürer.
+  test.each([["mevzuat.gov.tr'nin", "Güncel"], ["Bedesten'in", "Bedesten"]])("%s baytları değişir, metni aynı kalırsa ikinci sayfa sürer", async (_ad, iz) => {
+    /** Her çağrı önbelleği boş, yeni bir düzendir. */
+    const kur = (sus: string): Duzen =>
+      duzen({ "bedesten/mevzuat_metni": belge(UZUN("Bedesten", [ESKI]), sus), "mevzuat_gov/metin": iz === "Güncel" ? belge(UZUN("Güncel", [ESKI, YENI]), sus) : hata("http_503") });
+    const tam = metni(await kur("").getir());
+    const ilk = (await kur("<!-- 09.00 -->").getir({ max_tokens: 2000 })).belgeler[0]!;
+    const ikinci = metni(await kur("<!-- 09.05 -->").getir({ max_tokens: 2000, devam_imleci: ilk.devam_imleci! }));
+    expect(ikinci).toContain(`${iz} metninin`);
+    expect(tam.startsWith(ilk.metin + ikinci)).toBe(true);
+  });
+
+  test("metin değiştiyse imleç yine reddedilir", async () => {
+    const kur = (notlar: string[]): Duzen => duzen({ "bedesten/mevzuat_metni": belge(UZUN("Bedesten", [ESKI])), "mevzuat_gov/metin": belge(UZUN("Güncel", notlar)) });
+    const ilk = (await kur([ESKI, YENI]).getir({ max_tokens: 2000 })).belgeler[0]!;
+    await expect(kur([ESKI, YENI, "(Ek:RG-1/7/2026-33297)"]).getir({ max_tokens: 2000, devam_imleci: ilk.devam_imleci! })).rejects.toThrow(/imleç bu belgeye ait değil/);
   });
 });
 

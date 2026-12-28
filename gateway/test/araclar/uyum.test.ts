@@ -81,6 +81,7 @@ import { uyumDegerlendir } from "../../src/uyum/motor";
 import { bilinenDeger, tetikAlanlari } from "../../src/uyum/tetik";
 import { Zarf } from "../../src/zarf";
 import aktifJson from "../manifestler/aktif.json";
+import { ARAC_ONEKI } from "../../src/araclar/ortak";
 
 // --- sahte altyapı ------------------------------------------------------------------------------------------------------------
 
@@ -2082,8 +2083,8 @@ describe("araç sözleşmesi", () => {
     uyumAraclariniKaydet(sahte as never, { env: {} as never, manifestler: gercekManifestler });
     expect(kayitlar.map((k) => k.ad)).toEqual(["uyum_kontrol", "sema_tara"]);
     for (const k of kayitlar) expect(k.yapilandirma.annotations).toMatchObject({ readOnlyHint: true, idempotentHint: true }); // hiçbir şey yazmaz
-    expect(kayitlar[0]!.yapilandirma.description).toBe(UYUM_KONTROL_TANIMI.description);
-    expect(kayitlar[1]!.yapilandirma.description).toBe(SEMA_TARA_TANIMI.description);
+    expect(kayitlar[0]!.yapilandirma.description).toBe(ARAC_ONEKI + UYUM_KONTROL_TANIMI.description);
+    expect(kayitlar[1]!.yapilandirma.description).toBe(ARAC_ONEKI + SEMA_TARA_TANIMI.description);
     expect(UYUM_KONTROL_TANIMI.sema).toBeDefined();
     expect(UYUM_KONTROL_TANIMI.description).toMatch(/KARAR VERMEZ/);
     expect(UYUM_KONTROL_TANIMI.description).toMatch(/BOŞ LİSTE bir bulgu değildir/);
@@ -2952,9 +2953,9 @@ describe("şema turu: profil alanları araç girdisinde ve yayımlanan şemada",
     expect(ileti).not.toContain("SIZINTI");
   });
 
-  test("aciklama_1282_karakter: araç açıklaması iki soruyu da söyler", () => {
+  test("aciklama_1296_karakter: araç açıklaması iki soruyu da söyler", () => {
     expect(UYUM_KONTROL_TANIMI.description).toContain("sorular: veri_yeri, saklama; belirlenemedi ÇÖZÜLMEDİ. ");
-    expect(UYUM_KONTROL_TANIMI.description).toHaveLength(1_282);
+    expect(UYUM_KONTROL_TANIMI.description).toHaveLength(1_296); // 28. tur: kanun listesine 5549 (MASAK) girdi
   });
 
   test("S-M8: KAPSAM_DEGERI_ALANLARI ile YALNIZ_TRUE_KAPSAM_ALANLARI paralel listeleri tutarlı: tek boolean profil alanı unutulamaz (false sorulurdu)", () => {
@@ -3215,10 +3216,10 @@ describe("üçüncü kart ölçümünün araca düşen üç bulgusu", () => {
     expect(not).toContain("«yapmayın» demek değildir");
     expect(not).toMatch(/yalnız bu not yüzünden çıkarmayın/u);
     expect(not).toMatch(/notu kullanıcıya bildirin/u);
-    // iki e-ticaret kuralında iptal ileride yürürlüğe girer (≈2/3/2027): hüküm o güne kadar uygulanır, sonra dayanak olmaz
+    // iki e-ticaret kuralında iptal ileride yürürlüğe girer (2/3/2027; gün resmî metinden, «≈» yok): hüküm o güne kadar uygulanır, sonra dayanak olmaz
     const [pazaryeri] = celiski(await sor({ profil: { elektronik_ticaret: true, b2c_satis: true, aracilik_hizmeti: true } }));
-    expect(pazaryeri).toContain("e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet (6563 m.2, m.9; iptalin yürürlüğü ≈2/3/2027)");
-    expect(pazaryeri).toMatch(/e_ticaret\.mesafeli_sozlesme\.aracilik_sistemi_ve_sorumluluk \([^()]*; iptalin yürürlüğü ≈2\/3\/2027\)/u);
+    expect(pazaryeri).toContain("e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet (6563 m.2, m.9; iptalin yürürlüğü 2/3/2027)");
+    expect(pazaryeri).toMatch(/e_ticaret\.mesafeli_sozlesme\.aracilik_sistemi_ve_sorumluluk \([^()]*; iptalin yürürlüğü 2\/3\/2027\)/u);
     for (const n of [not, pazaryeri]) {
       expect(n).toContain("İptal edilen hükme, iptalin yürürlük gününden sonra dayanmayın");
       expect(n).not.toMatch(/gerektirdiğini kurun/u);
@@ -3239,7 +3240,8 @@ describe("üçüncü kart ölçümünün araca düşen üç bulgusu", () => {
     // gün nottan okunur (`iptalGunu`): başka biçimde yazılırsa özet satırda sessizce eksik kalırdı
     const iptalli = gercek.katalog.kurallar.filter((r) => r.durum !== "taslak" && r.celiski_notu?.not.includes("iptal"));
     expect(iptalli).toHaveLength(3);
-    for (const r of iptalli) expect(r.celiski_notu!.not.match(/≈\d{1,2}\/\d{1,2}\/\d{4}/gu), r.kimlik).toHaveLength(1);
+    // «yürürlük » sözünden sonra: notta karar ve Resmî Gazete tarihi de geçer, özet satıra onlar girmemeli
+    for (const r of iptalli) expect(r.celiski_notu!.not.match(/yürürlük ≈?\d{1,2}\/\d{1,2}\/\d{4}/gu), r.kimlik).toHaveLength(1);
   });
 
   test("VERBİS kaydının değerlendirilmediği KVKK kuralı dönen her yanıtta tek satırla söylenir; yalnız işleyene söylenmez", async () => {

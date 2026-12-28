@@ -27,6 +27,12 @@ export const calistir = (...argumanlar: string[]) =>
 /** Satır sonu normalleştirilmiş dosya içeriği (Windows'ta autocrlf CRLF bırakabilir). */
 export const oku = (yol: string): string => readFileSync(yol, "utf-8").replace(/\r\n/g, "\n");
 
+/**
+ * Bağımsız inceleme bekleyen (`celiski_taramasi: yapilmadi`) kural ikiden çok mu? Çoksa `uyum_kontrol`ün «çelişki taraması kısmi» notu «yanıttaki kuralların hepsi» diyemez, on ad ve bir ek cümle yazar
+ * (≈ 800 bayt; `KISMI_AYRIK_AZAMI`, src/araclar/uyum.ts). Dolu yanıtta bu yer bir özetten ya da ad listesinden çıkar: böyle hâllerin beklentisi buna bağlanır, inceleme bitince kendiliğinden eskisine döner.
+ */
+export const incelemeNotuUzun = (kurallar: readonly { durum: string; celiski_taramasi: string }[]): boolean => kurallar.filter((r) => r.durum !== "taslak" && r.celiski_taramasi === "yapilmadi").length > 2;
+
 const gecici: string[] = [];
 export const geciciTemizle = (): void => {
   for (const dizin of gecici.splice(0)) rmSync(dizin, { recursive: true, force: true });

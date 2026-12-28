@@ -33,7 +33,8 @@ Yanıt gelmezse varsayımınızı yazıp onunla sürdürün.
 - Adım 2: `mevzuat_ara(ifade:"boşanmada mal paylaşımı",kanun_dili:"mal rejiminin tasfiyesi")`. Günlük söz kanunun sözünden ayrıysa `kanun_dili` alanı da yazılır.
 - Adım 3: adaylar `eslesen_maddeler` alanındadır; `yakin_maddeler` yalnız ipucudur. Metni açın: `mevzuat_getir(tr_uri:"tr://kanun/4721/m218")`. Birden çok madde: `toplu_sorgu(belgeler:[{ad:"a",tr_uri:"tr://kanun/4721/m218"},{ad:"b",tr_uri:"tr://kanun/4721/m231"}])`; önce `dokum` alanını okuyun, `kalanlar` doluysa aynen yeniden gönderin.
 - Adım 3, uymayan sonuç: sözcüğü değiştirip yeniden arayın. İlk sonuca razı olmayın.
-- Adım 4 ve 5: `karar_ara(metin:"\"katılma alacağı\" ispat",alan:["hukuk"])`. Yalnız Yargıtay ve Danıştay aranır, öbürleri `mahkeme_duzeyi` ile istenir. Dayanacağınız kararı açın: `karar_getir(kimlik:"bedesten:123456789",depth:"full")`.
+- Adım 4 ve 5: `karar_ara(metin:"\"katılma alacağı\" +ispat",alan:["hukuk"])`. Yalnız Yargıtay ve Danıştay aranır, öbürleri `mahkeme_duzeyi` ile istenir. Dayanacağınız kararı açın: `karar_getir(kimlik:"bedesten:123456789",depth:"full")`.
+- Adım 4, numarası bilinen karar: `karar_ara(esas_no:"2020/1234",nereden:"arsiv")`. Arşiv, ortak karar sınırından harcamaz. Daire bilinmese de olur, biliniyorsa `daire` alanına yazın. Aynı numara birçok dairede bulunabilir: karar numarasını ya da tarihini künyeden eşleştirin. Orada yoksa nereden yazmadan yineleyin: arşivde bulunmamak kararın olmadığını göstermez. Karar işini aynı anda birden çok alt ajana dağıtmayın: sınır bütün oturumlarda ortaktır.
 - Adım 4, kurul alanı (kişisel veri, rekabet, reklam, sermaye piyasası): `kurum_karari_ara(kurum:"rekabet",sorgu:"yeniden satış fiyatı")`.
 - Adım 6: `karsi_tez_tara(konu:"katılma alacağı")`.
 - Adım 7, tarihe bağlı hak: `hesapla(sure:"cayma",baslangic:"2026-12-01")` gibi; uygun ad `sure` alanının listesindedir. Listede yoksa süreyi maddeden okuyun, son günü hesaplanmadı diye yazın.

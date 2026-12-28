@@ -34,7 +34,7 @@ import type { Saat } from "../saat";
 import { istanbulZamani, sebepGecerliMi, SONUC_TURLERI, type Bolum, type DayanakDurumu, type DayanakMaddesi, type KarsiTezKarari, type KarsiTezSonucu, type Kunye, type Sebep } from "../tipler";
 import { arsivleBirlestir, kunyeleriTekillestir, type Zarf } from "../zarf";
 import { aramaIstegi, bosListe, dusenListe, LISTE_ADAY_AZAMI, LISTE_PAYI, listeAdaylari, MAHKEMELER, metinleriOku, sicakAdaylar, sogukEsle, sogukSonTarih, type AramaIstegi, type ArsivSonu, type ListeSonucu, type SicakSonucu } from "./aday";
-import { aramaDonemleri, arananPencere, CANLI_ISTEK_AZAMI, canliAra, canliMetin, dusenArama, gunKaydir, IstekSayaci, tarihliMi, type CanliMetin, type CanliSonucu } from "./canli";
+import { aramaDonemleri, arananPencere, CANLI_ISTEK_AZAMI, canliAra, canliMetin, dusenArama, gunKaydir, IstekSayaci, SURE_NOTU, tarihliMi, type CanliMetin, type CanliSonucu } from "./canli";
 import { dagilimBolumu, maddesizDagilim, type DagilimBolumu } from "./dagilim";
 import { eleVeGrupla, etiketlenmemeNedeni, grupImleri, grupla, karariOku, type ElenenGruplar } from "./grupla";
 import { ISTISNA_ACIK, istisnaCumleleri } from "./istisna";
@@ -277,6 +277,9 @@ async function canliKol(s: Soru, sonTarihler: SonTarihler, liste: Promise<ListeK
   const yeniSuresi = s.saat.simdi() - yeniBasi;
   await Promise.all(eslemeler);
 
+  // Gidip süresinde dönmeyen ya da arkasındakine süre bırakmayan arama: bekçinin reddi yoktur, ne zaman yineleneceğini söyleyen not kendiliğinden düşmez.
+  const sureyeSigmadi = arsiv?.basarisiz === "zaman_asimi" || yeni.basarisiz === "zaman_asimi" || (yeni.basarisiz === "sure_kalmadi" && arsiv?.basarisiz === null);
+  const notlar = [...yeni.notlar, ...(arsiv?.notlar ?? [])];
   // Tarih verildiyse tek arama arşivin dönemine de bakar: bildirilenlerin hepsi tek sayfaya sığdıysa orada aranacak bir şey kalmaz.
   const eksiksiz = tarihliMi(yeniIstek) && yeni.toplam !== null && yeni.toplam <= BOYUT_AZAMI;
   const bilinen = new Set(yeni.kunyeler.map((k) => k.kimlik));
@@ -295,7 +298,7 @@ async function canliKol(s: Soru, sonTarihler: SonTarihler, liste: Promise<ListeK
           : { durum: "dustu", neden: kurulamadi },
     kunyeler: [...yeni.kunyeler, ...(arsiv?.kunyeler ?? []).filter((k) => !bilinen.has(k.kimlik))],
     uyarilar: [...new Set([...yeni.uyarilar, ...(arsiv?.uyarilar ?? [])])],
-    notlar: [...yeni.notlar, ...(arsiv?.notlar ?? [])],
+    notlar: sureyeSigmadi && notlar.length === 0 ? [SURE_NOTU] : notlar,
     soguk,
   };
 }

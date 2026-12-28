@@ -4,7 +4,7 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { MEVZUAT_ARA_TANIMI, MevzuatAraGirdisi } from "../src/araclar/mevzuat";
+import { hedefCoz, MEVZUAT_ARA_TANIMI, MevzuatAraGirdisi } from "../src/araclar/mevzuat";
 import type { FederasyonManifestleri } from "../src/federasyon";
 import type { MevzuatKunye } from "../src/tipler";
 import aktifJson from "./manifestler/aktif.json";
@@ -653,7 +653,7 @@ describe("tebliğin ve kararın kendi numarası", () => {
       expect(notlari(r), ifade).toBe([AD_NOTU("Gelir Vergisi Genel Tebliği"), "eslesme_belirsiz: 999 numaralı, bu adda tebliğ bulunamadı; ad numarasız arandı"].join("\n"));
     }
     const hata = await ara({ ifade: "999 sayılı Gelir Vergisi Genel Tebliği" }, { bedesten: (istek, sira) => (sira === 1 ? kaynak(istek) : { tamam: false, sebep: "zaman_asimi" }) });
-    expect(hata.notlar("arama_yolu: 999")).toEqual(["arama_yolu: 999 numaralı, bu adda tebliğ bulunamadı"]); // ad araması yanıt vermedi
+    expect(hata.notlar("arama_yolu: 999")).toEqual(["arama_yolu: 999 numaralı tebliğ aranamadı: kaynak yanıt vermedi. «Yok» demek değildir; biraz sonra yineleyin"]); // ad araması yanıt vermedi
     expect(hata.zarf).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "zaman_asimi" });
   });
 
@@ -1594,6 +1594,357 @@ describe("iki kanunun kısaltması: sonuç gelse de hangisi olduğu belirsizdir"
   });
 });
 
+// --- kurum kısaltması (tur 28) -------------------------------------------------------------------------------------------------
+
+describe("kurumun kısaltması açık adıyla da aranır", () => {
+  // Canlıda (28 Aralık 2026): «MASAK Genel Tebliği Sıra No 19» boş, «Mali Suçları Araştırma Kurulu Genel Tebliği» sekiz tebliğ; 19 sıra numaralısının `mevzuat_no`su 38566.
+  const teblig = (no: string, ad: string, metin = "") => belge(no, ad, metin, "TEBLIGLER");
+  const MASAK = "MALİ SUÇLARI ARAŞTIRMA KURULU GENEL TEBLİĞİ";
+  const M5 = teblig("12000", `${MASAK} (SIRA NO: 5)`);
+  const M19 = teblig("38566", `${MASAK} (SIRA NO: 19)`);
+  const KAYNAK: Belge[] = [M5, M19, belge("1211", "TÜRKİYE CUMHURİYET MERKEZ BANKASI KANUNU"), belge("5510", "SOSYAL SİGORTALAR VE GENEL SAĞLIK SİGORTASI KANUNU", "sosyal güvenlik kurumu prim borcu"), belge("30001", "BANKALARIN BİLGİ SİSTEMLERİ YÖNETMELİĞİ", "bddk bilgi sistemleri yönetmeliği", "KKY")];
+  const kaynak = sahteBedesten(KAYNAK);
+  const ACIK = { ad: "Mali Suçları Araştırma Kurulu Genel Tebliği" };
+  const acikNotu = (r: Awaited<ReturnType<typeof ara>>): string[] => r.notlar("arama_yolu: «").filter((n) => n.includes("açık ad"));
+
+  test("«MASAK Genel Tebliği Sıra No 19»: yazıldığı gibi aranan ad boş dönünce açık adıyla aranır; istenen numara başta, uyarı yok", async () => {
+    const r = await ara({ ifade: "MASAK Genel Tebliği Sıra No 19" }, { bedesten: kaynak });
+    expect(r.istekler).toEqual([{ ad: "MASAK Genel Tebliği Sıra No 19" }, ACIK]);
+    expect(r.nolar).toEqual(["38566", "12000"]);
+    expect(r.zarf).toMatchObject({ durum: "sonuc_var", uyari: [], agent_action_hint: "auto_proceed" });
+    expect(acikNotu(r)).toEqual(["arama_yolu: «MASAK» = Mali Suçları Araştırma Kurulu; kısaltmayla ad araması boş döndü, açık adıyla arandı"]);
+    expect(r.zarf.sorgu_yorumu.notlar.join("\n")).not.toContain("tanınmayan kısaltma");
+  });
+
+  test.each([
+    ["MASAK Genel Tebliği", ["12000", "38566"]],
+    ["masak genel tebliği", ["12000", "38566"]],
+    ["MASAK'ın Genel Tebliği", ["12000", "38566"]],
+    ["MASAK Kurulu Genel Tebliği", ["12000", "38566"]],
+    ["Mali Suçları Araştırma Kurulu (MASAK) Genel Tebliği", ["12000", "38566"]],
+    ["Mali Suçları Araştırma Kurulu (MASAK) Genel Tebliği (Sıra No: 19)", ["38566", "12000"]],
+  ])("%s: ikinci istek açık adla", async (ifade, nolar) => {
+    const r = await ara({ ifade }, { bedesten: kaynak });
+    expect(r.istekler).toHaveLength(2);
+    expect(r.istekler[1]).toEqual({ ad: expect.stringMatching(/^Mali Suçları Araştırma Kurulu Genel Tebliği$/iu) });
+    expect(r.nolar).toEqual(nolar);
+    expect(r.zarf.uyari).toEqual([]);
+  });
+
+  test("numara adın önündeyse önce numarasıyla aranır, açık ad en son", async () => {
+    const r = await ara({ ifade: "19 sıra no'lu MASAK Genel Tebliği" }, { bedesten: kaynak });
+    expect(r.istekler).toEqual([{ phrase: "19 no MASAK Genel Tebliği" }, { ad: "MASAK Genel Tebliği" }, ACIK]);
+    expect(r.nolar).toEqual(["38566", "12000"]);
+    expect(r.zarf.uyari).toEqual([]);
+  });
+
+  test("ajanın sayfası: istenen numara 20 kayıtlık sayfadan başa alınır, yanıt boyut kadardır", async () => {
+    const r = await ara({ ifade: "MASAK Genel Tebliği Sıra No 19", boyut: 1 }, { bedesten: kaynak });
+    expect([r.nolar, r.zarf.toplam]).toEqual([["38566"], 2]);
+  });
+
+  test("kanunun adı da kurumun kısaltmasıyla yazılabilir: TCMB Kanunu", async () => {
+    const r = await ara({ ifade: "TCMB Kanunu" }, { bedesten: kaynak });
+    expect(r.istekler).toEqual([{ ad: "TCMB Kanunu" }, { ad: "Türkiye Cumhuriyet Merkez Bankası Kanunu" }]);
+    expect(r.nolar).toEqual(["1211"]);
+    expect(r.zarf.uyari).toEqual([]);
+  });
+
+  test("kısaltma başlıkta aynen geçiyorsa tek istek, açık ad aranmaz", async () => {
+    const r = await ara({ ifade: "MASAK Genel Tebliği" }, { bedesten: sahteBedesten([...KAYNAK, teblig("50000", "MASAK GENEL TEBLİĞİ (SIRA NO: 30)")]) });
+    expect(r.istekler).toEqual([{ ad: "MASAK Genel Tebliği" }]);
+    expect(r.nolar).toEqual(["50000"]);
+    expect(acikNotu(r)).toEqual([]);
+  });
+
+  test("açık adda o numara yoksa kısaltmayla numaralı arama yine yapılır: başlığında kısaltma geçen tebliğ kaybolmaz", async () => {
+    const r = await ara({ ifade: "MASAK Genel Tebliği (Seri No: 30)" }, { bedesten: sahteBedesten([...KAYNAK, teblig("50000", "MASAK GENEL TEBLİĞİ (SIRA NO: 30)")]) });
+    expect(r.istekler).toEqual([{ ad: "MASAK Genel Tebliği Seri No 30" }, ACIK, { phrase: "30 no MASAK Genel Tebliği" }]);
+    expect(r.nolar).toEqual(["50000"]);
+    expect(r.zarf.uyari).toEqual([]);
+  });
+
+  test("o numaralı tebliğ hiç yoksa kurumun öbür tebliğleri uyarıyla gelir", async () => {
+    const r = await ara({ ifade: "MASAK Genel Tebliği Sıra No 99" }, { bedesten: kaynak });
+    expect(r.istekler).toEqual([{ ad: "MASAK Genel Tebliği Sıra No 99" }, ACIK, { phrase: "99 no MASAK Genel Tebliği" }]);
+    expect(r.nolar).toEqual(["12000", "38566"]);
+    expect(r.zarf.uyari).toEqual([BELIRSIZ]);
+    expect(r.notlar(BELIRSIZ)).toEqual(["eslesme_belirsiz: 99 numaralı, bu adda tebliğ bulunamadı; ad numarasız arandı; gelenler istenen numara değildir"]);
+  });
+
+  // Açık adın tam eşleşmediği tebliğ (`… KURULU BAŞKANLIĞI …`) numaralı aramayla gelir; o sonuç açık adla okunanla da karşılaştırılır.
+  const M13 = teblig("13000", "MALİ SUÇLARI ARAŞTIRMA KURULU BAŞKANLIĞI GENEL TEBLİĞİ (SIRA NO: 13)", "13 no masak genel tebliği");
+  const YIRMIBES = Array.from({ length: 25 }, (_, i) => teblig(`${14000 + i + 1}`, `${MASAK} (SIRA NO: ${i + 1})`, `${i + 1} no masak genel tebliği`));
+
+  test.each<[string, Belge[], string]>([
+    ["MASAK Genel Tebliği Sıra No 13", [...KAYNAK, M13], "13000"],
+    ["13 sıra no'lu MASAK Genel Tebliği", [...KAYNAK, M13], "13000"],
+    ["MASAK Genel Tebliği Sıra No 24", YIRMIBES, "14024"],
+  ])("%s: numaralı aramanın bulduğu tebliğ yanıttır, «bulunamadı» denmez", async (ifade, belgeler, no) => {
+    const r = await ara({ ifade }, { bedesten: sahteBedesten(belgeler) });
+    expect(r.nolar[0]).toBe(no);
+    expect(r.zarf).toMatchObject({ durum: "sonuc_var", uyari: [] });
+    expect(r.zarf.sorgu_yorumu.notlar.join("\n")).not.toContain("bulunamadı");
+    expect(r.istekler.length).toBeLessThanOrEqual(3);
+  });
+
+  test.each([
+    ["MASAK Genel Tebliği Sıra No 3", 5],
+    ["3 sıra no'lu MASAK Genel Tebliği", 5],
+    ["MASAK Genel Tebliği Sıra No 13", 1],
+  ])("%s: sonraki sayfa, ilk sayfada verilen tebliğ için «bulunamadı» demez", async (ifade, boyut) => {
+    const r = await ara({ ifade, boyut, sayfa: 2 }, { bedesten: sahteBedesten([...YIRMIBES.slice(0, 8).filter((b) => !ifade.endsWith("13")), ...(ifade.endsWith("13") ? [...KAYNAK, M13] : [])]) });
+    expect(r.zarf.uyari).not.toContain(BELIRSIZ);
+    expect(r.zarf.sorgu_yorumu.notlar.join("\n")).not.toContain("bulunamadı");
+  });
+
+  test("açık ad da boşsa eski yol kısalmaz: belge metni yine yazıldığı gibi aranır", async () => {
+    const r = await ara({ ifade: "BDDK bilgi sistemleri yönetmeliği" }, { bedesten: kaynak });
+    expect(r.istekler).toEqual([{ ad: "BDDK bilgi sistemleri yönetmeliği" }, { ad: "Bankacılık Düzenleme ve Denetleme Kurumu bilgi sistemleri yönetmeliği" }, { phrase: "BDDK bilgi sistemleri yönetmeliği" }]);
+    expect(r.nolar).toEqual(["30001"]);
+    expect(acikNotu(r)).toEqual(["arama_yolu: «BDDK» = Bankacılık Düzenleme ve Denetleme Kurumu; açık adıyla ad araması da boş döndü"]);
+  });
+
+  test("konu aramasında açık ad adlarda değil, belge metni boş dönünce metinde aranır", async () => {
+    const r = await ara({ ifade: "SGK prim borcu" }, { bedesten: kaynak });
+    expect(r.istekler).toEqual([{ ad: "SGK prim borcu" }, { phrase: "SGK prim borcu" }, { phrase: "Sosyal Güvenlik Kurumu prim borcu" }]);
+    expect(r.nolar).toEqual(["5510"]);
+    expect(acikNotu(r)).toEqual(["arama_yolu: «SGK» = Sosyal Güvenlik Kurumu; kısaltmayla belge metni araması boş döndü, açık adıyla arandı"]);
+    const dolu = await ara({ ifade: "SGK prim borcu" }, { bedesten: sahteBedesten([belge("1", "ÖRNEK KANUN", "sgk prim borcu")]) });
+    expect(dolu.istekler).toEqual([{ ad: "SGK prim borcu" }, { phrase: "SGK prim borcu" }]);
+  });
+
+  // Kısaltmayla yapılan üç istek eskisinin aynısıdır; açık adınki onların arasına girer, birini düşürmez.
+  test.each<[string, Record<string, string>[]]>([
+    ["MASAK Genel Tebliği Sıra No 19", [{ ad: "MASAK Genel Tebliği Sıra No 19" }, ACIK, { phrase: "19 no MASAK Genel Tebliği" }, { ad: "MASAK Genel Tebliği" }]],
+    ["19 sıra no'lu MASAK Genel Tebliği", [{ phrase: "19 no MASAK Genel Tebliği" }, { ad: "MASAK Genel Tebliği" }, ACIK, { phrase: "MASAK Genel Tebliği" }]],
+    ["BDDK bilgi sistemleri yönetmeliği", [{ ad: "BDDK bilgi sistemleri yönetmeliği" }, { ad: "Bankacılık Düzenleme ve Denetleme Kurumu bilgi sistemleri yönetmeliği" }, { phrase: "BDDK bilgi sistemleri yönetmeliği" }, { phrase: "Bankacılık Düzenleme ve Denetleme Kurumu bilgi sistemleri yönetmeliği" }]],
+    ["SGK prim borcu", [{ ad: "SGK prim borcu" }, { phrase: "SGK prim borcu" }, { phrase: "Sosyal Güvenlik Kurumu prim borcu" }]],
+  ])("hiçbir yolda bulunmazsa en çok dört istek: %s", async (ifade, istekler) => {
+    expect((await ara({ ifade }, { bedesten: sahteBedesten([]) })).istekler).toEqual(istekler);
+  });
+
+  test("hiçbir yolda bulunmazsa yanıt ifadenin dar olabileceğini söyler, kısaltmaya «tanınmayan» demez", async () => {
+    for (const ifade of ["MASAK Genel Tebliği Sıra No 19", "19 sıra no'lu MASAK Genel Tebliği", "BDDK bilgi sistemleri yönetmeliği", "SGK prim borcu", "TCMB hükümet usul tebliği"]) {
+      const r = await ara({ ifade }, { bedesten: sahteBedesten([]) });
+      expect(r.istekler.length, ifade).toBeLessThanOrEqual(4);
+      expect(r.zarf, ifade).toMatchObject({ durum: "sonuc_yok", agent_action_hint: "proceed_with_caveat" });
+      expect(r.zarf.uyari, ifade).toContain("sorgu_dar_olabilir");
+      expect(r.zarf.sorgu_yorumu.notlar.join("\n"), ifade).not.toContain("tanınmayan kısaltma");
+      expect(acikNotu(r).length, ifade).toBeGreaterThan(0);
+    }
+  });
+
+  test("açık adla aramaya yanıt gelmezse yokluk söylenmez", async () => {
+    const r = await ara({ ifade: "MASAK Genel Tebliği" }, { bedesten: (istek, sira) => (sira === 1 ? kaynak(istek) : { tamam: false, sebep: "zaman_asimi" }) });
+    expect(r.zarf).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "zaman_asimi" });
+    expect(acikNotu(r)).toEqual(["arama_yolu: «MASAK» = Mali Suçları Araştırma Kurulu; kısaltmayla ad araması boş döndü, açık adıyla aramaya yanıt gelmedi"]);
+  });
+
+  test("kanun kısaltması kurum sayılmaz; kanunla ortak olan yalnız ardında kurum sözü varsa açılır", async () => {
+    const bos = sahteBedesten([]);
+    for (const ifade of ["TBK", "HMK 107", "VUK genel tebliği", "KVKK", "KVKK yönetmeliği", "KVKK açık rıza", "SPK", "SPK lisansı", "KİK 22/D", "İş Kanunu", "taşınmazın değeri yok"]) {
+      const r = await ara({ ifade }, { bedesten: bos });
+      expect(acikNotu(r), ifade).toEqual([]);
+      expect(JSON.stringify(r.istekler), ifade).not.toMatch(/Kurulu|Kurumu/u);
+    }
+    for (const [ifade, ad] of [["KVKK Kurulu tebliği", "Kişisel Verileri Koruma Kurulu tebliği"], ["SPK Tebliği", "Sermaye Piyasası Kurulu Tebliği"], ["KİK Tebliği", "Kamu İhale Kurumu Tebliği"]] as const) {
+      expect((await ara({ ifade }, { bedesten: bos })).istekler, ifade).toContainEqual({ ad });
+    }
+  });
+
+  test("işleçli ifade ve yalnız numara olduğu gibi aranır", async () => {
+    expect((await ara({ ifade: '"MASAK" +tebliğ' }, { bedesten: sahteBedesten([]) })).istekler).toHaveLength(1);
+    expect((await ara({ mevzuat_no: "38566" }, { bedesten: kaynak })).istekler).toEqual([{ no: "38566" }]);
+  });
+
+  test("uzun ifade açılınca sınırı aşıyorsa açılmaz, hata vermez", async () => {
+    const r = await ara({ ifade: `MASAK ${"uzun ".repeat(47)}tebliği` }, { bedesten: sahteBedesten([]) });
+    expect(r.zarf.durum).toBe("sonuc_yok");
+    expect(acikNotu(r)).toEqual([]);
+  });
+
+  // --- tur 28, 2c ----------------------------------------------------------------------------------------------------------------
+
+  type Kaynak = ReturnType<typeof sahteBedesten>;
+  const DUSTU: Yanit = { tamam: false, sebep: "zaman_asimi" };
+  /** `n`inci istekten başlayarak kaynak yanıt vermez. */
+  const sonraDuser = (k: Kaynak, n: number) => (istek: Parameters<Kaynak>[0], sira: number) => (sira < n ? k(istek) : DUSTU);
+  const notlar = (r: Awaited<ReturnType<typeof ara>>): string => r.zarf.sorgu_yorumu.notlar.join("\n");
+
+  test.each<[string, number]>([
+    ["MASAK Genel Tebliği Sıra No 19", 2],
+    ["Mali Suçları Araştırma Kurulu Genel Tebliği Sıra No 19", 1],
+    ["19 sıra no'lu MASAK Genel Tebliği", 2],
+    ["19 sıra no'lu MASAK Genel Tebliği", 3],
+    ["19 sıra no'lu MASAK Genel Tebliği", 1],
+  ])("%s, %i. istekten sonra yanıt yok: «bulunamadı» denmez, «aranamadı» ve yinele denir", async (ifade, n) => {
+    const r = await ara({ ifade }, { bedesten: sonraDuser(kaynak, n) });
+    expect(r.zarf).toMatchObject({ durum: "kaynak_erisilemedi" });
+    expect(notlar(r)).not.toContain("bulunamadı");
+    expect(notlar(r)).toContain("19 numaralı tebliğ aranamadı: kaynak yanıt vermedi. «Yok» demek değildir; biraz sonra yineleyin");
+    expect(r.istekler.length).toBeLessThanOrEqual(4);
+  });
+
+  test("bir adım düşmüş, öbüründen başka tebliğler gelmiş: «bulunamadı» değil, arama tamamlanamadı", async () => {
+    const r = await ara({ ifade: "MASAK Genel Tebliği Sıra No 99" }, { bedesten: sonraDuser(kaynak, 3) });
+    expect(r.nolar).toEqual(["12000", "38566"]);
+    expect(notlar(r)).not.toContain("bulunamadı");
+    expect(r.notlar(BELIRSIZ)).toEqual(["eslesme_belirsiz: gelenler istenen numara değildir; 99 numaralı tebliğin araması tamamlanamadı (kaynak yanıt vermedi). Biraz sonra yineleyin"]);
+  });
+
+  test("açık ad isteği düşse de pay varsa kısaltmayla numaralı arama yapılır", async () => {
+    const k = sahteBedesten([...KAYNAK, M13]);
+    const r = await ara({ ifade: "MASAK Genel Tebliği Sıra No 13" }, { bedesten: (istek, sira) => (sira === 2 ? DUSTU : k(istek)) });
+    expect(r.istekler).toEqual([{ ad: "MASAK Genel Tebliği Sıra No 13" }, ACIK, { phrase: "13 no MASAK Genel Tebliği" }]);
+    expect(r.nolar[0]).toBe("13000");
+    expect(notlar(r)).not.toContain("bulunamadı");
+  });
+
+  test("numarası kaynakta yok, ad araması düşmüş: «ad ile arandı» denmez", async () => {
+    const r = await ara({ ifade: "999 sayılı Falanca Kanunu" }, { bedesten: sonraDuser(kaynak, 2) });
+    expect(r.zarf.durum).toBe("kaynak_erisilemedi");
+    expect(notlar(r)).not.toContain("ad ile arandı");
+    expect(notlar(r)).toContain("999 numaralı mevzuat kaynakta bulunamadı; ad araması yanıt vermedi, biraz sonra yineleyin");
+  });
+
+  test.each(["Adli Sicil Kanunu", "Adli Sicil Yönetmeliği"])("%s: şapkasız yinelenen metin araması düşmüşse yokluk söylenmez", async (ifade) => {
+    const r = await ara({ ifade }, { bedesten: sonraDuser(sahteBedesten([]), 3) });
+    expect(r.istekler).toHaveLength(3);
+    expect(notlar(r)).not.toContain("kaynakta bu adla kanun bulunamadı");
+    expect(notlar(r)).toContain("arama tamamlanamadı (kaynak yanıt vermedi); «yok» demek değildir, biraz sonra yineleyin");
+  });
+
+  test.each(["MASAK Genel Tebliği Sıra No 19", "19 sıra no'lu MASAK Genel Tebliği"])("%s, icerik: true: açık adla da aranır, var olan tebliğ bulunur", async (ifade) => {
+    const r = await ara({ ifade, icerik: true }, { bedesten: kaynak });
+    expect(r.istekler).toContainEqual(ACIK);
+    expect(r.istekler.length).toBeLessThanOrEqual(4);
+    expect(r.nolar[0]).toBe("38566");
+    expect(notlar(r)).not.toContain("bulunamadı;");
+    expect(notlar(r)).not.toContain("tebliğ bulunamadı");
+  });
+
+  test("icerik: true, o numara hiç yok: en çok dört istek, yazıldığı gibi metin araması düşmez", async () => {
+    const r = await ara({ ifade: "MASAK Genel Tebliği Sıra No 99", icerik: true }, { bedesten: kaynak });
+    expect(r.istekler).toHaveLength(4);
+    expect(r.istekler[3]).toEqual({ phrase: "MASAK Genel Tebliği Sıra No 99" });
+    expect(notlar(r)).toContain("99 numaralı, bu adda tebliğ bulunamadı");
+  });
+
+  const BASKA19 = teblig("70019", "SOSYAL GÜVENLİK KURUMU TEBLİĞİ (SIRA NO: 19)", "masak tebliği");
+  const MASAK_YON = belge("80000", "MALİ SUÇLARI ARAŞTIRMA KURULU ÇALIŞMA YÖNETMELİĞİ", "", "KKY");
+
+  test.each(["19 sıra nolu MASAK tebliği", "MASAK Tebliği Sıra No 19"])("«Genel» yazılmamış: %s, istek artmadan bulunur", async (ifade) => {
+    const r = await ara({ ifade }, { bedesten: sahteBedesten([BASKA19, MASAK_YON, ...KAYNAK]) });
+    expect(r.nolar[0]).toBe("38566");
+    expect(r.nolar).not.toContain("80000");
+    expect(r.zarf.uyari).toEqual([]);
+    expect(r.istekler.length).toBeLessThanOrEqual(3);
+    expect(notlar(r)).not.toContain("bulunamadı");
+  });
+
+  test("«Genel» yazılmamış, adında Genel olmayan tebliğ de bulunur; o numara yoksa kurumun yönetmeliği tebliğ diye gelmez", async () => {
+    const duz = teblig("90003", "MALİ SUÇLARI ARAŞTIRMA KURULU TEBLİĞİ (SIRA NO: 3)");
+    const var_ = await ara({ ifade: "MASAK Tebliği Sıra No 3" }, { bedesten: sahteBedesten([...KAYNAK, duz]) });
+    expect(var_.nolar[0]).toBe("90003");
+    const yok = await ara({ ifade: "MASAK Tebliği Sıra No 99" }, { bedesten: sahteBedesten([...KAYNAK, MASAK_YON]) });
+    expect(yok.nolar).not.toContain("80000");
+  });
+
+  // Kurumun yalnız adı aranıp süzülürse tebliğ ilk 20 belgenin dışında kalabiliyordu.
+  test.each(["MASAK Tebliği Sıra No 3", "3 sıra nolu MASAK tebliği"])("«Genel» yazılmamış, kurumun adını 24 yönetmelik daha taşıyor: %s bulunur", async (ifade) => {
+    const yonetmelikler = Array.from({ length: 24 }, (_, i) => belge(String(81_000 + i), `MALİ SUÇLARI ARAŞTIRMA KURULU ${i + 1}. YÖNETMELİĞİ`, "", "KKY"));
+    const r = await ara({ ifade }, { bedesten: sahteBedesten([...yonetmelikler, teblig("90003", "MALİ SUÇLARI ARAŞTIRMA KURULU TEBLİĞİ (SIRA NO: 3)")]) });
+    expect(r.nolar[0]).toBe("90003");
+    expect(r.istekler.length).toBeLessThanOrEqual(4);
+    expect(notlar(r)).not.toContain("tebliğ bulunamadı");
+  });
+
+  // `icerik` için ayrılan istek düz adı düşürüyor, var olan tebliğe «bulunamadı» deniyordu.
+  describe.each([
+    ["yanında 5 numaralı Genel Tebliğ var", [M5]],
+    ["yanında 24 yönetmelik var", Array.from({ length: 24 }, (_, i) => belge(String(81_000 + i), `MALİ SUÇLARI ARAŞTIRMA KURULU ${i + 1}. YÖNETMELİĞİ`, "", "KKY"))],
+  ])("«Genel» yazılmamış, icerik: true, %s", (_ad, yaninda) => {
+    test.each(["MASAK Tebliği Sıra No 3", "3 sıra nolu MASAK tebliği"])("%s bulunur", async (ifade) => {
+      const r = await ara({ ifade, icerik: true }, { bedesten: sahteBedesten([...yaninda, teblig("90003", "MALİ SUÇLARI ARAŞTIRMA KURULU TEBLİĞİ (SIRA NO: 3)")]) });
+      expect(r.nolar[0]).toBe("90003");
+      expect(r.istekler.length).toBeLessThanOrEqual(4);
+      expect(notlar(r)).not.toContain("tebliğ bulunamadı");
+    });
+    test.each(["MASAK Tebliği Sıra No 99", "99 sıra nolu MASAK tebliği"])("%s yoksa iki adla ve metinde arandıktan sonra «bulunamadı» denir", async (ifade) => {
+      const r = await ara({ ifade, icerik: true }, { bedesten: sahteBedesten(yaninda) });
+      expect(r.istekler).toHaveLength(4);
+      expect(r.istekler).toContainEqual({ ad: expect.stringMatching(/^Mali Suçları Araştırma Kurulu [Tt]ebliği$/u) });
+      expect(r.istekler.filter((i) => "phrase" in i)).toHaveLength(1);
+      expect(notlar(r)).toContain("99 numaralı, bu adda tebliğ bulunamadı");
+    });
+  });
+
+  test("icerik: true verilmişken metin araması yanıtsız kaldıysa not onu yeniden önermez, tamamlanamadığını söyler", async () => {
+    const k = sahteBedesten([M5]);
+    const r = await ara({ ifade: "MASAK Tebliği Sıra No 3", icerik: true }, { bedesten: (istek, sira) => (sira === 4 ? DUSTU : k(istek)) });
+    expect(r.istekler).toHaveLength(4);
+    expect(notlar(r)).not.toContain("belge metinlerinde aramak için icerik: true");
+    expect(notlar(r)).toContain("belge metinlerinde arama tamamlanamadı");
+  });
+
+  test("metinde yalnız numarayla birlikte arandıysa not «belge metinlerinde yok» demez", async () => {
+    const anan = teblig("70020", "SOSYAL GÜVENLİK KURUMU TEBLİĞİ (SIRA NO: 20)", "masak tebliği");
+    const r = await ara({ ifade: "3 sıra nolu MASAK tebliği" }, { bedesten: sahteBedesten([anan]) });
+    expect(notlar(r)).not.toContain("belge metinlerinde yok");
+    expect(notlar(r)).toContain("belge metinlerinde adıyla numarası birlikte bulunmadı");
+  });
+
+  test("«Genel» yazılmamış: aynı numaralı başka adlı tebliğ istenen diye sunulmaz; not gönderilen adı yazar", async () => {
+    const sektor = teblig("90019", "MALİ SUÇLARI ARAŞTIRMA KURULU SEKTÖR TEBLİĞİ (SIRA NO: 19)");
+    expect((await ara({ ifade: "MASAK Tebliği Sıra No 19" }, { bedesten: sahteBedesten([sektor]) })).zarf.agent_action_hint).not.toBe("auto_proceed");
+    const r = await ara({ ifade: "MASAK Tebliği Sıra No 19" }, { bedesten: sahteBedesten([sektor, ...KAYNAK]) });
+    expect(r.nolar[0]).toBe("38566");
+    expect(notlar(r)).toContain("mevzuat adlarında arandı («Mali Suçları Araştırma Kurulu Genel Tebliği»");
+  });
+});
+
+// --- açma adresi (tur 28) ------------------------------------------------------------------------------------------------------
+
+describe("kanun dışı sonucun açma adresi notta yazar", () => {
+  const TURLER = [["YONETMELIK", "yonetmelik"], ["CB_YONETMELIK", "yonetmelik"], ["KKY", "yonetmelik"], ["UY", "yonetmelik"], ["TEBLIGLER", "teblig"], ["CB_KARARNAME", "cbk"], ["KHK", "khk"]] as const;
+
+  test.each(TURLER)("%s: mevzuat_getir'in kabul ettiği adres; künye değişmez", async (kod, tur) => {
+    const r = await ara({ mevzuat_no: "38566" }, { bedesten: sahteBedesten([belge("38566", "ÖRNEK BELGE", "", kod)]) });
+    const adres = `tr://${tur}/38566`;
+    expect(r.notlar("adres:")).toEqual([`adres: mevzuat_getir(tr_uri) ile açılır, mevzuat_no yalnız kanunu açar: ${adres}`]);
+    expect(hedefCoz({ tr_uri: adres } as never)).toMatchObject({ tur, no: "38566" });
+    expect(r.zarf.sonuclar[0]).toMatchObject({ tr_uri: null }); // sözleşme: contract/tr-uri.md, kunyeler.json
+    expect(r.zarf.uyari).toEqual([]);
+  });
+
+  test("birden çok sonuç tek notta, sonuç sırasıyla ve yinelenmeden; kanun ve mülga belge zaten adresini taşır", async () => {
+    const belgeler = [belge("38566", "ÖRNEK KONU TEBLİĞİ", "", "TEBLIGLER"), belge("4857", "ÖRNEK KONU KANUNU"), belge("24038", "ÖRNEK KONU YÖNETMELİĞİ", "", "KKY"), belge("24038", "ÖRNEK KONU YÖNETMELİĞİ", "", "UY"), { ...belge("551", "ÖRNEK KONU KARARNAMESİ", "", "MULGA_KHK"), tr_uri: "tr://mulga/551" }];
+    const r = await ara({ ifade: "örnek konu yönetmeliği", boyut: 10 }, { bedesten: () => ({ tamam: true, veri: { ogeler: kunyeler(belgeler), toplam: 5, uyarilar: [] } }) });
+    expect(r.nolar).toEqual(["24038", "24038", "38566", "4857", "551"]);
+    expect(r.notlar("adres:")).toEqual(["adres: mevzuat_getir(tr_uri) ile açılır, mevzuat_no yalnız kanunu açar: tr://yonetmelik/24038, tr://teblig/38566"]);
+    expect((await ara({ ifade: "İş Kanunu" }, { bedesten })).notlar("adres:")).toEqual([]);
+  });
+
+  test.each(["TUZUK", "CB_KARAR", "CB_GENELGE"])("%s: adresi yoktur; not açılamadığını ve resmî bağlantısını söyler, adres uydurmaz", async (kod) => {
+    const r = await ara({ mevzuat_no: "6833" }, { bedesten: sahteBedesten([belge("6833", "ÖRNEK BELGE", "", kod)]) });
+    expect(r.notlar("adres:")).toEqual(["adres: mevzuat_getir ile açılamaz (tr:// adresi yok), metni resmî bağlantısında: 6833 (https://mevzuat.adalet.gov.tr/mevzuat/6833)"]);
+    expect(r.zarf.sorgu_yorumu.notlar.join("\n")).not.toMatch(/tr:\/\/[a-z]+\/6833/u);
+  });
+
+  test("açılamayan çoksa ilk beşinin bağlantısı yazılır, kalanı künyededir", async () => {
+    const kararlar = Array.from({ length: 7 }, (_, i) => belge(`700${i}`, "ÖRNEK KARAR", "", "CB_KARAR"));
+    const [not] = (await ara({ ifade: "örnek karar" }, { bedesten: sahteBedesten(kararlar) })).notlar("adres:");
+    expect(not!.match(/https:/gu)).toHaveLength(5);
+    expect(not).toMatch(/; öbür 2 belgeninki künyesindeki resmi_link$/u);
+  });
+
+  test("türü okunamayan kayda adres yazılmaz, «türün adresi yok» da denmez", async () => {
+    const r = await ara({ mevzuat_no: "6833" }, { bedesten: () => ({ tamam: true, veri: { ogeler: kunyeler([belge("6833", "ÖRNEK BELGE", "", "")]), toplam: 1, uyarilar: [] } }) });
+    expect(r.notlar("adres:")).toEqual([]);
+  });
+});
+
 // --- aynı numaralı kanunlar ---------------------------------------------------------------------------------------------------
 
 describe("yalnız numarasıyla anılan kanun aynı numarayı taşıyan başka bir kanun olabilir", () => {
@@ -2361,4 +2712,45 @@ test("mevzuat.gov.tr açıkken yalnız Bedesten boşsa, bir kez ve ajanın ifade
   // Bedesten 0 dönse de yanıt 0 değildir: dar ifade uyarısı düşmez.
   for (const ifade of ["Olmayan Konu Yasası", "Olmayan Konu Kanunu'nun -deneme"]) expect((await ara({ ifade }, { bedesten, mevzuat_gov: gov }, { manifestler })).zarf, ifade).toMatchObject({ durum: "sonuc_var", uyari: [] });
   expect(govIfadeleri).toHaveLength(2);
+});
+
+// Yeni tebliğ kaynakta henüz yokken ajan «bulunamadı»yı «yok» sanmasın (28 Aralık 2026: VUK Genel Tebliği 599 yalnız Resmî Gazete'deydi).
+describe("aranan numaralı tebliğden yalnız daha küçük numaralılar gelirse Resmî Gazete gösterilir", () => {
+  const teblig = (no: string, seri: number, gun: string | null): Belge => ({ ...belge(no, `VERGİ USUL KANUNU GENEL TEBLİĞİ (SIRA NO: ${seri})`, "", "TEBLIGLER"), rg_tarihi: gun });
+  const T591 = teblig("41001", 591, "2025-12-31");
+  const T593 = teblig("41002", 593, "2026-05-08");
+  const IFADE = "Vergi Usul Kanunu Genel Tebliği Sıra No 599";
+  const RG = "resmi_gazete:";
+
+  test("not kaynaktaki en yeni numarayı ve gününü söyler; ek istek gitmez", async () => {
+    const r = await ara({ ifade: IFADE }, { bedesten: sahteBedesten([T591, T593]) });
+    expect(r.notlar(RG)).toEqual([
+      "resmi_gazete: kaynaktaki en yeni 593 numaralı ve 2026-05-08 günlü; daha yeni numara yalnız Resmî Gazete'de olabilir, günü biliniyorsa resmi_gazete_ara. «Bulunamadı», 599 yok demek değildir",
+    ]);
+    expect(r.istekler.length).toBeLessThanOrEqual(3);
+    expect(r.zarf.uyari).toContain(BELIRSIZ);
+  });
+
+  test("gün bilinmiyorsa yazılmaz", async () => {
+    const r = await ara({ ifade: IFADE }, { bedesten: sahteBedesten([teblig("41002", 593, null)]) });
+    expect(r.notlar(RG)[0]).toContain("en yeni 593 numaralı; daha yeni numara");
+  });
+
+  test("istenen numaradan büyüğü de geliyorsa, numara bulunduysa ya da karşılaştırılacak numara yoksa not yazılmaz", async () => {
+    for (const [ifade, kaynak] of [
+      ["Vergi Usul Kanunu Genel Tebliği Sıra No 592", [T591, T593]],
+      ["Vergi Usul Kanunu Genel Tebliği Sıra No 593", [T591, T593]],
+      [IFADE, [belge("213", "VERGİ USUL KANUNU")]],
+    ] as const) {
+      const r = await ara({ ifade }, { bedesten: sahteBedesten([...kaynak]) });
+      expect(r.notlar(RG), ifade).toEqual([]);
+    }
+  });
+
+  test("kaynağın gösterdiğinden fazlası varsa «kaynaktaki en yeni» denmez", async () => {
+    const cok = Array.from({ length: 30 }, (_, i) => teblig(`${42000 + i}`, 500 + i, "2020-01-01"));
+    const r = await ara({ ifade: IFADE }, { bedesten: sahteBedesten(cok) });
+    expect(r.notlar(RG)[0]).toContain("bu aramada gelenlerin en yenisi");
+    expect(r.notlar(RG)[0]).not.toContain("kaynaktaki en yeni");
+  });
 });

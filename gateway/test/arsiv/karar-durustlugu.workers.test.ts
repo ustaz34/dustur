@@ -8,12 +8,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { kararAraZarfi } from "../../src/araclar/karar";
 import type { ArsivBaglami } from "../../src/arsiv/baglam";
 import { ADAY_SAYISI } from "../../src/arsiv/ara";
-import { arsivKararAra, METIN_SICAKTA_NOTU } from "../../src/arsiv/karar-kolu";
+import { arsivKararAra, DAIRESIZ_NOTU, METIN_SICAKTA_NOTU } from "../../src/arsiv/karar-kolu";
 import { donemBasi } from "../../src/arsiv/kota";
 import { daireNormal } from "../../src/arsiv/soguk";
 import { D1_OKUMA_TAVANI_AYLIK } from "../../src/arsiv/tipler";
 import type { BekciDurumu, CagriIstegi } from "../../src/bekci";
-import type { FederasyonBaglami } from "../../src/federasyon";
+import type { Env } from "../../src/env";
+import { ARSIV_ONCE_BEKLEME_MS, type FederasyonBaglami } from "../../src/federasyon";
+import { bosAramaNotlari } from "../../src/karsi-tez/arsiv-sonu";
 import { ARSIV_YOK_NOTU, ARSIVDEN_GELMEDI, SUZGECLE_ARANAMADI } from "../../src/nereden";
 import type { CagriSonucu, Sonuc } from "../../src/tipler";
 import type { Zarf } from "../../src/zarf";
@@ -71,6 +73,14 @@ async function sogukYaz(kayitlar: { daire: string; esas: string; karar: string; 
     ),
   );
 }
+/** Aynı esas numaralı `adet` künye daha (tek dairede). */
+const tekDaireyeYaz = (adet: number) =>
+  SOGUK.prepare(
+    `INSERT INTO kunye (corpus_id, source, daire, daire_normal, esas_no, karar_no, karar_tarihi, metin_uzunlugu, maskeli_sayisi, paket, ofset, uzunluk, raw_sha256)
+     SELECT 'yargitay:' || value, 'yargitay', '2. Hukuk Dairesi', '2-hukuk-dairesi', '2019/512', '2019/' || value, '2019-05-06', 10, 0, 'p', 0, 1, 'a' FROM json_each(?1)`,
+  )
+    .bind(JSON.stringify(Array.from({ length: adet }, (_, i) => 50_000 + i)))
+    .run();
 /** 14 ayrı dairenin aynı esas numaralı kararı. */
 const ondortDaire = () => sogukYaz(Array.from({ length: 14 }, (_, i) => ({ daire: `${i + 1}. Hukuk Dairesi`, esas: "2019/512", karar: `2019/${700 + i}`, tarih: "2019-05-06" })));
 const NUMARAYLA = { esas_no: "2019/512", tarih_bas: "2019-01-01", tarih_bit: "2019-12-31", alan: ["hukuk", "ceza"] };
@@ -110,8 +120,25 @@ describe("gösterilenden çok eşleşme", () => {
     expect(notu(yalniz, /toplam/)).toBeUndefined();
   });
 
-  test("dizinden 20'den çok kayıt geldiyse sayı kesin verilmez", async () => {
-    await sogukYaz(Array.from({ length: 23 }, (_, i) => ({ daire: `${i + 1}. Hukuk Dairesi`, esas: "2019/512", karar: `2019/${700 + i}`, tarih: "2019-05-06" })));
+  test("dairesiz numarada bulunanların hepsi süzgeçten geçer: 23 karar 23 diye sayılır, en yenisi önde gelir, istenen alanın kararı sınırda kalmaz", async () => {
+    await sogukYaz([
+      ...Array.from({ length: 22 }, (_, i) => ({ daire: `${i + 1}. Hukuk Dairesi`, esas: "2019/512", karar: `2019/${700 + i}`, tarih: `2019-05-${10 + i}` })),
+      { daire: "9. Ceza Dairesi", esas: "2019/512", karar: "2020/9", tarih: "2020-01-02" },
+    ]);
+    const z = await ara({ esas_no: "2019/512" });
+    expect(z.sonuclar).toHaveLength(10);
+    expect(z.uyari).toEqual([KESILDI]);
+    expect(notu(z, "tanesi gösterildi")).toContain("arşivde aramaya uyan 23 karardan 10 tanesi");
+    expect(z.sonuclar.slice(0, 2)).toMatchObject([{ daire: "9. Ceza Dairesi" }, { karar_tarihi: "2019-05-31" }]);
+    const ceza = await ara({ esas_no: "2019/512", alan: ["ceza"] });
+    expect(ceza.sonuclar).toMatchObject([{ daire: "9. Ceza Dairesi" }]);
+    expect(ceza.uyari.filter((u) => u.startsWith("arsiv_kolu_"))).toEqual([]);
+    expect(notu(ceza, "arşiv kolu süzgeçleri")).toBeUndefined(); // bulunanların hepsine bakıldı: «başka karar olabilir» denmez
+  });
+
+  test("dizinden sınırdan çok kayıt geldiyse sayı kesin verilmez", async () => {
+    await sogukYaz(Array.from({ length: 23 }, (_, i) => ({ daire: "1. Hukuk Dairesi", esas: "2019/512", karar: `2019/${700 + i}`, tarih: "2019-05-06" })));
+    const NUMARAYLA = { daire: "1. Hukuk Dairesi", esas_no: "2019/512" };
     const on = await ara(NUMARAYLA);
     expect(on.uyari).toEqual(expect.arrayContaining(["arsiv_kolu_kesildi/soguk", KESILDI]));
     expect(notu(on, "tanesi gösterildi")).toContain("en az 20 karardan 10 tanesi");
@@ -167,10 +194,17 @@ describe("gösterilenden çok eşleşme", () => {
     expect(notu(ikisi, /^toplam, /)).toContain("gösterilmeyen");
   });
 
-  test("numarayla aramada süzgeç notu dizinin sınırını yazar; sözle aramada aday sayısını", async () => {
+  test("numarayla aramada süzgeç notu yalnız dizin kesildiyse düşer ve onun sınırını yazar; sözle aramada aday sayısını", async () => {
     await ondortDaire();
     await sicakKarar(1, "Kira tespiti.");
-    expect(notu(await ara({ ...NUMARAYLA, alan: ["ceza"], nereden: "arsiv" }), "arşiv kolu süzgeçleri")).toContain("en çok 20'şer");
+    const suzgecNotu = async (g: Record<string, unknown>) => notu(await ara({ ...g, nereden: "arsiv" }), "arşiv kolu süzgeçleri");
+    expect(await suzgecNotu({ ...NUMARAYLA, alan: ["ceza"] })).toBeUndefined(); // 14 kaydın hepsine bakıldı
+    await SOGUK.prepare("DELETE FROM kunye").run();
+    await sogukYaz(Array.from({ length: 21 }, (_, i) => ({ daire: "1. Hukuk Dairesi", esas: "2019/512", karar: `2019/${700 + i}`, tarih: "2019-05-06" })));
+    expect(await suzgecNotu({ daire: "1. Hukuk Dairesi", esas_no: "2019/512", tarih_bas: "2019-05-07", tarih_bit: "2019-05-08" })).toBeUndefined(); // tarih dizinde süzüldü
+    expect(await suzgecNotu({ daire: "1. Hukuk Dairesi", esas_no: "2019/512", alan: ["ceza"] })).toContain("en çok 20'şer");
+    await tekDaireyeYaz(100);
+    expect(await suzgecNotu({ esas_no: "2019/512", alan: ["ceza"] })).toContain("en çok 99'ar");
     expect(notu(await ara({ metin: "kira tespiti", alan: ["ceza"], nereden: "arsiv" }), "arşiv kolu süzgeçleri")).toContain(`en çok ${ADAY_SAYISI}'şer`);
   });
 
@@ -254,10 +288,13 @@ describe("boş arama", () => {
     expect(arsivinki[0]).toContain(METIN_SICAKTA_NOTU);
   });
 
-  test("canlıya özel aramada da asıl söz başta durur", async () => {
+  test("canlıya özel aramada da asıl söz başta durur; az sonuçta «arşive bakılmadı» notu az_sonuc'tan önce gelir", async () => {
     const z = await ara({ metin: "zürafa çiftliği", nereden: "canli" });
     expect(notlari(z)[0]).toMatch(/^bos_arama: /);
     expect(notlari(z)[1]).toContain("arşive bakılmadı");
+    canli = [karar({ kimlik: "bedesten:1", kaynak: "bedesten", tur: "YARGITAYKARARI" })];
+    const az = await ara({ metin: '"zürafa çiftliği" ruhsat iptal bakanlık', nereden: "canli" });
+    expect(notlari(az).slice(0, 2)).toEqual([expect.stringContaining("arşive bakılmadı"), expect.stringMatching(/^az_sonuc: /)]);
   });
 
   test("KYB araması Yargıtay aramasıdır: eksik aylar söylenir; Danıştay araması için söylenmez", async () => {
@@ -288,18 +325,34 @@ describe("boş arama", () => {
     expect(notlari(z).join("\n")).not.toMatch(/Yargıtay'ın son|kunye_dogrula|arsiv_sonu/);
   });
 
-  test("arşiv bu süzgeçle aranamadıysa son günü değil bunu söyler", async () => {
+  test("dairesi yazılmamış numara arşivde aranmıştır: aranamadı denmez, son gün ve bütün dairelere bakıldığı yazar", async () => {
     await sonGun("yargitay", "2021-11-02");
     const z = await ara({ esas_no: "2023/99999" });
-    expect(z).toMatchObject({ durum: "sonuc_yok", uyari: expect.arrayContaining(["arsiv_kolu_atlandi/soguk_desteklenmiyor"]) });
-    expect(notlari(z)).toContain(SUZGECLE_ARANAMADI);
-    expect(notu(z, "arsiv_sonu: ")).toBeUndefined();
+    expect(z.durum).toBe("sonuc_yok");
+    expect(z.uyari.filter((u) => u.startsWith("arsiv_kolu_"))).toEqual([]);
+    expect(notlari(z).join("\n")).not.toContain("aranamadı");
+    expect(notlari(z)).toContain(DAIRESIZ_NOTU);
+    expect(notu(z, "arsiv_sonu: ")).toBeDefined();
+    // Daire yazıldıysa, yüksek yargı istenmediyse ya da dizin aranamadıysa söylenmez.
+    expect(notlari(await ara({ esas_no: "2023/99999", daire: "9. HD" }))).not.toContain(DAIRESIZ_NOTU);
+    expect(notlari(await ara({ esas_no: "2023/99999", mahkeme_duzeyi: ["istinaf"] }))).not.toContain(DAIRESIZ_NOTU);
+    expect(notlari(await ara({ esas_no: "2023/99999", nereden: "canli" }))).not.toContain(DAIRESIZ_NOTU);
+    await kotayiDoldur();
+    expect(notlari(await ara({ esas_no: "2023/99999" }))).not.toContain(DAIRESIZ_NOTU);
+  });
+
+  test("arşiv gerçekten bir süzgeçle aranamadıysa son günü değil bunu söyler; daire yazmak önerilmez", async () => {
+    await sonGun("yargitay", "2021-11-02");
+    const kol = { ogeler: [], uyarilar: ["arsiv_kolu_atlandi/soguk_desteklenmiyor"], notlar: [], basarisiz: null };
+    const notlar = await bosAramaNotlari(ab, kol, { esas_no: "2023/99999" }, SAAT.getTime(), []);
+    expect(notlar.at(-1)).toBe(SUZGECLE_ARANAMADI);
+    expect(SUZGECLE_ARANAMADI).not.toContain("daire");
   });
 
   test("arşiv aranmadıysa yalnız arşive bakan yanıt da son günü yazmaz", async () => {
     await sonGun("yargitay", "2021-11-02");
-    for (const g of [{ esas_no: "2023/99999" }, { metin: "kira", sayfa: 2 }, { metin: "kira", bedesten_turler: ["KYB"] }]) expect(notu(await ara({ ...g, nereden: "arsiv" }), "arşivin son günü"), JSON.stringify(g)).toBeUndefined();
-    expect(notu(await ara({ metin: "zürafa", nereden: "arsiv" }), "arşivin son günü")).toBeDefined();
+    for (const g of [{ esas_no: "2023/99999", sayfa: 2 }, { metin: "kira", sayfa: 2 }, { metin: "kira", bedesten_turler: ["KYB"] }]) expect(notu(await ara({ ...g, nereden: "arsiv" }), "arşivin son günü"), JSON.stringify(g)).toBeUndefined();
+    for (const g of [{ metin: "zürafa" }, { esas_no: "2023/99999" }]) expect(notu(await ara({ ...g, nereden: "arsiv" }), "arşivin son günü"), JSON.stringify(g)).toBeDefined();
     await kotayiDoldur();
     expect(notu(await ara({ metin: "zürafa", nereden: "arsiv" }), "arşivin son günü")).toBeUndefined();
   });
@@ -357,5 +410,95 @@ describe("arşive bakılamadı", () => {
     const z = await ara({ metin: "kira tespiti", mahkeme_duzeyi: ["istinaf"], nereden: "arsiv" });
     expect(notu(z, "arşivin son günü")).toBeUndefined();
     expect(notu(z, "arşivde istinaf ve ilk derece kararları yüklü değil")).not.toContain("canlı kaynağa soruldu");
+  });
+});
+
+// --- arşivin kesin bulduğu karar için canlıya sorulmaz (tur 28; dosyanın sonunda: boş arama arşivin son gününü D1'den okuyup belleğe alır)
+
+describe("numarası tam yazılmış kararı arşiv tek başına bulduysa canlı sorulmaz", () => {
+  const DAIRE = "3. Hukuk Dairesi";
+  const TAM = { esas_no: "2019/512", karar_no: "2019/700" };
+  const kunye = { daire: DAIRE, esas: TAM.esas_no, karar: TAM.karar_no, tarih: "2019-05-06" };
+  const kapsar = async (yargitay = "2021-11-02", danistay = "2021-11-02"): Promise<void> => {
+    await sonGun("yargitay", yargitay);
+    await sonGun("danistay", danistay);
+  };
+
+  test("daireyle: siteye istek gitmez, yanıt bunu söyler", async () => {
+    await sogukYaz([kunye]);
+    const z = await ara({ ...TAM, daire: DAIRE });
+    expect(istekler).toEqual([]);
+    expect(z).toMatchObject({ durum: "sonuc_var", kaynak: "arsiv", toplam: 1, uyari: [], sonuclar: [{ esas_no: TAM.esas_no, karar_no: TAM.karar_no }], agent_action_hint: "auto_proceed" });
+    expect(z.kaynaklar_durumu).toEqual([{ kaynak: "arsiv", durum: "tamam", sebep: null, toplam: 1 }]);
+    expect(notlari(z)[0]).toBe('arşivde bulundu, canlı sorulmadı; canlıda da aramak için nereden: "canli"');
+    expect(notlari(z).join("\n")).not.toMatch(/kaynaklar arası tekrar|canlı kaynakların toplamı/);
+  });
+
+  test("dairesiz: ancak karar yılı iki mahkemenin arşivinde de kapsanıyorsa sorulmaz", async () => {
+    await sogukYaz([kunye]);
+    for (const [ad, hazirla, sorulur] of [
+      ["son günler bilinmiyor", async () => undefined, true],
+      ["Danıştay arşivi o yılın sonuna varmıyor", () => kapsar("2021-11-02", "2019-12-30"), true],
+      ["ikisi de kapsıyor", () => kapsar("2021-11-02", "2019-12-31"), false],
+    ] as const) {
+      istekler = [];
+      await hazirla();
+      const z = await ara(TAM);
+      expect(istekler.length > 0, ad).toBe(sorulur);
+      expect(notlari(z).includes(DAIRESIZ_NOTU), ad).toBe(true);
+      expect(notu(z, "canlı sorulmadı") === undefined, ad).toBe(sorulur);
+    }
+  });
+
+  test.each<[string, Record<string, unknown>]>([
+    ["yalnız esas: sonraki karar arşivde olmayabilir", { esas_no: TAM.esas_no, daire: DAIRE }],
+    ["metin de var: arşivde metin aranmadı", { ...TAM, daire: DAIRE, metin: "kira tespiti" }],
+    ["başka düzey de isteniyor", { ...TAM, daire: DAIRE, mahkeme_duzeyi: ["yuksek_yargi", "istinaf"] }],
+    ["yerel mahkeme adı öbür düzeyleri de açar", { ...TAM, daire: "Ankara 3. Asliye Hukuk Mahkemesi" }],
+    ["canlı istendi", { ...TAM, daire: DAIRE, nereden: "canli" }],
+    ["arşivde yok", { ...TAM, karar_no: "2019/701", daire: DAIRE }],
+    ["tür süzgeci arşivde uygulanamaz", { ...TAM, daire: DAIRE, bedesten_turler: ["KYB"] }],
+    ["ikinci sayfa", { ...TAM, daire: DAIRE, sayfa: 2 }],
+    ["alanı belirsiz olan elendi", { ...TAM, daire: DAIRE, alan: ["ceza"] }],
+  ])("canlı yine sorulur: %s", async (_ad, girdi) => {
+    await kapsar();
+    await sogukYaz([kunye]);
+    const z = await ara(girdi);
+    expect(istekler.length).toBeGreaterThan(0);
+    expect(notu(z, "canlı sorulmadı")).toBeUndefined();
+  });
+
+  test("numaralar arşivde iki dairede tutuyorsa canlı da sorulur", async () => {
+    await kapsar();
+    await sogukYaz([kunye, { ...kunye, daire: "9. Hukuk Dairesi" }]);
+    expect((await ara(TAM)).sonuclar).toHaveLength(2);
+    expect(istekler.length).toBeGreaterThan(0);
+  });
+
+  test("arşivin bir kolu düştüyse ya da okuma hakkı doluysa canlı sorulur", async () => {
+    await sogukYaz([kunye]);
+    await ara({ ...TAM, daire: DAIRE }, sahteBaglam({ env: baglamEnv(hataliDb(DB, /WITH RECURSIVE/).db) }));
+    expect(istekler.length).toBeGreaterThan(0);
+    istekler = [];
+    await kotayiDoldur();
+    await ara({ ...TAM, daire: DAIRE });
+    expect(istekler.length).toBeGreaterThan(0);
+  });
+
+  test("arşiv gecikirse beklenmez: canlı onunla yan yana koşar, geç gelen arşiv yanıtı yine eklenir", async () => {
+    await sogukYaz([kunye]);
+    const beklenen: number[] = [];
+    let ac = (): void => undefined;
+    const kapi = new Promise<void>((c) => (ac = c));
+    const yavas = sahteBaglam({ env: Object.create(env, { ARSIV_SOGUK: { value: { prepare: (sql: string) => { const d = SOGUK.prepare(sql); return { bind: (...x: unknown[]) => { const b = d.bind(...x); return { all: async () => (await kapi, b.all()) }; } }; } }, enumerable: true } }) as Env });
+    const ctx = baglam(yavas);
+    const cagir = (ctx.bekci as NonNullable<FederasyonBaglami["bekci"]>)("x").cagir;
+    ctx.bekci = () => ({ cagir: async (i) => (ac(), cagir(i)), durum: async () => ({ devre: "kapali", son_kanarya: {} }) });
+    ctx.saat = { simdi: () => SAAT.getTime(), bekle: (ms) => (beklenen.push(ms), ms < 5_000 ? Promise.resolve() : new Promise<void>(() => undefined)) };
+    const z = await kararAraZarfi(ctx, { ...TAM, daire: DAIRE });
+    expect(beklenen).toContain(ARSIV_ONCE_BEKLEME_MS);
+    expect(istekler.length).toBeGreaterThan(0);
+    expect(z.sonuclar).toMatchObject([{ esas_no: TAM.esas_no, karar_no: TAM.karar_no }]);
+    expect(notu(z, "canlı sorulmadı")).toBeUndefined();
   });
 });

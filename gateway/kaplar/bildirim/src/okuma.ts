@@ -12,6 +12,9 @@
 //   - Yanıtsız kalan geçmiş gün de seyrekleşir: ilk hafta günde bir, sonra haftada bir sorulur; ama yalnız aynı okumada başka bir fihrist geldiyse. Site bütünüyle susmuşsa kusur o günün değildir.
 //     Dün hep önce sorulur, yanıt gelene kadar her okumada.
 //   - Bir sayının kalemleri, fihristi o okumada gelmediyse istenmez: adresleri kaymış olabilir. Sonraki bir günde eksiksiz okunmuş sayı bunun dışındadır.
+//     Kendi fihristi hiç gelmemiş mükerrer sonraki günlerde de değişebilir: kalemi yalnız o okumada gelen asıl sayfadaki adresinden istenir. Böyle bir kalem beklerken asıl sayfa her okumada yeniden sorulur.
+//     Kalem orada yoksa ya da başlığı iki yerde geçiyorsa adresi bilinmez: istenmez, sitenin yanıt verdiği her gün başarısız deneme sayılır. Kendi fihristi gelirse yeri yeniden belli olur.
+//     Böyle günler üst üste birikirse (ölçüldü: beş gün, asıl sayı 20 kalem) yeniden sorulan asıl sayfalar geçmiş günlerin payını tüketir: eski metinler gecikir, haber kaybolmaz.
 //   - İstek payı: okuma başına 15. Geçmiş günler, bugünün işi bitmeden en çok 10'unu alır.
 //   - Kalem: `bekliyor`, `okundu`, `okunamadi`. Metin alınamazsa HEMEN metinsiz olay yazılır ve kalem bekler; metin gelince aynı kimlikle yeni satır yazılır. Başarısız denemenin olduğu üç günün ardından
 //     `okunamadi` olur. Günlük tavan deneme sayılmaz; hiç denenemeyen kalem ertesi güne sarkarsa ya da site engel gösterirse o da metinsiz olay olur.
@@ -21,6 +24,7 @@
 //   - Başlığı bilinen kalem yer değiştirmişse aynı kalemdir, kimliği eskisi kalır. Aynı başlıklı kalemler (küme), sayıları değişmediyse fihrist sırasıyla eşlenir.
 //   - KUŞKUDA YENİDEN OKUNUR: kümenin sayısı değiştiyse, ya da fihrist değişmişken şimdiki ya da önceki hâli eksikse, hangi belgenin okunduğu anlaşılamaz. Okunmuş kalem fihristten ayrılır (`fihrist_sirasi`
 //     boşalır), belgeler yeniden okunur; metni ayrılmış bir kaleminkiyle birebir aynı çıkan (`ozet`) odur, ikinci kez haber olmaz. Başlığı düzeltilen kalem de böyle tanınır.
+//     Eksik fihristte başlığı tek olan kalem de yeniden okunur: satırı okunamaz olmuş, yerine aynı başlıklı başkası gelmiş olabilir. Bedeli yalnız istektir.
 //   - Böyle bir belge alınamazsa metinsiz olayı, kesin okunamadı olana dek ertelenir (`kuskulu`): çoğu zaten haber olmuştur.
 //     Alınamadan fihrist bir kez daha değişirse haberi yine çıkar: haber olmuş kaleme fazladan bir «metni okunamadı» yazılabilir, kayıp olmaz.
 //   - Fihristten kalkan bekleyen kalem okunamadı sayılır; aynı başlıkla dönerse aynı kimlikle yeniden açılır.
@@ -75,7 +79,7 @@ const SAYI_KALIBI = /^\s*(\d{1,3}\.\d{3}|\d{1,6})\s*$/;
 // `okuma_durum.son_fihrist`: bir fihristin geldiği son an; `son_okuma` 404 ile de ilerler.
 // `okuma_fihrist`: `mukerrer` asıl sayıda 0. `okundu`: fihristin geldiği son İstanbul günü; `yok`: ondan sonra 404 verdiği son gün. `eksik`: son gelişinde okunamayan satır; `eksik_gun`: sonraki günlerde eksik geldiği gün sayısı.
 //   `yanitsiz`: son isteği ne geldi ne 404 verdiyse o gün; yanıt gelince boşalır.
-// `okuma_kalem`: `sira` kimliktekidir, `fihrist_sirasi` fihristin son hâlindeki (null: son fihristte yok). `kalem`: kapıya geri verilecek özgün kayıt, iş bitince silinir. `deneme_gun`: başarısız denemenin olduğu gün sayısı. `ozet`: okunan metnin SHA-256'sı.
+// `okuma_kalem`: `sira` kimliktekidir, `fihrist_sirasi` fihristin son hâlindeki (null: son fihristte yok ya da yeri bilinmiyor). `kalem`: kapıya geri verilecek özgün kayıt, iş bitince silinir. `deneme_gun`: başarısız denemenin olduğu gün sayısı. `ozet`: okunan metnin SHA-256'sı.
 //   `kuskulu`: okunmuş bir kalemin yeniden okunması olabilir.
 // `okuma_olay.metinli`: 0 metinsiz satır, 1 metni okunmuş satır; bir kimlikten ikisi de en çok birer tanedir.
 // `okuma_islenme_takip.gecikti`: 30 günü dolduktan sonra yanıt alındı; bundan sonra haftada bir sorulur.
@@ -94,11 +98,14 @@ const TABLOLAR = `
   CREATE TABLE IF NOT EXISTS okuma_islenme (sira INTEGER PRIMARY KEY AUTOINCREMENT, olay_id TEXT NOT NULL, gun TEXT NOT NULL, adres TEXT NOT NULL, hal TEXT NOT NULL, metin_gunu TEXT, UNIQUE (olay_id, adres, hal));
 `;
 
+/** `k` kaleminin mükerrerinin kendi fihristi hiç gelmedi. */
+const FIHRISTSIZ = "NOT EXISTS (SELECT 1 FROM okuma_fihrist z WHERE z.gun = k.gun AND z.mukerrer = k.mukerrer AND z.okundu IS NOT NULL)";
+
 type KalemSatiri = { id: string; gun: string; mukerrer: number; sira: number; fihrist_sirasi: number | null; baslik: string; tur: KalemTuru; durum: "bekliyor" | "okundu" | "okunamadi"; olay: number; kuskulu: number; kalem: string | null };
 type FihristSatiri = { gun: string; mukerrer: number; okundu: string | null; yok: string | null; yanitsiz: string | null; eksik: number; eksik_gun: number };
 type TakipSatiri = { olay_id: string; gun: string; adres: string; degistiren: string; baslangic: string };
-/** Süren okuma. `durduran`: kapının günlük payı doldu, devresi açıldı (`YOGUN`) ya da site engel gösterdi. `sorulan`: bu okumada istenmiş fihrist ve kalemler. `gelen`: gelmiş fihristler. `yanitsizlar`: yanıt vermeyen geçmiş fihristler. */
-type Kosu = { bugun: string; an: number; istek: number; gecmisIstek: number; durduran: "tavan" | "yogun" | "engel" | null; sorulan: Set<string>; yeniOlay: number[]; gelen: Set<string>; yanitsizlar: { gun: string; mukerrer: number }[] };
+/** Süren okuma. `durduran`: kapının günlük payı doldu, devresi açıldı (`YOGUN`) ya da site engel gösterdi. `sorulan`: bu okumada istenmiş fihrist ve kalemler. `gelen`: gelmiş fihristler. `taze`: fihristi hiç gelmemiş mükerrerin, adresi bu okumada asıl sayfada görülen kalemleri. `yanitsizlar`: yanıt vermeyen geçmiş fihristler. */
+type Kosu = { bugun: string; an: number; istek: number; gecmisIstek: number; durduran: "tavan" | "yogun" | "engel" | null; sorulan: Set<string>; yeniOlay: number[]; gelen: Set<string>; taze: Set<string>; yanitsizlar: { gun: string; mukerrer: number }[] };
 type Is = { gun: string; anahtar: string; yap: () => Promise<void> };
 
 const istanbulGunu = (an: Date | number): string => istanbulZamani(an).slice(0, 10);
@@ -185,7 +192,7 @@ export class Okuma {
   }
 
   async #oku(an: Date): Promise<OkumaSonucu> {
-    const o: Kosu = { bugun: istanbulGunu(an), an: an.getTime(), istek: 0, gecmisIstek: 0, durduran: null, sorulan: new Set(), yeniOlay: [], gelen: new Set(), yanitsizlar: [] };
+    const o: Kosu = { bugun: istanbulGunu(an), an: an.getTime(), istek: 0, gecmisIstek: 0, durduran: null, sorulan: new Set(), yeniOlay: [], gelen: new Set(), taze: new Set(), yanitsizlar: [] };
     this.#gunleriAc(o.bugun);
     for (const k of this.#sql.exec<KalemSatiri>("SELECT * FROM okuma_kalem WHERE durum = 'bekliyor' AND deneme_gun >= ? AND son_deneme < ?", DENEME_GUNU, o.bugun).toArray()) this.#metinsizBitir(o, k, "okunamadi");
     while (o.istek < ISTEK_AZAMI && o.durduran === null) {
@@ -197,6 +204,7 @@ export class Okuma {
       if (is.gun < o.bugun) o.gecmisIstek += o.istek - onceki;
     }
     if (o.gelen.size > 0) for (const f of o.yanitsizlar) this.#yanitsizYaz(o, f.gun, f.mukerrer);
+    if (o.gelen.size > 0) this.#adressizleriSay(o.bugun);
     this.#sarkanlariYaz(o);
     this.#gunleriKapat(o.bugun);
     this.#eskileriSil(o.bugun);
@@ -240,10 +248,15 @@ export class Okuma {
   #gecmisFihristi(o: Kosu): Is | null {
     const dun = gunEkle(o.bugun, -1);
     const satirlar = this.#sql
-      .exec<FihristSatiri>("SELECT f.* FROM okuma_fihrist f JOIN okuma_gun g ON g.gun = f.gun WHERE g.durum = 'acik' AND f.gun < ? ORDER BY f.gun != ?, f.gun, f.mukerrer", o.bugun, dun)
+      .exec<FihristSatiri & { aranan: number }>(
+        `SELECT f.*, f.mukerrer = 0 AND EXISTS (SELECT 1 FROM okuma_kalem k WHERE k.gun = f.gun AND k.mukerrer > 0 AND k.durum = 'bekliyor' AND ${FIHRISTSIZ}) AS aranan
+          FROM okuma_fihrist f JOIN okuma_gun g ON g.gun = f.gun WHERE g.durum = 'acik' AND f.gun < ? ORDER BY f.gun != ?, f.gun, f.mukerrer`,
+        o.bugun,
+        dun,
+      )
       .toArray()
       .filter((f) => {
-        if (f.okundu !== null && f.okundu > f.gun && (f.eksik === 0 || f.eksik_gun >= DENEME_GUNU || f.okundu === o.bugun)) return false;
+        if (f.aranan === 0 && f.okundu !== null && f.okundu > f.gun && (f.eksik === 0 || f.eksik_gun >= DENEME_GUNU || f.okundu === o.bugun)) return false;
         const ara = gunFarki(f.gun, o.bugun) > HAFTA ? HAFTA : 1;
         const gecti = (son: string | null, gun: number): boolean => son === null || gunFarki(son, o.bugun) >= gun;
         return gecti(f.yok, ara) && gecti(f.yanitsiz, f.gun === dun ? 0 : ara);
@@ -268,14 +281,13 @@ export class Okuma {
 
   /**
    * Site sıraları kaydırmış olabilir: kalem, fihristi bu okumada gelmeden istenmez, yoksa adresindeki başka belge onun başlığıyla yazılırdı. Fihristi sonraki bir günde eksiksiz gelmiş (ya da eksiği artık
-   * beklenmeyen) geçmiş gün değişmez sayılır.
+   * beklenmeyen) geçmiş gün değişmez sayılır; kendi fihristi hiç gelmemiş mükerrer sayılmaz.
    */
   #adresiTazeMi(o: Kosu, k: KalemSatiri): boolean {
-    if (o.gelen.has(`${k.gun}/${k.mukerrer}`)) return true;
+    if (o.gelen.has(`${k.gun}/${k.mukerrer}`) || o.taze.has(k.id)) return true;
     if (k.gun >= o.bugun) return false;
-    const fihristler = this.#sql.exec<FihristSatiri>("SELECT * FROM okuma_fihrist WHERE gun = ? AND mukerrer IN (0, ?) ORDER BY mukerrer DESC", k.gun, k.mukerrer).toArray();
-    const f = fihristler.find((x) => x.okundu !== null); // kendi fihristi hiç gelmemiş mükerrerin kalemi asıl sayının sayfasındandır
-    return f !== undefined && f.okundu! > k.gun && (f.eksik === 0 || f.eksik_gun >= DENEME_GUNU);
+    const f = this.#sql.exec<FihristSatiri>("SELECT * FROM okuma_fihrist WHERE gun = ? AND mukerrer = ?", k.gun, k.mukerrer).toArray()[0];
+    return f !== undefined && f.okundu !== null && f.okundu > k.gun && (f.eksik === 0 || f.eksik_gun >= DENEME_GUNU);
   }
 
   async #cagir<T>(o: Kosu, istek: () => Promise<KapiYaniti<T>>): Promise<KapiYaniti<T>> {
@@ -331,6 +343,7 @@ export class Okuma {
       const bilinen = this.#kalemleri(gun, m);
       if (!bilinen.some((b) => baslikAnahtari(b.baslik) === baslikAnahtari(k.baslik))) this.#yeniKalem(o, gun, m, k, new Set(bilinen.map((b) => b.sira)), 0);
     }
+    if (mukerrer === 0) this.#asildanTazele(o, gun, f.kalemler);
     for (const m of f.mukerrerler) if (Number.isInteger(m) && m > 0) this.#sql.exec("INSERT INTO okuma_fihrist (gun, mukerrer) VALUES (?, ?) ON CONFLICT DO NOTHING", gun, m);
     if (mukerrer === 0 && f.sayi !== null) this.#sql.exec("UPDATE okuma_gun SET sayi = ? WHERE gun = ?", f.sayi, gun);
     // en son: buraya gelinmeden hiçbir fihrist okunmuş sayılmaz
@@ -343,6 +356,32 @@ export class Okuma {
     );
     if (eksik > 0) gunluk("gazete_fihrist_eksik", { gun, mukerrer, satir: eksik });
     this.#sql.exec("INSERT INTO okuma_durum (no, son_okuma, son_fihrist) VALUES (1, ?1, ?1) ON CONFLICT (no) DO UPDATE SET son_okuma = ?1, son_fihrist = ?1", o.an);
+  }
+
+  /**
+   * Kendi fihristi hiç gelmemiş mükerrerin bekleyen kalemi asıl sayfadaki adresinden istenir: yoksa ertesi güne kalırdı. Başlığı iki yerde geçen kalemin hangisi olduğu bilinmez, o bekler.
+   * Sonraki bir günün sayfasında yeri bulunamayan kalemin sırası silinir: `#adressizleriSay` onu sayar.
+   */
+  #asildanTazele(o: Kosu, gun: string, gelen: readonly GazeteKalemi[]): void {
+    const bekleyen = this.#sql
+      .exec<KalemSatiri>(`SELECT * FROM okuma_kalem k WHERE gun = ? AND mukerrer > 0 AND durum = 'bekliyor' AND ${FIHRISTSIZ}`, gun)
+      .toArray();
+    for (const b of bekleyen) {
+      const ayni = (x: { mukerrer: number | null; baslik: string }): boolean => x.mukerrer === b.mukerrer && baslikAnahtari(x.baslik) === baslikAnahtari(b.baslik);
+      const [k, ...obur] = gelen.filter(ayni);
+      if (k !== undefined && obur.length === 0 && this.#kalemleri(gun, b.mukerrer).filter(ayni).length === 1) {
+        this.#yerlestir(b, { ...k, gun, mukerrer: b.mukerrer }, false, b.kuskulu);
+        o.taze.add(b.id);
+      } else if (gun < o.bugun) this.#sql.exec("UPDATE okuma_kalem SET fihrist_sirasi = NULL WHERE id = ?", b.id);
+    }
+  }
+
+  /** Yeri bilinmeyen kalem istenemez; sitenin yanıt verdiği her gün başarısız deneme sayılır, yoksa sonsuza dek beklerdi. */
+  #adressizleriSay(bugun: string): void {
+    this.#sql.exec(
+      `UPDATE okuma_kalem AS k SET deneme_gun = deneme_gun + 1, son_deneme = ?1 WHERE durum = 'bekliyor' AND gun < ?1 AND mukerrer > 0 AND fihrist_sirasi IS NULL AND son_deneme IS NOT ?1 AND ${FIHRISTSIZ}`,
+      bugun,
+    );
   }
 
   #kalemleri(gun: string, mukerrer: number): KalemSatiri[] {
@@ -359,7 +398,8 @@ export class Okuma {
     const yerler = new Set(gelen.map((k) => yer(k.sira, k.baslik)));
     const duruyor = (b: KalemSatiri): boolean => yerler.has(yer(b.fihrist_sirasi, b.baslik));
     const eskiAdresler = new Set(canli.map((b) => b.fihrist_sirasi)); // sıra belgenin adresindedir
-    const degismedi = onceki.okundu !== null && onceki.eksik === eksik && canli.length === gelen.length && canli.every(duruyor);
+    // Kendi fihristi ilk kez gelen mükerrerin kalemleri asıl sayfadan bilinir: başlığı, adresi ve sayısı aynıysa okunmuş olan yeniden istenmez.
+    const degismedi = (onceki.okundu === null ? eksik === 0 : onceki.eksik === eksik) && canli.length === gelen.length && canli.every(duruyor);
     const ikisiDeTam = onceki.okundu !== null && onceki.eksik === 0 && eksik === 0;
 
     const kumeler = new Map<string, { canli: KalemSatiri[]; ayrilmis: KalemSatiri[]; yeni: GazeteKalemi[] }>();

@@ -312,11 +312,11 @@ describe("her adım iz bırakır", () => {
       takip.mockResolvedValue({ istek: 0, guncellenen: 0, uyarilar: [uyari] });
       expect(await kos(GECE_CRONU)).toEqual([["gece_vektor", null], ["takip", uyari], ["nobet", "atlandi"], ["sinir_gunu", null]]);
     }
-    for (const neden of ["kuyruk_olculemedi", "kota:gomme_parca_aylik"] as const) {
+    for (const neden of ["kuyruk_olculemedi", "kuyruk_ilerlemiyor", "kota:gomme_parca_aylik"] as const) {
       kuyruk.mockResolvedValueOnce(neden);
       expect((await kos(GECE_CRONU))[0]).toEqual(["gece_vektor", neden]);
     }
-    for (const neden of ["kuyruk_olculemedi", "basarisiz_birikti", "kota:vektor_saklanan"] as const) {
+    for (const neden of ["kuyruk_olculemedi", "kuyruk_ilerlemiyor", "basarisiz_birikti", "kota:vektor_saklanan"] as const) {
       doldurma.mockResolvedValueOnce(neden);
       expect(await kos(DOLDURMA_CRONU)).toEqual([["vektor_doldurma", neden]]);
     }

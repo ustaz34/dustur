@@ -139,6 +139,11 @@ const EK_METNININ = /^(?:sözleşme|esaslar|protokol|statü|yönerge|şartname)\
 const YENI_PARCA = /^(?:(?:madde|fıkra|bent|cümle|ibare|paragraf)(?:ler|lar)?|(?:satır|sıra|cetvel|liste)(?:l[ae]r)?(?:s?[ıiuü])?)$/u;
 /** `“a” ibaresi`, `“b” cümleleri`. `“a” ibaresinden sonra` değildir. */
 const YAPI_ADI = /^(?:madde|fıkra|ben[td]|cümle|ibare|paragraf|satır|sıra|cetvel|liste)(?:l[ae]r)?(?:s?[ıiuü])?$/u;
+/** `maddesinin başlığı “X” olur`, `“X” hâline gelir`, `“X” şeklini alır`: başlığı anlatan değil, yenisini veren yüklem. `başlığı “X” olan`, `“X” şeklinde anılan` değildir. */
+const YENI_BASLIK = /^(?:(?:olur|olmuştur|olacaktır|okunur)(?: |$)|(?:olarak|(?:şekl|biçim)ind?e|h[aâ]line)(?! \S*[ae]n$)|(?:şekl|biçim|h[aâ]l)ini al(?:ır|mıştır|acaktır)$)/u;
+const TEK_TIRNAK = /['‘’‚‛]/;
+/** Tek tırnaklı başlığın en çok sözü. */
+const BASLIK_AZAMI = 40;
 const ESSIZ_TIRNAK = /^["“”„‟«»″＂]/;
 /** Tırnağın içinde kalmış değiştirme sözü: `6100 sayılı Kanunun 7 nci maddesinde yer alan … ibaresi`, `… Kanuna aşağıdaki fıkra`; ibarenin tırnağında kesilmiş olabilir (`yer alan "`). */
 const TIRNAKTA_DEGISEN =
@@ -783,6 +788,7 @@ class MaddeOkuyucu {
     // `“a” bendi`, `“ç” fıkrası` parçanın harfidir, yeni metin değil
     if (t.tur === "alinti" && sonra !== undefined && !sonra.satirBasi && YAPI_ADI.test(sonra.s) && !(t.son - t.bas <= 4 && /^(?:fıkra|ben[td])/u.test(sonra.s)) && !anmaMi(this.j, k + 1)) return "soz";
     if (t.tur === "alinti" && sonra?.s === "yerine" && this.j[k + 2]?.tur === "alinti") return "soz"; // `“a” yerine “b” gelir`
+    if (this.yeniBaslikMi(k)) return "soz";
     if (t.tur === "alinti") return (t.satirBasi || soz(this.j, k - 1) === ":") && (sonra === undefined || sonra.satirBasi || /^[.;,]$/.test(sonra.s)) ? "metin" : null;
     if (t.tur !== "soz") return null;
     if (t.satirBasi && t.buyuk) {
@@ -797,6 +803,22 @@ class MaddeOkuyucu {
     const parca = soz(this.j, m);
     // `aşağıdaki hüküm eklenir`; `aşağıdaki hükümler uygulanır` değildir
     return (YENI_PARCA.test(parca) || /^hüküm(?:ler)?$/u.test(parca)) && !HUKUM.test(soz(this.j, m + 1)) && !(HUKUM.test(parca) && ANMA_KOKU.test(soz(this.j, m + 1))) ? "duyuru" : null;
+  }
+
+  /** `k`, «başlığı»ndan sonra verilen yeni başlığın ilk sözü mü: `başlığı: “a” olur`, `başlıkları “a” ve “b” olur`, `başlığı ‘a’ olur` (tek tırnak jeton değildir, sözlerin arasında kalır). */
+  private yeniBaslikMi(k: number): boolean {
+    const { j } = this;
+    if (!/^başlı(?:ğı|kları)$/u.test(soz(j, /^[,:]$/.test(soz(j, k - 1)) ? k - 2 : k - 1))) return false;
+    const yuklemMi = (m: number): boolean => YENI_BASLIK.test(`${soz(j, m)} ${soz(j, m + 1)}`.trimEnd());
+    if (j[k]!.tur === "alinti") {
+      let m = k + 1;
+      while (TIRNAK_BAGI.test(soz(j, m)) || soz(j, m) === "," || j[m]?.tur === "alinti") m++;
+      return yuklemMi(m);
+    }
+    const tirnakli = (m: number): boolean => TEK_TIRNAK.test(this.metin.slice(j[m - 1]!.son, j[m]!.bas));
+    if (!tirnakli(k)) return false;
+    for (let m = k + 1; m < Math.min(j.length, k + BASLIK_AZAMI); m++) if (tirnakli(m) && yuklemMi(m)) return true;
+    return false;
   }
 
   /** Yeni metin olmayan tırnaklar: ardından küçük harfli söz gelenler. Tırnak dizisi bir bütündür: `“a”, “b” ve “c” ibareleri`. */

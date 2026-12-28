@@ -642,6 +642,29 @@ describe("E4: alıntısız atıfta önce arşiv, sonra canlı", () => {
     }
   });
 
+  test("genel kurul esası: «2017/(7)22-2122» ile «2017/2122» atıfta, canlıda ve arşivde aynı numaradır", async () => {
+    const HGK = { ...YARGITAY, daire: "Hukuk Genel Kurulu", karar_no: "2020/13" };
+    const canli = karar({ kimlik: "yargitay:U-HGK", daire: HGK.daire, esas_no: "2017/(7)22-2122", karar_no: HGK.karar_no, karar_tarihi: "2020-01-14", tr_uri: null });
+    for (const esas_no of ["2017/2122", "2017/(7)22-2122"]) {
+      // Yalnız canlıda: künyesi daireli yazılı.
+      await kvTemizle();
+      await SOGUK.prepare("DELETE FROM kunye").run();
+      const bekci = new SahteBekci().yanit("yargitay", "ara", arama([canli]));
+      const z = gecerli(await kunyeDogrula(baglam(bekci), { atiflar: [{ ...HGK, esas_no, tarih: "2020-01-14" }] }));
+      expect(sonuc(z), esas_no).toMatchObject({ var: true, kunye_eslesir: true, hata_kodu: null });
+      // Aynı esasın başka kararı: esas bulunmuştur, «yok» denmez.
+      await kvTemizle();
+      const baska = gecerli(await kunyeDogrula(baglam(bekci), { atiflar: [{ ...HGK, esas_no, karar_no: "2020/999" }] }));
+      expect(sonuc(baska), esas_no).toMatchObject({ var: true, kunye_eslesir: false, hata_kodu: "kunye_uyusmaz" });
+      // Arşivde: siteye gidilmez.
+      await kvTemizle();
+      await sogukSatiri({ daire: HGK.daire, esas_no: "2017/2122", karar_no: HGK.karar_no, karar_tarihi: "2020-01-14" });
+      const arsivBekcisi = new SahteBekci();
+      expect(sonuc(gecerli(await kunyeDogrula(baglam(arsivBekcisi), { atiflar: [{ ...HGK, esas_no, tarih: "2020-01-14" }] }))), esas_no).toMatchObject({ var: true, kunye_eslesir: true, dogrulama_kaynagi: "arsiv" });
+      expect(arsivBekcisi.cagrilar).toEqual([]);
+    }
+  });
+
   test("tarih farklıysa canlıya gidilir ve canlı kazanır; arşiv atıf başına bir kez sorgulanır", async () => {
     await sogukSatiri({ karar_tarihi: "2025-06-03" });
     const bekci = canliBulur("2025-06-04");
@@ -1467,8 +1490,11 @@ describe("arşive bakılamadıysa neden ve sonuç ayrılır", () => {
     const soguklu = (all: () => Promise<never>) =>
       sahteBaglam({ env: Object.create(env, { ARSIV_SOGUK: { value: { prepare: () => ({ bind: () => ({ all }) }) }, enumerable: true } }) as typeof env });
     expect(await sor()).toEqual({ durum: "yok" });
-    await sogukSatiri({ corpus_id: "yargitay:77" });
+    const k = await sogukSatiri({ corpus_id: "yargitay:77" });
     expect(await sor()).toMatchObject({ durum: "bulundu", kunye: { tip: "karar", esas_no: "2024/512", kimlik: "korpus:yargitay:77" } });
+    // Dairesi boş atıf başka dairelerde aranmaz (karar_ara arar): bulunan, atıftaki karar olmayabilir.
+    expect(await arsivdenKararNoylaKunye(ab, { source: "yargitay", daire: " ", karar_no: k.karar_no! }, 1_000)).toEqual({ durum: "bakilamadi", neden: "hata" });
+    expect(await arsivdenKararKunyesi(ab, { uri: "tr://yargitay/x/1/1", source: "yargitay", daire: " ", esas_no: k.esas_no, karar_no: k.karar_no! })).toEqual({ durum: "yok" });
     expect(await sor(payli(0))).toEqual({ durum: "bakilamadi", neden: "cagri_payi" }); // sonraki çağrıda yeniden sorulur
     expect(await sor(soguklu(() => Promise.reject(new Error("sahte_d1_hatasi"))))).toEqual({ durum: "bakilamadi", neden: "hata" });
     expect(await sor(soguklu(() => new Promise<never>(() => undefined)), 30)).toEqual({ durum: "bakilamadi", neden: "sure" });

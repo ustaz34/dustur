@@ -1,0 +1,71 @@
+# Kapsam notu: Kanunun ek m.1 ve 2'si metinde numarasıyla anılır, dayanak değildir: kural-dogrula ek maddeyi sınayamaz (onekli_madde_desteklenmiyor). Dayanak, Yönetmeliğe yetki veren m.11/1 ile ceza bentleridir.
+# Eşikli yükümlülükler (orta, büyük, çok büyük ölçek: 39927 m.11/6, 15/2, 20/6, 21-31) bilerek yazılmadı: profil işlem hacmini sormaz (docs/uyum-kapsam.md §2). Her ölçeği bağlayan m.19 ve 20/1-5 de bu kuralda yoktur (B40).
+kimlik: e_ticaret.aracilik.satici_dogrulama
+surum: 2
+baslik: "Pazar yerinin satıcı bilgilerini doğrulaması"
+alan: e_ticaret
+tetik:
+  aracilik_hizmeti: true
+yukumluluk: >
+  Bu kuralda pazar yeri, elektronik ticaret aracı hizmet sağlayıcıdır: başkalarının mal ya da hizmeti için kendi
+  elektronik ticaret ortamında sözleşme yapılmasına veya sipariş verilmesine imkân sağlayan aracı (m.2/1-f, 2/1-h);
+  sözleşmeye ve siparişe imkân vermeden yalnız ilan yayımlayan ortam bu tanıma girmez. Pazar yeri, satıcının
+  (elektronik ticaret hizmet sağlayıcı) tanıtıcı bilgilerini, ilgili kurumların erişime açık elektronik
+  sistemlerinden, bu mümkün değilse satıcıdan aldığı belgelerden doğrular (ek m.2/1-ç; tr://yonetmelik/39927/m6);
+  bilgilerini doğrulamadığı satıcıya aracılık hizmeti sunamaz (Yönetmelik m.6/3). Doğrulanacak bilgiler şunlardır
+  (Yönetmelik m.5/2–4): tacir, esnaf ya da sanatkâr satıcıda ticaret unvanı, işletme adı veya tescilli markadan en az
+  biri, MERSİS numarası (esnaf ve sanatkârda vergi kimlik numarası), merkez adresi, e-posta adresi ve telefon
+  numarası; öbür satıcıda ad, soyad, T.C. kimlik numarası, merkez adresinin bulunduğu il, e-posta adresi ve telefon
+  numarası. Pazar yeri bilgilerin güncelliğini de sağlar: her takvim yılında en az bir kez doğruluklarını kontrol eder
+  (satıcının ürün listelemediği yılda doğrulama zorunlu değildir); eskimiş bilgi bulursa satıcıya dâhili iletişim
+  sistemi üzerinden bildirir ve en fazla üç iş günü süre verir; süresinde güncellemeyen satıcıya, güncelleyene kadar
+  yalnız mevcut siparişleri için hizmet sunabilir (Yönetmelik m.6/3). Satıcıya ayrılan alanda tacir, esnaf ya da
+  sanatkârın unvanı, işletme adı veya markası ile MERSİS ya da vergi kimlik numarası, öbür satıcının ise merkez
+  adresinin ili gösterilir; pazar yeri bunun teknik imkânını sağlar (Yönetmelik m.5/2–3, 6/2). Pazar yeri aynı alanda,
+  doğruladığı telefon ve e-postanın, ayrıca merkez adresinin (tacir, esnaf ya da sanatkâr olmayan satıcıda il, ad,
+  soyad ve T.C. kimlik numarasının) kendisinde bulunduğunu yazar: istenen, bu bilgilerin kendisi değil pazar yerinde
+  bulunduğu bilgisidir (Yönetmelik m.6/4). Satıcı, değişen bilgisini günceller ve en geç izleyen günün sonuna kadar
+  dâhili iletişim sistemi üzerinden pazar yerine bildirir (Yönetmelik m.5/5). Yükümlülük her büyüklükteki pazar yerini
+  bağlar. Münhasıran pazar yerinin kendi markasını taşıyan ürünlerin bayilik ve acentelik gibi sözleşmelerle satışa
+  sunulduğu pazar yerinde bu doğrulama aranmaz; başka markanın ürünü de satılıyorsa doğrulama gerekir (ek m.2/11;
+  Yönetmelik m.33/4). Doğrulama yükümlülüğüne (ek m.2/1-ç) aykırı davranan pazar yerine idari para cezası verilir
+  (m.12/1-m; Kanunda yazan tutar her aykırılık için 10.000 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7);
+  Bakanlığın düzenlemelerine uymamanın cezası ayrıdır (m.12/1-d).
+parametreler: []
+dayanaklar:
+  - tr_uri: "tr://kanun/6563/m2/f1/b-f"
+    tertip: "5"
+    alinti: "Elektronik ticaret aracı hizmet sağlayıcı: Elektronik ticaret pazar yerinde elektronik ticaret hizmet sağlayıcıların mal veya hizmetlerinin teminine yönelik sözleşme yapılmasına ya da sipariş verilmesine imkân sağlayan aracı hizmet sağlayıcıyı"
+    metin_sha256: "c7d69dd0c0898fbbad5a39e2053382584eff546c27704fd390702e5a3f5d4721"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m11/f1"
+    tertip: "5"
+    alinti: "hizmet sağlayıcı ve aracı hizmet sağlayıcının faaliyetlerine yönelik düzenleme yapmaya ve aracılık sözleşmesinde yer verilmesi zorunlu unsurları belirlemeye yetkilidir."
+    metin_sha256: "b42b8cea464cfd39c1010bd8e1d9247744ac351883efccad765f4d959671bcc9"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6563/m12/f1/b-m"
+    tertip: "5"
+    alinti: "Ek 2 nci maddesinin birinci fıkrasının (ç) bendine aykırı hareket eden elektronik ticaret aracı hizmet sağlayıcıya, her bir aykırılık için on bin Türk lirası"
+    metin_sha256: "c3f9654026e442a50bc66d3bfdf3412b11bc4fbe7c7b5d2a2bdec38f92742853"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - e_ticaret.aracilik.sozlesme_ve_haksiz_uygulama
+  - e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet
+  - e_ticaret.hizmet_saglayici.sozlesme_oncesi_bilgi
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null
+istisnalar:
+  - dayanak:
+      tr_uri: "tr://kanun/6563/m1/f3"
+      tertip: "5"
+      alinti: "ile bunların verdiği yetki dâhilinde münhasıran şans ve bahis oyunları alanında faaliyet gösterenler bu Kanunun uygulanmasında elektronik ticaret aracı hizmet sağlayıcı veya elektronik ticaret hizmet sağlayıcı kabul edilmez."
+      metin_sha256: "8435e24b9659f99b3d63615210949b1d692e6b9fb854feecac2ce5396b061d31"
+      dogrulama_tarihi: 2026-12-15
+      dogrulama_kaynagi: arsiv_tohum
+    ozet: "1618, 2920, 4632, 5411, 5684, 6361, 6362, 6493 ve 5809 sayılı Kanunlarla kuruluş ve faaliyetleri düzenlenen ve bu kanunlara göre yetkilendirilerek münhasıran yetkilendirildikleri konularda faaliyet gösterenler ile 5602 sayılı Kanunun 3/1-(ç) bendinde tanımlananlar ve onların verdiği yetki dâhilinde münhasıran şans ve bahis oyunları alanında faaliyet gösterenler, bu Kanunun uygulanmasında elektronik ticaret aracı hizmet sağlayıcı veya elektronik ticaret hizmet sağlayıcı kabul edilmez."

@@ -184,6 +184,20 @@ describe("extract: kanunda madde seçilir", () => {
     const yazilan = s.metin.split("\n").at(-1)!.match(/m\. [0-9]+ \(/g)!.length;
     expect(yazilan).toBeGreaterThan(1);
     expect(yazilan).toBeLessThan(obur.length);
+    expect(s.notlar).toContain(`özüte sığmayan ${obur.length - yazilan} ilgili madde daha var, adları da yazılmadı: görmek için sorguyu daraltın`);
+  });
+
+  test("ne metni ne adı verilen ilgili madde sayılır: en iyi madde yer bırakmadıysa ve ilgili madde ondan çoksa da; hepsi yazıldıysa not yoktur", () => {
+    const m = (no: number, uzunluk: number): string => `Depozito ${"abcdefghijklmnoprst"[no]}\nMADDE ${no}- Depozito üç ayda iade edilir. ${dolgu(uzunluk)}`;
+    const notu = (n: number): string => `özüte sığmayan ${n} ilgili madde daha var, adları da yazılmadı: görmek için sorguyu daraltın`;
+    const dolu = `Depozito\nMADDE 2- Depozito, depozito hesabında tutulur, depozito odur. ${dolgu(2020)}`;
+    const s = ozut([M1, dolu, m(3, 1900), m(4, 1900), YURUTME].join("\n"), "depozito");
+    expect(s.metin).toBe(dolu); // adlara yer kalmadı
+    expect(s.notlar).toContain(notu(2));
+    const cok = ozut([M1, ...Array.from({ length: 14 }, (_, i) => m(i + 2, 20)), YURUTME].join("\n"), "depozito");
+    const [verilen, adli] = [cok.metin.match(/^MADDE /gmu)!.length, cok.metin.match(/(?:: |, )m\. [0-9]+/gu)?.length ?? 0];
+    expect(cok.notlar).toContain(notu(14 - verilen - adli));
+    expect(ozut([M1, m(2, 20), m(3, 20), YURUTME].join("\n"), "depozito").notlar.join("\n")).not.toContain("ilgili madde daha");
   });
 
   test("tek başına sığmayan madde: başlığı ve `MADDE N` satırı durur, sorgunun geçtiği satırlar gelir, atlanan yer «…» ile gösterilir", () => {

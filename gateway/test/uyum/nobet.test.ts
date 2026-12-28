@@ -101,10 +101,10 @@ const karsilastir = async (metin: string, onceki?: Izler) => {
 describe("dayanılan kanunlar", () => {
   test("kanun_listesi_katalogdan_cikar", () => {
     const kanunlar = dayanilanKanunlar(KATALOG);
-    expect([...kanunlar.keys()]).toEqual(["193", "213", "5411", "5651", "6102", "6493", "6502", "6563", "6698", "7545"]);
+    expect([...kanunlar.keys()]).toEqual(["193", "213", "5411", "5549", "5651", "6102", "6493", "6502", "6563", "6698", "7545"]);
     const maddeler = [...kanunlar.values()].flat();
-    expect(maddeler).toHaveLength(67);
-    expect(maddeler.flatMap((m) => m.alintilar)).toHaveLength(277);
+    expect(maddeler).toHaveLength(79);
+    expect(maddeler.flatMap((m) => m.alintilar)).toHaveLength(312);
     expect(kanunlar.get("5651")!.map((m) => m.madde)).toEqual(["2", "3", "5", "6", "8", "8/A", "9"]);
     expect(okunmayanDayanaklar(KATALOG)).toBe(0);
   });
@@ -134,7 +134,7 @@ describe("dayanılan kanunlar", () => {
 
   test("sure_dosyalarinin_dayanaklari_da_okunur", () => {
     const [uyum, hepsi] = [dayanilanKanunlar(KATALOG), dayanilanKanunlar(KATALOG, SURELER)];
-    expect([...hepsi.keys()]).toEqual(["193", "213", "657", "2004", "2429", "2577", "4857", "5326", "5411", "5651", "6100", "6102", "6493", "6502", "6563", "6698", "7036", "7201", "7545"]);
+    expect([...hepsi.keys()]).toEqual(["193", "213", "657", "2004", "2429", "2577", "4857", "5326", "5411", "5549", "5651", "6100", "6102", "6493", "6502", "6563", "6698", "7036", "7201", "7545"]);
     const sureninki = [...hepsi].flatMap(([no, m]) => m.flatMap(({ madde, alintilar }) => alintilar.filter((a) => a.kimlik.startsWith("sure:")).map((a) => ({ ad: `${no}/${madde}`, ...a }))));
     expect(new Set(sureninki.map((a) => a.ad)).size).toBe(31);
     // izi olmayan dayanakta yalnız ilk okunan metin temel alınırdı; aynı maddeye dayanan herkes aynı metne göre yazılmıştır
@@ -794,13 +794,25 @@ describe("dayanakNobeti", () => {
 
   test("isaretli_dayanak_adiyla_doner", () => {
     const isaretli = tam(isaretle("sure:sayim", "7201 m.7/A"));
-    expect(sor(isaretli, [HMK, TEBLIGAT]).degisen).toEqual(["7201 m.7/A"]);
+    expect(sor(isaretli, [HMK, TEBLIGAT]).degisen).toEqual([{ ad: "7201 m.7/A", okuma: "2027-01-15", gorulme: null }]);
     expect(sor(isaretli, [HMK]).degisen).toEqual([]);
     // aynı maddeye dayanan uyum kuralının işareti de sayılır; o maddeye artık dayanmayan kuralınki sayılmaz
     const [k, dayanmayan] = [true, false].map((x) => KATALOG.kurallar.find((r) => r.durum === "ajan_incelemeli" && r.dayanaklar.some((d) => d.tr_uri.startsWith("tr://kanun/6698/m13")) === x)!);
-    expect([k!, dayanmayan!].map((r) => sor(tam(isaretle(r.kimlik, "6698 m.13")), ["tr://kanun/6698/m13/f2"]).degisen)).toEqual([["6698 m.13"], []]);
+    expect([k!, dayanmayan!].map((r) => sor(tam(isaretle(r.kimlik, "6698 m.13")), ["tr://kanun/6698/m13/f2"]).degisen.map((m) => m.ad))).toEqual([["6698 m.13"], []]);
     // bozuk satırda okunabilen işaret yine sayılır, gün yazılmaz
-    expect(sor(JSON.stringify({ ...isaretli, kanunlar: { ...isaretli.kanunlar, "6100": "başka biçim" } }), [TEBLIGAT])).toEqual({ degisen: ["7201 m.7/A"], okumalar: [null], okunamadi: true });
+    expect(sor(JSON.stringify({ ...isaretli, kanunlar: { ...isaretli.kanunlar, "6100": "başka biçim" } }), [TEBLIGAT])).toEqual({ degisen: [{ ad: "7201 m.7/A", okuma: "2027-01-15", gorulme: null }], okumalar: [null], okunamadi: true });
+  });
+
+  test("farkli_okunan_maddede_kuralin_metninin_son_gunu_doner", () => {
+    const anahtar = dayanagi(TEBLIGAT).metin_sha256!.slice(0, 16);
+    const farkli = (gorulme: unknown) => {
+      const d = tam(isaretle("sure:sayim", "7201 m.7/A", anahtar));
+      Object.assign(d.kanunlar["7201"]!.maddeler["7/A"]!, { iz: "başka", gorulme });
+      return sor(d, [TEBLIGAT]);
+    };
+    expect(farkli({ [anahtar]: "2027-01-08" })).toEqual({ degisen: [{ ad: "7201 m.7/A", okuma: "2027-01-15", gorulme: "2027-01-08" }], okumalar: [null], okunamadi: false });
+    // gün başka metninse, alan yoksa (eski satır) ya da bozuksa bilinmiyordur; işaret yine durur
+    for (const gorulme of [{ baska: "2027-01-08" }, undefined, "bozuk", { [anahtar]: "dün" }]) expect(farkli(gorulme), JSON.stringify(gorulme)).toEqual({ degisen: [{ ad: "7201 m.7/A", okuma: "2027-01-15", gorulme: null }], okumalar: [null], okunamadi: false });
   });
 
   test("sure_dosyasinin_isareti_gun_ya_da_surum_ilerleyince_dusmez_metin_yenilenince_duser", () => {
@@ -809,10 +821,11 @@ describe("dayanakNobeti", () => {
     const dogrulanan = (ek: object): SureKatalogu => ({ ...SURELER, sayim: { ...sayim, surum: 99, elektronik_teblig: { ...sayim.elektronik_teblig, genel: sayim.elektronik_teblig.genel.map((d) => ({ ...d, dogrulama_tarihi: "2027-03-01", ...ek })) } } });
     const isaretli = tam(isaretle("sure:sayim", "7201 m.7/A", dayanagi(TEBLIGAT).metin_sha256!.slice(0, 16)));
     const yeni = { metin_sha256: "b".repeat(64) };
-    expect(sor(isaretli, [TEBLIGAT], dogrulanan({})).degisen).toEqual(["7201 m.7/A"]);
-    expect(sor(isaretli, [TEBLIGAT], dogrulanan(yeni)).degisen).toEqual(["7201 m.7/A"]); // kaynakta son okunan metin o değil
+    const adlar = (sureler: SureKatalogu) => sor(isaretli, [TEBLIGAT], sureler).degisen.map((m) => m.ad);
+    expect(adlar(dogrulanan({}))).toEqual(["7201 m.7/A"]);
+    expect(adlar(dogrulanan(yeni))).toEqual(["7201 m.7/A"]); // kaynakta son okunan metin o değil
     isaretli.kanunlar["7201"]!.maddeler["7/A"]!.metin = "b".repeat(16);
-    expect(sor(isaretli, [TEBLIGAT], dogrulanan(yeni)).degisen).toEqual([]);
+    expect(adlar(dogrulanan(yeni))).toEqual([]);
   });
 
   test("madde_adlari_iki_yerde_ayni_yazilir", () => {
@@ -821,7 +834,7 @@ describe("dayanakNobeti", () => {
     const sureninki = [...sureler.flatMap((s) => s.dayanaklar), ...sayim.rejimler.flatMap((r) => r.dayanaklar), ...sayim.elektronik_teblig.genel, ...sayim.elektronik_teblig.vergi, ...takvim.dayanaklar];
     const adresler = new Set([...sureninki, ...KATALOG.kurallar.filter((k) => k.durum !== "taslak").flatMap((k) => k.dayanaklar)].map((d) => d.tr_uri));
     expect(adresler.size).toBeGreaterThan(60);
-    for (const u of adresler) expect(sor(tam({ ...isaretle("sure:sayim", maddeAdi(u)), ...Object.fromEntries(KATALOG.kurallar.flatMap((k) => Object.entries(isaretle(k.kimlik, maddeAdi(u))))), ...Object.fromEntries([...sureler.map((s) => `sure:${s.sure}`), "sure:tatil-gunleri"].flatMap((k) => Object.entries(isaretle(k, maddeAdi(u))))) }), [u]).degisen, u).toEqual([maddeAdi(u)]);
+    for (const u of adresler) expect(sor(tam({ ...isaretle("sure:sayim", maddeAdi(u)), ...Object.fromEntries(KATALOG.kurallar.flatMap((k) => Object.entries(isaretle(k.kimlik, maddeAdi(u))))), ...Object.fromEntries([...sureler.map((s) => `sure:${s.sure}`), "sure:tatil-gunleri"].flatMap((k) => Object.entries(isaretle(k, maddeAdi(u))))) }), [u]).degisen.map((m) => m.ad), u).toEqual([maddeAdi(u)]);
   });
 });
 

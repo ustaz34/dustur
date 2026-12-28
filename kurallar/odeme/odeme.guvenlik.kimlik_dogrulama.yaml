@@ -1,0 +1,116 @@
+# Kapsam notu: tetik, izin ve saklama kurallarıyla aynıdır (6493 m.12/2 istisnaları ile bankalar dışarıda kalır).
+kimlik: odeme.guvenlik.kimlik_dogrulama
+surum: 4
+baslik: "Güçlü kimlik doğrulama, uzaktan kimlik tespiti ve güvenlik bilgileri"
+alan: odeme
+tetik:
+  tum:
+    - herhangi:
+        - odeme_hizmeti_sunma: true
+        - elektronik_para_ihraci: true
+    - degil:
+        sektor: bankacilik
+yukumluluk: >
+  Kuruluş, ödeme aracının kişisel güvenlik bilgilerini (ödeme aracını ve kullanıcısının kimliğini belirleyen bilgiler;
+  ör. şifre, son kullanma tarihi, güvenlik numarası, m.3/1-ğ) yetkisiz kişilerin erişimine karşı korur, aracı ve bu
+  bilgileri kullanıcıya güvenli biçimde ulaştırır. Bunun için gerekli önlemleri almayan ya da güvenli ulaştırmayı
+  sağlamayan kuruluşun görevlileri ve işlemi yapan kişiler bir yıldan üç yıla kadar hapis ve bin güne kadar adli para
+  cezasıyla (m.31/2); suç dikkatsizlik, tedbirsizlik ya da meslekte yetersizlikle işlenirse bin güne kadar adli para
+  cezasıyla cezalandırılır (m.31/3). Kuruluşun bilgi sistemlerine ilişkin usul ve esasları TCMB (Kanundaki adıyla
+  Banka) belirler (m.23/1). Müşterinin elektronik kanaldan (ör. mobil uygulama, internet şubesi, telefon, API) yaptığı
+  finansal ya da finansal olmayan işlemde, düzenlemeler açıkça izin vermedikçe güçlü kimlik doğrulama kullanılır
+  (tr://teblig/39081/m10): biri ele geçirilince öbürünün güvenliği bozulmayan en az iki bileşen; bunlar müşterinin
+  bildiği, sahip olduğu ve biyometrik özelliği olan bileşen sınıflarından farklı ikisindendir. Kuruluşun uygulamasının
+  değil cihaz üreticisinin denetimindeki parola, PIN ya da biyometrik veri (ör. telefonun kendi kilidi) bu
+  bileşenlerden sayılmaz (Tebliğ m.10/8). Uygulama PIN'i ya da biyometrik veri, müşteriye özgü bir şifreleme anahtarını
+  açar ve müşteriye bağlı biricik bir bilgi bu anahtarla kuruluşta çevrim içi doğrulanırsa güçlü kimlik doğrulama
+  yapılmış sayılır (Tebliğ m.10/25). Güçlü kimlik doğrulamada müşterinin bildiği bileşeni (ör. parola) uygulama ya da
+  tarayıcı hatırlayarak veya başka bir yerel kimlik doğrulama yöntemine bağlayarak kendiliğinden gönderemez, müşteri
+  girer (Tebliğ m.10/22). Finansal işlemde, işlem bilgisiyle birlikte gösterilen ve alıcı ya da tutar değişince
+  geçersiz olan bir işlem doğrulama kodu üretilir, müşterinin onayı bununla alınır (Tebliğ m.10/13). Kuruluşun mobil
+  uygulamasını etkinleştirmiş müşteride SMS ile gelen kod, oturum açarken ve işlem doğrularken sahip olunan bileşen
+  sayılmaz; uygulama kurulurken, etkinleştirilirken ya da kullanılamaz hâldeyken kullanılabilir (Tebliğ m.10/20). SIM
+  kartını ya da işletmecisini değiştiren müşteride, müşteri değişikliği açıkça teyit etmedikçe 90 gün boyunca SIM karta
+  dayalı yöntem kullanılamaz (Tebliğ m.10/21). Kimlik belgesi yerine geçen belgelerdeki bilgi ve anne kızlık soyadı
+  kimlik doğrulamada kullanılamaz (Tebliğ m.10/16). Başarısız denemeler belirli sayıyı aşınca erişim bloke edilir,
+  hatanın kullanıcı adında mı parolada mı olduğu söylenmez, işlem yapılmayan oturum belirli süre sonra kapatılır
+  (Tebliğ m.10/7). Mobil uygulama müşterinin sahip olduğu bileşen olarak etkinse şu işlemlerde tek bileşen yeter
+  (Tebliğ m.10/26): yalnız uygulamadan müşteri ve hesap bilgisi görüntüleme; göndereni ile alıcısı aynı ödeme;
+  müşterinin talimatıyla düzenli ödeme; daha önce tanımlanmış güvenli alıcılar listesindeki alıcıya ödeme;
+  düzenlemelerin güçlü kimlik doğrulamayı zorunlu tutmadığı ve kuruluşun risk değerlendirmesiyle karar verdiği öbür
+  ödemeler. Bu ayrık yalnız genel kuralı (Tebliğ m.10/8) gevşetir. Uzaktan sözleşme kurulduktan sonra 5549 sayılı
+  Kanuna göre kimlik tespiti gerektiren ödeme (sınırlar odeme.masak.kimlik_tespiti kuralındadır) elektronik kanaldan
+  başlatılırsa, gönderen ile alıcı aynı olsa da güçlü kimlik doğrulama kullanılır; bunun zorunlu olmaması için
+  müşterinin onayının sözleşmeyle ya da güvenli yöntemle alınmış olması ve alıcının güvenli alıcılar listesinde
+  bulunması birlikte aranır, 5549'dan doğan yükümlülükler saklıdır (Tebliğ m.10/9, 10/12). Düzenli ödeme talimatı
+  verilirken, hassas müşteri verisine erişilirken ve güvenli alıcılar listesi, tek bileşenle yapılabilecek işlemler
+  listesi ya da ödeme ve doğrulama aracının ulaştırıldığı telefon ve adres gibi bilgiler değiştirilirken de güçlü
+  kimlik doğrulama kullanılır (Tebliğ m.10/10–11). Uygulamadaki ilk oturumda ya da güçlü kimlik doğrulamayla açılan son
+  oturumun üzerinden 90 günden fazla geçmişse güçlü kimlik doğrulama esastır (Tebliğ m.10/26). Telefonla yapılan
+  işlemlerde, finansal olmayanlar dâhil, güçlü kimlik doğrulama esastır (Tebliğ m.10/27). Anonim ön ödemeli araçta
+  güçlü kimlik doğrulama zorunlu değildir (Tebliğ m.10/15). Tek bileşenli işlemi ya da gereken yerde güçlü kimlik
+  doğrulama sunulmadan yapılan işlemi müşterinin yaptığını kuruluş ispatlar (Tebliğ m.10/14, 10/26). Uzaktan kimlik
+  tespitinde, TCMB'nin uygun bulduğu merkezî yapı kullanılmıyorsa, başlıca şunlar yapılır: kimlik belgesi (bu Tebliğde
+  yalnız T.C. kimlik kartı, Tebliğ m.3/1-bbbb) esas olarak yakın alan iletişimiyle (NFC) doğrulanır, belgenin kontrolü
+  kesintisiz kaydedilir, kişiye çevrim içi gerçek zamanlı canlılık testi yapılır, yüzü belgedeki fotoğrafla biyometrik
+  olarak karşılaştırılır, biyometrik veri için onayı ve açık rızası kaydedilir; NFC ile doğrulama yapılamazsa kimlik
+  kartında Tebliğ m.22/1-c'deki yöntemler uygulanır (Tebliğ m.22/1); bunlara ek olarak, sürekli iş ilişkisi kurulmadan
+  önce ilk finansal hareketin kişinin başka bir finansal kuruluştaki hesabından yapılması zorunludur, o kuruluşta
+  müşterinin tanınmasına ilişkin esaslar uygulanıyor olmalıdır (MASAK Genel Tebliği, Sıra No: 19, m.6/4). Kimlik
+  kartıyla yapılan tespitte alınan adres ve kimlik bilgileri ayrıca Nüfus ve Vatandaşlık İşleri Genel Müdürlüğünün
+  kimlik paylaşım sisteminden teyit edilir (aynı Genel Tebliğ, m.4/A-1). Bu maddenin şartlarına uyulmadan bu yolla
+  sözleşme kurulamaz (Tebliğ m.22/10); hangi işlemde bu yöntemin zorunlu olmadığı Tebliğ m.22/3'tedir ve MASAK Genel
+  Tebliği (Sıra No: 19) öncelikle uygulanır (Tebliğ m.22/14). Türk uyruklu olmayan gerçek kişinin uzaktan kimlik
+  tespiti, ICAO 9303 standardına uygun, NFC özellikli pasaportla (Tebliğ m.22/16), pasaportla uzaktan kimlik tespiti
+  konusunda özel eğitim verilmiş personelin görüntülü görüşmesiyle yapılabilir (MASAK Genel Tebliği, Sıra No: 19,
+  tr://teblig/38566/m4-c). Pasaport yongasındaki kimlik bilgilerinin pasaporttakilerle eşleştiği NFC ile doğrulanamazsa
+  uzaktan kimlik tespitiyle iş ilişkisi kurulamaz (38566 m.4/C). Kuruluş, riskli olarak belirlediği ülkelerin
+  vatandaşını bu yolla müşteri kabul edemez; bu yolla edinilen müşteri yüksek risk grubundadır, adresi teyit edilmeden
+  para transferi ve nakit çekim yapılamaz, hesapta başka işlem gerçekleştirilmeden önce kimlik bilgileriyle uyumlu bir
+  banka hesabından ya da banka veya kredi kartından doğrulama transferi tamamlanır; hesaba para yalnız kişinin yurt
+  dışında kendi adına açılmış banka hesaplarından gelir, yurt dışına da yalnız kendi adına açılmış banka hesaplarına
+  çıkar (38566 m.6/2'ye göre yüz yüze kimlik tespiti yapılırsa bu sınır kalkar). Bunlar ve kalan koşullar 38566
+  m.4/C'dedir. Tebliğ m.10 ve 22'nin bazı hükümleri 4/9/2026'da değişti (RG 4/9/2026-33360). Banka ve kredi kartlarında
+  5464 sayılı Kanunun ve düzenlemelerinin yer verdiği hususlara 6493 ve bu Tebliğ uygulanmaz (m.24/1; Tebliğ m.31/3).
+  Kural izinli kuruluşun görevini anlatır (izin: odeme.izin.odeme_hizmeti_tcmb_izni); ödemesini lisanslı bir
+  sağlayıcıyla alan mağaza bu kapsamda değildir. Bankalar (5411 kapsamında, sektor: bankacilik) bu kuralın kapsamı
+  dışındadır: Tebliğ m.10 ve 22 onlara uygulanmaz (Tebliğ m.31/2); bu, bankaların kimlik doğrulama yükümlülüğü
+  bulunmadığı anlamına gelmez. Posta ve Telgraf Teşkilatı Anonim Şirketi ise Tebliğ m.16 dışında bu Tebliğe tabidir
+  (Tebliğ m.31/1). Tebliğe aykırı davranan kuruluşa, ayrı bir cezası yoksa, idari para cezası verilir (m.27/1; Kanunda
+  yazan tutar 40.000–900.000 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7; menfaat ya da zarar varsa onun
+  en az iki katı).
+parametreler: []
+dayanaklar:
+  - tr_uri: "tr://kanun/6493/m31/f2"
+    tertip: "5"
+    alinti: "ödeme aracını kullanmaya yetkili olanlar dışındaki üçüncü kişilerin ödeme aracı ile ilgili kişisel güvenlik bilgilerine erişimlerinin engellenmesi için gerekli önlemleri almayan"
+    metin_sha256: "b6a7012c52969d24b81dff4ed06d5e42c11e53a3d39b230d4f917ae8edf05e41"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6493/m31/f2"
+    tertip: "5"
+    alinti: "ödeme aracının ve ödeme aracı ile ilgili kişisel güvenlik bilgilerinin ödeme hizmeti kullanıcısına güvenli bir şekilde ulaştırılmasını sağlamayan kuruluşların görevlileri ve işlemi yapan kişiler, bir yıldan üç yıla kadar hapis ve bin güne kadar adli para cezası ile cezalandırılır."
+    metin_sha256: "b6a7012c52969d24b81dff4ed06d5e42c11e53a3d39b230d4f917ae8edf05e41"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6493/m31/f3"
+    tertip: "5"
+    alinti: "Bu maddenin ikinci fıkrasında tanımlanan suçun dikkatsizlik veya tedbirsizlik veya meslekte yetersizlik nedeniyle işlenmesi durumunda, ilgili kuruluşların görevlileri ve işlemi yapan kişiler bin güne kadar adli para cezası ile cezalandırılır."
+    metin_sha256: "b6a7012c52969d24b81dff4ed06d5e42c11e53a3d39b230d4f917ae8edf05e41"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6493/m23/f1"
+    tertip: "5"
+    alinti: "Ödeme kuruluşu ve elektronik para kuruluşunun faaliyetlerini yürütmede kullandıkları bilgi sistemlerine ilişkin usul ve esaslar Bankaca belirlenir."
+    metin_sha256: "21b086fd8a145f285708438e989d11bac30104b8bccf91dc44a94bfc15d78362"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - odeme.masak.kimlik_tespiti
+  - odeme.kayit.yurt_ici_saklama
+  - odeme.izin.odeme_hizmeti_tcmb_izni
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

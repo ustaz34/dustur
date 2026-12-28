@@ -493,7 +493,8 @@ function haberBasligi(haber) {
   }
   if (haber.asama === "okunamayanlar") {
     const gun = dizi(haber.kalemler).filter(yalnizGun).length;
-    return `Resmî Gazete'de okunamayan ${[kalemSayisi - gun > 0 || gun === 0 ? `${kalemSayisi - gun} kalem` : "", gun > 0 ? `${gun} gün` : ""].filter(Boolean).join(" ve ")}`;
+    // «Okunamayan kalem» denmez: `proje_takip durum` o adla bugüne kadarkilerin hepsini sayar, buradakiler izlenen satırlarla eşleşmeyen yenileridir.
+    return `Resmî Gazete'de ${[kalemSayisi - gun > 0 || gun === 0 ? `izlediklerinizle ilgisi anlaşılamayan ${kalemSayisi - gun} kalem` : "", gun > 0 ? `okunamayan ${gun} gün` : ""].filter(Boolean).join(" ve ")}`;
   }
   const o = olaylar[0];
   if (haber.asama === "deneme") return o === undefined ? "Deneme: mevzuat takibi kuruldu" : `Deneme: ${olayBasligi(o)}`;
@@ -527,7 +528,8 @@ function haberParagraflari(haber, baglam, n) {
     if (dizi(haber.kalemler).length > 0) p.push("### Ayrıntısı sığmayanlar");
     p.push(...kalemlerYaz(haber, baglam, n));
   } else if (haber.asama === "okunamayanlar") {
-    p.push("Aşağıdakilerin hangi düzenlemeye değdiği okunamadı. İzlediğiniz bir düzenlemeyle ilgili olabilirler.", ...kalemlerYaz(haber, baglam, n));
+    p.push("Aşağıdakiler okunamadı ya da hangi düzenlemeye değdikleri çıkarılamadı. İzlediğiniz bir düzenlemeyle ilgili olabilirler.", ...kalemlerYaz(haber, baglam, n));
+    if (!dizi(haber.kalemler).every(yalnizGun)) p.push("Bu listede izlediğiniz satırlarla eşleşmeyen ve son listeden sonra gelen kalemler var. `proje_takip` `durum` yanıtındaki «metni okunamadı» sayısı ise bugüne kadar metni okunamayan bütün kalemlerdir.");
   } else {
     for (const o of dizi(haber.olaylar)) p.push(...olayYaz(o, baglam, n));
     p.push(...kalemlerYaz(haber, baglam, n));

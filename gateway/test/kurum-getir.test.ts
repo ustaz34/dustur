@@ -180,7 +180,7 @@ describe("kvkk_ve_mahkeme_zinciri_bayt_bayt_ayni", () => {
     ["bedesten, uyarılı kanun listesi saklanır", "26d2c7e48f00a2ec", (d) => (d.yanit("bedesten.mevzuat_ara", liste([MEVZUAT], { uyarilar: ["tertip_bilinmiyor"] })), ikiKez(d, "bedesten", "mevzuat_ara", { mevzuat_no: "6098", sayfa: 1, boyut: 20 }))],
     ["bedesten, kesik kanun listesi saklanmaz", "6ea2482856f6a66d", (d) => (d.yanit("bedesten.mevzuat_ara", liste([MEVZUAT], { toplam: 2 })), ikiKez(d, "bedesten", "mevzuat_ara", { mevzuat_no: "6098", sayfa: 1, boyut: 20 }))],
     // İleti Tur 17'de bilerek değişti: kurum kimliğini sayar, kapalı kaynağı önermez (sözü `federasyon.test.ts`te).
-    ["tanınmayan kimlik", "fd529a78a7f89752", (d) => kararGetir(d.ctx, { kimlik: "baska:1" }).catch((e: Error) => `${e.name}: ${e.message}`)],
+    ["tanınmayan kimlik", "21d02800c6f9a45b", (d) => kararGetir(d.ctx, { kimlik: "baska:1" }).catch((e: Error) => `${e.name}: ${e.message}`)],
   ];
   test.each(satirlar)("%s", async (_ad, beklenen, calistir) => {
     const d = duzen(manifestler());

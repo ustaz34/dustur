@@ -5,7 +5,7 @@
 // giren sözcüğün bedeli açık kalan bir kişidir.
 //   * küçük harfli sözcük: OLAĞAN ise görünür. BELİRSİZ ise (ad ya da soyadı da olur: `deniz`, `uzun`) ancak yanında maske, hitap, meslek ya da başka bir belirsiz sözcük, ardında kesmeli ek ya da `tarafından` yoksa. `sayın`, `dr.`, `isimli`, `hanım` gibi kesin işaretin yanındaki iki sözcük olağan da olsa gizlenir
 //   * büyük harfle başlayan sözcük: ÖBEK içindeyse (kurum, mevzuat, ülke, açılış sözü), numaranın yanındaki `Ek`/`Madde` ya da ay adıysa. Cümle başında olağan sözcük de (kesmeli ek almamışsa ve ardında gizli söz ya da kişi sözü yoksa); belirsiz olan hiçbir yerde görünmez
-//   * tek harf: yalnız bent işaretiyse (`7/1-a, b`, `(A)`, `a)`). Satır sonunda tireyle bölünen sözcük birleştirilip öyle aranır
+//   * tek harf: yalnız bent işaretiyse (`7/1-a, b`, `(A)`, `a)`) ve kesmeden sonrası ekse: numaraya bağlı harfte geniş (`4/B’li`), ayraçtakinde dar liste (`(a’nın)`); `(D’Uydurmasoy)` ve `(D’tan)` gizlenir. Satır sonunda tireyle bölünen sözcük birleştirilip öyle aranır
 //   * tireyle ya da eğik çizgiyle bağlı sözcükler (`ve/veya`): hepsi olağansa görünür, biri değilse bütünü gizlenir
 //   * tırnak içi `[alıntı]`; adres, yol, `@`, `#`, `_` taşıyan her parça ve satır sonunda bölünmüş adresin devamı `[…]`
 //   * sayı kalır; arasındaki im ne olursa olsun 7 ve daha çok haneli dizi ancak tarih, dosya numarası, yüzde, TL tutarı ya da artan madde listesiyse. Maskeden artan sayı (adres sorgusu, kapı ve sokak numarası, yarım telefon) gizlenir
@@ -264,17 +264,43 @@ const RAKAM = /^[0-9]+$/;
 
 const ALFABE = "abcçdefgğhıijklmnoöprsştuüvyz";
 
-/** Tek harf bent ya da numara işareti mi? `ard`: harften sonraki metin. */
-function bentMi(s: readonly Soz[], i: number, ard: string): boolean {
+/** Tek harf bent ya da numara işareti mi? `ard`: harften sonraki metin. `bagli`: numaranın (`4/B`) ya da numarayla başlayan bent dizisinin (`7/1-a, b`) harfi; `yalin`: ayraçtaki (`(A)`) ya da numaranın önündeki. */
+function bentTuru(s: readonly Soz[], i: number, ard: string): "bagli" | "yalin" | null {
   const { ara, oz } = s[i]!;
   const [onceki, ikiOnceki, sonraki] = [s[i - 1], s[i - 2], s[i + 1]];
   const kucuk = /^\p{Ll}$/u.test(oz);
-  if (ard.startsWith(")(") || ara.endsWith(")(")) return false; // harf harf ad: `(d)(e)(n)`
-  if (ard.startsWith(")") && (ara.endsWith("(") || (kucuk && /(?:^|\s)$/.test(ara)))) return true; // `(A)`, `a)`
-  if (RAKAM.test(onceki?.oz ?? "") && /^\s?[-/]\s?$/.test(ara)) return true; // `7/1-a`, `5/A`
-  if (/^[0-9]/.test(sonraki?.oz ?? "") && (/^[-/]$/.test(ard) || (/^[mEK]$/.test(oz) && /^\. ?$/.test(ard)))) return true; // `A/9`, `m. 61`, `E. 2020/1`
+  if (ard.startsWith(")(") || ara.endsWith(")(")) return null; // harf harf ad: `(d)(e)(n)`
+  if (RAKAM.test(onceki?.oz ?? "") && /^\s?[-/]\s?$/.test(ara)) return "bagli"; // `7/1-a`, `5/A`
   const bent = (x: Soz | undefined): boolean => x?.hal === "G" && /^\p{Ll}$/u.test(x.oz) && ALFABE.indexOf(x.oz) < ALFABE.indexOf(oz); // bentler artar, addaki harfler artmaz
-  return kucuk && ((bent(onceki) && /^\s?[,/]\s?$/.test(ara)) || (onceki?.w === "ve" && bent(ikiOnceki) && /^\s+$/.test(ara + onceki.ara))); // `7/1-a, b ve c`
+  if (kucuk && ((bent(onceki) && /^\s?[,/]\s?$/.test(ara)) || (onceki?.w === "ve" && bent(ikiOnceki) && /^\s+$/.test(ara + onceki.ara)))) return "bagli"; // `7/1-a, b ve c`
+  if (ard.startsWith(")") && (ara.endsWith("(") || (kucuk && /(?:^|\s)$/.test(ara)))) return "yalin"; // `(A)`, `a)`
+  return /^[0-9]/.test(sonraki?.oz ?? "") && (/^[-/]$/.test(ard) || (/^[mEK]$/.test(oz) && /^\. ?$/.test(ard))) ? "yalin" : null; // `A/9`, `m. 61`, `E. 2020/1`
+}
+
+/** Yalın harfin çekim eki (`katla` biçiminde): `(a’nın)`, `(b’den)`. `EK`ten dardır: `lara`, `ina` gibi kısa soyadı da ona uyar. */
+const YALIN_BENT_EKI = /^(?:n?[ıiuü]n|d[ae](?:n|ki)?|y?[ae]|y?[ıiuü]|yl[ae]|d[ıiuü]r)$/;
+/**
+ * Numaraya bağlı harfin yapım ve çekim ekleri: `4/B’li`, `4/a’lılar`, `50/d’ye`, `5/A’sındaki`, `7/1-c’nci`. Önündeki sayı onun bent olduğunu gösterir, liste bu yüzden geniştir. ÖLÇÜLDÜ (28 Aralık 2026): 20.896 yerel karar ve
+ * 91.344 mevzuat metninde bağlı bende gelen 10 ek (31 yer) ile ünlüyle biten sayılara gelenler (2.581 yer; üleştirme eki `şer` ve yazım yanlışı dışında).
+ */
+const BAGLI_BENT_EKI = /^(?:l[ıiuü][kğ]?)?(?:[ıiuü]?nc[ıiuü])?(?:l[ae]r)?(?:[sn]?[ıiuü])?(?:n?[ıiuü]n|n?[dt][ae](?:n|ki(?:l[ae]r)?(?:n?[ıiuü]n|n?[ae]|n?[ıiuü]|n?d[ae]n?)?)?|[yn]?[ae]|[yn]?[ıiuü]|[yn]?l[ae]|[ıiuü]?nc[ae])?(?:y?d[ıiuü]r?|ys[ae]|ym[ıiuü]ş)?$/;
+/** Ek harfin adına uyuyor mu? Harf adları ünlüyle biter (`de`, `ka`): ek `t` ile başlamaz ve ilk ünlüsü ona uyar. `D’tan`, `D’un` ek değil, kısa soyadıdır. `h` ve `k` iki türlü okunur; büyük harfte `I` ile `İ` karışır, ayrılmaz. */
+function harfeUyarMi(harf: string, ek: string): boolean {
+  const unlu = /[aeıioöuü]/.exec(ek)?.[0] ?? "";
+  if (/[ae]/.test(unlu) && !/[hk]/.test(harf) && (unlu === "a") !== /[aıou]/.test(harf)) return false;
+  return !ek.startsWith("t") && (!/[ıiuü]/.test(unlu) || /[uü]/.test(unlu) === /[oöuüq]/.test(harf));
+}
+/**
+ * Tek harfin kesmeden sonrası ek mi? Değilse söz kesmeli bir soyadıdır (`(D’Uydurmasoy)`). Bağlı harfte küçük harfli ek yeter; ek büyük harfle (`5/A’NIN`) ya da harf numaradan boşluklu tireyle ayrı (`5 - a’nın`) yazıldıysa söz
+ * sıra numaralı bir ad da olabilir (`5 - D’TAN`, `5 - D’SILA`): ek harfe de uymalıdır, boşluklu tirede yalnız çekim eki sayılır. Yalın harfte ikisi de küçük olmalı ve uymalıdır.
+ */
+function bentEkiMi({ ham, oz, w, ek, ara }: Soz, tur: "bagli" | "yalin"): boolean {
+  if (ek === "") return true;
+  const yazilan = ham.slice(oz.length + 1);
+  const kucuk = /^\p{Ll}+$/u.test(yazilan);
+  if (tur === "yalin") return kucuk && /^\p{Ll}$/u.test(oz) && YALIN_BENT_EKI.test(ek) && harfeUyarMi(w, ek);
+  const ayri = /\s-|-\s/.test(ara);
+  return (ayri ? YALIN_BENT_EKI : BAGLI_BENT_EKI).test(ek) && ((kucuk && !ayri) || ((kucuk || /^\p{Lu}{2,}$/u.test(yazilan)) && harfeUyarMi(w, ek)));
 }
 
 /** Sözcük kesin olarak cümle başında mı? Noktadan önceki söz görünür olmalıdır: gizlenmiş kısaltmanın (`Dr. Ad`) noktası cümle bitirmez. */
@@ -294,7 +320,10 @@ function sozcukHali({ olagan, belirsiz, kokler, kati, cekimler, gorunur }: Sozlu
   const sayi = /^(?:ve)?[0-9]+(.*)$/u.exec(w); // `ve77/12`, `7/1ve`: arası açılmamış
   if (/^[0-9]{1,2}\p{Ll}$/u.test(oz) && ek === "" && ara === "/" && RAKAM.test(onceki?.oz ?? "")) return "G"; // `7/3a`
   if (sayi !== null) return [sayi[1]!, ek].every((e) => EK.test(e) || SAYI_EKI.test(e)) ? "G" : "M";
-  if (/^\p{L}$/u.test(oz)) return bentMi(s, i, ard) ? "G" : "M";
+  if (/^\p{L}$/u.test(oz)) {
+    const tur = bentTuru(s, i, ard);
+    return tur !== null && bentEkiMi(s[i]!, tur) ? "G" : "M";
+  }
   if (!/^\p{L}+$/u.test(w) || !EK.test(ek)) return "M";
   if (onceki?.oz === D && /^\s*\n\s*$/.test(ara) && !DEVAM_DEGIL.has(w)) return "M"; // satır sonunda bölünmüş adresin kalanı
   if (SAYI_ARDI.test(w) && RAKAM.test(onceki?.w ?? "") && /^\s$/.test(ara)) return "G";

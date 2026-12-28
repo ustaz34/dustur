@@ -1,0 +1,74 @@
+# Kapsam notu: tetik yalnız yükümlü olduğu kesin projeyi bağlar (200713012 m.4/1-a, e). Öbür yükümlüler (kripto varlık, taşınmaz, mücevher, orta ve üstü ölçekteki pazar yeri vb.) için profil alanı yoktur: docs/uyum-kapsam.md B43.
+kimlik: odeme.masak.muhafaza_ve_bilgi
+surum: 2
+baslik: "MASAK: kayıtların saklanması ve bilgi verme"
+alan: odeme
+tetik:
+  herhangi:
+    - odeme_hizmeti_sunma: true
+    - elektronik_para_ihraci: true
+    - sektor: bankacilik
+yukumluluk: >
+  Yükümlü (bankalar, ödeme kuruluşları ve elektronik para kuruluşları da yükümlüdür), 5549 sayılı Kanunla getirilen
+  yükümlülüklerine ve işlemlerine ilişkin her ortamdaki belgeyi düzenleme tarihinden, defter ve kaydı son kayıt
+  tarihinden, kimlik tespiti belgesini son işlem tarihinden itibaren sekiz yıl saklar ve istenirse yetkililere ibraz
+  eder (m.8/1). Hesapla ilgili kimlik tespiti belgesinde sekiz yıl, hesabın kapatıldığı tarihte başlar
+  (tr://yonetmelik/200713012/m46). Şüpheli işlem bildiriminin ve uyum görevlisine yapılan dâhili bildirimin belge ve
+  kayıtları, bildirimin ekleri ve bildirmeme kararının yazılı gerekçesi de saklanır (Yönetmelik m.46/2). Belge ve
+  kayıt kişisel veri içerse de bu süre dolmadan imha edilemez. Başka bir kanun daha uzun süre istiyorsa o süre de
+  işler: banka, aldığı yazıları ve faaliyetleriyle ilgili belgeleri on yıl saklar (5411 sayılı Kanun m.42); ödeme ve
+  elektronik para kuruluşu, 6493 sayılı Kanunda yer alan hususlarla ilgili belge ve kayıtları en az on yıl yurt içinde
+  saklar (odeme.kayit.yurt_ici_saklama). MASAK ve denetim elemanları isterse, her türlü bilgi, belge ve kayıt, kayda
+  erişmek ya da onu okunur kılmak için gerekli bilgi ve şifrelerle birlikte, istenen usul, şekil ve sürede
+  gecikmeksizin, tam ve doğru verilir, gerekli kolaylık sağlanır (m.7/1; Yönetmelik m.31/1). Savunma hakkı saklı
+  kalmak üzere, özel kanunlardaki hükümler ileri sürülerek bilgi ve belge vermekten kaçınılamaz (m.7/2). Bu ikinci
+  görev yalnız yükümlüleri değil, kendisinden istenen kamu kurumunu, gerçek ve tüzel kişiyi, tüzel kişiliği olmayan
+  kuruluşu da bağlar. Bilgi ve belge acil hâller dışında yazıyla istenir ve en az yedi gün süre verilir; sözlü istek
+  yazıyla teyit edilir (Yönetmelik m.31/4). Yükümlü, yerinde denetimde bilgi işlem sisteminin tamamını denetimin
+  amacına uygun olarak denetim elemanlarına açar ve verilerin güvenliğini sağlar (Yönetmelik m.31/3). Saklama ve ibraz
+  (m.8) ya da bilgi verme (m.7) yükümlülüğünü ihlal etmek bir yıldan üç yıla kadar hapis ve beş bin güne kadar adli
+  para cezası gerektiren suçtur (m.14/1). Kural izinli kuruluş ile bankayı anlatır; Yönetmelik m.4/1'in saydığı başka
+  işlerde de (ör. kripto varlık hizmeti, taşınmaz ya da mücevher ticareti) saklama yükümlülüğü vardır.
+parametreler:
+  - { ad: muhafaza_suresi, deger: 8, birim: yil, olcum_baslangici: null }
+dayanaklar:
+  - tr_uri: "tr://kanun/5549/m8/f1"
+    tertip: "5"
+    alinti: "belgeleri düzenleme tarihinden, defter ve kayıtları son kayıt tarihinden, kimlik tespitine ilişkin belgeleri ise son işlem tarihinden itibaren sekiz yıl süreyle muhafaza ve istenmesi halinde yetkililere ibraz etmekle yükümlüdür."
+    metin_sha256: "8e45f61b5333bed0443f3dabc80e4d997c73270063fed747a8e387512515310e"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5549/m7/f1"
+    tertip: "5"
+    alinti: "Başkanlık ve denetim elemanları tarafından istenilecek her türlü bilgi, belge ve bunlara ilişkin her türlü ortamdaki kayıtları, bu kayıtlara erişimi sağlamak veya okunabilir hale getirmek için gerekli tüm bilgi ve şifreleri tam ve doğru olarak vermek ve gerekli kolaylığı sağlamakla yükümlüdür."
+    metin_sha256: "6b0ac62aeb1b8cc3dec276013c3791d9eb8010b38cb00c82a477a5bdbec46c93"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5549/m7/f2"
+    tertip: "5"
+    alinti: "savunma hakkına ilişkin hükümler saklı kalmak kaydıyla, özel kanunlarda yazılı hükümleri ileri sürerek bilgi ve belge vermekten kaçınamazlar."
+    metin_sha256: "6b0ac62aeb1b8cc3dec276013c3791d9eb8010b38cb00c82a477a5bdbec46c93"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5549/m2/f1/b-d"
+    tertip: "5"
+    alinti: "Yükümlü: Bankacılık, sigortacılık, bireysel emeklilik, sermaye piyasaları, ödünç para verme ve diğer finansal hizmetler"
+    metin_sha256: "4ff44ea3c196798635a2ac992d0eb6be3d80edce22534b99ef8cebd52661de9d"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5549/m14/f1"
+    tertip: "5"
+    alinti: "Bu Kanunun 4 üncü maddesinin ikinci fıkrası ile 7 ve 8 inci maddelerindeki yükümlülükleri ihlâl eden kimse bir yıldan üç yıla kadar hapis ve beşbin güne kadar adlî para cezası ile cezalandırılır."
+    metin_sha256: "5e451662dd9c5735609508e72feae35eac48fa60ad38cd13592ab102e8893a3c"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - odeme.masak.kimlik_tespiti
+  - odeme.masak.supheli_islem
+  - odeme.kayit.yurt_ici_saklama
+  - kvkk.imha.sebeplerin_ortadan_kalkmasi
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

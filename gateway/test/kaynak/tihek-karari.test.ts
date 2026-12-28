@@ -523,6 +523,16 @@ describe("ara gerekçede ters okunabilen cümle (canlı okuma, 26 Aralık 2026)"
       ["Sözleşmeye taraf devletler uydurmuştur.", "Sözleşmeye taraf devletler […]."],
     ]);
   });
+  test("bölünmeyen uzun sayı, bent listesi ve maske dizisi süreyi büyütmez", () => {
+    // Ölçülen eski süreler: 80 bin karakterde `1` 22 sn, maske dizisi 2 sn; 20 bin karakterde bent listesi 3,6 sn.
+    for (const x of ["1", "00", "5/1-a, b ", "57 ve b 58 ", "koğuş b 5, ", "Uydurmasoy. ", "[…] ", "[…]-"]) {
+      const basla = performance.now();
+      tihekSuz(x.repeat(Math.ceil(80_000 / x.length)));
+      expect(performance.now() - basla, x).toBeLessThan(1_500);
+    }
+    expect(tihekSuz(`${"1".repeat(30)}. sokak, 58 sokak, koğuş b 57, c 58`)).not.toMatch(/[0-9]/);
+    expect(tihekSuz("5/1-a, b ve 6/1-c bentleri")).toBe("5/1-a, b ve 6/1-c bentleri");
+  });
   test("uzun metinde süre boyla orantılı kalır", () => {
     const basla = performance.now();
     for (const x of ["edebileceği uydurma ", "ortadan uydurma, ", "uydurma ayrımcılık teşkil ", "gerektirecek neden de ", "acağı".repeat(20) + " ", "ihlal uydurma a "]) tihekSuz(x.repeat(3_000));

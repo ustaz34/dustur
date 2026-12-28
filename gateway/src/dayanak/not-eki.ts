@@ -143,6 +143,8 @@ const SOZ_SONU = /(?:iptal edil\p{L}{1,10}|(?<!\p{L})olup)[,;.]?\s{1,3}|iptaline
 const YURURLUK_GUNU = new RegExp(`${GUN}(?:\\s{1,3}(?:tarihinde|günü(?:nde)?))?\\s?\\)?\\s{1,3}$`, "u");
 /** Yürürlüğe giren, iptalden sonra getirilen hükümdür: `İptal üzerine eklenen ikinci cümle …`. */
 const BASKA_DUZENLEME = /sayılı\s{1,3}kanun|(?<!\p{L})(?:düzenlen|eklen|getiril|değiştiril)\p{L}/u;
+/** Yürürlüğün sahibi iptal ya da karardır. Söz sahibini yazmıyorsa: iptalden hemen sonra `yayımı tarihinden başlayarak altı ay sonra (13/9/2015)` ya da `(iptal edilmiş) ve 13/9/2015 tarihinde`; araya başka söz girmez. */
+const IPTALIN = new RegExp(`iptal|karar(?!name)|^(?:resm[iî]\\s{1,3}gazete[’'‘]?\\s?[dt]e\\s{1,3})?yayım(?:ı|landığı)\\s{1,3}(?:${GUN}\\s{1,3})?tarihinden\\s{1,3}(?:başlayarak|itibaren)(?!\\p{L})|^ve\\s{1,3}${GUN}(?:\\s{1,3}(?:tarihinde|günü(?:nde)?))?\\s{1,3}$`, "u");
 /** Gün ancak cümle onun iptalin olduğunu söylüyorsa ve karardan önce değilse yazılır; öbür sözlerin ilki günsüz kalır. */
 function kararYururlugu(ham: string, k: string, tarih: string): KararEki["yururluk"] {
   const ilk = Math.max(0, k.search(new RegExp(MAHKEME_ADI, "u")));
@@ -155,7 +157,7 @@ function kararYururlugu(ham: string, k: string, tarih: string): KararEki["yururl
     const metin = kisalt(ham.slice(ilk + bas, ilk + y.index + y[0].length), 400);
     const g = YURURLUK_GUNU.exec(soz);
     const gun = g === null ? null : gunOku(g[1]!, g[2]!, g[3]!);
-    if (/iptal|karar(?!name)/u.test(soz) && !BASKA_DUZENLEME.test(soz) && GIRER.test(k.slice(ilk + y.index, ilk + y.index + 120)) && (gun === null || gun >= tarih)) return { gun, metin };
+    if (IPTALIN.test(soz) && !BASKA_DUZENLEME.test(soz) && GIRER.test(k.slice(ilk + y.index, ilk + y.index + 120)) && (gun === null || gun >= tarih)) return { gun, metin };
     belirsiz ??= { gun: null, metin };
   }
   return belirsiz;

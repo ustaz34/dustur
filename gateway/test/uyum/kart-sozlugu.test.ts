@@ -329,18 +329,23 @@ describe("gerçek sözlük (kurallar/kart/)", () => {
 
   test("bosluk_tetigi_muhatabini_dusurmez: konu, düzenlemenin bağladığı projede görünür, ötekinde görünmez", () => {
     for (const [konu, profil, beklenen] of [
-      [/fonlarının korunması/, ODEME, true], // 6493 m.14, 22 ile m.20/3–4 yalnız ödeme ve elektronik para kuruluşunu bağlar
-      [/fonlarının korunması/, BANKA, false],
+      [/kuruluşunda kredi, faiz/, ODEME, true], // 6493 m.14/3–4 ile m.20/4 yalnız ödeme ve elektronik para kuruluşunu bağlar; fonların korunmasının kuralı vardır
+      [/kuruluşunda kredi, faiz/, BANKA, false],
+      [/^Bankanın ödeme aracının güvenlik/, BANKA, true], // 6493 m.31/2–3 bankayı ayırmaz; kuruluşa aynı hükmü kimlik doğrulama kuralı söyler
+      [/^Bankanın ödeme aracının güvenlik/, ODEME, false],
       [/elektronik parada faiz/, { ...BANKA, elektronik_para_ihraci: true }, true], // m.20/1, 2, 5 «elektronik para ihraç eden kuruluş»u bağlar; banka da ihraç edebilir (m.18/1)
       [/elektronik parada faiz/, BANKA, false],
-      [/elektronik parada faiz/, { ...ODEME, elektronik_para_ihraci: true }, false], // kuruluşun faiz yasağı «fonlarının korunması» satırında
+      [/elektronik parada faiz/, { ...ODEME, elektronik_para_ihraci: true }, false], // kuruluşun faiz yasağı «kuruluşunda kredi, faiz» satırında
       [/ödeme emri verisinin/, BANKA, true], // m.62/4 ödeme hizmeti sağlayıcısını: banka da öyledir
-      [/kimlik doğrulaması/, ODEME, true], // 39081 m.31/2: bankaya yalnız veri paylaşım bölümü uygulanır
-      [/kimlik doğrulaması/, BANKA, false],
+      [/^Ödeme kuruluşunun bilgi sistemleri/, ODEME, true], // 39081 m.31/2: bankaya yalnız veri paylaşım bölümü uygulanır
+      [/^Ödeme kuruluşunun bilgi sistemleri/, BANKA, false],
       [/veri paylaşım servisleri/, BANKA, true],
       [/sır paylaşımını değerlendiren/, BANKA, true],
-      [/satıcıyla ilişkisi/, { aracilik_hizmeti: true }, true], // 6563 ek m.1–2; 39927 m.6/3, 11, 15–18
-      [/satıcıyla ilişkisi/, { aracilik_hizmeti: false }, false],
+      [/^Pazaryerinin işlem hacmine/, { aracilik_hizmeti: true }, true], // 6563 ek m.2/1-a, 2/2–4, 4; ölçeği profil söylemiyor
+      [/^Pazaryerinin işlem hacmine/, { aracilik_hizmeti: false }, false],
+      [/uyum programı/, ODEME, true], // 5549 m.5–6
+      [/uyum programı/, { sektor: "bankacilik", odeme_hizmeti_sunma: false, elektronik_para_ihraci: false }, true],
+      [/uyum programı/, { sektor: "saas", odeme_hizmeti_sunma: false, elektronik_para_ihraci: false }, false],
       [/aklanmasını önleme.*pazaryeri/, ornek("p03"), true], // 200713012 m.4/1-y: ölçeği aşan pazaryeri; ölçeği profil söylemiyor
       [/Kamu verisinin yeri/, { sektor: "kamu", kamu_kurumu_musterisi: false }, true], // kurumun kendisi
       [/Kamu verisinin yeri/, { sektor: "saas", kamu_kurumu_musterisi: true }, true],
@@ -375,6 +380,14 @@ describe("gerçek sözlük (kurallar/kart/)", () => {
       ["kamu.siber_guvenlik.bilgi_verme_ve_olay_bildirimi", "faaliyetten önce Başkanlık onayı almalıdır (m.7/1-ç)", /faaliyetten önce onay/, SIBER],
       ["kvkk.ozel_nitelikli.yeterli_onlemler", "Bu önlemler Kurulun 31/1/2018 tarihli ve 2018/10 sayılı kararıyla belirlenmiştir; başlıca:", /istediği önlemler/, { kisisel_veri: true, ozel_nitelikli_veri: true }],
       ["kvkk.imha.sebeplerin_ortadan_kalkmasi", "işlemler kaydedilir, kayıtlar en az üç yıl saklanır", /İmhanın usulü/, { kisisel_veri: true, veri_isleme_rolu: "sorumlu" }],
+      // --- 28. tur: kuralı yazılan konular
+      ["e_ticaret.abonelik.sozlesme_icerigi", "Sözleşmede şu bilgiler bulunur (m.52/7; Yönetmelik m.6/1)", /zorunlu içeri/, { b2c_satis: true, abonelik_modeli: true }],
+      ["e_ticaret.aracilik.satici_dogrulama", "doğrulamadığı satıcıya aracılık hizmeti sunamaz", /doğrulan/, { aracilik_hizmeti: true }],
+      ["e_ticaret.aracilik.sozlesme_ve_haksiz_uygulama", "Şunlar ise her durumda haksız ticari uygulamadır", /haksız ticari|aracılık sözleşmesi/i, { aracilik_hizmeti: true }],
+      ["odeme.fon.koruma_hesabi", "ödeme fonları koruma hesabına yatırılır", /fonların|koruma hesabı/, ODEME],
+      ["odeme.guvenlik.kimlik_dogrulama", "güçlü kimlik doğrulama kullanılır", /kimlik doğrula|güvenlik bilgilerini/, ODEME],
+      ["odeme.masak.kimlik_tespiti", "Kimlik şu hâllerde tespit edilir", /kimlik tespiti/, BANKA],
+      ["odeme.masak.supheli_islem", "en geç on iş günü içinde bildirir", /şüpheli işlem/, ODEME],
     ] as const) {
       expect(donebilirKural(kimlik).yukumluluk, kimlik).toContain(yazilan);
       expect(kuralSonucu(kimlik, profil), kimlik).toBe("dogru");

@@ -69,7 +69,7 @@ function durumNotlari({ gazete, abonelik, github, teslimat }: Durum): string[] {
   else if (gazete.takip_calismiyor) n.push(`takip çalışmıyor: ${son} gününden beri gazete okunamıyor, haber olup olmadığı bilinmiyor; o günden sonrasına resmi_gazete_ara ile bakın`);
   if (gazete.acik_gunler.length > 0) n.push(`gazetesi daha tamamlanmayan günler: ${liste(gazete.acik_gunler)}; o günlerin haberi eksik olabilir`);
   if (gazete.bekleyen_kalem > 0) n.push(`${gazete.bekleyen_kalem} gazete kaleminin metni daha okunmadı: onlardan haber çıkıp çıkmayacağı bilinmiyor, sonraki okumalarda bakılır`);
-  if (gazete.okunamayan > 0) n.push(`${gazete.okunamayan} gazete kaleminin metni okunamadı: aboneliğe değip değmediği yalnız başlığından biliniyor`);
+  if (gazete.okunamayan > 0) n.push(`${gazete.okunamayan} gazete kaleminin metni okunamadı: aboneliğe değip değmediği yalnız başlığından biliniyor (bugüne kadarki bütün kalemler; haftalık okunamayanlar haberi yalnız son haftanın, izlenen satırlarla eşleşmeyen kalemlerini yazar)`);
   if (abonelik.guncelleme === null) n.push("abonelik listesi daha gelmedi, hiçbir düzenleme izlenmiyor: esitle ile yollayın, GitHub işi varsa listeyi ana dala alın");
 
   const uclar = teslimat.uclar;
@@ -115,6 +115,8 @@ function yeniOku(v: Veri<"yeni">): Okunan {
       "satirlar'daki takip, abonelik listesindeki satırın sırasıdır (0'dan başlar): programdaki yeri projedeki dosyanın yerler alanından okuyun",
     );
     if (eksik) notlar.push("bilinmeyenler dolu olan haberde o bilgi okunamadı: resmi_link'ten bakın");
+    if (haberler.some(({ haber }) => haber.asama === "okunamayanlar"))
+      notlar.push("asama değeri okunamayanlar olan haber son haftanın, izlenen satırlarla eşleşmeyen kalemlerini yazar; durum'daki okunamayan ise bugüne kadar metni okunamayan bütün kalemlerdir: sayıların tutmaması çelişki değildir");
     if (haberler.some(({ haber }) => haber.asama === "deneme")) notlar.push("asama değeri deneme olan haber gerçek bir değişiklik değildir");
   }
   if (dahasi) notlar.push(`devamı var: okundu: ${son} ile sürdürün`);

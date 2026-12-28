@@ -334,6 +334,8 @@ const BIRLESEN_DOSYA = /^\W{0,8}(?:birlesen|asil) (?:dava|dosya)[a-z]*(?: [a-z]+
 const KARAR_BOLUMU = /^\W{0,8}(?:(?:gerekce|hukum|sonuc|karar)(?:lar)?(?: ve (?:gerekce|hukum|sonuc|karar))?\s?(?:[:;.-]|$)|(?:h u k u m|s o n u c|g e r e k c e|k a r a r)\b)/m;
 /** Mahkeme kaleminin karara düştüğü not: düzeltme, kesinleşme. */
 const KALEM_NOTU = /^\W*not\s?:|\bsehven\b|maddi hata[^.\n]{0,80}duzelt|\bkesinlesmistir/m;
+/** Kararın altına düşülen kanun yolu bilgisi; satır bununla biter: "Kararın tebliğinden itibaren on beş gün içinde temyiz yolu açıktır." */
+const KANUN_YOLU_NOTU = /\b(?:temyiz|istinaf|itiraz|karar duzeltme|kanun|yargi) yolu(?: aciktir| kapalidir|na (?:basvurula|gidile)bilir)[\W\d]*$/;
 
 /** Mahkeme üyesinin nitelikli anılışı ("Ceza Genel Kurulu Üyesi", "Daire üyeleri") ve yalın anılışı ("Kurul Üyesi"); ikisi de yalın hâlde. */
 const NITELIKLI_UYE = "(?:(?:ceza|hukuk) genel kurul[a-z]*|dava daireleri(?: genel)? kurul[a-z]*) (?:uye|baskan)[a-z]*|\\b(?:ozel )?daire[a-z]* uye[a-z]*";
@@ -361,6 +363,11 @@ const ADIYLA_UYE = /(?<!\p{L})(?:Üye|Üyeler|Başkan)\s[^;"“\n]{1,120}?['’]
 const BENIMSENMEDI = /cogunlu(?:k|gu)[^.\n]{0,60}?(?:benimsenme|kabul edilme|yerinde gorulme|itibar edilme|kabul gorme|istirak edilme)(?:mis|di)/g;
 /** Azınlık görüşünü anan ama kimin nereye kadar konuştuğunu göstermeyen cümleler. */
 const AZINLIK_CUMLESI = /cogunlu(?:k|gun)[a-z]* (?:gorus|karar)[a-z]* katilmamis(?:tir|lardir)|\buye[a-z]* (?:[a-z]+ )?karsi ?oy (?:gerekce|yazi|gorus)[a-z]*n?de\b|karsi ?oyda bulunmus(?:tur|lardir)|(?:karsi|aksi yonde) ?oy (?:kullan|ver)mis(?:tir|lerdir|lardir)|muhalif kalmis(?:tir|lardir)/g;
+/**
+ * Kurul görüşmesindeki azınlığı anlatan cümle: "Hukuk Genel Kurulundaki görüşmeler sırasında bir kısım üyeler, …". Başka mahkemenin kararını satır satır aktaran metinde yukarıdaki kalıplar satırı aşamaz. Kurulun adı
+ * aranır: kooperatifin genel kurulundaki üyeler mahkemenin değildir.
+ */
+const GORUSMEDE_AZINLIK = /\b(?:(?:hukuk|ceza)\s+genel|(?:idari|idare|vergi)\s+dava\s+daireleri)\s+kurul[a-z]*\s+(?:yapilan\s+)?gorusme[a-z]*(?:\s+(?:sirasinda|esnasinda))?[\s,;]+(?:bir\s+kisim|bazi|kimi)\s+(?:kurul\s+)?uyeler\b/g;
 
 /** Mahkemenin kendi metninde (`k`: `duzle`den geçmiş hâli) aktardığı görüşler. `coklu`: karar oyçokluğuyla. */
 function aktarilanGorusler(metin: string, k: string, coklu: boolean): AyriGorus[] {
@@ -491,6 +498,7 @@ function aktarilanGorusler(metin: string, k: string, coklu: boolean): AyriGorus[
     const uyeli = /(?<!\p{L})(?:Genel Kurulu?\s+|Daireleri Kurulu\s+|(?<!Kurulu\s+))(?:Üye|Başkan)/u.test(metin.slice(bas, m.index + m[0].length));
     if (/^(?:cogunlu|uye|karsi ?oyda)/.test(m[0]) || (uyeli && (coklu || kurulKarari))) ekle(bas, cumleninSonu(m.index + m[0].length), null);
   }
+  for (const m of bul(GORUSMEDE_AZINLIK)) ekle(m.index, cumleninSonu(m.index + m[0].length), null);
   return c;
 }
 
@@ -499,7 +507,8 @@ const IMZA_NOTU = /elektronik imza|e-imza|5070 s/;
 const duzYaziMi = (satir: string): boolean => kucukSozler(satir) >= 4 && !IMZA_NOTU.test(duzle(satir));
 
 /**
- * Görüş `[bas, son)` içinde nerede bitiyor? Yazanın son sözünden ("katılmıyorum") ya da imzadan sonra kalemin notu ("maddi hata düzeltilmiştir") geliyorsa ondan sonrası kuşkuludur. Bölümün sonunda (ardında ne düz yazı ne
+ * Görüş `[bas, son)` içinde nerede bitiyor? Yazanın son sözünden ("katılmıyorum") ya da imzadan sonra kalemin notu ("maddi hata düzeltilmiştir", "temyiz yolu açıktır") geliyorsa ondan sonrası kuşkuludur; ardında düz
+ * yazı süren kanun yolu cümlesi görüşün kendi savıdır. Bölümün sonunda (ardında ne düz yazı ne
  * birinci kişili söz var) bir kapanış sözü varsa orada mahkeme yeniden konuşmuştur: birleşen dosyanın başlığı ya da tefhim satırı görüşü bitirir; ikisi de yoksa nerede bittiği okunamaz. Çoğunluğun kapanışını aktarıp ona
  * karşı çıkan karşı oy böyle bitmez.
  */
@@ -507,8 +516,16 @@ function mahkemeyeDonus(metin: string, k: string, { bas, son, ad }: AyriGorus): 
   const belirsiz = [{ bas, son, ad: null }];
   // Yazanın son sözünün satırı; hiç yoksa yalnız "Not:" diye başlayan satır kalemindir.
   const satirlar = [...metin.slice(bas, son).matchAll(/[^\n]+/g)];
-  const sozSatiri = satirlar.findLastIndex((s) => IMZA_SATIRI.test(s[0]) || karsiCikiyorMu(duzle(s[0])) || KENDI_SOZU.test(duzle(s[0])));
-  const not = satirlar.slice(Math.max(sozSatiri, 0) + 1).find((s) => KALEM_NOTU.test(duzle(s[0])) && (sozSatiri >= 0 || /^\W*not\s?:/i.test(s[0])));
+  const yazaninSozu = satirlar.findLastIndex((s) => karsiCikiyorMu(duzle(s[0])) || KENDI_SOZU.test(duzle(s[0])));
+  const sozSatiri = Math.max(yazaninSozu, satirlar.findLastIndex((s) => IMZA_SATIRI.test(s[0])));
+  // Kanun yolu notunun ardında yalnız imzalar olur (heyetinki de).
+  let yol = satirlar.length;
+  for (let j = satirlar.length - 1; j > yazaninSozu; j--) {
+    if (KANUN_YOLU_NOTU.test(duzle(satirlar[j]![0]))) yol = j;
+    else if (duzYaziMi(satirlar[j]![0])) break;
+  }
+  const yolNotu = yazaninSozu >= 0 || satirlar.slice(0, yol).some((s) => IMZA_SATIRI.test(s[0])) ? satirlar[yol] : undefined;
+  const not = satirlar.slice(Math.max(sozSatiri, 0) + 1).find((s) => KALEM_NOTU.test(duzle(s[0])) && (sozSatiri >= 0 || /^\W*not\s?:/i.test(s[0]))) ?? yolNotu;
   const sonSatir = sozSatiri < 0 ? -1 : bas + satirlar[sozSatiri]!.index + satirlar[sozSatiri]![0].length;
   if (not !== undefined) {
     const notBasi = bas + not.index;

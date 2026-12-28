@@ -835,7 +835,7 @@ describe("araç kaydı ve açıklaması", () => {
 
   test("aciklama: AB mevzuatı ve ABAD kararının burada olduğu yalnız kaynağı etkinken yazar; öbür araçlara Türk hukuku için gönderir", async () => {
     const oku = async (m: Manifestler): Promise<string> => (await araclar(m)).find((t) => t.name === "resmi_veri")!.description!;
-    const BASI = "Türk kanunu, Türk mahkemesi ve kurul kararı için kullanmayın (kanun için mevzuat_ara, yargı kararı için karar_ara, kurul kararı ve genelge için kurum_karari_ara)";
+    const BASI = "Düstur (Türk hukuku): Türk kanunu, Türk mahkemesi ve kurul kararı için kullanmayın (kanun için mevzuat_ara, yargı kararı için karar_ara, kurul kararı ve genelge için kurum_karari_ara)";
     for (const m of [etkin(["cellar", "cte_istatistik"]), gercekManifestler]) {
       const metin = await oku(m);
       expect(metin.startsWith(`${BASI}. Bunların dışındaki resmî veriyi okur: `)).toBe(true);
@@ -850,7 +850,7 @@ describe("araç kaydı ve açıklaması", () => {
     const liste = await araclar(etkin(["cte_istatistik", "disisleri_arsiv"]));
     expect(liste).toHaveLength(23);
     const { description, inputSchema } = liste.find((t) => t.name === "resmi_veri")!;
-    expect(description).toMatch(/^Türk kanunu, Türk mahkemesi ve kurul kararı için kullanmayın/);
+    expect(description).toMatch(/^Düstur \(Türk hukuku\): Türk kanunu, Türk mahkemesi ve kurul kararı için kullanmayın/);
     expect([...description!].length).toBeLessThanOrEqual(2_048);
     expect(description!.slice(0, 500)).toContain("yanıttaki notu aktarın");
     expect(description).not.toContain("dayanak değildir"); // antlaşma için yanlış olurdu: söz, kaynağın türüne göre yazılan nottadır

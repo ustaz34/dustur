@@ -27,6 +27,7 @@ import { MevzuatTarihceGirdisi } from "../src/araclar/tarihce";
 import { TopluSorguGirdisi } from "../src/araclar/toplu-sorgu";
 import { SemaTaraGirdisi, UyumKontrolGirdisi } from "../src/araclar/uyum";
 import { yetenekGetir, YetenekGetirGirdisi } from "../src/araclar/yetenek";
+import { konuIfadeleri } from "../src/arama-ifadesi";
 import type { Env } from "../src/env";
 import { KararAraGirdisi } from "../src/federasyon";
 import { KunyeDogrulaGirdisi } from "../src/kunye-dogrula";
@@ -196,6 +197,22 @@ test("emsal planı tek söz öbeğiyle başlatır, az sonuçta sözcük azaltır
   const { govde } = YETENEKLER.find((y) => y.ad === "emsal-karar")!;
   for (const c of ["Önce tek söz öbeğiyle arayın, çok karar gelirse sözcük ekleyip daraltın", "Az karar çıkarsa sözcük azaltın, sonra istinaf ve ilk dereceye bakın", "İkisi de yapılmadan «karar yok» demeyin"]) expect(govde).toContain(c);
   expect(cagrilar(govde).filter((c) => c.ad === "karar_ara").map((c) => c.girdi["mahkeme_duzeyi"]).filter(Boolean)).toEqual([["istinaf", "ilk_derece"]]);
+});
+
+// Karar sınırı bütün oturumlarda ortaktır (28 Aralık 2026): numarası bilinen karar arşivden istenir. `nereden` yazılmazsa arşivle birlikte canlıya da gidilir, pay yine harcanır.
+test.each(["emsal-karar", "hukuk-arastirma", "dustur-kullanimi"])("%s: numarası bilinen kararı daire sormadan arşivden istetir, karar işini koşut dağıttırmaz", (ad) => {
+  const { govde } = YETENEKLER.find((y) => y.ad === ad)!;
+  const numarali = cagrilar(govde).filter((c) => c.ad === "karar_ara" && c.girdi["esas_no"] !== undefined);
+  expect(numarali.map((c) => c.girdi)).toEqual([{ esas_no: "2020/1234", nereden: "arsiv" }]);
+  for (const c of ["ortak karar sınırından harcamaz", "Daire bilinmese de olur", "Aynı numara birçok dairede bulunabilir: karar numarasını ya da tarihini künyeden eşleştirin", "Orada yoksa nereden yazmadan yineleyin"]) expect(govde).toContain(c);
+  expect(govde).toMatch(/Karar işini aynı anda birden çok alt ajana dağıtmayın|Bu işi tek ajana verin ya da ajanlara sırayla yaptırın/);
+});
+
+test("örnek karar aramalarının konusu tırnaklı ya da + işaretlidir: işaretsiz konu iki istek harcayabilir", () => {
+  const konular = YETENEKLER.flatMap((y) => cagrilar(y.govde).filter((c) => c.ad === "karar_ara" && c.girdi["metin"] !== undefined).map((c) => String(c.girdi["metin"])));
+  expect(konular.length).toBeGreaterThan(8);
+  expect(konular.filter((k) => konuIfadeleri(k) !== null || !/["+]/.test(k))).toEqual([]);
+  for (const ad of ["emsal-karar", "dustur-kullanimi"]) expect(YETENEKLER.find((y) => y.ad === ad)!.govde).toContain("işaretsiz konu iki istek harcayabilir");
 });
 
 test("KVKK incelemesi GDPR'ı ezberden yazdırmaz, metnini okutur", () => {

@@ -584,8 +584,8 @@ function anilan(tablo: string, etiket = "Listede anılan dayanak"): string {
   );
 }
 
-/** Kaydın bittiği satır: tutar, satış türü, boş sütun ya da fon adı. */
-const KAYIT_SONU = /(?:[0-9]{1,3}(?:\.[0-9]{3})+(?:,[0-9]{1,2})?|- -|[Yy]atırımcı|Arz|Dışı|[Ss]atış|Tahsisli|Fonu?\)?)$/;
+/** Kaydın bittiği satır: tutar, satış türü, boş sütun ya da fon adı. Tutarın yalnız son öbeğine bakılır: bütün zincir aransa süre uzun zincirde kareyle büyürdü. */
+const KAYIT_SONU = /(?:[0-9]\.[0-9]{3}(?:,[0-9]{1,2})?|- -|[Yy]atırımcı|Arz|Dışı|[Ss]atış|Tahsisli|Fonu?\)?)$/;
 const SONU_TUTAR = /(?<![0-9.,])[0-9]{1,3}(?:\.[0-9]{3})+(?:,[0-9]{1,2})?$/;
 const BIRLER = "bir iki üç dört beş altı yedi sekiz dokuz".split(" ");
 const ONLAR = "on yirmi otuz kırk elli altmış yetmiş seksen doksan".split(" ");

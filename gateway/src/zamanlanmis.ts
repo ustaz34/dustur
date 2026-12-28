@@ -70,7 +70,7 @@ function izYaz(env: Env, dikis: ZamanlanmisDikisi, ad: ZamanliIs, neden: string 
  * İşin hiçbir şey yapmadığını söyleyen sonuçlar: nöbetin ve toplamaların (`atlandi`, `yetersiz`, eksik ayar), vektör işlerinin (`kuyruk.ts` `AtlamaNedeni`) dönüşü; takibin hiç koşmadığını ya da yarıda kaldığını
  * söyleyen uyarıları (öbür uyarıları tek belgenin ya da günündür).
  */
-const DUSME_SONUCU = /^(atlandi|yetersiz|takip_beklenmeyen_hata|takip_kaynak_kapali|kuyruk_olculemedi|basarisiz_birikti|(ayar|kota):\w+)$/;
+const DUSME_SONUCU = /^(atlandi|yetersiz|takip_beklenmeyen_hata|takip_kaynak_kapali|kuyruk_olculemedi|kuyruk_ilerlemiyor|basarisiz_birikti|(ayar|kota):\w+)$/;
 
 /**
  * İşi koşar ve izini yazar; istisna fırlatmaz (sabit günlük satırı `hataOlayi`). İş fırlatmadan da düşebilir: sonucu ya da uyarılarından biri `DUSME_SONUCU` ise.

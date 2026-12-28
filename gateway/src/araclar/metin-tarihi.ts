@@ -40,6 +40,18 @@ function gunOku([, gun, ay, yil]: RegExpMatchArray, bugun: string): string | nul
   return tarih <= bugun && Tarih.safeParse(tarih).success ? tarih : null;
 }
 
+/**
+ * Resmî Gazete'nin sayısı günle birlikte artar. ÖLÇÜLDÜ (yerel tohumun maddelerinde yazan 152 ayrı gün, 10/6/1975–31/10/2026): sayı, günde 0,967 artan doğrudan en çok 19 sapıyor. Bir yıl kayan gün 353 sapar.
+ * Yıl ileri yazılmış not (`10/8/2026-32628`; 32628 sayılı gazete 2024'ündür) metni olduğundan yeni gösterir, sonraki doğru metin o güne dek «eski» sayılırdı: tutmayan not hiç sayılmaz, hangisinin yanlış yazıldığı
+ * bilinemez. Beş haneli olmayan sayı gazete numarası değildir (kanun numarası da yazılabiliyor: `16/10/2020-7254`), 1975 öncesinde artış başkadır: ikisinde de karar verilmez.
+ */
+const GAZETE = { sayi: 33_416, gun: Date.parse("2026-10-31"), gunluk: 0.967, ilk: "1975-06-10", sapma: 100 };
+function sayisiTutuyor(tarih: string, sayi: string): boolean {
+  if (sayi.length !== 5 || tarih < GAZETE.ilk) return true;
+  const beklenen = GAZETE.sayi + (GAZETE.gunluk * (Date.parse(tarih) - GAZETE.gun)) / 86_400_000;
+  return Math.abs(Number(sayi) - beklenen) <= GAZETE.sapma;
+}
+
 /** Eşleşmelerin en yeni günü. */
 const enYeniGun = (eslesmeler: readonly RegExpMatchArray[], bugun: string): string | null =>
   eslesmeler.reduce<string | null>((son, m) => {
@@ -61,19 +73,44 @@ export function kanunSonDegisikligi(metin: string, bugun: string): string | null
   return enYeniGun([...[KANUN_NOTU, NOT, IPTAL_KARARI].flatMap((k) => [...metin.matchAll(k)]), ...dipnotlar.matchAll(DIPNOTTAKI_DEGISIKLIK)], bugun);
 }
 
+/** Yönetmelik ve tebliğ metnindeki değişiklik notları ve sondaki listenin satırları: gün, ay, yıl, sayı. */
+function* degisiklikNotlari(metin: string): Generator<RegExpMatchArray> {
+  yield* metin.matchAll(NOT);
+  for (const bas of metin.matchAll(LISTE_BASI)) {
+    let yer = bas.index + bas[0].length;
+    for (;;) {
+      LISTE_SATIRI.lastIndex = yer;
+      const m = LISTE_SATIRI.exec(metin);
+      if (m === null) break;
+      yer = LISTE_SATIRI.lastIndex;
+      yield m;
+    }
+  }
+}
+
 /** Yönetmelik ve tebliğ metnine işlenmiş en yeni değişiklik; metin söylemiyorsa `null`. */
 export function sonDegisiklik(metin: string, bugun: string): SonDegisiklik | null {
   let son: SonDegisiklik | null = null;
-  const bak = (m: RegExpMatchArray): void => {
+  for (const m of degisiklikNotlari(metin)) {
     const tarih = gunOku(m, bugun);
-    if (tarih !== null && (son === null || tarih > son.tarih)) son = { tarih, sayi: m[4]! };
-  };
-  for (const m of metin.matchAll(NOT)) bak(m);
-  for (const bas of metin.matchAll(LISTE_BASI)) {
-    LISTE_SATIRI.lastIndex = bas.index + bas[0].length;
-    for (let m = LISTE_SATIRI.exec(metin); m !== null; m = LISTE_SATIRI.exec(metin)) bak(m);
+    if (tarih !== null && (son === null || tarih > son.tarih) && sayisiTutuyor(tarih, m[4]!)) son = { tarih, sayi: m[4]! };
   }
   return son;
+}
+
+/**
+ * Günü gazete sayısını tutmadığı için `sonDegisiklik`in saymadığı en yeni not, notun ardına eklenecek söz olarak; yoksa boş. Yanlış yazılan gün de sayı da olabilir: ikisinden biri sayılan son değişiklikten yeniyse
+ * metinde ondan sonraki bir değişiklik işlenmiş olabilir. İkisi de eskiyse söylenecek bir şey yoktur.
+ */
+export function sayilmayanSozu(metin: string, bugun: string): string {
+  const son = sonDegisiklik(metin, bugun);
+  let yeni: SonDegisiklik | null = null;
+  for (const m of degisiklikNotlari(metin)) {
+    const [tarih, sayi] = [gunOku(m, "9999-12-31"), m[4]!]; // ileri yazılmış yıl da böyle bir hatadır
+    if (tarih === null || sayisiTutuyor(tarih, sayi) || (son !== null && tarih <= son.tarih && Number(sayi) <= Number(son.sayi))) continue;
+    if (yeni === null || tarih > yeni.tarih) yeni = { tarih, sayi };
+  }
+  return yeni === null ? "" : `; günü gazete sayısını tutmayan bir not sayılmadı: ${gunYaz(yeni.tarih)} (RG ${yeni.sayi})`;
 }
 
 /** `2026-12-20` ve `2026-12-20T…` → `20/12/2026`. */
@@ -82,26 +119,28 @@ export const gunYaz = (zaman: string): string => zaman.slice(0, 10).split("-").m
 /** Metin mevzuat.gov.tr'den döndüyse notlardan biri bu sözle başlar: `scripts/kural-dogrula/kapi.mjs` metnin kaynağını ondan anlar (künye her zaman Bedesten'indir). */
 export const GOV_METNI_SOZU = "metin mevzuat.gov.tr'den alındı";
 
-/** Yönetmelik ve tebliğde mevzuat.gov.tr'nin metni seçildiyse `metinTarihiNotu`nun yerine: işlenmiş son değişiklik ve eskiyse Bedesten'deki kopyanın kaldığı gün. */
-export function guncelMetinNotu(kimlik: string, { neden, gov, bedesten }: Pick<MetinSecimi, "neden" | "gov" | "bedesten">): string {
+/** Yönetmelik ve tebliğde mevzuat.gov.tr'nin metni seçildiyse `metinTarihiNotu`nun yerine: işlenmiş son değişiklik ve eskiyse Bedesten'deki kopyanın kaldığı gün. `sayilmayan`: seçilen metnin `sayilmayanSozu`. */
+export function guncelMetinNotu(kimlik: string, { neden, gov, bedesten }: Pick<MetinSecimi, "neden" | "gov" | "bedesten">, sayilmayan = ""): string {
   const kopya = neden !== "yeni" ? "" : bedesten === null ? "; Bedesten'deki kopyada değişiklik notu yok" : `; Bedesten'deki kopya ${gunYaz(bedesten.tarih)} (RG ${bedesten.sayi}) değişikliğinde kalmış`;
-  return `${GOV_METNI_SOZU} (${kimlik}): ${govGunu(gov, kopya)}`;
+  return `${GOV_METNI_SOZU} (${kimlik}): ${govGunu(gov, sayilmayan, kopya)}`;
 }
 
-const govGunu = (son: SonDegisiklik | null, ek = ""): string =>
+const govGunu = (son: SonDegisiklik | null, sayilmayan: string, kopya = ""): string =>
   son === null
-    ? `metinde değişiklik notu yok${ek}. Güncel hâlini Resmî Gazete'de arayın`
-    : `işlenmiş son değişiklik ${gunYaz(son.tarih)} (RG ${son.sayi})${ek}. Güncel hâli için ${gunYaz(son.tarih)} gününden sonrasını Resmî Gazete'de arayın`;
+    ? `${sayilmayan === "" ? "metinde değişiklik notu yok" : "metindeki son değişikliğin günü bilinmiyor"}${sayilmayan}${kopya}. Güncel hâlini Resmî Gazete'de arayın`
+    : `işlenmiş son değişiklik ${gunYaz(son.tarih)} (RG ${son.sayi})${sayilmayan}${kopya}. Güncel hâli için ${gunYaz(son.tarih)} gününden sonrasını Resmî Gazete'de arayın`;
 
 /** Arşivdeki yönetmelik ya da tebliğ kaydı için; `kaynak`: kaydın metninin geldiği kaynak. */
 export const arsivTarihiNotu = (kaynak: string, tam: string, bugun: string): string =>
-  kaynak === "mevzuat_gov" ? `arşivdeki metin mevzuat.gov.tr'dendir: ${govGunu(sonDegisiklik(tam, bugun))}` : metinTarihiNotu(null, tam, bugun);
+  kaynak === "mevzuat_gov" ? `arşivdeki metin mevzuat.gov.tr'dendir: ${govGunu(sonDegisiklik(tam, bugun), sayilmayanSozu(tam, bugun))}` : metinTarihiNotu(null, tam, bugun);
 
 /** Yönetmelik ve tebliğ için. `tam`: dönen metnin alındığı tam metin; metin madde listesindense yoktur, `baski` listenin yazıldığı gündür. */
 export function metinTarihiNotu(baski: string | null, tam: string | undefined, bugun: string): string {
   const son = tam === undefined ? null : sonDegisiklik(tam, bugun);
-  const sonrasi = "sonraki değişiklikler metinde yok. Güncel hâli için o günden sonrasını Resmî Gazete'de arayın";
-  if (son !== null) return `mevzuatın tam metnine işlenmiş son değişiklik ${gunYaz(son.tarih)} (RG ${son.sayi}): ${sonrasi}`;
-  if (tam === undefined && baski !== null) return `kaynak bu metni en son ${gunYaz(baski)} günü yazmış: ${sonrasi}`;
-  return "kaynağın bu metni ne zaman yazdığı bilinmiyor: güncel hâlini Resmî Gazete'de arayın";
+  const sayilmayan = tam === undefined ? "" : sayilmayanSozu(tam, bugun);
+  const arayin = "Güncel hâli için o günden sonrasını Resmî Gazete'de arayın";
+  const sonrasi = `: sonraki değişiklikler metinde yok. ${arayin}`;
+  if (son !== null) return `mevzuatın tam metnine işlenmiş son değişiklik ${gunYaz(son.tarih)} (RG ${son.sayi})${sayilmayan === "" ? sonrasi : `${sayilmayan}. Sonraki değişikliklerin hepsi metinde olmayabilir. ${arayin}`}`;
+  if (tam === undefined && baski !== null) return `kaynak bu metni en son ${gunYaz(baski)} günü yazmış${sonrasi}`;
+  return `kaynağın bu metni ne zaman yazdığı bilinmiyor${sayilmayan === "" ? ": güncel" : `${sayilmayan}. Güncel`} hâlini Resmî Gazete'de arayın`;
 }

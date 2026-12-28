@@ -3,7 +3,7 @@
 - İnceleyen: claude-sonnet-5-5 (2026-12-21); kuralı yazan: ayrı ajan (inceleyen kuralı yazandan bağımsızdır; yazarın raporu okunmadı)
 - Bakılan kaynaklar: bkz. `## Bakılan kaynaklar`
 
-Kural-ozeti: 26a257a281af920ab351274d557b35190fa99cf53f69c1cc473160d4f4808c98
+Kural-ozeti: 852895f3efa73b89ea98ce4f06a2a2865135df08e2980521bcec51cb0cd552a9
 
 ## Kapsam ve tetik
 
@@ -103,3 +103,37 @@ Metinde anılan ama dayanaklarda olmayan maddeler: 6502 m.49, 73/A, 77; 5326 m.1
 Bakılan kaynaklar: Mesafeli Sözleşmeler Yönetmeliği (`tr://yonetmelik/20237`), mevzuat.gov.tr'nin birleştirilmiş metni, 2026-12-28'de alındı; işlenmiş son değişiklik 24/5/2025-32909 (dipnot 4: yürürlük 1/1/2026); tamamı okundu. 10/8/2024-32628'e kadar işlenmiş önceki metin (2026-12-22'de kapıdan alındı) ile satır satır karşılaştırıldı: değişen yerler m.5/1-g ve k, m.12/4–5, m.13/3, m.15/1-ı, i, j ve k, dipnot 4 ve değişiklik tablosudur. Kanuna dayanan cümleler ve alıntılar değişmediği için 6502 bu turda yeniden okunmadı; `kural-dogrula` koşulmadı. Hiçbir siteye gidilmedi.
 
 Model: claude-opus-5-6 · Tarih: 2026-12-28
+
+## Bağımsız yeniden inceleme (surum 8)
+
+- İnceleyen: claude-opus-5-6 (2026-12-28); surum 8 metnini yazan ajandan ayrıdır. Yazarın raporu okunmadı.
+- Kapsam: surum 7'den sonra yalnız `yukumluluk` değişti: satıcının üç yıllık kaydı ve on yıllık süreye gönderme eklendi. Başka alanın değişmediği `5b7c1bd5` ile farkta görüldü. Kuralın bütünü de Kanunun ve Yönetmeliğin metniyle karşılaştırıldı.
+- İncelenen özet: `adde5a9fbf71cb068ea118f4bc0964ef44573e15478bf68daa31db3602cec58b` (`kurallar.mjs --ozet` çıktısı).
+- Sonuç: onay. Durum en çok `ajan_incelemeli` kalır; bu not hukuki görüş değildir ve hukukçu onayı yerine geçmez.
+
+Gerekçe:
+
+1. **Üç yıl satıcıyı bağlar.** Mesafeli Sözleşmeler Yönetmeliği m.20/1 satıcı veya sağlayıcıya seslenir; cayma hakkı, bilgilendirme, teslimat ve öbür yükümlülüklere dair her işlemin bilgi ve belgesini sayar. Cümle muhatabı, konuyu ve süreyi aynen taşıyor. Aracının üç yılı (m.12/A-5, 20/2) kardeş kuraldadır; iki muhatap karışmıyor.
+2. **On yıl ayrıca işler.** 6563 m.11/3 hizmet sağlayıcıyı on yılla bağlar; anılan kural `elektronik_ticaret` ya da `aracilik_hizmeti` doğruyken bu kuralla birlikte döner.
+3. **Kapsam dışı sözleşmede üç yıl da uygulanmaz.** m.2/2 Yönetmeliğin bütününü dışarıda bırakır. Kural listeye bakılmasını baştan ister; banka ve cüzdan profilinde de döner, metni finansal hizmeti m.49'a gönderir.
+4. **Kalan cümleler** m.5/1-g ve k, m.6–8, m.12/5 ve 6502 m.48, 49, 73/A, 77 ile yeniden karşılaştırıldı; fark yok.
+
+Bloklamayan öneri (uygulanırsa `surum` artar, özet değişir, inceleme yenilenir): «on yıllık süre ayrıca işler» yerine «iki süre de dolmadan silinmez» daha açıktır.
+
+Metinde anılan ama dayanaklarda olmayan maddeler: 6502 m.49, 73/A, 77; 5326 m.17; Mesafeli Sözleşmeler Yönetmeliği m.2, 5–8, 12, 20. Bunlar değişirse kuralın parmak izi bunu göstermez.
+
+Bakılan kaynaklar: yerel CC0 tohum (commit `2dc6169aeac1`, görüntü tarihi 2026-12-15): 6502 m.48, 49, 73/A, 77; 6563 m.11; 5326 m.17. 6502'nin 2026-12-28'de alınan güncel metni (bu maddeler tohumla satır satır aynı). Mesafeli Sözleşmeler Yönetmeliği'nin aynı gün alınan resmî birleştirilmiş metni, son değişiklik 24/5/2025-32909; tamamı okundu. `kural-dogrula` ağsız koşu: DEĞİŞMEDİ. İçtihat taranmadı, `kismi` sürüyor. Hiçbir siteye gidilmedi.
+
+Model: claude-opus-5-6 · Tarih: 2026-12-28
+
+## Bağımsız yeniden inceleme (surum 9, ikinci tur)
+
+- İnceleyen: claude-sonnet-5-6 (2026-12-28); metni yazan ajandan ayrıdır. Yazarın raporu okunmadı.
+- İncelenen özet: `852895f3efa73b89ea98ce4f06a2a2865135df08e2980521bcec51cb0cd552a9` (`kurallar.mjs --ozet` çıktısı).
+- Karar (bu bölüm): **onay**. Durum en çok `ajan_incelemeli` kalır; bu not hukuki görüş değildir ve hukukçu onayı yerine geçmez.
+
+Surum 8'den bu yana tek değişiklik «kayıt iki süre de dolmadan silinmez» (bu nottaki önceki öneri). Kuralın bütünü ayrıca m.48/1–2, 48/6-a, 48/7, 49, 73/A, 77 ve Yönetmelik m.2, 5–8, 12, 20 ile yeniden karşılaştırıldı; fark yok.
+
+Tetik (`b2c_satis` ile `elektronik_ticaret` ya da `aracilik_hizmeti`, ifade elle yürütüldü): tüketiciye satan mağaza, yazılım aboneliği firması ve pazaryeri döner; yalnız işletmelere satan platform dönmez; yalnız ilan sitesi döner (yükümlü olarak satıcı veya sağlayıcıyı anlatır); banka ve cüzdan döner, metin finansal hizmeti m.49'a gönderir.
+
+Bakılan kaynaklar: 6502'nin 2026-12-28'de alınan resmî metni; Mesafeli Sözleşmeler Yönetmeliği'nin resmî birleştirilmiş metni (tamamı). İçtihat ve Kurul kararı taranmadı; `celiski_taramasi: kismi` yalnız eldeki mevzuat metinleriyle yapılan karşılaştırmadır. Hiçbir siteye gidilmedi.

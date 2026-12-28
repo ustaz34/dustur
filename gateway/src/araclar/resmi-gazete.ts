@@ -18,15 +18,15 @@
 // eksik kalır (yokluk kanıtı değil). Arşiv hatası canlıyı bozmaz (`arsiv_kolu_hata/…`). Arşive içerik RG kalem okumasından gelir (read-through: `hamYazVeKuyrukla`, yalnız kaynak AKTİFken).
 //
 // --- kalem metni -------------------------------------------------------------------------------------------------------------------
-// `rgKalemZarfi`: günün fihristi alınır, `sira` (ve `mukerrer`) ile eşleşen kalemin `url`i `kalem_getir`e verilir; metin `derinlikUygula` ile indirilir. Bu araç
-// yalnız `tr://rg/...` kaynak şablonundan çağrılır (RG kalem metni için ayrı bir MCP aracı yoktur: Aşama 1 araç sayısı sabittir).
+// `rgKalemZarfi`: günün fihristi alınır, `sira` (ve `mukerrer`) ile eşleşen kalemin `url`i `kalem_getir`e verilir; metin `derinlikUygula` ile indirilir. İki yerden
+// çağrılır: `mevzuat_getir(tr_uri: tr://rg/...)` ve `tr://rg/...` kaynak şablonu (RG kalem metni için ayrı bir MCP aracı yoktur: araç sayısı sabittir).
 //
 // Fihrist `parcaKarari` ile (zarflariBirlestir kuralı) değerlendirilir; "sıra bulunamadı" (`sonuc_yok`) YALNIZ fihrist sağlıklı ve tamamsa söylenir:
 //   - öğe yok + engel/bozuk kanarya/tavan/`toplam > 0` → kaynak_erisilemedi (parcaKarari);
 //   - sıra yok + fihristte okunamayan bağlantı var (`okunamayan_satir`) → kaynak_erisilemedi(indeks_yok) + eslesme_belirsiz: kalem okunamamış olabilir, not dosya adlarını ve resmî sayfayı gösterir;
 //   - öğe var ama sıra yok + `sonuc_tavani_kesildi` ya da `toplam` > öğe sayısı ya da bozuk kanarya (liste eksik olabilir) → kaynak_erisilemedi(indeks_yok) + eslesme_belirsiz;
 //   - `mukerrer_sayi_var:<n>` uyarısı var ve adreste mükerrer yoksa (kalem bir mükerrer sayıda olabilir) → sonuc_yok kalır ama eslesme_belirsiz + not eklenir (okunamayan bağlantı varken de).
-// `max_tokens`a sığmayan metin bölüm bölüm okunur (kaynak okumasında imleç girdisi yoktur ve RG için `getir` aracı yoktur; `devam_imleci` hep null'dır): kanonik adres ilk bölümü,
+// `max_tokens`a sığmayan metin bölüm bölüm okunur (imleç kullanılmaz; `devam_imleci` hep null'dır): kanonik adres ilk bölümü,
 // `…/b<k>` (k ≥ 2) k. bölümü verir. Sıradaki bölümün adresi notta ve künyede (`sonraki_bolum`) yazar; son bölüm değilse `boyut_kirpildi` uyarısı da vardır. Bölüm sınırı metinden hesaplanır
 // (`rgBolumBaslari`), saklanmaz. Her bölüm okuması fihristi ve kalemi yeniden ister. Arşive yalnız kanonik okuma yazar: bölüm adresi arşivde kimlik değildir.
 // Kalemin PDF'inde gövde resimse (Karar 12142) okunan satırlar yine verilir: `govde_resim_olabilir`, künyede `tamlik: "kismi"` ve resmi_link'e yönlendiren not (`govde-resim.ts`).
@@ -55,6 +55,8 @@ const ILK_GUN = "1920-01-01";
 /** `tr://rg/.../<sıra>` ve `.../M<n>/...` sınırları (`resmi_gazete_ara`daki `mukerrer` sınırıyla aynı). */
 export const RG_SIRA_AZAMI = 9999;
 export const RG_MUKERRER_AZAMI = 999_999;
+/** Kalem metninin yazılmadığında uygulanan bütçesi: `tr://` kaynağında da `mevzuat_getir`de de aynıdır. */
+export const RG_MAX_TOKEN = 8000;
 const GUN_MS = 86_400_000;
 
 export const ResmiGazeteAraGirdisi = z
@@ -199,10 +201,12 @@ export async function resmiGazeteAraZarfi(ctx: FederasyonBaglami, girdi: unknown
   const durma = kalemsizMi(parcalar[liste.length - sorulmayan.length - 1])
     ? `art arda ${ARDISIK_HATA_AZAMI} günün kalemleri okunamadı, kalan günler için istek atılmadı; gerekirse tek tek sorun`
     : `kaynak art arda ${ARDISIK_HATA_AZAMI} gün yanıt vermedi, kalan günler için istek atılmadı; daha sonra yeniden deneyin`;
+  const okunacak = [...parcalar.flatMap((p) => (p.tamam ? p.ogeler : [])), ...arsivKalemleri].flatMap((o) => (o.tip === "rg" && o.tr_uri !== null ? [o.tr_uri] : []))[0];
   const zarf = zarflariBirlestir(parcalar, engeller, bozuk, {
     simdi: saatAl(ctx).simdi(),
     sorgu: { ...g },
     notlar: [
+      ...(okunacak === undefined ? [] : [`metin: mevzuat_getir(tr_uri) — sonuçtaki tr_uri aynen yazılır (ör. ${okunacak})`]),
       ...(eksik.length === 0 ? [] : [`eksik_gunler: ${eksik.join(", ")}`]),
       ...gunNotlari,
       ...kalemsizNotu(kalemsizGunler, mukerrer),
@@ -230,6 +234,14 @@ export type RgKalemiAdresi = { tarih: string; mukerrer: number | null; sira: num
 export function rgAdresiGecerliMi(a: RgKalemiAdresi, bugun: string): boolean {
   return a.tarih >= ILK_GUN && a.tarih <= bugun && Number.isInteger(a.sira) && a.sira >= 0 && a.sira <= RG_SIRA_AZAMI && (a.mukerrer === null || (Number.isInteger(a.mukerrer) && a.mukerrer >= 1 && a.mukerrer <= RG_MUKERRER_AZAMI));
 }
+
+/** `ayristir`ın `rg` parçalarından kalem adresi. */
+export const rgAdresiCoz = (p: Readonly<Record<string, string>>): RgKalemiAdresi => ({
+  tarih: p["tarih"]!,
+  mukerrer: p["mukerrer"] === undefined ? null : Number(p["mukerrer"]),
+  sira: Number(p["sira"]),
+  bolum: p["bolum"] === undefined ? null : Number(p["bolum"]),
+});
 
 /** Öğe veren fihristin eksik olabileceğine işaret eden ilk neden (yoksa `null`): kalem bulunamadığında yokluğun kanıtı sayılmaz. */
 function fihristEksikNedeni(p: Extract<KaynakSonucu, { tamam: true }>, bozuk: boolean): string | null {
@@ -368,6 +380,8 @@ export async function rgKalemZarfi(ctx: FederasyonBaglami, adres: RgKalemiAdresi
     );
     uyarilar.push(...derinlikUyarilari, ...ham.uyarilar);
     notlar.push(...derinlikNotlari);
+    // Özüt ve iskelet bölümden sonra uygulanır: boş kalan özüt «kalemde yok» diye okunmasın.
+    if (istek.depth !== "full" && baslar.length > 1) notlar.push(`${istek.depth} yalnız bu bölüme baktı; öbür bölümlerde de arayın`);
     if (sonraki !== null) {
       uyarilar.push("boyut_kirpildi");
       notlar.push(`metin ${baslar.length} bölüm, bu ${bolum}. bölüm; devamı: ${sonraki}`);
@@ -387,7 +401,7 @@ export const RESMI_GAZETE_ARA_TANIMI = {
   description:
     "Resmî Gazete fihristini (günlük kalem listesi) getirir. tarih (tek gün) ya da tarih_bas ve tarih_bit (uçlar dahil en çok 14 gün) zorunludur; her gün için ayrı istek yapılır " +
     "ve istekler kaynağa nazik olmak için sırayla gönderilir: 50 sn bütçesi dolarsa kalan günler eksik gün olarak bildirilir (kaynaklar_durumu ve notlar). " +
-    "mukerrer_sayi_var:<n> uyarısı gelirse aynı tarih ve mukerrer=<n> ile mükerrer sayının fihristi sorulur. Kalem metni için sonuçtaki tr_uri, tr://{+yol} kaynak şablonuyla okunur; uzun metin bölüm bölüm gelir, sıradaki bölümün adresini künyedeki sonraki_bolum (tr_uri/b2, tr_uri/b3 …) ve not verir. " +
+    "mukerrer_sayi_var:<n> uyarısı gelirse aynı tarih ve mukerrer=<n> ile mükerrer sayının fihristi sorulur. Kalem metni: mevzuat_getir(tr_uri), sonuçtaki tr_uri ile; uzun metin bölüm bölüm gelir, sıradaki bölümün adresini künyedeki sonraki_bolum (tr_uri/b2, tr_uri/b3 …) ve not verir. " +
     "Yanıt zarfı durum ve kaynaklar_durumu taşır; boş gün 'gazete yok' demek değildir. " +
     "Arşiv: canlı kaynak bir günü okuyamazsa o günün fihrist kalemleri arşivden gelir (kaynak_kolu, alinma_zamani; kaynaklar_durumu'nda arsiv). Geçmiş günün fihristi değişmez, bu yüzden bayat_veri " +
     "uyarısı taşımaz; bugünün fihristi sonradan genişleyebileceğinden bayat_veri taşır. Arşivde o gün için kayıt yoksa gün eksik gün olarak kalır (arşivde olmamak 'gazete yok' demek değildir).",

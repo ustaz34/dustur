@@ -78,7 +78,7 @@ async function resmiSunucu(istek: Request): Promise<Response> {
   const katalog = await SkillsExtension.load(memorySkillFiles(Object.fromEntries(YETENEKLER.map((y) => [`${y.ad}/SKILL.md`, y.metin]))), { strict: true, cacheHint: { ttlMs: 300_000, cacheScope: "private" } });
   return createMcpHandler(
     () => {
-      const server = new McpServer({ name: "loop-hukuk", version: "0.1.0" }, { instructions: SUNUCU_YONERGESI, capabilities: { tools: { listChanged: false }, resources: { listChanged: false } } });
+      const server = new McpServer({ name: "loop-hukuk", title: "Düstur", version: "0.1.0" }, { instructions: SUNUCU_YONERGESI, capabilities: { tools: { listChanged: false }, resources: { listChanged: false } } });
       araclariKaydet(server as unknown as EskiSunucu, { env, manifestler });
       katalog.attach(server);
       return server;

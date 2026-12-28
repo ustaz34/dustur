@@ -247,6 +247,49 @@ describe("zaman çizelgesi", () => {
     expect(cizelge(sonraki.donus)).toEqual(["44.0 arşivin dönemi", "45.0 yanıt"]);
   });
 
+  describe("aramalar süreye sığmadıysa ne zaman yineleneceği bir kez yazar, sınırın dolu olduğu ileri sürülmez", () => {
+    const SIGMADI = "bedesten: canlı arama bu sorunun süresine sığmadı (ortak sınırda ya da sırada beklemiş, kaynak geç yanıt vermiş olabilir); yaklaşık 45 sn sonra yeniden deneyin";
+    const yinelemeler = (notlar: readonly string[]): string[] => notlar.filter((n) => /yeniden deneyin/.test(n));
+
+    test("kova boş, kaynak 8 sn: yalnız ilk arama sonuç verdi", async () => {
+      yanitMs = 8_000;
+      await sahneKur(YARGITAYDAN(3));
+      await bekciKur(0);
+      const { s, notlar, donus } = await bitir(sor());
+      expect(cizelge(donus)).toEqual(["22.0 arşivin dönemi", "30.0 yanıt"]);
+      expect(s.canli.neden).toContain("yeni kararların canlı araması yapılamadı (süre kalmadı)");
+      expect(yinelemeler(notlar)).toEqual([SIGMADI]);
+    });
+
+    test("kova boş, kaynak 17 sn: ilk arama da süresinde dönmedi", async () => {
+      yanitMs = 17_000;
+      await sahneKur(YARGITAYDAN(3));
+      await bekciKur(0);
+      const { s, notlar } = await bitir(sor());
+      expect(gidenler).toEqual([{ an: 22_000, ne: "arşivin dönemi" }]);
+      expect(s.canli).toMatchObject({ durum: "yapilamadi", veri: { toplam: null } });
+      expect(yinelemeler(notlar)).toEqual([SIGMADI]);
+    });
+
+    test("kovada jeton var, sırada başkasının 18 sn süren isteği: dolan sınır değildir", async () => {
+      yanitMs = 18_000;
+      await sahneKur(YARGITAYDAN(3));
+      await bekciKur(5);
+      const onceki = stub().cagir({ kaynak: "bedesten", islem: "ara", govde: { tarih_bit: "2020-01-01" }, anahtar: "baskasi" });
+      await stub().durum();
+      const { notlar, donus } = await bitir(sor());
+      await bitir(onceki);
+      expect(cizelge(donus)).toEqual(["0.0 arşivin dönemi", "18.0 arşivin dönemi", "36.0 yanıt"]);
+      expect(yinelemeler(notlar)).toEqual([SIGMADI]);
+    });
+
+    test("iki arama da sonuç verdiyse yazmaz", async () => {
+      await sahneKur(YARGITAYDAN(3));
+      await bekciKur(5);
+      expect(yinelemeler((await bitir(sor())).notlar)).toEqual([]);
+    });
+  });
+
   test("sıra öndekilerle doluysa araç beklemeden döner, nedenini ve ne zaman yeniden sorulacağını ilk cümlede yazar", async () => {
     await sahneKur(YARGITAYDAN(3));
     await bekciKur(0);

@@ -6,7 +6,9 @@
 
 kayitlar:
   - kayit: eticaret_islem_kaydi
-    ad: E-ticaret işleminin kaydı ve belgesi (sipariş, sözleşme gibi) # fatura anılmaz: 6102 m.82/6'da on yıl takvim yılının bitişinden başlar
+    # Fatura anılmaz: 6102 m.82/6'da on yıl takvim yılının bitişinden başlar. Cayma ve teslimat belgesinin üç yılı (20237 m.20) ayrı satır değildir: onu söyleyen iki kural hangi projeye dönerse
+    # 6563 m.11/3'ün on yılı da ona döner ve daha uzundur; bağlanırsa `b2c_satis`ı bilinmeyen projede kesin olan on yıl «koşullu» görünürdü.
+    ad: E-ticaret işleminin kaydı ve belgesi (sipariş, sözleşme, cayma, teslimat gibi)
     kurallar:
       - kimlik: e_ticaret.kayit.bilgi_belge_saklama
         parametreler: [{ ad: saklama_suresi, rol: en_az, dayanaklar: ["tr://kanun/6563/m11/f3"] }] # son cümle: on yıl, iş veya işlemin gerçekleştiği tarihten
@@ -79,11 +81,13 @@ kayitlar:
       - { kimlik: e_ticaret.kayit.bilgi_belge_saklama, parametreler: [], adresler: ["tr://kanun/6563/m11/f3", "tr://yonetmelik/20914/m13"] }
 
   - kayit: kimlik_tespiti_belgesi
-    ad: Ödeme ya da elektronik para kuruluşunun müşteri kimlik tespiti belgesi
+    ad: Banka, ödeme ya da elektronik para kuruluşunun kimlik tespiti ve MASAK kaydı
     suresiz: metinde
-    kanun_suresi_de_isler: true
+    kanun_suresi_de_isler: true # MASAK'ın sekiz yılında Kanun son işlemden, Yönetmelik hesabın kapanışından sayar; ödeme ve elektronik para kuruluşunda 6493'ün on yılı da işler
     kurallar:
       - { kimlik: odeme.kayit.yurt_ici_saklama, parametreler: [], adresler: ["tr://kanun/6493/m23/f1", "tr://yonetmelik/200713012/m46"] }
+      # `muhafaza_suresi` bağlanmaz: bankada tek sayı (sekiz yıl) verilir, 5411 m.42'nin on yılı görünmezdi. İkisi de kuralın metnindedir.
+      - { kimlik: odeme.masak.muhafaza_ve_bilgi, parametreler: [], adresler: ["tr://kanun/5549/m8/f1", "tr://yonetmelik/200713012/m46"] }
 
   - kayit: temsilci_belgesi
     ad: Ödeme ya da elektronik para kuruluşunun temsilcisine ilişkin belge
@@ -114,5 +118,4 @@ kuralsiz:
   - { ad: Derneğin alındı ve harcama belgesi, adres: null }
   - { ad: Bankanın kendi belge ve yazışması, adres: "tr://kanun/5411/m42" }
   - { ad: İnternet toplu kullanım kaydı, adres: "tr://kanun/5651/m7" }
-  - { ad: Suç gelirleri mevzuatındaki işlem kaydı ve öbür yükümlülerin kimlik kaydı, adres: "tr://kanun/5549/m8" }
-  - { ad: "Mesafeli satışta bilgilendirme, cayma ve teslimat belgesi", adres: "tr://yonetmelik/20237/m20" }
+  - { ad: Suç gelirleri mevzuatındaki öbür yükümlülerin kaydı, adres: "tr://kanun/5549/m8" } # banka, ödeme ve elektronik para kuruluşunun satırı yukarıdadır

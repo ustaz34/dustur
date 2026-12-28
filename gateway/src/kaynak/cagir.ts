@@ -33,7 +33,7 @@
 //   doğrulanır ve `YYYY-AA-GG` metni olarak kalır (adaptör `ortak.ts` `tarihCoz` ile kendi tipine çevirir).
 //
 // PDF.js ayrıştırması (`pdf.ts`) iptal EDİLEMEZ: 45 sn yarışı kaybolan çağrının arka plandaki işi sürer (sonucu atılır, reddi yutulur). Aynısı
-// `AbortSignal` yok sayan her adaptör için geçerlidir; istemcinin kendi 20 sn'lik istek sınırı ve hız aralığı bu işi yine sınırlar.
+// `AbortSignal` yok sayan her adaptör için geçerlidir; istemcinin kendi istek sınırı (20 sn; Uyuşmazlık aramasında 35 sn) ve hız aralığı bu işi yine sınırlar.
 //
 // Günlük (Python `servis.py` `_Koruma._yaz` alanları): çağrı başına tek satır `{zaman, kova, kaynak, islem, olay: "cevap", durum: "ok" | "hata", sebep?,
 // istisna?, sure_ms}`. Sorgu, gövde, `ayrinti` ve istisna iletisi hiçbir koşulda yazılmaz; `istisna` yalnız sınıf adıdır.
@@ -51,7 +51,7 @@ import { kopruBaglamasi, kopruFetch } from "./kopru";
 
 /**
  * Bir adaptör çağrısının (kova beklemesi, tüm kaynak istekleri ve yerel işleme dahil) toplam süre sınırı (`servis.py` `ISLEM_ZAMAN_ASIMI_SN`).
- * `KaynakIstemcisi`'nin tek istek sınırı 20 sn'dir; çok istekli işlemler bunu aşabilir.
+ * `KaynakIstemcisi`'nin tek istek sınırı 20 sn'dir (adaptör tek istekte başkasını verebilir); çok istekli işlemler bunu aşabilir.
  */
 export const ISLEM_ZAMAN_ASIMI_MS = 45_000;
 
@@ -78,6 +78,8 @@ export type CagirManifestleri = { readonly kaynaklar: Readonly<Record<string, Ca
 export type CagirSecenekleri = {
   /** Yalnız testler içindir; üretimde 45 sn (`ISLEM_ZAMAN_ASIMI_MS`). */
   zamanAsimiMs?: number;
+  /** Adaptörün tek isteğe verdiği uzun süre yok sayılır (toplu çağrı: `toplu/pay.ts`). */
+  kisaSure?: boolean;
   /**
    * Kaynak istekleri için `fetch` (testler sahte verir; verilmezse Workers `fetch`'i, `egress: kap` kaynaklarda köprü bağlaması). Her `fetchFn` kendi istemci
    * önbelleğini kullanır. Üretimde bu seçenek VERİLMEZ: enjekte edilen `fetchFn` köprüyü atlar, yalnız test dikişidir.
@@ -199,7 +201,7 @@ function tarihleriDenetle(govde: Record<string, unknown>, alanlar: readonly stri
  * Bir sözü iptal etmenin yolu yoktur: yarışı kaybeden adaptör arka planda sürer; sonucu atılır ve sonradan reddi işlenmemiş ret olmaz (`Promise.race` yarışa
  * giren her sözü izler). Ama sınır dolunca `iptal` sinyali iptal edilir: `cagri`'ya verilen istemci görünümü (`KaynakIstemcisi.iptalGorunumu`) terk edilen adaptörün
  * YENİ istek/yönlendirme/hız beklemesi başlatmasını engeller (R3 M-1: bekçinin `eszamanli:1` varsayımı, yeni çağrı gelince eski adaptörün kaynağa istek atmasıyla
- * bozulmasın). Uçuştaki tek istek kendi 20 sn sınırında biter. Zamanlayıcı her durumda temizlenir.
+ * bozulmasın). Uçuştaki tek istek kendi süre sınırında biter. Zamanlayıcı her durumda temizlenir.
  */
 async function sureliCagir<T>(cagri: (iptal: AbortSignal) => Promise<T>, ms: number): Promise<T> {
   let zamanlayici: ReturnType<typeof setTimeout> | undefined;
@@ -351,7 +353,7 @@ async function isle(env: Env, kaynak: string, islem: string, govde: unknown, sec
     for (const [i, nesne] of nesneler.entries()) {
       if (nesneler.length > 1) bilgi.kanaryaSirasi = yinelemeSirasi(i);
       try {
-        return await islev(istemci.iptalGorunumu(iptal), nesne);
+        return await islev(istemci.iptalGorunumu(iptal, secenekler.kisaSure), nesne);
       } catch (hata) {
         if (i === nesneler.length - 1 || !oGunYokMu(hata)) throw hata;
       }

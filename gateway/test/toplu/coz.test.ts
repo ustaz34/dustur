@@ -184,6 +184,7 @@ describe("belgeCoz", () => {
     const kapali = structuredClone(manifestler) as unknown as { kaynaklar: Record<string, object> };
     Object.assign(kapali.kaynaklar["uyusmazlik"]!, { metin: "yok" });
     expect(cozulen(belgeCoz({ ad: "b1", kimlik: "uyusmazlik:2026-510" }, kapali as unknown as typeof manifestler)).ihtiyac.toplam).toBe(2); // metni kapalıysa ve künyesi saklı değilse numarayla aranır
+    expect(isi({ kimlik: "danistay:1" })).toEqual(isi({ kimlik: "bedesten:1" }).with(1, { kimlik: "danistay:1" })); // arşivde yoksa Bedesten'den açılır
     expect(isi({ kimlik: "korpus:yargitay:1" })).toEqual(["karar_getir", { kimlik: "korpus:yargitay:1" }, 0, 0, []]); // canlı karşılığı olmayan arşiv kararı
   });
 

@@ -63,7 +63,7 @@
 //
 // --- Arşiv kolu (Görev 12a) -----------------------------------------------------------------------------------
 // `FederasyonBaglami.arsiv` (`ArsivBaglami | null`): verilmezse `env`de `ARSIV_SICAK` bağlaması varsa gerçek arşiv (`arsivBaglami(env)`), yoksa KAPALI; testler `null` ile kapatır (eski testler aynen geçer).
-//   karar_ara   Arşiv kolu (`arsiv/karar-kolu.ts` `arsivKararAra`) canlı parçalarla EŞZAMANLI çalışır, asla fırlatmaz ve canlıyı bozmaz: hata `arsiv_kolu_hata/…` uyarısı + `kaynaklar_durumu` `arsiv`
+//   karar_ara   Arşiv kolu (`arsiv/karar-kolu.ts` `arsivKararAra`) canlı parçalarla EŞZAMANLI çalışır (numarası tam yazılmış kararı arşiv tek başına bulduysa canlıya hiç sorulmaz: `arsivTekBasinaYeter`), asla fırlatmaz ve canlıyı bozmaz: hata `arsiv_kolu_hata/…` uyarısı + `kaynaklar_durumu` `arsiv`
 //               olur. Birleştirme `zarf.ts` `arsivleBirlestir`dedir (aynı belgede canlı kazanır).
 //   karar_getir SICAK → SOĞUK → CANLI. Arşivden dönen belge canlıya hiç gitmez (`kaynak: "arsiv"`). Arşiv hatası (bozuk paket, D1) `kaynaklar_durumu`nda `arsiv` `erisilemedi` olur ve zincir canlıya düşer;
 //               `korpus:<kaynak>:<belge_kimligi>` kimliğinin canlı karşılığı YOKTUR (korpus belge kimliğinin kaynakta açıldığı ölçülemedi): arşivde yoksa `http_404`, arşiv kapalıysa `kaynak_aktif_degil`.
@@ -75,13 +75,13 @@ import { z } from "zod";
 
 import { aramaIfadesi, dislananlarsiz, hukumetNotu, ifadeNotu, ifadeTerimleri, konuIfadeleri, okunusNotu, TIRNAK } from "./arama-ifadesi";
 import { arsivBaglami, type ArsivBaglami } from "./arsiv/baglam";
-import { arsivdenKararGetir, arsivKararAra, korpusKimligiCoz, METIN_SICAKTA_NOTU, onbellegeUygunKunye, TUR_DUZEYLERI } from "./arsiv/karar-kolu";
+import { arsivdenKararGetir, arsivKararAra, DAIRESIZ_NOTU, korpusKimligiCoz, METIN_SICAKTA_NOTU, onbellegeUygunKunye, TUR_DUZEYLERI } from "./arsiv/karar-kolu";
 import { hamYazVeKuyrukla } from "./arsiv/kuyruk";
 import { daireAnahtari } from "./atif-ayikla";
 import type { BekciDurumu, CagriIstegi } from "./bekci";
 import { bekciReddiNotu, ortakSinirMi, YOKLUK_DEGIL, type CagriDurumu } from "./bekci-reddi";
 import { cagriAnahtari } from "./cagri-anahtari";
-import { daireCoz, yargitayAlani } from "./daire-normal";
+import { daireCoz, esasNormal, yargitayAlani } from "./daire-normal";
 import { tokenTahmini } from "./derinlik";
 import type { Env } from "./env";
 import { GirdiHatasi } from "./girdi-hatasi";
@@ -104,7 +104,7 @@ import { GERCEK_SAAT, type Saat } from "./saat";
 import { AramaSonucu, Belge, istanbulZamani, sebepGecerliMi, Tarih, type CagriSonucu, type KaynakSonucu, type Sebep, type Sonuc } from "./tipler";
 import { ASAMA2_TURLERI, ayristir, DIGER_MEVZUAT_TURLERI, slug, uret, type TrUri } from "./tr-uri";
 import { trKucuk } from "./turkce";
-import { ajanIpucu, ARSIV_KAYNAGI, engelYakin, ISTEMCI_SUZME_NOTU, kunyeleriTekillestir, parcaKarari, tekillestirmeAnahtari, zarflariBirlestir, Zarf, type ArsivKolu, type KapsamNotuDegeri, type Sayfalama } from "./zarf";
+import { ajanIpucu, ARSIV_KAYNAGI, arsivToplamNotu, engelYakin, ISTEMCI_SUZME_NOTU, KAYNAKLAR_ARASI_TEKRAR_NOTU, kunyeleriTekillestir, parcaKarari, tekillestirmeAnahtari, zarflariBirlestir, Zarf, type ArsivKolu, type KapsamNotuDegeri, type Sayfalama } from "./zarf";
 
 // --- sabitler ------------------------------------------------------------------------------------------------------------
 
@@ -1306,7 +1306,7 @@ const uyusmazlikNumarasi = (no: string | undefined): string | null => {
   const n = numaraAyir(no);
   return n === null ? null : `${n.yil}-${n.sira}`;
 };
-/** Arama iki istektir ve site yavaştır (ölçüldü: 12–26 sn). Kendiliğinden yinelenmez, ne yapılacağı yazılır. */
+/** Arama iki istektir ve site yavaştır (ölçüldü: 12–26 sn, kimi gün daha uzun; aramanın süre sınırı `uyusmazlik.ts`tedir). Kendiliğinden yinelenmez, ne yapılacağı yazılır. */
 const uyusmazlikYavasNotu = (g: KararAraGirdisi): string =>
   `uyusmazlik: site yavaş, arama süresinde bitmedi; ${YOKLUK_DEGIL} (daha dar bir sözle). Esas numarası belliyse aramadan açın: karar_getir, kimlik: "uyusmazlik:${uyusmazlikNumarasi(g.esas_no) ?? "<esas yılı>-<esas no>"}". Sitenin kendi araması: ${UYUSMAZLIK_SITESI}`;
 /** Metin manifestte kapalıyken (`metin: yok`) `UYUSMAZLIK_AD_NOTU`nun yerine: karar taşıyan aramada ve kimlikle istenen her kararda. `toplu/kosu.ts` metinsizliğin nedenini bu nottan okur. */
@@ -1536,6 +1536,43 @@ function sonucuAcikla(zarf: Zarf, yon: Yonlendirme, { girdi, suzgec }: { girdi: 
 const ABAD_RE = /(?<!\p{L})(?:abad|atad|cjeu|ecj)(?!\p{L})|avrupa [^.]{0,25}adalet divan|(?<![\p{L}\d])[ct]-\d{1,4}\/\d{2}(?!\d)/u;
 
 /**
+ * Numarası tam yazılmış kararda arşivin yanıtı en çok bu kadar beklenir; gelmezse canlı kol arşivle yan yana başlar. Arşivin numara araması canlıda 34 ms sürdü (28 Aralık 2026), uykudaki soğuk D1'in ilk yanıtı ise
+ * 5 sn'yi aşabilir. Bekleyiş aracın 50 sn'sine dahildir.
+ */
+export const ARSIV_ONCE_BEKLEME_MS = 1_000;
+const CANLI_SORULMADI_NOTU = 'arşivde bulundu, canlı sorulmadı; canlıda da aramak için nereden: "canli"';
+
+/**
+ * Arşiv tek başına kesin yanıt verebilir mi: esas ve karar numarası birlikte, metin yok (arşivde aranamaz), yalnız yüksek yargı (toplu yükleme yalnız onundur). Yalnız esas yetmez: aynı esasın sonraki kararı arşivde
+ * olmayabilir.
+ */
+const tamNumarali = (g: KararAraGirdisi): boolean =>
+  g.nereden !== "arsiv" && g.nereden !== "canli" && g.metin === undefined && g.esas_no !== undefined && g.karar_no !== undefined && (g.sayfa ?? 1) === 1 && (g.mahkeme_duzeyi ?? VARSAYILAN_DUZEYLER).every((d) => d === "yuksek_yargi");
+
+/**
+ * Arşiv, numaraları tutan tek kararı buldu ve canlıda ikincisi beklenmez mi (o zaman ortak hız payı harcanmaz)? Arşivin uyarısı ya da sonucu sınırlayan notu varsa kesin değildir. Daire yazılmadıysa başka dairenin aynı
+ * numaralı kararı yalnız canlıda olabilir: karar yılı iki mahkemenin arşivinde de sonuna kadar kapsanmalıdır (son gün KV'den; bilinmiyorsa kesin sayılmaz). `ARSIV_ONCE_BEKLEME_MS`de yanıtlanmadıysa `false`.
+ */
+async function arsivTekBasinaYeter(ctx: FederasyonBaglami, ab: ArsivBaglami, kol: Promise<ArsivKolu>, g: KararAraGirdisi): Promise<boolean> {
+  const saat = saatAl(ctx);
+  const baslangic = saat.simdi();
+  const bak = async (): Promise<boolean> => {
+    const { ogeler, uyarilar, notlar } = await kol;
+    if (ogeler.length !== 1 || uyarilar.length > 0 || notlar.some((n) => n !== DAIRESIZ_NOTU)) return false;
+    if (g.daire !== undefined) return true;
+    const { saklananSonTarih } = await import("./karsi-tez/aday");
+    const yilSonu = `${numaraAyir(g.karar_no)!.yil}-12-31`;
+    const sonlar = await Promise.all((["yargitay", "danistay"] as const).map((m) => saklananSonTarih(ab, m, baslangic)));
+    return sonlar.every((s) => s !== null && s.sinir >= yilSonu);
+  };
+  const iptal = new AbortController();
+  const yeter = await Promise.race([bak(), saat.bekle(ARSIV_ONCE_BEKLEME_MS, iptal.signal).then(() => false)]);
+  iptal.abort();
+  gunluk({ zaman: istanbulZamani(saat.simdi()), olay: "arsiv_once", yeter, sure_ms: Math.max(0, saat.simdi() - baslangic) });
+  return yeter;
+}
+
+/**
  * Karar araması: girdiyi doğrular (`GirdiHatasi`), planı kurar, parçaları çalıştırır, zarfa birleştirir ve bütün sonuçları (tekilleştirme öncesi)
  * künye önbelleğine arka planda yazar.
  */
@@ -1543,13 +1580,16 @@ export async function federasyonAra(ctx: FederasyonBaglami, g: KararAraGirdisi):
   const girdi = girdiDogrula(KararAraGirdisi, g);
   const sade = metniSadelestir(girdi);
   const tam = yonlendirmeDetayi(sade.girdi, ctx.manifestler);
-  // Yalnız arşive bakılırken canlı plan da onun notları da yoktur; neyin arandığını söyleyen notlar kalır.
-  const yon = girdi.nereden === "arsiv" ? { ...tam, plan: [], uyarilar: [], notlar: [], darIfadeler: [], daireBelirsizler: [] } : tam;
   // Arşivde Uyuşmazlık Mahkemesi kararı yoktur: yalnız o istendiyse kol çalışmaz.
   const yalnizUyusmazlik = girdi.bedesten_turler === undefined && girdi.mahkeme_duzeyi?.every((d) => d === "uyusmazlik") === true;
   const ab = yalnizUyusmazlik ? null : arsivAl(ctx);
-  // Arşiv kolu canlı parçalarla eşzamanlıdır ve asla reddedilmez (`arsivKararAra` hatayı değer olarak döner).
-  const [{ parcalar, engeller, bozukKanaryalar, konuYollari = [] }, arsiv] = await Promise.all([parcalariCalistir(ctx, yon.plan), ab === null ? Promise.resolve<ArsivKolu | null>(null) : arsivKararAra(ab, yon.arsivGirdisi)]);
+  // Arşiv kolu canlı parçalarla eşzamanlıdır ve asla reddedilmez (`arsivKararAra` hatayı değer olarak döner). Yalnız numarası tam yazılmış kararda önce kısaca beklenir (`arsivTekBasinaYeter`).
+  const arsivKolu = ab === null ? null : arsivKararAra(ab, tam.arsivGirdisi);
+  const butce = ab !== null && tamNumarali(tam.arsivGirdisi) ? yeniButce(ctx) : undefined;
+  const canliSorulmadi = butce !== undefined && (await arsivTekBasinaYeter(ctx, ab!, arsivKolu!, tam.arsivGirdisi));
+  // Yalnız arşive bakılırken canlı plan da onun notları da yoktur; neyin arandığını söyleyen notlar kalır.
+  const yon = girdi.nereden === "arsiv" || canliSorulmadi ? { ...tam, plan: [], uyarilar: [], notlar: [], darIfadeler: [], daireBelirsizler: [] } : tam;
+  const [{ parcalar, engeller, bozukKanaryalar, konuYollari = [] }, arsiv] = await Promise.all([parcalariCalistir(ctx, yon.plan, butce), arsivKolu]).finally(() => butce?.birak());
   // Konunun ikinci isteği ortak sınıra takıldıysa parça `tamam`dır, zarf reddini yazmaz: satırları burada yazılır, `karar_ara` ne zaman yineleneceğini onlardan söyler (`kararReddiNotu`).
   const redler = konuYollari.flatMap(({ yol, dusen }) => (yol === "yarim" && dusen !== undefined && ortakSinirMi(dusen) ? [dusen] : []));
   const redNotlari = redler.flatMap((r) => [`ayrinti.${r.kaynak}: ${r.ayrinti}`, bekciReddiNotu(r.kaynak, r)!]);
@@ -1575,10 +1615,11 @@ export async function federasyonAra(ctx: FederasyonBaglami, g: KararAraGirdisi):
     zarf.sorgu_yorumu.notlar = await (await import("./karsi-tez/arsiv-sonu")).bosAramaNotlari(ab, arsiv, yon.arsivGirdisi, saatAl(ctx).simdi(), zarf.sorgu_yorumu.notlar);
   // Dolu listeye arşivin eklediği yoksa nerede aradığı da yazılmaz: her konu aramasında yinelenen not okunmaz olur.
   else if (zarf.sonuclar.length >= (girdi.boyut ?? VARSAYILAN_BOYUT) && !zarf.sonuclar.some(yalnizArsivden)) zarf.sorgu_yorumu.notlar = zarf.sorgu_yorumu.notlar.filter((n) => n !== METIN_SICAKTA_NOTU);
+  if (canliSorulmadi) zarf.sorgu_yorumu.notlar = [CANLI_SORULMADI_NOTU, ...zarf.sorgu_yorumu.notlar.filter((n) => n !== KAYNAKLAR_ARASI_TEKRAR_NOTU && n !== arsivToplamNotu(1))];
   const ogeler = parcalar.flatMap((p) => (p.tamam ? p.ogeler : []));
   // Arşiv-only (canlıda dönmeyen) sonuçlardan, sıcak anahtarı künye kimliğinden FARKLI (türetilen `tr://` adresi) olanların künyesi de önbelleğe girer (sunum alanları atılmış): `karar_getir{kimlik}` bu künyeden sıcak anahtarına
   // ulaşır. Sıcak anahtarı künye kimliğinin kendisi olanlar doğrudan bulunur, canlıda dönenleri canlı yazar: ikisi de yazılmaz (KV yazma/okuma maliyeti yalnız gereken künyeler için). Canlı künye aynı kimlikte kazanır.
-  // Sınır: önbellek 30 gün tutar; süresi dolunca `kimlik` ile çağrı canlıya düşer ve canlı yoksa `KIMLIK_ARSIV_NOTU` düşer (`tr_uri` ile çağrı her zaman çalışır).
+  // Sınır: önbellek 30 gün tutar; süresi dolunca belge numarası soğuk künyede de olmayan `kimlik` ile çağrı canlıya düşer ve canlı yoksa `KIMLIK_ARSIV_NOTU` düşer (`tr_uri` ile çağrı her zaman çalışır).
   const arsivOnly = new Set(zarf.sonuclar.flatMap((o) => (o.tip === "karar" && yalnizArsivden(o) ? [o.kimlik] : [])));
   const arsivKunyeleri = (arsiv?.ogeler ?? []).flatMap((o) => {
     const k = onbellegeUygunKunye(o);
@@ -1595,7 +1636,8 @@ export async function federasyonAra(ctx: FederasyonBaglami, g: KararAraGirdisi):
 
 type KimlikAyrisimi =
   | { tur: "yargitay"; kimlik: string; uuid: string }
-  | { tur: "bedesten"; kimlik: string; id: string }
+  /** `mahkeme`: kimlik `danistay:<no>` yazıldı; canlıda aynı numarayla Bedesten'den açılır (önbellek anahtarı da `bedesten:<no>`dur). */
+  | { tur: "bedesten"; kimlik: string; id: string; mahkeme?: "Danıştay" }
   | { tur: "aym"; kimlik: string; tip: (typeof AYM_TIPLERI)[number]; uuid: string }
   /** KVKK Kurul kararı (`kvkk:<yıl>-<sıra>`, `kvkk:s<sayfa_no>`, `tr://kurul/kvkk/...`, karar sayfası): kimlik KANONİKTİR (önbellek anahtarı). */
   | { tur: "kvkk"; kimlik: string; hedef: KvkkKararKimligi }
@@ -1626,6 +1668,7 @@ function kimlikAyristir(kimlik: string, manifestler: FederasyonManifestleri): Ki
   if (korpus !== null) return { tur: "korpus", kimlik, corpusId: korpus.corpusId };
   if ((m = /^yargitay:([A-Za-z0-9-]{1,64})$/.exec(kimlik))) return { tur: "yargitay", kimlik, uuid: m[1]! };
   if ((m = /^bedesten:([A-Za-z0-9_-]{1,64})$/.exec(kimlik))) return { tur: "bedesten", kimlik, id: m[1]! };
+  if ((m = /^danistay:([0-9]{1,20})$/.exec(kimlik))) return { tur: "bedesten", kimlik: `bedesten:${m[1]}`, id: m[1]!, mahkeme: "Danıştay" };
   if ((m = /^aym:(NormDenetimi|BireyselBasvuru):([A-Za-z0-9-]{1,64})$/.exec(kimlik))) {
     return { tur: "aym", kimlik, tip: m[1] as (typeof AYM_TIPLERI)[number], uuid: m[2]! };
   }
@@ -1636,7 +1679,7 @@ function kimlikAyristir(kimlik: string, manifestler: FederasyonManifestleri): Ki
   const veri = kimligininVeriKaynagi(kimlik, manifestler);
   if (veri !== null) throw new GirdiHatasi([`kimlik: karar değil, resmî veri kimliğidir; resmi_veri aracıyla isteyin, kaynak: "${veri}"`]);
   throw new GirdiHatasi([
-    duzeyMetni(manifestler, "kimlik: biçim tanınmadı; yargitay:<uuid>, bedesten:<id>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, kvkk:<yıl>-<karar_no>, uyusmazlik:<esas yılı>-<esas no>[:<karar yılı>-<karar no>], kurum_karari_ara'nın verdiği kimlik (cigm:5-2, tbb:2026-907 …) ya da korpus:<kaynak>:<belge_kimligi> olmalı"),
+    duzeyMetni(manifestler, "kimlik: biçim tanınmadı; yargitay:<uuid>, bedesten:<id>, danistay:<no>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, kvkk:<yıl>-<karar_no>, uyusmazlik:<esas yılı>-<esas no>[:<karar yılı>-<karar no>], kurum_karari_ara'nın verdiği kimlik (cigm:5-2, tbb:2026-907 …) ya da korpus:<kaynak>:<belge_kimligi> olmalı"),
   ]);
 }
 
@@ -1968,7 +2011,7 @@ function birimeUyar(k: KararKunyesi, ayr: TrUri): boolean {
 export function esasVeDaireyeUyar(k: Sonuc, ayr: TrUri): k is KararKunyesi {
   if (k.tip !== "karar") return false;
   const esas = numaraAyir(ayr.parcalar["esas"] ?? ayr.parcalar["no"]);
-  const esasAday = numaraAyir(k.esas_no);
+  const esasAday = numaraAyir(esasNormal(k.esas_no, k.daire ?? ""));
   if (esas === null || esasAday === null || esas.yil !== esasAday.yil || esas.sira !== esasAday.sira) return false;
   return ayr.tur === "aym" ? k.tur === (ayr.parcalar["tip"] === "norm" ? "AYM_NORM" : "AYM_BIREYSEL") : birimeUyar(k, ayr);
 }
@@ -2155,7 +2198,7 @@ async function arsivdenGetir(
   const bekleyen: Promise<void>[] = [];
   const a = await arsivdenKararGetir(
     ab,
-    { kimlik: kimlik === null ? null : kimlik.kimlik, uri, kunye },
+    { kimlik: kimlik === null ? null : kimlik.kimlik, uri, kunye, ...(kimlik?.tur === "bedesten" && kimlik.mahkeme !== undefined ? { mahkeme: kimlik.mahkeme } : {}) },
     {
       imlecSha,
       arkaPlan: (is) => {
@@ -2225,8 +2268,10 @@ function getirZarfi(sorgu: Record<string, unknown>, gidis: Gidis, simdi: number,
   return { zarf: Zarf.parse({ ...taslak, agent_action_hint: ajanIpucu({ durum: taslak.durum, uyari, kaynaklar_durumu: kaynaklarDurumu, kapsam_notu: taslak.kapsam_notu }) }), belge };
 }
 
-/** `kimlik`le gelen istek arşivde künye önbelleği olmadan çözülemedi ve canlı da vermedi: arşivdeki karar `tr_uri` ile bulunabilir. */
-export const KIMLIK_ARSIV_NOTU = "kimlik arşivde yalnız künye önbelleğiyle (30 gün) çözülür ve bu kimlik için önbellek boş: karar arşivde olabilir, tr_uri ile yeniden deneyin";
+/** `kimlik`le gelen isteğin künyesi önbellekte yok, arşivde de çözülemedi ve canlı vermedi: arşivdeki karar `tr_uri` ile bulunabilir (sıcakta yalnız adresiyle durabilir). */
+export const KIMLIK_ARSIV_NOTU = "bu kimlik arşivde çözülemedi (künyesi önbellekte yok): karar arşivde olabilir, tr_uri ile ya da karar_ara'da esas_no ile yeniden deneyin";
+/** `danistay:<no>` istendi, o numaradaki karar başka mahkemenin. */
+const baskaMahkemeNotu = (id: string, mahkeme: string): string => `danistay:${id} istendi, bu belge numarasındaki kararın mahkemesi ${mahkeme}: istediğiniz karar olmayabilir`;
 
 const KIMLIK_ARSIV_OKUNAMADI_NOTU = "künye önbelleği okunamadı: karar arşivde olabilir, yeniden deneyin ya da tr_uri verin";
 
@@ -2284,8 +2329,12 @@ export async function kararGetir(ctx: FederasyonBaglami, k: KararKimligi, secene
     else if (kimlikAyr !== null && kimlikAyr.tur === "korpus") sonuc = korpusBulunamadi(gidis, ab !== null, imlecUyusmadi);
     else if (kimlikAyr !== null) sonuc = await metinGetir(canli, butce, gidis, kimlikAyr, bilinenKunye);
     else sonuc = await uriIleGetir(canli, butce, gidis, uri!, uriAyr!);
-    // `kimlik` ile gelen istek arşivde künye önbelleği olmadan çözülemez ve canlı da vermediyse: kararın arşivde `tr_uri` ile bulunabileceği açıkça söylenir (Görev 12a yeniden inceleme, M-R1).
-    if (!sonuc.tamam && ab !== null && arsivdenGelen === null && kimlikAyr !== null && kimlikAyr.tur !== "korpus" && bilinenKunye === null) gidis.notlar.push(arsivNotu);
+    // Künyesi önbellekte olmayan `kimlik` arşivde çözülemedi ve canlı da vermediyse: kararın arşivde `tr_uri` ile bulunabileceği açıkça söylenir (Görev 12a yeniden inceleme, M-R1). İmleç uyuşmadıysa karar arşivde bulunmuştur.
+    if (!sonuc.tamam && ab !== null && arsivdenGelen === null && kimlikAyr !== null && kimlikAyr.tur !== "korpus" && bilinenKunye === null && !imlecUyusmadi) gidis.notlar.push(arsivNotu);
+    if (sonuc.tamam && kimlikAyr?.tur === "bedesten" && kimlikAyr.mahkeme !== undefined && sonuc.belge?.kunye?.tip === "karar" && sonuc.belge.kunye.mahkeme !== kimlikAyr.mahkeme) {
+      uyariEkle(gidis, "eslesme_belirsiz");
+      notEkle(gidis, baskaMahkemeNotu(kimlikAyr.id, sonuc.belge.kunye.mahkeme));
+    }
     const dondu = getirZarfi({ ...girdi }, gidis, saatAl(ctx).simdi(), sonuc);
     return imlecUyusmadi && !sonuc.tamam ? { ...dondu, imlecUyusmadi: true } : dondu;
   } finally {

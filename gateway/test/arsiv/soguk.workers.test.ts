@@ -12,11 +12,11 @@ import {
   KORPUS_ARAMA_SAYFASI,
   KORPUS_KAYNAKLARI,
   KORPUS_LINK_KURALI,
-  SOGUK_DAIRESIZ_ARALIK_GUN,
   SOGUK_FILTRE_AZAMI_KARAKTER,
   SOGUK_SINIR_AZAMI,
   SogukSorguHatasi,
   daireNormal,
+  esasNormal,
   korpusKunyesi,
   sogukKarariGetir,
   sogukKunyeAra,
@@ -241,7 +241,12 @@ describe("sogukKunyeAra", () => {
       ["daire+source+tarih", { daire: "3. H.D.", source: "yargitay", ...aralik }, "USING INDEX kunye_daire_esas (daire_normal=?)"],
       ["source+tarih", { source: "yargitay", ...aralik }, "USING INDEX kunye_tarih (source=? AND karar_tarihi>? AND karar_tarihi<?)"],
       ["tarih (tüm kaynaklar)", aralik, "USING INDEX kunye_tarih (source=? AND karar_tarihi>? AND karar_tarihi<?)"],
-      ["tarih+esas (dairesiz)", { ...aralik, esas_no: "2023/567" }, "USING INDEX kunye_tarih"],
+      ["dairesiz esas", { esas_no: "2023/567" }, "USING INDEX kunye_daire_esas (daire_normal=? AND esas_no=?)"],
+      ["dairesiz karar", { karar_no: "2024/42" }, "USING INDEX kunye_daire_karar (daire_normal=? AND karar_no=?)"],
+      ["dairesiz esas+karar", { esas_no: "2023/567", karar_no: "2024/42" }, "USING INDEX kunye_daire_esas (daire_normal=? AND esas_no=?)"],
+      ["dairesiz esas+tarih+source", { ...aralik, source: "yargitay", esas_no: "2023/567" }, "USING INDEX kunye_daire_esas (daire_normal=? AND esas_no=?)"],
+      ["kurul+esas", { daire: "HGK", esas_no: "2017/(7)22-2122" }, "USING INDEX kunye_daire_esas (daire_normal=? AND esas_no=?)"],
+      ["kurul+esas+karar", { daire: "HGK", esas_no: "2017/2122", karar_no: "2020/5" }, "USING INDEX kunye_daire_esas (daire_normal=? AND esas_no=?)"],
     ];
     for (const [ad, f, beklenen] of vakalar) {
       const p = await plan(f);
@@ -253,9 +258,12 @@ describe("sogukKunyeAra", () => {
   test("kaynaklar: dairesiz sorgu yalnız verilen kaynakları tarar ve dizinde kalır; `source` ya da daire varken yok sayılır", async () => {
     const aralik = { tarih_bas: "2024-01-01", tarih_bit: "2024-12-31" };
     for (const kaynaklar of [["yargitay", "danistay"], ["emsal"], ["aym_norm", "aym_bb"]] as const) {
-      for (const f of [aralik, { ...aralik, esas_no: "2023/567" }]) {
+      for (const [f, dizin] of [
+        [aralik, "USING INDEX kunye_tarih (source=? AND karar_tarihi>? AND karar_tarihi<?)"],
+        [{ ...aralik, esas_no: "2023/567" }, "USING INDEX kunye_daire_esas (daire_normal=? AND esas_no=?)"],
+      ] as const) {
         const p = await plan({ ...f, kaynaklar });
-        expect(p, kaynaklar.join("+")).toContain("USING INDEX kunye_tarih (source=? AND karar_tarihi>? AND karar_tarihi<?)");
+        expect(p, kaynaklar.join("+")).toContain(dizin);
         expect(p).not.toMatch(/\bSCAN kunye\b/);
       }
       expect(sogukSorguKur({ ...aralik, kaynaklar }, 10)!.bag).toEqual([...kaynaklar, "2024-01-01", "2024-12-31", 10]);
@@ -277,7 +285,7 @@ describe("sogukKunyeAra", () => {
     for (const [ad, kurul] of [["İDDK", "idare"], ["DANIŞTAY İDARİ DAVA DAİRELERİ KURULU", "idare"], ["VDDK", "vergi"], ["DANIŞTAY VERGİ DAVA DAİRELERİ KURULU", "vergi"]] as const) {
       expect(sogukSorguKur({ daire: ad }, 5)!.bag, ad).toEqual([`${kurul}-dava-daireleri-kurulu`, `danistay-${kurul}-dava-daireleri-kurulu`, 5]);
     }
-    for (const daire of ["9. Hukuk Dairesi", "15. Ceza Dairesi", "HGK", "Yargıtay 15. Daire Başkanlığı", "Danıştay 9. Hukuk Dairesi", "İstanbul Bölge İdare Mahkemesi 5. İdare Dava Dairesi", "Birinci Bölüm"]) {
+    for (const daire of ["9. Hukuk Dairesi", "15. Ceza Dairesi", "Yargıtay 15. Daire Başkanlığı", "Danıştay 9. Hukuk Dairesi", "İstanbul Bölge İdare Mahkemesi 5. İdare Dava Dairesi", "Birinci Bölüm"]) {
       const s = sogukSorguKur({ daire, esas_no: "2017/609" }, 5)!;
       expect(s.sql, daire).toContain("INDEXED BY kunye_daire_esas WHERE daire_normal = ?1 AND esas_no = ?2 LIMIT ?3");
       expect(s.bag, daire).toEqual([daireNormal(daire), "2017/609", 5]);
@@ -376,6 +384,85 @@ describe("sogukKunyeAra", () => {
     expect(await sogukKunyeAra(baglam(), { tarih_bas: "2024-04-01", tarih_bit: "2024-03-01" }, 10)).toEqual([]);
   });
 
+  /** `daireler` × `adet` künye, tek ekleme isteğiyle: her daire `2021/1`…`2021/<adet>` esaslarını taşır. */
+  async function cokDaire(daireler: readonly string[], adet: number): Promise<void> {
+    const satirlar = daireler.flatMap((d, i) => Array.from({ length: adet }, (_, j) => [`yargitay:${100_000 + i * 1000 + j}`, d, `2021/${j + 1}`, `2022/${j + 1}`]));
+    for (let i = 0; i < satirlar.length; i += 1000)
+      await SOGUK.prepare(
+        `INSERT INTO kunye (corpus_id, source, daire, daire_normal, esas_no, karar_no, karar_tarihi, metin_uzunlugu, maskeli_sayisi, paket, ofset, uzunluk, raw_sha256)
+         SELECT value ->> 0, 'yargitay', value ->> 1, value ->> 1, value ->> 2, value ->> 3, '2022-05-05', 10, 0, 'yok', 0, 20, '0' FROM json_each(?1)`,
+      )
+        .bind(JSON.stringify(satirlar.slice(i, i + 1000)))
+        .run();
+  }
+
+  test("dairesiz numara bütün daire adlarında dizinle aranır: iki numara birlikte tutar; tarih ve kaynak süzer; baştaki sıfır bugünkü kurala uyar", async () => {
+    await veriKur();
+    const ara = async (f: SogukKunyeFiltresi) => kimlikler(await sogukKunyeAra(baglam(), f, 50));
+    expect(await ara({ esas_no: "2023/567" })).toEqual(["yargitay:1001", "yargitay:1003"]);
+    expect(await ara({ karar_no: "2024/42" })).toEqual(["yargitay:1001", "yargitay:1003"]);
+    for (const esas_no of ["2023/0567", "2023-567", " 2023 / 567 "]) expect(await ara({ esas_no, karar_no: "2024/042" }), esas_no).toEqual(["yargitay:1001", "yargitay:1003"]);
+    expect(await ara({ esas_no: "2023/567", karar_no: "2024/43" })).toEqual([]); // iki numara iki ayrı kararın
+    expect(await ara({ esas_no: "2023/567", tarih_bas: "2024-03-17" })).toEqual(["yargitay:1003"]);
+    expect(await ara({ esas_no: "2023/567", tarih_bit: "2024-03-15" })).toEqual(["yargitay:1001"]);
+    expect(await ara({ esas_no: "2022/9", kaynaklar: ["yargitay"] })).toEqual([]);
+    expect(await ara({ esas_no: "2022/9", kaynaklar: ["yargitay", "danistay"] })).toEqual(["danistay:55"]);
+    expect(await ara({ karar_no: "2023/8", source: "danistay" })).toEqual(["danistay:55"]);
+    expect(await ara({ esas_no: "2010/1" })).toEqual(["aym_norm:u-2"]); // adsız daire (`daire_normal = ''`) de taranır
+    expect(await ara({ esas_no: "1999/1" })).toEqual([]);
+    await SOGUK.prepare("DELETE FROM kunye").run();
+    expect(await ara({ esas_no: "2023/567" })).toEqual([]); // boş dizin
+  });
+
+  test("dairesiz numara: okunan satır künye sayısıyla değil daire sayısıyla artar ve okuma tahminini aşmaz", async () => {
+    const adlar = [...Array.from({ length: 93 }, (_, i) => `${i + 1}-daire`), "hukuk-genel-kurulu", "ceza-genel-kurulu"];
+    await cokDaire(adlar, 60);
+    const oku = async (f: SogukKunyeFiltresi) => {
+      const s = sogukSorguKur(f, 100)!;
+      const r = await SOGUK.prepare(s.sql).bind(...s.bag).all();
+      return { adet: r.results.length, okunan: r.meta.rows_read as number, tahmin: s.okumaTahmini };
+    };
+    for (const f of [{ esas_no: "2021/7" }, { karar_no: "2022/7" }, { esas_no: "2021/7", karar_no: "2022/7" }]) {
+      const { adet, okunan, tahmin } = await oku(f);
+      expect(adet, JSON.stringify(f)).toBe(95);
+      expect(okunan, JSON.stringify(f)).toBeLessThan(6 * 95); // 5.700 künye var
+      expect(okunan).toBeLessThan(tahmin);
+    }
+    expect((await oku({ esas_no: "1990/7" })).okunan).toBeLessThan(5 * 95);
+  });
+
+  // HGK ve CGK kararı esas numarasının ortasına dairesini de yazar; arşivin künyesi yazmaz.
+  test("genel kurul: soruda «2017/(7)22-2122» arşivdeki «2017/2122»dir; başka dairede yazım değişmez", async () => {
+    await kunyeleriEkle([
+      ornekKunye(1, { corpus_id: "yargitay:1", daire: "Hukuk Genel Kurulu", esas_no: "2017/2122", karar_no: "2020/5" }),
+      ornekKunye(2, { corpus_id: "yargitay:2", daire: "Hukuk Genel Kurulu", esas_no: "2017/212", karar_no: "2020/6" }),
+      ornekKunye(3, { corpus_id: "yargitay:3", daire: "Ceza Genel Kurulu", esas_no: "2017/2122", karar_no: "2019/5" }),
+      ornekKunye(4, { corpus_id: "yargitay:4", daire: "9. Hukuk Dairesi", esas_no: "2017/2122", karar_no: "2018/5" }),
+      ornekKunye(5, { corpus_id: "yargitay:5", daire: "9. Hukuk Dairesi", esas_no: "2017/22-2122", karar_no: "2018/6" }),
+      ornekKunye(6, { corpus_id: "yargitay:6", daire: "Hukuk Genel Kurulu", esas_no: "2018/2122", karar_no: "2020/5" }),
+    ]);
+    const ara = async (f: SogukKunyeFiltresi) => kimlikler(await sogukKunyeAra(baglam(), f, 50));
+    for (const esas_no of ["2017/2122", "2017/(7)22-2122", "2017/22-2122"]) {
+      expect(await ara({ daire: "HGK", esas_no }), esas_no).toEqual(["yargitay:1"]);
+      expect(await ara({ daire: "Hukuk Genel Kurulu", esas_no, karar_no: "2020/5", source: "yargitay" }), esas_no).toEqual(["yargitay:1"]);
+    }
+    expect(await ara({ daire: "CGK", esas_no: "2017/16.MD-2122" })).toEqual(["yargitay:3"]);
+    expect(await ara({ daire: "HGK", esas_no: "2017/212" })).toEqual(["yargitay:2"]);
+    expect(await ara({ esas_no: "2017/2122" })).toEqual(["yargitay:1", "yargitay:3", "yargitay:4"]);
+    expect(await ara({ esas_no: "2017/2122", karar_no: "2019/5" })).toEqual(["yargitay:3"]);
+    expect(await ara({ daire: "9. HD", esas_no: "2017/2122" })).toEqual(["yargitay:4"]);
+    expect(await ara({ daire: "9. HD", esas_no: "2017/22-2122" })).toEqual(["yargitay:5"]);
+    expect(esasNormal("2017/(7)22-02122", "HGK")).toBe("2017/2122");
+    expect(esasNormal("2017/(7)22-2122", "9. Hukuk Dairesi")).toBe("2017/(7)22-2122");
+    expect(esasNormal("2017/0609", "9. Hukuk Dairesi")).toBe("2017/609");
+    expect(esasNormal("2017/000", "HGK")).toBe("2017/0");
+    for (const uzun of [`2017/${"0".repeat(200_000)}x`, `2017/(7)22-${"0".repeat(200_000)}x`]) {
+      const t = performance.now();
+      expect(esasNormal(uzun, "HGK")).toBe(uzun);
+      expect(performance.now() - t).toBeLessThan(500);
+    }
+  });
+
   test("sinir_uygulanir_ve_azami_degere_kirpilir", async () => {
     const liste = Array.from({ length: SOGUK_SINIR_AZAMI + 20 }, (_, i) => ornekKunye(i, { esas_no: `2023/${i}`, karar_tarihi: "2024-05-05" }));
     for (let i = 0; i < liste.length; i += 40) await SOGUK.batch(liste.slice(i, i + 40).map((k) => SOGUK.prepare("INSERT INTO kunye (corpus_id, source, daire, daire_normal, esas_no, karar_no, karar_tarihi, metin_uzunlugu, maskeli_sayisi, paket, ofset, uzunluk, raw_sha256) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)").bind(k.corpus_id, k.source, k.daire, daireNormal(k.daire), k.esas_no, k.karar_no, k.karar_tarihi, k.metin_uzunlugu, k.maskeli_sayisi, k.paket, k.ofset, k.uzunluk, k.raw_sha256)));
@@ -399,18 +486,12 @@ describe("sogukKunyeAra", () => {
   });
 
   test("desteklenmeyen_birlesimler_dizinsiz_taramaya_donmez", async () => {
-    const yil2 = { tarih_bas: "2022-01-01", tarih_bit: "2023-12-31" };
     const reddedilen: Array<[string, SogukKunyeFiltresi, SogukSorguHatasi["neden"]]> = [
       ["bos", {}, "bos_filtre"],
       ["yalniz_bosluk", { daire: "  ", esas_no: "" }, "bos_filtre"],
-      ["yalniz_esas", { esas_no: "2023/567" }, "dizin_yok"],
-      ["yalniz_karar", { karar_no: "2024/42" }, "dizin_yok"],
       ["yalniz_kaynak", { source: "yargitay" }, "dizin_yok"],
-      ["kaynak+esas", { source: "yargitay", esas_no: "2023/567" }, "dizin_yok"],
       ["tek_uclu_tarih_dairesiz_bas", { tarih_bas: "2024-01-01" }, "dizin_yok"],
       ["tek_uclu_tarih_dairesiz_bit", { tarih_bit: "2024-01-01" }, "dizin_yok"],
-      ["dairesiz_esas_genis_aralik", { ...yil2, esas_no: "2023/567" }, "tarih_araligi_genis"],
-      ["dairesiz_karar_genis_aralik", { ...yil2, karar_no: "2024/1" }, "tarih_araligi_genis"],
       ["gecersiz_tarih_ay", { daire: "3. HD", tarih_bas: "2024-13-01" }, "tarih_gecersiz"],
       ["gecersiz_tarih_gun", { daire: "3. HD", tarih_bit: "2023-02-29" }, "tarih_gecersiz"],
       ["gecersiz_tarih_bicim", { daire: "3. HD", tarih_bas: "15.03.2024" }, "tarih_gecersiz"],
@@ -422,12 +503,8 @@ describe("sogukKunyeAra", () => {
       expect((hata as SogukSorguHatasi).neden, ad).toBe(neden);
       expect(sogukSorguDestekleniyorMu(f), ad).toBe(false);
     }
-    // sınırda kalan aralık kabul edilir (dairesiz + esas): ardışık iki uç arasındaki fark en çok 366 gün.
-    expect(SOGUK_DAIRESIZ_ARALIK_GUN).toBe(366);
-    expect(sogukSorguDestekleniyorMu({ esas_no: "2023/1", tarih_bas: "2023-01-01", tarih_bit: "2024-01-02" })).toBe(true); // 366 gün
-    expect(sogukSorguDestekleniyorMu({ esas_no: "2023/1", tarih_bas: "2023-01-01", tarih_bit: "2024-01-03" })).toBe(false); // 367 gün
-    // desteklenenler
-    for (const f of [{ daire: "3. HD" }, { daire: "3. HD", esas_no: "2023/1" }, { source: "yargitay", tarih_bas: "2024-01-01", tarih_bit: "2024-01-02" }, { tarih_bas: "2024-01-01", tarih_bit: "2025-01-01" }]) {
+    // desteklenenler: numara dairesiz de, tek uçlu ya da geniş tarihle de dizinle aranır
+    for (const f of [{ esas_no: "2023/1" }, { karar_no: "2024/42" }, { source: "yargitay", esas_no: "2023/567" }, { esas_no: "2023/1", tarih_bas: "2023-01-01" }, { karar_no: "2024/1", tarih_bas: "2013-01-01", tarih_bit: "2024-01-03" }, { daire: "3. HD" }, { daire: "3. HD", esas_no: "2023/1" }, { source: "yargitay", tarih_bas: "2024-01-01", tarih_bit: "2024-01-02" }, { tarih_bas: "2024-01-01", tarih_bit: "2025-01-01" }]) {
       expect(sogukSorguDestekleniyorMu(f), JSON.stringify(f)).toBe(true);
     }
     // sınır geçersiz

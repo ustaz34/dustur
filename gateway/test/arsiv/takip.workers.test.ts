@@ -439,6 +439,10 @@ describe("rg_fihrist_kalemleri_sicaga", () => {
     expect(g("Kanun Hükmünde Kararname")).toBe("khk");
     expect(g("Sentetik Kanun Hükmünde Kararnamenin Değiştirilmesi Hakkında Kanun")).toBe("kanun"); // son sözcük kanun
     expect(g("Cumhurbaşkanlığı Kararnamesi (Sayı: 12)")).toBe("cbk");
+    // adında KHK geçen Cumhurbaşkanlığı kararnamesi KHK, adında Cumhurbaşkanlığı geçen KHK da kararname değildir: son söz belirler
+    expect(g("Bazı Kanun Hükmünde Kararnamelerin Yürürlükten Kaldırılmasına Dair Cumhurbaşkanlığı Kararnamesi")).toBe("cbk");
+    expect(g("Cumhurbaşkanlığı Genel Sekreterliği Teşkilatı Hakkında Kanun Hükmünde Kararname")).toBe("khk");
+    expect(g("Kanun Hükmünde Kararname (KHK/700)")).toBe("khk");
     expect(g("Sentetik Yönetmeliği")).toBe("yonetmelik");
     expect(g("Sentetik Yönetmeliğinde Değişiklik Yapılmasına Dair Yönetmelik")).toBe("yonetmelik");
     expect(g("Sentetik Gümrük Tebliği (Seri No: 3)")).toBe("teblig");
@@ -1166,6 +1170,7 @@ describe("RG kalem metni: hamYazVeKuyrukla", () => {
     expect(kuyruk.gonderilen).toEqual([]);
 
     await sonGunKoy("2026-12-19");
+    await durumYaz(TAKIP_HATALAR_ADI, {}); // içeriği okunamayan metin haftaya kalmıştı
     const sorun = new SahteBekci().ayarla("resmi_gazete/fihrist", fihristYaniti([k1])).ayarla("resmi_gazete/kalem_getir", { tamam: false, sebep: "zaman_asimi" });
     const s2 = await calistir(sorun, { manifestler: AKTIF });
     expect(s2.uyarilar).toContain("takip_istek_hatasi:zaman_asimi");
@@ -3507,6 +3512,24 @@ describe("K7: okunamayan gün sonraki günleri bekletmez, atlanmaz da: ayrı lis
     expect(son.sonuc.uyarilar).not.toContain("takip_fihrist_okunamadi");
   });
 
+  test.each(["gunler_okunamadi", "eski_gunler"])("404 veren bekleyen gün beş geceden sonra haftada bir istenir, «yok» diye kapanmaz; sayfa gelince okunur (%s)", async (liste) => {
+    const E = "2026-12-24";
+    const bekler = async (): Promise<Govde[]> => (liste === "eski_gunler" ? (await durumOku(TAKIP_SON_OZET_ADI)).eski_gunler : (await hatalar()).gunler_okunamadi);
+    await sonGunKoy("2026-12-31");
+    if (liste === "eski_gunler") await durumYaz(TAKIP_SON_OZET_ADI, { kural: 2, eski_gunler: [{ gun: E, bilinen: [] }] });
+    else await durumYaz(TAKIP_HATALAR_ADI, { gunler_okunamadi: [{ gun: E }] });
+    const istenen: string[] = [];
+    let bugun = "2027-01-02";
+    for (; bugun <= "2027-01-22"; bugun = gunEkle(bugun, 1)) if ((await gecele(bugun, { [E]: { tamam: false, sebep: "http_404" } })).gunler.includes(E)) istenen.push(bugun);
+    expect(istenen).toEqual(["2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05", "2027-01-06", "2027-01-13", "2027-01-20"]);
+    expect((await bekler()).map((g) => g.gun)).toEqual([E]);
+    expect((await hatalar()).gunler_yok).toEqual([]);
+    for (; bugun <= "2027-01-28"; bugun = gunEkle(bugun, 1)) await gecele(bugun, {});
+    expect(await bekler()).toEqual([]);
+    expect((await rgSatirlari()).map((s) => s.kimlik)).toContain(`tr://rg/${E}/1`);
+    expect(Object.keys((await hatalar()).sayac).filter((a) => /^(?:gun|yok):/.test(a))).toEqual([]);
+  }, 60_000);
+
   test("bekleyen günün yine okunamaması geceyi durdurmaz: kalem metnine pay kalır; kaynak hatası veren sayfa da sona geçer, ayrı sayılır", async () => {
     await sonGunKoy("2027-01-01");
     await durumYaz(TAKIP_HATALAR_ADI, { sayac: { "gun:2026-12-30": { n: 4, gece: "2027-01-01" } }, gunler_okunamadi: [{ gun: "2026-12-30" }, { gun: "2026-12-29" }, { gun: "2026-12-28" }] });
@@ -3624,7 +3647,7 @@ test("takip:hatalar geriye uyumludur: canlıdaki eski kayıt (yeni listeler yok)
   const b = new SahteBekci().ayarla("resmi_gazete/fihrist", { tamam: false, sebep: "ayristirma_kaymasi" }).ayarla("bedesten/mevzuat_turleri", turlerYaniti(turTablosu("T0")));
   const sonuc = await calistir(b, { simdi: gece(1) });
   expect(sonuc.uyarilar).not.toContain("takip_durum_bozuk");
-  expect(await durumOku(TAKIP_HATALAR_ADI)).toEqual({ ...eski, sayac: { ...eski.sayac, "gun:2026-12-20": { n: 1, gece: "2026-12-21" } }, gunler_okunamadi: [{ gun: "2026-12-20" }], islenmeyen: [], bakilamayan: [], metin_bekler: [] });
+  expect(await durumOku(TAKIP_HATALAR_ADI)).toEqual({ ...eski, sayac: { ...eski.sayac, "gun:2026-12-20": { n: 1, gece: "2026-12-21" } }, gunler_okunamadi: [{ gun: "2026-12-20" }], islenmeyen: [], anlasilamayan: [], bakilamayan: [], metin_bekler: [], metin_birakilan: [] });
 });
 
 describe("K5 ek (gerçek on iki kanunla ölçüldü): adın içindeki ayraç ve kararnameyi kabul eden kanun", () => {
@@ -4203,12 +4226,12 @@ describe("adında «değişiklik» geçmeyen kanunun son maddelerinde değiştir
     expect((await duzeltmeGecesi(3, o)).nolar).toEqual([]);
   });
 
-  test("Aşama C'ye pay kalmadıysa değiştirdikleri, kanunun kaynakta zaten okunan metninden çıkarılır: Resmî Gazete'ye istek gitmez", async () => {
+  test("Aşama C'ye pay kalmadıysa değiştirdikleri, kanunun kaynakta zaten okunan metninden çıkarılır; Resmî Gazete'deki metni arşiv için sonraki gece istenir", async () => {
     await durumYaz(TAKIP_SON_GUN_ADI, { gun: "2026-12-15" }); // 16–20 Aralık: beş fihrist, kalem metnine pay yok
     const o = { basliklar: [BASLIK], kanunlar: KANUNLAR, adlar: [KENDISI], ek: await kaynakMetni(KAYNAK) };
     const geceler = [];
     for (const n of [1, 2]) geceler.push(await duzeltmeGecesi(n, o));
-    expect(geceler.map((g) => [g.sonuc.istek, g.b.sayi("resmi_gazete/kalem_getir"), g.nolar])).toEqual([[10, 0, ["2547"]], [expect.any(Number), 0, ["5809"]]]); // ilk gecenin on isteği doldu
+    expect(geceler.map((g) => [g.sonuc.istek, g.b.sayi("resmi_gazete/kalem_getir"), g.nolar])).toEqual([[10, 0, ["2547"]], [expect.any(Number), 1, ["5809"]]]); // ilk gecenin on isteği doldu
     expect(await sicakBelgeGetir(ab, "tr://kanun/7603")).not.toBeNull();
     expect((await sicakBelgeGetir(ab, "tr://kanun/2547"))?.metin).toContain("7603/19 md.");
     expect([await kuyruktakiler(), await bulunamayanlar()]).toEqual([[], []]);
@@ -4503,6 +4526,7 @@ describe("y-1: uluslararası anlaşmayı uygun bulan kanun başka kanun değişt
     ["katılmamızın uygun bulunduğuna", "7603 Sentetik Hakların Korunması Sözleşmesine Katılmamızın Uygun Bulunduğuna Dair Kanun"],
     ["uygun bulunması hakkında", "7603 Sentetik Protokolün Onaylanmasının Uygun Bulunması Hakkında Kanun"],
     ["adında anlaşmanın değişikliği de geçen", `7603 ${NOTALAR}`],
+    ["adında anlaşmanın değişikliği geçen, numarasız", NOTALAR],
   ])("%s kanun hiç girmezse haftada bir aranır, kayda geçmez", async (_ad, baslik) => {
     expect(await geceler(62, baslik)).toEqual([1, 2, 3, 10, 17, 24, 31, 38, 45, 52, 59, 60]);
     expect([await bulunamayanlar(), await kuyruktakiler()]).toEqual([[], []]);
@@ -4511,6 +4535,14 @@ describe("y-1: uluslararası anlaşmayı uygun bulan kanun başka kanun değişt
   test("kaynağa geç girince arşive alınır", async () => {
     await geceler(9, `7603 ${ANLASMA}`);
     await geceler(12, `7603 ${ANLASMA}`, { adlar: [bedestenKunyesi({ id: "k7603", no: "7603", ad: ANLASMA })] });
+    expect(await sicakBelgeGetir(ab, "tr://kanun/7603")).not.toBeNull();
+    expect([await bulunamayanlar(), await kuyruktakiler()]).toEqual([[], []]);
+  });
+
+  test("numarasız başlıkta, adında anlaşmanın değişikliği geçse de yayım günü tutan kanun arşive alınır; başka günde yayımlanan adaş alınmaz", async () => {
+    await geceler(9, NOTALAR, { adlar: [bedestenKunyesi({ id: "k7002", no: "7002", ad: NOTALAR, rg: "2024-01-10" })] });
+    expect(await sicakBelgeGetir(ab, "tr://kanun/7002")).toBeNull();
+    await geceler(12, NOTALAR, { adlar: [bedestenKunyesi({ id: "k7603", no: "7603", ad: NOTALAR })] });
     expect(await sicakBelgeGetir(ab, "tr://kanun/7603")).not.toBeNull();
     expect([await bulunamayanlar(), await kuyruktakiler()]).toEqual([[], []]);
   });
@@ -4524,6 +4556,120 @@ describe("y-1: uluslararası anlaşmayı uygun bulan kanun başka kanun değişt
   test("öbür yeni kanun bulunamazsa kaydı yine açılır", async () => {
     await geceler(3, "7603 Sentetik Uygun Bulma Usulüne Dair Kanun");
     expect((await durumOku(TAKIP_HATALAR_ADI)).bulunamayan).toEqual([{ id: "rg:20261220-1", gun: GUN, kendi: true }]);
+  });
+});
+
+describe("kaynakta bulunamayan değiştirilen kanunun numarası kaybolmaz", () => {
+  const RG = "Kanun No. 7603\nMADDE 1- (1) 4857 sayılı İş Kanununun 5 inci maddesi değiştirilmiştir.\nMADDE 2- (1) 27/6/1989 tarihli ve 375 sayılı Kanun Hükmünde Kararnamenin ek 28 inci maddesi değiştirilmiştir.\nMADDE 3- (1) 4101 sayılı Kanunun 2 nci maddesi değiştirilmiştir.";
+  const BASLIK = "7603 Bazı Kanunlarda Değişiklik Yapılmasına Dair Kanun";
+  const disarida = async (): Promise<unknown> => (await durumOku(TAKIP_HATALAR_ADI))?.disarida ?? [];
+  beforeEach(() => sonGunKoy("2026-12-19"));
+
+  test("üç gece bulunamayan numara, türüyle `disarida`ya yazılır; bulunan yazılmaz", async () => {
+    for (let n = 1; n <= 2; n++) await duzeltmeGecesi(n, { basliklar: [BASLIK], rgMetni: RG, kanunlar: ["4101"] });
+    expect(await disarida()).toEqual([]);
+    for (let n = 3; n <= 4; n++) await duzeltmeGecesi(n, { kanunlar: ["4101"] });
+    expect(await disarida()).toEqual([{ id: "rg:20261220-1", gun: "2026-12-20", nolar: ["4857", "khk:375"] }]);
+    expect(await bulunamayanlar()).toEqual(["rg:20261220-1"]);
+  });
+
+  test("hangi kanun olduğu kaynakta ayırt edilemeyen numara da yazılır", async () => {
+    const ikiz = (id: string) => bedestenKunyesi({ id, no: "4857", ad: `Sentetik ${id} Kanunu`, rg: "2003-06-10" });
+    for (let n = 1; n <= 2; n++) await duzeltmeGecesi(n, { basliklar: [BASLIK], rgMetni: "Kanun No. 7603\nMADDE 1- (1) 4857 sayılı İş Kanununun 5 inci maddesi değiştirilmiştir.", ek: (b) => b.ayarla("bedesten/mevzuat_ara", (g) => (g.mevzuat_no === "4857" ? araYaniti(ikiz("a"), ikiz("b")) : araYaniti())) });
+    expect(await disarida()).toEqual([{ id: "rg:20261220-1", gun: "2026-12-20", nolar: ["4857"] }]);
+  });
+
+  test("başlığın söylediği kararname bulunamazsa numarası kanun diye yazılmaz", async () => {
+    await durumYaz(TAKIP_SON_GUN_ADI, { gun: "2026-12-20" });
+    const ad = "Sentetik Kanun Hükmünde Kararname";
+    await durumYaz(TAKIP_BEKLEYEN_ADI, { liste: [hazirAday("20261220-1", "khk", ad, { hedefler: [{ t: "ad", ad, r: "temel", no: "375" }] }), hazirAday("20261220-2", "yonetmelik", "Sentetik Merkez Yönetmeliği", { hedefler: [{ t: "ad", ad: "Sentetik Merkez Yönetmeliği", r: "temel", no: "4857" }] })] });
+    await arsiveKoy(bedestenKunyesi({ id: "y1", no: "2", ad: "Sentetik Merkez Yönetmeliği", tur: "KKY" }));
+    for (let n = 1; n <= 4; n++) await duzeltmeGecesi(n, {});
+    expect(await disarida()).toEqual([{ id: "rg:20261220-1", gun: "2026-12-20", nolar: ["khk:375"] }]);
+  });
+});
+
+describe("içeriği okunamayan kanun metni haftada bir yeniden istenir", () => {
+  const TORBA = "7603 Bazı Kanunlarda Değişiklik Yapılmasına Dair Kanun";
+  const SOZSUZ = "7603 Sentetik İklim Kanunu";
+  const RG = "Kanun No. 7603\nMADDE 9- (1) 4101 sayılı Kanunun 5 inci maddesi değiştirilmiştir.";
+  const ID = "rg:20261220-1";
+  const OKUNMAZ: CagriSonucu = { tamam: false, sebep: "pdf_donusturulemedi" };
+  const hatalar = async (): Promise<Govde> => (await durumOku(TAKIP_HATALAR_ADI)) ?? {};
+  const adayi = async (): Promise<Govde | undefined> => (await kuyruktakiler()).find((a) => a.id === ID);
+  /** `ilk`–`son` gecelerinden kalem metninin istendikleri; hiçbir gece iki kez istenmez. */
+  const istenen = async (ilk: number, son: number, baslik: string, rgMetni: string | CagriSonucu): Promise<number[]> => {
+    const geceler: number[] = [];
+    for (let n = ilk; n <= son; n++) {
+      const { b } = await duzeltmeGecesi(n, { basliklar: [baslik], rgMetni, kanunlar: ["4101"] });
+      expect(b.sayi("resmi_gazete/kalem_getir"), String(n)).toBeLessThanOrEqual(1);
+      if (b.sayi("resmi_gazete/kalem_getir") > 0) geceler.push(n);
+    }
+    return geceler;
+  };
+  beforeEach(() => sonGunKoy("2026-12-19"));
+
+  test("torbanın metni okunabilir olunca değiştirdiği kanun yenilenir, «bulunamadı» kaydı kalkar", async () => {
+    expect(await istenen(1, 9, TORBA, OKUNMAZ)).toEqual([1, 8]);
+    expect(await hatalar()).toMatchObject({ bulunamayan: [{ id: ID, gun: "2026-12-20", metin: true }], metin_bekler: [] });
+    expect(await adayi()).toMatchObject({ okunamadi: { ilk: "2026-12-21" } });
+    expect(await istenen(10, 17, TORBA, RG)).toEqual([15]);
+    expect((await sicakBelgeGetir(ab, "tr://kanun/4101"))?.metin).toContain("7603/3 md.");
+    expect(await adayi()).toMatchObject({ okundu: true });
+    expect(await adayi()).not.toHaveProperty("okunamadi");
+    // Kanunun kendisi kaynakta yok: yalnız o eksik kalır.
+    expect((await hatalar()).bulunamayan).toEqual([{ id: ID, gun: "2026-12-20", kendi: true }]);
+    expect(Object.keys((await hatalar()).sayac)).toEqual([]);
+  });
+
+  test("özetteki tek eski gün yalnız o günü yeniden okutur: eski sürümün bıraktığı torba yeni kurallarla işlenir", async () => {
+    await durumYaz(TAKIP_SON_GUN_ADI, { gun: "2026-12-25" });
+    await durumYaz(TAKIP_HATALAR_ADI, { bulunamayan: [{ id: ID, gun: "2026-12-20" }] });
+    await durumYaz(TAKIP_SON_OZET_ADI, { kural: 2, eski_gunler: [{ gun: "2026-12-20", bilinen: [] }] });
+    const okunan: string[] = [];
+    for (let n = 7; n <= 9; n++) {
+      const { b } = await duzeltmeGecesi(n, { basliklar: [TORBA], rgMetni: RG, kanunlar: ["4101"] });
+      okunan.push(...b.cagrilar.filter((c) => c.islem === "fihrist").map((c) => c.govde.gun as string));
+    }
+    expect(okunan).toEqual(["2026-12-26", "2026-12-20", "2026-12-27", "2026-12-28"]);
+    expect((await sicakBelgeGetir(ab, "tr://kanun/4101"))?.metin).toContain("7603/3 md.");
+    expect((await hatalar()).bulunamayan.filter((x: Govde) => x.kendi !== true)).toEqual([]);
+  });
+
+  test("hiç okunamayan torba metni son kez yayımından 60 gün sonra istenir, sonra kayıtla bırakılır", async () => {
+    expect(await istenen(1, 75, TORBA, OKUNMAZ)).toEqual([1, 8, 15, 22, 29, 36, 43, 50, 57, 60]);
+    expect(await adayi()).toBeUndefined();
+    expect(await hatalar()).toMatchObject({ bulunamayan: [{ id: ID, gun: "2026-12-20" }], sayac: {} });
+    expect((await hatalar()).bulunamayan[0]).not.toHaveProperty("metin");
+  }, 60_000);
+
+  test("adında «değişiklik» geçmeyen kanunun metni de; okununca değiştirdiği kanun yenilenir", async () => {
+    expect(await istenen(1, 9, SOZSUZ, OKUNMAZ)).toEqual([1, 8]);
+    expect((await hatalar()).metin_bekler).toHaveLength(1);
+    expect(await adayi()).toMatchObject({ okunamadi: { ilk: "2026-12-21" } });
+    expect(await istenen(10, 17, SOZSUZ, RG)).toEqual([15]);
+    expect((await sicakBelgeGetir(ab, "tr://kanun/4101"))?.metin).toContain("7603/3 md.");
+    expect(await hatalar()).toMatchObject({ metin_bekler: [], sayac: {} });
+  });
+
+  test("hiç okunamayan böyle kanun da 60 gün istenir; kaydı, değiştirdikleri biliniyormuş gibi yazılmaz", async () => {
+    expect(await istenen(1, 75, SOZSUZ, OKUNMAZ)).toEqual([1, 8, 15, 22, 29, 36, 43, 50, 57, 60]);
+    expect(await adayi()).toBeUndefined();
+    expect(await hatalar()).toMatchObject({ metin_bekler: [], sayac: {} });
+    expect((await hatalar()).bulunamayan).toEqual([{ id: ID, gun: "2026-12-20" }]);
+  }, 60_000);
+
+  test("metni kaynak hatası yüzünden okunamayan kanunda ilk gece ve hatanın kaynağın olduğu yazılır; site hiç yanıt vermediyse yazılmaz", async () => {
+    await istenen(1, 1, TORBA, { tamam: false, sebep: "http_503" });
+    expect(await adayi()).toMatchObject({ okunamadi: { ilk: "2026-12-21", kaynak: true } });
+    await istenen(2, 3, TORBA, OKUNMAZ);
+    expect((await adayi())!.okunamadi).toEqual({ ilk: "2026-12-21" });
+    await temizle();
+    await durumYaz(TAKIP_SON_GUN_ADI, { gun: "2026-12-20" });
+    const k = kalem("2026-12-20", 1, TORBA);
+    await durumYaz(TAKIP_BEKLEYEN_ADI, { liste: [hazirAday("20261220-1", "kanun", TORBA, { hedefler: [{ t: "metin", kalem: k }] })] });
+    await duzeltmeGecesi(1, { rgMetni: { tamam: false, sebep: "http_503" } });
+    expect(await adayi()).not.toHaveProperty("okunamadi");
   });
 });
 
@@ -4775,10 +4921,10 @@ describe("y-2: CBK ya da KHK değiştiren kararname, arşivdeki belgeyi yeniler"
   test("kaynak değişikliği işlemediyse kuyrukta `cbk` ile, kanun numarası olmadan bekler; notsuz işlenen değişiklik sonraki bakışta metnin değişmesinden anlaşılır", async () => {
     await duzeltmeGecesi(1, { basliklar: [BASLIK], rgMetni: RG, kanunlar: ["1"], kanun: "MADDE 97- Eski hüküm, biçimi başka." });
     const [aday] = await kuyruktakiler();
-    expect(aday).toMatchObject({ id: KENDI, kararname_no: "191", hedefler: expect.arrayContaining([{ t: "no", no: "1", g: "cbk", yeniden: "2026-12-22" }]) });
+    expect(aday).toMatchObject({ id: KENDI, kararname_no: "191", hedefler: expect.arrayContaining([{ t: "no", no: "1", g: "cbk", yeniden: "2026-12-22", yenilendi: true }]) });
     expect(aday).not.toHaveProperty("kanun_no"); // `mevzuat_takip` onu «191 sayılı Kanun» diye okurdu
     for (let n = 2; n <= 3; n++) await duzeltmeGecesi(n, { rgMetni: RG, kanunlar: ["1"], kanun: "MADDE 97- Eski hüküm, biçimi başka." });
-    expect((await kuyruktakiler()).map((a) => a.hedefler)).toEqual([[{ t: "no", no: "1", g: "cbk", yeniden: "2026-12-24" }]]);
+    expect((await kuyruktakiler()).map((a) => a.hedefler)).toEqual([[{ t: "no", no: "1", g: "cbk", yeniden: "2026-12-24", yenilendi: true }]]);
     await duzeltmeGecesi(4, { rgMetni: RG, kanunlar: ["1"], kanun: "Cetvel: yeni kadrolar." });
     expect([await kuyruktakiler(), await metni()]).toEqual([[], "Cetvel: yeni kadrolar."]);
   });
@@ -4787,6 +4933,62 @@ describe("y-2: CBK ya da KHK değiştiren kararname, arşivdeki belgeyi yeniler"
     const rgMetni = "Kararname Numarası: 192\nMADDE 1- (1) Kurum kurulmuştur.\nMADDE 9- (1) 3 sayılı Üst Kademe Kamu Yöneticileri ile Kamu Kurum ve Kuruluşlarında Atama Usûllerine Dair Cumhurbaşkanlığı Kararnamesinin eki cetvele satır eklenmiştir.\nMADDE 10- (1) 27/6/1989 tarihli ve 375 sayılı Kanun Hükmünde Kararnamenin ek 28 inci maddesi değiştirilmiştir.";
     const { b } = await duzeltmeGecesi(1, { basliklar: ["Sentetik Başkanlığın Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi"], rgMetni, kanunlar: ["3", "375"], kanun: "MADDE 1- (Değişik:RG-20/12/2026-33113-CK-192/9 md.)" });
     expect(b.cagrilar.filter((c) => c.govde.mevzuat_no !== undefined).map((c) => [c.govde.mevzuat_no, c.govde.turler])).toEqual([["3", ["CB_KARARNAME"]], ["375", ["KHK"]]]);
+  });
+
+  // Kararnamenin notu her zaman yazılmaz: ilk bakışta yenilenen metin değişikliği taşıyor olabilir, «kaynak işlemedi» denemez.
+  test("metni ilk bakışta yenilenen notsuz kararname son bakışta «işlenmeyen» sayılmaz; metni hiç değişmeyen sayılır", async () => {
+    const NOTSUZ = "Cetvel: kadrolar.";
+    const son = async (ilkMetin: string): Promise<any> => {
+      await temizle();
+      await sonGunKoy("2026-12-19");
+      await arsiveKoy(CBK1, ilkMetin);
+      let uyarilar: string[] = [];
+      for (let n = 1; n <= 31; n++) uyarilar = [...uyarilar, ...(await duzeltmeGecesi(n, { basliklar: [BASLIK], rgMetni: RG, kanunlar: ["1"], kanun: NOTSUZ })).sonuc.uyarilar];
+      expect((await kuyruktakiler()).flatMap((a) => a.hedefler).filter((h) => h.t === "no")).toEqual([]);
+      const h = await durumOku(TAKIP_HATALAR_ADI);
+      return { islenmeyen: (h?.islenmeyen ?? []).map((x: Govde) => [x.no, x.g]), anlasilamayan: h?.anlasilamayan ?? [], uyarilar: uyarilar.filter((u) => /islenmeyen|notsuz/.test(u)) };
+    };
+    // kayıtsız kapanmaz: değişikliğin metne işlenip işlenmediği anlaşılamamıştır
+    expect(await son("Eski cetvel.")).toEqual({ islenmeyen: [], anlasilamayan: [{ id: KENDI, gun: "2026-12-20", acilis: "2027-01-19", no: "1", sha: expect.stringMatching(/^[0-9a-f]{64}$/), g: "cbk", degistiren: "191" }], uyarilar: ["takip_kararname_notsuz"] });
+    expect(await son(NOTSUZ)).toEqual({ islenmeyen: [["1", "cbk"]], anlasilamayan: [], uyarilar: ["takip_islenmeyen"] });
+  }, 60_000);
+
+  describe("işlenip işlenmediği anlaşılamayan kararname değişikliğinin kaydı", () => {
+    const KAYIT = { id: "rg:20261101-1", gun: "2026-11-01", no: "1", sha: "a".repeat(64), g: "cbk", degistiren: "188" };
+    const kalanlar = async (): Promise<string[]> => ((await durumOku(TAKIP_HATALAR_ADI)).anlasilamayan as { id: string }[]).map((x) => x.id);
+    /** Aynı kararnameyi değiştiren 191 sayılı kararname yayımlanır: metni yeniden okunur. */
+    const yenidenOkunan = async (kanun: string, kayitlar: unknown[]): Promise<string[]> => {
+      await durumYaz(TAKIP_HATALAR_ADI, { anlasilamayan: kayitlar });
+      await duzeltmeGecesi(1, { basliklar: [BASLIK], rgMetni: RG, kanunlar: ["1"], kanun });
+      return kalanlar();
+    };
+
+    test("metin sonradan o kararnamenin notunu taşırsa düşer, yalnız başka değişiklikle yenilendiyse durur", async () => {
+      expect(await yenidenOkunan(NOTLU, [KAYIT])).toEqual([KAYIT.id]);
+      await temizle();
+      await sonGunKoy("2026-12-19");
+      await arsiveKoy(CBK1);
+      const oburleri = [{ ...KAYIT, id: "rg:20261101-2", no: "3" }, { ...KAYIT, id: "rg:20261101-3", g: "khk" }, { ...KAYIT, id: "rg:20261101-4", degistiren: undefined }];
+      expect(await yenidenOkunan(`${NOTLU}\nMADDE 98- (Değişik:RG-1/11/2026-33060-CK-188/2 md.) Yeni hüküm.`, [KAYIT, ...oburleri])).toEqual(oburleri.map((x) => x.id)); // başka belge, başka tür, numarası bilinmeyen kararname
+    });
+
+    test("alanı olmayan eski satır boş listedir, tanınmayan kayıt atılır", async () => {
+      const islenmeyen = [{ id: "rg:20261218-4", gun: "2026-12-18", no: "6098", sha: "a" }];
+      await durumYaz(TAKIP_HATALAR_ADI, { islenmeyen });
+      await duzeltmeGecesi(1, { basliklar: [BASLIK], rgMetni: "MADDE 1- Numarasız." });
+      expect(await durumOku(TAKIP_HATALAR_ADI)).toMatchObject({ islenmeyen, anlasilamayan: [] });
+      await temizle();
+      await sonGunKoy("2026-12-19");
+      await arsiveKoy(CBK1);
+      const dusen = { ...KAYIT, id: "rg:20261101-5", degistiren: "191" }; // satır yeniden yazılsın
+      expect(await yenidenOkunan(NOTLU, ["x", null, { id: "rg:1" }, { ...KAYIT, gun: "dün" }, KAYIT, dusen])).toEqual([KAYIT.id]);
+    });
+
+    test("açıldığı gün satır yeniden yazılınca durur; gün olmayan değer atılır, kayıt kalır", async () => {
+      const dusen = { ...KAYIT, id: "rg:20261101-5", degistiren: "191" };
+      await yenidenOkunan(NOTLU, [{ ...KAYIT, acilis: "2026-12-01" }, { ...KAYIT, id: "rg:20261101-2", acilis: "dün" }, dusen]);
+      expect((await durumOku(TAKIP_HATALAR_ADI)).anlasilamayan).toEqual([{ ...KAYIT, acilis: "2026-12-01" }, { ...KAYIT, id: "rg:20261101-2" }]);
+    });
   });
 
   test("kaynak hatasıyla atlanan CBK hedefi türüyle kayda geçer", async () => {
@@ -4836,6 +5038,104 @@ describe("okundu: kuyruktaki kanunun metninin okunup ayrıştırıldığı kayı
       expect(await aday()).toBeDefined();
       expect(await aday()).not.toHaveProperty("okundu");
     }
+  });
+
+  describe("sayfalarının bir kısmı resim olan metin", () => {
+    const TORBA = "7620 Bazı Kanunlarda Değişiklik Yapılmasına Dair Kanun";
+    const OKUNAN = "Kanun No. 7620\nMADDE 1- (1) 4101 sayılı Kanunun 2 nci maddesi değiştirilmiştir.";
+    const kismi = async (metin = OKUNAN): Promise<CagriSonucu> => ({ tamam: true, veri: { ...(await htmlBelge(`<p>${metin}</p>`, metin)), uyarilar: [GOVDE_RESIM_UYARISI] } });
+    const NOTLU = "MADDE 2- (1) (Değişik: 18/12/2026-7620/1 md.) Yeni hüküm.";
+    const KENDISI = bedestenKunyesi({ id: "k7620", no: "7620", ad: TORBA.slice(5), rg: "2026-12-20" });
+
+    test("değiştirdiği görülen kanun işlenip kapanırken kayda geçer; öbür değiştirdikleri bilinmiyordur", async () => {
+      for (let n = 1; n <= 3; n++) await duzeltmeGecesi(n, { basliklar: [TORBA], rgMetni: await kismi(), kanunlar: ["4101"], adlar: [KENDISI], kanun: NOTLU });
+      expect(await kuyruktakiler()).toEqual([]);
+      expect((await durumOku(TAKIP_HATALAR_ADI)).bulunamayan).toEqual([{ id: ID, gun: "2026-12-20", metin: true }]);
+    });
+
+    test("sonradan bütünüyle okunan kanunun kaydı silinir", async () => {
+      const o = { kanunlar: ["4101"], adlar: [bedestenKunyesi({ id: "k7603", no: "7603", ad: AD })], kanun: "MADDE 9- (1/1/2001 tarihli ve 4101 sayılı Sentetik 4101 Kanunu ile ilgili olup yerine işlenmiştir.)" };
+      await duzeltmeGecesi(1, { basliklar: [`7603 ${AD}`], rgMetni: await kismi(degistirmeyen), adlar: [] });
+      expect((await durumOku(TAKIP_HATALAR_ADI)).bulunamayan).toEqual([{ id: ID, gun: "2026-12-20", metin: true }]);
+      await duzeltmeGecesi(2, { rgMetni: await kismi(degistirmeyen), ...o });
+      expect((await durumOku(TAKIP_HATALAR_ADI)).bulunamayan).toEqual([]);
+    });
+
+    describe("torbanın bütün metni kaynakta bulunursa", () => {
+      const YERINE = (no: string) => `MADDE ${no.slice(-1)}- (1/1/2001 tarihli ve ${no} sayılı Sentetik ${no} Kanunu ile ilgili olup yerine işlenmiştir.)`;
+      const BUTUN = [YERINE("4101"), YERINE("4102")].join("\n\n");
+      /** `kendi`: torbanın kaynaktaki metni; verilmezse kaynak onu daha bilmiyor. */
+      const gecesi = async (n: number, { kendi, rg = OKUNAN, eksik = false }: { kendi?: string; rg?: string; eksik?: boolean } = {}) => {
+        const [notlu, tam] = [belgeYaniti(await htmlBelge(`<p>${NOTLU}</p>`, NOTLU)), kendi === undefined ? null : await htmlBelge(`<p>${kendi}</p>`, kendi)];
+        const ek = (b: SahteBekci) => void b.ayarla("bedesten/mevzuat_metni", (g) => (g.mevzuat_id === "k7620" ? { tamam: true, veri: { ...tam, uyarilar: eksik ? [GOVDE_RESIM_UYARISI] : [] } } : notlu));
+        const { b, nolar } = await duzeltmeGecesi(n, { ...(n === 1 ? { basliklar: [TORBA] } : {}), rgMetni: await kismi(rg), kanunlar: ["4101", "4102"], adlar: kendi === undefined ? [] : [KENDISI], ek });
+        return { nolar, rgMetni: b.cagrilar.filter((c) => c.islem === "kalem_getir").length, kendisi: b.cagrilar.filter((c) => c.govde.mevzuat_id === "k7620").length };
+      };
+      const kayitlar = async () => (await durumOku(TAKIP_HATALAR_ADI))?.bulunamayan ?? [];
+
+      test("sonradan bulununca öbür değiştirdikleri ondan çıkarılır, görülmüş olan yeniden istenmez, kayıt kalkar", async () => {
+        expect(await gecesi(1)).toMatchObject({ nolar: ["4101"], rgMetni: 1 });
+        expect(await kayitlar()).toEqual([{ id: ID, gun: "2026-12-20", metin: true }]);
+        expect(await gecesi(2, { kendi: BUTUN })).toEqual({ nolar: ["4102"], rgMetni: 0, kendisi: 1 }); // metin bir kez, zaten arşive alınırken okunur
+        expect([await kayitlar(), await kuyruktakiler()]).toEqual([[], []]);
+        expect((await sicakBelgeGetir(ab, "tr://kanun/4102"))!.metin).toContain("7620");
+        expect((await durumOku(TAKIP_HATALAR_ADI))?.disarida ?? []).toEqual([]);
+      });
+
+      test.each<[string, string[], string[]]>([
+        ["işlenmiş olan yeniden istenmez", ["4101", "4102", "4103"], ["4102"]],
+        ["kaynakta bulunamayan yine denenir", ["4101", "4102"], ["4102", "4103"]],
+      ])("başlığın söylediği hedef: %s", async (_ad, ilkGece, beklenen) => {
+        const baslik = "7620 Bazı Kanunlar ile 4103 Sayılı Kanunda Değişiklik Yapılmasına Dair Kanun";
+        const butun = [YERINE("4101"), YERINE("4102"), YERINE("4103")].join("\n\n");
+        const [notlu, tam] = [belgeYaniti(await htmlBelge(`<p>${NOTLU}</p>`, NOTLU)), await htmlBelge(`<p>${butun}</p>`, butun)];
+        const ek = (b: SahteBekci) => void b.ayarla("bedesten/mevzuat_metni", (g) => (g.mevzuat_id === "k7620" ? { tamam: true, veri: { ...tam, uyarilar: [] } } : notlu));
+        const ilk = await duzeltmeGecesi(1, { basliklar: [baslik], rgMetni: await kismi(), kanunlar: ilkGece, adlar: [], ek });
+        expect(ilk.nolar).toContain("4103");
+        const iki = await duzeltmeGecesi(2, { rgMetni: await kismi(), kanunlar: ["4101", "4102", "4103"], adlar: [{ ...KENDISI, ad: baslik.slice(5) }], ek });
+        expect([...iki.nolar].sort()).toEqual(beklenen);
+      });
+
+      test("okunan sayfalar hiçbir şey söylemese de", async () => {
+        expect(await gecesi(1, { rg: "Kanun No. 7620\nMADDE 1- (1) Sayfa." })).toMatchObject({ nolar: [] });
+        expect(await kayitlar()).toEqual([{ id: ID, gun: "2026-12-20", metin: true }]);
+        expect((await gecesi(2, { kendi: BUTUN })).nolar).toEqual(["4101", "4102"]);
+        expect([await kayitlar(), await kuyruktakiler()]).toEqual([[], []]);
+      });
+
+      test("Resmî Gazete metninden önce okunduysa arşivdeki metin kullanılır: aynı gece ve önceki gece", async () => {
+        expect((await gecesi(1, { kendi: BUTUN })).nolar.sort()).toEqual(["4101", "4102"]);
+        expect([await kayitlar(), await kuyruktakiler()]).toEqual([[], []]);
+
+        await temizle();
+        await sonGunKoy("2026-12-20");
+        await arsiveKoy(KENDISI, BUTUN);
+        await durumYaz(TAKIP_BEKLEYEN_ADI, { liste: [hazirAday("20261220-1", "kanun", TORBA, { kanun_no: "7620", bulundu: true, hedefler: [{ t: "metin", kalem: kalem("2026-12-20", 1, TORBA) }] })] });
+        const { nolar, kendisi } = await gecesi(2);
+        expect([nolar.sort(), kendisi]).toEqual([["4101", "4102"], 0]);
+        expect([await kayitlar(), await kuyruktakiler()]).toEqual([[], []]);
+      });
+
+      test.each<[string, Parameters<typeof gecesi>[1]]>([
+        ["neyi değiştirdiğini söylemiyorsa", { kendi: "MADDE 1- (1) Bu Kanun yayımı tarihinde yürürlüğe girer." }],
+        ["kendisi de eksikse", { kendi: BUTUN, eksik: true }],
+      ])("%s kayıt kalır", async (_ad, o) => {
+        await gecesi(1);
+        expect((await gecesi(2, o)).nolar).toEqual([]);
+        expect(await kayitlar()).toEqual([{ id: ID, gun: "2026-12-20", metin: true }]);
+      });
+
+      test("arşivde aynı numarayla duran başka adlı kanun torbanın kendisi sayılmaz", async () => {
+        await arsiveKoy(bedestenKunyesi({ id: "k7620", no: "7620", ad: "Başka Bir Kanun", rg: "2026-12-20" }), BUTUN);
+        expect((await gecesi(1)).nolar).toEqual(["4101"]);
+        expect(await kayitlar()).toEqual([{ id: ID, gun: "2026-12-20", metin: true }]);
+      });
+    });
+
+    test("uygun bulma kanununda kayıt açılmaz: başka kanun değiştirmez, ekindeki anlaşma çoğu kez resimdir", async () => {
+      await duzeltmeGecesi(1, { basliklar: ["7621 Örnek Anlaşmanın Onaylanmasının Uygun Bulunduğuna Dair Kanun"], rgMetni: await kismi("Kanun No. 7621\nMADDE 1- (1) Anlaşmanın onaylanması uygun bulunmuştur.") });
+      expect((await durumOku(TAKIP_HATALAR_ADI))?.bulunamayan ?? []).toEqual([]);
+    });
   });
 
   test("metni hiç istenmeyen ve eski biçimli kayıtta yoktur; yalnız `true` okunur", async () => {

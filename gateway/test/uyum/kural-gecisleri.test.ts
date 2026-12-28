@@ -29,7 +29,9 @@ function hukum(d: UyumDegerlendirmesi, kimlik: string): Hukum {
 const gorunenMetinler = (k: Kural): string[] => [k.baslik, k.yukumluluk, k.celiski_notu?.not ?? "", ...(k.istisnalar ?? []).map((i) => i.ozet)];
 /** Yönetmeliğin TL ile yazdığı bildirim eşiği (39080 m.82): ceza tutarı değildir, her yıl yeniden değerlenmez. Tutar testleri yalnız bu sözü ayırır; başka bir tutar yine «Kanunda yazan tutar» kalıbını ister. */
 const YONETMELIK_ESIGI = "son on iki ayın işlem tutarı 50 milyon TL'yi aşarsa";
-const esiksiz = (metin: string): string => metin.replace(YONETMELIK_ESIGI, "");
+/** 200713012 m.5/1-b, c'deki kimlik tespiti eşikleri (son değişiklik RG 7/10/2026-33393): ceza değildir, yeniden değerlemeyle artmaz; yalnız kimlik tespiti kuralında geçer. */
+const MASAK_ESIKLERI = ["toplamı 370.000 TL veya üzerindeyse", "(kripto varlık hizmet sağlayıcıda sınır 30.000 TL'dir)", "bu tutar 30.000 TL veya üzerindeyse"] as const;
+const esiksiz = (metin: string): string => [YONETMELIK_ESIGI, ...MASAK_ESIKLERI].reduce((m, esik) => m.replace(esik, ""), metin);
 /** Tablo: [ad, profil, kural kimliği → beklenen hüküm]. Her satır kuralın o profildeki hükmünü sabitler. */
 function tablo(satirlar: Array<[string, Record<string, unknown>, Record<string, Hukum>]>): void {
   for (const [ad, profil, beklenen] of satirlar) {
@@ -96,7 +98,8 @@ describe("kural geçişleri: taslak kilidi ve durum karışımı (son inceleme R
     expect(KATALOG.kurallar.filter((k) => k.terfi_kilidi === true).map((k) => k.kimlik).sort()).toEqual([...TASLAK_KIMLIKLERI]);
   });
 
-  test("katalogda hukukcu_onayli yok; durumlar yalnız taslak / ajan_incelemeli / kaynak_dogrulandi (kullanıcı kararı 2026-12-21: gerçek hukukçu yok)", () => {
+  // `kaynak_dogrulandi` (bağımsız incelemesi yapılmamış) kural yayımlanabilir ama bugün yoktur: 28. turun on bir kuralı 28 Aralık 2026'da onaylandı.
+  test("katalogda hukukcu_onayli yok; durumlar yalnız taslak / ajan_incelemeli (kullanıcı kararı 2026-12-21: gerçek hukukçu yok)", () => {
     expect(KATALOG.kurallar.filter((k) => k.durum === "hukukcu_onayli").map((k) => k.kimlik)).toEqual([]);
     expect([...new Set(KATALOG.kurallar.map((k) => k.durum))].sort()).toEqual(["ajan_incelemeli", "taslak"]);
   });
@@ -255,6 +258,86 @@ describe("kural geçişleri: 6493 ödeme kuralları (Ş1/Ş2); bankalar ve PSP k
   test("kayit.yurt_ici_saklama: sistem işleticiliği tetikte yoktur (Ş3 reddedildi) ve kural metni bunu söyler", () => {
     expect(KURAL.get(KAYIT)?.tetik).toEqual({ tum: [{ herhangi: [{ odeme_hizmeti_sunma: true }, { elektronik_para_ihraci: true }] }, { degil: { sektor: "bankacilik" } }] });
     expect(KURAL.get(KAYIT)?.yukumluluk).toContain("sistem işleticiliği (6493 m.4-5) bu kuralın tetiğinde olmaz");
+  });
+});
+
+describe("kural geçişleri: 28. turda eklenen kurallar yalnız muhatabına döner", () => {
+  const ICERIK = "e_ticaret.abonelik.sozlesme_icerigi";
+  const DOGRULAMA = "e_ticaret.aracilik.satici_dogrulama", SOZLESME = "e_ticaret.aracilik.sozlesme_ve_haksiz_uygulama";
+  const KORUMA = "odeme.fon.koruma_hesabi", GUVENLIK = "odeme.guvenlik.kimlik_dogrulama";
+  const MASAK = ["kimlik_tespiti", "supheli_islem", "muhafaza_ve_bilgi"].map((k) => `odeme.masak.${k}`);
+  const hepsi = (kimlikler: readonly string[], h: Hukum): Record<string, Hukum> => Object.fromEntries(kimlikler.map((k) => [k, h]));
+
+  test("abonelik sözleşmesinin içeriği fesih kuralıyla birlikte döner: tüketiciye satış VE abonelik; biri bilinmiyorsa koşullu", () => {
+    expect(KURAL.get(ICERIK)?.tetik).toEqual(KURAL.get("e_ticaret.abonelik.fesih_ve_iade")!.tetik);
+    tablo([
+      ["b2c_abonelik", { b2c_satis: true, abonelik_modeli: true }, { [ICERIK]: "yukumluluk" }],
+      ["b2c_tek_seferlik", { b2c_satis: true, abonelik_modeli: false }, { [ICERIK]: "yok" }],
+      ["b2b_abonelik", { b2c_satis: false, abonelik_modeli: true }, { [ICERIK]: "yok" }],
+      ["abonelik_bilinmiyor", { b2c_satis: true }, { [ICERIK]: "kosullu[abonelik_modeli]" }],
+    ]);
+  });
+
+  test("pazar yeri kuralları işletmeler arası pazar yerine de döner (6563 m.2/1-f alıcıyı tüketiciyle sınırlamaz), kendi malını satana dönmez", () => {
+    tablo([
+      ["tuketici_pazar_yeri", { aracilik_hizmeti: true, b2c_satis: true }, hepsi([DOGRULAMA, SOZLESME], "yukumluluk")],
+      ["isletmeler_arasi", { aracilik_hizmeti: true, b2c_satis: false }, hepsi([DOGRULAMA, SOZLESME], "yukumluluk")],
+      ["kendi_magazasi", { aracilik_hizmeti: false, b2c_satis: true, elektronik_ticaret: true }, hepsi([DOGRULAMA, SOZLESME], "yok")],
+      ["bilinmiyor", { elektronik_ticaret: true }, hepsi([DOGRULAMA, SOZLESME], "kosullu[aracilik_hizmeti]")],
+    ]);
+  });
+
+  test("fon koruma ve kimlik doğrulama ödeme ve elektronik para kuruluşuna döner; bankaya ve PSP kullanan mağazaya dönmez (39080 m.83/2; 39081 m.31/2)", () => {
+    const IKISI = [KORUMA, GUVENLIK];
+    for (const k of IKISI) expect(KURAL.get(k)?.tetik, k).toEqual(KURAL.get("odeme.kayit.yurt_ici_saklama")!.tetik);
+    tablo([
+      ["odeme_kurulusu", { sektor: "fintech_odeme", odeme_hizmeti_sunma: true, elektronik_para_ihraci: false }, hepsi(IKISI, "yukumluluk")],
+      ["epara_kurulusu", { sektor: "fintech_odeme", odeme_hizmeti_sunma: false, elektronik_para_ihraci: true }, hepsi(IKISI, "yukumluluk")],
+      ["banka", { sektor: "bankacilik", odeme_hizmeti_sunma: true, elektronik_para_ihraci: true }, hepsi(IKISI, "yok")],
+      ["psp_kullanan_magaza", { sektor: "e_ticaret", odeme_alma: true, odeme_hizmeti_sunma: false, elektronik_para_ihraci: false }, hepsi(IKISI, "yok")],
+      ["sektor_bilinmiyor", { odeme_hizmeti_sunma: true, elektronik_para_ihraci: false }, hepsi(IKISI, "kosullu[sektor]")],
+    ]);
+  });
+
+  test("MASAK kuralları yalnız yükümlü olduğu kesin projeye döner: ödeme ve elektronik para kuruluşu, banka (200713012 m.4/1-a, e); pazar yeri ve mağaza için dönmez", () => {
+    tablo([
+      ["odeme_kurulusu", { sektor: "fintech_odeme", odeme_hizmeti_sunma: true, elektronik_para_ihraci: false }, hepsi(MASAK, "yukumluluk")],
+      ["epara_kurulusu", { sektor: "fintech_odeme", odeme_hizmeti_sunma: false, elektronik_para_ihraci: true }, hepsi(MASAK, "yukumluluk")],
+      ["odeme_hizmeti_sunmayan_banka", { sektor: "bankacilik", odeme_hizmeti_sunma: false, elektronik_para_ihraci: false }, hepsi(MASAK, "yukumluluk")],
+      ["pazar_yeri (ölçeğini profil söylemez: B43)", { sektor: "e_ticaret", aracilik_hizmeti: true, odeme_alma: true, odeme_hizmeti_sunma: false, elektronik_para_ihraci: false }, hepsi(MASAK, "yok")],
+      ["psp_kullanan_yazilim", { sektor: "saas", odeme_alma: true, odeme_hizmeti_sunma: false, elektronik_para_ihraci: false }, hepsi(MASAK, "yok")],
+      ["hicbiri_bilinmiyor", {}, hepsi(MASAK, "kosullu[elektronik_para_ihraci,odeme_hizmeti_sunma,sektor]")],
+    ]);
+  });
+
+  test("bağımsız incelemesi bitmemiş kural yok; metni 28. turda değişen on birinin onayı bugünkü sürümünedir ve her dayanağı damgalı", () => {
+    // Onay, onaylanan metnindir: metin değişince `durum` kaynak_dogrulandi'ya düşer ve kimlik burada görünür (`docs/uyum-bakim.md` §3).
+    expect(KATALOG.kurallar.filter((r) => r.durum === "kaynak_dogrulandi").map((r) => r.kimlik)).toEqual([]);
+    const ONAYLANAN: Record<string, number> = {
+      [ICERIK]: 2,
+      [DOGRULAMA]: 2,
+      [SOZLESME]: 2,
+      [KORUMA]: 2,
+      [GUVENLIK]: 4,
+      [MASAK[0]!]: 3,
+      [MASAK[1]!]: 3,
+      [MASAK[2]!]: 2,
+      "e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk": 10,
+      "e_ticaret.mesafeli_sozlesme.on_bilgilendirme": 9,
+      "e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet": 7,
+    };
+    for (const [k, surum] of Object.entries(ONAYLANAN)) {
+      const r = KURAL.get(k)!;
+      expect([r.surum, r.durum, r.celiski_taramasi], k).toEqual([surum, "ajan_incelemeli", "kismi"]);
+      for (const x of [...r.dayanaklar, ...(r.istisnalar ?? []).map((i) => i.dayanak)]) expect(x.metin_sha256, `${k} ${x.tr_uri}`).toMatch(/^[0-9a-f]{64}$/);
+    }
+  });
+
+  test("ödeme kuralları izinsiz projeye «artık sunabilirsin» demez: görevin izinli kuruluşa ait olduğunu ve izin kuralını söyler", () => {
+    for (const k of [KORUMA, GUVENLIK, MASAK[0]!]) {
+      expect(KURAL.get(k)!.yukumluluk, k).toMatch(/Kural izinli kuruluş/u);
+      expect(KURAL.get(k)!.yukumluluk, k).toContain("odeme.izin.odeme_hizmeti_tcmb_izni");
+    }
   });
 });
 
@@ -485,7 +568,7 @@ describe("kural içeriği: son inceleme düzeltmeleri (R2 M-1, M-12)", () => {
     "ödeme aracının kabulü": "yönetmelik lafzı (metni okundu)", // 39080 m.3/1-ğğ
     tanıtım: "yönetmelik lafzı (metni okundu)", // 20914 m.8/6
     "işlem rehberi": "yönetmelik lafzı (metni okundu)", // 39927 m.7/1
-    "tüketici sözleşmeleri": "karar ibaresi", // AYM E.2024/187 (ikincil kaynak; kural metni bunu söyler)
+    "tüketici sözleşmeleri": "karar ibaresi", // AYM E.2024/187; 6563'ün resmî birleştirilmiş metni, dipnot 2
     "Bankalar …": "metnin kendi cümlesi",
   };
 
@@ -647,6 +730,31 @@ describe("kural içeriği: onayda çıkan öneriler (kit planı, Görev 3b)", ()
       expect(not(k), k).toContain("Bedesten'de içtihat taraması yapılmadı");
     }
     expect(not("internet.yer_saglayici.hukuka_aykiri_icerik")).toContain("ikincil kaynaklarda iptal sonrası içtihat bulunamadı");
+  });
+
+  test("iptalin_gunu_resmi_metinden: AYM E.2024/187 iki kuralda da kesin günle ve kaynağıyla yazılır; resmî metnin söylemediği söylenmiş gibi yazılmaz", () => {
+    // 6502'nin resmî birleştirilmiş metni, dipnot 14: ibare «…ile 11 inci…», yürürlük 2/3/2027
+    for (const k of DONEBILIR) for (const m of gorunenMetinler(k)) expect(m, k.kimlik).not.toMatch(/(?:≈|yaklaşık) ?2\/3\/2027/u);
+    const aracilik = KURAL.get("e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk")!;
+    const ayrik = aracilik.istisnalar!.find((i) => i.ozet.includes("11 inci"))!.ozet;
+    for (const m of [aracilik.yukumluluk, ayrik, aracilik.celiski_notu!.not]) {
+      expect(m).toContain("'…ile 11 inci…' ibaresi");
+      expect(m).toMatch(/resmî birleştirilmiş metni, dipnot 14/u);
+      expect(m).toContain("2/3/2027");
+      expect(m).not.toMatch(/ikincil kaynak|33268|kapsamı dışında/u); // dipnot Resmî Gazete sayısını da «ve 15 inci» kısmının akıbetini de yazmaz
+    }
+    for (const m of [aracilik.yukumluluk, aracilik.celiski_notu!.not]) expect(m).toContain("karar metni okunmadı");
+    // 6563'ün resmî birleştirilmiş metni, dipnot 2: m.9/1, «tüketici sözleşmeleri» yönünden, 2/3/2027. Öbür iki fıkrada dipnot yoktur; «karar kapsamı dışında» demek dipnotun sözü olmazdı
+    const icerik = KURAL.get("e_ticaret.aracilik.hukuka_aykiri_icerik_ve_sikayet")!;
+    for (const m of [icerik.yukumluluk, icerik.celiski_notu!.not]) {
+      expect(m).toMatch(/'tüketici sözleşmeleri' yönünden iptal/u);
+      expect(m).toMatch(/2\/3\/2027[^.]*6563[^.]*resmî birleştirilmiş metni, dipnot 2(?!\d)/u);
+      expect(m).toContain("iptal dipnotu yoktur");
+      expect(m).toContain("karar metni resmî kaynaktan okunmadı");
+      expect(m).not.toMatch(/dipnot 14|kapsam dışı|iptal kapsamında|alomaliye|hukukihaber/u);
+    }
+    expect(icerik.yukumluluk).not.toMatch(/ikincil/u);
+    expect(icerik.celiski_notu!.not).toContain("Yargıtay kararları ikincil kaynaktandır"); // çekince artık yalnız onlar içindir
   });
 
   test("istisna_anlatimi_her_yerde_ayni: README, şemalar ve tipler istisnayı kural metinleriyle aynı dille anlatır (istisna yükümlülüğü kaldırabilir, kuralı yanıttan çıkarmaz)", () => {
@@ -873,7 +981,7 @@ describe("kural içeriği: kuralın bütünü Kanunla karşılaştırıldı (kit
         "Satıcı veya sağlayıcı edimini bu süre içinde yerine getirmezse tüketici, mal için de hizmet için de sözleşmeyi feshedebilir (iadenin süresi ve faizi: Yönetmelik m.16/3).",
         MESAFELI_TANIM,
         "bedeli onun adına tahsil ediyorsa teslim veya ifadan onunla birlikte müteselsilen sorumludur; bedelin teslim veya ifadan sonra aktarıldığı durumlar bunun dışındadır " +
-          "(m.48/6-d; ayıplı mal ve hizmetten doğan haklara ilişkin ikinci ayrık ile öbür sorumlulukları e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk kuralındadır).", // m.11 ayrığının iptali (≈ 2/3/2027) yalnız o kuralda izlenir: docs/uyum-bakim.md §1
+          "(m.48/6-d; ayıplı mal ve hizmetten doğan haklara ilişkin ikinci ayrık ile öbür sorumlulukları e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk kuralındadır).", // m.11 ayrığının iptali (2/3/2027) yalnız o kuralda izlenir: docs/uyum-bakim.md §1
         "Abonelik mal için de kurulabilir (m.52/1); mal aboneliği hizmet sayılmaz.",
         CEZA_6502,
       ],
@@ -1017,16 +1125,18 @@ describe("kural içeriği: kuralın bütünü Kanunla karşılaştırıldı (kit
     for (const [no, sozler] of Object.entries(b.ozet ?? {})) for (const soz of sozler) expect(r.istisnalar?.[Number(no)]?.ozet, `istisna ${no}`).toContain(soz);
   });
 
-  test("ceza_kalibi_tek: tutar yazan her metin yıllık artışı aynı sözle ve maddesiyle söyler (5326 m.17/7); kalıbın dışında kalan tutar bugünkü ceza sanılır", () => {
-    const KALIP = /Kanunda yazan tutar[\s\S]*?artar: 5326 m\.17\/7/g;
+  test("ceza_kalibi_tek: tutar yazan her metin yıllık artışı aynı sözle ve maddesiyle söyler (5326 m.17/7; 5549'un cezasında o Kanunun kendi maddesi, m.28); kalıbın dışında kalan tutar bugünkü ceza sanılır", () => {
+    const KALIP = /Kanunda yazan tutar[\s\S]*?artar: (?:5326 m\.17\/7|5549 m\.28)/g;
+    const ARTAR_5549 = "her yıl yeniden değerleme oranında artar: 5549 m.28";
     const say = (metin: string, soz: string): number => metin.split(soz).length - 1;
     let sayi = 0;
     for (const k of DONEBILIR) {
       for (const m of gorunenMetinler(k)) {
         expect(m, k.kimlik).not.toContain("Kanundaki tutar");
-        expect(say(m, "Kanunda yazan tutar"), k.kimlik).toBe(say(m, ARTAR));
+        const beklenen = k.dayanaklar.some((x) => x.tr_uri.startsWith("tr://kanun/5549/")) ? ARTAR_5549 : ARTAR; // iki Kanunun artış maddesi karışmaz
+        expect(say(m, "Kanunda yazan tutar"), k.kimlik).toBe(say(m, beklenen));
         expect(esiksiz(m).replace(KALIP, ""), `${k.kimlik}: kalıbın dışında tutar`).not.toMatch(/\bTL\b|Türk [Ll]iras/);
-        sayi += say(m, ARTAR);
+        sayi += say(m, beklenen);
       }
     }
     expect(sayi).toBeGreaterThanOrEqual(17);
@@ -1099,7 +1209,7 @@ describe("kural içeriği: mesafeli sözleşmede kapsam ve cayma istisnaları (k
   test("yonetmeligin_metni_eski_denmez: hiçbir mesafeli kural adresteki metnin 10/8/2024'te kaldığını ya da değişikliğin ikincil kaynaktan bilindiğini söylemez", () => {
     for (const k of MESAFELI) {
       expect(k.yukumluluk, k.kimlik).not.toMatch(/10\/8\/2024|Bu adresteki metin|[Oo] değişiklikle/u);
-      expect(k.yukumluluk, k.kimlik).not.toMatch(/32909[^)]*ikincil|m\.15\/1-i[^.;]*ikincil/u); // aracılık kuralındaki «ikincil kaynak» sözü Anayasa Mahkemesi kararı içindir, kalır
+      expect(k.yukumluluk, k.kimlik).not.toMatch(/32909[^)]*ikincil|m\.15\/1-i[^.;]*ikincil/u); // yalnız Yönetmelik değişikliği için aranır
     }
   });
 
@@ -1203,6 +1313,10 @@ describe("kural içeriği: hükmü yönetmelikten ya da tebliğden gelen cümle 
   test("yonetmelik_esigi_bir_kuralda: tutar testlerinin ayırdığı TL eşiği yalnız ödeme izni kuralında ve bir kez geçer", () => {
     expect(KATALOG.kurallar.filter((k) => hepsi(k).includes(YONETMELIK_ESIGI)).map((k) => k.kimlik)).toEqual(["odeme.izin.odeme_hizmeti_tcmb_izni"]);
     expect(hepsi(KURAL.get("odeme.izin.odeme_hizmeti_tcmb_izni")!).split(YONETMELIK_ESIGI)).toHaveLength(2);
+    for (const esik of MASAK_ESIKLERI) {
+      expect(KATALOG.kurallar.filter((k) => hepsi(k).includes(esik)).map((k) => k.kimlik), esik).toEqual(["odeme.masak.kimlik_tespiti"]);
+      expect(hepsi(KURAL.get("odeme.masak.kimlik_tespiti")!).split(esik), esik).toHaveLength(2);
+    }
   });
 
   test("yonetmeligin_kapsami_da_yazilir: Yönetmelikten ödev alan kural, Yönetmeliğin bağlamadığı kişileri de söyler (39927 m.2/2, 20914 m.2/2)", () => {
@@ -1230,7 +1344,8 @@ describe("kural içeriği: hükmü yönetmelikten ya da tebliğden gelen cümle 
     expect(kapsam.length).toBeGreaterThanOrEqual(4); // desen bir şey yakalıyor (boşa geçmiyor)
     expect(kapsam.filter(({ c }) => !bagli(c))).toEqual([]);
     // «Teknik hizmetler (altyapı bakımı vb.) ödeme hizmeti sayılmaz» denirse, fon tutmayan her proje kendini listeye katar. Açık söz yalnız Kanun da öyle yazıyorsa kalır:
-    const KANUNUN_ACIK_SOZU = [/benzeri bireysel iletişim araçlarıyla/u /* 6563 m.3/5, 4/4 */, /araştırma, planlama ve istatistik gibi amaçlarla/u /* 6698 m.28/1-b */];
+    const KANUNUN_ACIK_SOZU = [/benzeri bireysel iletişim araçlarıyla/u /* 6563 m.3/5, 4/4 */, /araştırma, planlama ve istatistik gibi amaçlarla/u /* 6698 m.28/1-b */,
+      /bayilik ve acentelik gibi sözleşmelerle/u /* 6563 ek m.2/11, 39927 m.33/4 */, /yerine getirilmesi gibi bir amaçla/u /* 39927 m.11/5 */];
     const acik = hepsi.filter(({ c }) => /uygulanmaz|aranmaz|sayılmaz|gerekmez|yoktur|kapsamı dışındadır|ayrıktır/u.test(c) && /(?<!\p{L})(?:gibi|vb\.|vs\.|benzer\p{L}*)(?!\p{L})/u.test(c));
     for (const soz of KANUNUN_ACIK_SOZU) expect(acik.some(({ c }) => soz.test(c)), String(soz)).toBe(true); // kullanılmayan izin kalmaz
     expect(acik.filter(({ c }) => !bagli(c) && !KANUNUN_ACIK_SOZU.some((soz) => soz.test(c)))).toEqual([]);
@@ -1238,6 +1353,10 @@ describe("kural içeriği: hükmü yönetmelikten ya da tebliğden gelen cümle 
 
   // Koşulu eksik yazılan ayrık, ajana düzenlemenin vermediği bir serbestlik verir. Koşullar kuralın sözünden değil düzenlemenin maddesinden alınmıştır; hepsi AYNI cümlede durur.
   const SIR = "bankacilik.musteri_sirri.ucuncu_kisilere_aktarim_yasagi", SAKLAMA = "odeme.kayit.yurt_ici_saklama", IZIN = "odeme.izin.odeme_hizmeti_tcmb_izni", EPARA = "odeme.izin.elektronik_para_ihraci_izni";
+  const ARACILIK = "e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk", ICERIK = "e_ticaret.abonelik.sozlesme_icerigi";
+  const DOGRULAMA = "e_ticaret.aracilik.satici_dogrulama", SOZLESME = "e_ticaret.aracilik.sozlesme_ve_haksiz_uygulama";
+  const KORUMA = "odeme.fon.koruma_hesabi", GUVENLIK = "odeme.guvenlik.kimlik_dogrulama";
+  const KIMLIK = "odeme.masak.kimlik_tespiti", SUPHELI = "odeme.masak.supheli_islem", MUHAFAZA = "odeme.masak.muhafaza_ve_bilgi";
   const AYRIKLAR: [ad: string, kimlik: string, capa: RegExp, kosullar: Record<string, RegExp>][] = [
     ["işlem emri talimat yerine geçer", SIR, /müşterinin emri/u, {
       "39171 m.6/6: banka ya da ödeme sistemiyle etkileşim": /başka banka ya da ödeme sistemiyle/u, // yoksa kart kuryesine verilen adres de emirle serbest sanılır
@@ -1267,6 +1386,113 @@ describe("kural içeriği: hükmü yönetmelikten ya da tebliğden gelen cümle 
     }],
     ["bilgi sisteminde destek hizmeti", "bankacilik.destek_hizmeti.risk_raporu_ve_kurul_sinirlari", /destek hizmeti olarak alınabilir/u, { "15481 m.4/8": /karar gücü ve sorumluluk bankada kalırsa/u }],
     ["temsilci listesi", EPARA, /ayrıktır/u, { "39080 m.18/23": /işi yalnız elektronik para dağıtmak ve fona çevirmek olan/u }],
+    // --- 28. tur
+    ["kamu platformundan kurulan abonelik", ARACILIK, /ortak kamu elektronik platformu/u, {
+      "20237 m.20/2: yalnız abonelik sözleşmesi": /abonelik sözleşmesi/u, "20237 m.20/2: görev satıcıya geçer": /satıcı ya da sağlayıcınındır/u,
+    }],
+    ["abonelikte yazılmayabilecek bilgi", ICERIK, /yer verilmeyebilir/u, {
+      "20480 m.6/2: dört sektörün dışında": /Elektrik, su, doğal gaz ve elektronik haberleşme dışındaki abonelikte/u, "20480 m.6/2: yalnız altı bent": /yalnız şu altı bilgiye/u,
+    }],
+    ["abonelikte toplam fiyat", ICERIK, /\(d\) aranmaz/u, { "20480 m.6/3: elektronik haberleşme girmez": /elektrik, su ve doğal gaz aboneliğinde yalnız/u }],
+    ["sunulmayan hizmetin bedeli", ICERIK, /sunmadığı hizmetin bedelini isteyemez/u, { "20480 m.8/2, son cümle: ön ödemeli hizmet": /^Ön ödemeli hizmet dışında/u, "20480 m.8/2: başlangıç": /hizmetin tüketiciye fiilen sunulmasıyla başlar/u }],
+    ["ürün listelemeyen satıcı", DOGRULAMA, /doğrulama zorunlu değildir/u, { "39927 m.6/3": /satıcının ürün listelemediği yılda/u }],
+    ["yalnız kendi markasını satan pazar yeri", DOGRULAMA, /doğrulama aranmaz/u, {
+      "6563 ek m.2/11: münhasıran kendi markası": /Münhasıran pazar yerinin kendi markasını taşıyan ürünlerin/u, "6563 ek m.2/11: sözleşme": /bayilik ve acentelik gibi sözleşmelerle satışa sunulduğu/u,
+    }],
+    ["başka marka da satan pazar yeri", DOGRULAMA, /doğrulama gerekir/u, { "39927 m.33/4: münhasıran": /başka markanın ürünü de satılıyorsa/u }],
+    ["sözleşmeye yazılmayabilecek sıralama ölçütü", SOZLESME, /yer vermek zorunlu değildir/u, {
+      "39927 m.15/3: yalnız (ç) bendi": /\(ç\) bendi için/u, "39927 m.15/3: manipülasyon ve zarar": /arama sonuçlarının manipüle edilmesi yoluyla alıcının aldatılmasına ya da zararına yol açacak/u,
+    }],
+    ["hizmetin kısıtlanabilmesi", SOZLESME, /^hizmet ancak/u, { "39927 m.17/3: açıklama yetersiz ya da yok": /ancak açıklama yetersizse ya da hiç gelmezse/u }],
+    ["kısıtlanan satıcının siparişleri", SOZLESME, /mevcut siparişlerinin işlerini yürütür/u, { "39927 m.17/5: ölçü": /sözleşmeye ve hukuka uygun olmak kaydıyla yalnız/u }],
+    ["açıklama istemeden cezai şart", SOZLESME, /\(ğ\) satıcıdan/u, { "39927 m.11/2-ğ: sözleşmede yazılı": /aracılık sözleşmesinde belirtilen cezai şartı gerektiren durum belge ve kayıtla tespit edilebiliyorsa hariç/u }],
+    ["süresi beklenmeyen sözleşme değişikliği", SOZLESME, /iki süre de uygulanmaz/u, {
+      "39927 m.16/2: satıcının lehine": /Satıcının lehine olan/u, "39927 m.16/2: satıcıya bildirilir": /ona bildirilen/u, "39927 m.16/2: yalnız on beş gün": /on beş günlük süre/u,
+      "39927 m.16/4: zorunlu değişiklik": /düzenleyici ve denetleyici otoritenin karar ya da düzenlemesi nedeniyle zorunlu değişiklikte/u,
+    }],
+    ["hizmetin derhâl kısıtlanması", SOZLESME, /derhâl kısıtlanabilir/u, {
+      "39927 m.17/7: hâller": /Mevzuattan kaynaklanan sebeple ya da kamu düzenini ilgilendiren, gecikmesinde sakınca bulunan veya dolandırıcılık, veri ihlali ya da başka siber güvenlik riski/u,
+      "39927 m.17/7: gerekçe": /gerekçe gecikmeksizin bildirilir/u,
+    }],
+    ["satıcı ödemesinin ertelenmesi", SOZLESME, /\(a\) bendi uygulanmaz/u, { "39927 m.11/5": /hukuka aykırı faaliyetin önlenmesi ve mevzuattaki yükümlülüğün yerine getirilmesi gibi bir amaçla/u }],
+    ["satıcı ödemesinde mahsup", SOZLESME, /tam ödenmiş sayılır/u, { "39927 m.11/4-a: muaccel alacak": /aracılık hizmetinden doğan muaccel alacağını/u, "39927 m.11/4-a: merci kararı": /adli veya idari merci kararıyla satıcı adına/u }],
+    ["koruma hesabının nemalandırılması", KORUMA, /nemalandırılabilir/u, { "39080 m.36/A-1: yabancı para": /yabancı para hesapları dışında/u, "39080 m.34/3, 35/3: aynı banka, gecelik": /aynı bankada gecelik vadeyle/u,
+      "39080 m.36/A-5: anapara": /anaparanın korunması esastır/u, "39080 m.36/A-5: varlık": /yalnız düşük riskli ve likit varlık kullanılır/u, "39080 m.36/A-2: dönüş": /anapara ve net nema ertesi iş günü koruma hesabına döner/u,
+    }],
+    ["faaliyet izni durdurulan kuruluşta nemalandırma", KORUMA, /nemalandırılamaz/u, { "39080 m.36/A-4": /faaliyet izni geçici olarak durdurulmuşsa/u }],
+    ["ödeme aracıyla alınan elektronik para fonu", KORUMA, /insansız hizmet noktasından/u, {
+      "39080 m.35/2: kullanıma geçince": /kuruluşun hesabına geçtiğinde ya da başka biçimde kullanımına hazır olduğunda/u, "39080 m.35/2: üst sınır": /elektronik paranın ihracından itibaren beş iş gününü geçmeden/u,
+    }],
+    ["sigortanın teminat yerine geçmesi", KORUMA, /mesleki sorumluluk sigortası/u, { "39080 m.33/9: yalnız hesap bilgisi hizmeti": /yalnız hesap bilgisi hizmeti sunan kuruluşta/u }],
+    ["nemalandırma süresi", KORUMA, /^Nemalandırma süresince fon/u, { "39080 m.36/A-3: kullanım yasağı": /hiçbir amaçla kullanılamaz/u, "39080 m.36/A-3: yeterli fon": /hemen yapması gereken ödemeler için yeterli fon bulundurur/u }],
+    ["müşteri bazında kayıt", KORUMA, /bu aranmaz/u, { "39080 m.35/4": /anonim ön ödemeli araçta/u }],
+    ["tek bileşenli doğrulama", GUVENLIK, /tek bileşen yeter/u, { "39081 m.10/26: uygulama etkin": /Mobil uygulama müşterinin sahip olduğu bileşen olarak etkinse/u }],
+    // m.10/26 yalnız 8. fıkrayı gevşetir; güçlü kimlik doğrulamayı ayrıca isteyen 9–11. fıkra ve 9'un ayrığı (12) burada yazılmazsa uzaktan açılan cüzdanda eşik üstü ödeme tek bileşenle geçerdi
+    ["tek bileşen genel kuralın ayrığıdır", GUVENLIK, /^Bu ayrık/u, { "39081 m.10/26: yalnız sekizinci fıkra": /yalnız genel kuralı \(Tebliğ m\.10\/8\) gevşetir/u }],
+    ["uzaktan sözleşmeden sonra kimlik tespiti gerektiren ödeme", GUVENLIK, /^Uzaktan sözleşme kurulduktan sonra/u, {
+      "39081 m.10/9: 5549 kapsamı": /5549 sayılı Kanuna göre kimlik tespiti gerektiren ödeme/u, "39081 m.10/9: kanal": /elektronik kanaldan başlatılırsa/u,
+      "39081 m.10/9: tek bileşenli işlemde de": /gönderen ile alıcı aynı olsa da güçlü kimlik doğrulama kullanılır/u,
+    }],
+    ["kimlik tespiti gerektiren ödemede zorunlu olmama", GUVENLIK, /bunun zorunlu olmaması için/u, {
+      "39081 m.10/12: onay": /müşterinin onayının sözleşmeyle ya da güvenli yöntemle alınmış olması/u, "39081 m.10/12: alıcı": /alıcının güvenli alıcılar listesinde bulunması birlikte aranır/u,
+      "39081 m.10/12: 5549 saklı": /5549'dan doğan yükümlülükler saklıdır/u,
+    }],
+    ["güçlü kimlik doğrulamanın ayrıca istendiği anlar", GUVENLIK, /^Düzenli ödeme talimatı verilirken/u, {
+      "39081 m.10/11: hassas veri": /hassas müşteri verisine erişilirken/u, "39081 m.10/10: güvenli alıcılar": /güvenli alıcılar listesi/u, "39081 m.10/10: tek bileşenli işlemler": /tek bileşenle yapılabilecek işlemler listesi/u,
+      "39081 m.10/10: ulaştırma bilgisi": /ödeme ve doğrulama aracının ulaştırıldığı telefon ve adres gibi bilgiler değiştirilirken de/u,
+    }],
+    ["uzaktan tespitte kabul edilen belge", GUVENLIK, /yakın alan iletişimiyle \(NFC\) doğrulanır/u, {
+      "39081 m.3/1-bbbb: yalnız kimlik kartı": /bu Tebliğde yalnız T\.C\. kimlik kartı, Tebliğ m\.3\/1-bbbb\)/u,
+    }],
+    // m.22/1-c yalnız «kimlik belgesi» (T.C. kimlik kartı) içindir; yabancı pasaportuna açılmış okunursa optik okumaya düşen akış kurulur
+    ["NFC yedek yöntemi", GUVENLIK, /m\.22\/1-c/u, {
+      "39081 m.22/1-c: yalnız kimlik kartı": /yapılamazsa kimlik kartında Tebliğ m\.22\/1-c/u,
+    }],
+    ["NFC yedek yönteminin ek koşulu", GUVENLIK, /ilk finansal hareketin/u, {
+      "38566 m.6/4": /^bunlara ek olarak, sürekli iş ilişkisi kurulmadan önce ilk finansal hareketin kişinin başka bir finansal kuruluştaki hesabından yapılması zorunludur/u,
+      "38566 m.6/4: tanıma esasları": /o kuruluşta müşterinin tanınmasına ilişkin esaslar uygulanıyor olmalıdır/u,
+    }],
+    ["kimlik paylaşım sisteminden teyit", GUVENLIK, /kimlik paylaşım sisteminden/u, { "38566 m.4/A-1: yalnız kimlik kartıyla yapılan tespit": /^Kimlik kartıyla yapılan tespitte/u }],
+    ["yabancının uzaktan kimlik tespiti", GUVENLIK, /^Türk uyruklu olmayan gerçek kişinin/u, {
+      "39081 m.22/16: pasaport": /ICAO 9303 standardına uygun, NFC özellikli pasaportla/u, "38566 m.4/C (1)-a: görüntülü görüşme": /özel eğitim verilmiş personelin görüntülü görüşmesiyle/u,
+      "38566 m.4/C: adres": /tr:\/\/teblig\/38566\/m4-c/u,
+    }],
+    ["yabancıda NFC doğrulaması yapılamazsa", GUVENLIK, /iş ilişkisi kurulamaz/u, {
+      "38566 m.4/C (1)-b": /NFC ile doğrulanamazsa uzaktan kimlik tespitiyle iş ilişkisi kurulamaz/u,
+    }],
+    ["pasaportla edinilen müşterinin sınırları", GUVENLIK, /riskli olarak belirlediği/u, {
+      "38566 m.4/C (3): riskli ülke": /vatandaşını bu yolla müşteri kabul edemez/u,
+    }],
+    ["pasaportla açılan hesaba para girişi", GUVENLIK, /hesaba para yalnız/u, {
+      "38566 m.4/C (5)-c": /yurt dışında kendi adına açılmış banka hesaplarından gelir, yurt dışına da yalnız kendi adına açılmış banka hesaplarına çıkar/u, "38566 m.6/2: ayrık": /yüz yüze kimlik tespiti yapılırsa bu sınır kalkar/u,
+    }],
+    ["SMS ile gelen kod", GUVENLIK, /SMS ile gelen kod/u, { "39081 m.10/20: uygulaması etkin müşteri": /mobil uygulamasını etkinleştirmiş müşteride/u }],
+    ["SIM kart değişikliği", GUVENLIK, /90 gün boyunca/u, { "39081 m.10/21: teyit": /müşteri değişikliği açıkça teyit etmedikçe/u }],
+    ["uzaktan kimlik tespiti", KIMLIK, /sürekli iş ilişkisi kurulurken kullanılabilir/u, {
+      "200713012 m.6/A: kendi mevzuatı": /yükümlünün kendi mevzuatı yüz yüze gelmeden sözleşme kurulmasına izin veriyorsa/u, "200713012 m.6/A: kim": /gerçek kişi ya da ticaret siciline kayıtlı tüzel kişiyle/u,
+    }],
+    ["tutar eşiği", KIMLIK, /370\.000 TL/u, { "200713012 m.5/1-b: kripto varlık": /kripto varlık hizmet sağlayıcıda sınır 30\.000 TL'dir/u }],
+    ["kimliği tespit edilmiş müşterinin sonraki işlemi", KIMLIK, /kayıttakiyle karşılaştırılır/u, {
+      "200713012 m.16/1: önceden, usulünce": /Kimliği daha önce usulünce tespit edilmiş müşterinin/u, "200713012 m.16/1: sürekli iş ilişkisi": /sürekli iş ilişkisindeki/u,
+      "200713012 m.16/1: hangi işlem": /kimlik tespiti gerektiren sonraki yüz yüze işleminde/u,
+    }],
+    ["imza örneği alınmaması", KIMLIK, /imza örneği almayabilir/u, {
+      "200713012 m.16/1: finansal kuruluş": /^Banka, ödeme ve elektronik para kuruluşu/u, "200713012 m.16/1: kanal": /internet ya da mobil kanaldan/u,
+      "200713012 m.16/1: kod": /müşterinin kayıtlı ve önceden doğrulanmış cep telefonuna kısa mesajla \(SMS\) gönderdiği tek kullanımlık kodla/u,
+    }],
+    ["aynı kuruluş içindeki aktarım", KIMLIK, /cüzdandan cüzdana/u, {
+      "200713012 m.3/1-e: tanım": /Elektronik transfer, başka bir finansal kuruluştaki alıcıya yapılan gönderimdir/u, "200713012 m.5/1-b": /sınır \(b\) bendindekidir/u,
+    }],
+    ["var olan müşteride tespit yapılamaması", KIMLIK, /iş ilişkisi sona erdirilir/u, {
+      "200713012 m.22/2: şüphe": /^\(e\) bendindeki şüphe üzerine/u, "200713012 m.22/2: yapılamama": /gereken tespit ve teyit yapılamazsa/u,
+    }],
+    ["uzaktan yapılan sonraki işlem", KIMLIK, /yüz yüze olmayan sistemde/u, { "200713012 m.16/1, son cümle": /müşterinin kimliğini doğrulayan ve bilgisini güncel tutan tedbirler alınır/u }],
+    ["yükümlü pazar yeri", KIMLIK, /başka işleri de sayar/u, { "200713012 m.4/1-y: ölçek": /orta ya da daha büyük ölçekli pazar yeri/u }],
+    ["basitleştirilmiş tedbir", KIMLIK, /Basitleştirilmiş tedbir/u, { "200713012 m.26/1: izin": /ancak Hazine ve Maliye Bakanlığının izin verdiği işlemde/u }],
+    ["kurulmayan iş ilişkisinin değerlendirilmesi", SUPHELI, /m\.22\/3/u, {
+      "200713012 m.22/1: kurulmayan ilişki": /kurulmayan iş ilişkisinin ve yapılmayan işlemin/u, "200713012 m.22/2: şüphe": /kimlik bilgisindeki şüphe üzerine gereken tespit ve teyit yapılamadığı için sona erdirilen/u,
+    }],
+    ["şüpheli işlemi bilebilecek olan", SUPHELI, /mahkemeler bunun dışındadır/u, { "5549 m.4/2: denetim elemanı": /yükümlülük denetimiyle görevli denetim elemanları/u, "5549 m.4/2: mahkeme": /yargılama sırasında/u }],
   ];
 
   test.each(AYRIKLAR)("ayrik_butun_kosullariyla_yazilir: %s", (_ad, kimlik, capa, kosullar) => {
@@ -1278,6 +1504,111 @@ describe("kural içeriği: hükmü yönetmelikten ya da tebliğden gelen cümle 
   type Beklenen = { baslik?: string; var?: string[]; yok?: string[]; ozet?: Record<number, string[]> };
   // Her satır, denetimde bulunan bir eksiğin kapandığı sözdür: söz düşerse, kuralın geri kalanına uyan bir yazılım yönetmeliğe aykırı kurulabilir.
   const HUKUM: Record<string, Beklenen> = {
+    // --- 28. tur: mesafeli satışta kayıt, abonelik sözleşmesi, pazar yeri, müşteri fonu, kimlik doğrulama, MASAK
+    [ARACILIK]: {
+      var: [
+        "(c) bendindeki işlem kayıtları üç yıl tutulur (Yönetmelik m.12/A-5, 20/2); abonelik sözleşmesi, kamu hizmetlerinin tek noktadan sunulduğu ortak kamu elektronik platformu üzerinden kurulursa bu görev satıcı ya da " +
+          "sağlayıcınındır (Yönetmelik m.20/2). 6563 sayılı Kanun kapsamındaki iş ve işlemlerin kaydında on yıllık süre ayrıca işler, kayıt iki süre de dolmadan silinmez (e_ticaret.kayit.bilgi_belge_saklama).",
+        "O günden başlayarak 11 inci maddedeki (ayıplı mal) hakların ayrığına dayanmayın; bendin iptalden sonraki tam hâlini dipnot yazmaz, karar metni okunmadı; (e)",
+      ],
+    },
+    "e_ticaret.mesafeli_sozlesme.on_bilgilendirme": {
+      var: [
+        "Satıcı veya sağlayıcı; cayma hakkı, bilgilendirme, teslimat ve Yönetmelikteki öbür yükümlülüklerine dair her işlemin bilgi ve belgesini üç yıl saklar (Yönetmelik m.20/1); 6563 sayılı Kanun kapsamındaki " +
+          "kayıtta on yıllık süre ayrıca işler, kayıt iki süre de dolmadan silinmez (e_ticaret.kayit.bilgi_belge_saklama).",
+      ],
+    },
+    [ICERIK]: {
+      var: [
+        "Sözleşme en az on iki punto büyüklüğünde, anlaşılabilir bir dilde, açık, sade ve okunabilir olur (Yönetmelik m.5/2).",
+        // Altı bent (e, f, g, ı, k, m) yalnız dört sektörde zorunludur; öbür on bir bent her abonelikte aranır (m.6/1–2)
+        "(d) bütün vergiler dâhil toplam fiyat; (ğ) hizmetin mücbir sebeple",
+        "(e) bedel tarifeyle hesaplanıyorsa",
+        "(m) fesihte iadesi öngörülen cihazın nasıl geri verileceği. Bu dört sektörde altısı da zorunludur;",
+        "eksikliği ek ödeme istemeden derhâl giderir, gidermezse tüketici cezai şart, tazminat ya da başka adla bir ödeme yapmadan sözleşmeyi feshedebilir (Yönetmelik m.7/1).",
+        "hiçbir bedel isteyemez (Yönetmelik m.13/2; uzatma m.52/3)",
+        // 20480 m.6'nın saymadığı, internetten satışta ön bilgilendirmede yine istenen iki bilgi (20237 m.5/1-ı, k)
+        "varsa tüketiciden istenen depozito ya da öbür mali teminat ile şartları",
+        "tüketici mahkemesinde dava açmadan önce arabulucuya başvurma şartı (ayrıkları 6502 m.73/A'dadır)",
+      ],
+    },
+    [DOGRULAMA]: {
+      var: [
+        "sözleşmeye ve siparişe imkân vermeden yalnız ilan yayımlayan ortam bu tanıma girmez",
+        "kendi elektronik ticaret ortamında sözleşme yapılmasına veya sipariş verilmesine imkân sağlayan aracı (m.2/1-f, 2/1-h)", // satıcının kendi sitesine altyapı satan yazılım pazar yeri değildir
+        "satıcıdan aldığı belgelerden doğrular (ek m.2/1-ç; tr://yonetmelik/39927/m6); bilgilerini doğrulamadığı satıcıya aracılık hizmeti sunamaz (Yönetmelik m.6/3).", // yasak Kanunda değil, Yönetmeliktedir
+        "en fazla üç iş günü süre verir; süresinde güncellemeyen satıcıya, güncelleyene kadar yalnız mevcut siparişleri için hizmet sunabilir (Yönetmelik m.6/3)",
+        "istenen, bu bilgilerin kendisi değil pazar yerinde bulunduğu bilgisidir (Yönetmelik m.6/4)", // «doğrulanan bilgiyi yayımla» diye okunursa satıcının T.C. kimlik numarası açığa çıkar
+      ],
+      yok: ["on milyar", "net işlem hacmi"], // m.6 ölçeğe bakmaz (6563 ek m.2/1); eşikli yükümlülük bu kurala karışmaz
+    },
+    [SOZLESME]: {
+      var: [
+        "satıcı bu süre dolmadan sistemden bildirerek sözleşmeyi tazminatsız feshedebilir (Yönetmelik m.16/1–3)",
+        "sözleşmeye ve siparişe imkân vermeden yalnız ilan yayımlayan ortam bu tanıma girmez",
+        "satıcının teknik geliştirme yapmasını gerektiren", // m.16/2: otuz günü satıcının işi başlatır, pazar yerininki değil
+        "Karar, açıklamanın ulaşmasından itibaren yedi iş günü içinde, açıklama gelmezse verilen sürenin sonunda bildirilir (Yönetmelik m.17/1–3).",
+        "Yönetmelik m.16, bildirimi ve süresi yapılan değişikliği (ç) bendindeki yasağın dışında tutan bir hüküm taşımaz.",
+        "(a) bendinde, pazar yerinin ekonomik bütünlük içinde bulunduğu ödeme hizmeti sağlayıcısına yapılan ödeme pazar yerine yapılmış sayılır (ek m.1/3; Yönetmelik m.11/3).",
+        "f, g ve ğ yalnız Yönetmeliktedir",
+        "itibaren beş iş günü içinde satıcıya eksiksiz ödenmemesi",
+        "Orta, büyük ve çok büyük ölçekli pazar yerinin ek yükümlülükleri bu kuralda yoktur.",
+        "ek m.1'deki haksız uygulamaların cezası ayrıca yazılıdır (m.12/1-ç ve g ila j).",
+      ],
+      yok: ["on milyar", "net işlem hacmi"],
+    },
+    [KORUMA]: {
+      var: [
+        "saat 16.30'da (yarım iş gününde 12.00'de) hâlâ ödenmemiş tutar", // RG 19/3/2026-33201 ile değişen saatler
+        "saatler RG 19/3/2026-33201 ile değişti",
+        "alınırken alıcısı belli olmayan fon da buna girer", // m.34/1, son cümle
+        "elektronik parayla yapılanlar dışındaki ödeme hizmetleri için aldığı fon, ödeme fonunun usulüyle korunur (Yönetmelik m.34, 35/5)",
+        // En ağır yaptırım: anılmazsa müşteri parasını kullanmanın bedeli idari para cezası sanılır
+        "zimmetine geçiren ortak, yönetici, mensup, görevli ya da bunlar adına hareket eden kişi altı yıldan on iki yıla kadar hapis ve beş bin güne kadar adli para cezasıyla cezalandırılır (m.36/1).",
+        "Posta ve Telgraf Teşkilatı Anonim Şirketi de bu maddelerin dışında tutulmuştur (Yönetmelik m.83/1).",
+      ],
+    },
+    [GUVENLIK]: {
+      var: [
+        "(ör. telefonun kendi kilidi) bu bileşenlerden sayılmaz (Tebliğ m.10/8)",
+        "Banka ve kredi kartlarında 5464 sayılı Kanunun ve düzenlemelerinin yer verdiği hususlara 6493 ve bu Tebliğ uygulanmaz (m.24/1; Tebliğ m.31/3).",
+        "4/9/2026'da değişti (RG 4/9/2026-33360)",
+        "Uygulamadaki ilk oturumda ya da güçlü kimlik doğrulamayla açılan son oturumun üzerinden 90 günden fazla geçmişse", // m.10/26 «veya» der
+        "kendiliğinden gönderemez, müşteri girer (Tebliğ m.10/22)",
+        "Güçlü kimlik doğrulamada müşterinin bildiği bileşeni", // m.10/22'nin koşulu
+        "Telefonla yapılan işlemlerde, finansal olmayanlar dâhil, güçlü kimlik doğrulama esastır (Tebliğ m.10/27).",
+        "Posta ve Telgraf Teşkilatı Anonim Şirketi ise Tebliğ m.16 dışında bu Tebliğe tabidir (Tebliğ m.31/1).",
+      ],
+    },
+    [KIMLIK]: {
+      var: [
+        "(a) sürekli iş ilişkisi kurulurken (ör. hesap açılırken) tutar gözetmeksizin;",
+        "İki tutar da 7/10/2026'da değişti (RG 7/10/2026-33393).",
+        "ceza, işlem tutarının yüzde beşinden az olmamak üzere iki kat uygulanır; yıllık toplamın sınırı m.13/5'tedir.",
+        "başkası hesabına hareket edip etmediğine ilişkin yazılı beyan da alır; beyan sözleşmede ya da ayrı bir formda olabilir (Yönetmelik m.3/1-f, 17/1).", // kayıt ekranında bir soru eksik kalırdı
+        "evraka işlemi yapanın adı soyadı yazılır ve imza örneği alınır.",
+        "doğrulama işlemin niteliğine ve riskine uygun olur, işlemi yapanın o müşteri olduğuna yeterli güvence verir ve yetkisiz işleme karşı güvenlik tedbiri içerir.",
+      ],
+    },
+    [SUPHELI]: {
+      var: [
+        "şüphenin oluştuğu tarihten itibaren en geç on iş günü içinde bildirir",
+        "Bildirimin yapılacağı da söylenemez ve yasak, bildirimi öğrenen personeli de bağlar (Yönetmelik m.29/1–2)",
+        "yurt dışındaki merkeze, şubeye, acenteye, temsilciye, ticari vekile ve benzeri bağlı birime de hiçbir şekilde verilemez (Yönetmelik m.29/3).", // grup içi raporlama
+        "sona erdirilen iş ilişkisinin şüpheli işlem olup olmadığı ayrıca değerlendirilir (Yönetmelik m.22/3).",
+        "Uyum görevlisi atanan yükümlüde uyum görevlisine yapılan dâhili bildirimler de gizlilik kapsamındadır (Yönetmelik m.29/2).",
+      ],
+    },
+    [MUHAFAZA]: {
+      var: [
+        "Hesapla ilgili kimlik tespiti belgesinde sekiz yıl, hesabın kapatıldığı tarihte başlar (tr://yonetmelik/200713012/m46).",
+        "6493 sayılı Kanunda yer alan hususlarla ilgili belge ve kayıtları en az on yıl yurt içinde saklar (odeme.kayit.yurt_ici_saklama)", // sekiz yıl, on yılı kısaltmaz
+        "banka, aldığı yazıları ve faaliyetleriyle ilgili belgeleri on yıl saklar (5411 sayılı Kanun m.42);", // kural bankaya da döner; yazılmazsa banka sekiz yılda silerdi
+        "istenen usul, şekil ve sürede gecikmeksizin",
+        "bilgi işlem sisteminin tamamını denetimin amacına uygun olarak denetim elemanlarına açar ve verilerin güvenliğini sağlar (Yönetmelik m.31/3)",
+        "en az yedi gün süre verilir",
+      ],
+    },
     // --- KVKK
     "kvkk.yurt_disi_aktarim.genel_sistem": {
       var: [

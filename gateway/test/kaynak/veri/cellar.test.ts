@@ -397,6 +397,22 @@ describe("başlık araması", () => {
   });
 });
 
+describe("antlasma_basligi", () => {
+  // Önce yalnız numaralı kayıtlar kalıyordu: antlaşma adıyla aranınca hiç gelmiyor, ancak CELEX'iyle bulunuyordu (tur 23).
+  test("başlık araması antlaşmanın bütününü de alır; protokol, tasarı ve ilan yine girmez", () => {
+    const kalip = new RegExp(/FILTER\(REGEX\(STR\(\?celex\), "([^"]+)"\)\)/.exec(baslikSorgusu("sample treaty", 1))![1]!);
+    for (const celex of ["12012E/TXT", "12016M/TXT", "12016ME/TXT", "32016R0679", "22016A0101(01)", "62018CJ0311"]) expect(kalip.test(celex), celex).toBe(true);
+    for (const celex of ["12012E/PRO/01", "12012E/TXT2", "x12012E/TXT", "32016R/TXT", "62018C/TXT", "52012PC0011", "62018CN0311", "32016R0679R(02)"]) expect(kalip.test(celex), celex).toBe(false);
+  });
+
+  test("adıyla aranan antlaşma açılabilir öge olarak gelir", async () => {
+    const s = await ara(sparql([{ celex: "12016M/TXT", tur: `${TUR}TREATY`, tarih: "2016-06-07", baslik: "Consolidated version of the Sample Treaty" }, TUZUK]), { metin: "sample treaty" });
+    expect(s.ag.cagri).toBe(1);
+    expect(s.ogeler).toMatchObject([{ kimlik: "cellar:12016M/TXT", metin_durumu: "acilabilir", tarih: "2016-06-07" }, { kimlik: "cellar:32016R0679" }]);
+    expect(s.uyarilar).toEqual([]);
+  });
+});
+
 describe("bozuk_yanit", () => {
   test.each<[string, () => Response, string]>([
     ["bindings yok", () => jsonYanit({ head: {}, results: {} }), "ayristirma_kaymasi"],

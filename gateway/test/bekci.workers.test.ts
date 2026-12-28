@@ -237,6 +237,20 @@ describe("az önce yanıt vermeyen kaynak", () => {
     return { stub, askida };
   }
 
+  test("kisa_sure isteyen çağrı çağırıcıya iletilir", async () => {
+    const gorulen: unknown[] = [];
+    const stub = await bekciAl("bedesten");
+    await runInDurableObject(stub, (bekci: KovaBekcisi) => {
+      bekci.kaynakCagir = async (...girdi) => {
+        gorulen.push(girdi[4]);
+        return ARAMA();
+      };
+    });
+    await tamamlat(saatim, stub.cagir(istek("bedesten", "ara")));
+    await tamamlat(saatim, stub.cagir({ ...istek("bedesten", "ara"), kisa_sure: true }));
+    expect(gorulen).toEqual([{ kisaSure: false }, { kisaSure: true }]);
+  });
+
   test("arsiv_yedegi_olan_istek_kisa_beklenir_istek_yine_gider", async () => {
     for (const yanit of [hata("zaman_asimi"), hata("http_503", KAYNAK_ARIZASI)]) {
       const { stub, askida } = await dusur(yanit);

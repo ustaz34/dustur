@@ -172,6 +172,14 @@ function kendiKlonunda(dizin) {
   }
 }
 
+/** Çalışılan dizinden git köküne kadar bir düzeyde Düstur'un herhangi bir kopyası duruyor mu. Projenin altındaki `.git`siz kopyada git kökü projedir: yalnız köke bakmak yetmez. */
+function kopyaninIcinde(dizin, kok) {
+  for (let d = realpathSync.native(dizin); ; d = dirname(d)) {
+    if (existsSync(join(d, "tools/proje-takip/bagla.mjs"))) return true;
+    if (ayniYol(d, kok) || dirname(d) === d) return false;
+  }
+}
+
 /** Projenin git kökü. @returns `{ kok }` ya da `{ neden, durdur }`; `durdur`: burası bağlanacak yer değil, `bilgi` de başarısız biter. */
 async function projeKoku(o) {
   if (kendiKlonunda(o.dizin)) return KLONDA;
@@ -179,7 +187,7 @@ async function projeKoku(o) {
   if (y.kod === "ENOENT") return { neden: "`git` kurulu değil." };
   if (y.kod !== 0) return { neden: /not a git repository/i.test(y.hata) ? "Bu dizin bir git deposu değil: komutu projenizin dizininde çalıştırın ya da önce `git init` ile depo kurun." : `Git deposu okunamadı (git: ${ilkSatir(y.hata)}).` };
   const kok = resolve(y.cikti.replace(/\r?\n$/, ""));
-  if (ayniYol(kok, join(KENDI_DIZINI, "../..")) || existsSync(join(kok, "tools/proje-takip/bagla.mjs"))) return KLONDA;
+  if (ayniYol(kok, join(KENDI_DIZINI, "../..")) || kopyaninIcinde(kok, kok) || kopyaninIcinde(o.dizin, kok)) return KLONDA;
   if (ayniYol(kok, o.ev)) return { durdur: true, neden: "Git kökü ev dizininiz çıktı: projenin kendi git deposu yok. Projenin dizininde `git init` çalıştırın." };
   return { kok };
 }

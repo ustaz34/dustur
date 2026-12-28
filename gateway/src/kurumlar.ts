@@ -46,7 +46,8 @@ export const sinifAdi = (sinif: BelgeSinifi): string => SINIF_ADLARI[sinif] ?? s
  * süre, bozuk sayfada da sayfanın boyuyla doğru orantılıdır. Bağlantıya bakan söz yazılmaz (bozuk bağlantılı satır sayılmazdı). Bir satırın bütün bağlantıları `bas`ın aynı yanında olmalıdır; yorumdaki satır da sayılır.
  * Satırında birden çok belge olan listede sayaç yazılmaz: uyuşmazlık uyarısı sürekli olurdu.
  * `alan_bas` yazılıysa yalnız ondan `alan_son`a (`null`: sayfanın sonuna) kadar sayılır; alan birden çok kez açılabilir, sayfada hiç yoksa satır sayılmaz. O zaman `iceren` ve `icermeyen` parçanın yazısına bakar: etiket, boşluk ve `&nbsp;` tek
- * boşluktur. Alansız sayaç sayfaya olduğu gibi bakar (`ankara_bim` yinelenen satırı `&nbsp;`den tanır).
+ * boşluktur. Alansız sayaçta etiket sözü böler; harfin ardındaki boşluk ve `&nbsp;` tek boşluktur, rakamın ardındaki olduğu gibi kalır (`ankara_bim` yinelenen satırı `2021&nbsp;Faaliyet Raporu` yazımından tanır). `bas`ın
+ * içindeki boşluk iki sayaçta da böyledir: `Yılı&nbsp;Faaliyet Raporu` da sayılır.
  */
 export type SatirSayaci = { bas: string; son: string | null; iceren: string | null; icermeyen: string | null; alan_bas?: string | null; alan_son?: string | null };
 

@@ -61,21 +61,32 @@ class SahteGh {
   }
 }
 
+/** Ortamdaki git değişkenlerini siler, geri koyan işlevi döndürür. */
+const gitOrtaminiSil = (): (() => void) => {
+  const adlar = () => Object.keys(process.env).filter((ad) => /^GIT_/i.test(ad));
+  const eski = adlar().map((ad) => [ad, process.env[ad]!] as const);
+  for (const [ad] of eski) delete process.env[ad];
+  return () => {
+    for (const ad of adlar()) delete process.env[ad];
+    for (const [ad, deger] of eski) process.env[ad] = deger;
+  };
+};
+
 /** Geçici dizinlerin kökü; sınamalarda ev dizini sayılır, gerçek ev dizinindeki bir `.git` sonucu etkilemez. */
 let tavan: string;
-let eskiTavan: string | undefined;
+let gitOrtaminiGeriKoy: () => void;
 let dizin: string;
 let gh: SahteGh;
 
 beforeAll(() => {
+  // Takım bir git kancasından koşarsa ortamda `GIT_DIR` durur: sınamaların kendi `git init` ve `git add` çağrıları geçici dizine değil o depoya yazardı.
+  gitOrtaminiGeriKoy = gitOrtaminiSil();
   tavan = realpathSync.native(mkdtempSync(join(tmpdir(), "bagla-")));
   // Geçici dizinin üstünde (ör. ev dizininde) bir git deposu varsa git ona çıkmasın.
-  eskiTavan = process.env.GIT_CEILING_DIRECTORIES;
   process.env.GIT_CEILING_DIRECTORIES = tavan;
 });
 afterAll(() => {
-  if (eskiTavan === undefined) delete process.env.GIT_CEILING_DIRECTORIES;
-  else process.env.GIT_CEILING_DIRECTORIES = eskiTavan;
+  gitOrtaminiGeriKoy();
   rmSync(tavan, { recursive: true, force: true });
 });
 beforeEach(() => {
@@ -419,6 +430,33 @@ describe("yanlış yer", () => {
     expect(gh.yazmalar).toEqual([]);
   });
 
+  test("emniyet: ortamdaki GIT_DIR sınamaların kendi git çağrılarını başka depoya yönlendirmez", () => {
+    const yem = mkdtempSync(join(tavan, "yem-"));
+    execFileSync("git", ["init", "-q", yem]);
+    const dizinKaydi = join(yem, ".git/index");
+    const ayar = { GIT_DIR: join(yem, ".git"), GIT_WORK_TREE: yem, GIT_INDEX_FILE: dizinKaydi, git_common_dir: join(yem, ".git"), GIT_CEILING_DIRECTORIES: "eski" };
+    const tavanAyari = process.env.GIT_CEILING_DIRECTORIES!;
+    Object.assign(process.env, ayar);
+    try {
+      const geriKoy = gitOrtaminiSil();
+      try {
+        process.env.GIT_CEILING_DIRECTORIES = tavanAyari;
+        const yeni = mkdtempSync(join(tavan, "yeni-"));
+        execFileSync("git", ["init", "-q", yeni]);
+        writeFileSync(join(yeni, "a.txt"), "a");
+        execFileSync("git", ["-C", yeni, "add", "a.txt"], { stdio: "ignore" });
+        expect(existsSync(join(yeni, ".git/index"))).toBe(true);
+        expect(existsSync(dizinKaydi)).toBe(false);
+      } finally {
+        geriKoy();
+      }
+      expect(process.env).toMatchObject(ayar);
+    } finally {
+      for (const ad of Object.keys(ayar)) delete process.env[ad];
+      process.env.GIT_CEILING_DIRECTORIES = tavanAyari;
+    }
+  });
+
   // `.git`siz klonda git kökü bir üstteki depo çıkar: komut dosyaları oraya koyardı.
   test.each([["git deposu olan", true], [".git'siz", false]])("Düstur'un %s klonunda ve alt dizininde git'e sormadan durur", async (_ad, gitli) => {
     const klon = join(dizin, "dustur");
@@ -447,6 +485,27 @@ describe("yanlış yer", () => {
     }
     expect((await bilgi()).json.depo).toBeNull();
     expect(gh.yazmalar).toEqual([]);
+  });
+
+  // `.git`siz ikinci kopyada git kökü üstteki proje çıkar: betik kendi klonunu tanır, bu kopyayı tanımazsa oraya yazardı.
+  test("bir klonun betiği, projenin altındaki .git'siz başka kopyanın içinden koşarsa durur; proje kökünden çalışır", async () => {
+    const calistirici = await klonla(mkdtempSync(join(tavan, "klon-a-")), true);
+    const kopya = join(dizin, "araclar/dustur-kopya");
+    await klonla(kopya, false);
+    const once = goruntu();
+    for (const yer of [kopya, join(kopya, "gateway"), join(kopya, "tools/proje-takip")]) {
+      for (const argv of [...herKomut, ["kur"], ["kaldir"]]) {
+        const { kod, hata } = await komut(argv, { yer, calistir: calistirici });
+        expect(kod, `${yer}: ${argv.join(" ")}`).not.toBe(0);
+        expect(hata).toMatch(/Düstur'un kendi/);
+      }
+      const { kod, json } = await bilgi({ yer, calistir: calistirici });
+      expect(kod).not.toBe(0);
+      expect(json.depo).toBeNull();
+    }
+    expect(goruntu()).toEqual(once);
+    expect(gh.yazmalar).toEqual([]);
+    for (const yer of [join(dizin, "araclar"), dizin]) expect((await komut(["kur", "--adres", ADRES], { yer, calistir: calistirici })).kod, yer).toBe(0);
   });
 
   test.each([["git deposu olan", true], [".git'siz", false]])("projenin alt dizininde duran %s klondan, proje kökünde çalışır", async (_ad, gitli) => {

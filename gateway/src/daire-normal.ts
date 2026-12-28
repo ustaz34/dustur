@@ -1,7 +1,8 @@
 // Daire/mahkeme adı normalleştirme (saf; R2/D1/paket bağımlılığı YOK).
 //
 // `arsiv/soguk.ts` (künye `daire_normal` sütunu, sorgular) ve `zarf.ts` (canlı/arşiv karar eşleştirmesi) aynı işlevi kullanır; zarf modülünün R2/paket bağımlı soğuk katmana bağlanmaması
-// için burada durur (Görev 12a düzeltme turu 1, M5). `arsiv/soguk.ts` işlevi ve sürümünü yeniden dışa açar: eski içe aktarmalar çalışmaya devam eder.
+// için burada durur (Görev 12a düzeltme turu 1, M5). `arsiv/soguk.ts` işlevi ve sürümünü yeniden dışa açar: eski içe aktarmalar çalışmaya devam eder. Esas ve karar numarasının yazımı da (`esasNormal`) aynı sebeple
+// buradadır.
 
 import { pyKirp } from "./py-bosluk";
 import { katla, slug } from "./tr-uri";
@@ -72,6 +73,25 @@ export function daireNormal(daire: string): string {
   t = t.replace(SAYILI_DAIRE, "$1 daire").replace(IDARI_KURUL, "idare dava daireleri kurulu");
   for (const [kalip, tam] of BOLUMLER) t = t.replace(kalip, tam);
   return slug(pyKirp(t));
+}
+
+// --- numara yazımı --------------------------------------------------------------------------------------------------------
+
+/** `2023-567`, `2023 / 567` ve `2023/0567` yazımlarını korpusun `2023/567` biçimine getirir; başka biçime dokunmaz. */
+export function numaraNormal(s: string): string {
+  const m = /^([0-9]{4})\s*[/-]\s*([0-9]+)$/.exec(s);
+  return m === null ? s : `${m[1]}/${m[2]!.replace(/^0+(?=[0-9])/, "")}`;
+}
+
+/** Esas numarasının ortasına kararı bozulan daireyi de yazabilen kurullar (`daireNormal`). */
+const GENEL_KURULLAR: readonly string[] = ["hukuk-genel-kurulu", "ceza-genel-kurulu"];
+/** «2017/(7)22-2122», «2017/22-2122», «2017/16.MD-956»: yıl ve sıra (`atif-ayikla.ts` `NUMARA_KALIBI` ile aynı yazımlar). */
+const GENEL_KURUL_NO = /^([0-9]{4}) ?\/ ?(?:\([0-9]{1,2}\) ?[0-9]{0,2}|[0-9]{1,2})(?:\.?(?:MD|HD|CD|H\.D|C\.D)\.?)? ?- ?0*([0-9]{1,9})$/;
+
+/** `numaraNormal`; genel kurul esasında ortadaki daire de atılır («2017/(7)22-2122» → «2017/2122»): karar metni ve atıf daireyi yazar, arşivin künyesi yazmaz. `daire`: künyedeki ya da sorudaki ad. */
+export function esasNormal(no: string, daire: string): string {
+  const m = GENEL_KURUL_NO.exec(no);
+  return m !== null && GENEL_KURULLAR.includes(daireNormal(daire)) ? `${m[1]}/${m[2]}` : numaraNormal(no);
 }
 
 // --- kaynağın tam daire adı ve alanı (şerit A: `karar_ara` `daire` girdisi, sonuç künyesi süzmesi) ---------------------------------

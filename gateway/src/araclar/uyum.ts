@@ -66,6 +66,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
+import { ABONELIK_NOTU, abonelikNotu } from "../abonelik-notu";
 import { arsivAl, GirdiHatasi, saatAl, type FederasyonBaglami } from "../federasyon";
 import { HEDEF_TUR_ADLARI } from "../mevzuat-turleri";
 import {
@@ -151,9 +152,7 @@ export const PAKET_AD_AZAMI = 300;
 export { YANIT_BAYT_HEDEFI };
 /** Saklama bölümü taşıyan `uyum_kontrol` yanıtının hedefi (tasarım 2026-12-23 §2/6, §4). Bölüm yoksa (soru sorulmadı ya da sözlük bozuk) hedef `YANIT_BAYT_HEDEFI`dir. */
 export const SAKLAMA_YANIT_BAYT_HEDEFI = 28 * 1024;
-/** Yalnız bildirim Worker'ı bağlıysa yazılır. Canlı denemede ajan yükümlülüğü okudu ama programı abone etmedi (27 Aralık 2026). */
-export const ABONELIK_NOTU =
-  'İş bitince bu program mevzuat takibine kayıtlı mı, bakın: proje_takip(islem:"durum"). Değilse abone olun: yetenek_getir(ad:"proje-aboneligi"). Kullanıcı istemediğini söylediyse olmayın.';
+export { ABONELIK_NOTU };
 /** Bütçeyi aşan yanıtta bile en çok bu kadar şema işareti (sayı sınırı; ayrıca bayt payı) listelenir. `taranan` ve `profil_katkisi` hâlâ TÜM işaretleri sayar. */
 export const SEMA_ISARETI_CIKTI_AZAMI = 100;
 /** Bütçeyi aşan yanıtta `sema_isaretleri`ne ayrılan en çok bayt (≈ 64 işaret, kısa adlarla; 257 karakterlik adlarla ≈ 24). */
@@ -1214,7 +1213,7 @@ async function yanitKur(g: YanitGirdisi): Promise<Zarf> {
   const notlarTaban: string[] = [genelNot(kullanilanKurallar.map((r) => r.durum))];
   // kısa yönlendirmeler; belli kuralların metni istenmişse (`kimlikler`) yer onlarındır
   if (g.kimlikler === undefined) {
-    if ((g.ctx.env as { BILDIRIM?: unknown }).BILDIRIM !== undefined) notlarTaban.push(ABONELIK_NOTU);
+    notlarTaban.push(...abonelikNotu(g.ctx.env));
     const aydinlatma = d.yukumlulukler.find((r) => r.kimlik === AYDINLATMA_KURALI);
     const rol = g.profil.veri_isleme_rolu;
     // kuralın yükümlüsü «veri sorumlusu veya yetkilendirdiği kişi»dir, tetiği ise role bakmaz
@@ -1318,9 +1317,9 @@ async function yanitKur(g: YanitGirdisi): Promise<Zarf> {
   }
 
   // çelişki notunu «kurma» diye okuyan ajan, kanunun istediği adımı koddan çıkarıyor (üçüncü kart ölçümü). Notların kimi yürürlüğe girmiş, kimi ileride girecek bir iptali yazar: söz ikisine de uyar
-  // Gün nottan okunur: kural çoğu yanıtta özet gelir, notun metni orada yoktur
+  // Gün nottan, «yürürlük » sözünden sonra okunur (kesin gün «≈» taşımaz; notta karar tarihi de geçer): kural çoğu yanıtta özet gelir, notun metni orada yoktur
   const iptalGunu = (not: string): string => {
-    const [gun] = not.includes("iptal") ? (/≈\d{1,2}\/\d{1,2}\/\d{4}/u.exec(not) ?? []) : [];
+    const [gun] = not.includes("iptal") ? (/(?<=yürürlük )≈?\d{1,2}\/\d{1,2}\/\d{4}/u.exec(not) ?? []) : [];
     return gun === undefined ? "" : `; iptalin yürürlüğü ${gun}`;
   };
   const notlular = d.yukumlulukler.filter((r) => r.celiski_notu != null && istenenKimlikler?.has(r.kimlik) !== false);
@@ -1835,7 +1834,7 @@ export const UYUM_KONTROL_TANIMI = {
     "sorular: veri_yeri, saklama; belirlenemedi ÇÖZÜLMEDİ. " +
     "Uyarılar: bağdaşmayan iki değer profil_celiskisi:<a>+<b>; 180 günden eski doğrulama bayat_kural:<kimlik>. Lisans kuralı kesinse ipucu require_human_review. " +
     "isaretci VARSAYILAN false. " +
-    "Katalog yalnız şu kanunlara dayanır: 193 (gelir vergisi), 213 (vergi usul), 5411 (bankacılık), 5651 (internet), 6102 (ticaret), 6493 (ödeme), 6502 (tüketici), 6563 (e-ticaret), 6698 (KVKK), 7545 (siber güvenlik); başka kanun, kuralın anmadığı yönetmelik ve tebliğ DEĞERLENDİRİLMEZ.",
+    "Katalog yalnız şu kanunlara dayanır: 193 (gelir vergisi), 213 (vergi usul), 5411 (bankacılık), 5549 (MASAK), 5651 (internet), 6102 (ticaret), 6493 (ödeme), 6502 (tüketici), 6563 (e-ticaret), 6698 (KVKK), 7545 (siber güvenlik); başka kanun, kuralın anmadığı yönetmelik ve tebliğ DEĞERLENDİRİLMEZ.",
   sema: UyumKontrolGirdisi,
 } as const;
 
@@ -1843,13 +1842,13 @@ export const SEMA_TARA_TANIMI = {
   title: "Şema ve paket taraması",
   description:
     "Veritabanı şemasındaki (DDL ya da tablo/sütun listesi) kişisel ve özel nitelikli veri sütunlarını ve paket listesindeki yurt dışına veri gönderen hizmetleri işaretler, bulguyu " +
-    "(verilen profille birleştirerek) uyum motorundan geçirir ve uyum_kontrol ile aynı biçimde yükümlülükleri döner (aynı boyut sınırları ve isaretci seçeneği geçerlidir). sema ya da " +
+    "(verilen profille birleştirerek) uyum motorundan geçirir ve uyum_kontrol ile aynı biçimde yükümlülükleri döner (boyut sınırları ve isaretci aynıdır). sema ya da " +
     "paketler zorunludur. Tarama SÖZLÜK TABANLIDIR: " +
     "işaret bulunmaması 'kişisel veri yok' ya da 'yurt dışına aktarım yok' demek DEĞİLDİR (sessizlik bulgu değildir); sema_taranan neyin okunduğunu (tablo, sutun, paket), " +
     "sutun_bulunamadi ve paket_bulunamadi uyarıları hiçbir şeyin okunamadığını söyler. Sütunlar yalnız ADLARINA göre sınıflanır (tur okunur ama kullanılmaz); eşleşme bir yükümlülük " +
     "değil bir işarettir (guven: yuksek | orta; orta yanlış pozitif olabilir). Paketlerde yurt_disi=false doğrulanmamışsa dogrulanmadi=true ve yurt_disi_dogrulanmadi:<paket> " +
     "uyarısı vardır: false 'aktarım yok' anlamına gelmez. ayristirma_kismi uyarısı okunamayan her ifadede (SET, INSERT, COMMIT dahil) çıkar: " +
-    "ALTER TABLE … ADD COLUMN okunur; RENAME, MODIFY ve öbür değişiklikler TARANMAZ. Boyut tavanını aşan girdi kırpılır (girdi_kirpildi: sonrası TARANMAZ); yanıt boyut hedefi için en çok 100 işaret ve ≈ 8 KiB listelenir, kalan bütçe elverdiğince (özel nitelikli, yurt dışı paket ve " +
+    "ALTER TABLE … ADD COLUMN okunur; RENAME, MODIFY ve öbür değişiklikler TARANMAZ. Boyut tavanını aşan girdi kırpılır (girdi_kirpildi: sonrası TARANMAZ); yanıt boyutu için en çok 100 işaret ve ≈ 8 KiB listelenir, kalan bütçe elverdiğince (özel nitelikli, yurt dışı paket ve " +
     "yüksek güvenli olanlar önce; yanit_kirpildi uyarısı, sınıf dağılımı notta; sema_taranan ve kaynak_sayisi tümünü sayar; hedef tutturulamazsa yanit_hedefi_asildi). profil_katkisi verilen profile yazılır: verilen (bilinmiyor olmayan) alan önceliklidir ve çelişki " +
     "profil_sema_celisiyor:<alan> uyarısıyla bildirilir; her katkı kaynağıyla (sütun/paket ve güven) gelir. Tek satıcının paketleri kesin sayılmaz: katkı \"bilinmiyor\" olur " +
     "(o alana bağlı kurallar koşullu döner); sütun işareti ya da iki ayrı satıcının paketi kesindir. isaretci VARSAYILAN false (mevzuat_ara işaretçi araması kapalı, ağ çağrısı yok); true ilgili kapsam dışı konular için " +

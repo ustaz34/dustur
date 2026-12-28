@@ -89,6 +89,6 @@ export const kararSiniriDoluMu = (notlar: readonly string[]): boolean => (["jeto
 export function kararReddiNotu(notlar: readonly string[], { numarayla, sonucVar, canlidan, arsivden, arsivOner }: { numarayla: boolean; sonucVar: boolean; canlidan: boolean; arsivden: boolean; arsivOner: boolean }): string | null {
   if (!kararSiniriDoluMu(notlar)) return null;
   const not = `canlı karar araması ${canlidan ? "yarım kaldı" : "yapılamadı"}: bu ${numarayla ? "numarayla" : "konuda"} ${sonucVar ? "başka " : ""}karar olup olmadığı BİLİNMİYOR; ${bekleyis(KARAR_KAYNAGI)} sonra aynı çağrıyı yineleyin`;
-  if (numarayla) return arsivOner ? `${not} ya da beklemeden daireyi de yazıp nereden: "arsiv" ile sorun: arşivin son gününden eski karar orada bulunabilir` : not;
+  if (numarayla) return arsivOner ? `${not} ya da beklemeden nereden: "arsiv" ile sorun: arşivin son gününden eski karar orada bulunabilir` : not;
   return arsivden ? `${not}; arşivden gelenler yalnız daha önce açılmış kararlardır, canlı aramanın yerine geçmez` : not;
 }

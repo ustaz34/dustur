@@ -10,7 +10,6 @@ import { AymAraGirdisi } from "../src/araclar/v1-takma-adlar";
 import { aramaIfadesi } from "../src/arama-ifadesi";
 import type { ArsivKararAraGirdisi } from "../src/arsiv/karar-kolu";
 import type { ArsivBaglami } from "../src/arsiv/baglam";
-import { SOGUK_DAIRESIZ_ARALIK_GUN } from "../src/arsiv/soguk";
 import type { BekciDurumu, CagriIstegi } from "../src/bekci";
 import { daireCoz } from "../src/daire-normal";
 import { federasyonAra, GirdiHatasi, yonlendir, type FederasyonBaglami, type FederasyonManifestleri, type KararAraGirdisi } from "../src/federasyon";
@@ -1301,6 +1300,6 @@ describe("A2: araç ve alan açıklamaları sorgu dilini öğretir", () => {
 
   test("araç açıklaması: arşivin ne aradığı dürüstçe yazar", () => {
     const d = KARAR_ARA_TANIMI.description;
-    for (const parca of ["ilgiye göre gelir ve sözcüklerin hepsini taşımayabilir", "büyük bölümünde metin aranmaz", "esas_no ya da karar_no", `daire ya da en çok ${SOGUK_DAIRESIZ_ARALIK_GUN} günlük tarih aralığı`, "Numara tek başına yetmez", "Arşivde bulunmamak kararın olmadığı anlamına gelmez"]) expect(d).toContain(parca);
+    for (const parca of ["ilgiye göre gelir ve sözcüklerin hepsini taşımayabilir", "büyük bölümünde metin aranmaz", "esas_no ya da karar_no ile bulunur", "daire yazılmazsa bütün dairelere bakılır", "Arşivde bulunmamak kararın olmadığı anlamına gelmez"]) expect(d).toContain(parca);
   });
 });

@@ -114,8 +114,9 @@ export type BekciManifestleri = { readonly kaynaklar: Readonly<Record<string, Be
  * `baslama_siniri_ms`: iş bekçiye ulaştıktan sonra en geç bu kadar sürede başlamalıdır; başlayamayacaksa gönderilmez, jeton isteyen iş `jeton_yok` (jeton harcanmaz), öbürü `kuyruk_dolu` alır. Çağıran o andan
  * sonraki yanıtı bekleyemeyecekse verir. `BEKLEME_AZAMI_MS`i uzatmaz; verilmediyse ya da geçersizse jeton isteyen işte o geçerlidir, öbürü sınırsız bekler. Tek uçuş anahtarına girmez.
  * `kisa_bekle`: çağıran kaynağın az önce başka bir işlemde yanıt vermediğini gördü (`toplu/pay.ts`); kısa bekleyiş bekçinin kendi işareti olmadan da uygulanır, yalnız bunu isteyen çağırana.
+ * `kisa_sure`: kaynak isteği uzun süre almaz (`CagirSecenekleri.kisaSure`). Aynı anahtarlı uçuşa katılan, ilk çağıranın süresini alır.
  */
-export type CagriIstegi = { kaynak: string; islem: string; govde: unknown; anahtar: string; baslama_siniri_ms?: number; arsiv_yedekli?: boolean; kisa_bekle?: boolean };
+export type CagriIstegi = { kaynak: string; islem: string; govde: unknown; anahtar: string; baslama_siniri_ms?: number; arsiv_yedekli?: boolean; kisa_bekle?: boolean; kisa_sure?: boolean };
 
 // `KanaryaSonucu` ve değerlendirmesi saf modüldedir (`kanarya-sonucu.ts`, Task 17); eski içe aktarmalar için yeniden dışa açılır.
 export type { KanaryaSonucu } from "./kanarya-sonucu";
@@ -584,7 +585,7 @@ export class KovaBekcisi extends DurableObject<Env> {
     }
     // Kanarya gövdesini çağırıcı kendi manifestinden alır; arayanın gövdesinden yalnız yeniden denenecek günün sırası taşınır.
     const { sira } = (istek.govde ?? {}) as { sira?: unknown };
-    const { sonuc, retryAfterSn, kaynakRetryAfterSn = null } = await this.kaynakCagir(this.env, istek.kaynak, istek.islem, kanarya ? (Number.isInteger(sira) ? { sira } : {}) : istek.govde).finally(() => {
+    const { sonuc, retryAfterSn, kaynakRetryAfterSn = null } = await this.kaynakCagir(this.env, istek.kaynak, istek.islem, kanarya ? (Number.isInteger(sira) ? { sira } : {}) : istek.govde, { kisaSure: istek.kisa_sure === true }).finally(() => {
       // Kanarya tek işte birkaç istek atmış olabilir: aralık sonuncusundan sayılır, yoksa sıradaki iş (Resmî Gazete'nin kovasında mevzuat.gov.tr) hemen ardından giderdi.
       if (kanarya) this.#sonGonderim = this.saat.simdi();
       yanitGeldi.abort();

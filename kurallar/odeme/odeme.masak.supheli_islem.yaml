@@ -1,0 +1,75 @@
+# Kapsam notu: tetik yalnız yükümlü olduğu kesin projeyi bağlar (200713012 m.4/1-a, e). Öbür yükümlüler (kripto varlık, taşınmaz, mücevher, orta ve üstü ölçekteki pazar yeri vb.) için profil alanı yoktur: docs/uyum-kapsam.md B43.
+kimlik: odeme.masak.supheli_islem
+surum: 3
+baslik: "MASAK: şüpheli işlem bildirimi ve gizliliği"
+alan: odeme
+tetik:
+  herhangi:
+    - odeme_hizmeti_sunma: true
+    - elektronik_para_ihraci: true
+    - sektor: bankacilik
+yukumluluk: >
+  Yükümlü (bankalar, ödeme kuruluşları ve elektronik para kuruluşları da yükümlüdür: tr://yonetmelik/200713012/m4),
+  kendisinde ya da aracılığıyla yapılan veya yapılmaya teşebbüs edilen işleme konu malvarlığının yasa dışı yollardan
+  elde edildiğine ya da yasa dışı amaçlarla kullanıldığına dair bilgi, şüphe veya şüpheyi gerektirecek bir husus varsa,
+  işlemi MASAK'a (Malî Suçları Araştırma Kurulu Başkanlığı) bildirir (m.4/1). Bildirim tutar gözetilmeksizin yapılır;
+  terör eylemi, terör örgütü ya da terörün finansmanıyla bağlantı şüphesi de bunun içindedir (Yönetmelik m.27/1–2).
+  Yükümlü gerekiyorsa yetki ve imkânı ölçüsünde araştırma yapar, Şüpheli İşlem Bildirim Formunu doldurur ve şüphenin
+  oluştuğu tarihten itibaren en geç on iş günü içinde bildirir; sonradan yeni bilgi ya da bulgu elde ederse
+  gecikmeksizin ek bildirim yapar (Yönetmelik m.28/1–3). Kimlik tespit edilemediği ya da iş ilişkisinin amacı yeterince
+  öğrenilemediği için kurulmayan iş ilişkisinin ve yapılmayan işlemin, kimlik bilgisindeki şüphe üzerine gereken tespit
+  ve teyit yapılamadığı için sona erdirilen iş ilişkisinin şüpheli işlem olup olmadığı ayrıca değerlendirilir
+  (Yönetmelik m.22/3). Tüzel kişide bildirimi kanuni temsilci ya da onun yetkili kıldığı kişi, uyum görevlisi atanmışsa
+  uyum görevlisi yapar (Yönetmelik m.27/2). İşlem devamlı bilgi verme kapsamında bildirilmiş olsa da şüpheli işlem
+  bildirimi ayrıca yapılır (Yönetmelik m.27/4). Bildirim yapıldığı, işlemin tarafları dâhil hiç kimseye açıklanamaz;
+  yükümlülük denetimiyle görevli denetim elemanları ile yargılama sırasında mahkemeler bunun dışındadır (m.4/2).
+  Bildirimin yapılacağı da söylenemez ve yasak, bildirimi öğrenen personeli de bağlar (Yönetmelik m.29/1–2): müşteriye
+  giden mesaj ya da ekran da bunu açıklayamaz. Uyum görevlisi atanan yükümlüde uyum görevlisine yapılan dâhili
+  bildirimler de gizlilik kapsamındadır (Yönetmelik m.29/2). Müşteri hakkında bildirim yapıldığı bilgisi yurt dışındaki
+  merkeze, şubeye, acenteye, temsilciye, ticari vekile ve benzeri bağlı birime de hiçbir şekilde verilemez (Yönetmelik
+  m.29/3). Kural izinli kuruluş ile bankayı anlatır; Yönetmelik m.4/1'in saydığı başka işlerde de (ör. kripto varlık
+  hizmeti, taşınmaz ya da mücevher ticareti) aynı yükümlülük vardır. Bildirim yükümlülüğünü (m.4/1) ihlal eden
+  yükümlüye idari para cezası verilir (m.13/1; Kanunda yazan tutar 50.000 TL, her yıl yeniden değerleme oranında artar:
+  5549 m.28); banka, ödeme ve elektronik para kuruluşunda ceza, işlem tutarının yüzde beşinden az olmamak üzere iki kat
+  uygulanır; yıllık toplamın sınırı m.13/5'tedir. Bildirimin gizliliğini (m.4/2) ihlal etmek bir yıldan üç yıla kadar
+  hapis ve beş bin güne kadar adli para cezası gerektiren suçtur (m.14/1).
+parametreler: []
+dayanaklar:
+  - tr_uri: "tr://kanun/5549/m4/f1"
+    tertip: "5"
+    alinti: "işlemlere konu malvarlığının yasa dışı yollardan elde edildiğine veya yasa dışı amaçlarla kullanıldığına dair herhangi bir bilgi, şüphe veya şüpheyi gerektirecek bir hususun bulunması halinde bu işlemlerin yükümlüler tarafından Başkanlığa bildirilmesi zorunludur."
+    metin_sha256: "4be9542d8ebc1278fc2db489f725c96ed1f56c17029243c646c24ba92c47ab76"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5549/m4/f2"
+    tertip: "5"
+    alinti: "Yükümlüler, Başkanlığa şüpheli işlem bildiriminde bulunulduğunu, yükümlülük denetimi ile görevlendirilen denetim elemanları ile yargılama sırasında mahkemeler dışında, işleme taraf olanlar dahil hiç kimseye açıklayamazlar."
+    metin_sha256: "4be9542d8ebc1278fc2db489f725c96ed1f56c17029243c646c24ba92c47ab76"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5549/m2/f1/b-d"
+    tertip: "5"
+    alinti: "Yükümlü: Bankacılık, sigortacılık, bireysel emeklilik, sermaye piyasaları, ödünç para verme ve diğer finansal hizmetler"
+    metin_sha256: "4ff44ea3c196798635a2ac992d0eb6be3d80edce22534b99ef8cebd52661de9d"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5549/m13/f1"
+    tertip: "5"
+    alinti: "4 üncü maddesinin birinci fıkrasında yer alan yükümlülüklerini ihlâl eden yükümlülere elli bin Türk lirası idari para cezası verilir."
+    metin_sha256: "db57ed33cefba4ddd8cc66e1a91e8a4888053188c4c042165c82470536a67014"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/5549/m14/f1"
+    tertip: "5"
+    alinti: "Bu Kanunun 4 üncü maddesinin ikinci fıkrası ile 7 ve 8 inci maddelerindeki yükümlülükleri ihlâl eden kimse bir yıldan üç yıla kadar hapis ve beşbin güne kadar adlî para cezası ile cezalandırılır."
+    metin_sha256: "5e451662dd9c5735609508e72feae35eac48fa60ad38cd13592ab102e8893a3c"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - odeme.masak.kimlik_tespiti
+  - odeme.masak.muhafaza_ve_bilgi
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

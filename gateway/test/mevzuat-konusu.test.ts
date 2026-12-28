@@ -122,6 +122,30 @@ describe("konuda arşivin madde araması varsayılan olarak çalışır", () => 
     expect(r.istekler).toEqual((await ara({ ifade: "kıdem tazminatı" }, { bedesten: kaynak })).istekler);
   });
 
+  // Canlıda (28 Aralık 2026): «19 sıra nolu MASAK tebliği» bulunuyor ama tebliği yalnız sözcükleriyle anan 10 kanunun ardında kalıyordu.
+  test("icerik: true: kendi numarasıyla ya da kurumun kısaltmasıyla istenen belge arşivden eşleşen maddelerin önündedir", async () => {
+    const MASAK = "MALİ SUÇLARI ARAŞTIRMA KURULU";
+    const canli = sahteBedesten([
+      belge("12000", `${MASAK} GENEL TEBLİĞİ (SIRA NO: 5)`, "", "TEBLIGLER"), belge("38566", `${MASAK} GENEL TEBLİĞİ (SIRA NO: 19)`, "", "TEBLIGLER"),
+      belge("90003", `${MASAK} TEBLİĞİ (SIRA NO: 3)`, "", "TEBLIGLER"), belge("80000", `${MASAK} ÇALIŞMA YÖNETMELİĞİ`, "", "KKY"), belge("26000", "GELİR VERGİSİ GENEL TEBLİĞİ (SERİ NO:310)", "", "TEBLIGLER"),
+    ]);
+    arsiv.kol = kol(arsivKunyesi("213", "VERGİ USUL KANUNU", "1"), arsivKunyesi("7201", "TEBLİGAT KANUNU", "2"));
+    for (const [ifade, no] of [
+      ["19 sıra nolu MASAK tebliği", "38566"],
+      ["MASAK Genel Tebliği Sıra No 19", "38566"],
+      ["MASAK Tebliği Sıra No 3", "90003"],
+      ["MASAK çalışma yönetmeliği", "80000"],
+      ["Mali Suçları Araştırma Kurulu Genel Tebliği (Sıra No: 19)", "38566"],
+      ["310 seri no'lu Gelir Vergisi Genel Tebliği", "26000"],
+    ] as const) {
+      const r = await ara({ ifade, icerik: true }, { bedesten: canli }, { arsiv: true });
+      expect(r.nolar[0], ifade).toBe(no);
+      expect(r.nolar, ifade).toEqual(expect.arrayContaining(["213", "7201"]));
+    }
+    const konu = await ara({ ifade: "MASAK bildirimi", icerik: true }, { bedesten: canli }, { arsiv: true });
+    expect(konu.nolar[0]).toBe("213"); // konuda kurumun belgeleri öne geçmez
+  });
+
   test("varsayılan konu aramasında canlı künye de varsa arşivden ilk 5 kanun kalır, not kaçının gösterilmediğini söyler; canlı boşsa, boyut yazılmışsa ya da icerik: true ise kesilmez", async () => {
     const YEDI = Array.from({ length: 7 }, (_, i) => `${3001 + i}`);
     arsiv.kol = kol(...YEDI.map((no) => arsivKunyesi(no, `${no}. KANUN`, "1")));

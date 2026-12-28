@@ -15,7 +15,7 @@
 import { z } from "zod";
 
 import { bekciReddiNotu } from "./bekci-reddi";
-import { arsivDaireAnahtari } from "./daire-normal";
+import { arsivDaireAnahtari, esasNormal } from "./daire-normal";
 import { slug } from "./tr-uri";
 import { Ayrilmis, DayanakDurumu, DURUMLAR, IstanbulZamani, istanbulZamani, KAPSAM_NOTLARI, KapsamNotu, KararDagilimi, Sayac, Sebep, Sonuc, TopluDokum, YakinMadde, type KaynakSonucu } from "./tipler";
 
@@ -305,7 +305,7 @@ const GENEL_KURUM_SLUGLARI: ReadonlySet<string> = new Set(["yargitay", "danistay
 
 /**
  * Tekilleştirme anahtarı `(mahkeme, slug(daire ?? ""), esas_no, karar_no)`; mahkeme de aynı slug kuralından geçer (büyük/küçük harf farkı
- * aynı kararı ikiye bölmesin). Anahtarı olmayan (`null`) kayıtlar birleştirilmez (bilinmeyenler eşit sayılmaz):
+ * aynı kararı ikiye bölmesin), genel kurul esasının ortasındaki daire atılır (`esasNormal`). Anahtarı olmayan (`null`) kayıtlar birleştirilmez (bilinmeyenler eşit sayılmaz):
  * - esas ya da karar numarası yok; karar numarası yerine "-" yazılmış ve karar tarihi de yok (`kararNoAnahtari`);
  * - daire yok VE mahkeme genel (kaydın kendi `tur` değerine eşit — Bedesten `birimAdi` yokken `mahkeme = tur` olur — ya da "Yargıtay"/"Danıştay"/
  *   "Anayasa Mahkemesi" gibi kurum adı): hangi daire/mahkeme olduğu bilinmiyor, aynı numaralı farklı daire kararları birleşmesin.
@@ -314,7 +314,7 @@ const GENEL_KURUM_SLUGLARI: ReadonlySet<string> = new Set(["yargitay", "danistay
  * `15. Daire` ↔ `Danıştay 15. Daire Başkanlığı`).
  */
 export function tekillestirmeAnahtari(k: KararKunyesi, daireAnahtari: (daire: string) => string = slug): string | null {
-  const esas = numaraAnahtari(k.esas_no);
+  const esas = numaraAnahtari(esasNormal(k.esas_no.trim(), k.daire ?? ""));
   const karar = kararNoAnahtari(k);
   if (esas === null || karar === null) return null;
   const mahkeme = slug(k.mahkeme);

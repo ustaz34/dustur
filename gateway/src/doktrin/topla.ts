@@ -14,7 +14,7 @@
 //        - Crossref (ana kaynak) girdilerinin onda birinden çoğunun hiç kaydı yok (azalma sayılmaz: eski kayıtlar taşındığı için kayıp yoktur);
 //        - önceki depoda kaydı bulunmayan bir dergi ilk kez düştü ve ayın ilk haftasındayız. Haftadan sonra yazılır: kalıcı kapanan bir dergi depoyu hep engellememeli.
 //      DOAJ (ek kaynak) tümüyle kapalı olsa ya da süre onun sırasında dolsa da Crossref'le depo yazılır.
-//   5) Aynı DOI tek kayıttır (Crossref kalır, eksik lisansı DOAJ'dan tamamlanır).
+//   5) Aynı makale tek kayıttır (`tekil.ts`): DOI'li künye kalır, eksik cilt, sayı ve lisans öbüründen tamamlanır.
 //   6) Yazım `r2_bayt` kotasına bağlıdır; ÖNCE yeni nesne yazılır, SONRA eskiler silinir ve yerleri iade edilir.
 //
 // Makale özeti hiçbir adımda tutulmaz. Günlük satırları yalnız sabit ad, ISSN ve sayı taşır: başlık, yazar, adres ve hata iletisi yazılmaz.
@@ -28,10 +28,11 @@ import { GOVDE_AZAMI_BAYT, hamRetryAfterSnOku, uaOlustur } from "../kaynak/istem
 import { nesneMi } from "../kaynak/ortak";
 import type { Saat } from "../saat";
 import { DoktrinKunyesi, istanbulZamani } from "../tipler";
-import { crossrefAyristir, dizi, sozcukler } from "./crossref";
+import { crossrefAyristir, dizi } from "./crossref";
 import { DEPO_ONEKI, type DoktrinDeposu } from "./depo-tipi";
 import { dergiler, type Dergi } from "./dergiler";
 import { doajAyristir } from "./doaj";
+import { ayniMakaleleriBirlestir } from "./tekil";
 
 export type DoktrinOrtami = { env: Pick<Env, "ARSIV_PAKET" | "ARSIV_SICAK" | "UA_ILETISIM">; getir: typeof fetch; saat: Saat; bekle: (ms: number) => Promise<void> };
 
@@ -299,40 +300,17 @@ async function oncekiDepo(kova: R2Bucket, anahtar: string): Promise<{ kayitlar: 
 }
 
 /**
- * Yazar listeleri aynı makalenin olabilir mi: biri boşsa ya da bir addaki bütün sözcükler öbür listedeki bir adda geçiyorsa evet. Ad sırası, orta ad ve Türkçe harf farkı ayrım sayılmaz.
- * Kısaltılmış ad («A. Yazar») örtüşmez: yinelenen kayıt, kaybolan makaleden iyidir.
- */
-function yazarlarOrtusur(a: readonly string[], b: readonly string[]): boolean {
-  if (a.length === 0 || b.length === 0) return true;
-  const kumeler = (adlar: readonly string[]): Set<string>[] => adlar.map((ad) => new Set(sozcukler(ad.normalize("NFD").replace(/\p{M}+/gu, ""))));
-  const kapsar = (buyuk: Set<string>, kucuk: Set<string>): boolean => [...kucuk].every((s) => buyuk.has(s));
-  const bler = kumeler(b);
-  return kumeler(a).some((x) => bler.some((y) => kapsar(x, y) || kapsar(y, x)));
-}
-
-/**
- * Aynı makale tek kayıt olur; Crossref kaydı kalır, eksik lisansı DOAJ'dan tamamlanır. Aynılık ölçüsü `kimlik`tir. DOI'siz kayıt ayrıca aynı derginin aynı cilt ve sayısındaki aynı başlıkla
- * eşlenir (DOAJ, DOI'si olan makaleyi bazen DOI'siz verir); yazarları örtüşmüyorsa ayrı makaledir («Karar İncelemesi» gibi yinelenen başlıklar).
+ * Aynı makale tek kayıt olur; DOI'li künye kalır, eksik cilt, sayı ve lisans öbüründen tamamlanır. Önce aynı `kimlik` (Crossref kaydı kalır), sonra `ayniMakaleleriBirlestir`.
  */
 function tekillestir(kayitlar: readonly DoktrinKunyesi[]): DoktrinKunyesi[] {
-  const cikti: DoktrinKunyesi[] = [];
   const gorulen = new Map<string, DoktrinKunyesi>();
-  const yerdekiler = new Map<string, DoktrinKunyesi[]>();
   for (const k of [...kayitlar.filter((x) => x.kaynak === "crossref"), ...kayitlar.filter((x) => x.kaynak === "doaj")]) {
     const kendi = kimlik(k);
-    const yer = k.cilt === null || k.sayi === null ? null : JSON.stringify([k.dergi, k.cilt, k.sayi, normalMetin(k.baslik)]);
-    const yerdeki = yer === null ? [] : (yerdekiler.get(yer) ?? []);
-    const ayni = gorulen.get(kendi) ?? (k.doi === null ? yerdeki.find((x) => yazarlarOrtusur(x.yazarlar, k.yazarlar)) : undefined);
-    if (ayni !== undefined) {
-      ayni.lisans ??= k.lisans;
-      continue;
-    }
-    const yeni = { ...k };
-    cikti.push(yeni);
-    gorulen.set(kendi, yeni);
-    if (yer !== null) yerdekiler.set(yer, [...yerdeki, yeni]);
+    const ayni = gorulen.get(kendi);
+    if (ayni === undefined) gorulen.set(kendi, { ...k });
+    else ayni.lisans ??= k.lisans;
   }
-  return cikti;
+  return ayniMakaleleriBirlestir([...gorulen.values()]);
 }
 
 /** Yeni depo yazıldıktan sonra eskileri siler. Yalnız gerçekten silinenin yeri iade edilir; silinemeyen nesne gelecek ay yeniden denenir. */

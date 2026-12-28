@@ -357,7 +357,7 @@ ARSIV_BOLUMU = {
     "tohum": None,
     "takip": {
         "son_gun": "2026-12-20",
-        "son_ozet": {"zaman": "2026-12-21T01:00:00.000Z", "gun_ilk": "2026-12-20", "gun_son": "2026-12-20", "istek": 12, "guncellenen": 3, "bekleyen": 2, "uyarilar": {"takip_ogen_atlandi": 1}},
+        "son_ozet": {"zaman": "2026-12-21T01:00:00.000Z", "gun_ilk": "2026-12-20", "gun_son": "2026-12-20", "istek": 12, "guncellenen": 3, "tazelenen": 2, "bekleyen": 2, "uyarilar": {"takip_ogen_atlandi": 1}},
         "bekleyen": 2,
         "hatalar": {"sayac": 2, "atlanan": 1, "bulunamayan": 0, "kesilen": 0},
         "gunler_yok": ["2026-12-18"],
@@ -430,8 +430,9 @@ def _bolum(**degisiklik):
         _bolum(gece_vektor={"imlec": 1, "hata_sayaci": 0}),
         _bolum(tohum={"durum": "tamam", "ic": {"x": 1}}),
         _bolum(takip={**ARSIV_BOLUMU["takip"], "son_ozet": {**ARSIV_BOLUMU["takip"]["son_ozet"], "uyarilar": {"x": -1}}}),
+        _bolum(takip={**ARSIV_BOLUMU["takip"], "son_ozet": {**ARSIV_BOLUMU["takip"]["son_ozet"], "tazelenen": -1}}),
     ],
-    ids=["ust_alan", "eksik", "negatif", "kesirli", "metin_sayi", "eksik_kota", "eksik_okunan_satir_kalemi", "eksik_gomme_kalemi", "fazla_kota", "kota_olcusu_fazla", "tavan_negatif", "kullanilan_negatif", "kullanilan_null", "gece_eksik", "ic_ice_deger", "uyari_negatif"],
+    ids=["ust_alan", "eksik", "negatif", "kesirli", "metin_sayi", "eksik_kota", "eksik_okunan_satir_kalemi", "eksik_gomme_kalemi", "fazla_kota", "kota_olcusu_fazla", "tavan_negatif", "kullanilan_negatif", "kullanilan_null", "gece_eksik", "ic_ice_deger", "uyari_negatif", "tazelenen_negatif"],
 )
 def test_gecersiz_arsiv_bolumu_reddedilir(bolum):
     zarf = _zarf([_saglik(arsiv=bolum)])

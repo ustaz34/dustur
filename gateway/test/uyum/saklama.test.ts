@@ -15,10 +15,11 @@ import { ayristir, uret } from "../../src/tr-uri";
 import kurallarJson from "../../src/uretilen/kurallar.json";
 import { uyumDegerlendir } from "../../src/uyum/motor";
 import { katalogSaklamaSozlugu, SaklamaSozlugu, saklamaYaniti } from "../../src/uyum/saklama";
+import { tetikDegerlendir } from "../../src/uyum/tetik";
 import { PROFIL_ALANLARI, ProjeProfili, type Katalog, type Kural } from "../../src/uyum/tipler";
 import aktifJson from "../manifestler/aktif.json";
 import { uyumYasakSozBul } from "../yardimci/uyum-yasak-sozler";
-import { DEPO_KOKU } from "./yardimci";
+import { DEPO_KOKU, incelemeNotuUzun } from "./yardimci";
 
 type Json = any;
 
@@ -295,7 +296,7 @@ describe("süresi olmayan, koşullu ve dönmeyen kayıt", () => {
     expect(SOZLUK.kayitlar.filter((k) => k.suresiz === "metinde").map((k) => [k.kayit, k.kanun_suresi_de_isler])).toEqual(beklenen);
     expect(s.kayitlar.filter((k) => k.durum === "metinde").map((k) => [k.kayit, /ikisi de dolmadan/.test(k.aciklama)])).toEqual(beklenen);
     // iki süreyi de okumaya gönderen satır iki adresi de verir: Kanun maddesi ve yönetmelik maddesi
-    for (const [ad, iki] of beklenen) if (iki) expect(kayit(s, ad as string)!.adresler.map((a) => a.split("/")[2]), ad as string).toEqual(["kanun", "yonetmelik"]);
+    for (const [ad, iki] of beklenen) if (iki) expect([...new Set(kayit(s, ad as string)!.adresler.map((a) => a.split("/")[2]))], ad as string).toEqual(["kanun", "yonetmelik"]);
     for (const ad of ["erisim_saglayici_trafik_bilgisi", "imha_islemi_kaydi"]) {
       expect(kayit(s, ad)!.aciklama, ad).not.toMatch(/ikisi|hepsi|Kanundaki/); // üst sınır ya da tek süre: iki süre varmış gibi söylenmez
       expect(kayit(s, ad)!.aciklama, ad).toMatch(/metninde ve adresteki maddede.*o süre dolmadan silmeyin/);
@@ -574,6 +575,9 @@ describe("yanıtın bütünü", () => {
     ["kural istenince", { sorular: ["ne_kadar_saklanir"], kimlikler: ["kvkk.imha.sebeplerin_ortadan_kalkmasi"] }],
   ];
 
+  /** İnceleme notu uzunken, bütün alanları bilinmeyen profilde iki soru birlikte sorulunca satırın dayandığı İKİ kural özetten gruba iner; adları ve satırların kendisi yanıtta kalır. */
+  const BEKLERKEN_GRUBA_INEN = incelemeNotuUzun(KATALOG.kurallar) ? ["internet.yer_saglayici.trafik_bilgisi_saklama", "odeme.masak.muhafaza_ve_bilgi"] : [];
+
   test.each(HEPSI)("saklama_sorusu_hicbir_kuralin_adini_dusurmez; satırın dayandığı kural gruba inmez: %s", async (_ad, profil) => {
     const d = uyumDegerlendir(KATALOG, profil, { simdi: new Date(baglam().saat!.simdi()) });
     const donen = [...d.yukumlulukler, ...d.kosullu].map((r) => r.kimlik).sort();
@@ -581,13 +585,16 @@ describe("yanıtın bütünü", () => {
       const s = (await uyumKontrolZarfi(baglam(), { profil, ...ek })).sonuclar[0] as UyumSonucu;
       expect([...adlar(s)].sort(), kip).toEqual(donen);
       const grupta = new Set([...s.yukumlulukler_gruplari, ...s.kosullu_gruplari].flatMap((g) => g.kimlikler));
-      for (const k of s.saklama!.kayitlar) for (const kimlik of k.kurallar) expect(grupta.has(kimlik), `${kip} ${kimlik}`).toBe(false);
+      const inen = [...new Set(s.saklama!.kayitlar.flatMap((k) => k.kurallar))].filter((kimlik) => grupta.has(kimlik));
+      expect(inen, kip).toEqual(profil === BILINMEYEN && kip === "iki soru" ? BEKLERKEN_GRUBA_INEN : []);
     }
   });
 
+  /** Dolgu sınamaları yer bölüşümünün sırasını ölçer; inceleme bekleyen kuralların uzattığı not (yukarıda) sırayı değiştirmesin diye bütün kurallar incelenmiş sayılır. */
+  const INCELENMIS: typeof KATALOG = { ...KATALOG, kurallar: KATALOG.kurallar.map((r) => (r.celiski_taramasi === "yapilmadi" ? { ...r, celiski_taramasi: "kismi" as const } : r)) };
   /** Bütün alanları bilinmeyen profil (ya da `ek.profil`), iki soru ve `n` uydurma kuralsız kayıtla büyütülmüş saklama bölümü. */
   const dolgulu = (n: number, ek: Json = {}) =>
-    uyumKontrolZarfi(baglam(), { profil: BILINMEYEN, sorular: ["veri_nerede_durabilir", "ne_kadar_saklanir"], ...ek }, { ...gomuluUyumKaynagi(), saklama: { ...SOZLUK, kuralsiz: [...SOZLUK.kuralsiz, ...Array.from({ length: n }, () => ({ ad: `Dolgu kaydı ${"a".repeat(40)}`, adres: null }))] } });
+    uyumKontrolZarfi(baglam(), { profil: BILINMEYEN, sorular: ["veri_nerede_durabilir", "ne_kadar_saklanir"], ...ek }, { ...gomuluUyumKaynagi(), katalog: INCELENMIS, saklama: { ...SOZLUK, kuralsiz: [...SOZLUK.kuralsiz, ...Array.from({ length: n }, () => ({ ad: `Dolgu kaydı ${"a".repeat(40)}`, adres: null }))] } });
   /** Bu kadar dolgu (≈ 75 bayt) hedefi tek başına aşar. */
   const DOLGU_AZAMI = 400;
   /** Gruptaki kurallardan adı yazılmayanlar ve gruba inen saklama dayanakları. */
@@ -624,16 +631,23 @@ describe("yanıtın bütünü", () => {
   });
 
   test("istenen_kural_icin_adlar_birakilmaz: tam kaydı sığmıyorsa bu söylenir, liste kısalmaz", async () => {
-    // özetlerin gruba inmeye başladığı dolgu: buradan sonraki adım adları bırakmaktır; bırakılsa bu iki kuralın tam kaydı sığardı
-    let n = 0;
-    while (n < DOLGU_AZAMI && gruptakiler((await dolgulu(n)).sonuclar[0] as UyumSonucu).inen === 0) n += 3;
-    expect(n).toBeLessThan(DOLGU_AZAMI);
+    // Bölüm büyüdükçe istenen kuralın tam kaydı sığmaz olur. O dolgularda adlar bırakılsa sığardı: hiçbirinde bırakılmaz, sığmadığı söylenir. Adlar ancak kayıtsız hâl de sığmayınca düşer.
     for (const kimlik of ["e_ticaret.kayit.bilgi_belge_saklama", "internet.yer_saglayici.trafik_bilgisi_saklama"]) {
-      const z = await dolgulu(n, { kimlikler: [kimlik] });
-      const s = z.sonuclar[0] as UyumSonucu;
-      expect(gruptakiler(s).adsiz, kimlik).toBe(0);
-      expect(s.kosullu, kimlik).toEqual([]);
-      expect(z.sorgu_yorumu.notlar.join("\n"), kimlik).toMatch(new RegExp(`kimlikler: 1 istenen kuraldan 1'inin tam kaydı.*sığmadı.*${kimlik.replaceAll(".", "\\.")}`));
+      let sigmayan = 0;
+      let adDustu = false;
+      for (let n = 0; n < DOLGU_AZAMI && !adDustu; n += 3) {
+        const z = await dolgulu(n, { kimlikler: [kimlik] });
+        const s = z.sonuclar[0] as UyumSonucu;
+        adDustu = gruptakiler(s).adsiz > 0;
+        if (s.kosullu.length > 0) {
+          expect([adDustu, sigmayan], `${kimlik} dolgu ${n}`).toEqual([false, 0]);
+          continue;
+        }
+        if (!adDustu) sigmayan++;
+        expect(z.sorgu_yorumu.notlar.join("\n"), `${kimlik} dolgu ${n}`).toMatch(new RegExp(`kimlikler: 1 istenen kuraldan 1'inin tam kaydı.*sığmadı.*${kimlik.replaceAll(".", "\\.")}`));
+      }
+      expect(adDustu, kimlik).toBe(true);
+      expect(sigmayan, kimlik).toBeGreaterThan(1);
     }
   });
 
@@ -724,14 +738,51 @@ describe("sözlük", () => {
   test("sozlugun_kayitlari: §4 tablosunun kayıtları, imha işleminin kaydı, fatura ve defter; faturanın ve defterin yalnız elektronik usulü kuralsızdır", () => {
     expect(SOZLUK.kayitlar.map((k) => k.kayit)).toEqual(["eticaret_islem_kaydi", "fatura_ve_vergi_belgesi", "ticari_defter", "yer_saglayici_trafik_bilgisi", "erisim_saglayici_trafik_bilgisi", "odeme_kaydi", "ileti_onayi_kaydi", "kimlik_tespiti_belgesi", "temsilci_belgesi", "obur_kisisel_veri", "imha_islemi_kaydi"]);
     const kuralsiz = SOZLUK.kuralsiz.map((k) => `${k.ad} ${k.adres}`).join("\n");
-    for (const parca of ["Elektronik fatura ve defterin saklanma usulü tr://kanun/213/mukerrer-m242", "Çalışan kaydı tr://kanun/4857/m75", "İşyerinin sigorta kaydı ve belgesi null", "Derneğin alındı ve harcama belgesi null", "tr://kanun/5411/m42", "tr://kanun/5651/m7", "tr://kanun/5549/m8", "tr://yonetmelik/20237/m20"]) expect(kuralsiz).toContain(parca);
+    for (const parca of ["Elektronik fatura ve defterin saklanma usulü tr://kanun/213/mukerrer-m242", "Çalışan kaydı tr://kanun/4857/m75", "İşyerinin sigorta kaydı ve belgesi null", "Derneğin alındı ve harcama belgesi null", "tr://kanun/5411/m42", "tr://kanun/5651/m7", "Suç gelirleri mevzuatındaki öbür yükümlülerin kaydı tr://kanun/5549/m8"]) expect(kuralsiz).toContain(parca);
+    expect(kuralsiz).not.toMatch(/20237|[Mm]esafeli/); // 28. tur: üç yıl kuralların metnine girdi
+  });
+
+  // 28. tur: iki kaydın süresi kuralın metninde duruyordu, saklama yanıtı ise «süre kuralı yok» diyordu.
+  test("masak_kaydi_kurala_baglidir: bankada ve ödeme kuruluşunda süre metne gönderir, tek sayı verilmez", () => {
+    const satir = (k: string) => kayit(gercek(PROFILLER.get(k)!).saklama, "kimlik_tespiti_belgesi")!;
+    // Tek sayı verilmez: sekiz yılın başlangıcı belgeye göre değişir; bankada 5411 m.42'nin, ödeme kuruluşunda 6493 m.23'ün on yılı da işler ve hepsi kuralın metnindedir.
+    for (const k of ["p16-banka-mobil-sube", "p18-odeme-ve-e-para-kurulusu"]) {
+      expect([satir(k).durum, satir(k).en_az, satir(k).sureler], k).toEqual(["metinde", null, []]);
+      expect(satir(k).kurallar, k).toContain("odeme.masak.muhafaza_ve_bilgi");
+      expect(satir(k).adresler, k).toEqual(expect.arrayContaining(["tr://kanun/5549/m8/f1", "tr://yonetmelik/200713012/m46"]));
+      expect(satir(k).aciklama, k).toContain("ikisi de dolmadan silmeyin");
+    }
+    const metin = KATALOG.kurallar.find((k) => k.kimlik === "odeme.masak.muhafaza_ve_bilgi")!.yukumluluk;
+    for (const soz of ["sekiz yıl", "on yıl saklar (5411 sayılı Kanun m.42)", "en az on yıl yurt içinde"]) expect(metin).toContain(soz);
+  });
+
+  test("mesafeli_satis_belgesi_e_ticaret_satirindadir: üç yılı söyleyen kural dönen her projede daha uzun olan on yıl da döner", () => {
+    expect(SOZLUK.kayitlar.find((k) => k.kayit === "eticaret_islem_kaydi")!.ad).toMatch(/cayma, teslimat/);
+    const UC_YIL = ["e_ticaret.mesafeli_sozlesme.on_bilgilendirme", "e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk"].map((k) => KATALOG.kurallar.find((r) => r.kimlik === k)!);
+    const ON_YIL = KATALOG.kurallar.find((r) => r.kimlik === "e_ticaret.kayit.bilgi_belge_saklama")!;
+    for (const r of UC_YIL) expect(r.yukumluluk).toMatch(/üç yıl/u);
+    expect(ON_YIL.parametreler.find((p) => p.ad === "saklama_suresi")).toMatchObject({ deger: 10, birim: "yil" });
+    const DEGERLER = [true, false, "bilinmiyor"] as const;
+    let donen = 0;
+    for (const elektronik_ticaret of DEGERLER) for (const aracilik_hizmeti of DEGERLER) for (const b2c_satis of DEGERLER) {
+      const profil = ProjeProfili.parse({ elektronik_ticaret, aracilik_hizmeti, b2c_satis });
+      const onYil = tetikDegerlendir(ON_YIL.tetik, profil).sonuc;
+      for (const r of UC_YIL) {
+        const ucYil = tetikDegerlendir(r.tetik, profil).sonuc;
+        if (ucYil === "yanlis") continue;
+        donen++;
+        expect(onYil === "dogru" || onYil === ucYil, `${r.kimlik} ${JSON.stringify(profil)}`).toBe(true);
+      }
+    }
+    expect(donen).toBeGreaterThan(10);
   });
 
   test("ad_kimin_kaydi_oldugunu_soyler: kuruluşa özgü kayıt, kuruluş olmayan projede de adıyla görünür", () => {
     const ad = (kayit: string) => SOZLUK.kayitlar.find((k) => k.kayit === kayit)!.ad;
-    for (const k of ["odeme_kaydi", "kimlik_tespiti_belgesi", "temsilci_belgesi"]) expect(ad(k), k).toMatch(/^Ödeme ya da elektronik para kuruluşunun /);
+    for (const k of ["odeme_kaydi", "temsilci_belgesi"]) expect(ad(k), k).toMatch(/^Ödeme ya da elektronik para kuruluşunun /);
+    expect(ad("kimlik_tespiti_belgesi")).toMatch(/^Banka, ödeme ya da elektronik para kuruluşunun /); // MASAK kuralı bankaya da döner
     // Faturanın kendi satırı vardır: başka satır onu anarsa aynı belgeye iki ayrı yanıt çıkar.
-    expect(ad("eticaret_islem_kaydi")).toBe("E-ticaret işleminin kaydı ve belgesi (sipariş, sözleşme gibi)");
+    expect(ad("eticaret_islem_kaydi")).toBe("E-ticaret işleminin kaydı ve belgesi (sipariş, sözleşme, cayma, teslimat gibi)");
     expect(SOZLUK.kayitlar.filter((k) => /fatura/i.test(k.ad)).map((k) => k.kayit)).toEqual(["fatura_ve_vergi_belgesi"]);
     expect(SOZLUK.kuralsiz.filter((k) => /fatura/i.test(k.ad)).map((k) => [k.ad, k.adres])).toEqual([
       ["Elektronik fatura ve defterin saklanma usulü", "tr://kanun/213/mukerrer-m242"],

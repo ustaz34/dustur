@@ -16,8 +16,8 @@
 //     kanaryası bozuk değil. Bu, öğe DÖNEN ama aranan kaydı içermeyen parça için de geçerlidir (karar esas araması ve kanunun `mevzuat_ara`sında aynı numaralı
 //     Kanun-dışı kayıt): aksi hâlde sonuç `"bilinmiyor"` (kanun için + `eslesme_belirsiz`, `kaynaklar_durumu`nda `erisilemedi`). Madde ağacı da aynı koşullarla
 //     (kayma, bozuk kanarya, kesik ağaç, yakın engel) güvenilmez sayılır.
-//   - `var: true` + `kunye_uyusmaz`: aynı esas numarası ve daire ile kayıt VAR, ama atıftaki karar numarası ya da tarih kayıtla uyuşmuyor. Kaynak o günlerin kararlarını tam içermiyorsa (`kapsamEksigi`) hüküm aynıdır ama not nedenini
-//     ve atıftaki kararın kaynakta olmayabileceğini söyler: ajan numarayı kayıttakiyle "düzeltmesin" (aynı esasta bozmadan önceki ve sonraki iki karar olabilir). Kayıttaki karar numarası atıftakine bir yazım hatası kadar
+//   - `var: true` + `kunye_uyusmaz`: aynı esas numarası ve daire ile kayıt VAR, ama atıftaki karar numarası ya da tarih kayıtla uyuşmuyor. Hüküm aynı kalır, not atıftaki kararın kaynakta
+//     olmayabileceğini söyler (kaynak o günlerin kararlarını tam içermiyorsa nedeniyle: `kapsamEksigi`): ajan numarayı kayıttakiyle "düzeltmesin" (aynı esasta bozmadan önceki ve sonraki iki karar olabilir). Kayıttaki karar numarası atıftakine bir yazım hatası kadar
 //     yakınsa (`numaraYakinMi`; tarihleri çelişmiyorsa) not bunu da söyler, bağlantı o kaydın değilse onu da (`yakinSozu`; numarası okunamayan kaydın notunda da). Yanlış «yakın» oranı: yerelde aynı esasta iki kararı
 //     olan dosya yok; aynı dairenin aynı yıl başka gün verdiği kararlarda %0,71, gününe bakılmazsa %1,36; kurullarda %4,5 ve %9,2 (150 ve 172 kayıt). Karar metinlerinde aynı daire ve esasla iki ayrı karar numarası
 //     anılan 3 yerin 3'ü de yazım hatasıdır (karar günü aynı).
@@ -178,7 +178,7 @@ import { arsivdenKararKunyesi, arsivdenKararNoylaKunye, KUNYE_ARSIV_BUTCESI_MS, 
 import { Atif, atifAnahtari, atiflariAyiklaDetay, daireAnahtari, genelKurulMu, genelKurulNumarasi, numaraAyir, type KanunAtfi, type KararAtfi, type TablodakiKanun } from "./atif-ayikla";
 import type { BekciDurumu, CagriIstegi } from "./bekci";
 import { BEKCI_RETLERI, bekciReddi, gecici400, kapiHatasiMi, yanitsizlikNotu, type BekciReddi, type CagriDurumu } from "./bekci-reddi";
-import { daireCoz, type CozulenDaire } from "./daire-normal";
+import { daireCoz, esasNormal, type CozulenDaire } from "./daire-normal";
 import {
   arkaPlanda,
   ARSIV_YEDEKLI,
@@ -259,6 +259,9 @@ export const ATIFLAR_AZAMI = 100;
 const SORGU_METIN_AZAMI = 250;
 const SORGU_ATIF_AZAMI = 5;
 const SONUC_ALINTI_AZAMI = 120;
+/** Kanun atfının sonucundaki alıntı en çok bu kadardır; çağrıdaki bütün alıntıların toplamı `MADDE_ALINTISI_TOPLAM`ı aşmasın diye çok atıfta kısalır (100 atıfta 90 karakter). */
+const MADDE_ALINTISI_AZAMI = 300;
+const MADDE_ALINTISI_TOPLAM = 9_000;
 /** Notta aynen yazılan iptal ifadesi (ölçülen en uzunu 129 karakter). */
 const IPTAL_NOTU_AZAMI = 200;
 
@@ -273,7 +276,7 @@ export const KunyeDogrulaGirdisi = z
       .array(Atif)
       .max(ATIFLAR_AZAMI)
       .optional()
-      .describe(`Doğrulanacak atıflar (en çok ${ATIFLAR_AZAMI}). Daire adı yazım farkına duyarsızdır ('6. Dairesi', 'Altıncı Daire', '9. HD'); tanınmayan adla (BAM, İBK) "yok" denmez. Karar atfına alinti eklenirse karar metninde aranır. metin ile birlikte verilirse açık atıflar önce gelir; aynı atıf bir kez doğrulanır.`),
+      .describe(`Doğrulanacak atıflar (en çok ${ATIFLAR_AZAMI}). Daire adı yazım farkına duyarsızdır ('6. Dairesi', 'Altıncı Daire', '9. HD'); tanınmayan adla (BAM, İBK) "yok" denmez. Karar atfına alinti eklenirse karar metninde aranır. Kanun atfının sonucunda alinti, bulunan maddenin ya da fıkranın sözüdür (en çok ${MADDE_ALINTISI_AZAMI} karakter): atfın anlattığıyla karşılaştırın. metin ile birlikte verilirse açık atıflar önce gelir; aynı atıf bir kez doğrulanır.`),
   })
   .superRefine((g, ctx) => {
     if ((g.metin === undefined || g.metin.trim() === "") && (g.atiflar === undefined || g.atiflar.length === 0)) {
@@ -369,6 +372,8 @@ type Gorev = Ortak & {
   esasDenetlenemedi: Set<number>;
   /** Zarfın dışındaki ayrımlar okunmayacak: yalnız onlar için sorulan arşivin son günü sorulmaz. */
   yalnizZarf: boolean;
+  /** Kanun atfının sonucuna yazılan alıntının en uzun hâli. */
+  alintiAzami: number;
   /** Hükmü ya da adayı arşive bakılamadığı için yarım kalan karar atıfları (`atif_N`; `KunyeDogrulaDetayi.yarimKalan`). */
   yarimKalan: Map<number, ArsivEngeli>;
   /** Kaynağın kararı içermeyebileceği hükümler (`kapsamEksigi`); `adayAranir` gibi hüküm nesnesine bağlıdır. */
@@ -443,7 +448,17 @@ function sozleriAt(ham: unknown): unknown {
   return { ...(ham as object), atiflar: atiflar.map(sozsuz) };
 }
 
-function sonucKur(atif: Atif, o: { var: Uclu; kunye?: Uclu; alinti?: Uclu; mulga?: boolean; hata?: HataKodu | null; link?: string | null; kaynak?: "arsiv" }): DogrulamaSonucu {
+const KIRPILDI = " … (kırpıldı)";
+/** Maddenin ya da fıkranın yanıtta gösterilen başı: satır sonları boşluk olur, sözcük ortasından kesilmez; boşluksuz metinde de yüksek vekil karakter yarım kalmaz. */
+function maddeAlintisi(metin: string, azami: number): string {
+  const duz = metin.replace(/\s+/gu, " ").trim();
+  if (duz.length <= azami) return duz;
+  const sinir = azami - KIRPILDI.length;
+  return duz.slice(0, sinir + 1).replace(/\s+\S*$/u, "").slice(0, sinir).replace(/[\ud800-\udbff]$/, "") + KIRPILDI;
+}
+
+/** `alinti`: atıfta verilen sözün metinde geçip geçmediği. `metin`: doğrulanan maddenin ya da fıkranın sözü (`maddeAlintisi`). */
+function sonucKur(atif: Atif, o: { var: Uclu; kunye?: Uclu; alinti?: Uclu; mulga?: boolean; hata?: HataKodu | null; link?: string | null; kaynak?: "arsiv"; metin?: string }): DogrulamaSonucu {
   return {
     tip: "dogrulama",
     atif: atifOzeti(atif),
@@ -455,6 +470,7 @@ function sonucKur(atif: Atif, o: { var: Uclu; kunye?: Uclu; alinti?: Uclu; mulga
     resmi_link: o.link ?? null,
     // Yalnız ARŞİVDEN gelen bulguda yazılır (canlı sonuçta alan yoktur: mevcut yanıt biçimi değişmez).
     ...(o.kaynak === undefined ? {} : { dogrulama_kaynagi: o.kaynak }),
+    ...(o.metin === undefined ? {} : { alinti: o.metin }),
     validity_signal: null,
     bayatlik: null,
     consensus_signal: null,
@@ -651,7 +667,7 @@ async function kararAra(g: Gorev, plan: readonly PlanOgesi[]): Promise<ParcaSonu
 function esasaUyar(k: Sonuc, atif: KararAtfi): k is KararKunyesi {
   if (k.tip !== "karar") return false;
   const e = numaraAyir(atif.esas_no);
-  const ea = numaraAyir(k.esas_no);
+  const ea = numaraAyir(esasNormal(k.esas_no, k.daire ?? ""));
   return e !== null && ea !== null && e.yil === ea.yil && e.sira === ea.sira;
 }
 
@@ -856,7 +872,7 @@ function kunyeKarsilastir(k: KararKunyesi | null, atif: KararAtfi): { sonuc: Ucl
     return x === null || y === null ? "bilinmiyor" : x.yil === y.yil && x.sira === y.sira;
   };
   const alanlar: [string, Uclu, string][] = [
-    ["esas_no", esit(k.esas_no, atif.esas_no), `atıf ${atif.esas_no}, kayıt ${k.esas_no}`],
+    ["esas_no", esit(esasNormal(k.esas_no, k.daire ?? ""), atif.esas_no), `atıf ${atif.esas_no}, kayıt ${k.esas_no}`],
     ["karar_no", esit(k.karar_no, atif.karar_no), `atıf ${atif.karar_no}, kayıt ${k.karar_no ?? "yok"}`],
   ];
   if (atif.tarih !== undefined) alanlar.push(["tarih", k.karar_tarihi === null ? "bilinmiyor" : k.karar_tarihi === atif.tarih, `atıf ${atif.tarih}, kayıt ${k.karar_tarihi ?? "yok"}`]);
@@ -952,9 +968,12 @@ function kararHukmu(g: Gorev, atif: KararAtfi, b: KararBulgusu, no: number, arsi
         return kapsamiYaz(sonucKur(atif, { var: "bilinmiyor" }));
       }
       // Not "doğrusu kayıttaki numara" diye okunmasın: aynı esasta bozmadan önceki ve sonraki iki karar olabilir, eksik kaynak yalnız birini taşır.
-      h(`aynı esas no ve daire ile kayıt var ama künye uyuşmuyor (${numaralar})${yakinSozu(b.adaylar, atif, b.adaylar[0])}${eksik === "" ? "" : `; ${eksik}: atıftaki karar kaynakta olmayabilir, kayıttaki öbür karar odur sanılmasın`}${b.eksik ? "; kaynağın yanıtı eksik olabilir, atıftaki karar görülmemiş olabilir" : ""}`);
+      // Kaynak o yılın kararlarını tama yakın içerse de bu kararı taşımayabilir; yılı gelmemiş numara ve kayıttakinin yanlış yazılmış olabilecek numarası için söylenmez.
+      const baskaKarar = b.adaylar.every((k) => baskaKararMi(k, atif));
+      const tasimayabilir = !b.eksik && baskaKarar && numaraAyir(atif.karar_no)!.yil <= Number(istanbulZamani(saatAl(g.ctx).simdi()).slice(0, 4)) ? "; kaynak bu kararı hiç taşımıyor olabilir, kayıttaki öbür karar odur sanılmasın" : "";
+      h(`aynı esas no ve daire ile kayıt var ama künye uyuşmuyor (${numaralar})${yakinSozu(b.adaylar, atif, b.adaylar[0])}${eksik === "" ? tasimayabilir : `; ${eksik}: atıftaki karar kaynakta olmayabilir, kayıttaki öbür karar odur sanılmasın`}${b.eksik ? "; kaynağın yanıtı eksik olabilir, atıftaki karar görülmemiş olabilir" : ""}`);
       const s = sonucKur(atif, { var: true, kunye: false, hata: "kunye_uyusmaz", link: b.adaylar[0]?.resmi_link ?? null });
-      if (eksik === "" && !b.eksik && b.baskaDaire === null && birimBiliniyorMu(atif) && b.adaylar.every((k) => baskaKararMi(k, atif))) g.adayAranir.add(s);
+      if (eksik === "" && !b.eksik && b.baskaDaire === null && birimBiliniyorMu(atif) && baskaKarar) g.adayAranir.add(s);
       return kapsamiYaz(s);
     }
     case "numarasiz": {
@@ -1603,6 +1622,8 @@ type MetindekiMadde = Pick<BulunanMadde, "metin" | "oburleri" | "belirsiz" | "ob
  * Madde kaynakta (`yer`) bulundu. Atıf fıkra taşıyorsa (ya da metinde çözülemeyen bir fıkra anılıyorsa) künye eşleşmesi kanıtsız `true` olamaz.
  * `mulga`: maddenin bugün yürürlükte olmadığı görüldü. `madde`: yanıtta yazılan adı (`muvakkat 5` sorulur, `geçici 5` yazılır: `yanittakiNo`). `fikraYeri`: fıkranın aranacağı madde metni; `null` ise fıkra denetlenemez.
  * `baskasininOlabilir`: atıftaki madde başka bir kanunun olabilir, olmayan fıkraya "yok" denmez.
+ *
+ * Sonuç, bulunan fıkranın, yoksa maddenin sözünü taşır (`alinti`): ajan atfın anlattığıyla karşılaştırsın. Atıftaki fıkra maddede yoksa ve maddenin metni kesin değilse (`fikraYeri` `null`) taşımaz.
  */
 function maddeVar(
   g: Gorev,
@@ -1619,14 +1640,15 @@ function maddeVar(
   const gecersizFikra = atif.fikra === undefined && g.gecersizFikra.has(no);
   const yazilan: KanunAtfi = { ...atif, madde };
   g.bakilanlar.get(no)!.bulunan = kunye.ad;
-  if (atif.fikra === undefined && !gecersizFikra) return sonucKur(yazilan, { var: true, kunye: true, mulga, link: kunye.resmi_link });
-  const fikra = atif.fikra === undefined || fikraYeri === null ? null : fikraBul(fikraYeri.metin, atif.fikra);
+  const soz = (metin: string | undefined): { metin?: string } => (metin === undefined ? {} : { metin: maddeAlintisi(metin, g.alintiAzami) });
+  if (atif.fikra === undefined && !gecersizFikra) return sonucKur(yazilan, { var: true, kunye: true, mulga, link: kunye.resmi_link, ...soz(fikraYeri?.metin) });
+  const fikra = atif.fikra === undefined || fikraYeri === null ? null : fikraBul(fikraYeri.metin, atif.fikra, { kanun: true });
   if (fikra?.tur === "var") {
     if (fikra.hukumsuz) {
       g.ihtiyat.add(no);
       ekNotYaz(g, no, `fıkra ${atif.fikra} numarasıyla duruyor ama yerinde yalnız değişiklik notu var: kaldırılmış ya da iptal edilmiş olabilir, metni okuyun (mevzuat_getir)`);
     }
-    return sonucKur(yazilan, { var: true, kunye: true, mulga, link: kunye.resmi_link });
+    return sonucKur(yazilan, { var: true, kunye: true, mulga, link: kunye.resmi_link, ...soz(fikra.metin) });
   }
   if (fikra?.tur === "yok") {
     if (fikraYeri!.baskasininOlabilir) {
@@ -1646,7 +1668,7 @@ function maddeVar(
       ? `fıkra numarası geçersiz ya da tanınamadı (metindeki fıkra 1–99 sayısına çözülemedi: 0, > 99, sözcükle yazılmış, "son" …) ve doğrulanamaz: yalnız madde ${yer} bulundu; künye eşleşmesi bilinmiyor`
       : `fıkra düzeyi doğrulanamaz: yalnız madde ${yer} bulundu, fıkra denetlenmedi${fikra === null ? "" : ` (${fikra.neden})`}; künye eşleşmesi bilinmiyor`,
   );
-  return sonucKur(yazilan, { var: true, kunye: "bilinmiyor", mulga, link: kunye.resmi_link });
+  return sonucKur(yazilan, { var: true, kunye: "bilinmiyor", mulga, link: kunye.resmi_link, ...soz(fikraYeri?.metin) });
 }
 
 /**
@@ -2300,6 +2322,7 @@ export async function kunyeDogrulaDetay(ctx: FederasyonBaglami, ham: unknown, ic
       adayAranir: new Set(),
       esasDenetlenemedi: new Set(),
       yalnizZarf,
+      alintiAzami: Math.min(MADDE_ALINTISI_AZAMI, Math.floor(MADDE_ALINTISI_TOPLAM / Math.max(1, atiflar.filter((a) => a.tur === "kanun").length))),
       yarimKalan: new Map(),
       kapsamEksik: new Set(),
       onbellektenGelen: new Set(),

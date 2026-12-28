@@ -103,7 +103,7 @@ export function aramaCoz(arac: AramaAraci, ham: unknown, m: Manifestler): Cozulm
 const ARANAMAZ = "girdide aranacak söz okunamadı";
 
 /** Karar kimliğinin öneki → metnin istendiği kaynak; `korpus:` yalnız arşivdedir. */
-const KIMLIK_KAYNAGI: Readonly<Record<string, string | null>> = { yargitay: "yargitay", bedesten: "bedesten", aym: "aym", kvkk: KVKK_KURUL, uyusmazlik: "uyusmazlik", korpus: null, ...Object.fromEntries(LISTE_KURUMLARI.map((k) => [k, k])) };
+const KIMLIK_KAYNAGI: Readonly<Record<string, string | null>> = { yargitay: "yargitay", bedesten: "bedesten", danistay: "bedesten", aym: "aym", kvkk: KVKK_KURUL, uyusmazlik: "uyusmazlik", korpus: null, ...Object.fromEntries(LISTE_KURUMLARI.map((k) => [k, k])) };
 
 type BelgeOgesi = NonNullable<TopluSorguGirdisi["belgeler"]>[number];
 /** Belgenin aracı ve payı: adres mevzuatınsa `mevzuat_getir`, karar ya da Kurul kararınınsa `karar_getir`. */
@@ -123,7 +123,7 @@ export function belgeCoz({ ad: _, ...girdi }: BelgeOgesi, m: Manifestler): Cozul
   const adres = ayristir(tr_uri.trim());
   const tur = adres?.tur;
   if (tur === undefined) return gecersiz("adres okunamadı; sonuçtaki tr uri değerini aynen yazın");
-  if (tur === "rg") return gecersiz("Resmî Gazete kalemi toplu işte açılmaz");
+  if (tur === "rg") return gecersiz("Resmî Gazete kalemi toplu işte açılmaz; tek tek okuyun");
   if (tur === "kanun" || (DIGER_MEVZUAT_TURLERI as readonly string[]).includes(tur)) {
     return neredenPayi({ tamam: true, arac: "mevzuat_getir", girdi, ihtiyac: { toplam: 2, karar: 0, okuma: 0 }, kovalar: [kovasi("bedesten", m)], arsivOnce: false });
   }

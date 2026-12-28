@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 
+import { ABONELIK_NOTU } from "../src/abonelik-notu";
 import type { AracBaglami } from "../src/araclar/baglam";
 import {
   KVKK_ARAMA_NOTU,
@@ -30,7 +31,7 @@ import { SAYFA_ISTEGI_PAYI_MS } from "../src/araclar/kurum-liste";
 import { TAM_METIN_IPUCU } from "../src/araclar/ortak";
 import type { BekciDurumu, CagriIstegi } from "../src/bekci";
 import type { Env } from "../src/env";
-import { GirdiHatasi } from "../src/federasyon";
+import { GirdiHatasi, kararGetir } from "../src/federasyon";
 import { GOVDE_RESIM_NOTU, GOVDE_RESIM_UYARISI } from "../src/govde-resim";
 import { ara, getir } from "../src/kaynak/adaptorler/kvkk";
 import { AdaptorHatasi } from "../src/kaynak/hata";
@@ -1104,6 +1105,14 @@ describe("kurum_karari_getir (kvkk)", () => {
     ["2024/2196", { karar_no: "2024/2196" }],
     ["2024-2196", { karar_no: "2024/2196" }],
     [" 2024 / 2196 ", { karar_no: "2024/2196" }],
+    // Aynı kararın öbür yazımları: kimlikte eğik çizgi, baştaki sıfır, boşluk.
+    ["kvkk:2024/2196", { karar_no: "2024/2196" }],
+    ["kvkk:2024-02196", { karar_no: "2024/2196" }],
+    ["kvkk:2024/02196", { karar_no: "2024/2196" }],
+    ["kvkk: 2024/2196", { karar_no: "2024/2196" }],
+    [" kvkk : 2024 - 2196 ", { karar_no: "2024/2196" }],
+    ["2024/02196", { karar_no: "2024/2196" }],
+    ["tr://kurul/kvkk/2024-02196", { karar_no: "2024/2196" }],
     ["https://www.kvkk.gov.tr/Icerik/8870/2024-2196", { yol: "/Icerik/8870/2024-2196" }],
     ["/Icerik/8870/2024-2196", { yol: "/Icerik/8870/2024-2196" }],
   ])("karar_id_biçimleri %s", async (kararId, beklenenGovde) => {
@@ -1117,6 +1126,20 @@ describe("kurum_karari_getir (kvkk)", () => {
     expect(z.belgeler[0]).toMatchObject({ mime: "text/html", metin: "Kurul karar özeti metni.", devam_imleci: null, rol: "ana" });
     expect(z.belgeler[0]!.kunye).toMatchObject({ kimlik: "kvkk:2024-2196", tr_uri: "tr://kurul/kvkk/2024-2196" });
     expect(z.sorgu).toEqual({ kurum: "kvkk", karar_id: kararId });
+  });
+
+  test("karar_getir_de_kvkk_kimliginin_oteki_yazimini_ayni_karara_cozer", async () => {
+    for (const kimlik of ["kvkk:2024/2196", "kvkk:2024-02196", "kvkk:2024/02196", "kvkk: 2024 / 2196"]) {
+      const d = duzen();
+      d.bekci.yanit("kvkk", "getir", async () => ({ tamam: true, veri: await belge("Kurul karar özeti metni.") }));
+      expect((await kararGetir(d.baglam, { kimlik })).zarf.durum, kimlik).toBe("sonuc_var");
+      expect(d.bekci.govdeler("kvkk", "getir"), kimlik).toEqual([{ karar_no: "2024/2196" }]);
+    }
+    for (const kimlik of ["kvkk:2024/2196/3", "kvkk:2024 2196", "kvkk:s 777", "kvkk:24/2196"]) {
+      const d = duzen();
+      await expect(kararGetir(d.baglam, { kimlik }), kimlik).rejects.toBeInstanceOf(GirdiHatasi);
+      expect(d.bekci.govdeler("kvkk", "getir"), kimlik).toEqual([]);
+    }
   });
 
   test("derinlik_yazilmadiysa_metin_tam_doner_kesilmez", async () => {
@@ -1273,6 +1296,24 @@ describe("kurumKarariAraZarfi", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  test("bildirim Worker'ı bağlıysa abonelik notu ilk sayfada bir kez yazılır; toplu işin zarfında, sonraki sayfada ve yanıtsız kaynakta yazılmaz", async () => {
+    const kur = (bagli: boolean) => {
+      const d = duzen();
+      if (bagli) (d.baglam.env as { BILDIRIM?: unknown }).BILDIRIM = { cagir: () => Promise.reject(new Error("çağrılmamalı")) };
+      d.bekci.yanit("kvkk", "ara", ({ govde }) => ((govde as { sorgu?: string }).sorgu === "hata" ? hata("http_503") : arama([kunyeOgesi(2024, 2196, "2024-12-26")])));
+      return d;
+    };
+    const sor = async (bagli: boolean, girdi: Record<string, unknown>) => zarfOku(await kurumKarariAra({ kurum: "kvkk", sorgu: "kamera", ...girdi }, kur(bagli).baglam));
+    const [bagsiz, bagliZarf] = [await sor(false, {}), await sor(true, {})];
+    const notlar = bagliZarf.sorgu_yorumu.notlar;
+    expect(notlar.indexOf(ABONELIK_NOTU)).toBe(1); // uzun yanıtın sonunda kaybolmasın
+    expect(notlar.filter((n) => n !== ABONELIK_NOTU)).toEqual(bagsiz.sorgu_yorumu.notlar);
+    expect(notlar).toHaveLength(bagsiz.sorgu_yorumu.notlar.length + 1);
+    expect([bagliZarf.agent_action_hint, bagliZarf.uyari, bagliZarf.durum]).toEqual([bagsiz.agent_action_hint, bagsiz.uyari, bagsiz.durum]);
+    for (const girdi of [{ sayfa: 2 }, { sorgu: "hata" }, { kurum: "gib" }]) expect((await sor(true, girdi)).sorgu_yorumu.notlar, JSON.stringify(girdi)).not.toContain(ABONELIK_NOTU);
+    expect((await kurumKarariAraZarfi(kur(true).baglam, { kurum: "kvkk", sorgu: "kamera" })).sorgu_yorumu.notlar).not.toContain(ABONELIK_NOTU); // `toplu_sorgu` kendi notunu yazar
   });
 
   test("kurum_karari_zarfi_tekliyle_ayni: girdi hatası fırlar, bozuk manifest kaydında teklinin iletisi değişmez", async () => {

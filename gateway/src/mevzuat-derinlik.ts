@@ -480,8 +480,8 @@ function ayniAdlilar(metin: string, { basliklar }: MaddeDizini, i: number): Ayni
   return { sayi, belirsiz: acilan.tur !== "bulundu" || acilan.belirsiz || acilan.baslik.ofset !== ofset };
 }
 
-/** `madde`: en ilgili maddenin kanonik numarası (`345`, `geçici 6`). `kirpildi`: o madde bütçeye sığmadı, bir bölümü verildi. `ekte`: maddelerden sonraki ek de sorguyu o maddeye yakın karşılıyor (`EK_NOT_ORANI`) ama verilmedi. */
-export type MaddeOzutu = { metin: string; madde: string; kirpildi: boolean; ekte: boolean; ayniAdli: AyniAdli | null };
+/** `madde`: en ilgili maddenin kanonik numarası (`345`, `geçici 6`). `kirpildi`: o madde bütçeye sığmadı, bir bölümü verildi. `ekte`: maddelerden sonraki ek de sorguyu o maddeye yakın karşılıyor (`EK_NOT_ORANI`) ama verilmedi. `adsiz`: ne metni ne adı yazılan ilgili maddelerin sayısı. */
+export type MaddeOzutu = { metin: string; madde: string; kirpildi: boolean; ekte: boolean; ayniAdli: AyniAdli | null; adsiz: number };
 
 /**
  * `sorgu`nun en ilgili maddeleri: en ilgilisi baştan ve bütün, yer kaldıkça sonrakiler, sığmayanlar tek satırda adıyla; en çok `tavan` karakter. `n`, `k`: metnin aynı uzunlukta normal ve katlanmış hâli (`derinlik.ts`).
@@ -498,7 +498,8 @@ export function maddeOzutu(n: string, k: string, sorgu: string, ad: string, tava
   const { adaylar, degerler } = maddeleriSirala(n, dizin, sira, terimler, isabetler);
   const enIyi = adaylar[0];
   if (enIyi === undefined || enIyi.puan === 0) return null;
-  const ilgili = adaylar.filter((a) => a.puan >= ILGILI_ORANI * enIyi.puan).slice(0, ILGILI_AZAMI);
+  const ilgililer = adaylar.filter((a) => a.puan >= ILGILI_ORANI * enIyi.puan);
+  const ilgili = ilgililer.slice(0, ILGILI_AZAMI);
 
   // Hiçbir maddede geçmeyen sözcüğün sıralamada değeri yoktur (0); ekle karşılaştırırken en değerlisi odur.
   const agirliklar = terimler.map((t, j) => degerler[j]! || t.agirlik * Math.log(1 + (sira.length + 0.5) / 0.5));
@@ -531,10 +532,12 @@ export function maddeOzutu(n: string, k: string, sorgu: string, ad: string, tava
     }
   }
   let satir = "";
+  let adsiz = ilgililer.length - parcalar.length;
   for (const x of adlar) {
     const yeni = satir === "" ? `Öbür ilgili maddeler: ${x}` : `${satir}, ${x}`;
     if (yeni.length + 2 > kalan) break;
     satir = yeni;
+    adsiz--;
   }
   if (satir !== "") {
     parcalar.push(satir);
@@ -544,7 +547,7 @@ export function maddeOzutu(n: string, k: string, sorgu: string, ad: string, tava
   const sonda = ek === null || ekOnce || kalan - 2 < EK_ASGARI ? null : ekOzeti(n, dizin, isabetler, agirliklar, Math.min(ekAzami, kalan - 2));
   const sigdi = sonda !== null && sonda.kapsama === ek?.kapsama; // yer azaldıkça daha az sözcük toplayan pencere kalır: öylesi verilmez
   if (sigdi) parcalar.push(sonda.metin);
-  return { metin: parcalar.join("\n\n"), madde: maddeNoYaz(dizin.basliklar[enIyi.i]!.araliklar[0]!.ilk), kirpildi, ekte: bulunan !== null && bulunan.kapsama >= EK_NOT_ORANI * kapsama && !ekOnce && !sigdi, ayniAdli: ayniAdlilar(n, dizin, enIyi.i) };
+  return { metin: parcalar.join("\n\n"), madde: maddeNoYaz(dizin.basliklar[enIyi.i]!.araliklar[0]!.ilk), kirpildi, ekte: bulunan !== null && bulunan.kapsama >= EK_NOT_ORANI * kapsama && !ekOnce && !sigdi, ayniAdli: ayniAdlilar(n, dizin, enIyi.i), adsiz };
 }
 
 // --- skeleton: içindekiler ----------------------------------------------------------------------------------------------------------

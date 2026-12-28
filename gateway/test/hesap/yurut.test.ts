@@ -4,10 +4,11 @@ import { beforeAll, describe, expect, test, vi } from "vitest";
 
 import type { ArsivBaglami } from "../../src/arsiv/baglam";
 import { GirdiHatasi } from "../../src/girdi-hatasi";
+import { maddeIzi } from "../../src/hesap/madde-izi";
 import { kisaAtif } from "../../src/hesap/metinler";
 import { HESAP_SURELERI, type Gun, type HesapGirdisi } from "../../src/hesap/tipler";
 import { girdiSorunlari, sureHesapla, type HesapBaglami } from "../../src/hesap/yurut";
-import { dayanilanKanunlar } from "../../src/uyum/nobet";
+import { dayanilanKanunlar, kanunuKarsilastir } from "../../src/uyum/nobet";
 import { BUGUN, DOGRULAMA, dayanakBul, dosya, gercekKatalog, gercekKurallar, ornekArsiv, ornekKatalog, ornekKurallar } from "./ornek-katalog";
 
 beforeAll(() => {
@@ -553,7 +554,7 @@ describe("dayanak metninin günü", () => {
     const sor = (g: HesapGirdisi, degisenler: object, degistir?: Parameters<typeof ornekArsiv>[0]) => hesapla(g, { ab: ornekArsiv(degistir, { satirlar: { "nobet:uyum": nobet("2026-12-22", degisenler) } }) });
     const kendi = await sor(ODEME, isaret("sure:odeme_emrine_itiraz", "2004 m.62"));
     expect(kendi).toMatchObject({ uyarilar: ["hukuki_gorus_degildir", "hesaplanamadi"], sonuc: { neden: "madde_degismis", en_erken: null, en_gec: null, metin_karsilastirma: { durum: "degismis", arsiv_metin_tarihi: "2026-12-20" } } });
-    expect(kendi.sonuc.ne_yapmali).toMatch(/^Kaynaktaki metin, kuralın yazıldığı metinden farklı görünüyor: 2004 m\.62\. .*mevzuat_getir \{"mevzuat_no":"2004","madde":"62"\}/);
+    expect(kendi.sonuc.ne_yapmali).toMatch(/^Kaynaktaki metin, kuralın yazıldığı metinden farklı görünüyor: 2004 m\.62 \(22 Aralık 2026 okumasında; kuralın metniyle en son ne zaman görüldüğü bilinmiyor\)\. .*mevzuat_getir \{"mevzuat_no":"2004","madde":"62"\}/);
     expect(kendi.sonuc.ne_yapmali).not.toContain("Arşivdeki metin");
     // sayının geldiği uyum kuralının işareti de durdurur
     expect((await sor({ sure: "cayma", baslangic: "2026-12-02" }, isaret("e_ticaret.mesafeli_sozlesme.cayma_hakki", "6502 m.48"))).sonuc.neden).toBe("madde_degismis");
@@ -561,7 +562,78 @@ describe("dayanak metninin günü", () => {
     expect((await sor(ODEME, isaret("sure:hukuk_cevap_dilekcesi", "6100 m.127"))).sonuc.neden).toBeNull();
     // ikisi de değişmiş görüyorsa madde bir kez, arşivinkiler ve kaynağınkiler ayrı yazar
     const iki = await sor(ODEME, { ...isaret("sure:odeme_emrine_itiraz", "2004 m.62"), ...isaret("sure:sayim", "2004 m.19") }, (m) => (m.tr_uri.endsWith("/2004") && m.madde === "62" ? `${m.metin} Ek cümle.` : m.metin));
-    expect(iki.sonuc.ne_yapmali).toMatch(/^Arşivdeki metin, kuralın yazıldığı metinden farklı: 2004 m\.62\. Kaynaktaki metin, kuralın yazıldığı metinden farklı görünüyor: 2004 m\.19\. /);
+    expect(iki.sonuc.ne_yapmali).toMatch(/^Arşivdeki metin, kuralın yazıldığı metinden farklı: 2004 m\.62\. Kaynaktaki metin, kuralın yazıldığı metinden farklı görünüyor: 2004 m\.19 \(22 Aralık 2026 okumasında; [^)]*\)\. Madde değişmiş, /);
+  });
+});
+
+describe("süreyi yazan madde kaynakta farklı okunduysa tarih verilmez", () => {
+  const ISTINAF: HesapGirdisi = { sure: "hukuk_istinaf_temyiz", baslangic: "2026-12-21", teblig: "fiziki", tatilde_gorulur: "hayir" };
+  /** İki haftanın ve bir haftanın son günü: hiçbiri yanıtın hiçbir yerinde yazmaz. */
+  const TARIHLER = /2027-01-04|4 Ocak 2027|2026-12-28|28 Aralık 2026/u;
+  const m345 = (sure: string, ek = ""): string => `MADDE 345 – İstinaf yoluna başvuru süresi ${sure}dır.${ek}`;
+  const SAGLAM = m345("iki hafta[52]");
+
+  /** Kural `once` metnine göre yazılmış. Nöbet maddeyi 15 Aralık'ta o metinle, 22 ve 23 Aralık'ta `sonra` metniyle okumuş; arşivde `once` duruyor. */
+  async function duzen(once: string, sonra: string, satirlar: Record<string, unknown> = {}): Promise<Partial<HesapBaglami>> {
+    const katalog = ornekKatalog();
+    for (const d of dayanakBul(katalog, "6100/m345")) d.metin_sha256 = await maddeIzi(once);
+    const kanunlar = dayanilanKanunlar(ornekKurallar(), katalog);
+    const maddeler = kanunlar.get("6100")!;
+    const metni = (m: (typeof maddeler)[number]): string => m.alintilar.map((a) => a.alinti).reduce((t, a) => (t.includes(a) ? t : `${t}\n${a}`), "");
+    const tam = (madde345: string): string => ["UYDURMA 6100", ...maddeler.map((m) => (m.madde === "345" ? madde345 : `MADDE ${m.madde} – (1) ${metni(m)}`)), "MADDE 999 – (1) Bu Kanun hükümlerini Cumhurbaşkanı yürütür."].join("\n");
+    const ilk = (await kanunuKarsilastir(tam(once), maddeler, {}))!;
+    const ikinci = (await kanunuKarsilastir(tam(sonra), maddeler, ilk.yeni, "2026-12-15"))!;
+    const son = (await kanunuKarsilastir(tam(sonra), maddeler, ikinci.yeni, "2026-12-22"))!;
+    const bulgular = son.bulgular.filter((b) => b.madde === "345");
+    expect(bulgular.map((b) => b.kimlik)).toEqual(["sure:hukuk_istinaf_temyiz"]);
+    const gorulmus = (m: typeof maddeler) => Object.fromEntries(m.map((x) => [x.madde, { iz: "0", notlar: [], dipnot: 0, metin: null, dogrulanan: { [x.alintilar[0]!.metin_sha256!.slice(0, 16)]: "0" } }]));
+    const nobet = {
+      surum: 1,
+      kanunlar: Object.fromEntries([...kanunlar].map(([no, m]) => [no, { mevzuat_id: "1", kunye_gunu: "2026-12-22", son_okuma: "2026-12-23", bicim: null, maddeler: { ...gorulmus(m), ...(no === "6100" ? { "345": son.yeni["345"] } : {}) } }])),
+      degisenler: Object.fromEntries(bulgular.map((b) => [b.kimlik, { maddeler: { "6100 m.345": { neden: b.neden, metin: b.metin } }, ilk_gorulme: "2026-12-22" }])),
+    };
+    return { katalog, ab: ornekArsiv((m) => (m.tr_uri === "tr://kanun/6100" && m.madde === "345" ? once : m.metin), { satirlar: { "nobet:uyum": nobet, "takip:bekleyen": { liste: [] }, ...satirlar } }) };
+  }
+
+  const tarihYok = (y: Yanit): void => {
+    expect(y.sonuc).toMatchObject({ durum: "hesaplanamadi", neden: "madde_degismis", en_erken: null, en_gec: null, kullanim: null, adimlar: [], belirsizlikler: [], dayanaklar: [], metin_karsilastirma: { durum: "degismis", arsiv_metin_tarihi: "2026-12-20" } });
+    expect(JSON.stringify(y)).not.toMatch(TARIHLER);
+    // iki haftadır bakılmamış sağlam metnin uyarısından (`metin_eski_olabilir`, tarihle) ayrıdır; «metniyle aynı» sözü de yazmaz
+    expect(y.uyarilar).toEqual(["hukuki_gorus_degildir", "hesaplanamadi"]);
+    expect(y.notlar).toEqual([]);
+  };
+
+  test("saglam_okumada_tarih_verilir", async () => {
+    const katalog = ornekKatalog();
+    for (const d of dayanakBul(katalog, "6100/m345")) d.metin_sha256 = await maddeIzi(SAGLAM);
+    const y = await hesapla(ISTINAF, { katalog, ab: ornekArsiv((m) => (m.tr_uri === "tr://kanun/6100" && m.madde === "345" ? SAGLAM : m.metin)) });
+    expect(uclar(y)).toEqual(tek("2027-01-04"));
+    expect(JSON.stringify(y)).toMatch(TARIHLER);
+  });
+
+  // İnceleme I1: süre kanunla iki haftadan bir haftaya inmiş. Fark ardında ne bırakırsa bıraksın tarih yoktur
+  const HUKUM = " (Ek cümle:2/3/2024-7499/20 md.) Bu süre tebliğle başlar.";
+  test.each<[string, string, string]>([
+    ["yeni kanunun notu eklenmiş", m345("iki hafta"), m345("(Değişik ibare:18/12/2026-7600/3 md.) bir hafta")],
+    ["yeni dipnot eklenmiş", SAGLAM, m345("bir hafta[52][60]")],
+    ["dipnotun numarası aynı, açıklaması genişletilmiş", SAGLAM, m345("bir hafta[52]")],
+    ["dipnotun yerine başkası konmuş", SAGLAM, m345("bir hafta[60]")],
+    ["maddede notu duran kanunun ikinci hükmü", m345("iki hafta", HUKUM), m345("bir hafta", HUKUM)],
+  ])("gercek_degisiklikte: %s", async (_ad, once, sonra) => tarihYok(await hesapla(ISTINAF, await duzen(once, sonra))));
+
+  // İnceleme I2: gece takibi değişikliği bilmiyor ya da söyleyemiyor
+  test.each<[string, Record<string, unknown>]>([
+    ["metni okunmamış adsız torba bekliyor", { "takip:bekleyen": { liste: [{ id: "rg:20261222-1", gun: "2026-12-22", grup: "kanun", hedefler: [{ t: "metin", kalem: { baslik: "7600 Bazı Kanunlarda Değişiklik Yapılmasına Dair Kanun", rg_tarih: "2026-12-22", rg_sayi: "33000" } }], tekrar: [] }] } }],
+    ["kanun okunmayanlar ve işlenmeyenler listesinde", { "takip:hatalar": { disarida: [{ no: "6100", gun: "2026-12-22", id: "x" }], islenmeyen: [{ no: "6100", gun: "2026-12-22" }] } }],
+    ["takip üç hafta geride", { "takip:son_gun": { gun: "2026-12-01" } }],
+    ["bekleyenler satırı bozuk", { "takip:bekleyen": "bozuk" }],
+  ])("takip_bilmiyorken: %s", async (_ad, satirlar) => tarihYok(await hesapla(ISTINAF, await duzen(SAGLAM, m345("bir hafta[52]"), satirlar))));
+
+  test("nedeni_gunleriyle_yazar", async () => {
+    const { sonuc } = await hesapla(ISTINAF, await duzen(SAGLAM, m345("bir hafta[52]")));
+    expect(sonuc.ne_yapmali).toMatch(
+      /^Kaynaktaki metin, kuralın yazıldığı metinden farklı görünüyor: 6100 m\.345 \(23 Aralık 2026 okumasında; kuralın metniyle en son 15 Aralık 2026 günü görüldü\)\. Madde değişmiş, kaynak metni bozuk vermiş ya da yalnız biçimi değişmiş olabilir; bu yüzden tarih verilmedi\. Maddeyi okuyun: mevzuat_getir \{"tr_uri":"tr:\/\/kanun\/6100\/m345"\}\. /u,
+    );
   });
 });
 

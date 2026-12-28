@@ -48,8 +48,8 @@ const INGILIZCE = "<http://publications.europa.eu/resource/authority/language/EN
 
 /** Antlaşmanın bütünü numara yerine `/TXT` taşır (`12012E/TXT`). Kalıp manifesttekiyle aynıdır. */
 const CELEX = /^(?:[0-9]{5}[A-Z]{1,2}[0-9]{4}(?:\([0-9]{2}\))?|1[0-9]{4}[A-Z]{1,2}\/TXT)$/;
-/** Başlık aramasında kalan kayıtlar: antlaşma, uluslararası anlaşma, mevzuat (1–3) ve kararlar ile görüşler. Tasarılar ve davaların Resmî Gazete ilanları (`CN`, `CA`) girmez. Ters bölü yoktur: değişmezin içinde kaçış gerekmez. */
-const ARANAN_CELEX = "^([123][0-9]{4}[A-Z]{1,2}|6[0-9]{4}[A-Z][CDJOPSTVX])[0-9]{4}([(][0-9]{2}[)])?$";
+/** Başlık aramasında kalan kayıtlar: antlaşma (bütünü `/TXT` ile), uluslararası anlaşma, mevzuat (1–3) ve kararlar ile görüşler. Tasarılar ve davaların Resmî Gazete ilanları (`CN`, `CA`) girmez. Ters bölü yoktur: değişmezin içinde kaçış gerekmez. */
+const ARANAN_CELEX = "^(([123][0-9]{4}[A-Z]{1,2}|6[0-9]{4}[A-Z][CDJOPSTVX])[0-9]{4}([(][0-9]{2}[)])?|1[0-9]{4}[A-Z]{1,2}/TXT)$";
 /** Aranabilen söz: NFKC'den sonra harf ve rakam, arada tire ya da bölü (`2016/679`, `C-311/18`). */
 const SOZ = /[\p{Lu}\p{Ll}0-9]+(?:[-/][\p{Lu}\p{Ll}0-9]+)*/gu;
 const BAGLACLAR: ReadonlySet<string> = new Set("a an and as at by for from in of on or the to with".split(" "));

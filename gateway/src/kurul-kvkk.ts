@@ -4,7 +4,7 @@
 // Kabul edilen `karar_id` biçimleri (hepsi aynı kararı gösterir):
 //   tr://kurul/kvkk/2024-2196        (tr:// adresi)
 //   kvkk:2024-2196                   (künye kimliği; numara okunamayan kayıtlarda `kvkk:s<sayfa_no>`: yalnız önbellekten çözülür)
-//   2024/2196   ya da   2024-2196    (karar numarası)
+//   2024/2196   ya da   2024-2196    (karar numarası; eğik çizgi, baştaki sıfır ve boşluk `kvkk:` önekiyle de olur: `kvkk: 2024/02196`)
 //   https://www.kvkk.gov.tr/Icerik/8870/2024-2196   ya da   /Icerik/8870/2024-2196   (karar sayfası)
 // Sayfa kimliği (`8870`) karar numarasından türetilemez; numarayla gelen istek önce künye önbelleğine, orada yoksa sitenin aramasına gider (adaptör). Arama yalnız «karar özetleri» bölümünü (5406) tarar: Kurulun başka
 // bölümde yayımladığı kararların sayfası `BOLUM_DISI_KARARLAR`dadır.
@@ -20,7 +20,8 @@ const KARAR_NO = /^((?:19|20)[0-9]{2})\s*[/-]\s*([0-9]{1,6})$/;
 // Slug yalnız noktalardan ibaret olamaz (`.`/`..` yol parçası: URL normalleştirmesi adresi `/Icerik/<n>/` ya da `/`e çevirirdi).
 const YOL = /^\/Icerik\/([0-9]{1,9})\/(?!\.+$)([A-Za-z0-9._-]{1,100})$/;
 const ADRES = /^https:\/\/www\.kvkk\.gov\.tr(\/Icerik\/[0-9]{1,9}\/[A-Za-z0-9._-]{1,100})$/; // yakalanan yol ayrıca `YOL` ile denetlenir (nokta-slug orada elenir)
-const KIMLIK = /^kvkk:((?:19|20)[0-9]{2}-[0-9]{1,6}|s[0-9]{1,9})$/;
+const KIMLIK_ONEKI = /^kvkk\s?:/;
+const SAYFA_KIMLIGI = /^s([0-9]{1,9})$/;
 
 /** `2024/2196` ya da `2024-2196` → `{yil, sira}`; başka her şey (boşluklu metin, ek metin, geçersiz yıl) `null`. */
 export function kvkkKararNoCoz(metin: unknown): KvkkKarar | null {
@@ -91,10 +92,11 @@ export function kvkkKararKimligiCoz(girdi: unknown): KvkkKararKimligi | null {
     const karar = kvkkKararNoCoz(uri.parcalar["karar_no"]);
     return karar === null ? null : { tur: "karar", karar };
   }
-  const kimlik = KIMLIK.exec(g);
-  if (kimlik !== null) {
-    const parca = kimlik[1]!;
-    if (parca.startsWith("s")) return { tur: "sayfa", sayfaNo: parca.slice(1) };
+  const onek = KIMLIK_ONEKI.exec(g);
+  if (onek !== null) {
+    const parca = g.slice(onek[0].length).trim();
+    const sayfa = SAYFA_KIMLIGI.exec(parca);
+    if (sayfa !== null) return { tur: "sayfa", sayfaNo: sayfa[1]! };
     const karar = kvkkKararNoCoz(parca);
     return karar === null ? null : { tur: "karar", karar };
   }

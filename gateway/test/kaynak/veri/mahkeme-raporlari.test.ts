@@ -168,6 +168,21 @@ test("Ankara bölge idarede yalnız gövdede yazan 2020 dosyası ve menüye bozu
     expect(await listele("ankara_bim", ankaraBim([...MENU, [2026, href]], GOVDE)), href).toMatchObject(beklenen);
 });
 
+// Sayfayı hazırlayan düzenleyici sözlerin arasına `&nbsp;`, iki boşluk ya da satır sonu koyabilir: satır yine okunur, sayaç da saymalıdır.
+test.each([
+  ["ankara_bam", (href: string, ad: string) => ankaraBam([[2025, pdf("2025-faaliyet-raporu-a")], [2024, pdf("2024-faaliyet-raporu-a")]]).replace("</table>", `<tr><td><p>${bag(href, ad)}</table>`), 2],
+  ["adana_bam", (href: string, ad: string) => adanaBam([[2025, ALT_SAYFA(2025)], [2024, ALT_SAYFA(2024)]]).replace("</table>", `<tr><td><p>${bag(href, ad)}</table>`), 2],
+  ["ankara_bim", (href: string, ad: string) => ankaraBim(MENU, GOVDE).replace("</ul></div><div class=paylaslist>", `<li>${bag(href, ad)}</ul></div><div class=paylaslist>`), 7],
+] as const)("%s: adında bölünmez boşluk olan sağlam satır alarm vermez, bağlantısı bozuksa sessizce düşmez", async (kaynak, sayfa, eskiler) => {
+  for (const bosluk of ["&nbsp;", "&amp;nbsp;", "&#160;", "\u00a0", " &nbsp;", "  ", "\n"])
+    for (const ad of [`2026 Yılı${bosluk}Faaliyet Raporu`, `2026${bosluk}Yılı${bosluk}Faaliyet${bosluk}Raporu`]) {
+      const saglam = await listele(kaynak, sayfa(kaynak === "adana_bam" ? ALT_SAYFA(2026) : pdf("2026-faaliyet-raporu-a"), ad));
+      expect([ad, saglam.ogeler.length, saglam.uyarilar, saglam.okunamayan_satir]).toEqual([ad, eskiler + 1, [], undefined]);
+      const bozuk = await listele(kaynak, sayfa("#", ad));
+      expect([ad, bozuk.ogeler.length, bozuk.uyarilar, bozuk.okunamayan_satir]).toEqual([ad, eskiler, ["ayristirma_kaymasi_olasi"], 1]);
+    }
+});
+
 test("tiklayiniz_baslik_olmaz: Erzurum'da bağlantının metni rapor adı değildir, yazımı değişse de", async () => {
   const sayfa = erzurumBam([[2020, pdf("a-2020")], [2019, pdf("b-2019")]]).replace("2019&nbsp;yılı faaliyet raporunu", "2019&nbsp;yılına ait Faalİyet Raporu'nu");
   expect((await listele("erzurum_bam", sayfa)).ogeler.map((o) => o.baslik)).toEqual(["Erzurum Bölge Adliye Mahkemesi 2020 yılı faaliyet raporu", "Erzurum Bölge Adliye Mahkemesi 2019 yılına ait Faalİyet Raporu"]);

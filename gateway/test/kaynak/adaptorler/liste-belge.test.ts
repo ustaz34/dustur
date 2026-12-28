@@ -1540,8 +1540,10 @@ describe("belge ana makinesi, dosya adından kimlik, satır sayacı (Tur 18)", (
       expect(say(ALAN, sayfa + sayfa)).toBe(8); // alan birden çok kez açılabilir
       expect(say(ALAN, sayfa.replace("id=liste", "id=baska"))).toBe(0); // alanı bulunmayan sayfada satır sayılmaz: uyuşmazlık söylenir
       expect(satirYerleri(sayac("<a>", ALAN), sayfa)[0]).toBe(sayfa.indexOf(SATIRLAR));
-      // Alansız sayaç sayfadaki yazıya olduğu gibi bakar: `&nbsp;` boşluk sayılmaz (ankara_bim yinelenen satırı bununla ayırır).
-      expect(say({ iceren: "örnek söz" })).toBe(2);
+      // Alansız sayaçta etiket sözü böler. Harfin ardındaki boşluk ve `&nbsp;` tek boşluktur, rakamın ardındaki olduğu gibi kalır (ankara_bim yinelenen satırı bununla ayırır).
+      expect(say({ iceren: "örnek söz" })).toBe(4);
+      const RAPORLAR = "<a>2026 Yılı&nbsp;Faaliyet&nbsp;Raporu</a><a>2026&nbsp;Faaliyet Raporu</a><a>2020 Faaliyet Raporu</a>";
+      expect(say({ iceren: " faaliyet raporu" }, RAPORLAR)).toBe(2);
     });
 
     test("aynı belgeyi yazan ikinci satır okunmuştur; aynı satırdaki ikinci bağlantı satır değildir", async () => {

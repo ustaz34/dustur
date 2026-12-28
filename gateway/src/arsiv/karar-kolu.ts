@@ -7,11 +7,11 @@
 // ZARF ALANLARI. Arşivden gelen künyelere `kaynak_kolu` (sunum: `arsiv_sicak` | `arsiv_soguk`), `alinma_zamani`, `arsiv_skoru` ve `tamlik` yazılır (`Kunye` isteğe bağlı alanları). SQL `belge.kaynak_kolu`
 // sütunu belgenin ARŞİVE GİRİŞ kaynağıdır (`canli`: canlıdan okunup arşive alınmış); zarfta arşivden sunulan her belge `arsiv_sicak` olur (`sunumKolu`). `canli` zarfta yalnız canlı kaynaktan gelene yazılır.
 //
-// karar_ara. Arşiv kolu canlıyla EŞZAMANLI çalışır (kendi 5 sn bütçesi: `ARSIV_BUTCESI_MS`), yalnız 1. sayfada. `bedesten_turler` ya da `mahkeme_turu` verilmişse arşiv sorgulanmaz (sabit not; uyarı değil:
+// karar_ara. Arşiv kolu canlıyla EŞZAMANLI çalışır; yalnız numarası tam yazılmış kararda kapı önce bunu kısaca bekler (`federasyon.ts` `arsivTekBasinaYeter`) (kendi 5 sn bütçesi: `ARSIV_BUTCESI_MS`), yalnız 1. sayfada. `bedesten_turler` ya da `mahkeme_turu` verilmişse arşiv sorgulanmaz (sabit not; uyarı değil:
 // kullanıcının açık seçimi; arşivde bu alanlara göre süzülecek künye alanı yoktur). Diğer süzgeçler SONUÇ KÜNYESİNDEN uygulanır (`kunyeSuzgeci`): `mahkeme_duzeyi` (`TUR_DUZEYLERI`), `alan` (daire/mahkeme adından ve
 // `TUR_ALANLARI`ndan çıkarılır; `alan` verilmezse alan süzgeci yoktur), `daire` (`arsivDaireAnahtari`: Danıştay biriminin iki etiketi bir sayılır), `esas_no`/`karar_no`, `tarih_bas`/`tarih_bit`. Sessiz süzgeçsiz sonuç YOKTUR: süzgeci karşılayıp karşılamadığı
 // bilinemeyen künye (alanı belirlenemeyen, tarihsiz…) ELENİR ve sabit notla sayılır; süzgeçler en iyi ≤20 arşiv adayına uygulandığından bir şey elendiyse sınırlılık notu düşer. Soğuk kol yalnız dizin
-// kullanabilen künye filtreleriyle çalışır; dairesiz esas/karar sorgusu `arsiv_kolu_atlandi/soguk_desteklenmiyor` olur (tam tarama ASLA). Canlı ve arşiv aynı belgeyi dönerse birleştirme canlıyı tutar (`zarf.ts` `arsivleBirlestir`).
+// kullanabilen künye filtreleriyle çalışır (tam tarama ASLA); dairesi yazılmamış numara bütün dairelerde aranır ve `DAIRESIZ_NOTU` bunu söyler. Canlı ve arşiv aynı belgeyi dönerse birleştirme canlıyı tutar (`zarf.ts` `arsivleBirlestir`).
 //
 // MAHKEME DÜZEYİ (S11). Düzey, adaylar seçilmeden ÖNCE de süzülür: sıcakta belge kimliğinin önekiyle (`duzeyMahkemeleri`), dairesiz soğuk aramada korpus kaynağıyla (`duzeyKaynaklari`). Yalnız sonuçtan süzülseydi sayıca üstün
 // mahkemenin kararları aday yerlerini doldurur, istenen düzeyin kararı hiç görünmezdi. `kunyeSuzgeci` son denetimdir: öneki mahkemesini söylemeyen sıcak karar (dairesi ya da numarası yazılmamış) ve daireli soğuk arama
@@ -32,14 +32,20 @@
 // künyeyle doğrulanır (`sogukKarariGetir`): uyuşmazlık bir ARŞİV bozulmasıdır ve `kaynak_erisilemedi(arsiv)` olarak yüzeye çıkar, kaynak sağlığına/kanaryaya KATILMAZ. Soğuktan okunan karar arka planda sıcağa
 // alınır (`sogukSicagaAl`; D1 yazma kotası ve `sicak_tavan` `belgeYaz`ın kendi denetimidir; tavan etkinse yazma denenmez ve yanıta `sicak_tavan` uyarısı düşer).
 //
+// BELGE NUMARASI. `bedesten:<no>`, `yargitay:<no>` ve `danistay:<no>` numarası arşivdeki `corpus_id`nin numarasıdır (28 Aralık 2026, canlıda açılmış 10 eski kararın 10'u): soğuk künye birincil anahtarla, tek satır
+// okunarak bulunur. Künye önbelleği boşsa sıcaktan ÖNCE bakılır: sıcakta yalnız adresiyle duran kararın adresi oradan öğrenilir. Önbellekte künye varsa sıcaktan sonra bakılır; esas, karar numarası ya da tarihi önbellektekiyle
+// çelişen soğuk kayıt sunulmaz (`kunyelerCelisirMi`; bir yanda eksik ya da okunamayan alan çelişki değildir). Aynı numarayı iki mahkemenin kararı taşıyorsa hiçbiri seçilmez. Uykudaki soğuk D1 ilk soruyu saniyelerce
+// yanıtlamayabilir: sıcaktan önce en çok `SOGUK_KUNYE_BEKLEME_MS` beklenir (`korpus:` kimliğinde de), gecikirse sıcağa künyesi bilinmeyen kimlik gibi bakılır; geç gelen künye yalnız sıcakta kopya yoksa kullanılır.
+// `korpus:` kimliği soğukta tek kararı kesin gösterir: verilen adresteki sıcak kayıt bu kimliği taşımıyorsa başka kararın olabilir, künye beklenir; okunamazsa o kayıt sunulmaz.
+//
 // KİMLİK VE ADRES BİRLİKTE (son inceleme 6, S7–S9). `kimlik` önceliklidir, canlı zincirdeki gibi.
-//  - Künyesi biliniyorsa (önbellek; `korpus:` kimliğinde soğuk künye) adres künyeden gelir ve verilen `tr_uri` ne sıcakta ne soğukta kullanılır (künyedeki adresten farklıysa `ADRES_KULLANILMADI_NOTU` düşer).
+//  - Künyesi biliniyorsa (önbellek; `korpus:` kimliğinde ve belge numarasında soğuk künye) adres künyeden gelir ve verilen `tr_uri` ne sıcakta ne soğukta kullanılır (künyedeki adresten farklıysa `ADRES_KULLANILMADI_NOTU` düşer).
 //  - Künyesi bilinmiyorsa ama sıcakta KENDİ satırı, yani anahtarı bu kimlik olan bir satır varsa (adresi üretilemeyen karar böyle saklanır) adres o satırın künyesinden gelir ve aynı kural işler. Verilen adresteki kayıt da bu
 //    kimliği taşıyorsa ikisi aynı kararın eski ve yeni satırıdır: adresteki sunulur.
 //  - İkisi de yoksa kopya verilen adresle bulunur ve sunulur; istenen karar olup olmadığını adresteki sıcak kaydın kimlikleri söyler (`kimlikEslesmesi`), metin soğuktan da gelse. İstenen kimlik kayıttaysa not düşmez. Aynı ad
 //    uzayından başka bir kimlik varsa `KIMLIK_FARKLI_NOTU` ve `eslesme_belirsiz` uyarısı birlikte düşer. Karşılaştırılacak kimlik yoksa (`bedesten:` isteği, yalnız `korpus:` kopyası) nötr `KIMLIK_DENETLENEMEDI_NOTU` düşer,
 //    uyarı düşmez: aynı kararın kimliği kaynaktan kaynağa zaten değişir.
-//  - Bilinen iki sınır. (1) Satırı adresiyle saklanan karar kimlikten bulunamaz (dizin yok): künyesi önbellekte değilse verilen adresteki kopya sunulur. (2) Kimliğin kendi satırı sunulamıyorsa (kısmi ya da imleç ona ait
+//  - Bilinen iki sınır. (1) Satırı adresiyle saklanan karar kimlikten bulunamaz (dizin yok): künyesi ne önbellekte ne soğuk dizindeyse verilen adresteki kopya sunulur. (2) Kimliğin kendi satırı sunulamıyorsa (kısmi ya da imleç ona ait
 //    değil) verilen adresteki kopya, sıcakta tam dursa da, kullanılmaz: satırın künyesinde adres varsa soğuğa onunla bakılır, yoksa canlıya gidilir.
 //
 // AYM ADRESİ (son inceleme 5, §5; son inceleme 6). `tr://aym/<tip>/<no>` yalnız esas/başvuru numarasını taşır: aynı numarayla ikinci bir karar yayımlanırsa (örn. tedbir kararı) ikisi sıcakta TEK kayda düşer. Kimlikle
@@ -65,12 +71,12 @@ import { sha256Hex } from "../ozet";
 import { Belge, Sonuc, istanbulZamani, type Kunye, type KaynakKolu, type Sebep, type Tamlik } from "../tipler";
 import { ayristir } from "../tr-uri";
 import { arsivleBirlestir, type ArsivKolu } from "../zarf";
-import { ADAY_SAYISI, ANLAM_YALNIZ_AZAMI, arsivAra, ARSIV_KOLU_UYARI_ONEKLERI, SOGUK_KUNYE_AZAMI } from "./ara";
+import { ADAY_SAYISI, ANLAM_YALNIZ_AZAMI, arsivAra, ARSIV_KOLU_UYARI_ONEKLERI, sogukAzami } from "./ara";
 import type { ArsivBaglami } from "./baglam";
 import { KOL_UYARILARI } from "./kol-uyarilari";
 import { OKUMA_KOTASI_UYARISI, OkumaKotasiDolu } from "./okuma-kotasi";
 import { adUzayi, arsivMetni, AYM_ADRES_ONEKI, belgeKimligi, belgeYaz, gunluk, sicakBelgeGetir, sicakTavanDurumu, type SicakBelge } from "./sicak-depo";
-import { KAYNAK_TURU, KORPUS_BELGE_KIMLIGI_KALIBI, KORPUS_KAYNAKLARI, korpusKunyesi, numaraNormal, sogukKarariGetir, sogukKunyeAra, sogukKunyeGetir, sogukSorguDestekleniyorMu, type KorpusKaynagi } from "./soguk";
+import { esasNormal, KAYNAK_TURU, KORPUS_BELGE_KIMLIGI_KALIBI, KORPUS_KAYNAKLARI, korpusKunyesi, numaraNormal, sogukKarariGetir, sogukKunyeAra, sogukKunyeGetir, sogukSorguDestekleniyorMu, type KorpusKaynagi } from "./soguk";
 import { ARSIV_BUTCESI_MS, HF_COMMIT, HF_DEPO, type SogukKunye } from "./tipler";
 
 // --- sabitler ---------------------------------------------------------------------------------------------------------------
@@ -91,18 +97,22 @@ const VARSAYILAN_BOYUT = 10;
 export const KARAR_ARA_BUTCESI_MS = ARSIV_BUTCESI_MS + 2_000;
 /** `karar_getir` arşiv adımının (sıcak + soğuk, R2 okuması, özet) toplam süresi: aşılırsa `hata/zaman_asimi` (çağıran canlıya düşer). */
 export const ARSIV_GETIR_BUTCESI_MS = 10_000;
+/** İstenen kararın soğuk künyesi sıcaktan önce en çok bu kadar beklenir (dosya başı, BELGE NUMARASI). */
+const SOGUK_KUNYE_BEKLEME_MS = 1_000;
 /** Toplu çağrının bitişine az kala arama bu kadar erken kesilir: bulunanın künyesi bu sürede okunur. */
 const KUNYE_PAYI_MS = 500;
 
 export const SAYFA_NOTU = "arşiv kolu yalnız 1. sayfada sorgulanır; 1. sayfada arşivden eklenen karar canlının sonraki sayfalarında yeniden görünebilir";
 export const FILTRE_NOTU = "arşiv kolu atlandı: bedesten_turler ve mahkeme_turu filtreleri arşivde desteklenmez";
-export const suzgecSiniriNotu = (azami: number = ADAY_SAYISI): string => `arşiv kolu süzgeçleri (daire, numara, tarih, alan, kimi kararda mahkeme düzeyi) yalnız arşivin sözcükle ve anlamca en iyi eşleşen en çok ${azami}'şer adayına uygulanır: süzgeçleri karşılayan başka arşiv kararları listede olmayabilir`;
+export const suzgecSiniriNotu = (azami: number = ADAY_SAYISI): string => `arşiv kolu süzgeçleri (daire, numara, tarih, alan, kimi kararda mahkeme düzeyi) yalnız arşivin sözcükle ve anlamca en iyi eşleşen en çok ${azami}'${azami === 40 || azami % 10 === 9 ? "ar" : "şer"} adayına uygulanır: süzgeçleri karşılayan başka arşiv kararları listede olmayabilir`;
 export const SUZGEC_SINIRI_NOTU = suzgecSiniriNotu();
-/** Ayırt edici `arsiv_skoru`dur: sıcağa soğuktan alınmış karar da `arsiv_soguk` görünür, ama metniyle bulunmuştur ve skor taşır. */
+/** Ayırt edici `arsiv_skoru`dur: metniyle bulunan karar skor taşır. */
 export const METIN_ARANMADI_NOTU =
-  "arşivden numarayla bulunan kararlarda (kaynak_kolu: arsiv_soguk, arsiv_skoru yok) metin aranmadı: aranan ifade geçmeyebilir, karar_getir ile denetleyin";
+  "arşivden numarayla bulunan kararlarda (arsiv_skoru yok) metin aranmadı: aranan ifade geçmeyebilir, karar_getir ile denetleyin";
 /** Soğuk katmanda söz aranamaz (dosya başı, SOĞUK KOL VE `metin`). AYM kararlarının hepsi sıcaktadır: onlar için yazılmaz. */
 export const METIN_SICAKTA_NOTU = "Yargıtay ve Danıştay arşivinde söz yalnız daha önce açılmış kararlarda arandı; öbürleri yalnız esas ya da karar numarasıyla bulunur";
+/** Soğuk dizin dairesi yazılmamış numarayla arandı: gelen kararlar ayrı dairelerin olabilir. */
+export const DAIRESIZ_NOTU = "arşiv: daire yazılmadı, bütün dairelerde arandı";
 /** Arşiv kolu gerçekten aradı mı (okuma hakkı, süzgeç ya da sayfa engellemedi mi)? Aranmayan arşivin son günü yazılmaz: arandı sanılırdı. */
 export const arsivArandiMi = (uyarilar: readonly string[], notlar: readonly string[]): boolean =>
   !uyarilar.some((u) => u === OKUMA_KOTASI_UYARISI || u === SOGUK_SUZGEC_UYARISI) && !notlar.some((n) => n === SAYFA_NOTU || n === FILTRE_NOTU);
@@ -125,6 +135,8 @@ export const KISMI_CANLI_NOTU = "arşivdeki kayıt kısmi (tam karar değil): ar
 export const BASKA_KARAR_NOTU = "arşivdeki kopya aynı esas/başvuru numaralı başka bir AYM kararı (karar numarası, tarihi ya da kimliği farklı): arşiv kopyası sunulmadı";
 export const KARAR_DOGRULANAMADI_NOTU =
   "arşivde aynı esas/başvuru numaralı bir AYM kararı var, ama istenen kararla aynı karar olduğu doğrulanamadı (istenen kararın tarihi ve karar numarası bilinmiyor): arşiv kopyası sunulmadı; kopyayı görmek için yalnız tr_uri verin";
+export const KUNYE_UYUSMADI_NOTU = "arşivde bulunan kayıt istenen kararla uyuşmuyor (esas numarası, karar numarası ya da tarihi farklı): arşiv kopyası sunulmadı";
+export const BELGE_NO_BELIRSIZ_NOTU = "arşivde bu belge numarasıyla hem Yargıtay hem Danıştay kararı var: hangisinin istendiği bilinmediğinden arşiv kopyası sunulmadı";
 export const ADRES_KULLANILMADI_NOTU = "verilen tr_uri istenen kimliğin künyesindeki adres değil: kimlik esas alındı, tr_uri kullanılmadı";
 export const KIMLIK_FARKLI_NOTU = "arşiv kopyası verilen tr_uri ile bulundu, ama kimliği istenen kimlikten farklı; aynı karar olduğu doğrulanamadı: künyesini denetleyin";
 /** Nötrdür: uyarı düşmez, ajan ipucu değişmez. Karşılaştırılacak kimliğin olmaması çelişki değildir. */
@@ -350,7 +362,7 @@ export function kunyeSuzgeci(kunyeler: readonly Kunye[], g: ArsivKararAraGirdisi
   const alanlar = g.alan ?? VARSAYILAN_ALANLAR;
   const alanSuzulur = !ALANLAR.every((a) => alanlar.includes(a));
   const daireAnahtari = g.daire === undefined ? null : arsivDaireAnahtari(g.daire);
-  const esas = g.esas_no === undefined ? null : numaraNormal(g.esas_no.trim());
+  const esas = g.esas_no?.trim();
   const karar = g.karar_no === undefined ? null : numaraNormal(g.karar_no.trim());
   const tutan: Kunye[] = [];
   let belirsizAlan = 0;
@@ -359,7 +371,7 @@ export function kunyeSuzgeci(kunyeler: readonly Kunye[], g: ArsivKararAraGirdisi
     const duzey = TUR_DUZEYLERI[k.tur];
     let tuttu = duzey === undefined || duzey.some((d) => duzeyler.has(d));
     if (tuttu && daireAnahtari !== null) tuttu = daireAnahtari !== "" && arsivDaireAnahtari(k.daire ?? k.mahkeme) === daireAnahtari;
-    if (tuttu && esas !== null) tuttu = numaraNormal(k.esas_no.trim()) === esas;
+    if (tuttu && esas !== undefined) tuttu = esasNormal(k.esas_no.trim(), k.daire ?? "") === esasNormal(esas, k.daire ?? "");
     if (tuttu && karar !== null) tuttu = k.karar_no !== null && numaraNormal(k.karar_no.trim()) === karar;
     if (tuttu && g.tarih_bas !== undefined) tuttu = k.karar_tarihi !== null && k.karar_tarihi >= g.tarih_bas;
     if (tuttu && g.tarih_bit !== undefined) tuttu = k.karar_tarihi !== null && k.karar_tarihi <= g.tarih_bit;
@@ -434,19 +446,22 @@ async function arsivKararAraIc(ab: ArsivBaglami, g: ArsivKararAraGirdisi): Promi
     const anlamla: Kunye[] = [];
     let kunyeHatasi = false;
 
-    // Sıcak isabetler: künye D1'deki `belge.kunye_json`dan (tek sorgu).
-    if (sonuc.isabetler.length > 0) {
+    // Sıcak isabetler ve numarası tutan sıcak kararlar (metniyle de bulunan bir kez, isabet olarak): künye D1'deki `belge.kunye_json`dan (tek sorgu).
+    const isabetli = new Set(sonuc.isabetler.map((i) => i.belge_kimlik));
+    const sicaklar: ReadonlyArray<{ belge_kimlik: string; skor?: number }> = [...sonuc.isabetler, ...(sonuc.sicakNumarali ?? []).filter((k) => !isabetli.has(k)).map((belge_kimlik) => ({ belge_kimlik }))];
+    const sicakNumarali: Kunye[] = [];
+    if (sicaklar.length > 0) {
       let satirlar: Awaited<ReturnType<typeof kunyeSatirlari>>;
       try {
         satirlar = await kunyeSatirlari(
           ab,
-          sonuc.isabetler.map((i) => i.belge_kimlik),
+          sicaklar.map((i) => i.belge_kimlik),
         );
       } catch {
         satirlar = new Map();
         kunyeHatasi = true;
       }
-      for (const i of sonuc.isabetler) {
+      for (const i of sicaklar) {
         const s = satirlar.get(i.belge_kimlik);
         if (s === undefined) continue;
         let k: Sonuc | null = null;
@@ -465,10 +480,10 @@ async function arsivKararAraIc(ab: ArsivBaglami, g: ArsivKararAraGirdisi): Promi
           ...k,
           kaynak_kolu: sunumKolu(s.kaynak_kolu),
           ...(zaman === null ? {} : { alinma_zamani: zaman }),
-          arsiv_skoru: i.skor,
+          ...(i.skor === undefined ? {} : { arsiv_skoru: i.skor }),
           tamlik: s.tamlik,
         };
-        ogeler.push(oge);
+        (i.skor === undefined ? sicakNumarali : ogeler).push(oge);
         if (sonuc.yalnizAnlam?.has(i.belge_kimlik) === true) anlamla.push(oge);
       }
     }
@@ -486,14 +501,20 @@ async function arsivKararAraIc(ab: ArsivBaglami, g: ArsivKararAraGirdisi): Promi
         kunyeHatasi = true;
       }
     }
+    // Dizin daire adı sırasıyla verir; dairesiz aramada en yeni karar önde gelir (sayfaya sığmayan, eskisi olur). Aynı karar iki katmandaysa sıcaktaki önde kalır.
+    const dairesiz = numarali && g.daire === undefined;
+    const numarayla = [...sicakNumarali, ...soguklar];
+    if (dairesiz) numarayla.sort((a, b) => (b.karar_tarihi ?? "").localeCompare(a.karar_tarihi ?? ""));
     if (kunyeHatasi) uyarilar.push("arsiv_kolu_hata/kunye");
 
     // Künye süzgeçleri (canlı kol bunları kaynağa iletir; arşivde sonuç künyesinden uygulanır).
-    const { tutan: uyanlar, belirsizAlan, elenen } = kunyeSuzgeci([...ogeler, ...soguklar], g);
+    const { tutan: uyanlar, belirsizAlan, elenen: tumElenen } = kunyeSuzgeci([...ogeler, ...numarayla], g);
+    const elenen = tumElenen - kunyeSuzgeci(sicakNumarali, g).elenen; // sıcak numara araması kesilmez: ondan elenen, eksik kalmış adayı göstermez
     const tutan = arsivleBirlestir([], uyanlar).sonuclar as Kunye[]; // iki katmandaki aynı karar bir sayılır ve sayfada bir yer tutar; nesneler değişmez
     const notlar: string[] = [...(sonuc.notlar ?? [])];
     if (belirsizAlan > 0) notlar.push(belirsizAlanNotu(belirsizAlan));
-    if (elenen > 0) notlar.push(suzgecSiniriNotu(g.metin === undefined ? SOGUK_KUNYE_AZAMI : g.isabetAzami));
+    // Yalnız numarayla aranınca dizindeki bütün kayıtlar süzüldü: dizin kesilmediyse dışarıda kalan karar yoktur.
+    if (elenen > 0 && (g.metin !== undefined || uyarilar.includes(SOGUK_KESILDI_UYARISI))) notlar.push(suzgecSiniriNotu(g.metin === undefined ? sogukAzami(kunye) : g.isabetAzami));
     const azami = g.isabetAzami ?? Math.min(g.boyut ?? VARSAYILAN_BOYUT, KARAR_KOLU_SONUC_AZAMI);
     const sinirli: Kunye[] = [];
     let anlamSayisi = 0;
@@ -509,6 +530,7 @@ async function arsivKararAraIc(ab: ArsivBaglami, g: ArsivKararAraGirdisi): Promi
     const fazlasiOlabilir = havuzDolu || uyarilar.includes(SOGUK_KESILDI_UYARISI);
     if (g.isabetAzami === undefined) {
       const kotaDolu = uyarilar.includes(OKUMA_KOTASI_UYARISI);
+      if (dairesiz && duzeyler.includes("yuksek_yargi") && !uyarilar.some((u) => u === OKUMA_KOTASI_UYARISI || u === SOGUK_SUZGEC_UYARISI || u.startsWith(`${ARSIV_KOLU_UYARI_ONEKLERI[0]}soguk`))) notlar.push(DAIRESIZ_NOTU);
       if (kotaDolu) notlar.push(kotaNotuYaz(ab));
       else if (g.metin !== undefined && !numarali && duzeyler.includes("yuksek_yargi") && !uyarilar.some((u) => u.startsWith(`${ARSIV_KOLU_UYARI_ONEKLERI[0]}fts`))) notlar.push(METIN_SICAKTA_NOTU);
       const listeyiCanliTasir = g.metin !== undefined && !numarali && g.nereden !== "arsiv";
@@ -535,7 +557,7 @@ async function arsivKararAraIc(ab: ArsivBaglami, g: ArsivKararAraGirdisi): Promi
       notlar,
       basarisiz,
       ...(gosterilen < uyan || fazlasiOlabilir ? { kesildi: true } : {}),
-      ...(g.metin !== undefined && soguklar.length > 0 ? { kosullu: { ogeler: soguklar, uyarilar: ["filtre_yok_sayildi"], notlar: [METIN_ARANMADI_NOTU] } } : {}),
+      ...(g.metin !== undefined && numarayla.length > 0 ? { kosullu: { ogeler: numarayla, uyarilar: ["filtre_yok_sayildi"], notlar: [METIN_ARANMADI_NOTU] } } : {}),
       ...(sonuc.yalnizAnlam === undefined ? {} : { yalnizAnlam: { ogeler: anlamla, kesildi: anlamSayisi > ANLAM_YALNIZ_AZAMI } }),
     };
   } catch (e) {
@@ -567,6 +589,8 @@ export type ArsivGetirHedefi = {
   uri: string | null;
   /** Kimlik/adres için künye önbelleğindeki künye (karar). */
   kunye: Sonuc | null;
+  /** Kimlik mahkemesiyle yazıldıysa (`danistay:<no>`): belge numarası yalnız onun kararlarında aranır. */
+  mahkeme?: string;
 };
 
 /** `arsivdenKararGetir` seçenekleri. */
@@ -588,7 +612,8 @@ export type ArsivGetirSonucu =
 /** Soğuk sorgusu için künyeden (ya da adresten) daire/numara/kaynak; çıkarılamıyorsa `null`. */
 function sogukAnahtari(h: ArsivGetirHedefi): { source: "yargitay" | "danistay"; daire: string; esas_no: string; karar_no: string } | null {
   const k = h.kunye;
-  if (k !== null && k.tip === "karar" && k.daire !== null && k.karar_no !== null && (k.mahkeme === "Yargıtay" || k.mahkeme === "Danıştay")) {
+  // Dairesi boş künyenin numarası aranmaz: soğuk dizin onu bütün dairelerde arar, bulunan başka dairenin kararı olabilirdi.
+  if (k !== null && k.tip === "karar" && k.daire !== null && k.daire.trim() !== "" && k.karar_no !== null && (k.mahkeme === "Yargıtay" || k.mahkeme === "Danıştay")) {
     return { source: k.mahkeme === "Yargıtay" ? "yargitay" : "danistay", daire: k.daire, esas_no: k.esas_no, karar_no: k.karar_no };
   }
   const uri = h.uri ?? (k !== null && k.tip === "karar" ? k.tr_uri : null);
@@ -597,6 +622,29 @@ function sogukAnahtari(h: ArsivGetirHedefi): { source: "yargitay" | "danistay"; 
   const { birim, esas, karar } = ayr.parcalar;
   if (birim === undefined || esas === undefined || karar === undefined) return null;
   return { source: ayr.tur, daire: birim, esas_no: esas, karar_no: karar };
+}
+
+const BELGE_NO_MAHKEMELERI = { yargitay: "Yargıtay", danistay: "Danıştay" } as const;
+
+/** Kimlikteki belge numarasını taşıyabilecek `corpus_id`ler (dosya başı, BELGE NUMARASI). `mahkeme`: biliniyorsa yalnız onunki. Numara olmayan kimlikte (UUID) boş. */
+function belgeNoAdaylari(kimlik: string, mahkeme: string | undefined): string[] {
+  const [, onek, no] = /^(bedesten|yargitay|danistay):([0-9]{1,20})$/.exec(kimlik) ?? [];
+  if (no === undefined) return [];
+  return Object.entries(BELGE_NO_MAHKEMELERI).flatMap(([kaynak, ad]) => ((onek === "bedesten" || onek === kaynak) && (mahkeme === undefined || mahkeme === ad) ? [`${kaynak}:${no}`] : []));
+}
+
+/** İki numara da okunuyor ve farklı. */
+function numaraFarkliMi(a: string | null, b: string | null): boolean {
+  const [n1, n2] = [numaraAyir(a), numaraAyir(b)];
+  return n1 !== null && n2 !== null && (n1.yil !== n2.yil || n1.sira !== n2.sira);
+}
+
+const tarihFarkliMi = (a: string | null, b: string | null): boolean => a !== null && b !== null && a !== b;
+
+/** İki künye ayrı kararların mı: iki yanda da okunan esas, karar numarası ya da tarihten biri farklı. */
+function kunyelerCelisirMi(a: Kunye, b: Kunye): boolean {
+  const esas = (k: Kunye): string => esasNormal(k.esas_no.trim(), k.daire ?? "");
+  return numaraFarkliMi(esas(a), esas(b)) || numaraFarkliMi(a.karar_no, b.karar_no) || tarihFarkliMi(a.karar_tarihi, b.karar_tarihi);
 }
 
 /** Aynı AYM adresindeki iki kararı ayırabilen künye alanları. */
@@ -613,11 +661,8 @@ type AyirtEdiciAlanlar = Pick<Kunye, "kimlik" | "karar_no" | "karar_tarihi">;
 function aymKopyaEngeli(istenen: AyirtEdiciAlanlar, arsivdeki: AyirtEdiciAlanlar): string | null {
   // UUID'nin harf büyüklüğü kimliği değiştirmez (`aym.ts` `kimlikAyniMi`).
   if (adUzayi(istenen.kimlik) === adUzayi(arsivdeki.kimlik)) return istenen.kimlik.toLowerCase() === arsivdeki.kimlik.toLowerCase() ? null : BASKA_KARAR_NOTU;
-  const n1 = numaraAyir(istenen.karar_no);
-  if (n1 === null && istenen.karar_tarihi === null) return KARAR_DOGRULANAMADI_NOTU;
-  const n2 = numaraAyir(arsivdeki.karar_no);
-  if (n1 !== null && n2 !== null && (n1.yil !== n2.yil || n1.sira !== n2.sira)) return BASKA_KARAR_NOTU;
-  return istenen.karar_tarihi !== null && arsivdeki.karar_tarihi !== null && istenen.karar_tarihi !== arsivdeki.karar_tarihi ? BASKA_KARAR_NOTU : null;
+  if (numaraAyir(istenen.karar_no) === null && istenen.karar_tarihi === null) return KARAR_DOGRULANAMADI_NOTU;
+  return numaraFarkliMi(istenen.karar_no, arsivdeki.karar_no) || tarihFarkliMi(istenen.karar_tarihi, arsivdeki.karar_tarihi) ? BASKA_KARAR_NOTU : null;
 }
 
 type KimlikEslesmesi = "ayni" | "farkli" | "bilinmiyor";
@@ -674,6 +719,8 @@ async function arsivdenKararGetirIc(ab: ArsivBaglami, h: ArsivGetirHedefi, secen
   let kismi = false;
   let aymEngeli: string | null = null;
   let imlecUyusmadi = false;
+  let kunyeUyusmadi = false;
+  let belgeNoBelirsiz = false;
   let kotaNotu: string | null = null;
   /** Kopyaya verilen adresle ulaşıldıysa: adresteki sıcak kayıt istenen kimliği taşıyor mu. Yalnız kimlik, yalnız adres ve künyesi (ya da kendi satırı) bilinen kimlikte `null`: söylenecek bir şey yok. */
   let adresEslesmesi: KimlikEslesmesi | null = null;
@@ -686,10 +733,12 @@ async function arsivdenKararGetirIc(ab: ArsivBaglami, h: ArsivGetirHedefi, secen
     if (adresEslesmesi === "bilinmiyor") notlar.push(KIMLIK_DENETLENEMEDI_NOTU);
     return { durum: "bulundu", belge, kolu, uyarilar, notlar };
   };
-  /** Canlıya düşülecek dönüş: not sırası (kullanılmayan adres, kısmi kayıt, AYM kopyasının engeli, okuma kotası, imleç) sabittir. */
+  /** Canlıya düşülecek dönüş: not sırası (kullanılmayan adres, kısmi kayıt, AYM kopyasının engeli, iki mahkemede aynı numara, uyuşmayan künye, okuma kotası, imleç) sabittir. */
   const yok = (): ArsivGetirSonucu => {
     if (kismi) notlar.push(KISMI_CANLI_NOTU);
     if (aymEngeli !== null) notlar.push(aymEngeli);
+    if (belgeNoBelirsiz) notlar.push(BELGE_NO_BELIRSIZ_NOTU);
+    if (kunyeUyusmadi) notlar.push(KUNYE_UYUSMADI_NOTU);
     if (kotaNotu !== null) notlar.push(kotaNotu);
     const ek = kotaNotu !== null ? { uyarilar: [OKUMA_KOTASI_UYARISI] } : {};
     if (imlecUyusmadi) {
@@ -699,18 +748,31 @@ async function arsivdenKararGetirIc(ab: ArsivBaglami, h: ArsivGetirHedefi, secen
     return { durum: "yok", notlar, ...ek };
   };
   try {
-    // Kimlikle istenen kararın künyesi: önbellekten, `korpus:` kimliğinde soğuk künyeden (bir kez okunur). Yalnız adresle gelen istek belli bir kararı göstermez: `null`.
-    let istenenKunye: Kunye | null = h.kimlik !== null && h.kunye?.tip === "karar" ? h.kunye : null;
+    // Kimlikle istenen kararın künyesi: önbellekten, `korpus:` kimliğinde ve belge numarasında soğuk künyeden (bir kez okunur). Yalnız adresle gelen istek belli bir kararı göstermez: `null`.
+    const onbellekteki: Kunye | null = h.kimlik !== null && h.kunye?.tip === "karar" ? h.kunye : null;
+    let istenenKunye = onbellekteki;
     const korpus = h.kimlik === null ? null : korpusKimligiCoz(h.kimlik);
-    if (korpus !== null) {
-      const sogukOnce = await sogukKunyeGetir(ab, korpus.corpusId);
-      if (sogukOnce !== null) {
-        try {
-          istenenKunye = korpusKunyesi(sogukOnce);
-        } catch {
-          // bozuk künye: bilinmiyor sayılır (soğuk okuma aşağıda aynı hatayı verir)
-        }
-      }
+    /** Kimliğin soğuk künyesi, birincil anahtarla (dosya başı, BELGE NUMARASI); künyesi bozuksa reddedilir. */
+    const kimliginKunyesi = async (): Promise<{ corpusId: string; kunye: Kunye } | null> => {
+      const adaylar = korpus !== null ? [korpus.corpusId] : h.kimlik === null ? [] : belgeNoAdaylari(h.kimlik, h.mahkeme ?? onbellekteki?.mahkeme);
+      const kayitlar = (await Promise.all(adaylar.map((id) => sogukKunyeGetir(ab, id)))).filter((k) => k !== null);
+      belgeNoBelirsiz = kayitlar.length > 1;
+      return kayitlar.length === 1 ? { corpusId: kayitlar[0]!.corpus_id, kunye: korpusKunyesi(kayitlar[0]!) } : null;
+    };
+    /** Sıcakta bu kimliğin kendi satırı var ya da verilen adresteki kayıt bu kimliği taşıyor. */
+    const sicaktaKesin = async (kimlik: string, adres: string): Promise<boolean> => {
+      const [kendi, adresteki] = await Promise.all([sicakKararGetir(ab, kimlik), sicakKararGetir(ab, adres)]);
+      return kendi !== null || (adresteki !== null && kimlikEslesmesi(kimlik, adresteki.kunye) === "ayni");
+    };
+    // Sıcakta hazır duran karar soğuk D1'i beklemez: geç gelen künye ve hata ancak sıcakta kopya yoksa, 2. adımda kullanılır.
+    bitisiDenetle(ab);
+    const sogukKunyesi = korpus !== null || onbellekteki === null ? kimliginKunyesi() : null;
+    if (sogukKunyesi !== null) {
+      const okunursa = sogukKunyesi.catch(() => undefined);
+      /** `undefined`: gecikti ya da okunamadı; `null`: soğukta kaydı yok. */
+      let kayit = await butceyle(ab, () => okunursa, SOGUK_KUNYE_BEKLEME_MS, () => undefined);
+      if (kayit === undefined && korpus !== null && onbellekteki === null && h.uri !== null && !(await sicaktaKesin(h.kimlik!, h.uri))) kayit = await sogukKunyesi;
+      istenenKunye = kayit?.kunye ?? istenenKunye;
     }
     // Künye biliniyorsa verilen adres aday DEĞİLDİR: başka bir kararın olabilir (dosya başı, KİMLİK VE ADRES BİRLİKTE). Künyede adres yoksa (korpusun emsal kararları) fark söylenemez: not düşmez.
     let uri = istenenKunye === null ? h.uri : null;
@@ -768,6 +830,25 @@ async function arsivdenKararGetirIc(ab: ArsivBaglami, h: ArsivGetirHedefi, secen
     // --- 2. soğuk ------------------------------------------------------------------------------------------------------
     bitisiDenetle(ab);
     let corpusId: string | null = korpus === null ? null : korpus.corpusId;
+    /** Önbellekteki künyeyle çelişen soğuk kayıt sunulmaz. */
+    const uyusan = (k: Kunye): boolean => {
+      if (onbellekteki === null || !kunyelerCelisirMi(onbellekteki, k)) return true;
+      kunyeUyusmadi = true;
+      return false;
+    };
+    if (corpusId === null) {
+      const kayit = await (sogukKunyesi ?? kimliginKunyesi());
+      if (kayit !== null && uyusan(kayit.kunye)) {
+        corpusId = kayit.corpusId;
+        if (istenenKunye === null) {
+          // Künye geç geldi: karar kendi numarasıyla bulundu, verilen adresle değil. Adresteki kısmi kayıt başka kararınsa notu düşmez.
+          const adresi = kayit.kunye.tr_uri ?? null;
+          if (adresEslesmesi !== null && adresEslesmesi !== "ayni" && h.uri !== adresi) kismi = false;
+          adresEslesmesi = null;
+          if (h.uri !== null && adresi !== null && h.uri !== adresi && !notlar.includes(ADRES_KULLANILMADI_NOTU)) notlar.push(ADRES_KULLANILMADI_NOTU);
+        }
+      }
+    }
     if (corpusId === null) {
       const anahtar = sogukAnahtari({ ...h, uri });
       if (anahtar !== null && sogukSorguDestekleniyorMu({ daire: anahtar.daire, esas_no: anahtar.esas_no, karar_no: anahtar.karar_no, source: anahtar.source })) {
@@ -779,8 +860,9 @@ async function arsivdenKararGetirIc(ab: ArsivBaglami, h: ArsivGetirHedefi, secen
           return [];
         });
         // Danıştay'da dairenin iki etiketi de gelir (`arsivEtiketleri`): adresteki etiketin kaydı varsa odur, yoksa öbürününki.
-        const kendi = adaylarSoguk.filter((k) => daireNormal(k.daire) === daireNormal(anahtar.daire));
-        const adaylar = kendi.length > 0 ? kendi : adaylarSoguk;
+        const uyusanlar = adaylarSoguk.filter((k) => uyusan(korpusKunyesi(k)));
+        const kendi = uyusanlar.filter((k) => daireNormal(k.daire) === daireNormal(anahtar.daire));
+        const adaylar = kendi.length > 0 ? kendi : uyusanlar;
         if (adaylar.length === 1) corpusId = adaylar[0]!.corpus_id;
         else if (adaylar.length > 1) notlar.push("arşivde aynı künyeyle birden fazla soğuk kayıt var: eşleşme belirsiz, canlı kaynağa gidildi");
       }

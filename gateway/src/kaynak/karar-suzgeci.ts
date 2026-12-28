@@ -26,8 +26,8 @@ const HAKKI = /(^|[.!?:;”")]\s+|["“(])(?:H(?:akkı|AKKI)|G(?:örevli|ÖREVL�
 const SON = R`(?!\p{L})`;
 const KESME = "[’'‘´]";
 const TAM_GUN = R`[0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{4}(?![0-9])`;
-/** Numaranın bütünü: `57`, `C-57`, `C57`, `57/C`, `A/4-12`, `12.345.678`, `12 345 678`. */
-const NUMARA = R`(?<![\p{L}0-9]|[0-9][./-])(?:\p{L} ?[-/]? ?)?[0-9]+(?:[./-][0-9]+| [0-9]{3}(?![0-9]))*(?:[-/]?\p{L}${SON})?(?![\p{L}0-9]|[./-][0-9])`;
+/** Numaranın bütünü: `57`, `C-57`, `C57`, `57/C`, `A/4-12`, `12.345.678`, `12 345 678`. Harfin ardındaki boşluk tek yoldan okunur: iki yoldan okununca (` ?[-/]? ?`) süre listenin her ögesinde (`b 5, b 5, …`) ikiye katlanır. */
+const NUMARA = R`(?<![\p{L}0-9]|[0-9][./-])(?:\p{L}(?: ?[-/] ?| {1,2})?)?[0-9]+(?:[./-][0-9]+| [0-9]{3}(?![0-9]))*(?:[-/]?\p{L}${SON})?(?![\p{L}0-9]|[./-][0-9])`;
 const NOLU = "(?:numaralı|nolu|no.?lu)";
 const YER = R`(?:koğuş|oda|hücre|blok)`;
 const GUN = R`(?<![0-9])(?:[0-9]{1,2} ?[./-] ?[0-9]{1,2} ?[./-] ?(?:[0-9]{4}|[0-9]{2})|(?:[0-9]{1,2} )?(?:(?:${AYLAR}) )?[0-9]{4}|[0-9]{1,2} (?:${AYLAR})${SON})(?![0-9])`;
@@ -53,7 +53,7 @@ const KISISEL = new RegExp([
   R`(?<![0-9./])(?:[0-9]{3,}|[0-9]{1,3}(?:\.[0-9]{3})+)(?= ?(?:sayılı|${NOLU})(?!(?:(?!evrak|belge|dilekçe|temsilci)[^.;]){0,140}?${MEVZUAT}))`,
   R`(?<![0-9./])[0-9]{3,}(?= ?(?:gün|ay|yıl|hafta|saat|dakika|ben[dt]|fıkra|madde)(?!${CEKIM}${SON})\p{L})`,
   R`(?<=(?<!\p{L})(?:yasa[klm]|kanun[ie])\p{L}{0,8} )[0-9]{3,4}(?![0-9./]| ${SURE})`,
-  R`[0-9]+(?=\.? ?(?:sokak|sokağ|cadde))`,
+  R`(?<![0-9])[0-9]+(?=\.? ?(?:sokak|sokağ|cadde))`,
   // `1984 ve 1990 doğumlu`, `12.05.1984’te doğmuştur`, `12.05.1984 (Hayalkent) doğumlu`
   R`${liste(GUN)}(?=(?:${KESME}\p{L}{1,8})?[ ,/(–-]{1,3}(?:(?:[\p{L}’'()]{1,30}|\p{L}{1,4}\.|[0-9]{1,2}\.?)[ ,/–-]{1,3}){0,9}?(?:doğumlu|doğan(?! ${SOYUT}${SON})|doğmuş|doğdu|doğum belge|dünyaya gel|d\. ?[’']?lu))`,
   R`(?<=(?<!\p{L})(?:doğum\p{L}{0,6} (?:(?:tarih|yıl|gün|yer)[^0-9.;]{0,40}|t\. ?:? ?)?|d\. ?t(?:arih\p{L}{0,8}|\.) ?:? ?))${GUN}`,
@@ -61,7 +61,8 @@ const KISISEL = new RegExp([
 ].join("|"), "gu");
 
 const SAGLIK = R`(?:epikriz|tetkik|tahlil|muayene|sevk|ameliyat|(?:sağlık|hasta|tedavi) (?:kurulu )?(?:rapor|kay[ıi]?[td]|dosya|kart))`;
-const DOSYA_NO = `(?!${TAM_GUN})(?=[0-9]+/|[0-9]{3})${NUMARA}`;
+/** Baştaki koşul `NUMARA`nınkinin içindedir; önce sorulur ki uzun sayının her rakamından ileri bakılmasın. */
+const DOSYA_NO = `(?<![0-9])(?!${TAM_GUN})(?=[0-9]+/|[0-9]{3})${NUMARA}`;
 /** Bunların sayısı sözcükler ve sayılar süzüldükten SONRA kapatılır (`ekSayilariGizle`): yeni maske komşu sözün ve sayının görünürlüğünü değiştirmez. */
 const KISISEL_EK = new RegExp([
   // `2024/57 sayılı epikriz`, `2025/57 tarih ve sayılı rapor`, `2024/57 hasta dosyası`, `epikriz (2024/57)`, `mahpus numarası 57`, `C 57’de`

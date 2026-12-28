@@ -56,7 +56,8 @@
 //   extract_eslesme_yok         sorgu terimlerini içeren paragraf yok: skeleton döner
 //   extract_paragraf_kirpildi   seçilen paragraflardan biri (mevzuatta en ilgili madde) tek başına 2100 karakteri aştı: eşleşmenin çevresi verildi
 //   extract_kesildi             sorgudaki sözlerin geçtiği yerlerin bir bölümü 2100 karaktere sığmadı: paragraf verilmedi ya da uzun paragrafın bir penceresi verildi (`notlar` söyler). İpucunu değiştirmez.
-//   karsi_oy_paragrafi          verilen paragraflardan biri çoğunluğun sözü değil (etiketli) ya da kararda karşı oy var ama yeri ayrılamadı, metni bulunamadı (etiketsiz, `notlar` söyler)
+//   karsi_oy_paragrafi          verilen paragraflardan biri çoğunluğun sözü değil (etiketli) ya da kararda karşı oy var ama yeri ayrılamadı, metni bulunamadı (etiketsiz, `notlar` söyler). `full`de: devam sayfası böyle bir
+//                               yerin ortasından başlıyor, başlığı önceki sayfada kaldı (metin değişmez, `notlar` söyler)
 //   skeleton_kunye_tavani_asti  künye satırı tek başına 200 tokeni aşıyor (künye asla kırpılmaz; öbür bölümler atıldı)
 //   devam_imleci_verilemedi     metin kesildi ama belgede geçerli `ham_sha256` yok: imleç verilemez, kalanı okunamaz
 
@@ -430,7 +431,8 @@ function paragrafPenceresi(n: string, k: string, terimler: readonly string[], az
 function maddeOzutMetni(b: Belge, ad: string, sorgu: string): Govde | null {
   const n = eslemeNormali(typeof b.metin === "string" ? b.metin : "");
   const s = maddeOzutu(n, trKucuk(n), sorgu, ad, EXTRACT_TAVAN_KARAKTER); // |trKucuk(n)| = |n|: `i` + U+0307 çifti atılmış
-  return s === null ? null : { metin: s.metin, uyarilar: s.kirpildi ? ["extract_paragraf_kirpildi"] : [], baglam: JSON.stringify(["extract", "madde", s.metin]), secim: { madde: s.madde, ...(s.ekte ? { ekte: true } : {}), ...(s.ayniAdli === null ? {} : { ayniAdli: s.ayniAdli }) } };
+  const notlar = s === null || s.adsiz === 0 ? [] : [`özüte sığmayan ${s.adsiz} ilgili madde daha var, adları da yazılmadı: görmek için sorguyu daraltın`];
+  return s === null ? null : { metin: s.metin, uyarilar: s.kirpildi ? ["extract_paragraf_kirpildi"] : [], notlar, baglam: JSON.stringify(["extract", "madde", s.metin]), secim: { madde: s.madde, ...(s.ekte ? { ekte: true } : {}), ...(s.ayniAdli === null ? {} : { ayniAdli: s.ayniAdli }) } };
 }
 
 /** Maddelerinden seçilecek belgenin adı: mevzuat ve antlaşma; öbürlerinde `null`. */
@@ -549,6 +551,19 @@ function metniOku({ kunye, metin }: Belge): { metin: string; gorusler: AyriGorus
   return { metin: gorusler.length > 0 ? arinmis : metin, gorusler, not };
 }
 
+/**
+ * `full`ün devam sayfası bir görüşün ortasından başlıyorsa okur başlığını görmez: sayfanın ilk sözünün kimin olduğu söylenir. `ofset` ham metnin yeridir, görüşlerinki arındırılmış metnin.
+ */
+function sayfaBasiNotu(b: Belge, ofset: number): string | null {
+  const { metin, gorusler, not } = metniOku(b);
+  const kusku = "kararda karşı oy var ama yeri ayrılamadı; bu sayfanın başı karşı oydan olabilir: önceki sayfaya bakın";
+  if (gorusler.length === 0) return not === YERI_AYRILAMADI ? kusku : null;
+  const bas = arindir(b.metin.slice(0, ofset)).length;
+  const gorus = gorusler.find((g) => g.bas < bas && metin.slice(bas, g.son).trim() !== "");
+  if (gorus === undefined) return null;
+  return gorus.ad === null ? kusku : `bu sayfa kararın «${gorus.ad}» bölümünün ortasından başlıyor: sayfanın ilk sözleri ${GORUSU_DEGIL}`;
+}
+
 // --- imleç ---------------------------------------------------------------------------------------------------------
 
 const BAG_KALIBI = /^[0-9a-f]{16}$/;
@@ -653,7 +668,7 @@ export function derinlikUygula(b: Belge, d: Derinlik, opts: DerinlikSecenekleri 
   }
   const { metin } = govde;
   const uyarilar = [...govde.uyarilar];
-  const notlar = govde.notlar ?? [];
+  const notlar = [...(govde.notlar ?? [])];
   const secim = govde.secim ?? {};
 
   const sha = typeof b.ham_sha256 === "string" && SHA256_KALIBI.test(b.ham_sha256) ? b.ham_sha256 : null;
@@ -671,6 +686,11 @@ export function derinlikUygula(b: Belge, d: Derinlik, opts: DerinlikSecenekleri 
       throw new DerinlikHatasi("devam_imleci_gecersiz", "ofset metnin dışında ya da bir karakterin ortasında");
     }
     baslangic = imlec.ofset;
+    const not = d === "full" && baslangic > 0 ? sayfaBasiNotu(b, baslangic) : null;
+    if (not !== null) {
+      ekle(uyarilar, "karsi_oy_paragrafi");
+      notlar.push(not);
+    }
   }
 
   const karakter = maxTokens === undefined ? Number.POSITIVE_INFINITY : Math.floor(maxTokens * KARAKTER_BASINA_TOKEN);

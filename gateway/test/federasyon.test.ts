@@ -1637,7 +1637,7 @@ describe("girdi doğrulama (GirdiHatasi)", () => {
       Object.assign(m.kaynaklar["uyusmazlik"]!, { durum, metin });
       const e = await kararGetir({ ...d.ctx, manifestler: m as unknown as FederasyonManifestleri }, { kimlik: "baska:1" }).then(() => null, (h: unknown) => h);
       expect((e as GirdiHatasi).message, durum).toBe(
-        `kimlik: biçim tanınmadı; yargitay:<uuid>, bedesten:<id>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, kvkk:<yıl>-<karar_no>${soz}, kurum_karari_ara'nın verdiği kimlik (cigm:5-2, tbb:2026-907 …) ya da korpus:<kaynak>:<belge_kimligi> olmalı`,
+        `kimlik: biçim tanınmadı; yargitay:<uuid>, bedesten:<id>, danistay:<no>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, kvkk:<yıl>-<karar_no>${soz}, kurum_karari_ara'nın verdiği kimlik (cigm:5-2, tbb:2026-907 …) ya da korpus:<kaynak>:<belge_kimligi> olmalı`,
       );
     }
   });
@@ -2256,6 +2256,10 @@ describe("Minor 4: daire yok + genel mahkeme", () => {
     // Daire biliniyorsa anahtar vardır ve birleşir.
     expect(tekillestirmeAnahtari(bedestenKunye("B1") as Extract<Sonuc, { tip: "karar" }>)).not.toBeNull();
     expect(kunyeleriTekillestir([bedestenKunye("B1"), yargitayKunye("U1")])).toHaveLength(1);
+    // Genel kurul esasının ortasına daireyi de yazan kaynak aynı kararı söyler; başka dairede yazım değiştirilmez.
+    const kurul = (esas_no: string, daire: string) => [bedestenKunye("B1", { daire, esas_no, tr_uri: null }), yargitayKunye("U1", { daire, esas_no: "2017/2122", tr_uri: null })];
+    for (const daire of ["Hukuk Genel Kurulu", "Ceza Genel Kurulu"]) for (const no of ["2017/(7)22-2122", "2017/22-2122", "2017/16.HD-2122"]) expect(kunyeleriTekillestir(kurul(no, daire)), `${daire} ${no}`).toHaveLength(1);
+    expect(kunyeleriTekillestir(kurul("2017/22-2122", "9. Hukuk Dairesi"))).toHaveLength(2);
     // Belirli mahkeme adı daire olmadan da ayırt edicidir.
     expect(kunyeleriTekillestir([yerelKunye("Y1"), yerelKunye("Y2")])).toHaveLength(1);
     expect(kunyeleriTekillestir([yerelKunye("Y1"), yerelKunye("Y2", { mahkeme: "Ankara 3. Asliye Ticaret Mahkemesi" })])).toHaveLength(2);

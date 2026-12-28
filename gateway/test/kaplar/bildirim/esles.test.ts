@@ -8,6 +8,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, test } from "vitest";
 
 import { AD_GEREKLI, aboneligiDenetle, esles, KESIN_TURLER, okunamadiMi, SATIR_TURLERI, type SunucuAboneligi } from "../../../kaplar/bildirim/src/esles";
+import { olayKur } from "../../../src/gazete/olay";
 import type { Etkilenen, Olay } from "../../../src/gazete/tipler";
 
 const KVKK = "tr://kanun/6698";
@@ -187,6 +188,18 @@ describe("okunamayan yan eşleşmeyi düşürmez", () => {
     const o = olay({ tur: "aym_iptal", baslik: "Anayasa Mahkemesinin 28/7/2026 Tarihli ve E: 2025/254, K: 2026/178 Sayılı Kararı", etkilenenler: [etkilenen({ islem: "iptal" })] });
     expect(esles(o, abone({ takip: [{ adres: KVKK }], konular: ["kişisel veri"], kurullar: ["Kişisel Verileri Koruma Kurulu"] }))).toBeNull();
     expect(okunamadiMi(o)).toBe(true);
+  });
+  test("hangi kanunun iptal edildiği iki yoruma açıksa hiçbirine kesin haber gitmez, haftalık listeye düşer; açıksa izleyenine gider", () => {
+    const iptal = (sinir: string): Olay => {
+      const metin = ["ANAYASA MAHKEMESİ KARARI", "Esas Sayısı : 2025/901", "Karar Sayısı : 2026/902", "Karar Tarihi : 16/7/2026", "V. HÜKÜM", `A. 7600 sayılı Kanun’un 4. maddesinin Anayasa’ya aykırı olmadığına ve iptal talebinin REDDİNE, 7082 sayılı Kanun’un 5. maddesinde öngörülen sürenin, 5271 sayılı Kanun’un 100. ${sinir} yönünden Anayasa’ya aykırı olduğuna ve İPTALİNE,`, "16/7/2026 tarihinde OYBİRLİĞİYLE karar verildi."].join("\n");
+      return olayKur({ gun: "2026-12-10", mukerrer: null, sira: 4, baslik: "Anayasa Mahkemesinin 16/7/2026 Tarihli ve E: 2025/901, K: 2026/902 Sayılı Kararı", resmi_link: "https://ornek.invalid/4.htm", kaynak_kalemi: null }, metin, "aym")!;
+    };
+    const kuskulu = iptal("maddesinde öngörülen sürenin aşılması");
+    for (const adres of ["tr://kanun/7082/m5", "tr://kanun/7600/m30", "tr://kanun/5271/m100"]) expect(esles(kuskulu, izle(adres)), adres).toBeNull();
+    expect(okunamadiMi(kuskulu)).toBe(true);
+    const acik = iptal("maddesi");
+    expect(ozet(acik, izle("tr://kanun/7082/m5"))).toEqual(["kesin", [0, "madde", ["5"]]]);
+    for (const adres of ["tr://kanun/7600/m30", "tr://kanun/5271/m100"]) expect(esles(acik, izle(adres)), adres).toBeNull();
   });
   test("okunamadiMi", () => {
     expect(okunamadiMi(olay({ bilinmeyenler: ["metin"], etkilenenler: [etkilenen({ adres: KVKK })] }))).toBe(true);

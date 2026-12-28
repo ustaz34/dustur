@@ -9,6 +9,7 @@
 import { adresMaddesi, maddeNoCoz, maddeNoYaz } from "../araclar/madde-ayikla";
 import { ayristir, uret } from "../tr-uri";
 import { trBuyuk } from "../turkce";
+import type { DegisenMadde } from "../uyum/nobet";
 import { gunAdi, haftaGunu } from "./gun";
 import type { BekleyenKalem } from "./izleme";
 import { ESKI_SERI_BELGELERI } from "./karsilastir";
@@ -385,11 +386,15 @@ export const NE_YAPMALI = {
     yap(
       `${yil} yılının dini bayram günleri araçta yok; hesap o yılın günlerine de baktığı için tarih verilmedi. ${eldekiler.length === 0 ? "Listede hiçbir yıl yok" : `Listedeki yıllar: ${eldekiler.join(", ")}`}. O yılın bayram günleri için resmî takvime bakın. ${okuyun([tr_uri])}`,
     ),
-  /** `arsivde`: arşivdeki metni farklı maddeler; `kaynakta`: yalnız haftalık kaynak okumasında değişmiş görünenler (`uyum/nobet.ts`). */
-  degismis: (arsivde: readonly string[], kaynakta: readonly string[], adresler: readonly string[]): string =>
-    yap(
-      `${arsivde.length === 0 ? "" : `Arşivdeki metin, kuralın yazıldığı metinden farklı: ${arsivde.join(", ")}. `}${kaynakta.length === 0 ? "" : `Kaynaktaki metin, kuralın yazıldığı metinden farklı görünüyor: ${kaynakta.join(", ")}. `}Süre ya da sayım kuralı değişmiş olabilir, fark yalnız biçimde de olabilir; bu yüzden tarih verilmedi. ${okuyun(adresler)}`,
-    ),
+  /** `arsivde`: arşivdeki metni farklı maddeler; `kaynakta`: yalnız gece okumasında farklı görünenler (`uyum/nobet.ts`). Kaynağın farkı gerçek değişiklik de olabilir, bozuk gelmiş metin de: hangisi olduğunu araç bilemez. */
+  degismis: (arsivde: readonly string[], kaynakta: readonly DegisenMadde[], adresler: readonly string[]): string => {
+    const gunleri = ({ okuma, gorulme }: DegisenMadde): string =>
+      okuma === null ? "" : ` (${gunYaz(okuma)} okumasında; ${gorulme === null ? "kuralın metniyle en son ne zaman görüldüğü bilinmiyor" : `kuralın metniyle en son ${gunYaz(gorulme)} günü görüldü`})`;
+    const olasilik = kaynakta.length === 0 ? "Süre ya da sayım kuralı değişmiş olabilir, fark yalnız biçimde de olabilir" : "Madde değişmiş, kaynak metni bozuk vermiş ya da yalnız biçimi değişmiş olabilir";
+    return yap(
+      `${arsivde.length === 0 ? "" : `Arşivdeki metin, kuralın yazıldığı metinden farklı: ${arsivde.join(", ")}. `}${kaynakta.length === 0 ? "" : `Kaynaktaki metin, kuralın yazıldığı metinden farklı görünüyor: ${kaynakta.map((m) => m.ad + gunleri(m)).join(", ")}. `}${olasilik}; bu yüzden tarih verilmedi. ${okuyun(adresler)}`,
+    );
+  },
 } as const;
 
 // --- girdi hatası ---------------------------------------------------------------------------------------------------------

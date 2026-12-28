@@ -222,6 +222,7 @@ function takipOzeti(satirlar: Map<string, DurumSatiri>): ArsivSagligi["takip"] {
       gun_son: gunOrNull(o.gun_son),
       istek: sayiOrNull(o.istek),
       guncellenen: sayiOrNull(o.guncellenen),
+      tazelenen: sayiOrNull(o.tazelenen),
       bekleyen: sayiOrNull(o.bekleyen),
       uyarilar,
     };

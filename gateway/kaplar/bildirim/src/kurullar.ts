@@ -1,27 +1,8 @@
-// Kararı abonelikle izlenebilen kurulların resmî adları. Liste yalnız burada durur: `esles` adı buradan çözer, `aboneligiDenetle` yanlış yazılanın doğrusunu buradan söyler.
+// Kararı abonelikle izlenebilen kurulların tanınması. Adlar kapıyla ortak sözlüktedir (`src/kurum-adlari.ts` `KURULLAR`): `esles` adı buradan çözer, `aboneligiDenetle` yanlış yazılanın doğrusunu buradan söyler.
 // Listede olmak kurulun gazetede ne sıklıkta karar yayımladığını söylemez; listede olmayan kurul da izlenebilir (denetim uyarır).
 
+import { KURULLAR } from "../../../src/kurum-adlari";
 import { katla } from "../../../src/tr-uri";
-
-/** `kurum`: kurulun bağlı olduğu kurumun adı; başlık ve ajan ikisini de yazabilir. `yanlis`: yaygın ama resmî olmayan ad. */
-type Kurul = { ad: string; kurum?: string; kisaltma: string; yanlis?: string };
-
-const KURULLAR: readonly Kurul[] = [
-  { ad: "Kişisel Verileri Koruma Kurulu", kurum: "Kişisel Verileri Koruma Kurumu", kisaltma: "KVKK", yanlis: "Kişisel Verilerin Korunması" },
-  { ad: "Rekabet Kurulu", kurum: "Rekabet Kurumu", kisaltma: "RK" },
-  { ad: "Bilgi Teknolojileri ve İletişim Kurulu", kurum: "Bilgi Teknolojileri ve İletişim Kurumu", kisaltma: "BTK" },
-  { ad: "Bankacılık Düzenleme ve Denetleme Kurulu", kurum: "Bankacılık Düzenleme ve Denetleme Kurumu", kisaltma: "BDDK" },
-  { ad: "Sermaye Piyasası Kurulu", kisaltma: "SPK" },
-  { ad: "Enerji Piyasası Düzenleme Kurulu", kurum: "Enerji Piyasası Düzenleme Kurumu", kisaltma: "EPDK" },
-  { ad: "Kamu İhale Kurulu", kurum: "Kamu İhale Kurumu", kisaltma: "KİK" },
-  { ad: "Kamu Gözetimi, Muhasebe ve Denetim Standartları Kurulu", kurum: "Kamu Gözetimi, Muhasebe ve Denetim Standartları Kurumu", kisaltma: "KGK" },
-  { ad: "Sigortacılık ve Özel Emeklilik Düzenleme ve Denetleme Kurulu", kurum: "Sigortacılık ve Özel Emeklilik Düzenleme ve Denetleme Kurumu", kisaltma: "SEDDK" },
-  { ad: "Nükleer Düzenleme Kurulu", kurum: "Nükleer Düzenleme Kurumu", kisaltma: "NDK" },
-  { ad: "Radyo ve Televizyon Üst Kurulu", kisaltma: "RTÜK" },
-  { ad: "Yükseköğretim Kurulu", kisaltma: "YÖK" },
-  { ad: "Hâkimler ve Savcılar Kurulu", kisaltma: "HSK" },
-  { ad: "Yüksek Seçim Kurulu", kisaltma: "YSK" },
-];
 
 /** Ayraçsız, `T.C.`siz, Türkçe harfsiz, noktalama tek boşluk. */
 const anahtar = (ad: string): string =>

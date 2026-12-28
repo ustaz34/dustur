@@ -12,7 +12,7 @@ import { ictihatAraZarfi } from "../../src/araclar/v1-takma-adlar";
 import type { ArsivBaglami } from "../../src/arsiv/baglam";
 import { donemBasi } from "../../src/arsiv/kota";
 import { D1_OKUMA_TAVANI_AYLIK } from "../../src/arsiv/tipler";
-import { FILTRE_NOTU, METIN_SICAKTA_NOTU, SAYFA_NOTU } from "../../src/arsiv/karar-kolu";
+import { DAIRESIZ_NOTU, FILTRE_NOTU, METIN_SICAKTA_NOTU, SAYFA_NOTU } from "../../src/arsiv/karar-kolu";
 import { MEVZUAT_SAYFA_NOTU } from "../../src/arsiv/mevzuat-kolu";
 import type { BekciDurumu, CagriIstegi } from "../../src/bekci";
 import { GirdiHatasi, UYUSMAZLIK_METIN_NOTU, type FederasyonBaglami } from "../../src/federasyon";
@@ -182,13 +182,13 @@ describe("karar_ara nereden", () => {
     expect(notlari(z)).toContain(not);
   });
 
-  test("arsiv: dairesiz esas numarası arşivde aranamaz; aranıp bulunamamış gibi sunulmaz", async () => {
-    await yazBelge(ab, KUNYE, ARSIV_METNI);
+  test("arsiv: dairesiz esas numarası bütün dairelerde aranır; bulunamadıysa aranamadı denmez", async () => {
     const bekci = new SahteBekci();
-    const z = await kararAraZarfi(baglam(bekci), { esas_no: "2024/512", nereden: "arsiv" });
+    const z = await kararAraZarfi(baglam(bekci), { esas_no: "2024/77", nereden: "arsiv" });
     yalnizArsivden(z, bekci);
     expect(z.sonuclar).toEqual([]);
-    expect(notlari(z)).toContainEqual(expect.stringMatching(/aranamadı: .*daireyle/));
+    expect(notlari(z)).toEqual(expect.arrayContaining([ARSIVDEN_GELMEDI, DAIRESIZ_NOTU]));
+    expect(notlari(z).join("\n")).not.toContain("aranamadı");
   });
 
   test("arsiv: arşiv okunamadıysa sebebi durur; arşiv kapalıysa söylenir", async () => {
@@ -242,13 +242,14 @@ describe("karar_ara nereden", () => {
       expect(not).toBe(`canlı karar araması yapılamadı: bu konuda başka ${BILINMIYOR}; arşivden gelenler yalnız daha önce açılmış kararlardır, canlı aramanın yerine geçmez`);
     });
 
-    test("numara araması: arşive bakılmadıysa ya da dairesizse arşiv önerilir, bakıldıysa önerilmez", async () => {
+    test("numara araması: arşive bakılmadıysa arşiv önerilir, bakıldıysa (dairesiz de) önerilmez", async () => {
       const arsivOneren = async (girdi: object, ek: Partial<FederasyonBaglami> = {}) => (await sor(girdi, ek)).not!.includes('nereden: "arsiv"');
       const numara = { esas_no: "2024/512" };
       const daireli = { ...numara, daire: "9. Hukuk Dairesi" };
       expect((await sor(daireli)).not).toBe(`canlı karar araması yapılamadı: bu numarayla ${BILINMIYOR}`);
       expect(await arsivOneren({ ...daireli, nereden: "canli" })).toBe(true);
-      expect(await arsivOneren(numara)).toBe(true); // dairesiz numara arşivde aranamadı
+      expect(await arsivOneren(numara)).toBe(false); // dairesiz numara da arşivde arandı
+      expect(await arsivOneren({ ...numara, nereden: "canli" })).toBe(true);
       expect(await arsivOneren(numara, { arsiv: null })).toBe(false);
       for (const ek of [{ sayfa: 2 }, { mahkeme_duzeyi: ["istinaf"] }, { bedesten_turler: ["KYB"] }]) expect(await arsivOneren({ ...numara, nereden: "canli", ...ek }), JSON.stringify(ek)).toBe(false);
     });

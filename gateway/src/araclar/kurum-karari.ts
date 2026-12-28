@@ -26,6 +26,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
+import { abonelikNotu } from "../abonelik-notu";
 import { normalMetin } from "../arsiv/normal";
 import { bekciReddiNotu } from "../bekci-reddi";
 import { arkaPlanda, girdiDogrula, GirdiHatasi, kvkkKarariGetir, parcalariCalistir, saatAl, yeniButce, type ParcaSonuclari } from "../federasyon";
@@ -485,9 +486,17 @@ export async function kurumKarariAraDetay(ctx: AracBaglami, girdi: unknown): Pro
 /** `kurumKarariAraDetay`ın zarfı. */
 export const kurumKarariAraZarfi = async (ctx: AracBaglami, girdi: unknown): Promise<Zarf> => (await kurumKarariAraDetay(ctx, girdi)).zarf;
 
+/** Abonelik notu ikinci sıradadır: uzun yanıtın sonunda kaybolmasın, sonucun kendi notunun önüne de geçmesin. Sonraki sayfada yinelenmez; kaynak yanıt vermediyse iş bitmemiştir. `toplu_sorgu` notu kendi zarfına yazar, buradan geçmez. */
+function abonelikNotuyla(z: Zarf, baglam: AracBaglami): Zarf {
+  const not = abonelikNotu(baglam.env);
+  if (not.length === 0 || z.durum === "kaynak_erisilemedi" || Number(z.sorgu["sayfa"] ?? 1) > 1) return z;
+  const { notlar } = z.sorgu_yorumu;
+  return { ...z, sorgu_yorumu: { ...z.sorgu_yorumu, notlar: [...notlar.slice(0, 1), ...not, ...notlar.slice(1)] } };
+}
+
 export const kurumKarariAra = guvenli("kurum_karari_ara", async (girdi: unknown, baglam: AracBaglami): Promise<CallToolResult> => {
   const s = await kurumAra(baglam, girdi);
-  return durumSonucu(typeof s === "string" ? s : s.zarf);
+  return durumSonucu(typeof s === "string" ? s : abonelikNotuyla(s.zarf, baglam));
 });
 
 export const kurumKarariGetir = guvenli("kurum_karari_getir", async (girdi: unknown, baglam: AracBaglami): Promise<CallToolResult> => {
@@ -552,8 +561,8 @@ const araTanimi = (m: Manifestler): AracTanimi => ({
   description:
     `Kurul kararlarında, bakanlık genelgelerinde${sinifSozleri(m, 1)} ve tarifelerde arar; ` +
     "kurumlar kurum alanında yazar. kvkk sitesi sözcükleri bitişik ve yazıldığı sırayla arar: " +
-    "sorgu'ya kararda bitişik geçen 1–3 sözcük yazın. Kararın konusu daire alanındadır; konusu sorguya en çok uyan önce gelir. Çok sözcüklü sorgu boş dönerse 1. sayfada en çok iki kısa sözle " +
-    "yeniden aranır (sorgu_dar_olabilir; ne arandığı notlarda). Sonuç gelmemesi karar olmadığını kanıtlamaz. " +
+    "sorgu'ya kararda bitişik geçen 1–3 sözcük yazın. Kararın konusu daire alanındadır; sorguya en çok uyan önce gelir. Çok sözcüklü sorgu boş dönerse 1. sayfada en çok iki kısa sözle " +
+    "yeniden aranır (sorgu_dar_olabilir, notlara bakın). Boş sonuç karar olmadığını kanıtlamaz. " +
     (reklamMetniKapali(m)
       ? `${metinsizBultenler(m)} metni verilmez: konu aranmaz, bülten listesi ve resmî bağlantı döner. `
       : "reklam'da site araması yoktur: konu en yeni üç bültenin metninde aranır (sayfa: 2 sonraki üç); hangilerine bakıldığını notlar yazar, yanıtınızda söyleyin. " +

@@ -603,12 +603,15 @@ class DogrulamaSonucu(_Ayrilmis):
     resmi_link: str | None = None
     dogrulama_kaynagi: Literal[*KUNYE_DOGRULAMA_KAYNAKLARI] | None = None
     """`arsiv`: bulgu arşivdeki künyeden geldi (canlı kaynak kanıt vermedi); `canli` ya da yok: canlı kaynak (Görev 12b). Boşsa çıktıya yazılmaz."""
+    alinti: Annotated[str, Field(min_length=1, max_length=300)] | None = None
+    """Kanun atfında bulunan maddenin ya da fıkranın sözü. Boşsa çıktıya yazılmaz."""
 
     @model_serializer(mode="wrap")
-    def _bos_dogrulama_kaynagini_yazma(self, isleyici: Any) -> dict[str, Any]:
+    def _bos_istege_baglilari_yazma(self, isleyici: Any) -> dict[str, Any]:
         veri = isleyici(self)
-        if veri.get("dogrulama_kaynagi", 0) is None:
-            del veri["dogrulama_kaynagi"]
+        for ad in ("dogrulama_kaynagi", "alinti"):
+            if veri.get(ad, 0) is None:
+                del veri[ad]
         return veri
 
 
@@ -646,6 +649,7 @@ class ArsivTakipOzeti(_Taban):
     gun_son: str | None
     istek: Sayac | None
     guncellenen: Sayac | None
+    tazelenen: Sayac | None = None
     bekleyen: Sayac | None
     uyarilar: dict[str, Sayac]
 

@@ -77,7 +77,7 @@ export const KARAR_ARA_ACIKLAMALARI: Readonly<Record<string, string>> = {
 };
 
 export const KARAR_GETIR_ACIKLAMALARI: Readonly<Record<string, string>> = {
-  kimlik: "Karar kimliği: yargitay:<uuid>, bedesten:<id>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, uyusmazlik:<esas yılı>-<esas no>[:<karar yılı>-<karar no>] ya da korpus:<kaynak>:<belge_kimligi> (arşivdeki karar; kaynak: yargitay, danistay, emsal, aym_norm, aym_bb) (karar_ara sonucundan). kimlik ya da tr_uri zorunludur.",
+  kimlik: "Karar kimliği: yargitay:<uuid>, bedesten:<id>, danistay:<no>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, uyusmazlik:<esas yılı>-<esas no>[:<karar yılı>-<karar no>] ya da korpus:<kaynak>:<belge_kimligi> (arşivdeki karar; kaynak: yargitay, danistay, emsal, aym_norm, aym_bb) (karar_ara sonucundan). kimlik ya da tr_uri zorunludur.",
   tr_uri: "Karar adresi, örn. tr://yargitay/9-hukuk-dairesi/2024-512/2025-880. kanun ve rg adresleri için mevzuat_getir / resmi_gazete_ara kullanılır.",
 };
 
@@ -193,7 +193,7 @@ export const kararGetirZarfi = neredenli(async (ctx, girdi) => {
   const g = girdiDogrula(KararGetirGirdisi, girdi);
   const hedef = g.tr_uri === undefined ? null : ayristir(g.tr_uri.trim());
   if (hedef?.tur === "kanun") throw new GirdiHatasi(["tr_uri: kanun adresi bir karar değildir; mevzuat_getir aracını kullanın"]);
-  if (hedef?.tur === "rg") throw new GirdiHatasi(["tr_uri: rg adresi bir karar değildir; fihrist için resmi_gazete_ara aracını, kalem metni için tr://rg/... kaynağını kullanın"]);
+  if (hedef?.tur === "rg") throw new GirdiHatasi(["tr_uri: rg adresi bir karar değildir; fihrist için resmi_gazete_ara aracını, kalem metni için mevzuat_getir(tr_uri) kullanın"]);
   // Reklam Kurulu ve SPK bülteni onlarca karar taşır, tek kararın iskeleti ona uymaz. Bozuk `tr_uri`yi aşağıdaki yol geri çevirir.
   const bulten = g.tr_uri !== undefined && hedef === null ? null : bultenHedefi(g.kimlik ?? g.tr_uri ?? "");
   if (bulten !== null) return bultenGetirZarfi(ctx, bulten, g);
@@ -248,7 +248,7 @@ export const KARAR_ARA_TANIMI = {
     "Konu sözünü tırnak içinde yazın. Sözcüklerin hepsi zorunludur: az sonuç çıkarsa sözcük azaltın, istinaf ve ilk dereceyi de isteyin. " +
     "Alan verilmezse hukuk, ceza ve idare kararları tarih sırasında karışık gelir; konu belliyse alan verin. " +
     "1. sayfada arşive de bakar, yalnız orada bulunanları sona ekler (kunye.kaynak_kolu: arsiv_sicak | arsiv_soguk; alinma_zamani): bunlar ilgiye göre gelir ve sözcüklerin hepsini taşımayabilir. " +
-    "Arşivin büyük bölümünde metin aranmaz: karar orada esas_no ya da karar_no ile, yanında daire ya da en çok 366 günlük tarih aralığı verilirse bulunur. Numara tek başına yetmez. " +
+    "Arşivin büyük bölümünde metin aranmaz: karar orada esas_no ya da karar_no ile bulunur; daire yazılmazsa bütün dairelere bakılır. " +
     "Arşivde bulunmamak kararın olmadığı anlamına gelmez. Metin için sonuçtaki kimlik/tr_uri ile karar_getir çağrılır.",
   sema: KararAraGirdisi,
   alanAciklamalari: KARAR_ARA_ACIKLAMALARI,

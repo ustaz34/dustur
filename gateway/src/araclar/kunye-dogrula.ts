@@ -21,9 +21,9 @@ export const kunyeDogrulaAraci = guvenli("kunye_dogrula", async (girdi: unknown,
 export const KUNYE_DOGRULA_TANIMI = {
   title: "Künye ve atıf doğrula",
   description:
-    "Yargıtay ve Danıştay kararı ile kanun maddesi atıflarını kaynakta arar; uydurma atıfları yakalamak içindir. " +
+    "Yargıtay/Danıştay kararı ve kanun maddesi atıflarını kaynakta arar; uydurma atıfları yakalamak içindir. " +
     'var, kunye_eslesir, alinti_eslesir: true, false (yalnız kesin kanıtla) ya da "bilinmiyor". var=true yetmez, kunye_eslesir de true olmalı. Karar metni yalnız alinti verilirse okunur. ' +
-    '"bilinmiyor" doğrulanamadı demektir, "yok" demek DEĞİLDİR. ' +
+    '"bilinmiyor", "yok" demek DEĞİLDİR. ' +
     'Arşive dayanan sonuç (dogrulama_kaynagi="arsiv") canlıda doğrulanmadı; alıntı arşivle ASLA doğrulanmaz, arşivde bulunmaması yokluk kanıtı DEĞİLDİR. Metni de gerekiyorsa toplu_sorgu. ' +
     "Metinden ayıklanan atıfta atif.metindeki çıkarıldığı sözü gösterir; söz başka bir kanunu ya da mahkemeyi anlatıyorsa sonuca güvenmeyin. " +
     `Kaynakta karar yoksa (bulunamadi): Yargıtay kararı ${KAPSAM_YILI["Yargıtay"]} ya da sonrasına ait ve en az ${YAYIM_GECIKMESI_GUN} günlükse var=false; daha eskisinde, daha yenisinde ve Danıştay'da kaynak eksik olduğundan var="bilinmiyor". ` +

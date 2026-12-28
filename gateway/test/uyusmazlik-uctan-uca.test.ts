@@ -74,14 +74,14 @@ function duzen({
   ilk = 900,
   belge = () => bayt(kararPdf("2026/8510")),
   oburu = { tamam: true, veri: { ogeler: [], toplam: 0, uyarilar: [] } },
-}: { durum?: string; metin?: "yok" | null; site?: () => Response; aranan?: number; ilk?: number; belge?: () => Response; oburu?: CagriSonucu } = {}) {
+}: { durum?: string; metin?: "yok" | null; site?: (yontem: string) => Response | Promise<Response>; aranan?: number; ilk?: number; belge?: () => Response; oburu?: CagriSonucu | ((i: CagriIstegi) => Promise<CagriSonucu>) } = {}) {
   const manifestler = acik(durum, metin);
   const istekler: Istek[] = [];
   /** Uyuşmazlık dışındaki kaynaklara giden çağrılar. */
   const oburleri: CagriIstegi[] = [];
   const ag = sahteAg(({ url, yontem, govde }) => {
     istekler.push({ yontem, url, form: govde === null ? {} : Object.fromEntries(new URLSearchParams(new TextDecoder().decode(govde))) });
-    return url.endsWith(".pdf") ? belge() : site !== undefined ? site() : html(yontem === "GET" ? sayfa(20, 950) : sayfa(aranan, ilk));
+    return url.endsWith(".pdf") ? belge() : site !== undefined ? site(yontem) : html(yontem === "GET" ? sayfa(20, 950) : sayfa(aranan, ilk));
   });
   const depo = new Map<string, string>();
   const baglam = {
@@ -94,9 +94,9 @@ function duzen({
       cagir: async (i: CagriIstegi): Promise<CagriSonucu> => {
         if (i.kaynak !== "uyusmazlik") {
           oburleri.push(i);
-          return oburu;
+          return typeof oburu === "function" ? oburu(i) : oburu;
         }
-        return (await kaynakCagirAyrintili({ UA_ILETISIM: "https://ornek.test" } as never, i.kaynak, i.islem, i.govde, { fetchFn: ag.fetchFn, manifestler: manifestler as unknown as CagirManifestleri, gunluk: () => undefined })).sonuc;
+        return (await kaynakCagirAyrintili({ UA_ILETISIM: "https://ornek.test" } as never, i.kaynak, i.islem, i.govde, { fetchFn: ag.fetchFn, manifestler: manifestler as unknown as CagirManifestleri, gunluk: () => undefined, kisaSure: i.kisa_sure === true })).sonuc;
       },
       durum: async (): Promise<BekciDurumu> => ({ devre: "kapali", son_kanarya: {} }),
     }),
@@ -461,6 +461,95 @@ describe("site süresinde yanıt vermezse", () => {
     const z = zarfOku(await kararGetir({ kimlik: "uyusmazlik:2026-8510" }, duzen({ belge: asili }).baglam));
     expect([z.durum, z.sebep]).toEqual(["kaynak_erisilemedi", "zaman_asimi"]);
     expect(notlar(z)).toContain("uyusmazlik: site yavaş, süresinde yanıt vermedi; kaydın olmadığını göstermez, biraz sonra yeniden deneyin");
+  });
+});
+
+// Araç bütçesi (50 sn) ve istek sınırları gerçek zamanlayıcılarla çalışır; hepsi sahte saate bağlanır.
+const gercekSetImmediate = setImmediate;
+describe("yavaş arama öbür mahkemenin sonucunu götürmez", () => {
+  const BEDESTEN_KARARI = { tip: "karar", kaynak: "bedesten", kimlik: "bedesten:B1", tur: "YARGITAYKARARI", mahkeme: "Örnek Yargıtay Dairesi", esas_no: "2026/1", karar_no: "2026/2", karar_tarihi: "2026-09-01", resmi_link: "https://ornek.test/b1" };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 28, 15, 0, 0) });
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const k = new AbortController();
+      setTimeout(() => k.abort(new DOMException("süre", "TimeoutError")), ms);
+      return k.signal;
+    });
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  const sahteZamanSaati: Saat = {
+    simdi: () => Date.now(),
+    bekle: (ms, iptal) =>
+      new Promise((coz) => {
+        const t = setTimeout(coz, ms);
+        iptal?.addEventListener("abort", () => (clearTimeout(t), coz()), { once: true });
+      }),
+  };
+
+  /** Saat birer saniye ilerler; önbellek anahtarının özeti (`crypto.subtle`) gerçek zamanda biter, saat onu beklemeden atlarsa istek geç ya da hiç gitmemiş görünür. */
+  const birDakika = async (): Promise<void> => {
+    for (let sn = 0; sn < 60; sn++) {
+      await vi.advanceTimersByTimeAsync(1_000);
+      for (let i = 0; i < 3; i++) await crypto.subtle.digest("SHA-256", new Uint8Array(1));
+      await new Promise((coz) => void gercekSetImmediate(coz));
+    }
+  };
+
+  // Toplu çağrıda belgeler bütün aramalar bitince başlar ve işler 45 sn'de kesilir: uzun arama belgenin süresini yerdi.
+  test("toplu_sorgu: yanıtsız arama 20 sn'de bırakılır, birlikte istenen belge süresine sığar", async () => {
+    const bas = Date.now();
+    let belgeGidisi = Number.NaN;
+    const d = duzen({
+      site: (yontem) => (yontem === "GET" ? new Promise<Response>((coz) => void setTimeout(() => coz(html(sayfa(20, 950))), 8_000)) : new Promise<Response>(() => undefined)),
+      oburu: async () => {
+        belgeGidisi = (Date.now() - bas) / 1000;
+        await sahteZamanSaati.bekle(6_000);
+        return { tamam: true, veri: { kaynak: "bedesten", kimlik: "bedesten:1", baslik: "Karar", metin: "Örnek metin.", uyarilar: [], resmi_link: "https://ornek.test/1", alinma_zamani: "2026-12-28T15:00:00+03:00" } };
+      },
+    });
+    (d.baglam as unknown as { saat: Saat }).saat = sahteZamanSaati;
+    const bekleyen = topluYurut(d.baglam, { aramalar: [{ ad: "u", arac: "karar_ara", girdi: { metin: "görev", ...UYUSMAZLIK } }], belgeler: [{ ad: "b", kimlik: "bedesten:1" }] });
+    await vi.dynamicImportSettled();
+    await birDakika();
+    const z = Zarf.parse(await bekleyen);
+    expect(belgeGidisi).toBe(28); // form 8 sn, arama 20 sn
+    expect(JSON.stringify(z)).not.toContain("süre bitti");
+  });
+
+  /** Form sayfası hemen gelir, arama `sn` saniye sürer (`null`: hiç yanıtlanmaz). */
+  async function sor(sn: number | null): Promise<{ z: Zarf; gecen: number }> {
+    const d = duzen({
+      site: (yontem) => (yontem === "GET" ? html(sayfa(20, 950)) : new Promise<Response>((coz) => void (sn !== null && setTimeout(() => coz(html(sayfa(3, 900))), sn * 1000)))),
+      oburu: { tamam: true, veri: { ogeler: [BEDESTEN_KARARI], toplam: 1, uyarilar: [] } },
+    });
+    (d.baglam as unknown as { saat: Saat }).saat = sahteZamanSaati;
+    const bas = Date.now();
+    let gecen = Number.NaN;
+    const bekleyen = kararAra({ metin: "görev", mahkeme_duzeyi: ["yuksek_yargi", "uyusmazlik"] }, d.baglam).then((y) => {
+      gecen = (Date.now() - bas) / 1000;
+      return y;
+    });
+    await vi.dynamicImportSettled();
+    await birDakika();
+    return { z: zarfOku(await bekleyen), gecen };
+  }
+
+  test("30 sn süren arama: iki mahkemenin kararı da gelir", async () => {
+    const { z, gecen } = await sor(30);
+    expect(z.sonuclar.map((s) => (s.tip === "karar" ? s.kaynak : ""))).toEqual(expect.arrayContaining(["bedesten", "uyusmazlik"]));
+    expect(gecen).toBeLessThan(40);
+  });
+
+  test("hiç yanıtlanmayan arama istek sınırında düşer, araç bütçesine varmaz; öbür sonuç durur", async () => {
+    const { z, gecen } = await sor(null);
+    expect(z.sonuclar.map((s) => (s.tip === "karar" ? s.kimlik : ""))).toEqual(["bedesten:B1"]);
+    expect(z.kaynaklar_durumu).toContainEqual({ kaynak: "uyusmazlik", durum: "erisilemedi", sebep: "zaman_asimi", toplam: null });
+    expect(notlar(z)).toContain("uyusmazlik: site yavaş, arama süresinde bitmedi");
+    expect(notlar(z)).not.toContain("arac_butcesi");
+    expect(gecen).toBeGreaterThanOrEqual(35);
+    expect(gecen).toBeLessThan(41);
   });
 });
 

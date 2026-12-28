@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { gunYaz, kanunSonDegisikligi, metinTarihiNotu, sonDegisiklik } from "../../src/araclar/metin-tarihi";
+import { arsivTarihiNotu, guncelMetinNotu, gunYaz, kanunSonDegisikligi, metinTarihiNotu, sayilmayanSozu, sonDegisiklik } from "../../src/araclar/metin-tarihi";
 
 const BUGUN = "2026-12-22";
 const listeli = (...satirlar: string[]): string =>
@@ -52,6 +52,21 @@ describe("değişiklik notunun yazımları", () => {
     expect(sonDegisiklik(`MADDE 1 – (1) Metin. ${soz}`, "2026-12-28")).toBeNull();
   });
 
+  // Gazete sayısı günle birlikte artar: 32628 sayılı gazete 10/8/2024 günlüdür.
+  test.each<[string, string, string | null]>([
+    ["yıl ileri yazılmış, başka not yok", "(Değişik:RG-10/8/2026-32628) Bir.", null],
+    ["yıl ileri yazılmış, doğru not var", "(Değişik:RG-10/8/2026-32628) Bir.\n(Ek:RG-24/5/2025-32909) İki.", "2025-05-24"],
+    ["yıl geri yazılmış", "(Değişik:RG-10/8/2014-32628) Bir.\n(Ek:RG-6/7/2012-28345) İki.", "2012-07-06"],
+    ["sondaki listede yıl ileri yazılmış", listeli("1.", "28/4/2019", "30758", "2.", "10/8/2026", "32628"), "2019-04-28"],
+    ["gazete sayısı olamayacak numara günü düşürmez", "(Değişik:RG-16/10/2020-7254) Bir.", "2020-10-16"],
+    ["ölçülen en eski ve en yeni çiftler tutar", "(Ek:RG-10/6/1975-15261) Bir.", "1975-06-10"],
+    ["ölçülen en eski ve en yeni çiftler tutar", "(Ek:RG-4/6/1980-17007) Bir.", "1980-06-04"],
+    ["ölçülen en eski ve en yeni çiftler tutar", "(Ek:RG-6/9/1997-23102) Bir.", "1997-09-06"],
+    ["ölçülen en eski ve en yeni çiftler tutar", "(Ek:RG-31/10/2026-33416) Bir.", "2026-10-31"],
+  ])("sayısı gününü tutmayan not sayılmaz: %s (%s)", (_ad, metin, beklenen) => {
+    expect(sonDegisiklik(metin, "2026-12-28")?.tarih ?? null).toBe(beklenen);
+  });
+
   test("uzun ve nota benzeyen girdide süre patlamaz", () => {
     const once = performance.now();
     for (const s of ["RG- ", "RG  ", "RG-24/5/2025 ", "RG-24/5/2025  -  ", "RG-1", "RG-24.5.", " "]) sonDegisiklik(s.repeat(Math.ceil(1_000_000 / s.length)), "2026-12-28");
@@ -97,6 +112,52 @@ describe("metinTarihiNotu: bilinen en güçlü bilgi, tek cümle", () => {
     ["liste gününü vermemiş", null, undefined, "kaynağın bu metni ne zaman yazdığı bilinmiyor: güncel hâlini Resmî Gazete'de arayın"],
   ])("%s", (_ad, kok, tam, beklenen) => {
     expect(metinTarihiNotu(kok, tam, BUGUN)).toBe(beklenen);
+  });
+});
+
+// 28/11/2026'nın gazetesi 33444'tür; 33944 yazım hatasıdır.
+describe("günü gazete sayısını tutmadığı için sayılmayan not söylenir", () => {
+  const TUTMAYAN = "(Ek:RG-28/11/2026-33944) Bir.";
+  const TUTAN = "(Değişik:RG-15/3/2025-32842) İki.";
+  const SOZ = "; günü gazete sayısını tutmayan bir not sayılmadı: 28/11/2026 (RG 33944)";
+
+  test.each<[string, string, string]>([
+    ["sayılan son günden yeni", `${TUTAN}\n${TUTMAYAN}`, SOZ],
+    ["sayılan not yok", TUTMAYAN, SOZ],
+    ["birden çoksa en yenisi", `(Ek:RG-1/2/2025-33900) Sıfır.\n${TUTMAYAN}\n(Ek:RG-1/2/2026-33900) Üç.`, SOZ],
+    ["sondaki listede", listeli("1.", "15/3/2025", "32842", "2.", "28/11/2026", "33944"), SOZ],
+    ["yılı ileri yazılmış, bugünden sonrası", "(Ek:RG-10/8/2028-32628) Bir.", "; günü gazete sayısını tutmayan bir not sayılmadı: 10/8/2028 (RG 32628)"],
+    ["yılı geri yazılmış: günü eski, sayısı yeni", `${TUTAN}\n(Ek:RG-28/11/2016-33444) Bir.`, "; günü gazete sayısını tutmayan bir not sayılmadı: 28/11/2016 (RG 33444)"],
+    ["günü de sayısı da sayılandan eski", `${TUTAN}\n(Ek:RG-10/8/2014-32628) Bir.`, ""],
+    ["bütün notlar tutuyor", TUTAN, ""],
+    ["takvimde olmayan gün", "(Ek:RG-31/6/2026-32600) Bir.", ""],
+    ["not yok", "MADDE 1 – (1) Metin.", ""],
+  ])("%s", (_ad, metin, beklenen) => {
+    expect(sayilmayanSozu(metin, "2026-12-28")).toBe(beklenen);
+  });
+
+  test("uzun girdide süre patlamaz", () => {
+    const once = performance.now();
+    for (const s of ["RG- ", "RG-24/5/2025 ", "RG-28/11/2026-33944 ", "RG-24/5/2025-32909 ", " "]) sayilmayanSozu(s.repeat(Math.ceil(400_000 / s.length)), "2026-12-28");
+    sayilmayanSozu(listeli(...Array.from({ length: 20_000 }, (_, i) => `${(i % 999) + 1}. 28/11/2026 33944`)), "2026-12-28");
+    expect(performance.now() - once).toBeLessThan(1_500);
+  });
+
+  test("tam metnin notu: «sonraki değişiklikler metinde yok» denmez", () => {
+    expect(metinTarihiNotu(null, `${TUTAN}\n${TUTMAYAN}`, "2026-12-28")).toBe(
+      `mevzuatın tam metnine işlenmiş son değişiklik 15/3/2025 (RG 32842)${SOZ}. Sonraki değişikliklerin hepsi metinde olmayabilir. Güncel hâli için o günden sonrasını Resmî Gazete'de arayın`,
+    );
+    expect(metinTarihiNotu(null, TUTMAYAN, "2026-12-28")).toBe(`kaynağın bu metni ne zaman yazdığı bilinmiyor${SOZ}. Güncel hâlini Resmî Gazete'de arayın`);
+  });
+
+  test("mevzuat.gov.tr metninin notu: canlıda ve arşivde", () => {
+    const secim = { neden: "ayni", gov: { tarih: "2025-03-15", sayi: "32842" }, bedesten: null } as const;
+    expect(guncelMetinNotu("mevzuat_gov:7.5.39927", secim, SOZ)).toBe(
+      `metin mevzuat.gov.tr'den alındı (mevzuat_gov:7.5.39927): işlenmiş son değişiklik 15/3/2025 (RG 32842)${SOZ}. Güncel hâli için 15/3/2025 gününden sonrasını Resmî Gazete'de arayın`,
+    );
+    expect(guncelMetinNotu("mevzuat_gov:7.5.39927", { ...secim, gov: null }, SOZ)).toBe(`metin mevzuat.gov.tr'den alındı (mevzuat_gov:7.5.39927): metindeki son değişikliğin günü bilinmiyor${SOZ}. Güncel hâlini Resmî Gazete'de arayın`);
+    expect(arsivTarihiNotu("mevzuat_gov", TUTMAYAN, "2026-12-28")).toContain(`metindeki son değişikliğin günü bilinmiyor${SOZ}`);
+    expect(arsivTarihiNotu("bedesten", `${TUTAN}\n${TUTMAYAN}`, "2026-12-28")).toContain("hepsi metinde olmayabilir");
   });
 });
 

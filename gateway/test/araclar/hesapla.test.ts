@@ -20,6 +20,7 @@ import { SUNUCU_YONERGESI } from "../../src/yonerge";
 import { Zarf } from "../../src/zarf";
 import { BUGUN, dosya, gercekKatalog, gercekKurallar, ornekArsiv, ornekKatalog, ornekKurallar } from "../hesap/ornek-katalog";
 import { yasakSozBul } from "../yardimci/yasak-sozler";
+import { ARAC_ONEKI } from "../../src/araclar/ortak";
 
 type Json = any;
 
@@ -336,7 +337,7 @@ describe("hesapla: yayımlanan şema ve açıklama", () => {
     ],
     ["cayma", /^, onlarda listede_yok yazın: [^;]*\.$/u, ["taksitle satış sözleşmesinde cayma", "6502 m.17, m.18"]],
     ["ise_iade_arabuluculuk", /^, onlarda listede_yok yazın: [^;]*\.$/u, ["arabulucuya başvurmadan açılan davanın", "reddinden sonra", "4857 m.20/1", "büro", "yetki", "7036 m.3/9"]],
-    ["ise_iade_davasi", /^, onlarda listede_yok yazın: [^;]*\.$/u, ["kıdem", "ihbar", "ücret ve izin alacağı", "arabuluculuk", "işyeri sendika temsilcisi", "yöneticisi", "6356 m.24"]],
+    ["ise_iade_davasi", /^, onlarda listede_yok yazın: [^;]*\.$/u, ["kıdem", "ihbar", "ücret ve izin alacağı", "arabuluculuk", "işyeri sendika temsilcisi", "işyerinde çalışmaya devam eden sendika", "yöneticisi", "6356 m.24"]],
     ["odeme_emrine_itiraz", /^, onlarda listede_yok yazın: /u, ["kambiyo", "çek, bono, poliçe", "kira", "tahliye", "2004 m.269", "6183 sayılı kanuna göre", "ödeme emri"]],
   ])("suresi_daha_kisa_olan_isler_dislanir[%s]", (sure, bicim, sozler) => {
     const [, dislama] = bolumler(sure);
@@ -453,7 +454,7 @@ describe("hesapla: yayımlanan şema ve açıklama", () => {
 
   test("aciklama_sinirda", async () => {
     const { description, annotations, title } = await yayimlanan();
-    expect(description).toBe(HESAPLA_TANIMI.description);
+    expect(description).toBe(ARAC_ONEKI + HESAPLA_TANIMI.description);
     expect([title, annotations.readOnlyHint]).toEqual(["Son gün hesabı: itiraz, dava, cayma ve cevap süresi", true]);
     expect(description.length).toBeLessThanOrEqual(2_048);
     for (const soz of [
@@ -477,7 +478,7 @@ describe("hesapla: yayımlanan şema ve açıklama", () => {
   // İstemci aracı bu sözlerle bulur: açıklamada geçmeyen söz aramada çıkmaz.
   test("sorunun_sozleriyle_bulunur", async () => {
     const { description, title } = await yayimlanan();
-    expect(description).toMatch(/^Son gün ne zaman, en geç hangi gün, kaç gün var, süre doldu mu diye sorulduğunda çağırın\. /u);
+    expect(description).toMatch(/^Düstur \(Türk hukuku\): Son gün ne zaman, en geç hangi gün, kaç gün var, süre doldu mu diye sorulduğunda çağırın\. /u);
     for (const soz of ["cayma süresi", "itiraz süresi", "istinaf ve temyiz süresi", "dava açma süresi", "cevap dilekçesi", "indirimli ödeme", "başvuruya yanıt", "işe iade davası", "arabulucuya başvuru", "tüketici hakem heyeti kararına itiraz"]) expect(description).toContain(soz);
     for (const soz of ["Son gün", "itiraz", "dava", "cayma", "süresi"]) expect(title).toContain(soz);
   });

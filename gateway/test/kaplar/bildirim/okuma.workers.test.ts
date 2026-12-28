@@ -784,6 +784,24 @@ describe("fihrist değişirken hiçbir kalem kaybolmaz", () => {
       expect(x.o.durum()).toMatchObject({ bekleyen_kalem: 0, okunamayan: 1 }); // kalkan ilk belge hiç okunmadı: «okundu» görünmez
     }));
 
+  test("tek başlıklı kalemin yerine, satırı okunamaz olurken aynı başlıklı başkası gelirse o da okunur", () =>
+    icinde(async (x) => {
+      const s = site(x);
+      x.kapi.sayi(D9, []);
+      s.belgeler = [{ ad: "Ada", baslik: AYNI, adres: 1 }];
+      s.yayimla();
+      await x.o.oku(an(D10));
+      s.belgeler = [{ ad: "Boğaz", baslik: AYNI, adres: 1 }, { ad: "Ada", baslik: AYNI, adres: 2 }];
+      s.gizli = "Ada"; // satırı bir daha okunamaz
+      s.yayimla();
+      for (const saat of ["13:10", "19:10"]) await x.o.oku(an(D10, saat));
+      for (const g of [D11, D12, D13, D14]) {
+        x.kapi.sayi(g, []);
+        await x.o.oku(an(g));
+      }
+      expect(metinliAdlar(x.o)).toEqual(["Ada", "Boğaz"]);
+    }));
+
   test("eksik fihristte satırı okunamayan kalemin yerine gelen aynı başlıklı kalem okunur", () =>
     icinde(async (x) => {
       const s = site(x);
@@ -859,6 +877,173 @@ describe("fihrist değişirken hiçbir kalem kaybolmaz", () => {
       expect(olaylar(x.o).map((e) => [e.id, metinsizMi(e)])).toEqual([[`rg:${D10}/1/1`, false]]);
       expect(x.o.durum()).toMatchObject({ bekleyen_kalem: 0, acik_gunler: [D10] });
     }));
+
+  describe("kendi fihristi gelmeyen mükerrerin asıl sayfada geçen kalemi aynı gün okunur", () => {
+    /** Asıl sayfa mükerrerin belgelerini de listeler; metin adresten gelir. */
+    const kurulu = (x: Ortam, kendi: Yanit<Fihrist>) => {
+      const s = { belgeler: [] as Belge[], susan: false, istenen: [] as string[], yayimla: () => {}, fihrist: (): Fihrist => ({ kalemler: s.belgeler.map((b): GazeteKalemi => ({ gun: D10, mukerrer: 1, sira: b.adres, baslik: b.baslik, resmi_link: `https://ornek.invalid/${b.ad}.htm`, kaynak_kalemi: null })), mukerrerler: [], sayi: null }) };
+      s.yayimla = () => void x.kapi.sayilar.set(`${D10}/0`, { ...s.fihrist(), mukerrerler: [1] });
+      x.kapi.sayi(D9, []);
+      x.kapi.sayilar.set(`${D10}/1`, kendi);
+      x.kapi.kalem = async (k) => {
+        const ad = s.belgeler.find((b) => b.adres === k.sira)!.ad;
+        s.istenen.push(ad);
+        return s.susan ? { tamam: false, sebep: "zaman_asimi" } : { tamam: true, veri: { metin: belgeMetni(ad), tam: true } };
+      };
+      return s;
+    };
+    const ADA: Belge = { ad: "Ada", baslik: teblig("Bir"), adres: 1 };
+
+    test.each(["bulunamadi", "zaman_asimi"])("%s: haber bir kez çıkar, fihristi sonra gelse de yinelenmez", (sebep) =>
+      icinde(async (x) => {
+        const s = kurulu(x, { sebep });
+        s.belgeler = [ADA, { ad: "Boğaz", baslik: teblig("İki"), adres: 2 }];
+        s.yayimla();
+        await x.o.oku(an(D10));
+        expect(metinliAdlar(x.o)).toEqual(["Ada", "Boğaz"]);
+        await x.o.oku(an(D10, "13:10"));
+        expect(s.istenen).toEqual(["Ada", "Boğaz"]);
+        x.kapi.sayilar.set(`${D10}/1`, s.fihrist());
+        await x.o.oku(an(D10, "19:10"));
+        x.kapi.sayi(D11, []);
+        await x.o.oku(an(D11));
+        expect(s.istenen).toEqual(["Ada", "Boğaz"]); // başlığı, adresi ve sayısı aynı: okunmuş kalem yeniden istenmez
+        expect(olaylar(x.o).map((e) => [e.id, metinsizMi(e)])).toEqual([1, 2].map((n) => [`rg:${D10}/1/${n}`, false]));
+        expect(x.o.durum()).toMatchObject({ bekleyen_kalem: 0, okunamayan: 0, acik_gunler: [] });
+      }));
+
+    test("fihristi sonra başka adresle ya da eksik gelirse okunmuş kalem yeniden okunur", async () => {
+      for (const degis of [(s: ReturnType<typeof kurulu>) => void (s.belgeler = [{ ad: "Boğaz", baslik: ADA.baslik, adres: 1 }, { ...ADA, adres: 2 }]), (_s: ReturnType<typeof kurulu>, f: Fihrist) => void (f.okunamayan_satir = 1)])
+        await icinde(async (x) => {
+          const s = kurulu(x, { sebep: "bulunamadi" });
+          s.belgeler = [ADA];
+          s.yayimla();
+          await x.o.oku(an(D10));
+          const f0 = s.fihrist();
+          degis(s, f0);
+          x.kapi.sayilar.set(`${D10}/1`, { ...f0, kalemler: s.fihrist().kalemler });
+          s.istenen.length = 0;
+          await x.o.oku(an(D10, "13:10"));
+          expect(s.istenen.sort()).toEqual(s.belgeler.map((b) => b.ad).sort());
+        });
+    });
+
+    describe("asıl sayfada başlığı iki yerde geçen kalemin adresi bilinmez", () => {
+      const AYNISI = teblig("Aynı");
+      /** Ada okunamadan yeri kayar; yerine Dere gelir, aynı başlıklı Boğaz eklenir. */
+      const kaymis = async (x: Ortam) => {
+        const s = kurulu(x, { sebep: "bulunamadi" });
+        s.belgeler = [{ ad: "Ada", baslik: AYNISI, adres: 1 }];
+        s.susan = true;
+        s.yayimla();
+        await x.o.oku(an(D10));
+        s.susan = false;
+        s.belgeler = [{ ad: "Dere", baslik: teblig("Yeni"), adres: 1 }, { ad: "Ada", baslik: AYNISI, adres: 2 }, { ad: "Boğaz", baslik: AYNISI, adres: 3 }];
+        s.yayimla();
+        await x.o.oku(an(D10, "13:10"));
+        return s;
+      };
+      const metinliler = (x: Ortam) => olaylar(x.o).filter((e) => !metinsizMi(e)).map((e, i) => [e.rg.baslik, metinliAdlar(x.o)[i]]);
+      const gunuOku = async (x: Ortam, gun: string) => {
+        x.kapi.sayi(gun, []);
+        for (const saat of SAATLER) await x.o.oku(an(gun, saat));
+      };
+
+      test("geçmiş günde de eski adresten istenmez; üç gün sonunda okunamadı olur", () =>
+        icinde(async (x) => {
+          const s = await kaymis(x);
+          // 10 Aralık'ta metni alınamadı: ilk gün odur.
+          for (const gun of [D11, D12]) {
+            await gunuOku(x, gun);
+            expect(x.o.durum()).toMatchObject({ bekleyen_kalem: 1, okunamayan: 0 });
+          }
+          await gunuOku(x, D13);
+          expect(s.istenen).toEqual(["Ada", "Dere"]);
+          expect(metinliler(x)).toEqual([[teblig("Yeni"), "Dere"]]);
+          // Ada'nın haberi metinsiz ve tektir; fihristi gelmeyen gün açık kalır, Boğaz'ı o söyler.
+          expect(olaylar(x.o).filter(metinsizMi).map((e) => [e.id, e.rg.baslik])).toEqual([[`rg:${D10}/1/1`, AYNISI]]);
+          expect(x.o.durum()).toMatchObject({ bekleyen_kalem: 0, okunamayan: 1, acik_gunler: [D10] });
+        }));
+
+      test.each([[D12, "beklerken"], [gunSonra(D14, 1), "okunamadı sayıldıktan sonra"]])("fihristi %s günü, %s gelirse ikisi de kendi metniyle okunur", (gelis) =>
+        icinde(async (x) => {
+          const s = await kaymis(x);
+          for (let gun = D11; gun < gelis; gun = gunSonra(gun, 1)) await gunuOku(x, gun);
+          x.kapi.sayilar.set(`${D10}/1`, s.fihrist());
+          await gunuOku(x, gelis);
+          expect(metinliler(x).sort()).toEqual([[AYNISI, "Ada"], [AYNISI, "Boğaz"], [teblig("Yeni"), "Dere"]]);
+          expect(x.o.durum()).toMatchObject({ bekleyen_kalem: 0, okunamayan: 0, acik_gunler: [] });
+        }));
+
+      test("sitenin hiç yanıt vermediği gün sayılmaz", () =>
+        icinde(async (x) => {
+          await kaymis(x);
+          await gunuOku(x, D11);
+          const sayilar = new Map(x.kapi.sayilar);
+          for (const anahtar of [`${D10}/0`, `${D10}/1`, `${D11}/0`, `${D12}/0`]) x.kapi.sayilar.set(anahtar, { sebep: "zaman_asimi" });
+          for (const saat of SAATLER) await x.o.oku(an(D12, saat));
+          x.kapi.sayilar = sayilar;
+          await gunuOku(x, D13);
+          expect(x.o.durum()).toMatchObject({ bekleyen_kalem: 1, okunamayan: 0 });
+          await gunuOku(x, D14);
+          expect(x.o.durum()).toMatchObject({ bekleyen_kalem: 0, okunamayan: 1 });
+        }));
+
+      test("ertesi gün yeri yine kayarsa yeni adresinden istenir; bekleyen kalmayınca asıl sayfa bir daha sorulmaz", () =>
+        icinde(async (x) => {
+          const s = kurulu(x, { sebep: "bulunamadi" });
+          s.belgeler = [ADA];
+          s.susan = true;
+          s.yayimla();
+          await x.o.oku(an(D10));
+          x.kapi.sayi(D11, []);
+          await x.o.oku(an(D11));
+          s.susan = false;
+          s.belgeler = [{ ad: "Boğaz", baslik: teblig("İki"), adres: 1 }, { ...ADA, adres: 2 }];
+          s.yayimla();
+          await x.o.oku(an(D11, "13:10"));
+          expect(metinliler(x).sort()).toEqual([[teblig("Bir"), "Ada"], [teblig("İki"), "Boğaz"]]);
+          x.kapi.istekler.length = 0;
+          for (const saat of ["19:10", "23:10"]) await x.o.oku(an(D11, saat));
+          expect(x.kapi.istekler.filter((i) => i.startsWith(`F ${D10}/0`))).toEqual([]);
+        }));
+
+      test("adresi asıl sayfada görülen kalem her gün istenir, üç gün sonunda okunamadı olur", () =>
+        icinde(async (x) => {
+          const s = kurulu(x, { sebep: "bulunamadi" });
+          s.belgeler = [ADA];
+          s.susan = true;
+          s.yayimla();
+          for (const saat of SAATLER) await x.o.oku(an(D10, saat));
+          for (const gun of [D11, D12]) {
+            s.istenen.length = 0;
+            await gunuOku(x, gun);
+            expect(s.istenen.length, gun).toBeGreaterThan(0);
+          }
+          await gunuOku(x, D13);
+          expect(x.o.durum()).toMatchObject({ bekleyen_kalem: 0, okunamayan: 1 });
+        }));
+    });
+
+    test("asıl sayfada yeri kayan kalem yeni adresinden istenir; asıl sayfa gelmezse istenmez", () =>
+      icinde(async (x) => {
+        const s = kurulu(x, { sebep: "bulunamadi" });
+        s.belgeler = [ADA];
+        s.susan = true;
+        s.yayimla();
+        await x.o.oku(an(D10));
+        s.susan = false;
+        s.belgeler = [{ ad: "Boğaz", baslik: teblig("İki"), adres: 1 }, { ...ADA, adres: 2 }];
+        x.kapi.sayilar.set(`${D10}/0`, { sebep: "zaman_asimi" });
+        s.istenen.length = 0;
+        await x.o.oku(an(D10, "13:10"));
+        expect(s.istenen).toEqual([]);
+        s.yayimla();
+        await x.o.oku(an(D10, "19:10"));
+        const metinliler = olaylar(x.o).filter((e) => !metinsizMi(e)).map((e, i) => [metinliAdlar(x.o)[i], e.rg.baslik]);
+        expect(metinliler.sort()).toEqual([["Ada", teblig("Bir")], ["Boğaz", teblig("İki")]]);
+      }));
+  });
 
   test("öne giren yeni kalem alınamazsa haberi, eskisi tanınınca aynı okumada çıkar", () =>
     icinde(async (x) => {

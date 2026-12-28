@@ -67,12 +67,14 @@ export const D1_OKUMA_TAHMINI_FTS_KANUN_ICI = 490_000;
 /** `kaynak_saglik` `SELECT COUNT(*) FROM parca`: sıcak parça sayısı kadar satır (tavanlı katman ≈ 215–290 bin parça; `VEKTOR_TAVANI` üstü pay ile). */
 export const D1_OKUMA_TAHMINI_PARCA_SAYIMI = 300_000;
 /**
- * Soğuk künye sorgularının ön ayırma tahminleri (`soguk.ts` `sogukSorguKur`): TÜM biçimler okuma kotasından geçer (SEC-2); tahmin yalnız kapı ve eşzamanlılık içindir, sayaca gerçek `rows_read` yazılır.
- *   PENCERE: DAİRESİZ esas/karar numarası penceresi (en çok `SOGUK_DAIRESIZ_ARALIK_GUN` gün; numara dizinsiz süzülür): penceredeki bütün künyeler taranabilir.
+ * Soğuk künye sorgularının (`soguk.ts` `sogukSorguKur`) ve sıcakta numara aramasının (`ara.ts` `sicakNumarayla`) ön ayırma tahminleri: TÜM biçimler okuma kotasından geçer (SEC-2); tahmin yalnız kapı ve eşzamanlılık içindir, sayaca gerçek `rows_read` yazılır.
+ *   NUMARA: DAİRESİZ esas/karar numarası (bütün daire adlarında dizinle). Canlıda 91 ad için ≈ 450 satır (28 Aralık 2026). Sıcakta esas numarası da birim başına birkaç satır okur.
+ *   SICAK_KARAR_NO: sıcakta yalnız karar numarası: istenen mahkemelerin sıcaktaki adresleri kadar satır.
  *   DAIRE: daire öneki var ama tarih/kaynak süzgeci dizinsiz (`daire_normal` önekindeki künyeler taranabilir; büyük daire yüz binlerce künye).
  *   KUCUK: dizinle sınırlanan biçimler (daire + esas/karar nokta araması, yalnız daire, tarih aralığı ± kaynak): `LIMIT` kadar satır.
  */
-export const D1_OKUMA_TAHMINI_SOGUK_PENCERE = 500_000;
+export const D1_OKUMA_TAHMINI_NUMARA = 1_000;
+export const D1_OKUMA_TAHMINI_SICAK_KARAR_NO = 10_000;
 export const D1_OKUMA_TAHMINI_SOGUK_DAIRE = 100_000;
 export const D1_OKUMA_TAHMINI_SOGUK_KUCUK = 300;
 /**

@@ -1,0 +1,77 @@
+# Ayrı kural: fesih_ve_iade feshi, iadeyi ve uzatmayı anlatır; sözleşmenin içindekiler listesi oraya eklenseydi iki konu da okunmaz olurdu. İkisi aynı tetikle birlikte döner.
+kimlik: e_ticaret.abonelik.sozlesme_icerigi
+surum: 2
+baslik: "Tüketici abonelik sözleşmesinin biçimi ve zorunlu içeriği"
+alan: e_ticaret
+tetik:
+  tum:
+    - b2c_satis: true
+    - abonelik_modeli: true
+yukumluluk: >
+  Satıcı veya sağlayıcı, sunduğu mal veya hizmet için tüketiciyle bir abonelik sözleşmesi kurar
+  (tr://yonetmelik/20480/m5); yazılı ya da mesafeli kurulan sözleşmenin bir nüshasını kâğıt üzerinde veya kalıcı veri
+  saklayıcısı ile (ör. e-posta) tüketiciye verir (m.52/2). Sözleşme en az on iki punto büyüklüğünde, anlaşılabilir bir
+  dilde, açık, sade ve okunabilir olur (Yönetmelik m.5/2). Sözleşmede şu bilgiler bulunur (m.52/7; Yönetmelik m.6/1):
+  (a) tüketicinin ve satıcı ya da sağlayıcının adı ya da unvanı, açık adresi, telefonu, varsa MERSİS numarası ve öbür
+  iletişim bilgileri; (b) sözleşmenin konusu ve varsa süresi; (c) düzenlendiği tarih; (ç) malın ilk teslim ya da
+  hizmetin başlama tarihi; (d) bütün vergiler dâhil toplam fiyat; (ğ) hizmetin mücbir sebeple kesilebileceği
+  yazılmışsa bu sebepler; (h) mal veya hizmet, satıcı ya da sağlayıcının kusuruyla sözleşmede belirtilen nitelikte
+  sunulamazsa tüketicinin 6502 m.11 veya 15'teki hakları; (i) bedel dışında mevzuat gereği alınması zorunlu bedeller
+  varsa bunların neler olduğu, o tarihteki tutarı ve yeni tutarın nasıl bildirileceği; (j) tüketicinin temerrüde
+  düşmesinin hukuki sonuçları; (l) sözleşmenin feshi ve sonuçları; (n) uyuşmazlıkta tüketici mahkemesine ya da
+  tüketici hakem heyetine başvurulabileceği. Elektrik, su, doğal gaz ve elektronik haberleşme dışındaki abonelikte
+  (ör. yazılım ya da içerik aboneliği) yalnız şu altı bilgiye yer verilmeyebilir (Yönetmelik m.6/2): (e) bedel
+  tarifeyle hesaplanıyorsa seçilen tarife, birim tüketim bedeli ve tüketim dönemi; (f) ödenmeyen faturada hizmetin
+  nasıl ve ne kadar sürede durdurulup yeniden başlatılacağı; (g) aboneye verilen sayaç, modem ve benzeri cihazın
+  değişimi; (ı) ölçüm cihazı arızalanırsa tüketimin nasıl belirleneceği; (k) güvence, depozito ya da teminat
+  alınıyorsa tutarı ve iadesi; (m) fesihte iadesi öngörülen cihazın nasıl geri verileceği. Bu dört sektörde altısı da
+  zorunludur; elektrik, su ve doğal gaz aboneliğinde yalnız (d) aranmaz (Yönetmelik m.6/3). Zorunlu bilgilerden biri
+  eksikse sözleşme yine geçerlidir ve satıcı veya sağlayıcı teslimi ya da ifayı durduramaz; sözleşmeyi düzenleyen,
+  eksikliği ek ödeme istemeden derhâl giderir, gidermezse tüketici cezai şart, tazminat ya da başka adla bir ödeme
+  yapmadan sözleşmeyi feshedebilir (Yönetmelik m.7/1). Ön ödemeli hizmet dışında ücretlendirme, hizmetin tüketiciye
+  fiilen sunulmasıyla başlar ve sağlayıcı sunmadığı hizmetin bedelini isteyemez (Yönetmelik m.8/2). Belirli süreli
+  sözleşmenin süresi dolunca tüketiciden açık bir talep ya da onay almadan mal veya hizmet sunmayı sürdüren satıcı
+  veya sağlayıcı, bunun için hiçbir bedel isteyemez (Yönetmelik m.13/2; uzatma m.52/3). Dört sektör dışındaki
+  abonelikte Yönetmeliğin yalnız 5, 6, 7, 8, 13, 22, 23, 24 ve 25 inci maddeleri uygulanır (Yönetmelik m.2/2); dört
+  sektöre özgü öbür yükümlülükler (ör. taahhütlü abonelik) bu katalogda yoktur. Fesih ve iade
+  e_ticaret.abonelik.fesih_ve_iade, internetten kurulan sözleşmeden önce verilecek bilgi
+  e_ticaret.mesafeli_sozlesme.on_bilgilendirme kuralındadır. O bilgi iki şeyi ayrıca içerir (Mesafeli Sözleşmeler
+  Yönetmeliği: tr://yonetmelik/20237/m5): (k) bendi sözleşmeye yazılmasa da varsa tüketiciden istenen depozito ya da
+  öbür mali teminat ile şartları; tüketici mahkemesinde dava açmadan önce arabulucuya başvurma şartı (ayrıkları 6502
+  m.73/A'dadır). 6502 m.52'deki yükümlülüklere aykırı davranana idari para cezası verilir (m.77/1-a; Kanunda yazan
+  tutar her işlem ya da sözleşme için 2.200 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7; yıllık toplamın
+  sınırı m.77/19'dadır).
+parametreler: []
+dayanaklar:
+  - tr_uri: "tr://kanun/6502/m52/f1"
+    tertip: "5"
+    alinti: "Abonelik sözleşmesi, tüketicinin, belirli bir mal veya hizmeti sürekli veya düzenli aralıklarla edinmesini sağlayan sözleşmelerdir."
+    metin_sha256: "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m52/f2"
+    tertip: "5"
+    alinti: "Yazılı veya mesafeli olarak kurulan bu sözleşmelerin bir nüshasının kâğıt üzerinde veya kalıcı veri saklayıcısı ile tüketiciye verilmesi zorunludur."
+    metin_sha256: "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m52/f3"
+    tertip: "5"
+    alinti: "Belirli süreli abonelik sözleşmelerine sözleşmenin belirlenen süre kadar uzayacağına ilişkin hükümler konulamaz; ancak abonelik sözleşmesinin kurulmasından sonra, sözleşmenin sona ereceği tarihe kadar tüketicinin talepte bulunması veya onay vermesi hâlinde abonelik sözleşmesi uzatılabilir."
+    metin_sha256: "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6502/m52/f7"
+    tertip: "5"
+    alinti: "Sözleşmenin zorunlu içeriği, tüketici ile satıcı ve sağlayıcının hak ve yükümlülükleri ile diğer uygulama usul ve esasları yönetmelikle belirlenir."
+    metin_sha256: "e0b3b01653e835fe7564478dff5f6821842110dbf2410edaa23a1b1a8111c0cf"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - e_ticaret.abonelik.fesih_ve_iade
+  - e_ticaret.mesafeli_sozlesme.on_bilgilendirme
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

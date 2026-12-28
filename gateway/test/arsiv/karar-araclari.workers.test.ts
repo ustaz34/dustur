@@ -7,9 +7,9 @@ import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { kararGetirZarfi } from "../../src/araclar/karar";
-import { FTS_SQL_KARAR, terimKesmeNotu } from "../../src/arsiv/ara";
+import { FTS_SQL_KARAR, sicakNumarayla, terimKesmeNotu } from "../../src/arsiv/ara";
 import { ftsSorgusu } from "../../src/arsiv/normal";
-import { ADRES_DUZEYLERI, ADRES_KULLANILMADI_NOTU, arsivdenKararGetir, arsivKararAra, BASKA_KARAR_NOTU, IMLEC_NOTU, KARAR_DOGRULANAMADI_NOTU, KARAR_KOLU_UYARILARI, kararAlani, KIMLIK_DENETLENEMEDI_NOTU, KIMLIK_FARKLI_NOTU, KISMI_CANLI_NOTU, KISMI_SOGUK_NOTU, korpusKimligiCoz, METIN_ARANMADI_NOTU, OKUMA_KOTASI_NOTU, onbellegeUygunKunye, sunumKolu, SUZGEC_SINIRI_NOTU, TUR_ALANLARI, TUR_DUZEYLERI, type ArsivGetirHedefi } from "../../src/arsiv/karar-kolu";
+import { ADRES_DUZEYLERI, ADRES_KULLANILMADI_NOTU, arsivdenKararGetir, arsivKararAra, BASKA_KARAR_NOTU, BELGE_NO_BELIRSIZ_NOTU, DAIRESIZ_NOTU, IMLEC_NOTU, KARAR_DOGRULANAMADI_NOTU, KARAR_KOLU_UYARILARI, kararAlani, KIMLIK_DENETLENEMEDI_NOTU, KIMLIK_FARKLI_NOTU, KISMI_CANLI_NOTU, KISMI_SOGUK_NOTU, KUNYE_UYUSMADI_NOTU, korpusKimligiCoz, METIN_ARANMADI_NOTU, OKUMA_KOTASI_NOTU, onbellegeUygunKunye, sunumKolu, SUZGEC_SINIRI_NOTU, TUR_ALANLARI, TUR_DUZEYLERI, type ArsivGetirHedefi } from "../../src/arsiv/karar-kolu";
 import { arsivKuyruguIsle } from "../../src/arsiv/kuyruk";
 import { PaketYazici } from "../../src/arsiv/paket";
 import { arsivMetni, belgeKimligi, sicakBelgeGetir } from "../../src/arsiv/sicak-depo";
@@ -455,14 +455,23 @@ describe("ekler", () => {
     await arkaPlanBitti();
   });
 
-  test("ek 5: dairesiz esas_no sorgusu soğuk kolu atlar: arsiv_kolu_atlandi/soguk_desteklenmiyor (hata DEĞİL); canlı sonuçlar etkilenmez", async () => {
+  test("dairesiz esas_no soğuk dizinin bütün dairelerinde aranır; canlıda olan karar bir kez gelir, not bütün dairelere bakıldığını söyler", async () => {
     const canli = canliKarar(benzersiz("E"));
+    await sogukKur(41, SOGUK_METIN, { daire: "9. Hukuk Dairesi", esas_no: "2024/512", karar_no: "2025/880", karar_tarihi: "2025-06-03" });
+    await sogukKur(42, SOGUK_METIN, { daire: "5. Ceza Dairesi", esas_no: "2024/512", karar_no: "2025/11" });
+    await sogukKur(43, SOGUK_METIN, { corpus_id: "danistay:43", source: "danistay", daire: "6. Daire", esas_no: "2024/512", karar_no: "2025/12" });
     const bekci = new SahteBekci().yanit("yargitay", "ara", arama([canli]));
     const zarf = await federasyonAra(baglam(bekci), { esas_no: "2024/512" });
-    expect(zarf.uyari).toContain("arsiv_kolu_atlandi/soguk_desteklenmiyor");
-    expect(zarf.uyari.some((u) => u.startsWith("arsiv_kolu_hata/"))).toBe(false);
-    expect(zarf.sonuclar.map((s) => ("kimlik" in s ? s.kimlik : null))).toContain(canli.kimlik);
-    expect(zarf.agent_action_hint).toBe("auto_proceed"); // atlama temkin gerektirmez
+    expect(zarf.sonuclar.map((s) => ("kimlik" in s ? s.kimlik : null))).toEqual([canli.kimlik, "korpus:yargitay:7042", "korpus:danistay:43"]);
+    expect(zarf.uyari).toEqual([]);
+    expect(zarf.sorgu_yorumu.notlar).toContain(DAIRESIZ_NOTU);
+    expect(zarf.agent_action_hint).toBe("auto_proceed");
+    // Süzgeçler dairesiz aramada da uygulanır.
+    const suzulen = async (g: Partial<KararAraGirdisi>) => idler(await federasyonAra(baglam(new SahteBekci()), { esas_no: "2024/512", ...g }));
+    expect(await suzulen({ karar_no: "2025/12" })).toEqual(["korpus:danistay:43"]);
+    expect(await suzulen({ alan: ["ceza"] })).toEqual(["korpus:yargitay:7042"]);
+    expect(await suzulen({ tarih_bas: "2025-01-01", tarih_bit: "2025-12-31" })).toEqual(["korpus:yargitay:7041"]);
+    expect(await suzulen({ mahkeme_duzeyi: ["istinaf"] })).toEqual([]);
   });
 
   test("R1 I-1: D1 okuma kotası dolu: karar_ara arşiv FTS'ini atlar (arsiv_kolu_atlandi/okuma_kotasi: hata ve caveat DEĞİL); canlı sonuçlar etkilenmez", async () => {
@@ -676,7 +685,7 @@ describe("12a düzeltme turu 1: I2 arşiv kolu süzgeçleri", () => {
     expect(idler(await ara({ tarih_bas: "2025-01-01", tarih_bit: "2025-12-31" }))).toEqual(["yargitay:A"]);
     const esas = await ara({ esas_no: "2024/512" });
     expect(idler(esas)).toEqual(["yargitay:A"]);
-    expect(esas.uyari).toContain("arsiv_kolu_atlandi/soguk_desteklenmiyor"); // dairesiz: soğuk kol atlandı (ek 5)
+    expect(esas.uyari.filter((u) => u.startsWith("arsiv_kolu_"))).toEqual([]);
     expect(idler(await ara({ karar_no: "2023/10", esas_no: "2022/9" }))).toEqual(["yargitay:B"]);
     expect(idler(await ara({ alan: ["hukuk"], tarih_bas: "2020-01-01", tarih_bit: "2023-12-31" }))).toEqual(["yargitay:B"]); // üst uç: A (2025) elenir
     expect(idler(await ara({ tarih_bas: "2024-01-01", tarih_bit: "2026-12-31" }))).toEqual(["yargitay:A"]); // alt uç: B (2023) elenir
@@ -1486,7 +1495,7 @@ describe("kimlik ve tr_uri birlikte: kimlik önceliklidir, arşivde de", () => {
     ["yalnız adres: not düşmez", { kimlik: null, uri: C.tr_uri, kunye: null }, []],
     ["künyesi bilinen kimlik ve adres: not düşmez", { kimlik: C.kimlik, uri: C.tr_uri, kunye: C }, []],
   ])("yalnız korpus kopyası, %s", async (_ad, hedef, notlar) => {
-    await sogukKur(56, C_SOGUK, { daire: "9. Hukuk Dairesi", ...C_NO });
+    await sogukKur(56, C_SOGUK, { daire: "9. Hukuk Dairesi", ...C_NO, karar_tarihi: C.karar_tarihi });
     for (const katman of ["soğuk", "sıcak"]) {
       expect({ katman, ...(await getirOzeti(hedef)) }).toEqual({ katman, metin: C_SOGUK, uyarilar: [], notlar });
       await arkaPlanBitti(); // karar sıcağa alındı
@@ -1552,6 +1561,363 @@ describe("kimlik ve tr_uri birlikte: kimlik önceliklidir, arşivde de", () => {
     expect(zarf).toMatchObject({ durum: "kaynak_erisilemedi", belgeler: [], sorgu_yorumu: { notlar: [not, expect.stringContaining("canlı kaynakta karşılığı yoktur")] } });
     expect(zarf.sorgu_yorumu.notlar.join(" ")).not.toContain("canlı kaynağa gidildi");
     expect(bekci.cagrilar).toEqual([]);
+  });
+});
+
+// --- belge numarasıyla arşiv (tur 28, madde 2) ---------------------------------------------------------------------------------
+
+describe("belge numarasıyla arşiv: canlının numarası arşivdeki corpus_id'nin numarasıdır", () => {
+  const HGK = { daire: "Hukuk Genel Kurulu", esas_no: "2017/1637", karar_no: "2020/13", karar_tarihi: "2020-01-14" };
+  const canliKunye = (no: string, ozel: Record<string, unknown> = {}): Kunye => {
+    const k = karar({ kaynak: "bedesten", tur: "YARGITAYKARARI", kimlik: `bedesten:${no}`, resmi_link: `https://ornek.test/${no}`, ...HGK, ...ozel });
+    return { ...k, tr_uri: kunyedenUri(k) };
+  };
+  const danistay = { corpus_id: "danistay:801", source: "danistay", daire: "6. Daire", esas_no: "2018/5", karar_no: "2019/6" };
+  const CANLI_METIN = "Sentetik canlı karar metni.";
+  const sogukla = (db: D1Database) => sahteBaglam({ env: Object.create(env, { ARSIV_SOGUK: { value: db, enumerable: true } }) as Env });
+  const canliBekci = async (k: Kunye): Promise<SahteBekci> => new SahteBekci().yanit("bedesten", "getir", { tamam: true, veri: await canliBelge(k, CANLI_METIN) });
+
+  test.each([
+    ["bedesten:800", "korpus:yargitay:800"],
+    ["yargitay:800", "korpus:yargitay:800"],
+    ["bedesten:801", "korpus:danistay:801"],
+    ["danistay:801", "korpus:danistay:801"],
+  ])("künye önbelleği boşken %s arşivden açılır, siteye gidilmez", async (kimlik, arsivKimligi) => {
+    await sogukKur(0, SOGUK_METIN, { corpus_id: "yargitay:800", ...HGK });
+    await sogukKur(1, SOGUK_METIN, danistay);
+    const bekci = new SahteBekci();
+    for (const katman of ["soguk", "sicak"]) {
+      const { zarf, belge } = await kararGetir(baglam(bekci), { kimlik });
+      expect({ katman, kaynak: zarf.kaynak, kimlik: zarf.belgeler[0]?.kunye, metin: belge?.metin }).toMatchObject({ kaynak: "arsiv", kimlik: { kimlik: arsivKimligi }, metin: SOGUK_METIN });
+      expect({ uyari: zarf.uyari, notlar: zarf.sorgu_yorumu.notlar }).toEqual({ uyari: [], notlar: [] });
+      await arkaPlanBitti(); // karar sıcağa alındı
+      await R2.delete(r2Anahtarlari.splice(0)); // paket yok: ikinci okuma yalnız sıcaktan gelebilir
+    }
+    expect(bekci.cagrilar).toEqual([]);
+  });
+
+  test("sıcakta yalnız adresiyle duran karar da bulunur: adresi soğuk künyeden gelir", async () => {
+    await sogukKur(0, SOGUK_METIN, { corpus_id: "yargitay:800", ...HGK });
+    await yazBelge(ab, canliKunye("800"), CANLI_METIN);
+    await R2.delete(r2Anahtarlari.splice(0)); // paket yok: metin yalnız sıcaktan gelebilir
+    const { zarf, belge } = await kararGetir(baglam(new SahteBekci()), { kimlik: "bedesten:800" });
+    expect({ kaynak: zarf.kaynak, metin: belge?.metin }).toEqual({ kaynak: "arsiv", metin: CANLI_METIN });
+  });
+
+  test.each<[string, Record<string, unknown>, Partial<SogukKunye>]>([
+    ["üçü de aynı", {}, {}],
+    ["arşivdeki esasta daire yazılı", { esas_no: "2017/2122" }, { esas_no: "2017/(7)22-2122" }],
+    ["önbellekteki esasta daire yazılı", { esas_no: "2017/(7)22-2122" }, { esas_no: "2017/2122" }],
+    ["daire adı başka yazılmış", { daire: "Yargıtay Hukuk Genel Kurulu" }, {}],
+    ["önbellekteki künyenin karar numarası yok", { karar_no: null }, {}],
+    ["arşivdekinin tarihi yok", {}, { karar_tarihi: null }],
+  ])("önbellekteki künyeyle uyuşan karar arşivden verilir: %s", async (_ad, onbellekte, arsivde) => {
+    await sogukKur(0, SOGUK_METIN, { corpus_id: "yargitay:800", ...HGK, ...arsivde });
+    await kunyeKaydet(env, [canliKunye("800", onbellekte)]);
+    const bekci = new SahteBekci();
+    const { zarf, belge } = await kararGetir(baglam(bekci), { kimlik: "bedesten:800" });
+    expect({ kaynak: zarf.kaynak, metin: belge?.metin, notlar: zarf.sorgu_yorumu.notlar, cagri: bekci.cagrilar.length }).toEqual({ kaynak: "arsiv", metin: SOGUK_METIN, notlar: [], cagri: 0 });
+    await arkaPlanBitti();
+  });
+
+  test.each<[string, Partial<SogukKunye>]>([
+    ["esas", { esas_no: "2017/1638" }],
+    ["karar", { karar_no: "2020/14" }],
+    ["tarih", { karar_tarihi: "2020-01-15" }],
+  ])("önbellekteki künyeyle %s uyuşmuyorsa arşivdeki verilmez, siteye gidilir", async (_ad, arsivde) => {
+    await sogukKur(0, SOGUK_METIN, { corpus_id: "yargitay:800", ...HGK, ...arsivde });
+    const k = canliKunye("800");
+    await kunyeKaydet(env, [k]);
+    const bekci = await canliBekci(k);
+    const { zarf, belge } = await kararGetir(baglam(bekci), { kimlik: k.kimlik });
+    expect({ kaynak: zarf.kaynak, metin: belge?.metin }).toEqual({ kaynak: "bedesten", metin: CANLI_METIN });
+    expect(zarf.sorgu_yorumu.notlar).toContain(KUNYE_UYUSMADI_NOTU);
+    expect(bekci.kaynaga("bedesten", "getir")).toHaveLength(1);
+    await arkaPlanBitti();
+  });
+
+  test("aynı numarayı iki mahkemenin kararı taşıyorsa hiçbiri seçilmez; künyesi ya da kimliği mahkemeyi söylerse onunki verilir", async () => {
+    await sogukKur(0, SOGUK_METIN, { corpus_id: "yargitay:801", ...HGK });
+    await sogukKur(1, SOGUK_METIN, danistay);
+    const k = canliKunye("801");
+    const bekci = await canliBekci(k);
+    const belirsiz = await kararGetir(baglam(bekci), { kimlik: k.kimlik });
+    expect(belirsiz.zarf.kaynak).toBe("bedesten");
+    expect(belirsiz.zarf.sorgu_yorumu.notlar).toContain(BELGE_NO_BELIRSIZ_NOTU);
+    expect((await kararGetir(baglam(bekci), { kimlik: "danistay:801" })).zarf.belgeler[0]!.kunye).toMatchObject({ kimlik: "korpus:danistay:801" });
+    await kunyeKaydet(env, [k]);
+    expect((await kararGetir(baglam(bekci), { kimlik: k.kimlik })).zarf.belgeler[0]!.kunye).toMatchObject({ kimlik: "korpus:yargitay:801" });
+    expect(bekci.cagrilar).toHaveLength(1);
+    await arkaPlanBitti();
+  });
+
+  test("danistay:<no> arşivde yoksa aynı numarayla siteden açılır; gelen karar Danıştay'ın değilse uyarıyla döner", async () => {
+    await sogukKur(0, SOGUK_METIN, { corpus_id: "yargitay:805", ...HGK });
+    for (const [k, uyari] of [
+      [canliKunye("802", { tur: "DANISTAYKARAR", mahkeme: "Danıştay", daire: "6. Daire" }), []],
+      [canliKunye("805"), ["eslesme_belirsiz"]],
+    ] as const) {
+      const bekci = await canliBekci(k);
+      const { zarf } = await kararGetir(baglam(bekci), { kimlik: k.kimlik.replace("bedesten", "danistay") });
+      expect({ kaynak: zarf.kaynak, uyari: zarf.uyari }).toEqual({ kaynak: "bedesten", uyari });
+      expect(bekci.kaynaga("bedesten", "getir")[0]).toMatchObject({ govde: { document_id: k.kimlik.slice("bedesten:".length) } });
+    }
+    await arkaPlanBitti();
+  });
+
+  test("numara olmayan kimlik için soğuk künyeye bakılmaz", async () => {
+    const { db, vurulan } = hataliDb(SOGUK, /FROM kunye/);
+    const sayan = sogukla(db);
+    for (const kimlik of ["yargitay:AbC-1", "bedesten:BAM1"]) expect(await arsivdenKararGetir(sayan, { kimlik, uri: null, kunye: null }), kimlik).toEqual({ durum: "yok", notlar: [] });
+    expect(vurulan.sayi).toBe(0);
+  });
+
+  test("soğuk künye okunamadıysa sıcaktaki kopya yine verilir; o da yoksa arşiv «erişilemedi» yazılır ve siteye gidilir", async () => {
+    const bozuk = sogukla(hataliDb(SOGUK, /FROM kunye/).db);
+    const adressiz = canliKunye("803", { tur: "bilinmeyen", daire: null });
+    await yazBelge(ab, adressiz, CANLI_METIN);
+    expect((await kararGetir(baglam(new SahteBekci(), { arsiv: bozuk }), { kimlik: adressiz.kimlik })).zarf.kaynak).toBe("arsiv");
+    const { zarf } = await kararGetir(baglam(await canliBekci(canliKunye("804")), { arsiv: bozuk }), { kimlik: "bedesten:804" });
+    expect(zarf.durum).toBe("sonuc_var");
+    expect(zarf.kaynaklar_durumu).toContainEqual({ kaynak: "arsiv", durum: "erisilemedi", sebep: "baglanti_kesildi", toplam: null });
+    await arkaPlanBitti();
+  });
+
+  /** Soğuk D1: her soru `birak` çağrılana dek yanıtsızdır (uykudaki veritabanı). */
+  const uyuyanSoguk = () => {
+    let birak!: () => void;
+    const uyandi = new Promise<void>((coz) => (birak = coz));
+    const db = new Proxy(SOGUK, {
+      get: (hedef, ad) =>
+        ad !== "prepare"
+          ? Reflect.get(hedef, ad)
+          : (m: string) => ({ bind: (...x: unknown[]) => ({ first: async () => (await uyandi, hedef.prepare(m).bind(...x).first()), all: async () => (await uyandi, hedef.prepare(m).bind(...x).all()) }) }),
+    });
+    return { arsiv: sogukla(db as D1Database), birak };
+  };
+
+  describe("uykudaki soğuk D1 sıcakta hazır duran kararı bekletmez", () => {
+    const ADRESSIZ = canliKunye("880", { daire: null, tr_uri: null });
+    const ADRESLI = canliKunye("881");
+    test.each<[string, Kunye, Record<string, unknown>]>([
+      ["yalnız kimlik, kararın kendi satırı", ADRESSIZ, { kimlik: ADRESSIZ.kimlik }],
+      ["kimlik ve adres", ADRESLI, { kimlik: ADRESLI.kimlik, tr_uri: ADRESLI.tr_uri }],
+      ["korpus kimliği, kararın kendi satırı", { ...ADRESSIZ, kimlik: "korpus:yargitay:882" }, { kimlik: "korpus:yargitay:882" }],
+    ])("%s: soğuk geç yanıtlasa da hiç yanıtlamasa da sıcak kopya kısa sürede sunulur, siteye gidilmez", async (_ad, k, g) => {
+      await yazBelge(ab, k, CANLI_METIN);
+      for (const gec of [true, false]) {
+        const { arsiv, birak } = uyuyanSoguk();
+        const bekci = new SahteBekci();
+        const bas = performance.now();
+        const { zarf, belge } = await kararGetir(baglam(bekci, { arsiv }), g);
+        const sure = performance.now() - bas;
+        expect({ gec, kaynak: zarf.kaynak, metin: belge?.metin, uyari: zarf.uyari, notlar: zarf.sorgu_yorumu.notlar, istek: bekci.cagrilar.length }).toEqual({ gec, kaynak: "arsiv", metin: CANLI_METIN, uyari: [], notlar: [], istek: 0 });
+        expect(sure).toBeLessThan(3000);
+        if (gec) birak(); // geç yanıt verilmiş sonucu değiştirmez
+      }
+      await arkaPlanBitti();
+    });
+
+    test("sıcakta yoksa geç gelen soğuk künye beklenir: karar arşivden açılır; verilen adres onun değilse söylenir", async () => {
+      await sogukKur(0, SOGUK_METIN, { corpus_id: "yargitay:883", ...HGK });
+      for (const [g, notlar] of [
+        [{ kimlik: "bedesten:883" }, []],
+        [{ kimlik: "bedesten:883", tr_uri: "tr://yargitay/9-hukuk-dairesi/2024-1/2025-2" }, [ADRES_KULLANILMADI_NOTU]],
+      ] as const) {
+        const { arsiv, birak } = uyuyanSoguk();
+        setTimeout(birak, 1500);
+        const bekci = new SahteBekci();
+        const { zarf, belge } = await kararGetir(baglam(bekci, { arsiv }), g);
+        expect({ kaynak: zarf.kaynak, metin: belge?.metin, uyari: zarf.uyari, notlar: zarf.sorgu_yorumu.notlar, istek: bekci.cagrilar.length }).toEqual({ kaynak: "arsiv", metin: SOGUK_METIN, uyari: [], notlar, istek: 0 });
+        await arkaPlanBitti();
+        await temizle();
+      }
+    });
+  });
+
+  describe("korpus: kimliği soğukta tek kararı gösterir: soğuk D1 gecikince adresteki başka karar onun yerine sunulmaz", () => {
+    const X = "korpus:yargitay:9001";
+    const X_KENDI = { ...canliKunye("9001"), kimlik: X };
+    const Y = canliKunye("9100", { daire: "9. Hukuk Dairesi", esas_no: "2024/1", karar_no: "2025/2", karar_tarihi: "2025-01-02" });
+    const Y_METNI = "Sentetik başka karar metni.";
+    const SOGUKTAN = { durum: "bulundu", kimlik: X, metin: SOGUK_METIN, uyarilar: [] };
+    const SUNULMAZ = { durum: "hata", kimlik: undefined, metin: undefined, uyarilar: undefined, notlar: [] };
+    const getir = async (arsiv: typeof ab, h: Partial<ArsivGetirHedefi>, butceMs?: number) => {
+      const s = await arsivdenKararGetir(arsiv, { kimlik: X, uri: null, kunye: null, ...h }, { arkaPlan: (soz) => void bekleyenler.push(soz), ...(butceMs === undefined ? {} : { butceMs }) });
+      const b = s.durum === "bulundu" ? s : undefined;
+      return { durum: s.durum, kimlik: b?.belge.kunye?.tip === "karar" ? b.belge.kunye.kimlik : undefined, metin: b?.belge.metin, uyarilar: b?.uyarilar, notlar: s.notlar };
+    };
+    beforeEach(async () => void (await sogukKur(0, SOGUK_METIN, { corpus_id: "yargitay:9001", ...HGK })));
+    afterEach(arkaPlanBitti);
+
+    test.each<[string, Kunye | null, string, Record<string, unknown>, Record<string, unknown>]>([
+      ["Y'nin adresi, sıcaktaki Y bedesten: kimlikli", Y, Y.tr_uri!, { ...SOGUKTAN, notlar: [ADRES_KULLANILMADI_NOTU] }, SUNULMAZ],
+      ["Y'nin adresi, Y'nin kendi korpus: kimliği var", { ...Y, es_kimlikler: ["korpus:yargitay:9100"] }, Y.tr_uri!, { ...SOGUKTAN, notlar: [ADRES_KULLANILMADI_NOTU] }, SUNULMAZ],
+      ["X'in kendi adresi", X_KENDI, X_KENDI.tr_uri!, { ...SOGUKTAN, metin: CANLI_METIN, notlar: [] }, { ...SOGUKTAN, metin: CANLI_METIN, notlar: [] }],
+      ["arşivde olmayan adres", null, "tr://yargitay/3-hukuk-dairesi/2024-7/2025-8", { ...SOGUKTAN, notlar: [ADRES_KULLANILMADI_NOTU] }, SUNULMAZ],
+    ])("%s", async (ad, sicaktaki, uri, gecikince, yanitsizken) => {
+      if (sicaktaki !== null) await yazBelge(ab, sicaktaki, sicaktaki === X_KENDI ? CANLI_METIN : Y_METNI);
+      const yanitsiz = uyuyanSoguk();
+      const bas = performance.now();
+      expect(await getir(yanitsiz.arsiv, { uri }, 2000), `${ad}, soğuk yanıtsız`).toEqual(yanitsizken);
+      if (sicaktaki === X_KENDI) expect(performance.now() - bas).toBeLessThan(1800); // künye beklenmedi
+      const gec = uyuyanSoguk();
+      setTimeout(gec.birak, 2500);
+      expect(await getir(gec.arsiv, { uri }), `${ad}, soğuk 2,5 sn`).toEqual(gecikince);
+      yanitsiz.birak();
+    });
+
+    test("soğuk D1 hata verirse de adresteki başka karar sunulmaz", async () => {
+      await yazBelge(ab, Y, Y_METNI);
+      expect(await getir(sogukla(hataliDb(SOGUK, /FROM kunye/).db), { uri: Y.tr_uri! })).toEqual(SUNULMAZ);
+    });
+
+    test("soğukta kaydı hiç olmayan kimlik, yanıt geç gelse de adresinden sunulur", async () => {
+      await yazBelge(ab, Y, Y_METNI);
+      const { arsiv, birak } = uyuyanSoguk();
+      setTimeout(birak, 1500);
+      expect(await getir(arsiv, { kimlik: "korpus:yargitay:9999", uri: Y.tr_uri! })).toEqual({ durum: "bulundu", kimlik: Y.kimlik, metin: Y_METNI, uyarilar: [], notlar: [KIMLIK_DENETLENEMEDI_NOTU] });
+    });
+
+    test("bedesten: geç gelen künyeyle açılan karara adresteki başka kararın «kısmi» notu düşmez; kendi kısmi kaydınınki düşer", async () => {
+      await yazBelge(ab, Y, Y_METNI, { tamlik: "kismi" });
+      for (const [uri, notlar] of [[Y.tr_uri!, [ADRES_KULLANILMADI_NOTU]], [X_KENDI.tr_uri!, [KISMI_SOGUK_NOTU]]] as const) {
+        const { arsiv, birak } = uyuyanSoguk();
+        setTimeout(birak, 1500);
+        expect(await getir(arsiv, { kimlik: "bedesten:9001", uri })).toEqual({ ...SOGUKTAN, notlar });
+        await arkaPlanBitti();
+        await temizle();
+        await yazBelge(ab, canliKunye("9002"), CANLI_METIN, { tamlik: "kismi" }); // X'in adresindeki kısmi kayıt
+      }
+    });
+  });
+
+  test("iki mahkemede aynı numara varken verilen adresteki kopya sunulduysa «sunulmadı» denmez", async () => {
+    await sogukKur(0, SOGUK_METIN, { corpus_id: "yargitay:884", ...HGK });
+    await sogukKur(1, SOGUK_METIN, { ...danistay, corpus_id: "danistay:884" });
+    const k = canliKunye("884");
+    await yazBelge(ab, k, CANLI_METIN);
+    const { zarf, belge } = await kararGetir(baglam(new SahteBekci()), { kimlik: k.kimlik, tr_uri: k.tr_uri! });
+    expect({ kaynak: zarf.kaynak, metin: belge?.metin, notlar: zarf.sorgu_yorumu.notlar }).toEqual({ kaynak: "arsiv", metin: CANLI_METIN, notlar: [] });
+  });
+
+  test("dairesi boş künyenin numarası bütün dairelerde aranmaz: bulunan başka dairenin kararı olabilir", async () => {
+    await sogukKur(0, SOGUK_METIN, { corpus_id: "yargitay:800", ...HGK });
+    expect(await arsivdenKararGetir(ab, { kimlik: "bedesten:806", uri: null, kunye: canliKunye("806", { daire: "" }) })).toEqual({ durum: "yok", notlar: [] });
+  });
+
+  test("canlının «2017/(7)22-2122» yazdığı genel kurul kararı ile arşivdeki «2017/2122» listede tek karardır; adresiyle de açılır", async () => {
+    await sogukKur(0, SOGUK_METIN, { corpus_id: "yargitay:890", ...HGK, esas_no: "2017/2122" });
+    const k = canliKunye("891", { esas_no: "2017/(7)22-2122" });
+    const bekci = (await canliBekci(k)).yanit("bedesten", "ara", arama([k]));
+    for (const daire of ["Hukuk Genel Kurulu", undefined]) {
+      const z = await federasyonAra(baglam(bekci), { esas_no: "2017/2122", ...(daire === undefined ? {} : { daire }) });
+      expect({ toplam: z.toplam, kimlikler: idler(z) }, daire).toEqual({ toplam: 1, kimlikler: ["bedesten:891"] });
+    }
+    await arkaPlanBitti();
+    await SOGUK.prepare("DELETE FROM kunye").run();
+    const { zarf, belge } = await kararGetir(baglam(bekci), { tr_uri: "tr://yargitay/hukuk-genel-kurulu/2017-2122/2020-13" });
+    expect({ uyari: zarf.uyari, metin: belge?.metin }).toEqual({ uyari: [], metin: CANLI_METIN });
+    await arkaPlanBitti();
+  });
+
+  test("künyesinde esası dairesiyle yazılı genel kurul kararı arşivde numarasıyla bulunur", async () => {
+    await sogukKur(0, SOGUK_METIN, { corpus_id: "yargitay:800", ...HGK, esas_no: "2017/2122" });
+    const kunye = canliKunye("0", { kimlik: "yargitay:AbC-2", esas_no: "2017/(7)22-2122" }); // numara olmayan kimlik: yalnız künyesinden aranır
+    expect(await arsivdenKararGetir(ab, { kimlik: kunye.kimlik, uri: null, kunye })).toMatchObject({ durum: "bulundu", belge: { kunye: { kimlik: "korpus:yargitay:800" } }, notlar: [] });
+  });
+});
+
+// --- numarayla arama sıcak katmana da bakar (tur 28, madde 5) ----------------------------------------------------------------
+
+describe("numarayla arama: sıcakta olup soğuk dizinde olmayan karar da bulunur", () => {
+  const NO = { esas_no: "2026/512", karar_no: "2026/880" };
+  const kunyeKur = (kimlik: string, ozel: Record<string, unknown> = {}): Kunye => {
+    const k = karar({ kaynak: "bedesten", tur: "YARGITAYKARARI", kimlik: `bedesten:${kimlik}`, resmi_link: `https://ornek.test/${kimlik}`, daire: "9. Hukuk Dairesi", karar_tarihi: "2026-06-03", ...NO, ...ozel });
+    return { ...k, tr_uri: kunyedenUri(k) };
+  };
+  const DANISTAY = { tur: "DANISTAYKARAR", mahkeme: "Danıştay", daire: "6. Daire", karar_no: "2026/7", karar_tarihi: "2026-09-01" };
+  const yaz = (k: Kunye, metin = "Sentetik karar metni."): Promise<unknown> => yazBelge(ab, k, metin);
+  const ara = (g: Record<string, unknown>, ek: Partial<FederasyonBaglami> = {}) => federasyonAra(baglam(new SahteBekci(), ek), g as KararAraGirdisi);
+
+  test("esas numarası: bütün dairelerde, en yeni karar önde; komşu numaralar gelmez", async () => {
+    await yaz(kunyeKur("Y"));
+    await yaz(kunyeKur("D", DANISTAY));
+    await yaz(kunyeKur("K1", { esas_no: "2026/5120" }));
+    await yaz(kunyeKur("K2", { esas_no: "2026/51" }));
+    for (const nereden of ["otomatik", "arsiv"]) {
+      const z = await ara({ esas_no: "2026/0512", nereden });
+      expect(idler(z), nereden).toEqual(["bedesten:D", "bedesten:Y"]);
+      expect(z.sonuclar[0]).toMatchObject({ kaynak_kolu: "arsiv_sicak", tamlik: "tam" });
+      expect(z.sonuclar[0]).not.toHaveProperty("arsiv_skoru", expect.any(Number));
+      expect(z.sorgu_yorumu.notlar).toContain(DAIRESIZ_NOTU);
+      expect(z.uyari.filter((u) => u.startsWith("arsiv_kolu"))).toEqual([]);
+    }
+  });
+
+  test("öbür süzgeçler uygulanır: daire, karar numarası, tarih, alan, düzey", async () => {
+    await yaz(kunyeKur("Y"));
+    await yaz(kunyeKur("D", DANISTAY));
+    await yaz(kunyeKur("I", { tur: "ISTINAFHUKUK", mahkeme: "Ankara Bölge Adliye Mahkemesi 5. Hukuk Dairesi", daire: null }));
+    for (const [g, beklenen] of [
+      [{ daire: "9. Hukuk Dairesi" }, ["bedesten:Y"]],
+      [{ daire: "Danıştay 6. Daire Başkanlığı" }, ["bedesten:D"]],
+      [{ karar_no: "2026/7" }, ["bedesten:D"]],
+      [{ karar_no: "2026/8" }, []],
+      [{ tarih_bas: "2026-06-01", tarih_bit: "2026-06-30" }, ["bedesten:Y"]],
+      [{ alan: ["idare"] }, ["bedesten:D"]],
+      [{ mahkeme_duzeyi: ["istinaf"] }, ["bedesten:I"]],
+    ] as const) expect(idler(await ara({ esas_no: NO.esas_no, ...g })), JSON.stringify(g)).toEqual(beklenen);
+  });
+
+  test("AYM kararı esas ya da başvuru numarasıyla bulunur", async () => {
+    const aym = { kaynak: "aym", mahkeme: "Anayasa Mahkemesi", daire: null };
+    await yaz(kunyeKur("x", { ...aym, kimlik: "aym:NormDenetimi:n1", tur: "AYM_NORM" }));
+    await yaz(kunyeKur("x", { ...aym, kimlik: "aym:BireyselBasvuru:b1", tur: "AYM_BIREYSEL", karar_no: null, karar_tarihi: "2026-01-01" }));
+    expect(idler(await ara({ esas_no: NO.esas_no, mahkeme_duzeyi: ["anayasa"] }))).toEqual(["aym:NormDenetimi:n1", "aym:BireyselBasvuru:b1"]);
+  });
+
+  test("aynı karar soğukta da varsa bir kez, sıcaktaki kopyasıyla gelir", async () => {
+    await yaz(kunyeKur("Y"));
+    await sogukKur(0, SOGUK_METIN, { corpus_id: "yargitay:900", daire: "9. Hukuk Dairesi", ...NO, karar_tarihi: "2026-06-03" });
+    await sogukKur(1, SOGUK_METIN, { corpus_id: "yargitay:901", daire: "3. Hukuk Dairesi", ...NO, karar_tarihi: "2026-07-01" });
+    expect(idler(await ara({ esas_no: NO.esas_no }))).toEqual(["korpus:yargitay:901", "bedesten:Y"]);
+  });
+
+  test("metinle birlikte: sözü taşımayan karar notuyla gelir, taşıyan bir kez ve skoruyla gelir", async () => {
+    await yaz(kunyeKur("Y"), "Kira alacağı davasında sentetik karar.");
+    await yaz(kunyeKur("D", DANISTAY), "İmar planının iptali istemiyle sentetik karar.");
+    for (const numara of [{ esas_no: NO.esas_no }, { karar_no: "2026/7" }]) {
+      const z = await ara({ metin: "kira alacağı", ...numara });
+      expect(idler(z), JSON.stringify(numara)).toEqual("esas_no" in numara ? ["bedesten:Y", "bedesten:D"] : ["bedesten:D"]);
+      expect(z.uyari).toContain("filtre_yok_sayildi");
+      expect(z.sorgu_yorumu.notlar).toContain(METIN_ARANMADI_NOTU);
+    }
+    const tek = await ara({ metin: "kira alacağı", daire: "9. Hukuk Dairesi", esas_no: NO.esas_no });
+    expect(tek.sonuclar).toMatchObject([{ kimlik: "bedesten:Y", arsiv_skoru: expect.any(Number) }]);
+    expect(tek.uyari).not.toContain("filtre_yok_sayildi");
+    expect(tek.sorgu_yorumu.notlar).not.toContain(SUZGEC_SINIRI_NOTU); // numara araması kesilmedi: elenen öbür daire eksik aday değildir
+  });
+
+  test("sıcak numara araması düşerse «yok» denmez; okuma hakkı doluysa atlandığı yazılır", async () => {
+    const bozuk = sahteBaglam({ env: baglamEnv(hataliDb(DB, /WITH RECURSIVE/).db) });
+    const z = await ara({ esas_no: NO.esas_no }, { arsiv: bozuk });
+    expect(z.uyari).toContain("arsiv_kolu_hata/atif");
+    expect(z.kaynaklar_durumu).toContainEqual({ kaynak: "arsiv", durum: "erisilemedi", sebep: "baglanti_kesildi", toplam: null });
+    await DB.prepare("INSERT OR REPLACE INTO kota (kalem, donem_bas, kullanilan) VALUES ('d1_okunan_satir', ?1, ?2)").bind(donemBasi("d1_okunan_satir", ab.saat()), D1_OKUMA_TAVANI_AYLIK).run();
+    expect((await ara({ esas_no: NO.esas_no })).uyari).toContain("arsiv_kolu_atlandi/okuma_kotasi");
+  });
+
+  test("tam tarama yok: okunan satır dairedeki karar sayısıyla artmaz", async () => {
+    await DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 600)
+       INSERT INTO belge (kimlik, tur, kaynak, kaynak_kolu, kunye_json, tamlik, alinma_zamani, indeks_durumu, kokleyici)
+       SELECT 'tr://' || CASE i % 3 WHEN 0 THEN 'yargitay/3-hukuk-dairesi' WHEN 1 THEN 'yargitay/9-hukuk-dairesi' ELSE 'danistay/6-daire' END || '/2025-' || i || '/2026-' || i, 'karar', 'bedesten', 'canli', '{}', 'tam', '2026-12-01T00:00:00.000Z', 'yalniz_fts', 'x' FROM n`,
+    ).run();
+    const esasla = await sicakNumarayla(ab, { esas_no: "2025/300", karar_no: undefined }, ["yargitay", "danistay"]);
+    expect(esasla.kimlikler).toEqual(["tr://yargitay/3-hukuk-dairesi/2025-300/2026-300"]);
+    expect(esasla.maliyet.rows_read).toBeLessThan(30);
+    expect((await sicakNumarayla(ab, { esas_no: undefined, karar_no: "2026/301" }, undefined)).kimlikler).toEqual(["tr://yargitay/9-hukuk-dairesi/2025-301/2026-301"]);
   });
 });
 
@@ -1631,16 +1997,16 @@ describe("S10: metin varken soğuk künye kolu yalnız numarayla çalışır", (
     expect({ ...kol, ogeler: kol.ogeler.length }).toEqual({ ogeler: 3, uyarilar: [], notlar: [], basarisiz: null });
   });
 
-  test("metin + dairesiz numara bugünkü gibidir: soğuk kol atlanır, yalnız soguk_desteklenmiyor düşer", async () => {
+  test("metin + dairesiz numara daireli gibidir: soğuk dizin bir kez aranır, metnin aranmadığı söylenir", async () => {
     await sogukDaire();
     await sicakYaz({ esas_no: "2023/161", karar_no: "2024/999" });
     expect((await ara({ metin: IFADE, esas_no: "2023/161" })).ozet).toEqual({
       durum: "sonuc_var",
-      idler: ["yargitay:S10"],
-      uyari: ["arsiv_kolu_atlandi/soguk_desteklenmiyor"],
-      metinNotlari: [],
-      ipucu: "auto_proceed",
-      sogukCagri: 0,
+      idler: ["yargitay:S10", "korpus:yargitay:7061"],
+      uyari: ["filtre_yok_sayildi"],
+      metinNotlari: [METIN_ARANMADI_NOTU],
+      ipucu: "proceed_with_caveat",
+      sogukCagri: 1,
     });
   });
 
@@ -1948,7 +2314,7 @@ describe("K2 (tur 4): Danıştay'ın arşivdeki iki etiketi karar_ara ve karar_g
     }
     for (const daire of [KISA, "Danıştay 15. D.", UZUN]) {
       expect(kararlar(await federasyonAra(baglam(new SahteBekci()), { metin: "tam yargı davası", daire })), daire).toEqual(["bedesten:S0", "bedesten:S1"]);
-      expect(kararlar(await federasyonAra(baglam(new SahteBekci()), { daire, esas_no: KUNYE.esas_no })), daire).toEqual(["korpus:danistay:0", "korpus:danistay:1"]);
+      expect(kararlar(await federasyonAra(baglam(new SahteBekci()), { daire, esas_no: KUNYE.esas_no })), daire).toEqual(["bedesten:S0", "bedesten:S1", "korpus:danistay:0", "korpus:danistay:1"]);
     }
   });
 

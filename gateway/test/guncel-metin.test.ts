@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { ayniMevzuatMi, govMetinGovdesi, guncelTutulmuyorMu, kaldirilmaSozu, metinSec } from "../src/guncel-metin";
+import { ayniMevzuatMi, govMetinGovdesi, guncelTutulmuyorMu, imsizAd, kaldirilmaSozu, metinSec } from "../src/guncel-metin";
 
 const AD = "ÖRNEK SATIŞLAR YÖNETMELİĞİ";
 const BUGUN = "2026-12-28";
@@ -31,7 +31,42 @@ it("yalnız yönetmelik ve tebliğde ikinci metin istenir", () => {
   expect(["KANUN", "KHK", "CB_KARARNAME", "MULGA", ""].some((tur) => guncelTutulmuyorMu({ tur }))).toBe(false);
 });
 
+// Kaynak dipnotun numarasını ada ayraçsız da yapıştırıyor: `… YÖNETMELİĞİ1`.
+describe("imsizAd: ada ayraçsız yapışan dipnot numarası", () => {
+  it.each([
+    ["SENTETİK USULLER YÖNETMELİĞİ1", "SENTETİK USULLER YÖNETMELİĞİ"],
+    ["Sentetik Usuller Yönetmeliği12", "Sentetik Usuller Yönetmeliği"],
+    ["SENTETİK YÖNETMELİK2 HÜKÜMLERİNE İLİŞKİN TEBLİĞ3", "SENTETİK YÖNETMELİK HÜKÜMLERİNE İLİŞKİN TEBLİĞ"],
+    ["SENTETİK GENEL TEBLİĞİ1 (SERİ NO: 5)", "SENTETİK GENEL TEBLİĞİ (SERİ NO: 5)"],
+    ["Sentetik Tebliğ¹", "Sentetik Tebliğ"],
+    ["SENTETİK HAKKINDA KARARNAME7", "SENTETİK HAKKINDA KARARNAME"],
+  ])("%s → %s", (ad, beklenen) => {
+    expect(imsizAd(ad)).toBe(beklenen);
+  });
+
+  it("adın kendi numarası kalır", () => {
+    const adlar = ["İTHALATTA GÖZETİM TEBLİĞİ (TEBLİĞ NO: 2026/1)", "İthalat Tebliği 2026/1", "Sentetik Tebliğ No: 5", "TEBLİĞ2026/1", "TEBLİĞ5/1", "TEBLİĞ2026", "TEBLİĞ 12", "MİLLİ EMLAK GENEL TEBLİĞİ (4)", "TEBLİĞ1.2", "TEBLİĞ2-3", "PAY TEBLİĞİ (VII-128.1)", "COVID19 YÖNETMELİĞİ", "E12 YÖNETMELİK", "KATEGORİ3 TEBLİĞİ", "SAYILI1 YÖNETMELİK", "TEBLİĞ1A"];
+    for (const ad of adlar) expect(imsizAd(ad), ad).toBe(ad);
+  });
+
+  it("uzun girdide süre doğrusaldır", () => {
+    const bas = performance.now();
+    for (const oge of ["YÖNETMELİĞİ", "YÖNETMELİĞİ1", "YÖNETMELİĞİ1 ", "1", "TEBLİĞ1/"]) imsizAd(oge.repeat(200_000 / oge.length));
+    expect(performance.now() - bas).toBeLessThan(1_000);
+  });
+});
+
 describe("ayniMevzuatMi", () => {
+  it("ada ya da sayfanın başlığına ayraçsız yapışan dipnot numarası mevzuatı değiştirmez; iki numara ayrıysa kanıt yoktur", () => {
+    const [ad, govde] = ["SENTETİK USULLER YÖNETMELİĞİ", "\nBİRİNCİ BÖLÜM\nMADDE 1 – (1) Bir."];
+    expect(ayniMevzuatMi(ad, `${ad}1${govde}`)).toBe(true);
+    expect(ayniMevzuatMi(`${ad}1`, ad + govde)).toBe(true);
+    expect(ayniMevzuatMi(`${ad}1`, `${ad}1${govde}`)).toBe(true);
+    expect(ayniMevzuatMi(`${ad}1`, `${ad}2${govde}`)).toBe(false);
+    expect(ayniMevzuatMi("SENTETİK TEBLİĞ (TEBLİĞ NO: 2026/1)", `SENTETİK TEBLİĞ (TEBLİĞ NO: 2026/2)${govde}`)).toBe(false);
+    expect(ayniMevzuatMi(ad, `${ad}1/2${govde}`)).toBe(false);
+  });
+
   it("şapka, büyük harf ve satır sonu ayırmaz", () => {
     expect(ayniMevzuatMi("RESMÎ İLÂN YÖNETMELİĞİ", "\nResmi\nİlan   Yönetmeliği\nMadde 1 – …")).toBe(true);
   });
@@ -182,6 +217,12 @@ describe("metinSec", () => {
       gov: { tarih: "2025-05-24", sayi: "32909" },
       bedesten: { tarih: "2024-08-10", sayi: "32628" },
     });
+  });
+
+  it("eldeki metnin notunda yıl ileri yazılmışsa sonraki doğru metin eski sayılmaz", () => {
+    const ILERI = "(Değişik:RG-10/8/2026-32628)";
+    expect(metinSec(AD, metin(AD, [ILERI]), metin(AD, [ESKI, YENI]), BUGUN)).toMatchObject({ secilen: "mevzuat_gov", neden: "yeni", gov: { tarih: "2025-05-24" }, bedesten: null });
+    expect(metinSec(AD, metin(AD, [ILERI]), metin(AD, [ILERI, YENI]), BUGUN)).toMatchObject({ secilen: "mevzuat_gov", neden: "yeni" });
   });
 
   it("son değişiklik aynıysa ve hiç değişmemişse de mevzuat.gov.tr okunur", () => {

@@ -310,8 +310,8 @@ export function dipnotNotlari(tanim: string, o?: EkOkuyucu): Aday[] {
     } else if (!DEGISTIRILEN_KANUN.test(parca) && !eskiKaynak) {
       tur = fiil !== undefined ? fiilTuru(fiil[1]!) : FIILI_SONRAKIYLE.test(parca) || (sonrakiTur === "degisik" && SEKLINDE_SONRAKI.test(parca)) ? sonrakiTur : null;
     }
-    // Ne yaptığı okunamayan düzenleme sessiz kalmaz: `birinci fıkrası … 6000 sayılı Kanunla, ikinci fıkrası ise …`.
-    if (tur === null && (eskiKaynak ? fiil !== undefined : sonraki < ortulu.length && !DEGISTIRILEN_KANUN.test(parca) && o?.yapan.test(parca) === true)) eksik = true;
+    // Ne yaptığı okunamayan düzenleme sessiz kalmaz: `birinci fıkrası … 6000 sayılı Kanunla, ikinci fıkrası ise …`, `… 6000 sayılı Kanunla eklenen haliyle “A” şeklinde, …`.
+    if (tur === null && (eskiKaynak ? fiil !== undefined || FIILI_SONRAKIYLE.test(parca) || SEKLINDE_SONRAKI.test(parca) : sonraki < ortulu.length && !DEGISTIRILEN_KANUN.test(parca) && o?.yapan.test(parca) === true)) eksik = true;
     // Tarihçe her fiili ayrı işlem sayar: `… şeklinde değiştirilmiş ve ikinci fıkrasına … eklenmiştir`.
     const cokFiilli: boolean = o !== undefined && g[4] !== undefined && tur !== null && fiiller.length > 1;
     [sonraki, sonrakiTur] = [g.index, cokFiilli ? fiilTuru(fiiller[0]![1]!) : tur];

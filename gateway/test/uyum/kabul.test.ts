@@ -104,6 +104,11 @@ const kimlikCoz = (id: string): string => {
 const karsilastirilabilir = (id: string): boolean => KATALOGDAKI_KIMLIKLER.has(kimlikCoz(id)) || !ODEME_BEKLEYEN.has(id);
 const beklenenKimlikler = (ids: readonly string[]): string[] => ids.filter(karsilastirilabilir).map(kimlikCoz).sort();
 
+// --- bağımsız beklentisi henüz yazılmamış kurallar --------------------------------------------------------------------------------------
+// Fikstürdeki beklentiyi motoru ve kuralı yazan ajan kurmaz (FARK KURALI). Yeni kuralın beklentisini bağımsız inceleme yazana kadar kimliği burada durur ve U1'in «fazla» sayımına girmez.
+// Beklenti fikstüre girince aşağıdaki sağlık testi kırılır ve kimlik buradan silinir. 28. turun sekiz kuralının beklentisi 28 Aralık 2026'da girdi: liste boştur.
+const BAGIMSIZ_BEKLENTISI_YOK: ReadonlySet<string> = new Set<string>([]);
+
 // --- yardımcılar -------------------------------------------------------------------------------------------------------------------
 
 const sirali = <T extends string>(xs: Iterable<T>): T[] => [...xs].sort();
@@ -228,6 +233,14 @@ describe("kabul: fikstür ve katalog", () => {
     expect(eksikler).toEqual([]);
   });
 
+  test("beklentisi bekleyen kural listesi bayatlamaz: her kimlik katalogda, bağımsız incelemesi yapılmamış (kaynak_dogrulandi) ve fikstürde hiç geçmiyor", () => {
+    const fiksturde = new Set(PROFIL_ORNEKLERI.flatMap((o) => [...o.beklenen.yukumlulukler, ...Object.keys(o.beklenen.kosullu), ...o.beklenen.olmamali, ...Object.keys(o.beklenen.belirsiz)]));
+    for (const kimlik of BAGIMSIZ_BEKLENTISI_YOK) {
+      expect(KATALOG.kurallar.find((k) => k.kimlik === kimlik)?.durum, kimlik).toBe("kaynak_dogrulandi");
+      expect(fiksturde.has(kimlik), `${kimlik}: beklentisi yazılmış, listeden silin`).toBe(false);
+    }
+  });
+
   test("taslak kural beklenmez: beklenen kümelerde ve belirsizde taslak kimlik yok", () => {
     const taslaklar = new Set([...PROFIL_FIKSTURU.taslak_kurallar_beklenmez, ...TASLAK_KIMLIKLER]);
     const bulunan: string[] = [];
@@ -255,7 +268,7 @@ describe("U1: beklenen kural kümeleri birebir", () => {
 
     t(`${o.kimlik}: yukumlulukler kümesi = beklenen (belirsiz hariç)`, () => {
       const d = degerlendir(o);
-      const gercek = sirali(d.yukumlulukler.map((r) => r.kimlik).filter((id) => !belirsizler().has(id)));
+      const gercek = sirali(d.yukumlulukler.map((r) => r.kimlik).filter((id) => !belirsizler().has(id) && !BAGIMSIZ_BEKLENTISI_YOK.has(id)));
       const beklenen = beklenenKimlikler(o.beklenen.yukumlulukler);
       const fazla = gercek.filter((id) => !beklenen.includes(id));
       const eksik = beklenen.filter((id) => !gercek.includes(id));
@@ -269,7 +282,7 @@ describe("U1: beklenen kural kümeleri birebir", () => {
 
     t(`${o.kimlik}: kosullu kimlikleri ve netleştiren alanlar = beklenen (belirsiz hariç)`, () => {
       const d = degerlendir(o);
-      const gercek = new Map(d.kosullu.filter((r) => !belirsizler().has(r.kimlik)).map((r) => [r.kimlik, sirali(r.netlestiren_alanlar)]));
+      const gercek = new Map(d.kosullu.filter((r) => !belirsizler().has(r.kimlik) && !BAGIMSIZ_BEKLENTISI_YOK.has(r.kimlik)).map((r) => [r.kimlik, sirali(r.netlestiren_alanlar)]));
       const beklenen = new Map(
         Object.entries(o.beklenen.kosullu)
           .filter(([id]) => karsilastirilabilir(id))
@@ -658,14 +671,16 @@ describe("yer: örnek profillerde tam kayıt sayısı azalmaz", () => {
   // [varsayılan, isaretci: false, veri yeri sorusu]. Yanıt YANIT_BAYT_HEDEFI ile sınırlıdır; sığmayan kuralın yalnız başlığı döner ve ajan yükümlülüğün metnini görmez.
   // Sığmayan uzun kural atlanıp sonraki yazıldığı için yanıt hedefe yakın dolar: kısa bir not bile bir kaydı düşürebilir. Sayı azalırsa önce metin kısalır; yine sığmıyorsa sayı nedeniyle birlikte değişir.
   // Artarsa tablo güncellenir.
+  // 28. tur: sekiz yeni kural (pazaryeri, abonelik, ödeme, MASAK) dönen her profile kural başına ≈ 430 bayt özet ekler; başlıklar ve kimlikler kısaltıldı, yine sığmayan kayıtların sayısı aşağıda değişti.
+  // Onayı düşen kural bu sayıları değiştirir (on bir kural inceleme beklerken p01 [2, 3, 2], p07 [1, 1, 1], p18 [1, 1, 0] idi). Ölçüldü: pay durumundur, metnin uzaması hiçbir kaydı düşürmedi.
   const EN_AZ: Record<string, readonly [number, number, number]> = {
-    "p01-yerel-magaza-tr": [3, 2, 2], // [2, 3, 2] idi: ikincisinde öncelikli `kvkk.imha.sebeplerin_ortadan_kalkmasi` (3,9 KB) sığdı, iki kısa kural özete indi
+    "p01-yerel-magaza-tr": [3, 2, 2], // ilk ikisi yer değiştirebilir: öncelikli `kvkk.imha.sebeplerin_ortadan_kalkmasi` (3,9 KB) sığar ya da sığmaz, kısa kurallar buna göre yer bulur
     "p02-magaza-yurtdisi-standart-sozlesme": [2, 2, 1],
-    "p03-b2c-pazaryeri": [1, 1, 1],
-    "p04-b2b-tedarik-platformu": [2, 1, 1],
+    "p03-b2c-pazaryeri": [1, 1, 0], // 28. tur: [1, 1, 1] idi
+    "p04-b2b-tedarik-platformu": [1, 1, 1], // 28. tur: [2, 1, 1] idi
     "p05-saglik-randevu-yurtdisi-acik-riza": [3, 4, 3],
     "p06-grup-ik-platformu-bcr": [2, 2, 4],
-    "p07-mobil-oyun-taahhutname": [2, 2, 1],
+    "p07-mobil-oyun-taahhutname": [1, 2, 1], // 28. tur: [2, 2, 1] idi
     "p08-sosyal-forum-push-log-yok": [2, 2, 2],
     "p09-wifi-hotspot-operatoru": [2, 2, 2],
     "p10-prototip-kisisel-veri-bilinmiyor": [3, 3, 4], // 4'tü: yer açılınca öncelikli `kvkk.ilgili_kisi.haklar` (6,6 KB) sığdı, arkasındaki iki kısa kural alan grubuna indi
@@ -674,9 +689,9 @@ describe("yer: örnek profillerde tam kayıt sayısı azalmaz", () => {
     "p13-kamu-yazilim-tedarikcisi-isleyen": [3, 3, 2],
     "p14-kamu-vatandas-portali-sorumlu": [2, 2, 4],
     "p15-anonim-acik-veri-api": [3, 3, 3],
-    "p16-banka-mobil-sube": [3, 3, 2],
+    "p16-banka-mobil-sube": [2, 2, 1], // 28. tur: [3, 3, 2] idi
     "p17-banka-hizmet-saglayicisi-isleyen": [2, 2, 2],
-    "p18-odeme-ve-e-para-kurulusu": [2, 2, 2],
+    "p18-odeme-ve-e-para-kurulusu": [1, 1, 1], // 28. tur: [2, 2, 2] idi
     "p19-psp-kullanan-fintech": [2, 2, 2],
     "p20-kritik-altyapi-yazilim-tedarikcisi": [4, 4, 3],
   };

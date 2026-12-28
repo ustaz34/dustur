@@ -27,6 +27,11 @@ const TABAN = "https://kararlar.uyusmazlik.gov.tr/";
 const KABUL = { accept: "text/html,application/xhtml+xml;q=0.9" };
 /** Listenin bir sayfasındaki satır (ölçüldü). */
 const SAYFA_SATIRI = 20;
+/**
+ * Form aramasının (POST) süre sınırı: sitenin kelime araması yavaştır (26–27 Aralık 2026'da iki istek birlikte 12–26 sn; 28 Aralık'ta POST üç denemede de 20 sn'yi aştı). Form sayfası ve kova beklemesiyle (5 sn) işlem
+ * sınırının (`cagir.ts`, 45 sn) altında kalır. Liste, belge ve form sayfası 20 sn'de kalır; `toplu_sorgu`da arama da (`toplu/pay.ts`).
+ */
+const ARAMA_ZAMAN_ASIMI_MS = 35_000;
 /** Formun durumunu taşıyan gizli alanlar; biri eksikse sunucu aramayı çalıştırmaz. */
 const GIZLI_ALANLAR = ["__VIEWSTATE", "__VIEWSTATEGENERATOR", "__EVENTVALIDATION"] as const;
 /** Gövdenin arama alanı → sitenin arama kapsamı. */
@@ -177,7 +182,7 @@ async function ara(istemci: KaynakIstemcisi, govde: Record<string, unknown>): Pr
   const durum = formDurumu(liste.metin);
   const once = sayfaOku(liste.metin);
   const form = new URLSearchParams({ ...durum, txtSearch: aranan, btnSearch: "Ara", rblSearchScope: KAPSAMLAR[alan] });
-  const yanit = await istemci.metinAl("POST", TABAN, { islem: "ara", govde: form.toString(), basliklar: { ...KABUL, "content-type": "application/x-www-form-urlencoded" }, yonlendirmeAzami: 0 });
+  const yanit = await istemci.metinAl("POST", TABAN, { islem: "ara", govde: form.toString(), basliklar: { ...KABUL, "content-type": "application/x-www-form-urlencoded" }, yonlendirmeAzami: 0, zamanAsimiMs: ARAMA_ZAMAN_ASIMI_MS });
   const s = sayfaOku(yanit.metin);
   if (s.ogeler.length === 0) {
     if (!bulunamadiMi(yanit.metin)) ekle(s.uyarilar, "ayristirma_kaymasi_olasi"); // «sonuç yok» ile kayma ayırt edilemez

@@ -1478,7 +1478,7 @@ describe("uyarı kümesi", () => {
     ab.env = envKur({ ARSIV_SOGUK: secici(SOGUK, () => "askida") });
     kaydet(await arsivAra(ab, { metin: null, kunye }, 150)); // soguk_zaman_asimi
     ab.env = envKur({});
-    kaydet(await arsivAra(ab, { metin: null, kunye: { esas_no: "2023/101" } })); // soguk_desteklenmiyor
+    kaydet(await arsivAra(ab, { metin: null, kunye: { tarih_bas: "2024-01-01" } })); // soguk_desteklenmiyor
     kaydet(await arsivAra(ab, { metin: null, tur: "rg", kunye })); // atlandi/soguk_tur
     for (let i = 0; i < SOGUK_KUNYE_AZAMI + 2; i++) await kunyeEkle(kunyeSatiri(i, { esas_no: "2023/101", karar_no: `2024/${300 + i}` }));
     kaydet(await arsivAra(ab, { metin: null, kunye })); // kesildi/soguk
@@ -1516,14 +1516,14 @@ describe("soguk kunye kolu", () => {
     await kunyeEkle(kunyeSatiri(1));
     const { db, sorgular } = izle(SOGUK);
     ab.env = envKur({ ARSIV_SOGUK: db });
-    // Dairesiz esas/karar numarası dizin kullanamaz: soğuk kol atlanır, uyarı yazılır, diğer kollar çalışır.
-    const s = await arsivAra(ab, { metin: "kira bedelinin tespiti", kunye: { esas_no: "2023/101" } });
+    // Tek uçlu tarih dizin kullanamaz: soğuk kol atlanır, uyarı yazılır, diğer kollar çalışır.
+    const s = await arsivAra(ab, { metin: "kira bedelinin tespiti", kunye: { tarih_bas: "2024-01-01" } });
     expect(sorgular).toEqual([]);
     expect(s.sogukKunyeler).toEqual([]);
     expect(s.uyarilar).toEqual(["arsiv_kolu_atlandi/soguk_desteklenmiyor"]);
     expect(s.isabetler.length).toBeGreaterThan(0);
-    // Tek uçlu tarih, geçersiz tarih de desteklenmez.
-    for (const kunye of [{ tarih_bas: "2024-01-01" }, { daire: "3. HD", tarih_bas: "2024-13-45" }, { karar_no: "2024/201" }]) {
+    // Yalnız kaynak, geçersiz tarih de desteklenmez.
+    for (const kunye of [{ source: "yargitay" }, { daire: "3. HD", tarih_bas: "2024-13-45" }, { karar_no: "2024/201", tarih_bas: "2024-13-45" }]) {
       expect((await arsivAra(ab, { metin: null, kunye })).uyarilar).toEqual(["arsiv_kolu_atlandi/soguk_desteklenmiyor"]);
     }
     expect(sorgular).toEqual([]);

@@ -15,6 +15,7 @@ import { adYazimi, aramaIfadesi, arananSozcukler, ifadeTerimleri, islecleri } fr
 import { gomuluJson } from "./gomulu-json";
 import { KANUN_ADLARI, KISALTMASI_ORTAK_KANUNLAR, kucukKanunNolari, ONCEKI_KANUNLAR, ORTAK_KISALTMALAR, type KanunAdi } from "./kanun-adlari";
 import { BEDESTEN_TUR_ID, bedestenTurId, mulgaAsilTuru, turOkunamadi, type MulgaAsilTuru } from "./mevzuat-turleri";
+import { KURULLAR, OBUR_KURUMLAR, type KurumAdi } from "./kurum-adlari";
 import { kanunSirasi } from "./ortak-numarali-kanunlar";
 import type { MevzuatKunye } from "./tipler";
 import { trBuyuk, trKucuk } from "./turkce";
@@ -1062,6 +1063,47 @@ export function ortakKisaltmalar(metin: string): string[] {
     ...(kanunlar!.length === 0 ? [] : [`birden çok kanunun kısaltması: ${kanunlar!.join(", ")}; numarasını yazın`]),
     ...(kurumlular!.length === 0 ? [] : [`kanunun da kurumun da kısaltması: ${kurumlular!.join(", ")}; kanunsa numarasını yazın`]),
   ];
+}
+
+/** `I` ile `İ` bir sayılır (`KIK`, `GIB`); öbür Türkçe harfler sayılmaz: `yok` YÖK değildir. */
+const kurumAnahtari = (s: string): string => trBuyuk(s).replaceAll("İ", "I");
+/** `kanunun`: kısaltma bir kanunun da kısaltmasıdır. */
+const KURUMLAR: ReadonlyMap<string, KurumAdi & { kanunun: boolean }> = new Map(
+  [...KURULLAR, ...OBUR_KURUMLAR].map((k) => [kurumAnahtari(k.kisaltma), { ...k, kanunun: TABLO.has(tabloAnahtari(k.kisaltma)) || COK_ANLAMLI.has(tabloAnahtari(k.kisaltma)) }]),
+);
+/** Sözcük, kesme işaretli eki ve ardındaki `Kurulu` ya da `Kurumu` (`KVKK Kurulu`: adın kendisindedir). */
+const KURUM_SOZU = /(?<![\p{L}\p{N}])(\p{L}{3,5})(?:['’]\p{L}+)?(?![\p{L}\p{N}])(?: +(kuru[lm]u?)(?![\p{L}\p{N}]))?/giu;
+
+/** `ifade`: kısaltmaları açılmış yazım. `kalan`: kısaltmalar çıkarılmış yazım. `acilan`: `«MASAK» = Mali Suçları Araştırma Kurulu`. */
+export type KurumAcilimi = { ifade: string; kalan: string; acilan: string };
+
+/**
+ * İfadedeki kurum kısaltmaları açık adıyla; yoksa `null`. Kaynağın adlarında kurum açık adıyla yazar (`Mali Suçları Araştırma Kurulu Genel Tebliği`), ad araması kısaltmayı onunla eşlemez. Kanunun da kısaltması olan (`KVKK`, `SPK`,
+ * `KİK`) ancak ardında kurum sözü varsa kurumdur (`KURUMUN`). Açık ad ifadede zaten yazılıysa kısaltma yalnız çıkar: `Mali Suçları Araştırma Kurulu (MASAK) Genel Tebliği`.
+ */
+export function kurumAcilimi(yazilan: string): KurumAcilimi | null {
+  const metin = yazilan.normalize("NFC");
+  const duz = sade(metin);
+  const yazili = new Set([...KURUMLAR.values()].filter((k) => [k.ad, k.kurum ?? k.ad].some((a) => duz.includes(sade(a)))));
+  const acilan = new Set<string>();
+  const cevir = (yaz: (k: KurumAdi & { kanunun: boolean }, soz: string | undefined) => string): string =>
+    metin
+      .replace(KURUM_SOZU, (eslesen: string, kisaltma: string, soz: string | undefined, yer: number) => {
+        const kurum = KURUMLAR.get(kurumAnahtari(kisaltma));
+        if (kurum === undefined) return eslesen;
+        if (kurum.kanunun && soz === undefined && !KURUMUN.test(sade(/^[^\p{L}\p{N}]*(\p{L}+)/u.exec(metin.slice(yer + eslesen.length, yer + eslesen.length + 40))?.[1] ?? ""))) return eslesen;
+        return yaz(kurum, soz);
+      })
+      .replace(/\(\s*\)/gu, " ")
+      .replace(/ {2,}/gu, " ")
+      .trim();
+  const ifade = cevir((k, soz) => {
+    const ad = soz !== undefined && /^kurul/iu.test(soz) ? k.ad : (k.kurum ?? k.ad);
+    acilan.add(`«${k.kisaltma}» = ${ad}`);
+    if (yazili.has(k)) return "";
+    return soz === undefined || /Kuru[lm]u$/u.test(ad) ? ad : `${ad} ${soz}`;
+  });
+  return acilan.size === 0 ? null : { ifade, kalan: cevir(() => ""), acilan: [...acilan].join(", ") };
 }
 
 /** İfade adlarda ya da belge metinlerinde bulunamadıysa ne yazılacağı. `numarayla`: aranan tür `mevzuat_no`suyla anılır. Boş: ifadenin yazımında kaynağın tanımayacağı bir şey yok. */

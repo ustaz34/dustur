@@ -276,6 +276,20 @@ describe("durum ve yeni: eksik kalan her şey başta söylenir", () => {
     expect((await kur(tamam("durum", { projeler: [] })).cagir({ islem: "durum" })).notlar).toEqual([expect.stringContaining("kayıtlı proje yok")]);
   });
 
+  // Canlıda görüldü: durum 6, aynı günkü haftalık haber 2 yazıyordu; ajan bunu çelişki sandı.
+  test("metni okunamayan kalem sayısı ile haftalık haberin kalem sayısı adlarıyla ayrılır", async () => {
+    const d = durumla({ okunamayan: 6 });
+    const [not] = (await kur(tamam("durum", { projeler: [d] })).cagir({ islem: "durum" })).notlar;
+    expect(not).toMatch(/^6 gazete kaleminin metni okunamadı/);
+    expect(not).toContain("bugüne kadarki bütün kalemler; haftalık okunamayanlar haberi yalnız son haftanın, izlenen satırlarla eşleşmeyen kalemlerini yazar");
+    const kalem = (gun: string) => ({ gun, baslik: "Karar Sayısı: 1", resmi_link: "https://ornek.invalid/1" });
+    const haftalik = haber(9, {}, { id: "okunamayan:2026-W52:p1", asama: "okunamayanlar", olaylar: [], kalemler: [kalem("2026-12-22"), kalem("2026-12-23")] });
+    const oku = async (h: SiraliHaber[], durum: Durum) => (await kur(tamam("yeni", sayfa(h, { durum }))).cagir({ islem: "yeni", proje: PROJE })).notlar.join("\n");
+    const beklenen = "asama değeri okunamayanlar olan haber son haftanın, izlenen satırlarla eşleşmeyen kalemlerini yazar; durum'daki okunamayan ise bugüne kadar metni okunamayan bütün kalemlerdir";
+    expect(await oku([haftalik], d)).toContain(beklenen);
+    expect(await oku([haber(4)], d)).not.toContain(beklenen);
+  });
+
   test("«yeni haber yok» yalnız takip çalışıyorsa ve okunmayı bekleyen kalem yoksa yazar", async () => {
     const oku = async (d: Durum) => (await kur(tamam("yeni", sayfa([], { durum: d }))).cagir({ islem: "yeni", proje: PROJE })).notlar.join("\n");
     expect(await oku(DURUM)).toBe("yeni haber yok; gazete en son 2026-12-27 günü okundu");

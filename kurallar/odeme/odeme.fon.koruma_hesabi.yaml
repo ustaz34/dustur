@@ -1,0 +1,92 @@
+# Kapsam notu: tetik, izin ve saklama kurallarıyla aynıdır (6493 m.12/2 istisnaları ile bankalar dışarıda kalır).
+kimlik: odeme.fon.koruma_hesabi
+surum: 2
+baslik: "Müşteri fonlarının ayrı izlenmesi ve koruma hesabı"
+alan: odeme
+tetik:
+  tum:
+    - herhangi:
+        - odeme_hizmeti_sunma: true
+        - elektronik_para_ihraci: true
+    - degil:
+        sektor: bankacilik
+yukumluluk: >
+  Ödeme kuruluşunun ödeme hizmetini gerçekleştirmek için aldığı fonlar ile elektronik para kuruluşunun elektronik para
+  karşılığında topladığı fonlar korunur (m.22/1). Ödeme fonu (müşteri adına alınmış, henüz alıcıya ya da alıcının
+  ödeme hizmeti sağlayıcısına ödenmemiş para; alınırken alıcısı belli olmayan fon da buna girer) öbür fonlardan ayrı
+  izlenir, yalnız ödeme işlemi için kullanılır ve teminat gösterilemez (tr://yonetmelik/39080/m34). Alındığı günü
+  izleyen iş günü saat 16.30'da (yarım iş gününde 12.00'de) hâlâ ödenmemiş tutar, bir bankada kuruluş adına açılan ve
+  yalnız bu fonların korunmasına ayrılan ödeme fonları koruma hesabına yatırılır (Yönetmelik m.34/3; saatler RG
+  19/3/2026-33201 ile değişti). Elektronik para kuruluşu, elektronik para karşılığında topladığı fonu bankada ayrı bir
+  hesaba aktarır (m.20/3): elektronik para koruma hesabına, tedavüldeki elektronik para tutarına girdiği iş gününün
+  sonuna kadar olmak üzere mümkün olan en kısa sürede; ödeme aracıyla ya da insansız hizmet noktasından alınan fonu
+  ise kuruluşun hesabına geçtiğinde ya da başka biçimde kullanımına hazır olduğunda, her durumda elektronik paranın
+  ihracından itibaren beş iş gününü geçmeden (Yönetmelik m.35/1–2). Bu fon da ayrı izlenir, başka amaçla kullanılamaz
+  ve teminat gösterilemez (Yönetmelik m.35/4); elektronik para için alınan ücret ve komisyon ayrı tahsil edilir,
+  koruma hesabına yansıtılmaz (Yönetmelik m.35/8). Elektronik para kuruluşunun elektronik parayla yapılanlar dışındaki
+  ödeme hizmetleri için aldığı fon, ödeme fonunun usulüyle korunur (Yönetmelik m.34, 35/5). Kayıtlar her müşterinin
+  fonunu ayrı ayrı gösterir (anonim ön ödemeli araçta bu aranmaz); her iş günü, önceki iş gününün kayıtları banka
+  ekstresiyle karşılaştırılır; önemli uyumsuzluk TCMB'ye (Kanundaki adıyla Banka) derhâl bildirilir (Yönetmelik
+  m.34/5–6, 35/4, 35/6). Koruma hesabındaki bakiye, yabancı para hesapları dışında, aynı bankada gecelik vadeyle
+  nemalandırılabilir: anaparanın korunması esastır, yalnız düşük riskli ve likit varlık kullanılır, anapara ve net
+  nema ertesi iş günü koruma hesabına döner; faaliyet izni geçici olarak durdurulmuşsa nemalandırılamaz. Nemalandırma
+  süresince fon hiçbir amaçla kullanılamaz, kuruluş hemen yapması gereken ödemeler için yeterli fon bulundurur
+  (Yönetmelik m.36/A; RG 19/3/2026-33201 ile eklendi). Kuruluşun tasfiyesi ya da izninin iptali gibi bir durumda bu
+  fonlar ve hesaplar, başka kanunlardaki önceliklere bakılmaksızın fon sahiplerinin haklarını karşılamak için
+  kullanılır; hakların karşılanmasından kuruluş sorumludur (m.22/3). Kuruluş TCMB'de teminat da bulundurur; miktarı
+  hizmete, müşteri ve temsilci sayısına göre değişir (Yönetmelik m.36); yalnız hesap bilgisi hizmeti sunan kuruluşta
+  asgari teminat yerine mesleki sorumluluk sigortası da yeter (Yönetmelik m.33/9). Fon almadan verilen hizmette (ör.
+  hesap bilgisi hizmeti) yatırılacak ödeme fonu oluşmaz. Kural izinli kuruluşun görevini anlatır; izin şartı
+  odeme.izin.odeme_hizmeti_tcmb_izni ve odeme.izin.elektronik_para_ihraci_izni kurallarındadır. Lisanslı bir ödeme
+  hizmeti sağlayıcısının hizmetini kendi satışlarının tahsilatı için kullanan mağaza ya da yazılım projesi ödeme
+  hizmeti sunmuş olmaz (odeme_hizmeti_sunma: false). Bankalar (5411 kapsamında, sektor: bankacilik) bu kuralın kapsamı
+  dışındadır: m.22/1 yalnız ödeme kuruluşu ile elektronik para kuruluşunu sayar, Yönetmelik de 34 ila 36/A maddelerini
+  bankalara uygulanacaklar arasında saymaz (Yönetmelik m.83/2). Posta ve Telgraf Teşkilatı Anonim Şirketi de bu
+  maddelerin dışında tutulmuştur (Yönetmelik m.83/1). Elektronik para fonunu ayrı hesaba aktarmamak dâhil m.20'ye
+  aykırı davranan elektronik para kuruluşunun görevlileri ve ilgili kişileri bir yıldan üç yıla kadar hapis ve beş bin
+  güne kadar adli para cezasıyla cezalandırılır (m.34/1). Koruma ve gözetimiyle yükümlü olduğu parayı kendisinin ya da
+  başkasının zimmetine geçiren ortak, yönetici, mensup, görevli ya da bunlar adına hareket eden kişi altı yıldan on
+  iki yıla kadar hapis ve beş bin güne kadar adli para cezasıyla cezalandırılır (m.36/1). Kanundaki ayrı cezası
+  olmayan öbür aykırılıklarda kuruluşa idari para cezası verilir (m.27/1; Kanunda yazan tutar 40.000–900.000 TL, her
+  yıl yeniden değerleme oranında artar: 5326 m.17/7; menfaat ya da zarar varsa onun en az iki katı).
+parametreler: []
+dayanaklar:
+  - tr_uri: "tr://kanun/6493/m22/f1"
+    tertip: "5"
+    alinti: "Ödeme kuruluşu tarafından ödeme hizmetinin gerçekleştirilmesi amacıyla alınan fonlar ile elektronik para kuruluşunun elektronik para ihracı karşılığında topladığı fonlar Bankaca çıkarılacak yönetmelikle belirlenecek usul ve esaslar çerçevesinde korunur."
+    metin_sha256: "ea8c1a2ead19902762f634356d7eca1c7a62eb2ad3e9e8745b74fea632451b01"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6493/m20/f3"
+    tertip: "5"
+    alinti: "Elektronik para kuruluşu, elektronik para ihracı karşılığında topladığı fonları 5411 sayılı Kanunda tanımlanan bankalar nezdinde açılacak ayrı bir hesaba aktarmak zorundadır."
+    metin_sha256: "e23ce86b8ae6e06c2f54b2a02510ac89ea2d78926fc777200a51a3edb2e83e93"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6493/m22/f3"
+    tertip: "5"
+    alinti: "Ödeme ve elektronik para kuruluşları, fon sahiplerinin haklarının tazmin edilmesinden sorumludur."
+    metin_sha256: "ea8c1a2ead19902762f634356d7eca1c7a62eb2ad3e9e8745b74fea632451b01"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6493/m34/f1"
+    tertip: "5"
+    alinti: "20 nci maddesinde yer alan hükümlere aykırı hareket eden elektronik para kuruluşunun görevlileri ve ilgili kişileri bir yıldan üç yıla kadar hapis ile beş bin güne kadar adli para cezası ile cezalandırılır."
+    metin_sha256: "1d8367111c9de9d8167eb16a259e8ec95365f884282e5f108f3692d92bccf5e0"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+  - tr_uri: "tr://kanun/6493/m36/f1"
+    tertip: "5"
+    alinti: "başkasının zimmetine geçiren bu Kanun kapsamındaki sistem işleticisi, ödeme kuruluşu ve elektronik para kuruluşu ortakları, yönetim kurulu başkan ve üyeleri, mensupları, bunlar adına hareket eden kişiler ile görevlileri, altı yıldan on iki yıla kadar hapis ve beş bin güne kadar adli para cezası"
+    metin_sha256: "41a9431bf6d68e4e30cddd5a507177b57ba5cf0e602a57d571498b688c028e47"
+    dogrulama_tarihi: 2026-12-15
+    dogrulama_kaynagi: arsiv_tohum
+durum: ajan_incelemeli
+ilgili:
+  - odeme.izin.odeme_hizmeti_tcmb_izni
+  - odeme.izin.elektronik_para_ihraci_izni
+  - odeme.kayit.yurt_ici_saklama
+veri_yeri_etkisi: null
+lisans_gerektirir: false
+celiski_taramasi: kismi
+celiski_notu: null

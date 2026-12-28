@@ -335,3 +335,16 @@ describe("sunucu yönergesi: örnekler anlattıkları işi ister", () => {
     expect(sonuc.isError ?? false, sonuc.content[0].text.slice(0, 200)).toBe(false);
   });
 });
+
+// Ajan sunucuyu «Düstur» adıyla arar; bağlantının adı başka olsa da (ör. `hukuk`) ad her araçta ve yönergenin ilk satırında görünmelidir (28 Aralık 2026, canlı).
+describe("ürün adı: ajanın gördüğü metinlerde Düstur", () => {
+  test("her_aracin_aciklamasi_Dustur_onekiyle_baslar", async () => {
+    const { tools } = await istemci.listTools();
+    expect(tools.length).toBe(23);
+    for (const t of tools) expect(t.description, t.name).toMatch(/^Düstur \(Türk hukuku\): \S/);
+  });
+
+  test("yonergenin_ilk_satiri_Dustur_adini_soyler", () => {
+    for (const arsiv of [true, false]) expect(sunucuYonergesi(manifestler, arsiv).split("\n")[0]).toMatch(/^Düstur/);
+  });
+});

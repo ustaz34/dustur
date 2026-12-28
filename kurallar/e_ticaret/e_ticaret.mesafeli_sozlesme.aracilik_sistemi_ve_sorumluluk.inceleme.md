@@ -3,7 +3,7 @@
 - İnceleyen: claude-sonnet-5-5 (2026-12-21); kuralı yazan: ayrı ajan (inceleyen kuralı yazandan bağımsızdır; yazarın raporu okunmadı)
 - Bakılan kaynaklar: bkz. `## Bakılan kaynaklar`
 
-Kural-ozeti: 37d13b5aca6929a8dd567a9276aef5d504811c76a8495880c42bc382d5ab8edf
+Kural-ozeti: 97fd3200dea34ff66e0fd244be348e04d2b17068f5680131458e92b240107d95
 
 ## Kapsam ve tetik
 
@@ -187,3 +187,44 @@ Metinde anılan ama dayanaklarda olmayan maddeler: 6502 m.11, 15, 49; Mesafeli S
 Bakılan kaynaklar: Mesafeli Sözleşmeler Yönetmeliği (`tr://yonetmelik/20237`), mevzuat.gov.tr'nin birleştirilmiş metni, 2026-12-28'de alındı; işlenmiş son değişiklik 24/5/2025-32909 (dipnot 4: yürürlük 1/1/2026); tamamı okundu. 10/8/2024-32628'e kadar işlenmiş önceki metin (2026-12-22'de kapıdan alındı) ile satır satır karşılaştırıldı: değişen yerler m.5/1-g ve k, m.12/4–5, m.13/3, m.15/1-ı, i, j ve k, dipnot 4 ve değişiklik tablosudur. Kanuna dayanan cümleler ve alıntılar değişmediği için 6502 bu turda yeniden okunmadı; `kural-dogrula` koşulmadı. Hiçbir siteye gidilmedi.
 
 Model: claude-opus-5-6 · Tarih: 2026-12-28
+
+## Bağımsız yeniden inceleme (surum 9)
+
+- İnceleyen: claude-opus-5-6 (2026-12-28); surum 9 metnini yazan ajandan ayrıdır. Yazarın raporu okunmadı.
+- Kapsam: surum 8'den sonra yalnız `yukumluluk` değişti: üç yıllık kayıt, kamu platformu ayrığı ve on yıllık süreye gönderme eklendi. Başka alanın değişmediği `5b7c1bd5` ile farkta görüldü. Kuralın bütünü de Kanunun ve Yönetmeliğin metniyle karşılaştırıldı.
+- İncelenen özet: `289f9dc92e115aad55f51f4d6218b7cc003c1adfcbebe4bcdd10af6e9d0b72fd` (`kurallar.mjs --ozet` çıktısı).
+- Sonuç: onay. Durum en çok `ajan_incelemeli` kalır; bu not hukuki görüş değildir ve hukukçu onayı yerine geçmez.
+
+Gerekçe:
+
+1. **Üç yıl aracıyı bağlar.** Mesafeli Sözleşmeler Yönetmeliği m.12/A-5 ve m.20/2 süreyi aracı hizmet sağlayıcıya, tüketicinin satıcı veya sağlayıcıyla yaptığı işlemlerin kaydı için koyar. Kural süreyi 6502 m.48/6-c'deki kayıt ödevine bağlıyor; ikisi aynı kayıttır.
+2. **Ayrık koşullarıyla yazılmış.** m.20/2'nin son cümlesi yalnız abonelik sözleşmesi için ve yalnız ortak kamu elektronik platformunda görevi satıcı veya sağlayıcıya verir. İki koşul da metindedir.
+3. **On yıl ayrıca işler.** 6563 m.11/3 aracı hizmet sağlayıcıyı da on yılla bağlar. Anılan kural `aracilik_hizmeti: true` olan her projede bu kuralla birlikte döner; üç yılın sonunda silme sonucu çıkmaz.
+4. **Tetik değişmedi.** Pazaryerinde döner; işletmeler arası pazaryerinde, mağazada, yazılım aboneliğinde, cüzdanda ve bankada dönmez. Tüketici satışı `false` yazılan ilan sitesinde de dönmez.
+
+Bloklamayan öneriler (uygulanırsa `surum` artar, özet değişir, inceleme yenilenir):
+
+1. (d) bendindeki iptal notu eskidi. 6502'nin 2026-12-28'de alınan resmî birleştirilmiş metni iptali 14 numaralı dipnotta yazıyor ve yürürlük gününü kesin veriyor: 2/3/2027. «yalnız ikincil kaynaklarla doğrulandı», «karar metni resmî kaynaktan açılmadı» ve «yaklaşık» sözleri buna göre yenilenmeli; aynı söz `celiski_notu`nda ve ikinci istisnanın özetinde de geçiyor. Karar metninin kendisi hâlâ okunmadı.
+2. «on yıllık süre ayrıca işler» yerine «iki süre de dolmadan silinmez» daha açıktır.
+
+Metinde anılan ama dayanaklarda olmayan maddeler: 6502 m.11, 15, 49; Mesafeli Sözleşmeler Yönetmeliği m.2, 5–8, 12, 12/A, 20. Bunlar değişirse kuralın parmak izi bunu göstermez.
+
+Bakılan kaynaklar: yerel CC0 tohum (commit `2dc6169aeac1`, görüntü tarihi 2026-12-15): 6502 m.48, 77; 6563 m.11. 6502'nin 2026-12-28'de alınan güncel metni (m.48 tohumla satır satır aynı). Mesafeli Sözleşmeler Yönetmeliği'nin aynı gün alınan resmî birleştirilmiş metni, son değişiklik 24/5/2025-32909; tamamı okundu. `kural-dogrula` ağsız koşu: DEĞİŞMEDİ. İçtihat taranmadı, `kismi` sürüyor. Hiçbir siteye gidilmedi.
+
+Model: claude-opus-5-6 · Tarih: 2026-12-28
+
+## Bağımsız yeniden inceleme (surum 10, ikinci tur)
+
+- İnceleyen: claude-sonnet-5-6 (2026-12-28); metni yazan ajandan ayrıdır. Yazarın raporu okunmadı.
+- İncelenen özet: `97fd3200dea34ff66e0fd244be348e04d2b17068f5680131458e92b240107d95` (`kurallar.mjs --ozet` çıktısı).
+- Karar (bu bölüm): **onay**. Durum en çok `ajan_incelemeli` kalır; bu not hukuki görüş değildir ve hukukçu onayı yerine geçmez.
+
+Surum 9'dan bu yana değişen: iptal notu, `celiski_notu`, istisna özeti ve «iki süre de dolmadan silinmez». İptal edilen ibare «…ile 11 inci…» ve yürürlük 2/3/2027 dipnot 14 ile aynı; dipnotun söylemediği şey söylenmiyor.
+
+Kuralın bütünü m.48/5–7 ve Mesafeli Sözleşmeler Yönetmeliği m.2, 5, 6, 11, 12, 12/A, 20 ile karşılaştırıldı; (a)–(f) bentleri, iki kısmî ayrık, üç yıllık kayıt ve abonelik ayrığı, iade masrafı doğru.
+
+Tetik (`aracilik_hizmeti` ve `b2c_satis`, ifade elle yürütüldü): tüketiciye satan pazaryeri döner; işletmeler arası pazaryeri dönmez; yalnız ilan sitesi döner, ilk cümle «sözleşme kurulmasına aracılık eden» koşulunu taşır; kendi mağazasında satan firma ve yazılım aboneliği satan firma dönmez; aracılığı olmayan cüzdan ve banka dönmez.
+
+Bloklamayan bulgular (Minor): Yönetmelik m.5/7 veri girişini aracı yaparsa «verilerin doğruluğundan» da sorumlu tutar; m.12/A-2 gelen talebin satıcıya derhâl iletilmesini, m.11/5 cayma beyanının ulaştığı teyidinin derhâl verilmesini ister. Üçü de metinde yok (metin m.12/A'ya gönderiyor).
+
+Bakılan kaynaklar: 6502 sayılı Kanunun 2026-12-28'de alınan resmî metni (m.3, 11, 15, 48, 49, 73/A, 77, geçici maddeler, dipnot 13–14); Mesafeli Sözleşmeler Yönetmeliği'nin resmî birleştirilmiş metni, son değişiklik 24/5/2025-32909 (tamamı). İçtihat ve Kurul kararı taranmadı; `celiski_taramasi: kismi` yalnız eldeki mevzuat metinleriyle yapılan karşılaştırmadır. Hiçbir siteye gidilmedi.

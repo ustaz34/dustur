@@ -7,6 +7,7 @@ import { ftsSorgusu, KOKLEYICI_SURUMU, kokMetin, normalMetin, SORGU_DURAK_SOZCUK
 import { DoktrinKunyesi, istanbulZamani, Tarih } from "../tipler";
 import { depoEksikleri, sonDepoAnahtari, type DepoDurumu } from "./depo-durumu";
 import { DOKTRIN_ONEKI, type DepoKaydi, type DoktrinDeposu, type EkDepo } from "./depo-tipi";
+import { ayniMakaleKumeleri, type MakaleKumesi } from "./tekil";
 import { ekDepoAnahtari, ekDepoOku, ekSuzgeci, OPENAIRE_DILIMLERI, OPENAIRE_KAYIT_AZAMI } from "./openaire";
 
 /** `basarisiz` doluysa `makaleler` boştur ve boşluk «makale yok» demek değildir. `tekSozle`: sondaki kaç makale konunun yalnız tek nadir sözcüğüyle geldi ve o sözcükler; yoksa yazılmaz. `eksik`: deponun eksiğini ya da eskiliğini söyleyen söz; tam ve taze depoda yazılmaz. */
@@ -16,8 +17,9 @@ type BaslikSozcugu = { sozcuk: string; kok: string };
 /**
  * `kokler`: başlığın kökleri, sözcük sırasıyla. `koktekiler`: kök → başlığında o kök geçen künyelerin sırası.
  * `sozcukler`: başlığın sözcükleri, aday oldukça dolar (hepsini baştan çıkarmak ilk aramayı ≈ 0,45 sn uzatıyordu).
+ * `kumeler`: dergi ve yıl → künye sırası → aynı makalenin birleşik künyesi; o dergi ve yıldan künye seçildikçe dolar.
  */
-type Dizin = { kunyeler: DoktrinKunyesi[]; kokler: string[]; koktekiler: Map<string, number[]>; sozcukler: (BaslikSozcugu[] | undefined)[]; tarih: string | null; durum: DepoDurumu };
+type Dizin = { kunyeler: DoktrinKunyesi[]; kokler: string[]; koktekiler: Map<string, number[]>; sozcukler: (BaslikSozcugu[] | undefined)[]; tarih: string | null; durum: DepoDurumu; kumeler: Map<string, Map<number, MakaleKumesi<DoktrinKunyesi>>> };
 
 const AZAMI_MAKALE = 5;
 /** Konunun en çok bu kadar başlıkta ve deponun en çok bu payında geçen sözcüğü nadirdir: tek başına yeter («ziynet alacağı» ile «Ziynet Eşyalarının İadesi»). Pay, küçük depoda her sözcük nadir sayılmasın diyedir. */
@@ -83,7 +85,7 @@ function dizinKur(depo: DoktrinDeposu, ekler: readonly (EkDepo & { dilim: string
   const gunu = (d: Pick<DoktrinDeposu, "toplanma_tarihi">): string | null => Tarih.safeParse(String(d.toplanma_tarihi).slice(0, 10)).data ?? null;
   const tarih = gunu(depo);
   const dilimler = new Map(ekler.map((e) => [e.dilim, gunu(e) ?? ""]));
-  return { kunyeler, kokler, koktekiler, sozcukler: [], tarih, durum: { tarih, eksikDergi: Array.isArray(depo.eksik_dergiler) ? depo.eksik_dergiler.length : null, dilimler } };
+  return { kunyeler, kokler, koktekiler, sozcukler: [], kumeler: new Map(), tarih, durum: { tarih, eksikDergi: Array.isArray(depo.eksik_dergiler) ? depo.eksik_dergiler.length : null, dilimler } };
 }
 
 function baslikSozcukleri(d: Dizin, i: number): BaslikSozcugu[] {
@@ -129,6 +131,33 @@ async function dizinAl(ab: ArsivBaglami): Promise<Dizin | null> {
   const dizin = dizinKur(depo, okunan);
   onbellek = { dizin, okundu: simdi, omur: okunan.length === ekler.length ? ONBELLEK_MS : EKSIK_ONBELLEK_MS };
   return dizin;
+}
+
+/**
+ * `i`. künyenin ait olduğu makale (`tekil.ts`). Depo ayda bir yazıldığı için ölçü aramada da uygulanır; dizin kurulurken bütün depoya uygulamak ilk aramayı ≈ 0,2 sn uzatıyordu.
+ * Sözleşmeye uymayan künye kümeye girmez: `undefined`.
+ */
+function makaleKumesi(d: Dizin, i: number): MakaleKumesi<DoktrinKunyesi> | undefined {
+  const { dergi, yil } = d.kunyeler[i]!;
+  const anahtar = JSON.stringify([dergi, yil]);
+  let obek = d.kumeler.get(anahtar);
+  if (obek === undefined) {
+    const siralar: number[] = [];
+    const uyanlar: DoktrinKunyesi[] = [];
+    d.kunyeler.forEach((k, j) => {
+      if (k.dergi !== dergi || k.yil !== yil) return;
+      const kunye = DoktrinKunyesi.safeParse(k);
+      if (!kunye.success) return;
+      siralar.push(j);
+      uyanlar.push(kunye.data);
+    });
+    d.kumeler.set(anahtar, (obek = new Map()));
+    for (const { kunye, sira } of ayniMakaleKumeleri(uyanlar)) {
+      const kume = { kunye, sira: sira.map((s) => siralar[s]!) };
+      for (const j of kume.sira) obek.set(j, kume);
+    }
+  }
+  return obek.get(i);
 }
 
 // --- konu -------------------------------------------------------------------------------------------------------
@@ -217,13 +246,15 @@ function makaleleriBul(dizin: Dizin, konu: string, azami: number): Pick<DoktrinA
   const sinir = Math.min(azami, AZAMI_MAKALE);
   const makaleler: DoktrinKunyesi[] = [];
   const tekler: string[] = [];
+  const verilen = new Set<MakaleKumesi<DoktrinKunyesi>>(); // aynı makale listede bir kez: ilk (en yüksek puanlı) künyesinin yerinde
   let elenen = 0;
   for (const [i, aday] of sirali) {
     if (!(makaleler.length < sinir)) break;
-    const kunye = DoktrinKunyesi.safeParse(kunyeler[i]); // sözleşmeye uymayan tek kayıt (ör. http linki) bütün yanıtı düşürmesin
-    if (!kunye.success) elenen++;
-    else {
-      makaleler.push(kunye.data);
+    const kume = makaleKumesi(dizin, i); // sözleşmeye uymayan tek kayıt (ör. http linki) bütün yanıtı düşürmesin
+    if (kume === undefined) elenen++;
+    else if (!verilen.has(kume)) {
+      verilen.add(kume);
+      makaleler.push(kume.kunye);
       if (!tutar(aday)) tekler.push(aday.nadir!);
     }
   }

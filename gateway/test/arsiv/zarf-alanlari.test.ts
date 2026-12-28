@@ -348,7 +348,7 @@ describe("Görev 13: kaynak_saglik arşiv bölümü (isteğe bağlı, geriye uyu
     tohum: null,
     takip: {
       son_gun: "2026-12-20",
-      son_ozet: { zaman: "2026-12-21T01:00:00.000Z", gun_ilk: "2026-12-20", gun_son: "2026-12-20", istek: 12, guncellenen: 3, bekleyen: 2, uyarilar: { takip_ogen_atlandi: 1 } },
+      son_ozet: { zaman: "2026-12-21T01:00:00.000Z", gun_ilk: "2026-12-20", gun_son: "2026-12-20", istek: 12, guncellenen: 3, tazelenen: 2, bekleyen: 2, uyarilar: { takip_ogen_atlandi: 1 } },
       bekleyen: 2,
       hatalar: { sayac: 2, atlanan: 1, bulunamayan: 0, kesilen: 0 },
       gunler_yok: ["2026-12-18"],
@@ -419,6 +419,7 @@ describe("Görev 13: kaynak_saglik arşiv bölümü (isteğe bağlı, geriye uyu
     ["kota kullanılanı negatif", { ...BOLUM, kota: { ...BOLUM.kota, r2_bayt: { kullanilan: -1, tavan: 2 } } }],
     ["gece alanı eksik", { ...BOLUM, gece_vektor: { imlec: 1, hata_sayaci: 0 } }],
     ["iş durumunda iç içe değer", { ...BOLUM, tohum: { durum: "tamam", ic: { x: 1 } } }],
+    ["takip tazelenen sayısı negatif", { ...BOLUM, takip: { ...BOLUM.takip, son_ozet: { ...BOLUM.takip.son_ozet, tazelenen: -1 } } }],
     ["takip uyarı sayısı negatif", { ...BOLUM, takip: { ...BOLUM.takip, son_ozet: { ...BOLUM.takip.son_ozet, uyarilar: { x: -1 } } } }],
   ])("geçersiz arşiv bölümü reddedilir (zod ve JSON Schema): %s", (_ad, bolum) => {
     const zarf = zarfKur([saglik({ arsiv: bolum })]);

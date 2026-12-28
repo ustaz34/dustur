@@ -543,6 +543,16 @@ describe("belgenin doğruluğu", () => {
   });
 });
 
+test("boşluksuz tutar zinciri taşıyan satırın süresi boyla orantılıdır; tutarla biten satır yine kaydı bitirir", () => {
+  // Eski süre 160 bin karakterlik tek satırda 7,6 sn (Tur 22, üçüncü inceleme).
+  for (const son of ["x", ",", ""]) {
+    const metin = `${BASI.join("\n")}\nA. İZAHNAME VE İHRAÇ BELGESİ ONAYLARI\n1. Borçlanma Araçları\nOrtaklık Tutar\n${"100.000.".repeat(20_000)}100.000${son}\nDeneme Gıda AŞ 100.000`;
+    const bas = performance.now();
+    spkBulteni(metin, { sayi: "2026/77", eksik: false });
+    expect(performance.now() - bas, son).toBeLessThan(2_000);
+  }
+});
+
 test("süre metnin boyuyla orantılıdır: düşmanca girdiler", () => {
   const N = 60_000;
   const yinele = (s: string): string => s.repeat(Math.ceil(N / s.length));

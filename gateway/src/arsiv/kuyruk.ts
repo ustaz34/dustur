@@ -33,6 +33,8 @@
 // üst sınır budur (gömme maliyeti; vektör kotası ve AI Gateway aylık sınırı ayrıca korur). İmleç, kalıcı başarısız belgelerin her gece aynı 1000'i tutup arkadaki sağlam belgeleri aç bırakmasını önler (ayrıntı:
 // `geceYenidenKuyrukla`). Vektörleme idempotenttir (`tamam` belge yeniden işlenmez); aynı belge iki kez kuyruğa girse zarar yoktur.
 // Gece işi yalnız kuyruk BOŞKEN atar: dolu ya da ölçülemeyen kuyrukta duran belge ikinci kez girmesin (`gece_yeniden_kuyruk_atlandi`).
+// DURAN TÜKETİCİ: en eski ileti bir günden uzun bekliyorsa (`KUYRUK_DURDU_MS`) iki iş de `kuyruk_ilerlemiyor` döner. Dolu kuyruk başarı sayılsaydı tüketici tümüyle dursa da sağlık ekranı susardı: ileti denenmediğinden ölü iletilere de düşmez.
+// Vektör bekleyen belge yokken doldurma ölçmez; o zaman duruşu gece işi söyler.
 // ÖNCE KANUN METİNLERİ: gecenin payı önce bekleyen `mevzuat` belgelerine, kalanı imleçli taramaya gider. Yeniden yüklenen kanunlar rowid sırasında on binlerce kararın arkasında kalır, haftalarca anlamca aranamazdı.
 // BELGE BAŞINA SAYAÇ (Görev 12a ek 7; Görev 10 N-4). İmleç yalnız sayfa tıkanmasını çözer; her tam tarama turunda kalıcı başarısız belge (parçası yok, bozuk künye…) yine yeniden kuyruğa girer ve gömme
 // maliyeti her tur tekrarlanırdı. `is_durumu.gece_vektor_hatalari` = `{sayac: {kimlik: n}, atlanan: [kimlik…]}`: bir belge her kuyruğa atılışında sayaç artar; `GECE_DENEME_ESIGI` (3) kez
@@ -394,17 +396,24 @@ export async function geceHatalariniSifirla(ab: ArsivBaglami): Promise<number> {
 }
 
 const KUYRUK_OLCU_ZAMAN_ASIMI_MS = 10_000;
+/** En eski iletisi bundan uzun bekleyen kuyruk ilerlemiyordur: bir ileti dört denemede de bitmese yaklaşık on buçuk dakikada (30 sn, 2 dk, 8 dk) ölü iletilere geçer. */
+const KUYRUK_DURDU_MS = 24 * 60 * 60 * 1000;
+
+/** `ilerlemiyor`: en eski ileti `KUYRUK_DURDU_MS`den eskidir (tüketici durmuş). Zaman okunamadıysa yanlıştır: o hâlde yalnız sayı bilinir. */
+type KuyrukOlcusu = { sayi: number; ilerlemiyor: boolean };
 
 /**
- * `ARSIV_KUYRUK`ta duran (ack edilmemiş; işlenmekte ve gecikmeli yeniden denemede olanlar dahil) ileti sayısı. Ölçülemezse (hata, biçimsiz yanıt, süre aşımı) `null`: çağıran kuyruğa hiçbir şey atmaz.
+ * `ARSIV_KUYRUK`ta duran (ack edilmemiş; işlenmekte ve gecikmeli yeniden denemede olanlar dahil) iletiler. Sayı ölçülemezse (hata, biçimsiz yanıt, süre aşımı) `null`: çağıran kuyruğa hiçbir şey atmaz.
  */
-async function kuyruktakiIletiSayisi(env: Env): Promise<number | null> {
+async function kuyrukOlcusu(env: Env, simdi: Date): Promise<KuyrukOlcusu | null> {
   let zamanlayici: ReturnType<typeof setTimeout> | undefined;
   try {
     const sure = new Promise<null>((coz) => (zamanlayici = setTimeout(() => coz(null), KUYRUK_OLCU_ZAMAN_ASIMI_MS)));
-    const olcu: { backlogCount?: unknown } | null = await Promise.race([env.ARSIV_KUYRUK.metrics(), sure]);
+    const olcu: { backlogCount?: unknown; oldestMessageTimestamp?: unknown } | null = await Promise.race([env.ARSIV_KUYRUK.metrics(), sure]);
     const n = olcu?.backlogCount;
-    return typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : null;
+    if (typeof n !== "number" || !Number.isSafeInteger(n) || n < 0) return null;
+    const enEski = new Date((olcu?.oldestMessageTimestamp ?? Number.NaN) as Date | number | string).getTime();
+    return { sayi: n, ilerlemiyor: n > 0 && enEski > 0 && simdi.getTime() - enEski > KUYRUK_DURDU_MS };
   } catch {
     return null;
   } finally {
@@ -472,7 +481,7 @@ async function gommeKotasiDoluMu(ab: ArsivBaglami): Promise<boolean> {
 }
 
 /** İş yapılmadan dönülen turun nedeni; `kota:<kalem>` kalemin adını taşır. İş izine başarı değil düşme yazılır (`zamanlanmis.ts`). */
-export type AtlamaNedeni = "kuyruk_olculemedi" | "basarisiz_birikti" | "kota:gomme_parca_aylik" | "kota:vektor_saklanan";
+export type AtlamaNedeni = "kuyruk_olculemedi" | "kuyruk_ilerlemiyor" | "basarisiz_birikti" | "kota:gomme_parca_aylik" | "kota:vektor_saklanan";
 
 /**
  * Vektörü hâlâ bekleyen (`vektor_bekliyor`) belgeleri vektör iletisi olarak `ARSIV_KUYRUK`a atar (gecede en çok `BEKLEYEN_AZAMI`); gönderilen ileti sayısını döner. Pay önce mevzuata, kalanı KAYITLI İMLEÇTEN
@@ -484,17 +493,18 @@ export type AtlamaNedeni = "kuyruk_olculemedi" | "basarisiz_birikti" | "kota:gom
  * gönderim düşerse (istisna yayılır, çağıran gece adımı yakalar) imleç yerinde kalır ve ertesi gece aynı yerden yeniden denenir (vektörleme idempotenttir; yinelenen ileti zararsızdır).
  * İmleç değişmediyse yazılmaz (boş tarama + imleç 0 → D1'e yazım yok).
  *
- * Kuyruk boş değilse ya da ölçülemezse hiçbir şey atılmaz (dosya başlığı, GECE). Boş değilse iş zaten sürüyordur (0); ölçülemediyse ya da gömme kotası doluysa nedeni döner: iş yapılmamıştır (`AtlamaNedeni`).
+ * Kuyruk boş değilse ya da ölçülemezse hiçbir şey atılmaz (dosya başlığı, GECE). Boş değilse iş zaten sürüyordur (0); kuyruk ilerlemiyorsa, ölçülemediyse ya da gömme kotası doluysa nedeni döner: iş yapılmamıştır (`AtlamaNedeni`).
  *
  * SAYAÇ (ek 7; dosya başlığı; iki sorguda da aynı). Sayfadaki her aday için kayıtlı sayaç `GECE_DENEME_ESIGI`'ne ulaşmışsa aday kuyruğa ALINMAZ (`atlanan`a geçer, bir kez `gece_vektor_belge_atlandi` günlüğü); aksi hâlde
  * kuyruğa alınır ve sayacı artar. Kayıt değişmediyse yazılmaz. Günlük: yalnız sayılar ve (atlanırken) belge kimliği.
  * Dönen sayı kuyruğa atılan ileti sayısıdır (atlananlar dahil değil).
  */
 export async function geceYenidenKuyrukla(env: Env, ab: ArsivBaglami = arsivBaglami(env)): Promise<number | AtlamaNedeni> {
-  const kuyrukta = await kuyruktakiIletiSayisi(env);
-  if (kuyrukta !== 0) {
-    gunluk(ab, "gece_yeniden_kuyruk_atlandi", { neden: kuyrukta === null ? "kuyruk_olculemedi" : "kuyruk_bos_degil", kuyrukta });
-    return kuyrukta === null ? "kuyruk_olculemedi" : 0;
+  const olcu = await kuyrukOlcusu(env, ab.saat());
+  if (olcu === null || olcu.sayi > 0) {
+    const neden = olcu === null ? "kuyruk_olculemedi" : olcu.ilerlemiyor ? "kuyruk_ilerlemiyor" : "kuyruk_bos_degil";
+    gunluk(ab, "gece_yeniden_kuyruk_atlandi", { neden, kuyrukta: olcu?.sayi ?? null });
+    return neden === "kuyruk_bos_degil" ? 0 : neden;
   }
   if (await gommeKotasiDoluMu(ab)) return "kota:gomme_parca_aylik";
   const imlec = await imlecOku(ab);
@@ -559,7 +569,7 @@ export const DOLDURMA_SQL =
 /**
  * Gün içi doldurma (dosya başlığı): kuyruğu vektörü bekleyen, daha önce atılmamış belgelerle `BEKLEYEN_AZAMI` iletiye tamamlar; atılan ileti sayısını döner. Bekleyen yoksa en çok iki satır okuyup döner.
  * Atılacak belge kalmayınca da kayıt temizlenir: biten belge orada kalsaydı, gece işinden önce yeniden yüklendiğinde başarısız sayılırdı.
- * Kuyruk ölçülemezse, tavana pay kalmadıysa ya da başarısız belge biriktiyse atmaz (`vektor_doldurma_atlandi` + neden). Gönderim ve D1 hatası yayılır: kuyruğa giren belgeler önce kayda geçer.
+ * Kuyruk ölçülemezse ya da ilerlemiyorsa, tavana pay kalmadıysa ya da başarısız belge biriktiyse atmaz (`vektor_doldurma_atlandi` + neden). Gönderim ve D1 hatası yayılır: kuyruğa giren belgeler önce kayda geçer.
  */
 export async function vektorKuyrugunuDoldur(env: Env, ab: ArsivBaglami = arsivBaglami(env)): Promise<number | AtlamaNedeni> {
   const db = ab.env.ARSIV_SICAK;
@@ -571,8 +581,10 @@ export async function vektorKuyrugunuDoldur(env: Env, ab: ArsivBaglami = arsivBa
     gunluk(ab, "vektor_doldurma_atlandi", { neden, ...sayilar });
     return sonuc;
   };
-  const kuyrukta = await kuyruktakiIletiSayisi(env);
-  if (kuyrukta === null) return atla("kuyruk_olculemedi");
+  const olcu = await kuyrukOlcusu(env, ab.saat());
+  if (olcu === null) return atla("kuyruk_olculemedi");
+  const kuyrukta = olcu.sayi;
+  if (olcu.ilerlemiyor) return atla("kuyruk_ilerlemiyor", { kuyrukta });
   if (kuyrukta >= BEKLEYEN_AZAMI) return 0;
   const kota = await kotaDurumu(db, ab.saat());
   for (const [kalem, neden] of [["gomme_parca_aylik", "gomme_kotasi"], ["vektor_saklanan", "vektor_kotasi"]] as const) {

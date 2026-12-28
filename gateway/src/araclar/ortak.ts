@@ -27,6 +27,12 @@ export { parcaKarari, type ParcaKarari } from "../zarf";
 
 export const ANOTASYONLAR = { readOnlyHint: true, idempotentHint: true, openWorldHint: true } as const;
 
+/**
+ * Her aracın açıklamasının başı. Ajan sunucuyu ürün adıyla arar; bağlantıya başka ad verilmişse (ör. `hukuk`) araç araması «düstur» ile yalnız «Düstur tertibi» geçen aracı bulur ve «Düstur yok»
+ * diye işi bırakır (28 Aralık 2026, canlı).
+ */
+export const ARAC_ONEKI = "Düstur (Türk hukuku): ";
+
 export const benzersiz = <T>(liste: Iterable<T>): T[] => [...new Set(liste)];
 
 // --- araç sonucu ----------------------------------------------------------------------------------------------------------
@@ -145,7 +151,7 @@ function sdkSemasi(tanim: AracTanimi): z.ZodType {
 export function aracKaydet(server: McpServer, ad: string, tanim: AracTanimi, islev: (girdi: unknown) => Promise<CallToolResult>): void {
   server.registerTool(
     ad,
-    { title: tanim.title, description: tanim.description, inputSchema: sdkSemasi(tanim), annotations: { title: tanim.title, ...(tanim.anotasyonlar ?? ANOTASYONLAR) } },
+    { title: tanim.title, description: ARAC_ONEKI + tanim.description, inputSchema: sdkSemasi(tanim), annotations: { title: tanim.title, ...(tanim.anotasyonlar ?? ANOTASYONLAR) } },
     async (girdi) => islev(girdi),
   );
 }

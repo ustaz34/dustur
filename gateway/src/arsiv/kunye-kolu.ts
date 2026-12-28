@@ -19,7 +19,7 @@ import { bitisiDenetle, butceyle, CagriBitti, zamanOku } from "./karar-kolu";
 import { KOL_UYARILARI, type KolUyarisi } from "./kol-uyarilari";
 import { OKUMA_KOTASI_UYARISI, OkumaKotasiDolu } from "./okuma-kotasi";
 import { gunluk } from "./sicak-depo";
-import { korpusKunyesi, sogukKunyeAra, sogukSorguDestekleniyorMu } from "./soguk";
+import { dairesizNumaraMi, korpusKunyesi, sogukKunyeAra, sogukSorguDestekleniyorMu, type SogukKunyeFiltresi } from "./soguk";
 
 /** Arşiv künye denetiminin TOPLAM süresi: aşılırsa `arsiv_kolu_hata/zaman_asimi` ile düşer, canlı sonuç beklemez/bozulmaz. */
 export const KUNYE_ARSIV_BUTCESI_MS = 3_000;
@@ -29,6 +29,9 @@ export const KUNYE_KOLU_UYARILARI = KOL_UYARILARI;
 export type KunyeKoluUyarisi = KolUyarisi;
 
 type ArsivKararKunyesi = Extract<Sonuc, { tip: "karar" }>;
+
+/** Atıf bir dairenindir: dairesi boşsa numara bütün dairelerde aranmaz (`karar_ara` arar), başka dairenin kararı atıftaki sanılırdı. */
+const aranabilirMi = (f: SogukKunyeFiltresi): boolean => !dairesizNumaraMi(f) && sogukSorguDestekleniyorMu(f);
 
 /** Aranan atıf: `uri` kanonik adres (`kararAdresi`), diğerleri atıftaki daire ve numaralar (`YYYY/N` ya da `YYYY-N`). */
 export type ArsivKunyeHedefi = {
@@ -105,7 +108,7 @@ export async function arsivdenKararNoylaKunye(ab: ArsivBaglami, h: Pick<ArsivKun
   const ara = async (): Promise<KararNosununSahibi> => {
     try {
       const filtre = { daire: h.daire, karar_no: h.karar_no, source: h.source };
-      if (!sogukSorguDestekleniyorMu(filtre)) return { durum: "bakilamadi", neden: "hata" };
+      if (!aranabilirMi(filtre)) return { durum: "bakilamadi", neden: "hata" };
       const adaylar = await sogukKunyeAra(ab, filtre, 10);
       if (adaylar.length === 0) return { durum: "yok" };
       if (new Set(adaylar.map((a) => a.esas_no)).size !== 1) return { durum: "belirsiz" };
@@ -159,7 +162,7 @@ async function arsivdenKararKunyesiIc(ab: ArsivBaglami, h: ArsivKunyeHedefi): Pr
 
     // --- 2. soğuk künye dizini -------------------------------------------------------------------------------------------------
     const filtre = { daire: h.daire, esas_no: h.esas_no, karar_no: h.karar_no, source: h.source };
-    if (!sogukSorguDestekleniyorMu(filtre)) return bulunamadi();
+    if (!aranabilirMi(filtre)) return bulunamadi();
     bitisiDenetle(ab);
     // D1 okuma kotası dolu (SEC-2): soğuk künye araması ATLANIR (arşiv hatası değil, canlı yol etkilenmez) ve bu `atlandi` olarak bildirilir.
     const adaylar = await sogukKunyeAra(ab, filtre, 3).catch((e: unknown): OkumaKotasiDolu => {

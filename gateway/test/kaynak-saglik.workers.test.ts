@@ -502,7 +502,7 @@ describe("kaynak_saglik arşiv bölümü (Görev 13)", () => {
     await durumYaz(ICE_AKTARMA_DURUM_ADI, { durum: "tamam", dosya: 30, grup: 120, satir: 1000, kunye: 900, atlanan_kimliksiz: 1, atlanan_kaynak_uyumsuz: 0, atlanan_metinsiz: 2, atlanan_cok_buyuk: 0, sicak: 22, sicak_atlandi: 0, sicak_hata: 0, metin: "GİZLİ KARAR METNİ", son: "korpus:aym:1" });
     await durumYaz(TOHUM_DURUM_ADI, { durum: "tamam", kaynaklar: "deniz1923", deniz1923_belge: 1140, mvdelibas_belge: 0 }, "2026-12-21T05:00:00.000+03:00");
     await durumYaz(TAKIP_SON_GUN_ADI, { gun: "2026-12-20" });
-    await durumYaz(TAKIP_SON_OZET_ADI, { zaman: "2026-12-21T01:00:00.000Z", gun_ilk: "2026-12-20", gun_son: "2026-12-20", istek: 12, guncellenen: 3, bekleyen: 2, uyarilar: { takip_ogen_atlandi: 1, "takip_aday_kesildi:2026-12-19=4": 4 } });
+    await durumYaz(TAKIP_SON_OZET_ADI, { zaman: "2026-12-21T01:00:00.000Z", gun_ilk: "2026-12-20", gun_son: "2026-12-20", istek: 12, guncellenen: 3, tazelenen: 2, bekleyen: 2, uyarilar: { takip_ogen_atlandi: 1, "takip_aday_kesildi:2026-12-19=4": 4 } });
     await durumYaz(TAKIP_BEKLEYEN_ADI, { liste: [{ id: "a", ad: "METİN" }, { id: "b" }] });
     await durumYaz(TAKIP_HATALAR_ADI, { sayac: { a: { n: 1, gece: "2026-12-20" }, b: { n: 2, gece: "2026-12-20" } }, atlanan: ["x"], bulunamayan: [{ id: "y", gun: "2026-12-19" }], kesilen: [], gunler_yok: ["2026-12-18", "2026-12-17"] });
     await durumYaz(GECE_IMLECI_ADI, { rowid: 42 });
@@ -537,7 +537,7 @@ describe("kaynak_saglik arşiv bölümü (Görev 13)", () => {
       tohum: { durum: "tamam", kaynaklar: "deniz1923", deniz1923_belge: 1140, mvdelibas_belge: 0, guncelleme: "2026-12-21T05:00:00.000+03:00" },
       takip: {
         son_gun: "2026-12-20",
-        son_ozet: { zaman: "2026-12-21T01:00:00.000Z", gun_ilk: "2026-12-20", gun_son: "2026-12-20", istek: 12, guncellenen: 3, bekleyen: 2, uyarilar: { takip_ogen_atlandi: 1, "takip_aday_kesildi:2026-12-19=4": 4 } },
+        son_ozet: { zaman: "2026-12-21T01:00:00.000Z", gun_ilk: "2026-12-20", gun_son: "2026-12-20", istek: 12, guncellenen: 3, tazelenen: 2, bekleyen: 2, uyarilar: { takip_ogen_atlandi: 1, "takip_aday_kesildi:2026-12-19=4": 4 } },
         bekleyen: 2,
         hatalar: { sayac: 2, atlanan: 1, bulunamayan: 1, kesilen: 0 },
         gunler_yok: ["2026-12-18", "2026-12-17"],
@@ -774,7 +774,7 @@ describe("kaynak_saglik arşiv bölümü (Görev 13)", () => {
     expect(a.tohum).toEqual({ durum: "calisiyor", kaynak: "deniz1923", parti: 3, toplam_parti: 10, guncelleme: "2026-12-21T04:00:00.000+03:00" });
     expect(a.takip).toEqual({
       son_gun: null,
-      son_ozet: { zaman: null, gun_ilk: null, gun_son: null, istek: null, guncellenen: null, bekleyen: null, uyarilar: { iyi: 2 } },
+      son_ozet: { zaman: null, gun_ilk: null, gun_son: null, istek: null, guncellenen: null, tazelenen: null, bekleyen: null, uyarilar: { iyi: 2 } },
       bekleyen: null,
       hatalar: null,
       gunler_yok: [],
