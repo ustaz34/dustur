@@ -3,7 +3,7 @@
 - İnceleyen: claude-sonnet-5-5 (2026-12-21); kuralı yazan: ayrı ajan (inceleyen kuralı yazandan bağımsızdır; yazarın raporu okunmadı)
 - Bakılan kaynaklar: bkz. `## Bakılan kaynaklar`
 
-Kural-ozeti: 89b6aee59fa5009263f2509187b17a0349e93eb5b8e3f363bb7f6ba1b8cd5908
+Kural-ozeti: 26a257a281af920ab351274d557b35190fa99cf53f69c1cc473160d4f4808c98
 
 ## Kapsam ve tetik
 
@@ -81,3 +81,25 @@ Metinde anılan ama dayanaklarda olmayan maddeler: 6502 m.49, 77; 5326 m.17; Mes
 Bakılan kaynaklar: yerel CC0 tohum (`Deniz1923/turk-hukuku-endeksi`, commit `2dc6169aeac1`, görüntü tarihi 2026-12-15): 6502 m.3, 48, 49, 77; 5326 m.17; Mesafeli Sözleşmeler Yönetmeliği (`tr://yonetmelik/20237`; 2026-12-22'de kapıdan alınan metin, işlenmiş son değişiklik 10/8/2024-32628; tamamı okundu; 24/5/2025-32909 değişikliği bu metinde yok, ne getirdiği ikincil kaynaktan biliniyor); Finansal Hizmetlere İlişkin Mesafeli Sözleşmeler Yönetmeliği (`tr://yonetmelik/20495`; aynı gün alınan metin, işlenmiş son değişiklik 31/12/2024-32769; tamamı okundu). `kural-dogrula` ağsız koşu: DEĞİŞMEDİ. Hiçbir siteye gidilmedi; Kanunun 2026-12-15 sonrası değişiklikleri okunmadı, düzenlemenin güncelliği ikincil kaynaklardan biliniyor.
 
 Model: claude-opus-5-6 · Tarih: 2026-12-22
+
+## Bağımsız yeniden inceleme (surum 7)
+
+- İnceleyen: claude-opus-5-6 (2026-12-28); surum 7 metnini yazan ajandan ayrıdır. Surum 6'daki bulguyu ve düzeltme önerisini bu inceleyen yazdı, metni başka ajan yazdı. Yazarın raporu okunmadı; bu nota bıraktığı bekleme bölümü okundu, yerini bu bölüm aldı.
+- Kapsam: surum 5'ten sonra (surum 6 onaylanmadı) yalnız `yukumluluk` değişti: kapsam cümlesi, m.5/1-g ve k'nin içeriği, iade masrafı. Başka alanın değişmediği `e905b8b6` ile alan karşılaştırmasıyla görüldü. Yönetmelik hakkındaki her cümle, anılan madde metinde açılarak denetlendi.
+- İncelenen özet: `26a257a281af920ab351274d557b35190fa99cf53f69c1cc473160d4f4808c98` (`kurallar.mjs --ozet` çıktısı; README'deki tarifle ayrıca hesaplandı).
+- Sonuç: onay. Durum en çok `ajan_incelemeli` kalır; bu not hukuki görüş değildir ve hukukçu onayı yerine geçmez.
+
+Gerekçe:
+
+1. **Kapsam cümlesi.** Dört örnek m.2/2'dedir: finansal hizmetler (a), konut kiralama (e), paket turlar (f), yolcu taşıma (h). Adresteki metnin eski olduğu sözü kalktı: resmî birleştirilmiş metinde 1/1/2026 değişikliği vardır, m.2/2 ise önceki metinle aynıdır.
+2. **Değişen iki bent.** (g) ve (k) 24/5/2025-32909 ile değişti, 1/1/2026'da yürürlüğe girdi (dipnot 4). (g)'nin dört ögesi (şartlar, süre, usul, taşıyıcı bilgisi) ve «cayma hakkı varsa» kaydı metindeki gibidir. (k) hakem heyetini ve arabuluculuk şartıyla tüketici mahkemesini söyler; 6502 m.73/A göndermesi bendin kendisindedir.
+3. **İade masrafı.** Surum 6 yalnız «taşıyıcı belirtilmemişse istenemez» diyordu; tersinden, belirtilince istenebileceği okunuyordu ve bu, kalkan düzenin ta kendisiydi. Surum 7 m.12/5'in iki durumunu birden söylüyor.
+4. **Öbür ödevlerin yeri.** Yöntem m.6'da, teyit m.7'de, ödeme yükümlülüğü uyarısı ile telefonla satışın ödevi m.8'dedir. Yolcu taşımada m.5/1-a, b ve d'nin sürdüğü m.2/2-h'dedir.
+
+Açık kalan: tüketici mahkemesinden önce arabulucuya başvurma şartının ayrıkları Kanundadır; kuralda yazılı değildir ve bu turda bakılmadı.
+
+Metinde anılan ama dayanaklarda olmayan maddeler: 6502 m.49, 73/A, 77; 5326 m.17; Mesafeli Sözleşmeler Yönetmeliği m.2, 5–8, 12. Bunlar değişirse kuralın parmak izi bunu göstermez; kaynak nöbetinde izlenmeleri gerekir.
+
+Bakılan kaynaklar: Mesafeli Sözleşmeler Yönetmeliği (`tr://yonetmelik/20237`), mevzuat.gov.tr'nin birleştirilmiş metni, 2026-12-28'de alındı; işlenmiş son değişiklik 24/5/2025-32909 (dipnot 4: yürürlük 1/1/2026); tamamı okundu. 10/8/2024-32628'e kadar işlenmiş önceki metin (2026-12-22'de kapıdan alındı) ile satır satır karşılaştırıldı: değişen yerler m.5/1-g ve k, m.12/4–5, m.13/3, m.15/1-ı, i, j ve k, dipnot 4 ve değişiklik tablosudur. Kanuna dayanan cümleler ve alıntılar değişmediği için 6502 bu turda yeniden okunmadı; `kural-dogrula` koşulmadı. Hiçbir siteye gidilmedi.
+
+Model: claude-opus-5-6 · Tarih: 2026-12-28

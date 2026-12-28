@@ -3,7 +3,7 @@
 - İnceleyen: claude-sonnet-5-5 (2026-12-21); kuralı yazan: ayrı ajan (inceleyen kuralı yazandan bağımsızdır; yazarın raporu okunmadı)
 - Bakılan kaynaklar: bkz. `## Bakılan kaynaklar`
 
-Kural-ozeti: 5b2adb057b7aa4b6e20513629b84ddd6a867e0ddddc7f3aa8f12a9c91d8543a1
+Kural-ozeti: 37d13b5aca6929a8dd567a9276aef5d504811c76a8495880c42bc382d5ab8edf
 
 ## Kapsam ve tetik
 
@@ -163,3 +163,27 @@ Metinde anılan ama dayanaklarda olmayan maddeler: 6502 m.11, 15, 49; Yönetmeli
 Bakılan kaynaklar: yerel CC0 tohum (`Deniz1923/turk-hukuku-endeksi`, commit `2dc6169aeac1`, görüntü tarihi 2026-12-15): 6502 m.2, 3, 48, 49, 77; Mesafeli Sözleşmeler Yönetmeliği (`tr://yonetmelik/20237`; 2026-12-22'de kapıdan alınan metin, işlenmiş son değişiklik 10/8/2024-32628; tamamı okundu; 24/5/2025-32909 değişikliği bu metinde yok, ne getirdiği ikincil kaynaktan biliniyor). `kural-dogrula` ağsız koşu: DEĞİŞMEDİ. Hiçbir siteye gidilmedi; Kanunun 2026-12-15 sonrası değişiklikleri okunmadı, düzenlemenin güncelliği ikincil kaynaklardan biliniyor.
 
 Model: claude-opus-5-6 · Tarih: 2026-12-22
+
+## Bağımsız yeniden inceleme (surum 8)
+
+- İnceleyen: claude-opus-5-6 (2026-12-28); surum 8 metnini yazan ajandan ayrıdır. Bu inceleyen surum 8'e bulgu yazmadı. Yazarın raporu okunmadı; bu nota bıraktığı bekleme bölümü okundu, yerini bu bölüm aldı.
+- Kapsam: surum 7'den sonra yalnız `yukumluluk` değişti: kapsam cümlesi, m.5/1-g ve k'nin değişme günü, iade masrafı. Başka alanın değişmediği `e905b8b6` ile alan karşılaştırmasıyla görüldü. Yönetmelik hakkındaki her cümle, anılan madde metinde açılarak denetlendi.
+- İncelenen özet: `37d13b5aca6929a8dd567a9276aef5d504811c76a8495880c42bc382d5ab8edf` (`kurallar.mjs --ozet` çıktısı; README'deki tarifle ayrıca hesaplandı).
+- Sonuç: onay. Durum en çok `ajan_incelemeli` kalır; bu not hukuki görüş değildir ve hukukçu onayı yerine geçmez.
+
+Gerekçe:
+
+1. **Kapsam cümlesi.** Dört örnek m.2/2'dedir: finansal hizmetler (a), konut kiralama (e), paket turlar (f), yolcu taşıma (h). Adresteki metnin eski olduğu sözü kalktı: resmî birleştirilmiş metinde 1/1/2026 değişikliği vardır, m.2/2 ise önceki metinle aynıdır.
+2. **Ayrıntıların yeri.** Ön bilgilendirme m.5–8'de, aracının sistemi m.12/A'dadır. (g) ve (k) bentleri 24/5/2025-32909 ile değişti, 1/1/2026'da yürürlüğe girdi (dipnot 4).
+3. **İade masrafı.** m.12/5'in iki durumu da yazılıdır: belirtilen taşıyıcıyla iade ve taşıyıcının hiç belirtilmemesi.
+4. **Aracının payı.** m.12/5'in son cümlesi, taşıyıcı bilgisinin ön bilgilendirmede yer almaması ya da taşıyıcının şubesinin olmaması aracıdan kaynaklanıyorsa «söz konusu masraf ve yükümlülükleri» aracıya yükler. Kural ikisini de (masraf ve malın aldırılması) ve «aracıdan kaynaklanıyorsa» koşulunu yazıyor.
+
+Bloklamayan öneri (uygulanırsa `surum` artar, özet değişir, inceleme yenilenir): aracı, işlem kayıtlarını üç yıl tutar (m.12/A-5, m.20/2). Kural kayıt ödevini söylüyor ama süreyi yazmıyor; (c) bendine «üç yıl (Yönetmelik m.12/A-5)» eklenebilir.
+
+(d) bendindeki Anayasa Mahkemesi iptali bu turda incelenmedi; metindeki ikincil kaynak kaydı sürüyor.
+
+Metinde anılan ama dayanaklarda olmayan maddeler: 6502 m.11, 15, 49; Mesafeli Sözleşmeler Yönetmeliği m.2, 5–8, 12, 12/A. Bunlar değişirse kuralın parmak izi bunu göstermez; kaynak nöbetinde izlenmeleri gerekir.
+
+Bakılan kaynaklar: Mesafeli Sözleşmeler Yönetmeliği (`tr://yonetmelik/20237`), mevzuat.gov.tr'nin birleştirilmiş metni, 2026-12-28'de alındı; işlenmiş son değişiklik 24/5/2025-32909 (dipnot 4: yürürlük 1/1/2026); tamamı okundu. 10/8/2024-32628'e kadar işlenmiş önceki metin (2026-12-22'de kapıdan alındı) ile satır satır karşılaştırıldı: değişen yerler m.5/1-g ve k, m.12/4–5, m.13/3, m.15/1-ı, i, j ve k, dipnot 4 ve değişiklik tablosudur. Kanuna dayanan cümleler ve alıntılar değişmediği için 6502 bu turda yeniden okunmadı; `kural-dogrula` koşulmadı. Hiçbir siteye gidilmedi.
+
+Model: claude-opus-5-6 · Tarih: 2026-12-28

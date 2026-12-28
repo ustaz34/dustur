@@ -1081,13 +1081,12 @@ describe("kural içeriği: denetimden kalanlar (kit planı, Görev 3e)", () => {
 });
 
 describe("kural içeriği: mesafeli sözleşmede kapsam ve cayma istisnaları (kit planı, Görev 3f)", () => {
-  // Mesafeli Sözleşmeler Yönetmeliği (mevzuat no 20237) dayanak DEĞİLDİR: metin onu adıyla ve adresiyle anar, örnekleri «ör.» ile verir, listeyi adreste okutur. Kaynak bu metni 10/8/2024'ten
-  // beri güncellemedi: kural adresteki metnin tarihini ve orada olmayan değişikliği söyler (Görev 3g), «güncel liste» demez.
+  // Mesafeli Sözleşmeler Yönetmeliği (mevzuat no 20237) dayanak DEĞİLDİR: metin onu adıyla ve adresiyle anar, örnekleri «ör.» ile verir, listeyi adreste okutur.
+  // 28/12/2026'da mevzuat.gov.tr'nin birleştirilmiş metniyle karşılaştırıldı (son değişiklik RG 24/5/2025-32909, yürürlük 1/1/2026): kural adresteki metnin eski olduğunu artık söylemez, değişen hükmü kendisi söyler.
   const MESAFELI = DONEBILIR.filter((k) => k.kimlik.startsWith("e_ticaret.mesafeli_sozlesme."));
   const KAPSAM =
     "Kapsam dışı sözleşmeleri (m.48/7) Mesafeli Sözleşmeler Yönetmeliği m.2/2 sayar: ör. finansal hizmetler (6502 m.49 uygulanır), konut kiralama, paket tur, yolcu taşıma " +
-    "(bazı yükümlülükler sürer); bu kuralı uygulamadan önce listeye bakın (tr://yonetmelik/20237/m2). Bu adresteki metin 10/8/2024 tarihlidir; 1/1/2026'da yürürlüğe giren değişiklik " +
-    "(RG 24/5/2025-32909, ikincil kaynak) orada yoktur.";
+    "(bazı yükümlülükler sürer); bu kuralı uygulamadan önce listeye bakın (tr://yonetmelik/20237/m2).";
 
   test("kapsam_disi_cumlesi_her_mesafeli_kuralda_ayni: tur, kiralama ya da finansal hizmet yazan ajan, kuralı uygulamadan önce kapsam dışı listesine bakar", () => {
     expect(MESAFELI.map((k) => k.kimlik.split(".")[2]).sort()).toEqual(["aracilik_sistemi_ve_sorumluluk", "cayma_hakki", "ifa_suresi", "on_bilgilendirme"]);
@@ -1097,25 +1096,44 @@ describe("kural içeriği: mesafeli sözleşmede kapsam ve cayma istisnaları (k
     }
   });
 
-  test("cayma_hakkinin_kullanilamadigi_sozlesmeler: iki dijital örnek bendiyle ve «aksi kararlaştırılmadıkça» kaydıyla yazılıdır (Yönetmelik m.15/1-ğ, h); 1/1/2026'da kalkan telefon ve bilgisayar istisnası da söylenir", () => {
+  test("yonetmeligin_metni_eski_denmez: hiçbir mesafeli kural adresteki metnin 10/8/2024'te kaldığını ya da değişikliğin ikincil kaynaktan bilindiğini söylemez", () => {
+    for (const k of MESAFELI) {
+      expect(k.yukumluluk, k.kimlik).not.toMatch(/10\/8\/2024|Bu adresteki metin|[Oo] değişiklikle/u);
+      expect(k.yukumluluk, k.kimlik).not.toMatch(/32909[^)]*ikincil|m\.15\/1-i[^.;]*ikincil/u); // aracılık kuralındaki «ikincil kaynak» sözü Anayasa Mahkemesi kararı içindir, kalır
+    }
+  });
+
+  // Yönetmelik m.12/5 (değişik: RG 24/5/2025-32909, yürürlük 1/1/2026): platform kuran ajan iade masrafını tüketiciye yazmasın.
+  test("iade_masrafi: cayma, ön bilgilendirme ve aracılık kuralları masrafın tüketiciden istenemeyeceğini, aracılık kuralı ayrıca ne zaman aracının karşılayacağını söyler (Yönetmelik m.12/4–5)", () => {
+    const y = (k: string): string => KURAL.get(`e_ticaret.mesafeli_sozlesme.${k}`)!.yukumluluk;
+    expect(y("cayma_hakki")).toContain(
+      "Satıcının ön bilgilendirmede belirttiği taşıyıcıyla yapılan iadenin masrafı tüketiciden istenemez; taşıyıcı belirtilmemişse de istenemez. Belirtilen taşıyıcının tüketicinin bulunduğu yerde şubesi yoksa " +
+        "satıcı, malı ek masraf istemeden tüketiciden aldırır (Yönetmelik m.12/5). Geri ödeme, tüketicinin satın alırken kullandığı ödeme aracına uygun biçimde, masraf ya da yükümlülük getirmeden tek seferde yapılır (Yönetmelik m.12/4).",
+    );
+    expect(y("on_bilgilendirme")).toContain("İade masrafı, satıcının belirttiği taşıyıcıyla yapılan iadede de taşıyıcı hiç belirtilmemişse de tüketiciden istenemez (Yönetmelik m.12/5)."); // yalnız «belirtilmemişse» demek, «belirtirsem isteyebilirim» diye okunur
+    expect(y("aracilik_sistemi_ve_sorumluluk")).toContain(
+      "İade masrafı, satıcının belirttiği taşıyıcıyla yapılan iadede de taşıyıcı hiç belirtilmemişse de tüketiciden istenemez. Taşıyıcının ön bilgilendirmede yer almaması ya da tüketicinin bulunduğu yerde şubesinin olmaması " +
+        "aracı hizmet sağlayıcıdan kaynaklanıyorsa masrafı ve malın tüketiciden alınmasını o karşılar (Yönetmelik m.12/5).",
+    );
+  });
+
+  test("cayma_hakkinin_kullanilamadigi_sozlesmeler: iki dijital örnek bendiyle ve «aksi kararlaştırılmadıkça» kaydıyla yazılıdır (Yönetmelik m.15/1-ğ, h); hiç uygulanmadan kalkan ve Danıştay'ın iptal ettiği istisnalar da konusuyla söylenir", () => {
     const y = KURAL.get("e_ticaret.mesafeli_sozlesme.cayma_hakki")!.yukumluluk;
     expect(y).toContain(
       "Taraflarca aksi kararlaştırılmadıkça, Yönetmelik m.15/1'de sayılan sözleşmelerde cayma hakkı kullanılamaz; dijital içerik ve hizmette (profil: dijital_icerik) ör. " +
         "(ğ) elektronik ortamda anında ifa edilen hizmet ya da tüketiciye anında teslim edilen gayrimaddi mal, (h) cayma süresi dolmadan tüketicinin onayıyla ifasına başlanan hizmet. " +
-        "O değişiklikle cep telefonu, akıllı saat, tablet ve bilgisayar istisnası (m.15/1-i) kaldırıldı (ikincil kaynak).",
+        "Yönetmeliğin cep telefonu, akıllı saat, tablet ve bilgisayar istisnası (m.15/1-i) ile ön bilgilendirmede yazılan iade masrafını tüketiciye yükleyen hükmü (m.13/3) hiç uygulanmadan kaldırıldı (geçici m.1; RG 24/5/2025-32909, yürürlük 1/1/2026). " +
+        "Danıştay 10. Dairesi şu istisnaları iptal etti (6/5/2026, E.2022/5534, K.2026/2753): trafikte tescili zorunlu taşınırlar ile kaydı ya da tescili zorunlu insansız hava araçları (m.15/1-ı), canlı müzayede (m.15/1-j), kılavuzuna göre satıcının ya da yetkili servisin kurduğu veya monte ettiği mallar (m.15/1-k). Cayma süresinin başlangıcı, bildirim ve iade usulü gibi ayrıntılar da bu Yönetmeliktedir (m.9, 11–13).",
     );
-    // «o değişiklik» sözü kapsam cümlesindeki değişikliği gösterir: ondan sonra gelmelidir
-    expect(y.indexOf("O değişiklikle cep telefonu")).toBeGreaterThan(y.indexOf(KAPSAM));
-    expect(y).toContain("ayrıntılar da bu Yönetmeliktedir (m.9, 11–13; 10/8/2024 metni: m.12/4–5 o değişiklikle değişti, m.13/3 kalktı).");
     expect(y).toContain("(m.49/7; tr://yonetmelik/20495); onun m.13'te saydığı sözleşmelerde (ör. döviz, menkul kıymet, konut finansmanı) cayma yoktur."); // m.13'te olmayan sözleşmede (ör. taşıt kredisi) hak sürer
   });
 
   test("bilgi_listesinin_yeri_ve_tarihi: ön bilgilendirme ve aracılık kuralları listenin yerini maddesiyle, değişen bentlerini de söyler", () => {
     expect(KURAL.get("e_ticaret.mesafeli_sozlesme.on_bilgilendirme")!.yukumluluk).toContain(
-      `${KAPSAM} Bilgilendirilecek hususların listesi Yönetmelik m.5/1'dedir (10/8/2024 metni; (g) ve (k) bentleri o değişiklikle değişti); biçimi, teyidi ve ilgili öbür yükümlülükler m.6–8'dedir. Yolcu taşımada`,
+      `${KAPSAM} Bilgilendirilecek hususların listesi Yönetmelik m.5/1'dedir. (g) ve (k) bentleri 1/1/2026'da değişti (RG 24/5/2025-32909): (g), cayma hakkı varsa, bu hakkın kullanılma şartlarını, süresini, usulünü ve satıcının iade için öngördüğü taşıyıcıya ilişkin bilgileri; (k), tüketici hakem heyetine ya da, dava açmadan önce arabulucuya başvurmak şartıyla (6502 m.73/A), tüketici mahkemesine başvurulabileceği bilgisini ister. İade masrafı, satıcının belirttiği taşıyıcıyla yapılan iadede de taşıyıcı hiç belirtilmemişse de tüketiciden istenemez (Yönetmelik m.12/5). Bilgilendirmenin biçimi, teyidi ve ilgili öbür yükümlülükler Yönetmelik m.6–8'dedir. Yolcu taşımada`,
     );
     expect(KURAL.get("e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk")!.yukumluluk).toContain(
-      `${KAPSAM} Ön bilgilendirmenin ve sistemin ayrıntıları da bu Yönetmeliktedir (m.5–8, 12/A; m.5/1-g ve k o değişiklikle değişti).`,
+      `${KAPSAM} Ön bilgilendirmenin ve sistemin ayrıntıları da bu Yönetmeliktedir (m.5–8, 12/A); m.5/1-g ve k 1/1/2026'da değişti (RG 24/5/2025-32909).`,
     );
   });
 

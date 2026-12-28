@@ -1195,6 +1195,7 @@ describe("ajan ipucu", () => {
       "boyut_kirpildi",
       "kunye_metin_tarih_uyusmaz",
       "bedesten_metin_servisi_yok",
+      "fikra_yok", // istenen fıkra numaralı maddede yok
       // Task 17 (`kaynak_saglik`): sağlık kanıtsız (kanarya yok / 36 saatten eski).
       "kanarya_yok",
       "kanarya_eski",

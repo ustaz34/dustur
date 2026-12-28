@@ -1199,6 +1199,20 @@ describe("kunye_dogrula", () => {
     expect(z).toMatchObject({ uyari: canli.uyari, agent_action_hint: canli.agent_action_hint, kaynaklar_durumu: canli.kaynaklar_durumu });
   });
 
+  test("önbellekteki metinde duran fıkra kaynağa gitmeden doğrulanır; olmayanı canlı metin söyler", async () => {
+    const metin = (n: number) => () => belge(`DENEME KANUNU\nMADDE 5 – ${Array.from({ length: n }, (_, i) => `(${i + 1}) Fıkra.`).join("\n")}\nMADDE 6 – (1) Son.`);
+    const fikrali = (fikra: number) => ({ ...atif("6098"), fikra });
+    const kunye = (z: Zarf) => (z.sonuclar as DogrulamaSonucu[]).map((s) => s.kunye_eslesir);
+    const d = duzen();
+    d.kaynak.yanit("mevzuat_metni", metin(2));
+    await okunmus(d, atif("6098"));
+    expect(kunye(await dogrula(d, fikrali(2)))).toEqual([true]);
+    expect(d.kaynak.istekler).toEqual([]);
+    d.kaynak.yanit("mevzuat_metni", metin(3));
+    expect(kunye(await dogrula(d, fikrali(3), fikrali(4)))).toEqual([true, false]);
+    expect(d.kaynak.istekler).toEqual(["mevzuat_ara 6098", "mevzuat_metni 1"]);
+  });
+
   test("H1×Ö: önbellekteki metinde duran önekli madde kaynağa gitmeden doğrulanır; olmayanı canlı metin söyler, «yok» denmez, ağaç sorulmaz", async () => {
     const d = duzen();
     d.kaynak.yanit("mevzuat_metni", gecicili(1));

@@ -7,7 +7,7 @@ import { manifestler } from "./manifestler";
 import type { Sebep } from "./tipler";
 
 /**
- * `jeton_yok`: kaynağın işlem kovasında (`hiz.jeton`) 45 sn içinde yer yok. `kuyruk_dolu`: kovada bekleyen çağrı sayısı tavanda. `istek_payi`: istek bekçiye de gitmedi, toplu çağrının kendi payı doldu; bekçi bu kodu
+ * `jeton_yok`: kaynağın işlem kovasında (`hiz.jeton`) 45 sn içinde yer yok. `kuyruk_dolu`: kovada bekleyen çağrı sayısı tavanda ya da sıra, isteğin kendi başlama sınırından uzun. `istek_payi`: istek bekçiye de gitmedi, toplu çağrının kendi payı doldu; bekçi bu kodu
  * üretmez, yalnız `toplu_sorgu`nun bağlamında görülür.
  */
 export const BEKCI_RETLERI = ["jeton_yok", "kuyruk_dolu", "istek_payi"] as const;
@@ -21,6 +21,12 @@ export type CagriDurumu = { readonly tamam: boolean; readonly sebep?: Sebep; rea
 /** Çağrı kaynağa gitmeden geri çevrildiyse kodu; kaynağın 429'unda, açık devrede ve öbür bütün sonuçlarda `null`. */
 export function bekciReddi(sonuc: CagriDurumu): BekciReddi | null {
   return sonuc.sebep === "hiz_siniri" ? (BEKCI_RETLERI.find((kod) => kod === sonuc.ayrinti) ?? null) : null;
+}
+
+/** Çağrı, bütün kullanıcıların paylaştığı sınıra mı takıldı? Toplu çağrının kendi payı (`istek_payi`) sayılmaz: sonraki çağrı yeni payla başlar. */
+export function ortakSinirMi(sonuc: CagriDurumu): boolean {
+  const kod = bekciReddi(sonuc);
+  return kod !== null && kod !== "istek_payi";
 }
 
 /** Bekçinin kendi hatası: kaynak katmanı yüklenemedi, bekçinin içinde istisna oldu ya da yanıtı biçimsiz geldi. Kaynağın çözülemeyen yanıtıyla aynı sebebi (`ayristirma`) taşır; ayrım yalnız ayrıntı kodundadır (kodları `bekci.ts` ve `federasyon.ts` yazar). */
@@ -53,6 +59,8 @@ export function yanitsizlikNotu(kaynak: string, { ayrinti }: CagriDurumu): strin
 }
 
 const kaynaklar: BekciManifestleri["kaynaklar"] = manifestler.kaynaklar;
+/** Reddin beklenecek süresi: jeton kovası olmayan kaynakta sayı uydurulmaz. */
+const bekleyis = (kaynak: string): string => (kaynaklar[kaynak]?.hiz.jeton ? `yaklaşık ${BEKLEME_AZAMI_MS / 1000} sn` : "kısa süre");
 
 /**
  * Bekçinin reddinde zarfa yazılan tek cümle: ne doldu ve ne zaman yeniden denenmeli; ret yoksa `null`. Süre bekletme sınırıdır (`BEKLEME_AZAMI_MS`): `jeton_yok`, önde en az o kadarlık iş var
@@ -65,6 +73,22 @@ export function bekciReddiNotu(kaynak: string, sonuc: CagriDurumu): string | nul
   if (kod === null) return yanitsizlikNotu(kaynak, sonuc);
   if (kod === "istek_payi") return `${kaynak}: bu toplu çağrının istek payı doldu; iş kalanlar alanında, hemen yeniden gönderilebilir`;
   const dolan = kod === "jeton_yok" ? "arama ve karar okuma sınırı" : "istek sırası";
-  const sure = kaynaklar[kaynak]?.hiz.jeton ? `yaklaşık ${BEKLEME_AZAMI_MS / 1000} sn` : "kısa süre";
-  return `${kaynak}: ${dolan} bütün kullanıcılar için ortaktır, şu an doludur; ${sure} sonra yeniden deneyin`;
+  return `${kaynak}: ${dolan} bütün kullanıcılar için ortaktır, şu an doludur; ${bekleyis(kaynak)} sonra yeniden deneyin`;
+}
+
+/** Canlı karar araması ve okuması bu kaynağın ortak jetonunu harcar (`sources/bedesten.yaml`). */
+const KARAR_KAYNAGI = "bedesten";
+/** Zarfın notlarına göre (`ayrinti.<kaynak>: <kod>`) karar isteği ortak sınıra mı takıldı? Toplu çağrının kendi payı (`istek_payi`) ve kaynağın 429'u sayılmaz. */
+export const kararSiniriDoluMu = (notlar: readonly string[]): boolean => (["jeton_yok", "kuyruk_dolu"] satisfies BekciReddi[]).some((kod) => notlar.includes(`ayrinti.${KARAR_KAYNAGI}: ${kod}`));
+
+/**
+ * Canlı karar araması ortak sınıra takıldıysa `karar_ara`nın ek notu, takılmadıysa `null`: ajan boş ya da yalnız arşivden gelen yanıtı «bu konuda karar yok» diye okumasın. Arşiv konu aramasında canlının yerine
+ * geçmez (sözü yalnız daha önce açılmış kararlarda arar), oraya yollanmaz; esas ya da karar numarası (`numarayla`) bütün arşivde aranır, bu yanıtta aranmadıysa (`arsivOner`) beklemeden sorulabilir.
+ * `canlidan`: yanıtta canlı aramanın verdiği karar var (konunun yalnız ikinci isteği reddedildi ya da öbür kaynak yanıt verdi): arama yarımdır. `arsivden`: yanıtta arşivin verdiği karar var.
+ */
+export function kararReddiNotu(notlar: readonly string[], { numarayla, sonucVar, canlidan, arsivden, arsivOner }: { numarayla: boolean; sonucVar: boolean; canlidan: boolean; arsivden: boolean; arsivOner: boolean }): string | null {
+  if (!kararSiniriDoluMu(notlar)) return null;
+  const not = `canlı karar araması ${canlidan ? "yarım kaldı" : "yapılamadı"}: bu ${numarayla ? "numarayla" : "konuda"} ${sonucVar ? "başka " : ""}karar olup olmadığı BİLİNMİYOR; ${bekleyis(KARAR_KAYNAGI)} sonra aynı çağrıyı yineleyin`;
+  if (numarayla) return arsivOner ? `${not} ya da beklemeden daireyi de yazıp nereden: "arsiv" ile sorun: arşivin son gününden eski karar orada bulunabilir` : not;
+  return arsivden ? `${not}; arşivden gelenler yalnız daha önce açılmış kararlardır, canlı aramanın yerine geçmez` : not;
 }

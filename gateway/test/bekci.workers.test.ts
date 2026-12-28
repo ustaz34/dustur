@@ -1522,12 +1522,48 @@ describe("jeton kovası", () => {
       expect(anlar(t0).slice(-2)).toEqual([37, 42]);
     });
 
-    test("jeton istemeyen işe sınır uygulanmaz", async () => {
-      const stub = await bekciAl("bedesten", SABIT);
-      const t0 = saatim.now;
-      const isler = [istek("bedesten", "mevzuat_ara"), { ...istek("bedesten", "mevzuat_ara"), baslama_siniri_ms: 0 }].map((c) => stub.cagir(c));
-      for (const s of await tamamlat(saatim, ...isler)) expect(s.tamam).toBe(true);
-      expect(anlar(t0)).toEqual([0, 3.5]);
+    describe("jeton istemeyen işte", () => {
+      const KUYRUK_DOLU = { tamam: false, sebep: "hiz_siniri", ayrinti: "kuyruk_dolu" };
+      const metin = (baslama_siniri_ms?: number, ek: Parameters<typeof istek>[2] = {}) => ({ ...istek("bedesten", "mevzuat_ara", ek), ...(baslama_siniri_ms === undefined ? {} : { baslama_siniri_ms }) });
+
+      test("sınır vermeyen iş sırası ne kadar uzarsa uzasın bekler", async () => {
+        const stub = await bekciAl("bedesten", SABIT);
+        const t0 = saatim.now;
+        yanitlayici = async () => ((saatim.now += istekler.length === 1 ? 60_000 : 0), ARAMA());
+        for (const s of await tamamlat(saatim, stub.cagir(metin()), stub.cagir(metin()))) expect(s.tamam).toBe(true);
+        expect(anlar(t0)).toEqual([0, 60]);
+      });
+
+      test("sınırdan geç başlayacağı belliyse hemen kuyruk_dolu alır; tam sınırda başlayacak iş gider", async () => {
+        const stub = await bekciAl("bedesten", SABIT);
+        const t0 = saatim.now;
+        const ilk = stub.cagir(metin());
+        const ikinci = stub.cagir(metin(3_500));
+        expect(await stub.cagir(metin(6_999))).toStrictEqual(KUYRUK_DOLU);
+        expect(saatim.now).toBe(t0); // beklemeden
+        for (const s of await tamamlat(saatim, ilk, ikinci)) expect(s.tamam).toBe(true);
+        expect(anlar(t0)).toEqual([0, 3.5]);
+      });
+
+      test("öndeki yanıt uzayıp sınır sırada dolarsa siteye gitmez", async () => {
+        const stub = await bekciAl("bedesten", SABIT);
+        const t0 = saatim.now;
+        yanitlayici = async () => ((saatim.now += 31_000), ARAMA());
+        const [ilk, sinirliIs] = await tamamlat(saatim, stub.cagir(metin()), stub.cagir(metin(30_000)));
+        expect(ilk.tamam).toBe(true);
+        expect(sinirliIs).toStrictEqual(KUYRUK_DOLU);
+        expect(anlar(t0)).toEqual([0]);
+        expect((await stub.durum()).devre).toBe("kapali");
+      });
+
+      test("aynı isteğe sınırsız katılan varsa iş onun için gider", async () => {
+        const stub = await bekciAl("bedesten", SABIT);
+        const t0 = saatim.now;
+        yanitlayici = async () => ((saatim.now += istekler.length === 1 ? 50_000 : 0), ARAMA());
+        const sonuclar = await tamamlat(saatim, stub.cagir(metin()), stub.cagir(metin(30_000, { anahtar: "ortak" })), stub.cagir(metin(undefined, { anahtar: "ortak" })));
+        expect(sonuclar.map((s) => s.tamam)).toEqual([true, true, true]);
+        expect(anlar(t0)).toEqual([0, 50]);
+      });
     });
   });
 

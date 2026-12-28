@@ -29,9 +29,10 @@ Bir hukuki sorunun mahkemelerce nasıl çözüldüğü sorulduğunda. Kullanıc�
 ## Araç sırası
 
 - Adım 3: `mevzuat_ara(ifade:"tahliye taahhüdü")`; terimi maddenin metninden alın.
-- Adım 1: `karar_ara(metin:"\"tahliye taahhüdü\"",alan:["hukuk"])`. Tırnak içinde 2–4 sözcük yazın; olayı cümle olarak yazmayın, bütün sözcükler zorunlu aranır. Sonuçlar tarihe göre sıralıdır, ilgiye göre değil.
+- Adım 1: `karar_ara(metin:"\"tahliye taahhüdü\"",alan:["hukuk"])`. Önce tek söz öbeğiyle arayın, çok karar gelirse sözcük ekleyip daraltın. Tırnak içinde 2–4 sözcük yazın; olayı cümle olarak yazmayın, bütün sözcükler zorunlu aranır. Sonuçlar tarihe göre sıralıdır, ilgiye göre değil.
 - Adım 2, daraltma: `karar_ara(metin:"\"tahliye taahhüdü\" boş",daire:"3. Hukuk Dairesi")`. Daire adı metne değil `daire` alanına yazılır.
-- Boş gelirse tırnağı kaldırın, sonra eş anlamlı terimi deneyin. İstinaf, ilk derece ve Anayasa Mahkemesi ayrıca istenir: `karar_ara(metin:"\"tahliye taahhüdü\"",mahkeme_duzeyi:["istinaf"])`.
+- Az karar çıkarsa sözcük azaltın, sonra istinaf ve ilk dereceye bakın: `karar_ara(metin:"\"tahliye taahhüdü\"",mahkeme_duzeyi:["istinaf","ilk_derece"])`. İkisi de yapılmadan «karar yok» demeyin.
+- Boş gelirse tırnağı kaldırın, sonra eş anlamlı terimi deneyin. Anayasa Mahkemesi de `mahkeme_duzeyi` ile ayrıca istenir.
 - Numarası bilinen karar: `karar_ara(esas_no:"2024/1234",daire:"3. Hukuk Dairesi")`.
 - Adım 4, ön okuma: `toplu_sorgu(belgeler:[{ad:"a",kimlik:"bedesten:123456789",sorgu:"tahliye taahhüdü"}])`. Sunacağınız kararı tam okuyun: `karar_getir(kimlik:"bedesten:123456789",depth:"full")`; kesilirse `devam_imleci` ile sürdürün.
 - Adım 5: kararın `dayanak_durumu` alanı ve `underlying_norm_amended` uyarısı. Alan boşsa bakılamamıştır.

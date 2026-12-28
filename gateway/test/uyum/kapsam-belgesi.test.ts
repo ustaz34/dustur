@@ -84,14 +84,15 @@ describe("docs/uyum-kapsam.md katalogla aynı şeyi söyler", () => {
   // Kaynak bazı yönetmelik ve tebliğleri geç güncelliyor: adres verilen yerde metnin nereye kadar güncel olduğu söylenir. Kapıdaki metin yenilenince satır ve bu liste birlikte değişir.
   test("§3: kapıdaki metni geride kalan ya da Kanunun gerisindeki düzenleme satırında söylenir; belge «güncel metin» vaat etmez", () => {
     const satir = (adres: string): string => satirlar(3).find((s) => s.includes(`\`${adres}\``)) ?? "";
-    for (const p of ["10/8/2024", "24/5/2025-32909", "1/1/2026", "m.5/1-g, k", "m.12/4–5", "m.13/3", "m.15/1-i"]) expect(satir("tr://yonetmelik/20237"), p).toContain(p);
+    for (const p of ["24/5/2025-32909", "1/1/2026", "m.5/1-g, k", "m.12/4–5", "m.13/3", "m.15/1-i", "m.15/1-ı, j, k"]) expect(satir("tr://yonetmelik/20237"), p).toContain(p);
+    expect(satir("tr://yonetmelik/20237")).not.toMatch(/10\/8\/2024|orada yoktur/u); // resmî birleştirilmiş metin 28/12/2026'da okundu, değişiklik orada
     for (const adres of ["tr://yonetmelik/39080", "tr://teblig/39081"]) expect(satir(adres), adres).toContain("kapıdaki metin geride: 4/9/2026");
     expect(satir("tr://yonetmelik/200713012")).toContain("7/10/2026 değişikliği yok; kimlik tespiti tutarları iki katına çıktı");
     for (const [adres, madde] of [["tr://yonetmelik/11746", "m.7/1-c"], ["tr://yonetmelik/11679", "m.16/1-c"]] as const) {
       expect(satir(adres), adres).toContain(`altı ay yazar (${madde})`);
       expect(satir(adres), adres).toContain("Kanundaki en az bir yıl geçerlidir (5651 m.5/3)");
     }
-    expect(BELGE).not.toMatch(/güncel metin(?:ler)?i adres|güncel liste/); // 20237'nin adresi 10/8/2024 metnini açar
+    expect(BELGE).not.toMatch(/güncel metin(?:ler)?i adres|güncel liste/); // adres, kaynak yanıt vermezse eski metni açabilir
     expect(bolum(1)).toContain("Adresteki metin güncel olmayabilir");
   });
 

@@ -11,6 +11,7 @@
 //   - 98 metinde son işlenen, bir Anayasa Mahkemesi iptalidir (6102: 10/9/2025); «Tarihli» büyük harfle de yazılır (KHK 664: 7/12/2023); 5 canlı metinde değişikliği yalnız dipnot söyler (4447: 3/12/2026-7599).
 //   - Dipnotun andığı her tarih değişiklik değildir: 213'ünkiler tutar tebliğlerinin Resmî Gazete günleridir.
 
+import type { MetinSecimi } from "../guncel-metin";
 import { Tarih } from "../tipler";
 import { dipnotBlogu } from "./dipnot";
 
@@ -21,7 +22,8 @@ export interface SonDegisiklik {
   sayi: string;
 }
 
-const NOT = /RG-([0-9]{1,2})\/([0-9]{1,2})\/([0-9]{4})-([0-9]{4,})/g;
+/** Ölçülen yazım `RG-31/12/2024-32769`dur. Boşluklu, noktalı ve uzun tireli yazımlar kaynakta ölçülmedi, aynı not sayılır. */
+const NOT = /RG[^\S\n]{0,2}[-–][^\S\n]{0,2}([0-9]{1,2})[/.]([0-9]{1,2})[/.]([0-9]{4})[^\S\n]{0,2}[-–][^\S\n]{0,2}([0-9]{4,})/g;
 const LISTE_BASI = /Değişiklik Yapan [^\n]{1,80}Resm[îi] Gazetelerin\s+Tarihi\s+Sayısı\s+/g;
 const LISTE_SATIRI = /(?:[0-9]{1,3}\.\s+)?([0-9]{1,2})\/([0-9]{1,2})\/([0-9]{4})\s+([0-9]{4,})[^\n]*\s*/y;
 
@@ -76,6 +78,24 @@ export function sonDegisiklik(metin: string, bugun: string): SonDegisiklik | nul
 
 /** `2026-12-20` ve `2026-12-20T…` → `20/12/2026`. */
 export const gunYaz = (zaman: string): string => zaman.slice(0, 10).split("-").map(Number).reverse().join("/");
+
+/** Metin mevzuat.gov.tr'den döndüyse notlardan biri bu sözle başlar: `scripts/kural-dogrula/kapi.mjs` metnin kaynağını ondan anlar (künye her zaman Bedesten'indir). */
+export const GOV_METNI_SOZU = "metin mevzuat.gov.tr'den alındı";
+
+/** Yönetmelik ve tebliğde mevzuat.gov.tr'nin metni seçildiyse `metinTarihiNotu`nun yerine: işlenmiş son değişiklik ve eskiyse Bedesten'deki kopyanın kaldığı gün. */
+export function guncelMetinNotu(kimlik: string, { neden, gov, bedesten }: Pick<MetinSecimi, "neden" | "gov" | "bedesten">): string {
+  const kopya = neden !== "yeni" ? "" : bedesten === null ? "; Bedesten'deki kopyada değişiklik notu yok" : `; Bedesten'deki kopya ${gunYaz(bedesten.tarih)} (RG ${bedesten.sayi}) değişikliğinde kalmış`;
+  return `${GOV_METNI_SOZU} (${kimlik}): ${govGunu(gov, kopya)}`;
+}
+
+const govGunu = (son: SonDegisiklik | null, ek = ""): string =>
+  son === null
+    ? `metinde değişiklik notu yok${ek}. Güncel hâlini Resmî Gazete'de arayın`
+    : `işlenmiş son değişiklik ${gunYaz(son.tarih)} (RG ${son.sayi})${ek}. Güncel hâli için ${gunYaz(son.tarih)} gününden sonrasını Resmî Gazete'de arayın`;
+
+/** Arşivdeki yönetmelik ya da tebliğ kaydı için; `kaynak`: kaydın metninin geldiği kaynak. */
+export const arsivTarihiNotu = (kaynak: string, tam: string, bugun: string): string =>
+  kaynak === "mevzuat_gov" ? `arşivdeki metin mevzuat.gov.tr'dendir: ${govGunu(sonDegisiklik(tam, bugun))}` : metinTarihiNotu(null, tam, bugun);
 
 /** Yönetmelik ve tebliğ için. `tam`: dönen metnin alındığı tam metin; metin madde listesindense yoktur, `baski` listenin yazıldığı gündür. */
 export function metinTarihiNotu(baski: string | null, tam: string | undefined, bugun: string): string {

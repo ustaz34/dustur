@@ -1,5 +1,5 @@
 kimlik: e_ticaret.mesafeli_sozlesme.cayma_hakki
-surum: 7
+surum: 9
 baslik: "Mesafeli sözleşmede on dört günlük cayma hakkı ve cayma hakkı konusunda bilgilendirme"
 alan: e_ticaret
 tetik:
@@ -19,23 +19,29 @@ yukumluluk: >
   uzaktan pazarlama için kurulmuş bir sistem içinde, kurulduğu an da dâhil uzaktan iletişim araçlarıyla (ör. internet,
   telefon) kurulan sözleşmedir (m.48/1). Kapsam dışı sözleşmeleri (m.48/7) Mesafeli Sözleşmeler Yönetmeliği m.2/2
   sayar: ör. finansal hizmetler (6502 m.49 uygulanır), konut kiralama, paket tur, yolcu taşıma (bazı yükümlülükler
-  sürer); bu kuralı uygulamadan önce listeye bakın (tr://yonetmelik/20237/m2). Bu adresteki metin 10/8/2024
-  tarihlidir; 1/1/2026'da yürürlüğe giren değişiklik (RG 24/5/2025-32909, ikincil kaynak) orada yoktur. Taraflarca
-  aksi kararlaştırılmadıkça, Yönetmelik m.15/1'de sayılan sözleşmelerde cayma hakkı kullanılamaz; dijital içerik ve
-  hizmette (profil: dijital_icerik) ör. (ğ) elektronik ortamda anında ifa edilen hizmet ya da tüketiciye anında teslim
-  edilen gayrimaddi mal, (h) cayma süresi dolmadan tüketicinin onayıyla ifasına başlanan hizmet. O değişiklikle cep
-  telefonu, akıllı saat, tablet ve bilgisayar istisnası (m.15/1-i) kaldırıldı (ikincil kaynak). Cayma süresinin
-  başlangıcı, bildirim ve iade usulü gibi ayrıntılar da bu Yönetmeliktedir (m.9, 11–13; 10/8/2024 metni: m.12/4–5 o
-  değişiklikle değişti, m.13/3 kalktı). Finansal hizmetlere (banka, kredi, sigorta, bireysel emeklilik, yatırım,
-  ödeme) ilişkin mesafeli sözleşmelerde cayma m.49/5'te ayrıca düzenlenir: süre yine on dört gündür, sigorta ve
-  bireysel emeklilikte cayma süresi için diğer mevzuatın tüketici lehine hükümleri uygulanır; usul ve esasları ayrı
-  yönetmeliktedir (m.49/7; tr://yonetmelik/20495); onun m.13'te saydığı sözleşmelerde (ör. döviz, menkul kıymet, konut
-  finansmanı) cayma yoktur. Yükümlü, satıcı veya sağlayıcıdır. Sözleşmeye aracılık eden aracı hizmet sağlayıcı
-  (aracilik_hizmeti) bedeli onun adına tahsil ediyorsa cayma hakkına ilişkin yükümlülüklerden onunla birlikte
-  müteselsilen sorumludur; bedelin teslim veya ifadan sonra aktarıldığı durumlar bunun dışındadır (m.48/6-d; öbür
-  sorumlulukları e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk kuralındadır). Aykırılıkta idari para
-  cezası verilir (m.77/1-a; Kanunda yazan tutar her işlem ya da sözleşme için 2.200 TL, her yıl yeniden değerleme
-  oranında artar: 5326 m.17/7; yıllık toplamın sınırı m.77/19'dadır).
+  sürer); bu kuralı uygulamadan önce listeye bakın (tr://yonetmelik/20237/m2). Taraflarca aksi kararlaştırılmadıkça,
+  Yönetmelik m.15/1'de sayılan sözleşmelerde cayma hakkı kullanılamaz; dijital içerik ve hizmette (profil:
+  dijital_icerik) ör. (ğ) elektronik ortamda anında ifa edilen hizmet ya da tüketiciye anında teslim edilen gayrimaddi
+  mal, (h) cayma süresi dolmadan tüketicinin onayıyla ifasına başlanan hizmet. Yönetmeliğin cep telefonu, akıllı saat,
+  tablet ve bilgisayar istisnası (m.15/1-i) ile ön bilgilendirmede yazılan iade masrafını tüketiciye yükleyen hükmü
+  (m.13/3) hiç uygulanmadan kaldırıldı (geçici m.1; RG 24/5/2025-32909, yürürlük 1/1/2026). Danıştay 10. Dairesi şu
+  istisnaları iptal etti (6/5/2026, E.2022/5534, K.2026/2753): trafikte tescili zorunlu taşınırlar ile kaydı ya da
+  tescili zorunlu insansız hava araçları (m.15/1-ı), canlı müzayede (m.15/1-j), kılavuzuna göre satıcının ya da yetkili
+  servisin kurduğu veya monte ettiği mallar (m.15/1-k). Cayma süresinin başlangıcı, bildirim ve iade usulü gibi
+  ayrıntılar da bu Yönetmeliktedir (m.9, 11–13). Satıcının ön bilgilendirmede belirttiği taşıyıcıyla yapılan iadenin
+  masrafı tüketiciden istenemez; taşıyıcı belirtilmemişse de istenemez. Belirtilen taşıyıcının tüketicinin bulunduğu
+  yerde şubesi yoksa satıcı, malı ek masraf istemeden tüketiciden aldırır (Yönetmelik m.12/5). Geri ödeme, tüketicinin
+  satın alırken kullandığı ödeme aracına uygun biçimde, masraf ya da yükümlülük getirmeden tek seferde yapılır
+  (Yönetmelik m.12/4). Finansal hizmetlere (banka, kredi, sigorta, bireysel emeklilik, yatırım, ödeme) ilişkin mesafeli
+  sözleşmelerde cayma m.49/5'te ayrıca düzenlenir: süre yine on dört gündür, sigorta ve bireysel emeklilikte cayma
+  süresi için diğer mevzuatın tüketici lehine hükümleri uygulanır; usul ve esasları ayrı yönetmeliktedir (m.49/7;
+  tr://yonetmelik/20495); onun m.13'te saydığı sözleşmelerde (ör. döviz, menkul kıymet, konut finansmanı) cayma yoktur.
+  Yükümlü, satıcı veya sağlayıcıdır. Sözleşmeye aracılık eden aracı hizmet sağlayıcı (aracilik_hizmeti) bedeli onun
+  adına tahsil ediyorsa cayma hakkına ilişkin yükümlülüklerden onunla birlikte müteselsilen sorumludur; bedelin teslim
+  veya ifadan sonra aktarıldığı durumlar bunun dışındadır (m.48/6-d; öbür sorumlulukları
+  e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk kuralındadır). Aykırılıkta idari para cezası verilir
+  (m.77/1-a; Kanunda yazan tutar her işlem ya da sözleşme için 2.200 TL, her yıl yeniden değerleme oranında artar: 5326
+  m.17/7; yıllık toplamın sınırı m.77/19'dadır).
 parametreler:
   - { ad: cayma_suresi, deger: 14, birim: gun, olcum_baslangici: null }
   - { ad: bilgilendirme_eksikliginde_mutlak_sure, deger: 1, birim: yil, olcum_baslangici: cayma_suresinin_bittigi_tarih }

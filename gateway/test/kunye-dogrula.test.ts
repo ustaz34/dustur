@@ -2641,22 +2641,21 @@ describe("kanun atfı", () => {
     "1 – 9/11/1988 tarih ve 3494 sayılı Kanun ile yürürlükten kaldırılmış veya değiştirilmiş olan hükümlerin metinleri: (Madde numaraları: 150/d, 179/b)\n" +
     "Madde 150/d – (18/2/1965 tarih ve 538 sayılı Kanunun hükmüdür.)\nEski hâli.\nMadde 179/b- (17/7/2003 tarihli ve 4949 sayılı Kanunun hükmüdür.)\nKaldırılmış hüküm.";
 
-  test("madde var: var true; fıkra verilmişse künye bilinmiyor (I1); yururlukte bilinmiyor; resmi_link kanun bağlantısı", async () => {
+  test("madde var: var true; numaralı maddede olmayan fıkra künyeyi uyuşmaz yapar (I1); yururlukte bilinmiyor; resmi_link kanun bağlantısı", async () => {
     const d = yeniDuzen();
-    kanunDunyasi(d);
-    const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: [{ tur: "kanun", no: "6698", madde: "5", fikra: 2 }, { tur: "kanun", no: "6698", madde: "5/A" }, { tur: "kanun", no: "6698", madde: "6" }] }));
+    kanunDunyasi(d); // maddelerin tek fıkrası var
+    const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: [{ tur: "kanun", no: "6698", madde: "5", fikra: 2 }, { tur: "kanun", no: "6698", madde: "5/A" }, { tur: "kanun", no: "6698", madde: "6", fikra: 1 }] }));
     for (let i = 0; i < 3; i++) {
       const s = sonuc(z, i);
-      // fıkra düzeyi doğrulanmaz: fıkralı atıfta künye eşleşmesi KANITSIZ true olamaz
-      expect([i, s.var, s.kunye_eslesir, s.alinti_eslesir, s.yururlukte, s.hata_kodu]).toEqual([i, true, i === 0 ? "bilinmiyor" : true, "bilinmiyor", "bilinmiyor", null]);
+      expect([i, s.var, s.kunye_eslesir, s.alinti_eslesir, s.yururlukte, s.hata_kodu]).toEqual([i, true, i !== 0, "bilinmiyor", "bilinmiyor", i === 0 ? "kunye_uyusmaz" : null]);
       expect(s.resmi_link).toBe("https://mevzuat.invalid/mevzuat/104383");
     }
-    expect(z.uyari).toContain("fikra_duzeyi_desteklenmiyor");
-    expect(z.sorgu_yorumu.notlar.join("\n")).toMatch(/fıkra/);
+    expect(z.uyari).toEqual(["olumsuz_bulgu_var"]);
+    expect(z.sorgu_yorumu.notlar.filter((n) => n.includes("fıkra"))).toEqual(["atif_1: madde 5 var, fıkra 2 yok: kanunun tam metninde maddenin son fıkrası 1; son günlerde eklenen fıkra kaynağa işlenmemiş olabilir"]);
     expect(d.bekci.govdeler("bedesten", "mevzuat_ara")).toEqual([{ mevzuat_no: "6698", sayfa: 1, boyut: 20 }]); // aynı kanun için tek arama
     expect(d.bekci.govdeler("bedesten", "mevzuat_metni")).toEqual([{ mevzuat_id: "104383" }]); // tek metin
     expect(d.bekci.sayi("yargitay")).toBe(0);
-    expect(z.agent_action_hint).toBe("proceed_with_caveat"); // 1. atıfta künye (fıkra) doğrulanamadı
+    expect(z.agent_action_hint).toBe("proceed_with_caveat"); // 1. atıfta fıkra yok
     expect(z.kaynak).toBe("bedesten");
 
     // fıkrasız maddeler: künye true ve otomatik devam
@@ -2665,12 +2664,77 @@ describe("kanun atfı", () => {
     const z2 = gecerli(await kunyeDogrula(d2.ctx, { atiflar: [{ tur: "kanun", no: "6698", madde: "5" }, { tur: "kanun", no: "6698", madde: "6" }] }));
     expect([sonuc(z2, 0).kunye_eslesir, sonuc(z2, 1).kunye_eslesir]).toEqual([true, true]);
     expect(z2.agent_action_hint).toBe("auto_proceed");
-    // uydurma fıkra: madde var, fıkra denetlenemez → asla "künye eşleşir" + otomatik devam
+    // uydurma fıkra → asla "künye eşleşir" + otomatik devam
     const d3 = yeniDuzen();
     kanunDunyasi(d3);
     const z3 = gecerli(await kunyeDogrula(d3.ctx, { atiflar: [{ tur: "kanun", no: "6698", madde: "5", fikra: 99 }] }));
-    expect([sonuc(z3, 0).var, sonuc(z3, 0).kunye_eslesir]).toEqual([true, "bilinmiyor"]);
+    expect([sonuc(z3, 0).var, sonuc(z3, 0).kunye_eslesir]).toEqual([true, false]);
     expect(z3.agent_action_hint).toBe("proceed_with_caveat");
+  });
+
+  /** 9999 sayılı kanunun metnine sorulan fıkralar: `kunye_eslesir` ve atfın notları. */
+  const fikraSor = async (metin: string, ...atiflar: [madde: string, fikra: number][]): Promise<{ z: Zarf; kunye: unknown[]; notlar: string }> => {
+    const d = yeniDuzen();
+    kayitlarDunyasi(d, { kunye: bedestenMevzuat("9999", "9999", "SENTETİK KANUN"), agac: ["1", "2", "3"], metin });
+    const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: atiflar.map(([madde, fikra]) => ({ ...kanun(madde, "9999"), fikra })) }));
+    return { z, kunye: z.sonuclar.map((_, i) => sonuc(z, i).kunye_eslesir), notlar: z.sorgu_yorumu.notlar.join("\n") };
+  };
+
+  test("fıkra: numaralı maddede varsa künye eşleşir ve otomatik devam edilir; mülga fıkra var sayılır, not hükmünün kalmadığını söyler", async () => {
+    const METIN = "Madde 1 – (1) Bir.\n(2) Aşağıdakiler:\na) Şu,\nb) Bu.\n(3) (Mülga: 1/2/2020-7000/1 md.)\n(4) Dört.\nMadde 2 – (1) İki.\nGeçici Madde 1 – (1) Geçici bir.\n(2) Geçici iki.\nMadde 3 – (1) Üç.";
+    const temiz = await fikraSor(METIN, ["1", 2], ["1", 4], ["geçici 1", 2]);
+    expect([temiz.kunye, temiz.z.uyari, temiz.z.agent_action_hint]).toEqual([[true, true, true], [], "auto_proceed"]);
+    expect(temiz.notlar).not.toContain("fıkra");
+    const mulga = await fikraSor(METIN, ["1", 3]);
+    expect([mulga.kunye, sonuc(mulga.z, 0).yururlukte, mulga.z.agent_action_hint]).toEqual([[true], "bilinmiyor", "proceed_with_caveat"]);
+    expect(mulga.notlar).toContain("atif_1: fıkra 3 numarasıyla duruyor ama yerinde yalnız değişiklik notu var: kaldırılmış ya da iptal edilmiş olabilir, metni okuyun (mevzuat_getir)");
+    const yok = await fikraSor(METIN, ["1", 5], ["geçici 1", 3]);
+    expect([yok.kunye, yok.z.sonuclar.map((_, i) => sonuc(yok.z, i).hata_kodu)]).toEqual([[false, false], ["kunye_uyusmaz", "kunye_uyusmaz"]]);
+    expect(yok.notlar).toContain("atif_2: madde geçici 1 var, fıkra 3 yok: kanunun tam metninde maddenin son fıkrası 2");
+  });
+
+  // Kaynak kenar başlığını `Madde N` satırının üstüne yazar: maddenin ayıklanan metni sonrakinin başlığıyla biter (5271 m. 275/2).
+  test("fıkra: son fıkra mülgaysa ardındaki kenar başlığı notu düşürmez; başlığın üstündeki not numarasız fıkra sanılmaz", async () => {
+    const METIN = "Madde 1 – (1) Bir.\n(2) (Mülga: 1/2/2020-7000/1 md.)\nİkinci başlık\nMadde 2 – (1) İki.\n(Ek: 1/2/2020-7000/2 md.)\nÜçüncü başlık\nMadde 3 – (1) Üç.";
+    const mulga = await fikraSor(METIN, ["1", 2]);
+    expect([mulga.kunye, mulga.z.agent_action_hint]).toEqual([[true], "proceed_with_caveat"]);
+    expect(mulga.notlar).toContain("atif_1: fıkra 2 numarasıyla duruyor ama yerinde yalnız değişiklik notu var");
+    const yok = await fikraSor(METIN, ["1", 3], ["3", 1]);
+    expect(yok.kunye).toEqual([false, true]);
+  });
+
+  test.each([
+    ["numarasız madde", "Madde 1 – Bir.\nİki.", "maddenin fıkraları numaralı değil"],
+    ["(1)'siz ilk fıkra", "Madde 1 – Şunlar:\n(1) Bir.\n(2) İki.", "ilk fıkra (1) ile başlamıyor"],
+    ["bent içinde numara", "Madde 1 – (1) Şunlar:\na) Bir:\n(1) Alt.\n(2) Alt iki.", "fıkra numaraları sırayla gitmiyor: (1) numaradan sonra (1) geliyor"],
+    ["alıntının içinde numara", "Madde 1 – (1) Şöyle değiştirilmiştir.\n“Yeni bir.\n(2) Yeni iki.”", "numaralı bir satır tırnak içinde"],
+  ])("fıkra: %s → künye bilinmiyor, ne «var» ne «yok» denir", async (_ad, madde, neden) => {
+    const { z, kunye, notlar } = await fikraSor(`${madde}\nMadde 2 – İki.\nMadde 3 – Üç.`, ["1", 2], ["1", 7]);
+    expect([kunye, z.uyari, z.agent_action_hint]).toEqual([["bilinmiyor", "bilinmiyor"], ["fikra_duzeyi_desteklenmiyor"], "proceed_with_caveat"]);
+    expect(notlar).toContain(`atif_1, atif_2: fıkra düzeyi doğrulanamaz: yalnız madde kanunun tam metninde bulundu, fıkra denetlenmedi (${neden}); künye eşleşmesi bilinmiyor`);
+  });
+
+  test("fıkra: metni eksik okunan kanunda (gövdesi resim) fıkra denetlenmez", async () => {
+    const d = yeniDuzen();
+    const belge = { ...(await belgeUret("Madde 1 – (1) Bir.\nMadde 2 – (1) İki.\nMadde 3 – (1) Üç.")), uyarilar: [GOVDE_RESIM_UYARISI] };
+    kayitlarDunyasi(d, { kunye: bedestenMevzuat("9999", "9999", "SENTETİK KANUN"), agac: ["1", "2", "3"], metin: belgeYaniti(belge) });
+    const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: [{ ...kanun("1", "9999"), fikra: 2 }] }));
+    expect([sonuc(z, 0).var, sonuc(z, 0).kunye_eslesir, sonuc(z, 0).hata_kodu]).toEqual([true, "bilinmiyor", null]);
+    expect(z.uyari).toContain("fikra_duzeyi_desteklenmiyor");
+  });
+
+  test("fıkra: numarayı iki kanun taşıyorsa ya da madde kanuna metinden çıkarılarak bağlandıysa «fıkra yok» denmez; bulunan fıkra yine vardır", async () => {
+    const iki = yeniDuzen();
+    const metin = (son: string) => `Madde 1 – (1) Bir.\n${son}\nMadde 2 – (1) İki.\nMadde 3 – (1) Üç.`;
+    kayitlarDunyasi(iki, { kunye: bedestenMevzuat("102924", "657", "DEVLET MEMURLARI KANUNU"), agac: ["1"], metin: metin("(2) Bir iki.") }, { kunye: bedestenMevzuat("105418", "657", "HARİTA KANUNU", { tr_uri: null }), agac: ["1"], metin: metin("(2) x.\n(3) y.") });
+    const z = gecerli(await kunyeDogrula(iki.ctx, { atiflar: [{ ...kanun("1", "657"), fikra: 2 }, { ...kanun("1", "657"), fikra: 3 }] }));
+    expect([0, 1].map((i) => sonuc(z, i).kunye_eslesir)).toEqual([true, "bilinmiyor"]);
+    expect(z.uyari).toEqual(["eslesme_belirsiz"]);
+    expect(z.sorgu_yorumu.notlar.join("\n")).toContain("atif_2: maddenin son fıkrası 2, fıkra 3 onda yok; ama atfın başka bir kanunun maddesi olabileceğinden \"yok\" denmedi");
+    const zincir = yeniDuzen();
+    kanunDunyasi(zincir);
+    const m = gecerli(await kunyeDogrula(zincir.ctx, { metin: "6698 sayılı Kanun'un 4. maddesinin 1. fıkrası, 5. maddesinin 3. fıkrası" }));
+    expect(m.sonuclar.map((_, i) => sonuc(m, i).kunye_eslesir)).toEqual([true, "bilinmiyor"]);
   });
 
   test("E7: kanunun son maddesi vardır, ondan büyük madde yoktur → var:false + bulunamadi, not sınırı söyler (son madde + 1 dahil)", async () => {
@@ -3338,14 +3402,14 @@ describe("kanun atfı", () => {
     expect((sonuc(z, 4).atif as { metindeki?: string }).metindeki).toBe(metin);
   });
 
-  test("H1: önekli maddede fıkra denetlenmez; sonucun atfı kanonik adı ve fıkrayı taşır", async () => {
+  test("H1: fıkraları numarasız önekli maddede fıkra denetlenemez; sonucun atfı kanonik adı ve fıkrayı taşır", async () => {
     const d = yeniDuzen();
     kayitlarDunyasi(d, { kunye: K9999, agac: ["1"], metin: METIN_ONEKLI });
     const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: [{ ...kanun("GEÇİCİ MADDE 1", "9999"), fikra: 2 }] }));
     expect([hukumler(z), sonuc(z, 0).kunye_eslesir, maddeAdlari(z)]).toEqual([[[true, null]], "bilinmiyor", ["geçici 1"]]);
     expect(z.uyari).toContain("fikra_duzeyi_desteklenmiyor");
     expect((sonuc(z, 0).atif as { fikra?: number }).fikra).toBe(2);
-    expect(atifNotlari(z, 1)).toContain("fıkra düzeyi doğrulanamaz: yalnız madde kanunun tam metninde bulundu, fıkra denetlenmedi; künye eşleşmesi bilinmiyor");
+    expect(atifNotlari(z, 1)).toContain("fıkra düzeyi doğrulanamaz: yalnız madde kanunun tam metninde bulundu, fıkra denetlenmedi (maddenin fıkraları numaralı değil); künye eşleşmesi bilinmiyor");
   });
 
   test("tur 6: fıkralı maddelerin notları ortak sözle tek notta toplanır; madde ve fıkra numarası sonucun atfındadır, hiçbir atıf numarası ve uyarı kaybolmaz", async () => {
@@ -3358,7 +3422,7 @@ describe("kanun atfı", () => {
     expect(FIKRALI.map((_, i) => sonuc(z, i).atif)).toEqual(FIKRALI.map(([madde, fikra]) => expect.objectContaining({ no: "9999", madde, fikra })));
     expect(z.uyari).toEqual(["fikra_duzeyi_desteklenmiyor"]);
     expect(z.sorgu_yorumu.notlar.filter((n) => n.includes("fıkra"))).toEqual([
-      "atif_1, atif_2, atif_3: fıkra düzeyi doğrulanamaz: yalnız madde kanunun tam metninde bulundu, fıkra denetlenmedi; künye eşleşmesi bilinmiyor",
+      "atif_1, atif_2, atif_3: fıkra düzeyi doğrulanamaz: yalnız madde kanunun tam metninde bulundu, fıkra denetlenmedi (maddenin fıkraları numaralı değil); künye eşleşmesi bilinmiyor",
       "atif_4: fıkra düzeyi doğrulanamaz: yalnız madde ağaçta bulundu, fıkra denetlenmedi; künye eşleşmesi bilinmiyor",
       expect.stringMatching(/^atif_6: fıkra numarası geçersiz ya da tanınamadı \(.*\) ve doğrulanamaz: yalnız madde kanunun tam metninde bulundu; künye eşleşmesi bilinmiyor$/),
     ]);
@@ -3973,13 +4037,13 @@ describe("kanun atfı", () => {
     expect(yok.sorgu_yorumu.notlar.join("\n")).toMatch(/atif_1: madde 53\/Ç ağaçta ve kanunun tam metninde yok ama madde 53 var: "Ç" bent olabilir/);
   });
 
-  test("E7: harfli maddenin fıkrası da denetlenmez: 5/A-2 → var:true, künye bilinmiyor + not", async () => {
+  test("E7: harfli maddenin fıkrası da denetlenir: tek fıkralı 5/A'da 5/A-2 → var:true, künye uyuşmaz + not", async () => {
     const d = yeniDuzen();
     kanunDunyasi(d);
     const z = gecerli(await kunyeDogrula(d.ctx, { metin: "6698 sayılı Kanun'un 5/A-2 maddesi" }));
-    expect([sonuc(z, 0).var, sonuc(z, 0).kunye_eslesir]).toEqual([true, "bilinmiyor"]);
-    expect(z.uyari).toEqual(["fikra_duzeyi_desteklenmiyor"]);
-    expect(z.sorgu_yorumu.notlar.join("\n")).toMatch(/atif_1: fıkra düzeyi doğrulanamaz: yalnız madde kanunun tam metninde bulundu, fıkra denetlenmedi/);
+    expect([sonuc(z, 0).var, sonuc(z, 0).kunye_eslesir, sonuc(z, 0).hata_kodu]).toEqual([true, false, "kunye_uyusmaz"]);
+    expect(z.uyari).toEqual(["olumsuz_bulgu_var"]);
+    expect(z.sorgu_yorumu.notlar.join("\n")).toMatch(/atif_1: madde 5\/A var, fıkra 2 yok: kanunun tam metninde maddenin son fıkrası 1/);
     expect(sonuc(z, 0).atif).toMatchObject({ madde: "5/A", fikra: 2 });
   });
 
@@ -4223,7 +4287,7 @@ describe("kanun atfı", () => {
     kanunDunyasi(d2);
     const z2 = gecerli(await kunyeDogrula(d2.ctx, { atiflar: [{ tur: "kanun", no: "6698", madde: "5" }], metin: "6698 sayılı Kanun'un 5/2. maddesi" }));
     expect(z2.sonuclar).toHaveLength(2);
-    expect([sonuc(z2, 0).kunye_eslesir, sonuc(z2, 1).kunye_eslesir]).toEqual([true, "bilinmiyor"]);
+    expect([sonuc(z2, 0).kunye_eslesir, sonuc(z2, 1).kunye_eslesir]).toEqual([true, false]); // maddenin tek fıkrası var
   });
 
   test("E6 eki: kanuna bağlı ama çözülemeyen madde anışı sessiz kalmaz: ayiklanamayan_atif_olasi + sayılı not + caveat", async () => {

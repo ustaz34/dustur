@@ -143,6 +143,13 @@ describe("aramalar", () => {
   });
 });
 
+test("az sonuç veren karar araması nedenini iş satırının ilk notunda söyler", async () => {
+  const d = duzen();
+  d.bekci.yanit("bedesten/ara", { tamam: true, veri: { ogeler: [kararKunyesi(KARAR)], toplam: 3, uyarilar: [] } });
+  const z = await kos(d, { aramalar: [kararIsi("k1", '"aracı hizmet sağlayıcı" satıcı ayıplı mal')] });
+  expect(satiri(z, "k1").notlar.slice(0, 2)).toEqual([expect.stringMatching(/^az_sonuc: canlı aramada 3 karar çıktı, 4 terimin hepsi zorunlu/), expect.stringMatching(/^varsayilan_kapsam: .*ile sorun$/)]);
+});
+
 describe("belgeler", () => {
   const METIN = maddeMetni(["343", "344"]);
   const b = (nereden?: string) => ({ belgeler: [{ ad: "b1", tr_uri: "tr://kanun/6098", ...(nereden === undefined ? {} : { nereden }) }] });

@@ -61,6 +61,8 @@ BILINEN_UYARILAR = (
     "kunye_metin_tarih_uyusmaz",
     "bedesten_metin_servisi_yok",
     "fikra_duzeyi_desteklenmiyor",
+    # fıkraları numaralı maddede istenen fıkra ya da bent yok (kapı: mevzuat_getir, toplu_sorgu)
+    "fikra_yok",
     "ust_karar_kunyesi_secim_yanliligi",
     "kaynaklar_celisiyor",
     "ayristirma_kaymasi_olasi",

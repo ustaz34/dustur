@@ -1,5 +1,5 @@
 kimlik: e_ticaret.mesafeli_sozlesme.ifa_suresi
-surum: 7
+surum: 8
 baslik: "Mesafeli sözleşmede edimin taahhüt edilen sürede ve mal satışlarında en geç otuz gün içinde yerine getirilmesi"
 alan: e_ticaret
 tetik:
@@ -18,18 +18,16 @@ yukumluluk: >
   içinde, kurulduğu an da dâhil uzaktan iletişim araçlarıyla (ör. internet, telefon) kurulan sözleşmedir (m.48/1).
   Kapsam dışı sözleşmeleri (m.48/7) Mesafeli Sözleşmeler Yönetmeliği m.2/2 sayar: ör. finansal hizmetler (6502 m.49
   uygulanır), konut kiralama, paket tur, yolcu taşıma (bazı yükümlülükler sürer); bu kuralı uygulamadan önce listeye
-  bakın (tr://yonetmelik/20237/m2). Bu adresteki metin 10/8/2024 tarihlidir; 1/1/2026'da yürürlüğe giren değişiklik
-  (RG 24/5/2025-32909, ikincil kaynak) orada yoktur. Yükümlü, satıcı veya sağlayıcıdır. Sözleşmeye aracılık eden aracı
-  hizmet sağlayıcı (aracilik_hizmeti) bedeli onun adına tahsil ediyorsa teslim veya ifadan onunla birlikte
-  müteselsilen sorumludur; bedelin teslim veya ifadan sonra aktarıldığı durumlar bunun dışındadır (m.48/6-d; ayıplı
-  mal ve hizmetten doğan haklara ilişkin ikinci ayrık ile öbür sorumlulukları
-  e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk kuralındadır). 6502 m.3/1-h uyarınca elektronik ortamda
-  kullanılmak üzere hazırlanan yazılım, ses, görüntü ve benzeri gayri maddi mallar 'mal'dır; otuz günlük üst sınır
-  bunların satışına da uygulanır. Mal sağlama dışındaki her türlü tüketici işlemi (m.3/1-d; ör. dijital hizmete
-  erişim) 'hizmet'tir ve yalnız taahhüt edilen süre içinde ifa gerekir. Abonelik mal için de kurulabilir (m.52/1); mal
-  aboneliği hizmet sayılmaz. Yazılım satışı ile hizmet sunumunun ayrımı olguya bağlıdır. Aykırılıkta idari para cezası
-  verilir (m.77/1-a; Kanunda yazan tutar her işlem ya da sözleşme için 2.200 TL, her yıl yeniden değerleme oranında
-  artar: 5326 m.17/7; yıllık toplamın sınırı m.77/19'dadır).
+  bakın (tr://yonetmelik/20237/m2). Yükümlü, satıcı veya sağlayıcıdır. Sözleşmeye aracılık eden aracı hizmet sağlayıcı
+  (aracilik_hizmeti) bedeli onun adına tahsil ediyorsa teslim veya ifadan onunla birlikte müteselsilen sorumludur;
+  bedelin teslim veya ifadan sonra aktarıldığı durumlar bunun dışındadır (m.48/6-d; ayıplı mal ve hizmetten doğan
+  haklara ilişkin ikinci ayrık ile öbür sorumlulukları e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk
+  kuralındadır). 6502 m.3/1-h uyarınca elektronik ortamda kullanılmak üzere hazırlanan yazılım, ses, görüntü ve benzeri
+  gayri maddi mallar 'mal'dır; otuz günlük üst sınır bunların satışına da uygulanır. Mal sağlama dışındaki her türlü
+  tüketici işlemi (m.3/1-d; ör. dijital hizmete erişim) 'hizmet'tir ve yalnız taahhüt edilen süre içinde ifa gerekir.
+  Abonelik mal için de kurulabilir (m.52/1); mal aboneliği hizmet sayılmaz. Yazılım satışı ile hizmet sunumunun ayrımı
+  olguya bağlıdır. Aykırılıkta idari para cezası verilir (m.77/1-a; Kanunda yazan tutar her işlem ya da sözleşme için
+  2.200 TL, her yıl yeniden değerleme oranında artar: 5326 m.17/7; yıllık toplamın sınırı m.77/19'dadır).
 parametreler:
   - { ad: mal_satisinda_ifa_suresi_ust_siniri, deger: 30, birim: gun, olcum_baslangici: siparisin_saticiya_ulastigi_an }
 dayanaklar:

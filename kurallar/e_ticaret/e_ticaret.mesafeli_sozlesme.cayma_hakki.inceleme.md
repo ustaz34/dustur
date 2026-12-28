@@ -3,7 +3,7 @@
 - İnceleyen: claude-sonnet-5-5 (2026-12-21); kuralı yazan: ayrı ajan (inceleyen kuralı yazandan bağımsızdır; yazarın raporu okunmadı)
 - Bakılan kaynaklar: bkz. `## Bakılan kaynaklar`
 
-Kural-ozeti: 4f371ec22dd3dd41c17f4e40dc4969e6df1770f5ef0a78801d76bf7c132f6853
+Kural-ozeti: 603862d46228a7f97a4f54e1c600bb5576327c5509b4e9f0e3272d4a151deac2
 
 ## Kapsam ve tetik
 
@@ -125,3 +125,27 @@ Metinde anılan ama dayanaklarda olmayan maddeler surum 6 bölümündekilerle ay
 Bakılan kaynaklar: yerel CC0 tohum (`Deniz1923/turk-hukuku-endeksi`, commit `2dc6169aeac1`, görüntü tarihi 2026-12-15): 6502 m.48, 49. 2026-12-22'de kapıdan alınan metin: Finansal Hizmetlere İlişkin Mesafeli Sözleşmeler Yönetmeliği (`tr://yonetmelik/20495`, işlenmiş son değişiklik 31/12/2024-32769), tamamı; tazelik taramasında güncel çıktı (ikincil kaynak). Kuralın 4 alıntısının hepsi 6502 m.48'de birebir bulundu (salt okunur karşılaştırma; `kural-dogrula` ve test koşulmadı). Hiçbir siteye gidilmedi.
 
 Model: claude-opus-5-6 · Tarih: 2026-12-22
+
+## Bağımsız yeniden inceleme (surum 9)
+
+- İnceleyen: claude-opus-5-6 (2026-12-28); surum 9 metnini yazan ajandan ayrıdır. Surum 8'de iki bulguyu ve düzeltme önerisini bu inceleyen yazdı, metni başka ajan yazdı. Yazarın raporu okunmadı; bu nota bıraktığı bekleme bölümü okundu, yerini bu bölüm aldı.
+- Kapsam: surum 7'den sonra (surum 8 onaylanmadı) yalnız `yukumluluk` değişti: kapsam cümlesi, kalkan ve iptal edilen istisnalar, iade masrafı, geri ödemenin biçimi. Başka alanın değişmediği `e905b8b6` ile alan karşılaştırmasıyla görüldü. Yönetmelik hakkındaki her cümle, anılan madde metinde açılarak denetlendi.
+- İncelenen özet: `603862d46228a7f97a4f54e1c600bb5576327c5509b4e9f0e3272d4a151deac2` (`kurallar.mjs --ozet` çıktısı; README'deki tarifle ayrıca hesaplandı).
+- Sonuç: onay. Durum en çok `ajan_incelemeli` kalır; bu not hukuki görüş değildir ve hukukçu onayı yerine geçmez.
+
+Gerekçe:
+
+1. **Kapsam cümlesi.** Dört örnek m.2/2'dedir: finansal hizmetler (a), konut kiralama (e), paket turlar (f), yolcu taşıma (h). Adresteki metnin eski olduğu sözü kalktı: resmî birleştirilmiş metinde 1/1/2026 değişikliği vardır, m.2/2 ise önceki metinle aynıdır.
+2. **Hiç uygulanmadan kalkan iki hüküm.** m.13/3 ile m.15/1-i 23/8/2022'de eklendi, yürürlükleri 1/1/2024'e bırakıldı (dipnot 2). Aynı gün yürürlüğe giren geçici m.1/1 (dipnot 3), m.13/3'ü (ç) ve m.15/1-i'yi (d) 1/1/2026'ya kadar uygulatmadı; 24/5/2025-32909 ikisini de 1/1/2026'da kaldırdı (dipnot 4). Metnin bugünkü sözüne göre arada uygulandıkları gün yoktur (geçici maddedeki tarih 10/8/2024-32628 ile değişti; önceki tarih iki metinde de yazmıyor). İkisinin ne dediği önceki metinden okundu; kural doğru aktarıyor.
+3. **Danıştay'ın iptali.** Daire, tarih, esas ve karar numarası m.15/1-ı, j ve k'nin içindeki notla aynıdır; üç bendin konusu da oradaki sözle uyumludur. Bu üç bent için «hiç uygulanmadı» denmiyor, doğrusu da budur: geçici m.1'in süresi iptalden önce, 1/1/2026'da doldu.
+4. **İade masrafı.** m.12/5: satıcının belirttiği taşıyıcıyla yapılan iadede de taşıyıcı hiç belirtilmemişse de masraf tüketiciden istenemez; şube yoksa malı satıcı aldırır. Kural üçünü de söylüyor.
+5. **Geri ödeme.** m.12/4: tüketicinin kullandığı ödeme aracına uygun, masrafsız ve tek seferde. Kural aynısını söylüyor.
+6. **Cayma istisnaları ve ayrıntıların yeri.** «Aksi kararlaştırılmadıkça» kaydı ile (ğ) ve (h) bentleri m.15/1'dedir; sürenin başlangıcı m.9'da, bildirim ve iade m.11–13'tedir.
+
+Açık kalanlar: tüketici öngörülenden başka bir taşıyıcı seçerse masrafı kimin ödeyeceğini yeni metin düzenlemiyor, kuralın susması doğrudur. Danıştay kararının kendisi okunmadı; kesinleşip kesinleşmediği bilinmiyor.
+
+Metinde anılan ama dayanaklarda olmayan maddeler: 6502 m.49, 77; 5326 m.17; Mesafeli Sözleşmeler Yönetmeliği m.2, 9, 11–13, 15 ve geçici m.1; Finansal Hizmetlere İlişkin Mesafeli Sözleşmeler Yönetmeliği m.13. Bunlar değişirse kuralın parmak izi bunu göstermez; kaynak nöbetinde izlenmeleri gerekir.
+
+Bakılan kaynaklar: Mesafeli Sözleşmeler Yönetmeliği (`tr://yonetmelik/20237`), mevzuat.gov.tr'nin birleştirilmiş metni, 2026-12-28'de alındı; işlenmiş son değişiklik 24/5/2025-32909 (dipnot 4: yürürlük 1/1/2026); tamamı okundu. 10/8/2024-32628'e kadar işlenmiş önceki metin (2026-12-22'de kapıdan alındı) ile satır satır karşılaştırıldı: değişen yerler m.5/1-g ve k, m.12/4–5, m.13/3, m.15/1-ı, i, j ve k, dipnot 4 ve değişiklik tablosudur. Kanuna dayanan cümleler ve alıntılar değişmediği için 6502 bu turda yeniden okunmadı; `kural-dogrula` koşulmadı. Hiçbir siteye gidilmedi.
+
+Model: claude-opus-5-6 · Tarih: 2026-12-28

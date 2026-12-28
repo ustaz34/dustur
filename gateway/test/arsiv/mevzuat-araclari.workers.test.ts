@@ -1159,6 +1159,17 @@ describe("mevzuat_getir arşiv yedeği (Görev 12b)", () => {
     expect(zarf.agent_action_hint).toBe("proceed_with_caveat");
   });
 
+  test("arşiv kopyasında fıkra canlıyla aynı kuralla ayrılır; olmayan fıkrada kopyanın eski olabildiği söylenir", async () => {
+    await yazBelge(ab, kanun("6098"), "SENTETİK KANUN\nMADDE 1 – (1) Bir.\n(2) İki.\nMADDE 2 – Numarasız.");
+    const iste = (madde: string, fikra: number): Promise<Zarf> => mevzuatGetirZarfi(baglam(bedestenDusuk()), { mevzuat_no: "6098", madde, fikra, depth: "full" });
+    const [vari, yoku, numarasiz] = [await iste("1", 2), await iste("1", 3), await iste("2", 1)];
+    expect(vari.sorgu_yorumu.notlar).toContain("fıkra 2: «(2) İki.»");
+    expect(vari.uyari.filter((u) => u.startsWith("fikra"))).toEqual([]);
+    expect(yoku.uyari).toEqual(expect.arrayContaining(["bayat_veri", "fikra_yok"]));
+    expect(yoku.sorgu_yorumu.notlar).toContain("madde 1 metninde fıkra 3 yok: maddenin son fıkrası 2; dönen metin güncel olmayabilir, sonradan eklenmiş olabilir");
+    expect(numarasiz.uyari).toContain("fikra_duzeyi_desteklenmiyor");
+  });
+
   test("depth yazılmadıysa yedek de canlıyla aynı kurala uyar: madde istendiyse metni, sorgu varsa ilgili madde ve sıradaki çağrısı, ikisi de yoksa içindekiler (Tur 6 G)", async () => {
     await yazBelge(ab, kanun("6098"), IKI_KANUN);
     const iste = (o: Record<string, unknown>): Promise<Zarf> => mevzuatGetirZarfi(baglam(bedestenDusuk()), { mevzuat_no: "6098", ...o });
@@ -1442,6 +1453,17 @@ describe("mevzuat_getir arşiv yedeği (Görev 12b)", () => {
       expect(notlar).toContain("Resmî Gazete'de arayın");
       expect(notlar).not.toContain("tr://kanun/");
       expect(bekci.cagrilar.map(({ istek }) => `${istek.kaynak}/${istek.islem}`)).toEqual(["bedesten/mevzuat_ara"]);
+    });
+
+    test.each([
+      ["mevzuat_gov", "arşivdeki metin mevzuat.gov.tr'dendir: işlenmiş son değişiklik 24/5/2025 (RG 32909). Güncel hâli için 24/5/2025 gününden sonrasını Resmî Gazete'de arayın"],
+      ["bedesten", "mevzuatın tam metnine işlenmiş son değişiklik 24/5/2025 (RG 32909): sonraki değişiklikler metinde yok. Güncel hâli için o günden sonrasını Resmî Gazete'de arayın"],
+    ])("eskilik notu kaydın metninin geldiği kaynağa göredir (%s)", async (kaynak, not) => {
+      await yazBelge(ab, yonetmelik("9001"), METIN.replace("(1) Sentetik", "(Değişik:RG-24/5/2025-32909) (1) Sentetik"), { kaynak, tamlik: "tam", vektorle: false });
+      const zarf = await mevzuatGetirZarfi(baglam(bedestenDusuk("http_503")), { tr_uri: "tr://yonetmelik/24038/m2" });
+      expect(zarf.belgeler[0]!.kunye).toMatchObject({ kaynak: "bedesten", kaynak_kolu: "arsiv_sicak" }); // künye metnin kaynağını söylemez
+      expect(zarf.uyari).toEqual(expect.arrayContaining(["bayat_veri", "metin_eski_olabilir"]));
+      expect(zarf.sorgu_yorumu.notlar).toContain(not);
     });
 
     test("bütün metin de döner; `nereden: arsiv` aynı kopyayı verir", async () => {

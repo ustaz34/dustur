@@ -40,6 +40,15 @@ Tek soru yeter: elinizde ne var? Bir soru, bir belge, bir karar numarası, bir c
 
 Birden çok madde, atıf ya da aramayı tek istekte toplayın: `toplu_sorgu(belgeler:[{ad:"a",tr_uri:"tr://kanun/4721/m166"},{ad:"b",tr_uri:"tr://kanun/4721/m174"}])`.
 
+**Birden çok alt ajanla araştırma**
+
+- Canlı karar araması ve karar okuması bütün oturumlarda ortak tek sınıra bağlıdır: dakikada yaklaşık üç istek, birikmişse en çok beş. Bu işi tek ajana verin ya da ajanlara sırayla yaptırın; koşut gönderilirse çoğu `hiz_siniri` alır.
+- Karar sorularını `toplu_sorgu` içinde toplayın. Bir çağrıda en çok üç canlı karar isteği gider; yetişmeyen iş `kalanlar` alanında döner, onu aynen yeniden gönderin. Aynı bağlantıda tek toplu iş koşar: ikincisi yapılmadan döner.
+- Koşut dağıtılabilecek işler: `mevzuat_ara` ve `mevzuat_getir`, `kurum_karari_ara`, yalnız makale için `karsi_tez_tara(konu:"tahliye taahhüdü",bolumler:["doktrin"])`. Bunlar karar sınırından harcamaz, ama her kaynağın kendi sırası vardır.
+- Bölüm yazılmayan `karsi_tez_tara` ve karar atfı taşıyan `kunye_dogrula` canlı karar da arar: karar işi sayın.
+- Arşiv, konu aramasında canlının yerine geçmez: sözü yalnız daha önce açılmış kararlarda arar. Numarası bilinen eski karar oradan istenebilir: `karar_ara(esas_no:"2020/1234",daire:"3. Hukuk Dairesi",nereden:"arsiv")`.
+- `hiz_siniri` görünce notta yazan süreyi bekleyip çağrıyı yineleyin, beklemeden döngüye almayın. Yarım kalan arama «karar yok» diye yazılmaz: bilinmiyor.
+
 **Yanıtı okuma**
 
 - `durum` alanı `sonuc_yok`: arandı, bulunamadı. Başka sözle yeniden arayın; boş sonuç yokluk kanıtı değildir.

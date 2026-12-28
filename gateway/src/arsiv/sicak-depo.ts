@@ -686,7 +686,8 @@ async function yazimSonrasi(ab: ArsivBaglami, db: D1Database, simdi: Date, sonuc
 // --- okuma ----------------------------------------------------------------------------------------------
 
 /** `alinma_zamani`: kaynak getirme zamanı, UTC (`...Z`, ms; yazarken ofsetli girdi UTC'ye çevrilir). */
-export type SicakBelge = { kunye: Sonuc; metin: string; tamlik: Tamlik; kaynak_kolu: KaynakKolu; alinma_zamani: string };
+/** `kaynak`: metnin geldiği kaynak; künyeninkinden ayrılabilir (yönetmelik künyesi Bedesten'in, metni mevzuat.gov.tr'nin olabilir). */
+export type SicakBelge = { kunye: Sonuc; metin: string; tamlik: Tamlik; kaynak: string; kaynak_kolu: KaynakKolu; alinma_zamani: string };
 
 /**
  * Kimliği verilen belgeyi okur; yoksa (ya da künyesi bozuksa) `null`. `metin` parçaların (maskeli) `ham` değerlerinin `"\n\n"` ile birleşimidir: özgün metnin bire bir kopyası DEĞİL,
@@ -697,10 +698,10 @@ export async function sicakBelgeGetir(ab: ArsivBaglami, kimlik: string): Promise
   if (typeof kimlik !== "string" || kimlik === "") return null;
   const db = ab.env.ARSIV_SICAK;
   const [belge, parcalar] = await db.batch<Record<string, unknown>>([
-    db.prepare("SELECT kunye_json, tamlik, kaynak_kolu, alinma_zamani, es_kimlikler_json FROM belge WHERE kimlik = ?1").bind(kimlik),
+    db.prepare("SELECT kunye_json, tamlik, kaynak, kaynak_kolu, alinma_zamani, es_kimlikler_json FROM belge WHERE kimlik = ?1").bind(kimlik),
     db.prepare("SELECT ham FROM parca WHERE belge_kimlik = ?1 ORDER BY sira").bind(kimlik),
   ]);
-  const satir = belge?.results[0] as { kunye_json: string; tamlik: Tamlik; kaynak_kolu: KaynakKolu; alinma_zamani: string; es_kimlikler_json: string } | undefined;
+  const satir = belge?.results[0] as { kunye_json: string; tamlik: Tamlik; kaynak: string; kaynak_kolu: KaynakKolu; alinma_zamani: string; es_kimlikler_json: string } | undefined;
   if (satir === undefined) return null;
   let ham: unknown;
   try {
@@ -718,6 +719,7 @@ export async function sicakBelgeGetir(ab: ArsivBaglami, kimlik: string): Promise
   return {
     kunye: sonuc,
     metin: gorunmezsiz((parcalar?.results ?? []).map((p) => String(p.ham)).join("\n\n")),
+    kaynak: satir.kaynak,
     tamlik: satir.tamlik,
     kaynak_kolu: satir.kaynak_kolu,
     alinma_zamani: satir.alinma_zamani,

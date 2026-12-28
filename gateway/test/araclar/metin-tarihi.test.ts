@@ -37,6 +37,28 @@ describe("sonDegisiklik: metne işlenmiş son değişiklik", () => {
   });
 });
 
+describe("değişiklik notunun yazımları", () => {
+  test.each(["RG-24/5/2025-32909", "RG- 24/5/2025-32909", "RG-24/5/2025 - 32909", "RG-24.5.2025-32909", "RG–24/05/2025–32909", "RG - 24.05.2025 – 32909", "RG-24/5/2025-32909 Mükerrer"])("%s okunur", (not) => {
+    expect(sonDegisiklik(`MADDE 1 – (1) Metin. (Değişik:${not})`, "2026-12-28")).toEqual({ tarih: "2025-05-24", sayi: "32909" });
+  });
+
+  test.each([
+    "(Danıştay Onuncu Dairesinin 24/5/2025 tarihli ve E.:2024/1; K.:2025/2 sayılı kararı ile iptal)",
+    "24/5/2025 tarihli ve 32909 sayılı Resmî Gazete",
+    "24/5/2025-32909",
+    "RG-24/5/2025",
+    "RG-24/5/2025\n\n\n32909",
+  ])("%s değişiklik notu değildir", (soz) => {
+    expect(sonDegisiklik(`MADDE 1 – (1) Metin. ${soz}`, "2026-12-28")).toBeNull();
+  });
+
+  test("uzun ve nota benzeyen girdide süre patlamaz", () => {
+    const once = performance.now();
+    for (const s of ["RG- ", "RG  ", "RG-24/5/2025 ", "RG-24/5/2025  -  ", "RG-1", "RG-24.5.", " "]) sonDegisiklik(s.repeat(Math.ceil(1_000_000 / s.length)), "2026-12-28");
+    expect(performance.now() - once).toBeLessThan(1_500);
+  });
+});
+
 describe("kanunSonDegisikligi: kanun, KHK ve CBK metnine işlenmiş son değişikliğin günü", () => {
   test.each<[string, string, string]>([
     ["kanun notu; en yenisi, metindeki sıraları ne olursa olsun (1512)", "Madde 55 – (Değişik:16/7/2026-7589/2 md.)\nMadde 125 – (Değişik:4/6/2025-7550/2 md.)\nMadde 126 – (Mülga: 23/1/2008 - 5728/353 md.)", "2026-07-16"],

@@ -29,6 +29,8 @@ const GUVENSIZ_UYARILAR = ["eslesme_belirsiz", "ayristirma_kaymasi_olasi"];
 const MULGA_UYARISI = "mulga_mevzuat";
 /** Kapı, maddenin dipnotlarını metnin sonuna bu başlıkla ekler (src/araclar/dipnot.ts `dipnotluMetin`). Dipnot değişen ibarenin eskisini de anar: alıntı orada aranmaz, parmak izine girmez. */
 const DIPNOT_BASLIGI = "\n\nDipnotlar:\n";
+/** Yönetmelik ve tebliğde metin mevzuat.gov.tr'den seçildiyse kapının notlarından biri bu sözle başlar (src/araclar/metin-tarihi.ts `GOV_METNI_SOZU`; eşitliği test denetler). */
+export const GOV_METNI_SOZU = "metin mevzuat.gov.tr'den alındı";
 
 /**
  * Kapı metni CANLI kaynaktan mı? Canlı kaynak düşükse `mevzuat_getir` arşiv kopyasını `sonuc_var` + `bayat_veri` ile sunar; arşivin tohum kayıtları künyede `kaynak: "bedesten"` taşıdığından yalnız kaynak adına
@@ -106,13 +108,14 @@ function zarfCoz(sonuc) {
 
 /**
  * Metnin ASIL kaynağı (`dogrulama_kaynagi`; şemadaki kümeden); belirlenemezse `null`. Mevzuatta künye buna yetmez (S2-M1): `mevzuat_getir` künyeyi HER ZAMAN Bedesten kaydından yazar, metin mevzuat.gov.tr
- * yedeğinden gelse de. Yedeği yalnız `bedesten_metin_servisi_yok` uyarısı söyler (src/araclar/mevzuat.ts `govYedegi`: uyarı mevzuat.gov.tr metni ALINDIKTAN sonra eklenir).
+ * yedeğinden gelse de. Yedeği `bedesten_metin_servisi_yok` uyarısı söyler (src/araclar/mevzuat.ts `yedekMetinden`: uyarı mevzuat.gov.tr metni ALINDIKTAN sonra eklenir); yönetmelik ve tebliğde güncel metin olarak
+ * seçildiyse uyarı düşmez, `GOV_METNI_SOZU` ile başlayan not yazılır.
  * Uyarının tek öbür çıkışı: mevzuat.gov.tr metninden madde ayıklanamayıp belge ARŞİVDEN sunulduğunda da zarfta kalır (`bayat_veri` ile birlikte). Çağıran arşiv kopyasını bu işlevden ÖNCE eler; sıra bu
  * yüzden önemlidir.
  */
-function kaynakAdi(ayrisik, belge, uyarilar) {
+function kaynakAdi(ayrisik, belge, uyarilar, notlar) {
   if (ayrisik.tur === "kurul") return ayrisik.parcalar.kurul === "kvkk" ? "kvkk" : null;
-  if (uyarilar.includes("bedesten_metin_servisi_yok")) return "mevzuat_gov";
+  if (uyarilar.includes("bedesten_metin_servisi_yok") || notlar.some((n) => typeof n === "string" && n.startsWith(GOV_METNI_SOZU))) return "mevzuat_gov";
   const ad = String(belge?.kunye?.kaynak ?? "");
   const kimlik = String(belge?.kunye?.kimlik ?? "");
   const aday = ad.startsWith("bedesten") || kimlik.startsWith("bedesten") ? "bedesten" : ad.startsWith("mevzuat_gov") || kimlik.startsWith("mevzuat_gov") ? "mevzuat_gov" : null;
@@ -177,7 +180,7 @@ export function kapiKur({ url, anahtar, uret, saat = gercekSaat, istemciKur = mc
     if (belge.devam_imleci !== null && belge.devam_imleci !== undefined) return basarisiz("kapi_metin_kesik"); // kesik metnin parmak izi yanlış olur
     // İstenen madde mi? Kapının döndürdüğü metnin `MADDE n-` başlığı adresteki maddeyle aynı olmalı; başlık yoksa ya da başkasıysa doğrulama dayanağı yapılmaz.
     if (MEVZUAT_TURLERI.has(tur) && baslikMaddeNo(belge.metin) !== parcalar.madde) return basarisiz("madde_eslesmedi");
-    const kaynak = kaynakAdi(ayrisik, belge, Array.isArray(zarf.uyari) ? zarf.uyari : []);
+    const kaynak = kaynakAdi(ayrisik, belge, Array.isArray(zarf.uyari) ? zarf.uyari : [], Array.isArray(zarf.sorgu_yorumu?.notlar) ? zarf.sorgu_yorumu.notlar : []);
     if (kaynak === null) return basarisiz("kapi_kaynak_belirsiz");
     return { durum: "bulundu", metin: belge.metin.split(DIPNOT_BASLIGI, 1)[0], kaynak };
   }

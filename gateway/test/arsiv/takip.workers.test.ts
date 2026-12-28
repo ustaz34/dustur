@@ -456,8 +456,8 @@ describe("degisen_tur_yalniz_degisen_belge", () => {
   const GUN = "2026-12-20";
   // Yönetmelik ve tebliğ arşivdedir: arşivde olmayan zaten kaynağa sorulmaz (K3), tür kapısı sınanmamış olurdu.
   beforeEach(async () => {
-    await arsiveKoy(bedestenKunyesi({ id: "31", no: "31000", ad: "Sentetik Üniversitesi Yönetmeliği", tur: "KKY" }));
-    await arsiveKoy(bedestenKunyesi({ id: "32", no: "32000", ad: "Sentetik Gümrük Tebliği", tur: "TEBLIGLER" }));
+    await arsiveKoy(bedestenKunyesi({ id: "31", no: "31000", ad: "Sentetik Üniversitesi Yönetmeliği", tur: "KKY" }), undefined, "2026-12-20T00:00:00.000Z");
+    await arsiveKoy(bedestenKunyesi({ id: "32", no: "32000", ad: "Sentetik Gümrük Tebliği", tur: "TEBLIGLER" }), undefined, "2026-12-20T00:00:00.000Z");
   });
   const gunu = () =>
     fihristYaniti([kalem(GUN, 1, "Sentetik Vergi Kanunu"), kalem(GUN, 2, "Sentetik Üniversitesi Yönetmeliği"), kalem(GUN, 3, "Sentetik Gümrük Tebliği")]);
@@ -2418,7 +2418,7 @@ describe("m-N4: hatalar kaydı `son_gun`'dan ÖNCE kalıcı olur (çökme sonras
     const gercek = ab.env.ARSIV_SICAK;
     const sarmal = new Proxy(gercek, {
       get(hedef, ad) {
-        if (ad === "prepare") return (sql: string) => (sql.startsWith("SELECT 1 AS v FROM belge") ? (() => { throw new Error("d1_patladi"); })() : hedef.prepare(sql));
+        if (ad === "prepare") return (sql: string) => (sql.startsWith("SELECT kaynak, ham_sha256 FROM belge") ? (() => { throw new Error("d1_patladi"); })() : hedef.prepare(sql));
         const d = (hedef as unknown as Record<string | symbol, unknown>)[ad];
         return typeof d === "function" ? (d as (...a: unknown[]) => unknown).bind(hedef) : d;
       },
@@ -2558,7 +2558,7 @@ describe("ad ile yenileme İZİN LİSTESİ (S-3, S-4): (a) başlıkta söylenen 
   /** Kalem başlığı + `mevzuat_ara`'nın AD aramasında döneceği künyeler (numara aramasına boş döner); `arsivde`: önceden sıcağa yazılı belgeler. */
   const kos = async (baslik: string, kunyeler: (phrase: string) => MevzuatKunye[], arsivde: MevzuatKunye[] = []) => {
     await temizle();
-    for (const a of arsivde) await belgeYaz(ab, { belge: await htmlBelge("<p>eski</p>", "ESKI METIN", a), kaynak: "bedesten", kaynak_kolu: "canli", tamlik: "tam", alinma_zamani: "2026-12-10T00:00:00.000Z", vektorle: false });
+    for (const a of arsivde) await belgeYaz(ab, { belge: await htmlBelge("<p>eski</p>", "ESKI METIN", a), kaynak: "bedesten", kaynak_kolu: "canli", tamlik: "tam", alinma_zamani: "2026-12-20T00:00:00.000Z", vektorle: false });
     await sonGunKoy("2026-12-19");
     const bekci = new SahteBekci()
       .ayarla("resmi_gazete/fihrist", fihristYaniti([kalem(GUN, 1, baslik)]))
@@ -2853,7 +2853,7 @@ describe("özellik taraması (düzeltme turu 4): başlık şablonu × künye kü
       await temizle();
       for (const k of kunyeler) {
         if (rnd() < 0.5) {
-          await belgeYaz(ab, { belge: await htmlBelge("<p>eski</p>", "ESKI METIN", k), kaynak: "bedesten", kaynak_kolu: "canli", tamlik: "tam", alinma_zamani: "2026-12-10T00:00:00.000Z", vektorle: false });
+          await belgeYaz(ab, { belge: await htmlBelge("<p>eski</p>", "ESKI METIN", k), kaynak: "bedesten", kaynak_kolu: "canli", tamlik: "tam", alinma_zamani: "2026-12-20T00:00:00.000Z", vektorle: false });
           arsivdeKimlik.add(belgeKimligi(k));
         }
       }
@@ -2874,6 +2874,7 @@ describe("özellik taraması (düzeltme turu 4): başlık şablonu × künye kü
       const hedefId = hedef?.kimlik.slice("bedesten_mevzuat:".length);
       const etiket = `#${i} ${sb.ad} doğru=${dogruVar ? `rg:${dogru.rg_tarihi}` : "yok"} künyeler=${kunyeler.map((k) => `${k.kimlik.slice(17)}[no ${k.mevzuat_no} ${k.tertip} ${k.rg_tarihi} ${k.ad.slice(-14)}]`).join(" ")}`;
       for (const id of istenen) if (id !== hedefId) ihlaller.push(`${etiket}: metin istenen ${id}`);
+      for (const c of bekci.cagrilar) if (c.kaynak === "mevzuat_gov" && c.govde.no !== hedef?.mevzuat_no) ihlaller.push(`${etiket}: mevzuat.gov.tr'den istenen ${c.govde.no}`);
       for (const k of yeni) if (hedef === null || k !== belgeKimligi(hedef)) ihlaller.push(`${etiket}: yeni kimlik ${k}`);
       if (istenen.includes("dogru")) dogruYazim++;
     }
@@ -2950,9 +2951,9 @@ const hazirAday = (id: string, grup: string, ad: string, o: Record<string, unkno
   bul: 0,
   ...o,
 });
-/** Belgeyi arşive eski metniyle koyar. */
-const arsiveKoy = async (kunye: MevzuatKunye, metin = "ESKI METIN"): Promise<void> => {
-  await belgeYaz(ab, { belge: await htmlBelge(`<p>${metin}</p>`, metin, kunye), kaynak: "bedesten", kaynak_kolu: "canli", tamlik: "tam", alinma_zamani: "2026-11-30T00:00:00.000Z", vektorle: false });
+/** Belgeyi arşive eski metniyle koyar. `alinma`: yedi günden eski yönetmelik ve tebliğ tazelemeye girer (`takip-guncel-metin.workers.test.ts`); istekleri sayan sınama taze gün verir. */
+const arsiveKoy = async (kunye: MevzuatKunye, metin = "ESKI METIN", alinma = "2026-11-30T00:00:00.000Z"): Promise<void> => {
+  await belgeYaz(ab, { belge: await htmlBelge(`<p>${metin}</p>`, metin, kunye), kaynak: "bedesten", kaynak_kolu: "canli", tamlik: "tam", alinma_zamani: alinma, vektorle: false });
 };
 const arananlar = (b: SahteBekci): string[] => b.cagrilar.flatMap((c) => (c.islem === "mevzuat_ara" ? [String(c.govde.phrase ?? c.govde.mevzuat_no)] : []));
 const kuyruktakiler = async (): Promise<Govde[]> => ((await durumOku(TAKIP_BEKLEYEN_ADI))?.liste ?? []) as Govde[];
@@ -3618,12 +3619,12 @@ test("takip:hatalar geriye uyumludur: canlıdaki eski kayıt (yeni listeler yok)
     mukerrer_yok: [{ gun: "2026-12-06", sayi: 2 }],
     disarida: [{ id: "rg:20261210-1", gun: "2026-12-10", nolar: ["6446", "5346"] }],
   };
-  const bozuk = { ...eski, sayac: { ...eski.sayac, x: { n: -1, gece: "2026-12-19" }, y: null }, atlanan: [...eski.atlanan, 5], bulunamayan: [...eski.bulunamayan, { id: 1 }, null], gunler_yok: [...eski.gunler_yok, "2026-02-30"], mukerrer_yok: [...eski.mukerrer_yok, { gun: "2026-12-06", sayi: 0 }], disarida: [...eski.disarida, { id: "rg:1", gun: "2026-12-10" }], islenmeyen: [{ id: "rg:1" }], gunler_okunamadi: [{ gun: "dün" }] };
+  const bozuk = { ...eski, sayac: { ...eski.sayac, x: { n: -1, gece: "2026-12-19" }, y: null }, atlanan: [...eski.atlanan, 5], bulunamayan: [...eski.bulunamayan, { id: 1 }, null], gunler_yok: [...eski.gunler_yok, "2026-02-30"], mukerrer_yok: [...eski.mukerrer_yok, { gun: "2026-12-06", sayi: 0 }], disarida: [...eski.disarida, { id: "rg:1", gun: "2026-12-10" }], islenmeyen: [{ id: "rg:1" }], bakilamayan: [{ id: "rg:1", gun: "2026-12-10", no: "5346", g: "kanun" }], metin_bekler: [{ kimlik: "rg:1" }], gunler_okunamadi: [{ gun: "dün" }] };
   await durumYaz(TAKIP_HATALAR_ADI, bozuk);
   const b = new SahteBekci().ayarla("resmi_gazete/fihrist", { tamam: false, sebep: "ayristirma_kaymasi" }).ayarla("bedesten/mevzuat_turleri", turlerYaniti(turTablosu("T0")));
   const sonuc = await calistir(b, { simdi: gece(1) });
   expect(sonuc.uyarilar).not.toContain("takip_durum_bozuk");
-  expect(await durumOku(TAKIP_HATALAR_ADI)).toEqual({ ...eski, sayac: { ...eski.sayac, "gun:2026-12-20": { n: 1, gece: "2026-12-21" } }, gunler_okunamadi: [{ gun: "2026-12-20" }], islenmeyen: [] });
+  expect(await durumOku(TAKIP_HATALAR_ADI)).toEqual({ ...eski, sayac: { ...eski.sayac, "gun:2026-12-20": { n: 1, gece: "2026-12-21" } }, gunler_okunamadi: [{ gun: "2026-12-20" }], islenmeyen: [], bakilamayan: [], metin_bekler: [] });
 });
 
 describe("K5 ek (gerçek on iki kanunla ölçüldü): adın içindeki ayraç ve kararnameyi kabul eden kanun", () => {
@@ -3967,17 +3968,18 @@ describe("M-4: kaynağın işlemediği büyük torba, arşivdeki yönetmelik ve 
     const adlar = Array.from({ length: n }, (_, i) => `Sentetik ${i + 1}. Merkez Yönetmeliği`);
     const kunyeler = adlar.map((ad, i) => bedestenKunyesi({ id: `y${i}`, no: `4${i}000`, ad, tur: "UY", rg: "2026-12-19" }));
     for (const k of kunyeler) await arsiveKoy(k);
-    return { kunyeler, adaylar: adlar.map((ad, i) => hazirAday(`20261219-${i + 1}`, "yonetmelik", ad)) };
+    const govMetni = new Map(await Promise.all(kunyeler.map(async (k) => [k.mevzuat_no, belgeYaniti(await htmlBelge(`<p>${k.ad}</p>`, `${k.ad}\nMADDE 1- (1) Yeni hüküm.`))] as const)));
+    return { kunyeler, adaylar: adlar.map((ad, i) => hazirAday(`20261219-${i + 1}`, "yonetmelik", ad)), ek: (b: SahteBekci) => void b.ayarla("mevzuat_gov/metin", (g) => govMetni.get(g.no)!) };
   };
   beforeEach(() => sonGunKoy("2026-12-20"));
 
   test("yönetmelik beklerken gecenin son iki isteği onundur; kanunlar kalanın hepsini kullanır", async () => {
-    const { kunyeler, adaylar } = await yonetmelikler(2);
+    const { kunyeler, adaylar, ek } = await yonetmelikler(2);
     await durumYaz(TAKIP_BEKLEYEN_ADI, { liste: [torba(), ...adaylar] });
-    const bir = await duzeltmeGecesi(1, { kanunlar: nolar, adlar: kunyeler, kanun: ESKI });
+    const bir = await duzeltmeGecesi(1, { kanunlar: nolar, adlar: kunyeler, kanun: ESKI, ek });
     expect(bir.aranan).toEqual(["1001", "1002", "1003", "1004", "Sentetik 1 Merkez Yönetmeliği"]); // dört kanuna sekiz, yönetmeliğe iki istek
     expect(bir.sonuc.istek).toBe(TAKIP_ISTEK_AZAMI);
-    const iki = await duzeltmeGecesi(2, { kanunlar: nolar, adlar: kunyeler, kanun: ESKI });
+    const iki = await duzeltmeGecesi(2, { kanunlar: nolar, adlar: kunyeler, kanun: ESKI, ek });
     expect(iki.aranan.at(-1)).toBe("Sentetik 2 Merkez Yönetmeliği");
     expect((await kuyruktakiler()).map((a) => a.id)).toEqual(["rg:20261210-1"]);
     expect((await duzeltmeGecesi(3, { kanunlar: nolar, kanun: ESKI })).nolar).toHaveLength(5); // bekleyen yönetmelik yok: pay ayrılmaz

@@ -70,9 +70,9 @@ test("öbür araçların bekçiye giden isteğinde sınır yoktur", async () => 
   }
 });
 
-test("sınırı yalnız karşı görüş aracı verir", () => {
+test("sınırı yalnız karşı görüş aracı ile yönetmeliğin ikinci metni verir", () => {
   const kok = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
   const dosyalar = readdirSync(kok, { recursive: true, encoding: "utf8" }).filter((d) => d.endsWith(".ts"));
-  const gecen = dosyalar.filter((d) => /baslama_siniri_ms|baslamaSiniriMs/.test(readFileSync(join(kok, d), "utf8"))).map((d) => relative(kok, join(kok, d)).replaceAll("\\", "/"));
-  expect(gecen.sort()).toEqual(["bekci.ts", "federasyon.ts", "karsi-tez/canli.ts"]);
+  const gecen = dosyalar.filter((d) => /baslama_siniri_ms|baslamaSiniriMs|GOV_SIRA_AZAMI_MS/.test(readFileSync(join(kok, d), "utf8"))).map((d) => relative(kok, join(kok, d)).replaceAll("\\", "/"));
+  expect(gecen.sort()).toEqual(["araclar/mevzuat.ts", "bekci.ts", "federasyon.ts", "karsi-tez/canli.ts"]);
 });

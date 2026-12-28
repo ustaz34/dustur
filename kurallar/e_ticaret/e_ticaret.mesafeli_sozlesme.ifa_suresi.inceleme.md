@@ -3,7 +3,7 @@
 - İnceleyen: claude-sonnet-5-5 (2026-12-21); kuralı yazan: ayrı ajan (inceleyen kuralı yazandan bağımsızdır; yazarın raporu okunmadı)
 - Bakılan kaynaklar: bkz. `## Bakılan kaynaklar`
 
-Kural-ozeti: 55c86ae74c5175cf13aa8f13a00c9f74d6fd9b8cb4b1890fafc434b59c569561
+Kural-ozeti: 079ef39e046ee399e026daa162c9ac285e165b459a19a26a9a0b17538c1c479a
 
 ## Kapsam ve tetik
 
@@ -131,3 +131,22 @@ Metinde anılan ama dayanaklarda olmayan maddeler: 6502 m.49, 52, 77; 5326 m.17;
 Bakılan kaynaklar: yerel CC0 tohum (`Deniz1923/turk-hukuku-endeksi`, commit `2dc6169aeac1`, görüntü tarihi 2026-12-15): 6502 m.48; Mesafeli Sözleşmeler Yönetmeliği (`tr://yonetmelik/20237`; 2026-12-22'de kapıdan alınan metin, işlenmiş son değişiklik 10/8/2024-32628; m.2, 15, 16, 17 okundu; 24/5/2025-32909 değişikliği bu metinde yok, ne getirdiği ikincil kaynaktan biliniyor). Dayanak alıntıları bu surumda değişmedi; `kural-dogrula` bu turda koşulmadı. Hiçbir siteye gidilmedi; Kanunun 2026-12-15 sonrası değişiklikleri okunmadı.
 
 Model: claude-opus-5-6 · Tarih: 2026-12-22
+
+## Bağımsız yeniden inceleme (surum 8)
+
+- İnceleyen: claude-opus-5-6 (2026-12-28); surum 8 metnini yazan ajandan ayrıdır. Bu inceleyen bu kurala bulgu ya da öneri yazmadı. Yazarın raporu okunmadı; bu nota bıraktığı bekleme bölümü okundu, yerini bu bölüm aldı.
+- Kapsam: surum 7'den sonra yalnız `yukumluluk` değişti: adresteki metnin 10/8/2024 tarihli olduğunu söyleyen cümle kalktı. Başka alanın değişmediği `e905b8b6` ile alan karşılaştırmasıyla görüldü. Yönetmelik hakkındaki her cümle, anılan madde metinde açılarak denetlendi.
+- İncelenen özet: `079ef39e046ee399e026daa162c9ac285e165b459a19a26a9a0b17538c1c479a` (`kurallar.mjs --ozet` çıktısı; README'deki tarifle ayrıca hesaplandı).
+- Sonuç: onay. Durum en çok `ajan_incelemeli` kalır; bu not hukuki görüş değildir ve hukukçu onayı yerine geçmez.
+
+Gerekçe:
+
+1. **Kapsam cümlesi.** Dört örnek m.2/2'dedir: finansal hizmetler (a), konut kiralama (e), paket turlar (f), yolcu taşıma (h). Adresteki metnin eski olduğu sözü kalktı: resmî birleştirilmiş metinde 1/1/2026 değişikliği vardır, m.2/2 ise önceki metinle aynıdır.
+2. **Fesihte iade.** m.16/3 süreyi (fesih bildiriminin ulaşmasından itibaren on dört gün) ve kanuni faizi düzenler; kuralın göndermesi doğru fıkrayadır. m.16'nın tamamı önceki metinle aynıdır.
+3. **Fesih ve süre.** m.16/1–2 kuralın Kanuna dayanan cümleleriyle uyumludur: taahhüt edilen süre, mal satışında otuz günlük üst sınır, kişiye özel mal ayrığı, satıcıya da sağlayıcıya da karşı fesih.
+
+Metinde anılan ama dayanaklarda olmayan maddeler: 6502 m.49, 52, 77; 5326 m.17; Mesafeli Sözleşmeler Yönetmeliği m.2, 16. Bunlar değişirse kuralın parmak izi bunu göstermez; kaynak nöbetinde izlenmeleri gerekir.
+
+Bakılan kaynaklar: Mesafeli Sözleşmeler Yönetmeliği (`tr://yonetmelik/20237`), mevzuat.gov.tr'nin birleştirilmiş metni, 2026-12-28'de alındı; işlenmiş son değişiklik 24/5/2025-32909 (dipnot 4: yürürlük 1/1/2026); tamamı okundu. 10/8/2024-32628'e kadar işlenmiş önceki metin (2026-12-22'de kapıdan alındı) ile satır satır karşılaştırıldı: değişen yerler m.5/1-g ve k, m.12/4–5, m.13/3, m.15/1-ı, i, j ve k, dipnot 4 ve değişiklik tablosudur. Kanuna dayanan cümleler ve alıntılar değişmediği için 6502 bu turda yeniden okunmadı; `kural-dogrula` koşulmadı. Hiçbir siteye gidilmedi.
+
+Model: claude-opus-5-6 · Tarih: 2026-12-28

@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { BEKLEME_AZAMI_MS, bekciReddi, bekciReddiNotu, yanitsizMi } from "../src/bekci-reddi";
+import { BEKLEME_AZAMI_MS, bekciReddi, bekciReddiNotu, kararReddiNotu, yanitsizMi } from "../src/bekci-reddi";
 import { KAYNAK_ARIZASI } from "../src/kaynak/sabitler";
 import { manifestler } from "../src/manifestler";
 import type { CagriSonucu } from "../src/tipler";
@@ -53,6 +53,45 @@ describe("bekciReddiNotu", () => {
 
   test.each(["aym", "manifestte_olmayan"])("jeton kovası olmayan kaynakta (%s) sayı uydurulmaz", (kaynak) => {
     expect(bekciReddiNotu(kaynak, ret("kuyruk_dolu"))).toBe(`${kaynak}: istek sırası bütün kullanıcılar için ortaktır, şu an doludur; kısa süre sonra yeniden deneyin`);
+  });
+});
+
+// Canlı, 28 Aralık 2026: koşut alt ajanlar canlı karar ararken sınıra takıldı. Arşiv konu aramasında canlının yerini tutmaz: sözü yalnız daha önce açılmış kararlarda arar.
+describe("kararReddiNotu: reddedilen canlı karar araması ne demektir", () => {
+  const RET = ["ayrinti.bedesten: jeton_yok"];
+  const KONU = { numarayla: false, sonucVar: false, canlidan: false, arsivden: false, arsivOner: false };
+
+  test("konu aramasında bilinmediğini ve ne yapılacağını söyler, arşive yollamaz", () => {
+    const not = "canlı karar araması yapılamadı: bu konuda karar olup olmadığı BİLİNMİYOR; yaklaşık 45 sn sonra aynı çağrıyı yineleyin";
+    expect(kararReddiNotu(RET, KONU)).toBe(not);
+    expect(kararReddiNotu(["ayrinti.bedesten: kuyruk_dolu"], KONU)).toBe(not);
+    expect(kararReddiNotu(RET, { ...KONU, arsivOner: true })).toBe(not);
+  });
+
+  test("arşiv sonuç verdiyse canlı aramanın yerine geçmediğini söyler", () => {
+    expect(kararReddiNotu(RET, { ...KONU, sonucVar: true, arsivden: true })).toBe(
+      "canlı karar araması yapılamadı: bu konuda başka karar olup olmadığı BİLİNMİYOR; yaklaşık 45 sn sonra aynı çağrıyı yineleyin; arşivden gelenler yalnız daha önce açılmış kararlardır, canlı aramanın yerine geçmez",
+    );
+  });
+
+  // Konunun ikinci isteği reddedildi ya da öbür kaynak yanıt verdi: canlı karar dönmüşken «yapılamadı» denmez.
+  test("canlı aramadan karar geldiyse aramanın yarım kaldığını söyler", () => {
+    const not = "canlı karar araması yarım kaldı: bu konuda başka karar olup olmadığı BİLİNMİYOR; yaklaşık 45 sn sonra aynı çağrıyı yineleyin";
+    expect(kararReddiNotu(RET, { ...KONU, sonucVar: true, canlidan: true })).toBe(not);
+    expect(kararReddiNotu(RET, { ...KONU, sonucVar: true, canlidan: true, arsivden: true })).toBe(`${not}; arşivden gelenler yalnız daha önce açılmış kararlardır, canlı aramanın yerine geçmez`);
+    expect(kararReddiNotu([], { ...KONU, sonucVar: true, canlidan: true })).toBeNull();
+  });
+
+  test("numara aramasında, arşive bakılmadıysa beklemeden arşivi önerir; açılmış kararlardan söz etmez", () => {
+    const numara = { ...KONU, numarayla: true };
+    const yalin = "canlı karar araması yapılamadı: bu numarayla karar olup olmadığı BİLİNMİYOR; yaklaşık 45 sn sonra aynı çağrıyı yineleyin";
+    expect(kararReddiNotu(RET, numara)).toBe(yalin);
+    expect(kararReddiNotu(RET, { ...numara, arsivOner: true })).toBe(`${yalin} ya da beklemeden daireyi de yazıp nereden: "arsiv" ile sorun: arşivin son gününden eski karar orada bulunabilir`);
+    expect(kararReddiNotu(RET, { ...numara, sonucVar: true, arsivden: true })).not.toContain("açılmış");
+  });
+
+  test("başka kaynağın reddinde, kaynağın kendi sınırında ve toplu çağrının payında yazılmaz", () => {
+    for (const notlar of [[], ["ayrinti.aym: jeton_yok"], ["ayrinti.aym: kuyruk_dolu"], ["ayrinti.bedesten: istek_payi"], ["ayrinti.bedesten: http_429"], ["ayrinti.bedesten: jeton_yok değil"]]) expect(kararReddiNotu(notlar, KONU), notlar.join()).toBeNull();
   });
 });
 

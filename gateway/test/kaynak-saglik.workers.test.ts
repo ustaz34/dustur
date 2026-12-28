@@ -260,22 +260,24 @@ describe("kaynak_saglik arşiv uyarıları, canlı hâl", () => {
     await durumYaz(NOBET_ADI, { surum: 1, kanunlar: Object.fromEntries(["6098", "6102", "6502"].map((no) => [no, { son_okuma: "2026-12-25" }])), degisenler: {} });
     for (const [kalem, miktar] of [["vektor_saklanan", 209_106], ["r2_bayt", 9_094_706_492], ["d1_okunan_satir", 319_897_790], ["gomme_parca_aylik", 260_394], ["vektor_sorgu_gunluk", 51], ["d1_yazilan_satir", 45_344_045]] as const) await kotaKoy(kalem, miktar, CANLI);
   };
+  /** Toplu yükleme 45 milyonda bilerek durdu: %96 uyarı değildir. */
+  const YAZMA_NOTU = "d1_yazilan_satir %96, olağan: toplu yükleme 45.000.000 satırda bilerek durdurulur; gündelik yazıma 1.655.955 satır kaldı, sayaç 2027-01-18 günü sıfırlanır.";
   beforeEach(temizle);
   afterEach(temizle);
 
-  test("canli_hal: geride kalan takip, ölü iletiler ve yaklaşan yazma payı söylenir; kota beklemesi ve haftalık nöbet alarm vermez", async () => {
+  test("canli_hal: geride kalan takip ve ölü iletiler söylenir; bilerek durdurulan yükleme, kota beklemesi ve haftalık nöbet alarm vermez", async () => {
     await canliyiKur();
     const z = await arsivZarfi(ab(261));
-    expect(z.uyari).toEqual(["takip_geride:2026-12-20", "arsiv_olu_ileti:261", "kota_yuzde_80:d1_yazilan_satir"]);
+    expect(z.uyari).toEqual(["takip_geride:2026-12-20", "arsiv_olu_ileti:261"]);
     for (const ad of ["arsiv_yukleme_durdu", "nobet_guncel_degil", "arsiv_bos", "arsiv_is_dustu:", "kota_dolu:"]) expect(z.uyari.some((u) => u.startsWith(ad)), ad).toBe(false);
     expect(z.agent_action_hint).toBe("proceed_with_caveat");
     expect(arsivOgesi(z)).toMatchObject({ saglik: "saglikli", arsiv: { dlq: 261, ice_aktarma: { durum: "beklemede:kota" }, takip: { son_gun: "2026-12-20", bekleyen: 77 } } }); // üst alanın anlamı değişmez: okuma başarılı
     expect(z.sorgu_yorumu.notlar.slice(1)).toEqual([
-      "Gece takibi 7 gün geride: 2026-12-20 sonrası için resmi_gazete_ara kullanın.",
+      "Gece takibi 7 gün geride ama durmadı (son koşu 2026-12-27, 5 gün ilerledi; bu hızla yaklaşık 2 gecede yetişir): 2026-12-20 sonrası için resmi_gazete_ara kullanın.",
       `Koştuğu bilinmeyen iş: ${Object.keys(ZAMANLI_ISLER).join(", ")}.`, // yayından önce hiçbir iş iz bırakmamıştı
       "261 arka plan işi dört denemede bitmedi; belge sonradan tamamlanmış olabilir.",
       DEPO_YOK,
-      "kota_yuzde_80: d1_yazilan_satir %96",
+      YAZMA_NOTU,
     ]);
   });
 
@@ -288,7 +290,7 @@ describe("kaynak_saglik arşiv uyarıları, canlı hâl", () => {
       eksik_ozet: { sayfa: 4, ilk: "2026-12-01", son: "2026-12-05" },
     });
     const z = await arsivZarfi(ab(0));
-    expect(z.uyari).toEqual(["kota_yuzde_80:d1_yazilan_satir"]);
+    expect(z.uyari).toEqual([]);
     expect(z.sorgu_yorumu.notlar).toContain("Gece takibinde 1 eksik okunan sayı (2026-12-19), 4 izlenmeyen eksik sayı (2026-12-01, 2026-12-05), 1 yanıt vermeyen sayfa (en çok 3 gece).");
   });
 
@@ -297,9 +299,9 @@ describe("kaynak_saglik arşiv uyarıları, canlı hâl", () => {
     await durumYaz(TAKIP_SON_GUN_ADI, { gun: "2026-12-26" });
     for (const ad of Object.keys(ZAMANLI_ISLER) as ZamanliIs[]) await isIziYaz(DB, ad, null, CANLI.getTime() - 12 * 3_600_000);
     const z = await arsivZarfi(ab(0));
-    expect(z.uyari).toEqual(["kota_yuzde_80:d1_yazilan_satir"]);
+    expect(z.uyari).toEqual([]);
     expect(z.agent_action_hint).toBe("auto_proceed");
-    expect(z.sorgu_yorumu.notlar.slice(1)).toEqual([DEPO_YOK, "kota_yuzde_80: d1_yazilan_satir %96"]);
+    expect(z.sorgu_yorumu.notlar.slice(1)).toEqual([DEPO_YOK, YAZMA_NOTU]);
   });
 
   test("makale_deposunun_gunu_ve_eksikleri_nottadir_okunamazsa_oge_bozulmaz", async () => {
@@ -564,17 +566,20 @@ describe("kaynak_saglik arşiv bölümü (Görev 13)", () => {
     expect(Object.keys(oge.arsiv!.kota!)).toContain("d1_okunan_satir");
   });
 
+  /** Uyarının başladığı miktar: yazma sayacında 45 milyonun üstündeki gündelik payın %80'i, öbürlerinde tavanınki. */
+  const esik = (kalem: KotaKalemi, tavan: number): number => (kalem === "d1_yazilan_satir" ? 46_600_000 : Math.ceil((tavan * 80) / 100));
+
   test("kota_uyarisi: tavanın %80'ine ulaşan kalem kota_yuzde_80, dolan kalem kota_dolu (caveat) alır; sınırın altı uyarı vermez", async () => {
     const yuzde80 = (tavan: number): number => Math.ceil((tavan * 80) / 100);
     await duzgunArsiv();
     await kotaKoy("vektor_saklanan", yuzde80(VEKTOR_TAVANI)); // tam %80 → uyarı
-    await kotaKoy("d1_yazilan_satir", yuzde80(D1_YAZMA_TAVANI_AYLIK));
+    await kotaKoy("d1_yazilan_satir", esik("d1_yazilan_satir", D1_YAZMA_TAVANI_AYLIK));
     await kotaKoy("vektor_sorgu_gunluk", yuzde80(VEKTOR_SORGU_TAVANI_GUNLUK) - 1); // bir birim altı → uyarı yok
     await kotaKoy("r2_bayt", yuzde80(R2_BAYT_TAVANI) - 1); // bir bayt altı → uyarı yok
     const zarf = await arsivZarfi(sahteBaglam({ env: dlqliEnv(async () => ({ backlogCount: 0, backlogBytes: 0 })) }));
 
     expect(zarf.uyari).toEqual([`${KOTA_UYARI_ONEKI}vektor_saklanan`, `${KOTA_UYARI_ONEKI}d1_yazilan_satir`]); // KOTA_KALEMLERI sırası
-    expect(arsivOgesi(zarf)!.arsiv!.kota).toMatchObject({ vektor_saklanan: { kullanilan: yuzde80(VEKTOR_TAVANI), tavan: VEKTOR_TAVANI }, d1_yazilan_satir: { kullanilan: yuzde80(D1_YAZMA_TAVANI_AYLIK), tavan: D1_YAZMA_TAVANI_AYLIK } });
+    expect(arsivOgesi(zarf)!.arsiv!.kota).toMatchObject({ vektor_saklanan: { kullanilan: yuzde80(VEKTOR_TAVANI), tavan: VEKTOR_TAVANI }, d1_yazilan_satir: { kullanilan: 46_600_000, tavan: D1_YAZMA_TAVANI_AYLIK } });
     // Kota uyarısı operasyon bilgisidir: sonuçlar doğrudur, caveat DEĞİL (`kaynak_saglik` her çağrıda caveat vermez).
     expect(zarf.agent_action_hint).toBe("auto_proceed");
     expect(ajanIpucu(zarf)).toBe("auto_proceed");
@@ -586,13 +591,14 @@ describe("kaynak_saglik arşiv bölümü (Görev 13)", () => {
     const dolu = await arsivZarfi(sahteBaglam());
     expect(dolu.uyari).toEqual([`${KOTA_UYARI_ONEKI}vektor_saklanan`, `${KOTA_DOLU_ONEKI}d1_yazilan_satir`]);
     expect(dolu.agent_action_hint).toBe("proceed_with_caveat");
-    expect(dolu.sorgu_yorumu.notlar).toEqual(expect.arrayContaining(["kota_dolu: d1_yazilan_satir: arşive yeni belge girmez, gece takibi ilerlemez; ayın 18'inde yenilenir.", "kota_yuzde_80: vektor_saklanan %80"]));
+    expect(dolu.sorgu_yorumu.notlar).toEqual(expect.arrayContaining(["kota_dolu: d1_yazilan_satir: arşive yeni belge girmez, gece takibi ilerlemez; ayın 18'inde yenilenir.", expect.stringMatching(/^kota_yuzde_80: vektor_saklanan %80 \(kalan [\d.]+, sıfırlanmaz\)$/)]));
+    expect(dolu.sorgu_yorumu.notlar.join()).not.toContain("olağan");
 
     // Her kalem tek tek: tam eşik uyarır, bir altı uyarmaz.
     // `d1_okunan_satir`: aracın kendi sayım okuması da bu kalemi artırır (gerçek `rows_read`); "bir altı" için sayımın payı kadar (1 000 satır) boşluk bırakılır.
     for (const [kalem, tavan] of [["vektor_saklanan", VEKTOR_TAVANI], ["d1_yazilan_satir", D1_YAZMA_TAVANI_AYLIK], ["vektor_sorgu_gunluk", VEKTOR_SORGU_TAVANI_GUNLUK], ["r2_bayt", R2_BAYT_TAVANI], ["d1_okunan_satir", D1_OKUMA_TAVANI_AYLIK], ["gomme_parca_aylik", GOMME_PARCA_TAVANI_AYLIK]] as [KotaKalemi, number][]) {
       const altinda = kalem === "d1_okunan_satir" ? 1_000 : 1;
-      for (const [miktar, beklenen] of [[yuzde80(tavan) - altinda, false], [yuzde80(tavan), true]] as const) {
+      for (const [miktar, beklenen] of [[esik(kalem, tavan) - altinda, false], [esik(kalem, tavan), true]] as const) {
         await temizle();
         await kotaAyir(DB, kalem, miktar, SAAT);
         const z = await arsivZarfi(sahteBaglam());
@@ -601,13 +607,15 @@ describe("kaynak_saglik arşiv bölümü (Görev 13)", () => {
     }
   });
 
-  test("aylık D1 yazma tavanı 47 milyon görünür ve uyarı 37,6 milyonda başlar (toplu yüklemenin 45 milyonluk alt tavanı görünen tavanı değiştirmez)", async () => {
-    for (const [kullanilan, uyari] of [[37_599_999, false], [37_600_000, true], [45_000_000, true]] as const) {
+  test("aylık D1 yazma tavanı 47 milyon görünür; uyarı toplu yüklemenin 45 milyonluk alt tavanından sonraki payın %80'inde (46,6 milyon) başlar, arada yalnız not vardır", async () => {
+    for (const [kullanilan, uyari, olagan] of [[37_600_000, false, false], [44_999_999, false, false], [45_000_000, false, true], [46_599_999, false, true], [46_600_000, true, false]] as const) {
       await temizle();
       await kotaAyir(DB, "d1_yazilan_satir", kullanilan, SAAT);
       const z = await arsivZarfi(sahteBaglam());
       expect(arsivOgesi(z)!.arsiv!.kota!.d1_yazilan_satir, String(kullanilan)).toEqual({ kullanilan, tavan: 47_000_000 });
       expect(z.uyari.includes(`${KOTA_UYARI_ONEKI}d1_yazilan_satir`), String(kullanilan)).toBe(uyari);
+      expect(z.sorgu_yorumu.notlar.some((n) => n.startsWith("d1_yazilan_satir %") && n.includes("bilerek durdurulur")), String(kullanilan)).toBe(olagan);
+      expect(z.sorgu_yorumu.notlar.some((n) => n.startsWith("kota_yuzde_80: d1_yazilan_satir gündelik payı %80 (kalan 400.000, ")), String(kullanilan)).toBe(uyari);
     }
   });
 

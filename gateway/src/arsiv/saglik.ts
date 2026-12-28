@@ -31,7 +31,7 @@
 // KOTA. `kota` = altı kalemin (`d1_okunan_satir` ve `gomme_parca_aylik` dahil) `{kullanilan, tavan}` değeri (`kotaDurumu`; dönemi geçmiş akış kalemi 0 görünür). Kota bölümü `sicak_parca` sayımından SONRA okunur: sayımın kendi harcaması
 // (uzlaştırılmış) görünür ve sonuç sıraya bağlı değildir. Her kalem BAĞIMSIZ doğrulanır (`kullanilan` ve `tavan` negatif olmayan güvenli tamsayı olmalı): bozuk bir
 // kalem (kota API'si negatif/kesirli/metin değer üretemez; yalnız elle SQL ya da bozulma) yalnız kendisini `null` yapar ve `arsiv_okunamadi: kota:<kalem>` notu düşer; diğer kalemler, uyarılar ve kaynakların
-// sağlık sonuçları etkilenmez (aracın tamamı düşmez). Dolan kalem `kota_dolu:<kalem>` (caveat; sonucu notta), `kullanilan × 100 >= tavan × 80` olan öbür kalemler `kota_yuzde_80:<kalem>` uyarısı alır; ikisinde de günlük satırı
+// sağlık sonuçları etkilenmez (aracın tamamı düşmez). Dolan kalem `kota_dolu:<kalem>` (caveat; sonucu notta), `kullanilan × 100 >= tavan × 80` olan öbür kalemler `kota_yuzde_80:<kalem>` uyarısı alır (`d1_yazilan_satir`da ikisi de toplu yükleme sınırından sonrasıdır: `kotaPayi`); ikisinde de günlük satırı
 // (`arsiv_kota_yuzde_80`; spec §8.1 "tavanın %80'inde günlüğe uyarı"; plan metni "geçen" der, spec "ulaşan"dır: spec geçerli) yazılır. `kota_yuzde_80` caveat DEĞİLDİR (operasyon bilgisi; sonuçlar doğrudur).
 //
 // HATA. Her okuma bağımsızdır, en çok `OKUMA_ZAMAN_ASIMI_MS` sürer (soğuk künye sayımı düşerse bir kez yinelenir) ve hatası yalnız kendi alanını `null` yapar. Düşen en az bir D1 okuması varsa öge `bozuk`tur (`arsiv_kolu_hata/beklenmeyen` caveat uyarısı, `kaynaklar_durumu`nda
@@ -48,7 +48,7 @@ import { IS_IZI_ONEKI, ZAMANLI_ISLER } from "./is-izi";
 import { KOTA_KALEMLERI, kotaDurumu, type KotaKalemi } from "./kota";
 import { OkumaKotasiDolu, okumaKotasiyla } from "./okuma-kotasi";
 import { OLU_ILETILER_ADI } from "./olu-ileti-izi";
-import { durumUyarilari, kotaDoluNotu, NOBET_DURUM_ADI, type DurumSatiri } from "./saglik-uyarilari";
+import { durumUyarilari, kotaDoluNotu, kotaPayi, kotaYuzdeNotu, NOBET_DURUM_ADI, yuklemeSiniriNotu, type DurumSatiri } from "./saglik-uyarilari";
 import { D1_OKUMA_TAHMINI_PARCA_SAYIMI } from "./tipler";
 
 /** `is_durumu.ad`ları: yazıcılarla (`ice-aktarma/korpus.ts`, `ice-aktarma/mevzuat-tohum.ts`, `takip.ts`, `kuyruk.ts`, `uyum/nobet.ts`) AYNI olmalıdır (kaynak-saglik.workers.test.ts denetler). */
@@ -65,7 +65,7 @@ export const IS_DURUMU_ADLARI = {
   nobet: NOBET_DURUM_ADI,
 } as const;
 
-/** Kota uyarısı eşiği (yüzde): `kullanilan × 100 >= tavan × KOTA_UYARI_YUZDESI`. Spec §8.1: "Tavanın %80'inde". */
+/** Kota uyarısı eşiği (yüzde): `kullanilan × 100 >= tavan × KOTA_UYARI_YUZDESI`; ikisi de `kotaPayi`nın verdiği ölçüdür. Spec §8.1: "Tavanın %80'inde". */
 export const KOTA_UYARI_YUZDESI = 80;
 /** Uyarı adının öneki (`kota_yuzde_80:<kalem>`); `tipler.ts` `BILINEN_UYARI_ONEKLERI`nde, `zarf.schema.json` `x-bilinen-onekler`inde ve `zarf.py`de kayıtlıdır. */
 export const KOTA_UYARI_ONEKI = "kota_yuzde_80:";
@@ -362,6 +362,7 @@ export async function arsivSagligiOku(ab: ArsivBaglami, okumaZamanAsimiMs: numbe
   const kotaUyarilari: string[] = [];
   const dolanlar: string[] = [];
   const yuzdeler: string[] = [];
+  const olaganlar: string[] = [];
   let kotaBolumu: ArsivSagligi["kota"] = null;
   if (kota.tamam) {
     // Kalem başına güvenli okuma: bozuk (negatif, kesirli, metin…) bir kalem yalnız kendisini null yapar; aracın geri kalanı etkilenmez.
@@ -374,12 +375,16 @@ export async function arsivSagligiOku(ab: ArsivBaglami, okumaZamanAsimiMs: numbe
         continue;
       }
       bolum[kalem] = { kullanilan, tavan };
-      if (tavan > 0 && kullanilan * 100 >= tavan * KOTA_UYARI_YUZDESI) {
+      const pay = kotaPayi(kalem, kullanilan, tavan);
+      if (pay.tavan > 0 && pay.kullanilan * 100 >= pay.tavan * KOTA_UYARI_YUZDESI) {
         const doluNotu = kotaDoluNotu(kalem, kullanilan, tavan);
         kotaUyarilari.push(`${doluNotu === null ? KOTA_UYARI_ONEKI : KOTA_DOLU_ONEKI}${kalem}`);
-        if (doluNotu === null) yuzdeler.push(`${kalem} %${Math.floor((kullanilan * 100) / tavan)}`);
+        if (doluNotu === null) yuzdeler.push(kotaYuzdeNotu(kalem, kullanilan, tavan, simdi));
         else dolanlar.push(doluNotu);
         gunluk({ olay: "arsiv_kota_yuzde_80", kalem, kullanilan, tavan });
+      } else {
+        const not = yuklemeSiniriNotu(kalem, kullanilan, tavan, simdi);
+        if (not !== null) olaganlar.push(not);
       }
     }
     kotaBolumu = bolum;
@@ -394,6 +399,7 @@ export async function arsivSagligiOku(ab: ArsivBaglami, okumaZamanAsimiMs: numbe
   const notlar = [...durum.notlar, makale.tamam ? makale.deger : "Makale deposu okunamadı.", ...dolanlar];
   if (sayimAtlandi) notlar.push(SICAK_PARCA_ATLANDI_NOTU);
   if (yuzdeler.length > 0) notlar.push(`kota_yuzde_80: ${yuzdeler.join(", ")}`);
+  notlar.push(...olaganlar);
   if (notAlanlari.length > 0) notlar.push(`arsiv_okunamadi: ${notAlanlari.join(", ")}`);
   if ("sebep" in dlq) notlar.push(`dlq_sayisi_okunamadi: ${dlq.sebep}`);
 

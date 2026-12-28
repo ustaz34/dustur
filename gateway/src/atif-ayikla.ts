@@ -134,7 +134,7 @@ export const KanunAtfi = z.strictObject({
     .regex(MADDE_GIRDI_KALIBI, { error: MADDE_GIRDI_HATASI, abort: true }) // `abort`: ileti iki kez yazılmasın
     .refine((s) => maddeNoCoz(s) !== null, MADDE_GIRDI_HATASI)
     .describe('Madde numarası: "5", "5/A", "53/Ç"; ek, geçici, muvakkat ve mükerrer madde önekiyle: "ek 4", "geçici 3", "mükerrer 257". Önekli maddeyi düz numarayla sormayın, o başka bir maddedir.'),
-  fikra: z.number().int().min(1).max(99).optional().describe("Fıkra numarası. Fıkra düzeyi doğrulanmaz (madde düzeyinde doğrulanır ve not düşülür)."),
+  fikra: z.number().int().min(1).max(99).optional().describe("Fıkra numarası. Fıkraları numaralı maddede varlığı denetlenir (yoksa kunye_uyusmaz); numarasız maddede (ör. 6098) kunye_eslesir \"bilinmiyor\" olur. Fıkranın ne dediği denetlenmez."),
 });
 export type KanunAtfi = z.infer<typeof KanunAtfi>;
 

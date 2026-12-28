@@ -1124,16 +1124,51 @@ describe("mevzuat_getir", () => {
     expect(z.sorgu_yorumu.notlar.join("\n")).toMatch(/kanun adı/);
   });
 
-  test("test_mevzuat_getir_fikra_uyarisi", async () => {
+  const fikraSor = async (metin: string, girdi: Record<string, unknown>): Promise<Zarf> => {
     const d = yeniDuzen();
     mevzuatDuzeni(d);
-    d.bekci.yanit("bedesten", "mevzuat_metni", belgeYaniti(await belgeUret("MADDE 5- (1) Birinci fıkra.\n(2) İkinci fıkra.")));
-    const z = zarfOku(await mevzuatGetir({ mevzuat_no: "6698", madde: "5", fikra: 2, depth: "full" }, d.ctx));
+    d.bekci.yanit("bedesten", "mevzuat_metni", belgeYaniti(await belgeUret(metin)));
+    return zarfOku(await mevzuatGetir({ mevzuat_no: "6698", depth: "full", ...girdi }, d.ctx));
+  };
+  const FIKRALI = "MADDE 5- (1) Birinci fıkra.[1]\n(2) Şunlar:\na) Bir,\nb) İki.\nMADDE 6- (1) Altıncı madde.\n[1] Bu fıkranın eski dipnotu.\n(3) Dipnotun içindeki satır.";
+
+  test("test_mevzuat_getir_fikra_uyarisi: numaralı maddede fıkranın metni notta, maddenin tamamı belgede döner; uyarı yoktur", async () => {
+    const z = await fikraSor(FIKRALI, { madde: "5", fikra: 2 });
     expect(z.durum).toBe("sonuc_var");
     expect(z.belgeler[0]!.metin).toContain("(1) Birinci fıkra.");
-    expect(z.belgeler[0]!.metin).toContain("(2) İkinci fıkra.");
-    expect(z.uyari).toContain("fikra_duzeyi_desteklenmiyor");
+    expect(z.belgeler[0]!.metin).toContain("b) İki.");
+    expect(z.uyari).toEqual([]);
+    expect(z.sorgu_yorumu.notlar).toContain("fıkra 2: «(2) Şunlar: a) Bir, b) İki.»");
     expect(z.agent_action_hint).toBe("auto_proceed");
+    const bent = await fikraSor(FIKRALI, { mevzuat_no: undefined, tr_uri: "tr://kanun/6698/m5/f2/b-b" });
+    expect(bent.uyari).toEqual([]);
+    expect(bent.sorgu_yorumu.notlar).toContain("fıkra 2, bent b: «b) İki.»");
+  });
+
+  test("mevzuat_getir: numaralı maddede olmayan fıkra ve bent fikra_yok alır, not sonuncuyu söyler; maddenin tamamı yine döner", async () => {
+    const z = await fikraSor(FIKRALI, { madde: "5", fikra: 3 }); // sondaki dipnot tanımları fıkra sayılmaz
+    expect([z.durum, z.uyari, z.agent_action_hint]).toEqual(["sonuc_var", ["fikra_yok"], "proceed_with_caveat"]);
+    expect(z.sorgu_yorumu.notlar).toContain("madde 5 metninde fıkra 3 yok: maddenin son fıkrası 2");
+    expect(z.belgeler[0]!.metin).toContain("(1) Birinci fıkra.");
+    const bent = await fikraSor(FIKRALI, { mevzuat_no: undefined, tr_uri: "tr://kanun/6698/m5/f2/b-d" });
+    expect([bent.uyari, bent.agent_action_hint]).toEqual([["fikra_yok"], "proceed_with_caveat"]);
+    expect(bent.sorgu_yorumu.notlar.join("\n")).toContain("madde 5, fıkra 2 içinde (d) bendi yok: son bent (b)");
+  });
+
+  test("mevzuat_getir: gövdesi resim olabilen metinde fıkra «yok» denmez, kesin de sayılmaz", async () => {
+    const d = yeniDuzen();
+    mevzuatDuzeni(d);
+    d.bekci.yanit("bedesten", "mevzuat_metni", belgeYaniti(await govdesizBelge(FIKRALI)));
+    const z = zarfOku(await mevzuatGetir({ mevzuat_no: "6698", madde: "5", fikra: 3, depth: "full" }, d.ctx));
+    expect(z.uyari).toEqual(expect.arrayContaining([GOVDE_RESIM_UYARISI, "fikra_duzeyi_desteklenmiyor"]));
+    expect(z.uyari).not.toContain("fikra_yok");
+    expect(z.sorgu_yorumu.notlar.join("\n")).toContain("fıkra 3 kesin gösterilemiyor (metnin bir bölümü okunamamış olabilir)");
+  });
+
+  test("mevzuat_getir: fıkraları numarasız maddede uyarı kalır, not nedeni ve sıradaki paragrafı «sayım kesin değil» diyerek verir", async () => {
+    const z = await fikraSor("Kira bedeli\nMADDE 5- Birinci paragraf.\nİkinci paragraf.\nMADDE 6- Altı.", { madde: "5", fikra: 2 });
+    expect([z.uyari, z.agent_action_hint]).toEqual([["fikra_duzeyi_desteklenmiyor"], "auto_proceed"]);
+    expect(z.sorgu_yorumu.notlar).toContain("fıkra 2 kesin gösterilemiyor (maddenin fıkraları numaralı değil): madde 5 metninin tamamı döndü; sayım kesin değil, maddede 2 paragraf var, 2. paragraf: «İkinci paragraf.»");
   });
 
   test("fikra madde olmadan isError", async () => {
@@ -2798,9 +2833,8 @@ describe("mevzuat_getir: yönetmelik, tebliğ, CBK, KHK (Task 6)", () => {
     expect(z.sorgu_yorumu.notlar).toContain("madde_tr_uri: tr://yonetmelik/46293/m3");
     // numara tür kodlarıyla birlikte sorulur (aynı numara başka türlerde de bulunabilir)
     expect(d.bekci.kaynaga("bedesten", "mevzuat_ara")[0]!.govde).toEqual({ mevzuat_no: "46293", turler: ["YONETMELIK", "CB_YONETMELIK", "KKY", "UY"], sayfa: 1, boyut: 20 });
-    expect(d.bekci.sira).toEqual(["bedesten/mevzuat_ara", "bedesten/mevzuat_metni", "bedesten/madde_agaci", "bedesten/madde_getir"]);
+    expect(d.bekci.sira).toEqual(govlaBirlikte(DUGUM_YOLU));
     expect(d.bekci.kaynaga("bedesten", "madde_getir")[0]!.govde).toEqual({ madde_id: "y3" });
-    expect(d.bekci.kaynaga("mevzuat_gov")).toEqual([]);
   });
 
   test.each([
@@ -2827,7 +2861,7 @@ describe("mevzuat_getir: yönetmelik, tebliğ, CBK, KHK (Task 6)", () => {
     const z = zarfOku(await mevzuatGetir({ tr_uri: "tr://teblig/46269", mevzuat_no: "46269", depth: "full" }, d.ctx));
     expect(z.durum).toBe("sonuc_var");
     expect(z.belgeler[0]!.metin).toContain("SENTETİK TEBLİĞ");
-    expect(d.bekci.sira).toEqual(["bedesten/mevzuat_ara", "bedesten/mevzuat_metni"]);
+    expect(d.bekci.sira).toEqual(["bedesten/mevzuat_ara", "bedesten/mevzuat_metni", "mevzuat_gov/metin"]);
     expect(d.bekci.kaynaga("bedesten", "mevzuat_metni")[0]!.govde).toEqual({ mevzuat_id: "353343" });
   });
 
@@ -2847,12 +2881,17 @@ describe("mevzuat_getir: yönetmelik, tebliğ, CBK, KHK (Task 6)", () => {
     expect(z.sorgu_yorumu.maddeler).toEqual(["5/A"]);
   });
 
-  test("fıkra istenirse madde metninin tamamı döner ve fikra_duzeyi_desteklenmiyor uyarısı verilir (kanunla aynı)", async () => {
+  test("fıkra istenirse madde metninin tamamı döner, fıkranın metni notta yazar; olmayan fıkrada metnin eski olabildiği de söylenir (kanunla aynı)", async () => {
     const d = yeniDuzen();
     yonetmelikDuzeni(d, olculenKunye("CB_KARARNAME"), { maddeGetir: belgeYaniti(await belgeUret("MADDE 3 – (1) Birinci fıkra.\n(2) İkinci fıkra.")) });
     const z = zarfOku(await mevzuatGetir({ tr_uri: "tr://cbk/1/m3", fikra: 2, depth: "full" }, d.ctx));
-    expect(z.uyari).toContain("fikra_duzeyi_desteklenmiyor");
+    expect(z.uyari).not.toContain("fikra_duzeyi_desteklenmiyor");
+    expect(z.sorgu_yorumu.notlar).toContain("fıkra 2: «(2) İkinci fıkra.»");
     expect(z.belgeler[0]!.metin).toContain("(1) Birinci fıkra.");
+    // Madde listesinden gelen metin eski olabilir: orada olmayan fıkra sonradan eklenmiş olabilir.
+    const yok = zarfOku(await mevzuatGetir({ tr_uri: "tr://cbk/1/m3", fikra: 3, depth: "full" }, d.ctx));
+    expect(yok.uyari).toEqual(expect.arrayContaining(["metin_eski_olabilir", "fikra_yok"]));
+    expect(yok.sorgu_yorumu.notlar).toContain("madde 3 metninde fıkra 3 yok: maddenin son fıkrası 2; dönen metin güncel olmayabilir, sonradan eklenmiş olabilir");
   });
 
   test("numara başka türde bulunursa o kayıt seçilmez: yanıtta yalnız Kanun 375 varsa tr://khk/375 sonuc_yok", async () => {
@@ -2939,7 +2978,8 @@ describe("mevzuat_getir: yönetmelik, tebliğ, CBK, KHK (Task 6)", () => {
     expect(z.durum).toBe("sonuc_var");
     expect(z.belgeler[0]!.metin).toBe("MADDE 3 – (1) Üçüncü madde, birinci fıkra.\n(2) Üçüncü madde, ikinci fıkra.");
     expect(z.uyari).toContain("bedesten_metin_servisi_yok");
-    expect(d.bekci.sira).toEqual(["bedesten/mevzuat_ara", "bedesten/mevzuat_metni", "bedesten/madde_agaci", "bedesten/madde_getir", "mevzuat_gov/metin"]);
+    expect(z.uyari).toContain("eslesme_belirsiz"); // sayfada yönetmeliğin adı yok
+    expect(d.bekci.sira).toEqual(govlaBirlikte(DUGUM_YOLU)); // Bedesten'in metniyle birlikte istendi, ikinci kez istenmez
     expect(d.bekci.kaynaga("mevzuat_gov", "metin")[0]!.govde).toEqual({ tur: 7, no: "46293", tertip: "5" }); // KKY = 7 (ölçülen sözlük), tertip künyeden
     expect(d.bekci.kaynaga("mevzuat_gov", "ara")).toEqual([]);
     expect(z.sorgu_yorumu.notlar.join("\n")).toMatch(/künye koordinatlarıyla denendi \(mevzuat_gov:7\.5\.46293\)/);
@@ -2962,8 +3002,10 @@ describe("mevzuat_getir: yönetmelik, tebliğ, CBK, KHK (Task 6)", () => {
 
   test("madde Bedesten ağacında ve mevzuat.gov.tr metninde yoksa kanıtlı sonuc_yok (iki kaynak); eslesme_belirsiz eklenir", async () => {
     const d = yeniDuzen();
-    yonetmelikDuzeni(d, olculenKunye("KKY"));
-    d.bekci.yanit("mevzuat_gov", "metin", belgeYaniti(await belgeUret(YONETMELIK_METNI)));
+    const kunye = olculenKunye("KKY");
+    yonetmelikDuzeni(d, kunye);
+    // Sayfanın başlığı künyenin adıdır; altında ikinci bir yönetmelik adı dursaydı sayfa başka belge sayılırdı (`ayniMevzuatMi`).
+    d.bekci.yanit("mevzuat_gov", "metin", belgeYaniti(await belgeUret(YONETMELIK_METNI.replace("SENTETİK YÖNETMELİK", () => kunye.ad))));
     const z = zarfOku(await mevzuatGetir({ tr_uri: "tr://yonetmelik/46293/m9" }, d.ctx));
     expect(z.durum).toBe("sonuc_yok");
     expect(z.uyari).toContain("eslesme_belirsiz");
@@ -3247,6 +3289,8 @@ describe("mevzuat_getir: aynı baskıda aynı numarayı taşıyan iki düğüm (
 
 /** Düğümden dönen metnin yolu ve damgası: liste ancak tam metin maddeyi veremediyse sorulur. */
 const DUGUM_YOLU = ["bedesten/mevzuat_ara", "bedesten/mevzuat_metni", "bedesten/madde_agaci", "bedesten/madde_getir"];
+/** Yönetmelik ve tebliğde Bedesten'in metniyle birlikte mevzuat.gov.tr'ninki de istenir (Tur 26; seçimi `guncel-metin-getir.test.ts` sınar). */
+const govlaBirlikte = (yol: readonly string[]): string[] => yol.flatMap((adim) => (adim === "bedesten/mevzuat_metni" ? [adim, "mevzuat_gov/metin"] : [adim]));
 const DUGUM_DAMGASI = [["metin_eski_olabilir"], "proceed_with_caveat"];
 
 describe("mevzuat_getir: madde_getir metni denetlenir ve maddenin bittiği yerde kesilir", () => {
@@ -3855,9 +3899,9 @@ describe("mevzuat_getir: madde kanunun tam metninden ayıklanır", () => {
   });
 
   test.each([
-    ["tr://khk/375", "KHK"],
-    ["tr://yonetmelik/46293", "KKY"],
-  ])("%s: harfli ve düz madde tam metinden ayıklanır; olmayan madde kanıtlı sonuc_yok; mevzuat.gov.tr koordinatına gidilmez", async (uri, kod) => {
+    ["tr://khk/375", "KHK", "sonuc_yok", "mevzuatın son maddesi 10", 0],
+    ["tr://yonetmelik/46293", "KKY", "kaynak_erisilemedi", "okunan metin güncel olmayabilir: madde 11 sonradan eklenmiş olabilir, olmadığı söylenemez", 1], // 12 saat saklanır: üç okumada tek istek
+  ])("%s: harfli ve düz madde tam metinden ayıklanır; olmayan maddeye ancak kaynağın güncel tuttuğu türde «yok» denir", async (uri, kod, durum, not, govIstegi) => {
     const d = await tamMetinDuzeni();
     d.bekci.yanit("bedesten", "mevzuat_ara", arama([olculenKunye(kod)]));
     const iste = async (madde: string): Promise<Zarf> => zarfOku(await mevzuatGetir({ tr_uri: uri, madde, depth: "full" }, d.ctx));
@@ -3866,10 +3910,10 @@ describe("mevzuat_getir: madde kanunun tam metninden ayıklanır", () => {
     expect(harfli.belgeler[0]!.kunye).toMatchObject({ tur: kod });
     expect(harfli.sorgu_yorumu.notlar).toContain("madde, mevzuatın tam metninden ayıklandı"); // yönetmelik ve KHK "kanun" değildir
     expect((await iste("9")).belgeler[0]!.metin).toBe(M9);
+    expect(d.bekci.kaynaga("mevzuat_gov")).toHaveLength(govIstegi);
     const yok = await iste("11");
-    expect(yok.durum).toBe("sonuc_yok");
-    expect(yok.sorgu_yorumu.notlar.join("\n")).toContain("mevzuatın son maddesi 10");
-    expect(d.bekci.kaynaga("mevzuat_gov")).toEqual([]);
+    expect(yok.durum).toBe(durum);
+    expect(yok.sorgu_yorumu.notlar.join("\n")).toContain(not);
   });
 
   test("okunamayan madde yazımı girdi hatasıdır, kaynağa gidilmez; ileti doğru biçimleri bir kez örnekler", async () => {
@@ -4296,6 +4340,13 @@ const mulgaOku = async (d: Duzen, girdi: Record<string, unknown>): Promise<Zarf>
 const kimligi = (z: Zarf): string => (z.belgeler[0]!.kunye as MevzuatKunye).kimlik;
 
 describe("mevzuat_getir: yürürlükten kaldırılmış mevzuat (F5)", () => {
+  test("mülga belgede fıkra kesin sayılmaz: belge maddenin yalnız değişen parçasını taşıyabilir", async () => {
+    const z = await mulgaOku(await mulgaDuzeni([M818], { metin: "818 SAYILI SENTETİK KANUN\nMadde 1 – (1) Bir.\n(2) İki.\nMadde 2 – İkinci madde." }), { mevzuat_no: "818", madde: "1", fikra: 3 });
+    expect(z.uyari).toEqual(expect.arrayContaining(["mulga_mevzuat", "fikra_duzeyi_desteklenmiyor"]));
+    expect(z.uyari).not.toContain("fikra_yok");
+    expect(z.sorgu_yorumu.notlar.join("\n")).toContain("fıkra 3 kesin gösterilemiyor (kaldırılmış mevzuatın belgesi maddenin yalnız değişen parçasını ya da birden çok eski metnini taşıyabilir): madde 1 metninin tamamı döndü");
+  });
+
   test.each([
     ["mevzuat_no", { mevzuat_no: "818" }],
     ["tr://kanun/818", { tr_uri: "tr://kanun/818" }],
@@ -5290,7 +5341,7 @@ describe("mevzuat_getir: numarası ortak kanunlar (F6)", () => {
     const CB = olculenKunye("CB_YONETMELIK", { mevzuat_no: KKY.mevzuat_no });
     const z = await oku(dunya({ kunye: KKY, son: 5 }, { kunye: CB, son: 20 }), { tr_uri: `tr://yonetmelik/${KKY.mevzuat_no}/m12` });
     expect([kimligi(z), z.uyari]).toEqual([CB.kimlik, ["eslesme_belirsiz", "metin_eski_olabilir"]]);
-    expect(notu(z)).toMatch(/2 yönetmelik taşıyor: «[^»]+» \(KKY; madde 12 yok; https:[^)]+\); «[^»]+» \(CB_YONETMELIK; dönen metin\)/);
+    expect(notu(z)).toMatch(/2 yönetmelik taşıyor: «[^»]+» \(KKY; madde 12 bulunamadı, olmadığı söylenemez; https:[^)]+\); «[^»]+» \(CB_YONETMELIK; dönen metin\)/);
     expect(z.sorgu_yorumu.notlar).toContain(`madde_tr_uri: tr://yonetmelik/${KKY.mevzuat_no}/m12`); // adres ikisini de arar: yine bu maddeyi açar
   });
 });
@@ -5346,12 +5397,13 @@ describe("mevzuat_getir: önce kaynağın tam metni, madde listesi (ağaç) yaln
     const kunye = kunyesi(kod, /[0-9]+/.exec(uri)![0]);
     const tam = await tarihDuzeni(kunye, "2023-05-10", [156, 157, 158], { dugum: LISTEDEKI_157, tam: NOTERLIK });
     const t = await tarihliOku(tam, uri);
-    expect([t.belgeler[0]!.metin, t.uyari, tam.bekci.sira]).toEqual(["Madde 157 – (Mülga:4/6/2025-7550/5 md.)", uyarilar, TAM_YOLU]);
+    const yolu = (yol: readonly string[]): readonly string[] => (uyarilar.length === 0 ? yol : govlaBirlikte(yol));
+    expect([t.belgeler[0]!.metin, t.uyari, tam.bekci.sira]).toEqual(["Madde 157 – (Mülga:4/6/2025-7550/5 md.)", uyarilar, yolu(TAM_YOLU)]);
     expect(t.sorgu_yorumu.notlar.join("\n")).not.toContain("madde listesinden");
 
     const yedek = await tarihDuzeni(kunye, "2023-05-10", [156, 157, 158], { dugum: LISTEDEKI_157 });
     const y = await tarihliOku(yedek, uri);
-    expect([y.belgeler[0]!.metin, y.uyari, y.agent_action_hint, yedek.bekci.sira]).toEqual([LISTEDEKI_157, ["metin_eski_olabilir"], "proceed_with_caveat", YEDEK_YOLU]);
+    expect([y.belgeler[0]!.metin, y.uyari, y.agent_action_hint, yedek.bekci.sira]).toEqual([LISTEDEKI_157, ["metin_eski_olabilir"], "proceed_with_caveat", yolu(YEDEK_YOLU)]);
     expect(y.sorgu_yorumu.notlar).toContain(LISTE_NOTU);
     expect(y.sorgu_yorumu.notlar.join("\n")).not.toContain("tam metninden ayıklandı");
   });
@@ -5435,7 +5487,7 @@ describe("mevzuat_getir: metnin tarihi (F7)", () => {
     expect([z.durum, z.uyari, z.agent_action_hint]).toEqual(["sonuc_var", ["metin_eski_olabilir"], "proceed_with_caveat"]);
     expect(tarihNotlari(z)).toEqual([`kaynak bu metni en son ${gun} günü yazmış: ${SONRASI}`]);
     expect(z.belgeler[0]!.metin).toBe(metin);
-    expect(d.bekci.sira).toEqual(DUGUM_YOLU);
+    expect(d.bekci.sira).toEqual(govlaBirlikte(DUGUM_YOLU));
   });
 
   // Değişiklik notlarının biçimi türe göredir; metindeki en yeni not başka maddede olabilir.
@@ -5476,7 +5528,7 @@ describe("mevzuat_getir: metnin tarihi (F7)", () => {
       const z = await tarihliOku(d, uri);
       expect([z.durum, z.uyari, z.agent_action_hint], uri).toEqual(["sonuc_var", ["metin_eski_olabilir"], "proceed_with_caveat"]);
       expect(tarihNotlari(z), uri).toEqual([`mevzuatın tam metnine işlenmiş son değişiklik 28/4/2019 (RG 30758): ${SONRASI}`]);
-      expect(d.bekci.sira, uri).toEqual(["bedesten/mevzuat_ara", "bedesten/mevzuat_metni"]);
+      expect(d.bekci.sira, uri).toEqual(["bedesten/mevzuat_ara", "bedesten/mevzuat_metni", "mevzuat_gov/metin"]);
     }
   });
 
@@ -5492,7 +5544,8 @@ describe("mevzuat_getir: metnin tarihi (F7)", () => {
 
   test("metin mevzuat.gov.tr'den geldiyse Bedesten ağacının tarihi onun tarihi sayılmaz", async () => {
     const gov = "MADDE 3 – (1) (Değişik:RG-10/8/2024-32628) Üçüncü madde.\nMADDE 4 – (1) Dördüncü madde.";
-    const y = await tarihliOku(await tarihDuzeni(kunyesi("KKY", "20237"), "2025-05-13", [3, 4], { gov }), "tr://yonetmelik/20237/m3");
+    const kky = kunyesi("KKY", "20237");
+    const y = await tarihliOku(await tarihDuzeni(kky, "2025-05-13", [3, 4], { gov: `${kky.ad}\n${gov}` }), "tr://yonetmelik/20237/m3");
     expect(y.uyari).toEqual(["bedesten_metin_servisi_yok", "metin_eski_olabilir"]);
     expect(tarihNotlari(y)).toEqual([`mevzuatın tam metnine işlenmiş son değişiklik 10/8/2024 (RG 32628): ${SONRASI}`]);
     const k = await tarihliOku(await tarihDuzeni(kunyesi("KANUN", "6100"), "2026-07-31", [3, 4], { gov }), "tr://kanun/6100/m3");
@@ -5547,7 +5600,7 @@ describe("mevzuat_getir: metnin tarihi (F7)", () => {
   });
 
   test("araç açıklaması söyler", () => {
-    expect(MEVZUAT_GETIR_TANIMI.description).toMatch(/Yönetmelik ve tebliğ metni güncel olmayabilir.*uyari=metin_eski_olabilir/);
+    expect(MEVZUAT_GETIR_TANIMI.description).toMatch(/Yönetmelik ve tebliğ mevzuat\.gov\.tr'den, olmazsa Bedesten'den okunur: notta yazan günden sonrasını Resmî Gazete'de arayın.*uyari=metin_eski_olabilir/);
   });
 });
 

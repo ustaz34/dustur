@@ -53,6 +53,8 @@ export const BILINEN_UYARILAR = [
   "kunye_metin_tarih_uyusmaz",
   "bedesten_metin_servisi_yok",
   "fikra_duzeyi_desteklenmiyor",
+  // mevzuat_getir, toplu_sorgu: fıkraları numaralı maddenin dönen metninde istenen fıkra ya da bent yok (son fıkranın numarası notta)
+  "fikra_yok",
   "ust_karar_kunyesi_secim_yanliligi",
   "kaynaklar_celisiyor",
   "ayristirma_kaymasi_olasi",
@@ -133,7 +135,7 @@ export const BILINEN_UYARILAR = [
  * Arşiv katmanı: `arsiv_kolu_hata/<alt>` (arşiv kolu bir alt sorgusunda düştü; canlı kol etkilenmez), `arsiv_kolu_atlandi/<alt>` (arşiv kolu ya da bir alt sorgusu bilerek atlandı),
  * `arsiv_kolu_kesildi/<alt>` (arşiv sonucu kesildi). Alt adlar `arsiv/ara.ts` `ARSIV_KOLU_UYARILARI` ve `arsiv/karar-kolu.ts` içindedir. Önekler `arsiv/ara.ts` `ARSIV_KOLU_UYARI_ONEKLERI` ile aynıdır
  * (test/arsiv/zarf-alanlari.test.ts denetler). `kota_yuzde_80:<kalem>` (Görev 13, `kaynak_saglik`): arşiv kota kalemi (`vektor_saklanan`, `d1_yazilan_satir`, `vektor_sorgu_gunluk`, `r2_bayt`, `d1_okunan_satir`, `gomme_parca_aylik`) tavanının %80'ine
- * ulaştı; operasyon bilgisidir (sonuçlar doğrudur): caveat DEĞİL. `okunamayan_satir/<sayı>` (kurum listesi): sayfada sayılan ama verilemeyen satır; hep `ayristirma_kaymasi_olasi` ile gelir.
+ * (`d1_yazilan_satir`da gündelik payın %80'ine) ulaştı; operasyon bilgisidir (sonuçlar doğrudur): caveat DEĞİL. `okunamayan_satir/<sayı>` (kurum listesi): sayfada sayılan ama verilemeyen satır; hep `ayristirma_kaymasi_olasi` ile gelir.
  */
 export const BILINEN_UYARI_ONEKLERI = [
   "bilinmeyen_tur:",

@@ -9,6 +9,8 @@
 // KURAL: önbellekteki yanıt yalnız içinde DURAN şeye kanıttır. Aranan (kanun, madde, gerekçe kaydı) orada yoksa sonuç söylenmez, önbellekten gelen parçalar aynı istekte bir kez canlıdan alınır
 // (`canlidan`): kanun arada değişmiş olabilir. Bunu kullanan araç yapar (`mevzuatGetirZarfi`, `kunye-dogrula.ts: kanunDogrula`). "Mülga" da yokluktur (yürürlükte kaydı kalmamış): o da canlıdan söylenir.
 // KV'nin yayılma gecikmesi bu yüzden zararsızdır: geç görünen kayıt fazladan bir canlı istektir, eski kayıt alınma anını taşır.
+// Yönetmelik ve tebliğin mevzuat.gov.tr metni de saklanır (Tur 26; `guncel-metin.ts`): kovası Resmî Gazete ile ortaktır ve engelde yarım saat kapanır, aynı yönetmeliğin on maddesi siteye bir istek olmalıdır. Kanunun
+// oradaki yedek metni saklanmaz.
 // Liste okunan kurumlar (Tur 13 ve 17, `kurumlar.ts: LISTE_KURUMLARI`): okunan liste sayfası ve belge metni de aynı süreyle durur (uzun bülten sayfa sayfa okunur). Kuralları ayrıdır (`saklananIstekMi`, `saklanabilirMi`); KVKK saklanmaz.
 // Bunlarda alınma anını kimlik zinciri kendisi yazar (`federasyon.ts: kurumMetniGetir`).
 // Resmî veri kaynakları (Tur 18, manifestte `veri` bloğu): listenin sayfası ve belge aynı kurallarla durur, metin araması durmaz; özete `veri` bloğu da girer.
@@ -17,7 +19,7 @@
 // Dolu bir liste de eksik olabilir (kaynak az önce engelledi, kanaryası bozuk, sayfa kesik). Böyle bir liste saklanmaz: okuyan onu tam sanırdı (numarayı taşıyan ikinci kanunu görmez, `eslesme_belirsiz` düşmezdi).
 // Saklanan liste, canlı yolun kesin saydığıdır (`kunye-dogrula.ts: parcaKesinMi`; koşullar: `saklanabilirMi` ve `federasyon.ts: tekCagri`). Kesinliği alındığı ana aittir: sonraki engel onu eksiltmez.
 //
-// Sürüm (`YANIT_SURUMU`): aynı kaynak yanıtından BAŞKA içerik çıkaran her değişiklik artırır: `adaptorler/bedesten-mevzuat.ts`, `bedesten-ortak.ts` (`belgeCoz`), HTML → metin ve PDF → metin dönüşümü (`kaynak/html.ts`, `kaynak/pdf.ts`) ve
+// Sürüm (`YANIT_SURUMU`): aynı kaynak yanıtından BAŞKA içerik çıkaran her değişiklik artırır: `adaptorler/bedesten-mevzuat.ts`, `mevzuat-gov.ts` (`metinGetir`), `bedesten-ortak.ts` (`belgeCoz`), HTML → metin ve PDF → metin dönüşümü (`kaynak/html.ts`, `kaynak/pdf.ts`) ve
 // `tipler.ts`teki `Belge`, `MevzuatKunye`, `MaddeDugumu` alanları; liste okunan kurumlarda `adaptorler/liste-belge.ts` ile kurumun kendi dosyası (`reklam.ts` … `yuksekogretim.ts`), `kaynak/genelge.ts`, bülteni bölen ve kişi adını eleyen işlevler (`kaynak/{kapali-sozluk,karar-suzgeci,karar-sayilari,tihek-karari,reklam-bulteni,spk-bulteni,rekabet-karari}.ts`),
 // `kaynak/bulten.ts`, belge okuma (`kaynak/{docx,belge-metni}.ts`), damga ve numara gizleme (`kaynak/gizlilik.ts`), kimliği ve `tr://` adresini üreten `kurumlar.ts` ve `KurumBelgesi`, `ResmiVeri` alanları. Artırılmazsa düzeltme 12 saate kadar eski metinle görünmez. Beş işlemin ve üç kurumun örnek çıktısını test kilitler (`kaynak-onbellek.test.ts`: `YANIT_SURUMU`).
 
@@ -25,6 +27,7 @@ import { maddeBasliklari } from "./araclar/madde-ayikla";
 import type { Env } from "./env";
 import type { TekSonuc } from "./federasyon";
 import { GOVDE_RESIM_UYARISI } from "./govde-resim";
+import { guncelTutulmuyorMu } from "./guncel-metin";
 import { listeKurumuMu } from "./kurumlar";
 import { listeBilgisiMi } from "./liste-bilgisi";
 import { istanbulZamani, type AramaSonucu, type Belge, type Sonuc } from "./tipler";
@@ -47,12 +50,15 @@ export type YanitOnbellegi = {
   readonly oku: boolean;
   /** Önbellekten gelen parçaların en eskisinin alınma anı (ms); hiçbiri gelmediyse `null`. */
   enEski: number | null;
-  /** İsteğin bütün geçişlerinde ortak. `kvKapali`: KV hata verdi ya da süresinde yanıtlamadı, bir daha beklenmez. `canli`: canlıdan gelen yanıtlar (hata da), canlı geçişte yeniden istenmez. */
-  readonly istek: { kvKapali: boolean; canli: Map<string, TekSonuc> };
+  /**
+   * İsteğin bütün geçişlerinde ortak. `kvKapali`: KV hata verdi ya da süresinde yanıtlamadı, bir daha beklenmez. `canli`: canlıdan gelen yanıtlar (hata da), canlı geçişte yeniden istenmez.
+   * `yanitsizlar`: süresinde yanıt vermeyen isteğe bağlı kaynaklar, aynı istekte bir daha sorulmaz (`araclar/mevzuat.ts` `govMetniIste`).
+   */
+  readonly istek: { kvKapali: boolean; canli: Map<string, TekSonuc>; yanitsizlar: Set<string> };
 };
 
 /** `ust`: aynı isteğin öbür bölümü (`kunye_dogrula`da her kanun ayrı bölümdür); KV'nin yavaşlığı bir kez beklenir. */
-export const yanitOnbellegi = (ust?: YanitOnbellegi): YanitOnbellegi => ({ oku: true, enEski: null, istek: ust?.istek ?? { kvKapali: false, canli: new Map() } });
+export const yanitOnbellegi = (ust?: YanitOnbellegi): YanitOnbellegi => ({ oku: true, enEski: null, istek: ust?.istek ?? { kvKapali: false, canli: new Map(), yanitsizlar: new Set() } });
 /** İkinci geçiş: önbellekten gelen parçalar canlıdan alınır, canlıdan gelmiş olanlar yeniden istenmez. */
 export const canlidan = (onceki: YanitOnbellegi): YanitOnbellegi => ({ ...onceki, oku: false, enEski: null });
 
@@ -75,6 +81,7 @@ export function alinmaYaz(ms: number): string {
 export function saklananIstekMi(kaynak: string, islem: string, govde: Readonly<Record<string, unknown>>, veriKaynagi = false): boolean {
   if (veriKaynagi) return islem === "getir" || (islem === "ara" && govde["metin"] === undefined);
   if (listeKurumuMu(kaynak)) return islem === "getir" || (islem === "ara" && Object.keys(govde).every((alan) => LISTE_SAYFASI.has(alan)));
+  if (kaynak === "mevzuat_gov") return islem === "metin" && guncelTutulmuyorMu({ tur: String(govde["tur"]) });
   if (kaynak !== "bedesten") return false;
   if (islem === "mevzuat_ara") return typeof govde["mevzuat_no"] === "string" && Object.keys(govde).every((alan) => NUMARA_ARAMASI.has(alan));
   return KIMLIKLE_OKUNANLAR.has(islem);
@@ -86,11 +93,14 @@ const ICERIK_UYARILARI: ReadonlySet<string> = new Set(["tertip_bilinmiyor", "tr_
 /** Belgenin kendisinden gelen uyarılar: bir sayfası resim olabilir; kendi numarası okunamadı. */
 const BELGE_UYARILARI: ReadonlySet<string> = new Set([GOVDE_RESIM_UYARISI, "kimlik_dogrulanamadi"]);
 
+/** Tebliğin maddesi olmayabilir: mevzuat.gov.tr'nin maddesiz sayfası bundan uzunsa metindir ve saklanır, kısaysa engel ya da hata sayfası olabilir ve her seferinde yeniden istenir. */
+const MADDESIZ_METIN_ESIGI = 5_000;
+
 const numaraliDugumVar = (ogeler: readonly Sonuc[]): boolean => ogeler.some((o) => o.tip === "madde_dugumu" && (o.madde_no !== null || numaraliDugumVar(o.cocuklar)));
 
 /**
  * Dolu ve sağlıklı yanıt mı? Yazarken de okurken de sorulur: boş, kesik ya da biçimi kaymış yanıt önbellekten asla gelmez. Metni boş belge buraya gelmez (`tekCagri` onu hata sayar). Madde başlığı olmayan mevzuat metni
- * bozuk gelmiş olabilir, saklanmaz: gerçekten başlıksız olan her seferinde canlıdan istenir. ÖLÇÜLDÜ: başlık taraması 0,95 milyon karakterde 6–13 ms.
+ * bozuk gelmiş olabilir, saklanmaz: gerçekten başlıksız olan her seferinde canlıdan istenir (mevzuat.gov.tr'de uzunsa saklanır: `MADDESIZ_METIN_ESIGI`). ÖLÇÜLDÜ: başlık taraması 0,95 milyon karakterde 6–13 ms.
  * Liste okunan kurumlarda belge uyarısızsa ya da yalnız `BELGE_UYARILARI`nı taşıyorsa saklanır: o uyarı belgenin kendisindendir, yeniden indirmek sonucu değiştirmez, metinle birlikte durur (saklanmasaydı yarım kalan
  * konu taraması yinelenince hep aynı bültenden başlar, uzun belgenin her sayfası yeniden indirilirdi). Liste bir sayfadır, `toplam`ı ögelerinden büyük olabilir ve yalnız `LISTE_UYARILARI`nı ve `liste-bilgisi.ts`in bilgilerini taşıyabilir.
  * Resmî veri kaynağında (`veriKaynagi`) kurallar aynıdır.
@@ -98,7 +108,7 @@ const numaraliDugumVar = (ogeler: readonly Sonuc[]): boolean => ogeler.some((o) 
 export function saklanabilirMi(kaynak: string, islem: string, veri: AramaSonucu | Belge, veriKaynagi = false): boolean {
   if (veriKaynagi || listeKurumuMu(kaynak)) return "metin" in veri ? veri.uyarilar.every((u) => BELGE_UYARILARI.has(u)) : veri.ogeler.length > 0 && veri.uyarilar.every((u) => LISTE_UYARILARI.has(u) || listeBilgisiMi(u));
   if (!veri.uyarilar.every((u) => ICERIK_UYARILARI.has(u))) return false;
-  if ("metin" in veri) return islem !== "mevzuat_metni" || maddeBasliklari(veri.metin)?.length !== 0;
+  if ("metin" in veri) return (islem !== "mevzuat_metni" && islem !== "metin") || maddeBasliklari(veri.metin)?.length !== 0 || (islem === "metin" && veri.metin.length >= MADDESIZ_METIN_ESIGI);
   return veri.toplam === veri.ogeler.length && (islem === "madde_agaci" ? numaraliDugumVar(veri.ogeler) : veri.ogeler.length > 0);
 }
 

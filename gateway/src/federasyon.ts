@@ -73,13 +73,13 @@
 
 import { z } from "zod";
 
-import { aramaIfadesi, dislananlarsiz, hukumetNotu, ifadeNotu, konuIfadeleri, okunusNotu, TIRNAK } from "./arama-ifadesi";
+import { aramaIfadesi, dislananlarsiz, hukumetNotu, ifadeNotu, ifadeTerimleri, konuIfadeleri, okunusNotu, TIRNAK } from "./arama-ifadesi";
 import { arsivBaglami, type ArsivBaglami } from "./arsiv/baglam";
 import { arsivdenKararGetir, arsivKararAra, korpusKimligiCoz, METIN_SICAKTA_NOTU, onbellegeUygunKunye, TUR_DUZEYLERI } from "./arsiv/karar-kolu";
 import { hamYazVeKuyrukla } from "./arsiv/kuyruk";
 import { daireAnahtari } from "./atif-ayikla";
 import type { BekciDurumu, CagriIstegi } from "./bekci";
-import { bekciReddiNotu, YOKLUK_DEGIL, type CagriDurumu } from "./bekci-reddi";
+import { bekciReddiNotu, ortakSinirMi, YOKLUK_DEGIL, type CagriDurumu } from "./bekci-reddi";
 import { cagriAnahtari } from "./cagri-anahtari";
 import { daireCoz, yargitayAlani } from "./daire-normal";
 import { tokenTahmini } from "./derinlik";
@@ -1152,7 +1152,7 @@ export type ParcaSonuclari = {
 
 /**
  * Konunun nasıl arandığı. `tam`: tam ifadenin kararları bir sayfayı dolduruyor, bütün sayfalar onundur. `ekli`: az olduğundan hepsi 1. sayfanın başındadır, sayfalar `ifade`nindir. `ayri`: tam ifade karar bulmadı,
- * sözcükler ayrı arandı. İkinci istek yapılamadıysa (`sebep`) `yarim`: 1. sayfada yalnız tam ifadenin kararları var, `yok`: gösterilecek karar yok. `hata`: ilk istek yapılamadı.
+ * sözcükler ayrı arandı. İkinci istek yapılamadıysa (`dusen`) `yarim`: 1. sayfada yalnız tam ifadenin kararları var, `yok`: gösterilecek karar yok. `hata`: ilk istek yapılamadı.
  */
 type KonuYolu = {
   yol: "tam" | "ekli" | "ayri" | "yarim" | "yok" | "hata";
@@ -1168,8 +1168,9 @@ type KonuYolu = {
   sayfa: number;
   /** Kaynağa sorulan parça. */
   p: PlanOgesi;
-  sebep?: Sebep;
+  dusen?: DusenParca;
 };
+type DusenParca = Extract<KaynakSonucu, { tamam: false }>;
 
 const kararKimlikleri = (parca: KaynakSonucu): string[] => (parca.tamam ? parca.ogeler.flatMap((o) => (o.tip === "karar" ? [o.kimlik] : [])) : []);
 
@@ -1183,16 +1184,16 @@ async function konuAra(p: PlanOgesi, konu: KonuAramasi, cagir: (parametreler: Re
   const tam = await cagir({ ...p.parametreler, [konu.alan]: konu.tam });
   const toplam = tam.tamam ? tam.toplam : 0;
   const tamlar = kararKimlikleri(tam);
-  const sonuc = (yol: KonuYolu["yol"], parca: KaynakSonucu, ifade: string, sebep?: Sebep) => ({
+  const sonuc = (yol: KonuYolu["yol"], parca: KaynakSonucu, ifade: string, dusen?: DusenParca) => ({
     parca,
-    yol: { yol, konu, hepsi, ifade, toplam, tamlar, p, sayfa: sayfa + 1 - ESLEYICILER[p.kaynak]!.ilkSayfa, ...(sebep === undefined ? {} : { sebep }) },
+    yol: { yol, konu, hepsi, ifade, toplam, tamlar, p, sayfa: sayfa + 1 - ESLEYICILER[p.kaynak]!.ilkSayfa, ...(dusen === undefined ? {} : { dusen }) },
   });
   if (!tam.tamam) return sonuc("hata", tam, konu.tam);
   if (toplam >= boyut) return sonuc("tam", tam, konu.tam);
 
   const ifade = toplam > 0 ? konu.ikili : hepsi;
   const genis = await cagir({ ...p.parametreler, [konu.alan]: ifade });
-  if (!genis.tamam) return tam.ogeler.length > 0 ? sonuc("yarim", tam, konu.tam, genis.sebep) : sonuc("yok", genis, ifade, genis.sebep);
+  if (!genis.tamam) return tam.ogeler.length > 0 ? sonuc("yarim", tam, konu.tam, genis) : sonuc("yok", genis, ifade, genis);
   const ogeler = [...tam.ogeler, ...genis.ogeler.filter((o) => o.tip !== "karar" || !tamlar.includes(o.kimlik))];
   return sonuc(toplam > 0 ? "ekli" : "ayri", { ...genis, ogeler, toplam: Math.max(toplam, genis.toplam), uyarilar: benzersiz([...tam.uyarilar, ...genis.uyarilar]) }, ifade);
 }
@@ -1200,16 +1201,16 @@ async function konuAra(p: PlanOgesi, konu: KonuAramasi, cagir: (parametreler: Re
 /**
  * Konu aramalarının `sorgu_dili` ve `arama_yolu` notları. Yolları aynı olan parçalar tek notu paylaşır, ayrılanların notu parçanın adını taşır. `gosterilen`: süzgeçten sonra yanıtta kalan kararlar, sayı onlardan
  * hesaplanır. `suzgec`: metinden kurulan süzgeç; önerilen metin onsuz yazılırsa süzgeç yiter, öneri onu da söyler. `alanSuzgeci`: `Yonlendirme.alanSuzgeci`; başka sayfada kaç kararın elendiği bilinmez, o sayfanın
- * sayısı yazılmaz.
+ * sayısı yazılmaz. `oner`: ortak sınır dolu değil; doluyken yeni istek önerilmez, ne zaman yineleneceğini ret notu söyler.
  */
-function konuNotlari(yollar: readonly KonuYolu[], gosterilen: ReadonlySet<string>, suzgec: string | null, alanSuzgeci: readonly string[] | null): string[] {
-  const satirlar = yollar.map(({ yol, konu, hepsi, ifade, toplam, tamlar, sayfa, p, sebep }): { dil: string; aciklama: string | null } => {
+function konuNotlari(yollar: readonly KonuYolu[], gosterilen: ReadonlySet<string>, suzgec: string | null, alanSuzgeci: readonly string[] | null, oner: boolean): string[] {
+  const satirlar = yollar.map(({ yol, konu, hepsi, ifade, toplam, tamlar, sayfa, p, dusen }): { dil: string; aciklama: string | null } => {
     const tam = `(${konu.tam.slice(1)})`;
     const sayi = tamlar.filter((k) => gosterilen.has(k)).length;
-    const oneri = `${suzgec === null ? "" : `${suzgec}, `}metin: ${hepsi}`;
-    const ayri = ifade === hepsi ? "" : `. Sözcükleri ayrı ayrı aramak için ${oneri}`;
+    const oneri = (ne: string): string => (oner ? `. ${ne} için ${suzgec === null ? "" : `${suzgec}, `}metin: ${hepsi}` : "");
+    const ayri = ifade === hepsi ? "" : oneri("Sözcükleri ayrı ayrı aramak");
     const ilkSayfadakiler = `${alanEleyebilir(p, alanSuzgeci) ? "kararlar" : `${toplam} karar`} 1. sayfada`;
-    const yapilamadi = `sözcükleri ayrı arayan ikinci istek yapılamadı (${sebep})`;
+    const yapilamadi = `sözcükleri ayrı arayan ikinci istek yapılamadı (${dusen?.sebep})`;
     const ekli =
       sayfa > 1
         ? `${ilkSayfadakiler}, bu sayfa giden ifadenin devamı; 1. sayfadaki kararlar yinelenebilir`
@@ -1220,8 +1221,8 @@ function konuNotlari(yollar: readonly KonuYolu[], gosterilen: ReadonlySet<string
       tam: `tam ifade arandı; sonuçlar ve toplam yalnız onu taşıyan kararlar${ayri}`,
       ekli: `tam ifadeyi ${tam} taşıyan ${ekli}${ayri}`,
       ayri: `tam ifadeyle ${tam} karar bulunamadı, sözcükler ayrı ayrı arandı`,
-      yarim: `yalnız tam ifadeyi ${tam} taşıyan ${sayi} karar döndü; ${yapilamadi}. Öbür kararları tek istekle aramak için ${oneri}`,
-      yok: `${toplam === 0 ? `tam ifadeyle ${tam} karar bulunamadı` : `tam ifadeyi ${tam} taşıyan ${ilkSayfadakiler}`}; ${yapilamadi}. Tek istekle denemek için ${oneri}`,
+      yarim: `yalnız tam ifadeyi ${tam} taşıyan ${sayi} karar döndü; ${yapilamadi}${oneri("Öbür kararları tek istekle aramak")}`,
+      yok: `${toplam === 0 ? `tam ifadeyle ${tam} karar bulunamadı` : `tam ifadeyi ${tam} taşıyan ${ilkSayfadakiler}`}; ${yapilamadi}${oneri("Tek istekle denemek")}`,
       hata: null,
     }[yol];
     return { dil: ifade, aciklama };
@@ -1326,18 +1327,47 @@ const DAIRE_ADI_NOTU =
 const duzeyAdlari = (duzeyler: readonly string[]): string => duzeyler.map((d) => d.replace("_", " ")).join(" ve ");
 /**
  * Düzey verilmeden yapılan aramanın kapsamı, tek not. `alan`: ajanın yazdığı; yazmadıysa not daraltma yolunu da söyler. `acik`: aranmayan düzeylerden açık kaynağı olanlar, yalnız onlar önerilir. `bos`: yanıtta sonuç
- * yok ve kaynak gerçekten 0 döndü (daraltmak işe yaramaz).
+ * yok ve kaynak gerçekten 0 döndü (daraltmak işe yaramaz). `az`: canlı arama az karar buldu (`AZ_SONUC`): not başa geçer, kısalır, daraltma önermez. `oner`: `konuNotlari`ndaki gibi.
  */
-function varsayilanKapsamNotu(alan: readonly string[] | undefined, acik: readonly string[], bos: boolean): string {
+function varsayilanKapsamNotu(alan: readonly string[] | undefined, acik: readonly string[], bos: boolean, az: boolean, oner: boolean): string {
   const alanlar = alan ?? VARSAYILAN_ALANLAR;
   const mahkemeler = [...(alanlar.some((a) => a !== "idare") ? ["Yargıtay"] : []), ...(alanlar.includes("idare") ? ["Danıştay"] : [])].join(" ve ");
+  const alani = alan === undefined ? "" : ` (alan: ${alan.join(", ")})`;
+  const kapali = `${alan === undefined ? "" : "bu alanda "}${duzeyAdlari(ARANMAYAN_DUZEYLER)} için kamuya açık kaynak yok`;
+  if (az && !bos) return `varsayilan_kapsam: yalnız ${mahkemeler} arandı${alani}${acik.length > 0 ? `, ${duzeyAdlari(acik)} aranmadı: mahkeme_duzeyi: ${JSON.stringify(acik)} ile sorun` : `; ${kapali}`}`;
   return (
-    `varsayilan_kapsam: mahkeme_duzeyi verilmedi, arama yalnız ${mahkemeler} ile sınırlı${alan === undefined ? "" : ` (alan: ${alan.join(", ")})`}` +
+    `varsayilan_kapsam: mahkeme_duzeyi verilmedi, arama yalnız ${mahkemeler} ile sınırlı${alani}` +
     `${bos ? ": öbür düzeyler aranmadı, 0 sonuç böyle bir karar olmadığını göstermez" : ""}; ` +
-    (acik.length > 0 ? `${duzeyAdlari(acik)} için mahkeme_duzeyi: ${JSON.stringify(acik)}` : `${alan === undefined ? "" : "bu alanda "}${duzeyAdlari(ARANMAYAN_DUZEYLER)} için kamuya açık kaynak yok`) +
-    (alan === undefined && !bos ? ", tek konuya daraltmak için alan (hukuk, ceza ya da idare)" : "")
+    (acik.length === 0 ? kapali : oner ? `${duzeyAdlari(acik)} için mahkeme_duzeyi: ${JSON.stringify(acik)}` : `${duzeyAdlari(acik)} aranmadı`) +
+    (alan === undefined && !bos && oner ? ", tek konuya daraltmak için alan (hukuk, ceza ya da idare)" : "")
   );
 }
+/** Canlı konu araması (1. sayfa, numarasız) bundan az karar bulduysa nedeni ve ne yapılacağı notların başında yazar: ajan az kararı «bu konuda karar yok» diye okur. */
+const AZ_SONUC = 10;
+/**
+ * Az kararın nedeni sözcük sayısı (kaynak her terimi zorunlu tutar) ya da tarih aralığı olabilir. `ifadeler`: kaynaklara giden ifadeler. `aralik`: yanıt veren bir kaynağın uyguladığı tarih aralığı. Birden çok terim
+ * de aralık da yoksa `null`. Örnek, ifadenin ilk söz öbeğidir; `suzgec`: `konuNotlari`ndaki gibi.
+ */
+function azSonucNotu(toplam: number, ifadeler: readonly string[], suzgec: string | null, aralik: string | null): string | null {
+  const terimler = ifadeler.map((i) => ifadeTerimleri(i).filter((t) => t.isaret !== "-")).reduce((a, b) => (b.length > a.length ? b : a), []);
+  const cok = terimler.length > 1;
+  if (!cok && aralik === null) return null;
+  const obek = terimler.find((t) => t.sozcukler.length > 1)?.sozcukler.join(" ");
+  const ornek = obek === undefined ? "" : ` (örn. ${suzgec === null ? "" : `${suzgec}, `}metin: "${obek}")`;
+  const nedenler = [...(cok ? [`${terimler.length} terimin hepsi zorunlu tutuldu`] : []), ...(aralik === null ? [] : [`arama ${aralik} arasıyla sınırlı`])].join(", ");
+  const yollar = [...(cok ? [`daha az sözcükle${ornek}`] : []), ...(aralik === null ? [] : ["daha geniş tarih aralığıyla"])].join(" ya da ");
+  return `az_sonuc: canlı aramada ${toplam} karar çıktı, ${nedenler}; ${yollar} yinelenirse daha çok karar gelebilir`;
+}
+/** Bedesten türlerinin `eksik_arama` notundaki adları: ajan `bedesten` düştü sözünden Yargıtay'ın aranmadığını çıkaramaz. */
+const TUR_MAHKEMELERI: Readonly<Record<string, string>> = { YARGITAYKARARI: "Yargıtay", KYB: "Yargıtay", DANISTAYKARAR: "Danıştay", ISTINAFHUKUK: "istinaf", YERELHUKUK: "ilk derece" };
+/** Plan parçasının ajana söylenen adı: `bedesten (Yargıtay, Danıştay)`, `aym.NormDenetimi`. */
+function parcaAdi({ kaynak, parametreler: { tip, turler } }: PlanOgesi): string {
+  const mahkemeler = Array.isArray(turler) ? benzersiz(turler.flatMap((t) => TUR_MAHKEMELERI[String(t)] ?? [])) : [];
+  return `${kaynak}${typeof tip === "string" ? `.${tip}` : ""}${mahkemeler.length === 0 ? "" : ` (${mahkemeler.join(", ")})`}`;
+}
+/** Az karar çıktı ama `eksikler` (`<ad> araması tamamlanamadı (<sebep>)`) yanıt vermedi: azlığın nedeni sözcükler değil onlar olabilir. `toplam`: `null` ise sayı yazılmaz. */
+const eksikAramaNotu = (eksikler: readonly string[], toplam: number | null): string =>
+  `eksik_arama: ${eksikler.join(", ")}; ${toplam === null ? "bu konuda başka" : toplam > 0 ? `canlı aramada çıkan ${toplam} karar yalnız yanıt veren kaynaklardandır, bu konuda başka` : "yanıt veren kaynaklarda karar çıkmadı, bu konuda"} karar olmadığını göstermez`;
 const SIRALAMA_NOTU =
   'siralama: Bedesten sonuçları karar tarihine göre sıralı (yeni önce); bu sayfada yeni ilk derece/istinaf kararları öne geçti, yüksek yargı kararı yok. Yalnız Yargıtay/Danıştay için mahkeme_duzeyi: ["yuksek_yargi"]';
 
@@ -1346,8 +1376,9 @@ const ALAN_SUZULEN_TURLER: readonly string[] = ["YARGITAYKARARI", "KYB"];
 /**
  * Bedesten Yargıtay'ın hukuk ve ceza kararlarını aynı türlerde (`ALAN_SUZULEN_TURLER`) verir: istenmeyen alanın daireleri sonuç künyesinden süzülür (arşiv kolu da öyle süzer). Alanı daire adından okunamayan karar KALIR,
  * her iki alanda da görünür (bilinmeyeni sessizce atmak yerine gösterir). `toplam` kaynağın sayısıdır, süzülmez. Sayfa boş kaldıysa `istemci_tarafi_suzme` düşer: `zarf.ts` bunu `sonuc_yok` değil `indeks_yok` sayar.
+ * `oner`: `konuNotlari`ndaki gibi.
  */
-function alanSuz(parca: KaynakSonucu, alanlar: readonly string[]): { parca: KaynakSonucu; not: string | null } {
+function alanSuz(parca: KaynakSonucu, alanlar: readonly string[], oner: boolean): { parca: KaynakSonucu; not: string | null } {
   if (!parca.tamam) return { parca, not: null };
   const elenen = new Map<string, number>();
   const ogeler = parca.ogeler.filter((o) => {
@@ -1361,8 +1392,8 @@ function alanSuz(parca: KaynakSonucu, alanlar: readonly string[]): { parca: Kayn
   return {
     parca: { ...parca, ogeler, uyarilar: ogeler.length > 0 ? parca.uyarilar : benzersiz([...parca.uyarilar, "istemci_tarafi_suzme"]) },
     not:
-      `alan_suzgeci: bu sayfadan ${sayilar} kararı elendi (istenen alan: ${alanlar.join(", ")}; ${parca.kaynak} hukuk ile cezayı ayırmaz), görmek için alan: ${JSON.stringify([...alanlar, ...elenen.keys()])}. ` +
-      `toplam (${parca.toplam}) süzülmemiştir; sayfa kısa ya da boşsa sonraki sayfayı, tek daire için daire kullanın`,
+      `alan_suzgeci: bu sayfadan ${sayilar} kararı elendi (istenen alan: ${alanlar.join(", ")}; ${parca.kaynak} hukuk ile cezayı ayırmaz)${oner ? `, görmek için alan: ${JSON.stringify([...alanlar, ...elenen.keys()])}` : ""}. ` +
+      `toplam (${parca.toplam}) süzülmemiştir${oner ? "; sayfa kısa ya da boşsa sonraki sayfayı, tek daire için daire kullanın" : ""}`,
   };
 }
 
@@ -1376,7 +1407,7 @@ function alanEleyebilir(p: PlanOgesi, alanlar: readonly string[] | null): boolea
 const duzeyleri = (o: Sonuc): readonly string[] => (o.tip !== "karar" ? [] : o.kaynak === "uyusmazlik" ? ["uyusmazlik"] : (TUR_DUZEYLERI[o.tur] ?? ["yuksek_yargi"]));
 
 /** Yalnız arşivden gelen karar: birleştirmede canlı kopyayla EŞLEŞMEYEN (zarfta `canli` damgası almayan) sonuç. */
-const yalnizArsivden = (o: Sonuc): boolean => o.tip === "karar" && o.kaynak_kolu !== undefined && o.kaynak_kolu !== null && o.kaynak_kolu !== "canli";
+export const yalnizArsivden = (o: Sonuc): boolean => o.tip === "karar" && o.kaynak_kolu !== undefined && o.kaynak_kolu !== null && o.kaynak_kolu !== "canli";
 
 /** Ayrı kararların paylaştığı Uyuşmazlık kimlikleri: esas ve karar numarası aynı (ya da okunamadı), tarihi ya da belgesi başka. Kimlik o kararlardan birini seçmez. Birebir yinelenen satır tek karardır. */
 function paylasilanKimlikler(ogeler: readonly Sonuc[]): ReadonlySet<string> {
@@ -1403,18 +1434,41 @@ function eksikKunyeNotu(kunyeler: readonly KararKunyesi[]): string | null {
 
 /**
  * Sonuç görüldükten sonra düşen uyarı ve notlar: 0 sonuç ya da eksik uygulanan süzgeç ajana kesin bilgi gibi görünmesin. `girdi`, `suzgec`: planın kurulduğu girdi ve metinden kurulan süzgeç (`metniSadelestir`).
+ * `konuYollari`: konunun kaynağa giden son ifadesi (`KonuYolu.ifade`). Az sonucun notları (`AZ_SONUC`) başa, öbürleri sona yazılır. `oner`: `konuNotlari`ndaki gibi.
  * `sakli`: Uyuşmazlık sitesi yanıt vermediğinde istenen kararın depodaki künyesi; sonuçlara eklenir, `durum` yalnız onunla değişir.
  */
-function sonucuAcikla(zarf: Zarf, yon: Yonlendirme, { girdi, suzgec }: { girdi: KararAraGirdisi; suzgec: string | null }, parcalar: readonly KaynakSonucu[], uyusmazlik: UyusmazlikHali, yavas: boolean, sakli: KararKunyesi | null): Zarf {
+function sonucuAcikla(zarf: Zarf, yon: Yonlendirme, { girdi, suzgec }: { girdi: KararAraGirdisi; suzgec: string | null }, parcalar: readonly KaynakSonucu[], konuYollari: readonly KonuYolu[], uyusmazlik: UyusmazlikHali, yavas: boolean, sakli: KararKunyesi | null, oner: boolean): Zarf {
   const uyarilar: string[] = [];
+  const bastakiler: string[] = [];
   const notlar: string[] = [];
   /** Canlı parça gerçekten boş mu? Hata, istemci süzmesi, sayfa ötesi ve bozuk kanarya `erisilemedi`dir (`kaynaklar_durumu` plan sırasındadır). */
   const bosDondu = (i: number): boolean => zarf.kaynaklar_durumu[i]!.durum === "tamam" && zarf.kaynaklar_durumu[i]!.toplam === 0;
   const canliBos = parcalar.every((p) => !p.tamam || p.ogeler.length === 0);
+  /** Yanıt veren kaynaklara giden ifade, onunla bulunan karar sayısı ve kaynağın tarih aralığını uygulayıp uygulamadığı (AYM'de tarih süzgeci yoktur). */
+  const arananlar = yon.plan.flatMap((p, i) => {
+    const ifade = konuYollari.find((y) => y.p === p)?.ifade ?? p.parametreler["phrase"] ?? p.parametreler["sorgu"];
+    const { durum, toplam } = zarf.kaynaklar_durumu[i]!;
+    return typeof ifade === "string" && durum === "tamam" ? [{ ifade, toplam: toplam ?? 0, tarihli: girdi.tarih_bas !== undefined && Object.values(p.parametreler).includes(girdi.tarih_bas) }] : [];
+  });
+  /** Kaynak karar verdi ama hepsi alan süzgecinde elendi (`alanSuz`; `parcalar` süzülmemiştir): zarfta `erisilemedi` görünür, arama tamamlanmıştır. Nedeni `alan_suzgeci` söyler. */
+  const suzgecteBosaldi = (i: number): boolean => {
+    const p = parcalar[i]!;
+    return zarf.kaynaklar_durumu[i]!.durum === "erisilemedi" && p.tamam && p.ogeler.length > 0;
+  };
+  const elenenVar = parcalar.some((_, i) => suzgecteBosaldi(i));
+  const eksikler = yon.plan.flatMap((p, i) => (zarf.kaynaklar_durumu[i]!.durum === "erisilemedi" && !suzgecteBosaldi(i) ? [`${parcaAdi(p)} araması tamamlanamadı (${zarf.kaynaklar_durumu[i]!.sebep})`] : []));
+  const canliToplam = arananlar.reduce((t, a) => t + a.toplam, 0);
+  const azKarar = arananlar.length > 0 && canliToplam < AZ_SONUC && (girdi.sayfa ?? VARSAYILAN_SAYFA) === 1 && girdi.esas_no === undefined && girdi.karar_no === undefined;
+  /** Azlık aramanın kendisinden mi? Bir kaynak ya da konunun ikinci isteği düştüyse (onu `arama_yolu` söyler) ya da süzgeç sayfayı boşalttıysa neden odur. */
+  const az = azKarar && eksikler.length === 0 && !elenenVar && !konuYollari.some((y) => y.yol === "yarim");
+  const aralik = arananlar.some((a) => a.tarihli) ? `${girdi.tarih_bas} ile ${girdi.tarih_bit}` : null;
+  const azNotu = az && canliToplam > 0 ? azSonucNotu(canliToplam, arananlar.map((a) => a.ifade), suzgec, aralik) : null;
+  if (azNotu !== null) bastakiler.push(azNotu);
+  if (azKarar && eksikler.length > 0) bastakiler.push(eksikAramaNotu(eksikler, elenenVar ? null : canliToplam));
 
   if (canliBos && (suzgec === null ? yon.darIfadeler.some(bosDondu) : parcalar.some((_, i) => bosDondu(i)))) {
     uyarilar.push("sorgu_dar_olabilir");
-    notlar.push(suzgec === null ? DAR_SORGU_NOTU : suzgecDarNotu(suzgec));
+    if (oner) notlar.push(suzgec === null ? DAR_SORGU_NOTU : suzgecDarNotu(suzgec));
   }
   if (yon.daireBelirsizler.some(bosDondu)) {
     uyarilar.push("eslesme_belirsiz");
@@ -1456,7 +1510,7 @@ function sonucuAcikla(zarf: Zarf, yon: Yonlendirme, { girdi, suzgec }: { girdi: 
   if (yon.varsayilanKapsam !== null) {
     const bos = zarf.sonuclar.length === 0 && parcalar.some((_, i) => bosDondu(i));
     if (bos) uyarilar.push("sorgu_dar_olabilir");
-    notlar.push(varsayilanKapsamNotu(girdi.alan, yon.varsayilanKapsam, bos));
+    (az ? bastakiler : notlar).push(varsayilanKapsamNotu(girdi.alan, yon.varsayilanKapsam, bos, az, oner));
   }
   if (girdi.bedesten_turler === undefined && girdi.daire === undefined && girdi.mahkeme_duzeyi?.includes("yuksek_yargi")) {
     // Düzeyler karışık istendi. Tarih sırası yüksek yargıyı ancak ilk derece/istinaf kararlarının ardında gösterilmeyen sonuç varken gizleyebilir.
@@ -1467,13 +1521,13 @@ function sonucuAcikla(zarf: Zarf, yon: Yonlendirme, { girdi, suzgec }: { girdi: 
     if (devamVar && !zarf.sonuclar.some((o) => duzeyleri(o).includes("yuksek_yargi"))) notlar.push(SIRALAMA_NOTU);
   }
 
-  if (notlar.length === 0) return zarf;
+  if (bastakiler.length + notlar.length === 0) return zarf;
   const uyari = benzersiz([...zarf.uyari, ...uyarilar]);
   const son: Zarf = sakli === null ? zarf : { ...zarf, durum: "sonuc_var", sebep: null, sonuclar: [...zarf.sonuclar, sakli], toplam: (zarf.toplam ?? 0) + 1 };
   return Zarf.parse({
     ...son,
     uyari,
-    sorgu_yorumu: { ...zarf.sorgu_yorumu, notlar: benzersiz([...zarf.sorgu_yorumu.notlar, ...notlar]) },
+    sorgu_yorumu: { ...zarf.sorgu_yorumu, notlar: benzersiz([...bastakiler, ...zarf.sorgu_yorumu.notlar, ...notlar]) },
     agent_action_hint: ajanIpucu({ durum: son.durum, uyari, kaynaklar_durumu: zarf.kaynaklar_durumu, kapsam_notu: zarf.kapsam_notu }),
   });
 }
@@ -1496,13 +1550,17 @@ export async function federasyonAra(ctx: FederasyonBaglami, g: KararAraGirdisi):
   const ab = yalnizUyusmazlik ? null : arsivAl(ctx);
   // Arşiv kolu canlı parçalarla eşzamanlıdır ve asla reddedilmez (`arsivKararAra` hatayı değer olarak döner).
   const [{ parcalar, engeller, bozukKanaryalar, konuYollari = [] }, arsiv] = await Promise.all([parcalariCalistir(ctx, yon.plan), ab === null ? Promise.resolve<ArsivKolu | null>(null) : arsivKararAra(ab, yon.arsivGirdisi)]);
+  // Konunun ikinci isteği ortak sınıra takıldıysa parça `tamam`dır, zarf reddini yazmaz: satırları burada yazılır, `karar_ara` ne zaman yineleneceğini onlardan söyler (`kararReddiNotu`).
+  const redler = konuYollari.flatMap(({ yol, dusen }) => (yol === "yarim" && dusen !== undefined && ortakSinirMi(dusen) ? [dusen] : []));
+  const redNotlari = redler.flatMap((r) => [`ayrinti.${r.kaynak}: ${r.ayrinti}`, bekciReddiNotu(r.kaynak, r)!]);
+  const oner = redler.length === 0 && !parcalar.some(ortakSinirMi);
   // Süzme yalnız zarfa giden kopyadadır: elenen kararların künyesi de aşağıda önbelleğe yazılır.
-  const suzulen = parcalar.map((p) => (yon.alanSuzgeci !== null && ESLEYICILER[p.kaynak]?.alanSonuctanSuzulur === true ? alanSuz(p, yon.alanSuzgeci) : { parca: p, not: null }));
+  const suzulen = parcalar.map((p) => (yon.alanSuzgeci !== null && ESLEYICILER[p.kaynak]?.alanSonuctanSuzulur === true ? alanSuz(p, yon.alanSuzgeci, oner) : { parca: p, not: null }));
   const abadNotu = ABAD_RE.test(trKucuk(girdi.metin ?? "")) && veriKaynaklari(ctx.manifestler).includes(AB_HUKUKU) ? [`ABAD kararları burada yok: resmi_veri, kaynak: "${AB_HUKUKU}"`] : [];
   const birlesik = zarflariBirlestir(suzulen.map((s) => s.parca), engeller, bozukKanaryalar, {
     simdi: saatAl(ctx).simdi(),
     sorgu: { ...girdi },
-    notlar: benzersiz([...abadNotu, ...sade.notlar, ...konuNotlari(konuYollari, new Set(suzulen.flatMap((s) => kararKimlikleri(s.parca))), sade.suzgec, yon.alanSuzgeci), ...yon.notlar, ...suzulen.flatMap((s) => s.not ?? [])]),
+    notlar: benzersiz([...redNotlari, ...abadNotu, ...sade.notlar, ...konuNotlari(konuYollari, new Set(suzulen.flatMap((s) => kararKimlikleri(s.parca))), sade.suzgec, yon.alanSuzgeci, oner), ...yon.notlar, ...suzulen.flatMap((s) => s.not ?? [])]),
     uyarilar: konuYollari.some((y) => y.yol === "yarim") ? benzersiz([...yon.uyarilar, "sorgu_dar_olabilir"]) : yon.uyarilar,
     kapsamNotu: yon.kapsamNotu,
     sayfalama: yon.plan.map(sayfalamaOku),
@@ -1512,7 +1570,7 @@ export async function federasyonAra(ctx: FederasyonBaglami, g: KararAraGirdisi):
   // Arama yanıtı saklanmaz (docs/izinler/uyusmazlik-2026-12-25.md §7): depodan yalnız iki numarasıyla istenen kararın künyesi verilebilir.
   const [esas, karar] = [uyusmazlikNumarasi(girdi.esas_no), uyusmazlikNumarasi(girdi.karar_no)];
   const sakli = yavas && esas !== null && karar !== null ? await tekBasinaKunye(ctx, `uyusmazlik:${esas}:${karar}`) : null;
-  const zarf = sonucuAcikla(birlesik, yon, sade, parcalar, uyusmazlikHali(ctx.manifestler), yavas, sakli?.tip === "karar" ? sakli : null);
+  const zarf = sonucuAcikla(birlesik, yon, sade, parcalar, konuYollari, uyusmazlikHali(ctx.manifestler), yavas, sakli?.tip === "karar" ? sakli : null, oner);
   if (zarf.durum === "sonuc_yok" || (girdi.nereden === "arsiv" && zarf.sonuclar.length === 0))
     zarf.sorgu_yorumu.notlar = await (await import("./karsi-tez/arsiv-sonu")).bosAramaNotlari(ab, arsiv, yon.arsivGirdisi, saatAl(ctx).simdi(), zarf.sorgu_yorumu.notlar);
   // Dolu listeye arşivin eklediği yoksa nerede aradığı da yazılmaz: her konu aramasında yinelenen not okunmaz olur.

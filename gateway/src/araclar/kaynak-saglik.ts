@@ -263,7 +263,7 @@ export const KAYNAK_SAGLIK_TANIMI = {
     "kanarya kaydı biçimsiz olan (bozuk; devre açıksa devre_acik). " +
     "Arşiv açıksa son öge kaynak=arsiv'dir: arşivin iç durumu (sayıların anlamı payda_notu'nda; null = kayıt yok ya da okunamadı; okunamadıysa nedeni notlarda), saglik=bozuk ise arşiv okunamamıştır. " +
     "Düşen gece işi ve dolan kota uyarı olur. " +
-    "Tavanının %80'ine ulaşan her kota kalemi için kota_yuzde_80:<kalem> uyarısı eklenir (operasyon bilgisidir, caveat değildir).",
+    "Tavanının %80'ine ulaşan her kota kalemi için kota_yuzde_80:<kalem> uyarısı eklenir (d1_yazilan_satir'da ölçü, toplu yüklemenin bilerek durduğu sınırdan sonra kalan gündelik paydır; operasyon bilgisidir, caveat değildir).",
   sema: KaynakSaglikGirdisi,
 } as const;
 

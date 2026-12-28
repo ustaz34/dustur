@@ -18,7 +18,7 @@
             "type": "string"
           },
           "metin": {
-            "description": "Aranacak sözcükler; hepsi zorunludur. Konu sözünü 2–4 sözcükle, tırnak içinde yazın (\"kira tespit davası\"; \"kıdem tazminatı\" zamanaşımı): \"…\" tam ifade arar; ayrı aranan sözcükler kararın ayrı yerlerinde geçebilir, sıra da tarihtir. Tırnaklı arama boş gelirse tırnaksız yeniden arayın: 2–5 sözcükte önce tam ifade aranır, sayfa dolmazsa sözcükler de. - dışlar (örn. \"işe iade\" fesih -sendika); AYM dışlamayı uygulamaz. OR, NOT, parantez ve * işleç değildir; tek harf aranmaz (4/B → 4). «emsal karar» gibi sözler ve bir daire adı yazılabilir, daire süzgece geçer. En çok 250 karakter. metin ya da esas_no zorunludur.",
+            "description": "Aranacak sözcükler; hepsi zorunludur. Ayırt edici tek söz öbeğiyle başlayın, çok karar gelirse sözcük ekleyin. Konu sözünü 2–4 sözcükle, tırnak içinde yazın (\"kira tespit davası\"; \"kıdem tazminatı\" zamanaşımı): \"…\" tam ifade arar; ayrı aranan sözcükler kararın ayrı yerlerinde geçebilir, sıra da tarihtir. Tırnaklı arama boş gelirse tırnaksız yeniden arayın: 2–5 sözcükte önce tam ifade aranır, sayfa dolmazsa sözcükler de. - dışlar (örn. \"işe iade\" fesih -sendika); AYM dışlamayı uygulamaz. OR, NOT, parantez ve * işleç değildir; tek harf aranmaz (4/B → 4). «emsal karar» gibi sözler ve bir daire adı yazılabilir, daire süzgece geçer. En çok 250 karakter. metin ya da esas_no zorunludur.",
             "maxLength": 250,
             "type": "string"
           },
@@ -220,7 +220,7 @@
             "type": "string"
           },
           "metin": {
-            "description": "Aranacak sözcükler; hepsi zorunludur. Konu sözünü 2–4 sözcükle, tırnak içinde yazın (\"kira tespit davası\"; \"kıdem tazminatı\" zamanaşımı): \"…\" tam ifade arar; ayrı aranan sözcükler kararın ayrı yerlerinde geçebilir, sıra da tarihtir. Tırnaklı arama boş gelirse tırnaksız yeniden arayın: 2–5 sözcükte önce tam ifade aranır, sayfa dolmazsa sözcükler de. - dışlar (örn. \"işe iade\" fesih -sendika); AYM dışlamayı uygulamaz. OR, NOT, parantez ve * işleç değildir; tek harf aranmaz (4/B → 4). «emsal karar» gibi sözler ve bir daire adı yazılabilir, daire süzgece geçer. En çok 250 karakter. metin ya da esas_no zorunludur.",
+            "description": "Aranacak sözcükler; hepsi zorunludur. Ayırt edici tek söz öbeğiyle başlayın, çok karar gelirse sözcük ekleyin. Konu sözünü 2–4 sözcükle, tırnak içinde yazın (\"kira tespit davası\"; \"kıdem tazminatı\" zamanaşımı): \"…\" tam ifade arar; ayrı aranan sözcükler kararın ayrı yerlerinde geçebilir, sıra da tarihtir. Tırnaklı arama boş gelirse tırnaksız yeniden arayın: 2–5 sözcükte önce tam ifade aranır, sayfa dolmazsa sözcükler de. - dışlar (örn. \"işe iade\" fesih -sendika); AYM dışlamayı uygulamaz. OR, NOT, parantez ve * işleç değildir; tek harf aranmaz (4/B → 4). «emsal karar» gibi sözler ve bir daire adı yazılabilir, daire süzgece geçer. En çok 250 karakter. metin ya da esas_no zorunludur.",
             "maxLength": 250,
             "type": "string"
           },
@@ -389,7 +389,7 @@
             "type": "array"
           },
           "metin": {
-            "description": "Aranacak sözcükler; hepsi zorunludur. Konu sözünü 2–4 sözcükle, tırnak içinde yazın (\"kira tespit davası\"; \"kıdem tazminatı\" zamanaşımı): \"…\" tam ifade arar; ayrı aranan sözcükler kararın ayrı yerlerinde geçebilir, sıra da tarihtir. Tırnaklı arama boş gelirse tırnaksız yeniden arayın: 2–5 sözcükte önce tam ifade aranır, sayfa dolmazsa sözcükler de. - dışlar (örn. \"işe iade\" fesih -sendika); AYM dışlamayı uygulamaz. OR, NOT, parantez ve * işleç değildir; tek harf aranmaz (4/B → 4). «emsal karar» gibi sözler ve bir daire adı yazılabilir, daire süzgece geçer. En çok 250 karakter. metin ya da esas_no zorunludur.",
+            "description": "Aranacak sözcükler; hepsi zorunludur. Ayırt edici tek söz öbeğiyle başlayın, çok karar gelirse sözcük ekleyin. Konu sözünü 2–4 sözcükle, tırnak içinde yazın (\"kira tespit davası\"; \"kıdem tazminatı\" zamanaşımı): \"…\" tam ifade arar; ayrı aranan sözcükler kararın ayrı yerlerinde geçebilir, sıra da tarihtir. Tırnaklı arama boş gelirse tırnaksız yeniden arayın: 2–5 sözcükte önce tam ifade aranır, sayfa dolmazsa sözcükler de. - dışlar (örn. \"işe iade\" fesih -sendika); AYM dışlamayı uygulamaz. OR, NOT, parantez ve * işleç değildir; tek harf aranmaz (4/B → 4). «emsal karar» gibi sözler ve bir daire adı yazılabilir, daire süzgece geçer. En çok 250 karakter. metin ya da esas_no zorunludur.",
             "maxLength": 250,
             "type": "string"
           },
@@ -637,7 +637,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "fikra": {
-                      "description": "Fıkra numarası. Fıkra düzeyi doğrulanmaz (madde düzeyinde doğrulanır ve not düşülür).",
+                      "description": "Fıkra numarası. Fıkraları numaralı maddede varlığı denetlenir (yoksa kunye_uyusmaz); numarasız maddede (ör. 6098) kunye_eslesir \"bilinmiyor\" olur. Fıkranın ne dediği denetlenmez.",
                       "maximum": 99,
                       "minimum": 1,
                       "type": "integer"
@@ -868,7 +868,7 @@
             "type": "string"
           },
           "fikra": {
-            "description": "Fıkra numarası. Fıkra düzeyi desteklenmez: madde metninin tamamı döner (fikra_duzeyi_desteklenmiyor uyarısı).",
+            "description": "Fıkra numarası. Maddenin tamamı döner, not o fıkranın metnini verir; numaralı maddede yoksa fikra_yok uyarısı gelir. Fıkraları numarasız maddede (ör. 6098) sayım kesin değildir: fikra_duzeyi_desteklenmiyor.",
             "maximum": 99,
             "minimum": 1,
             "type": "integer"

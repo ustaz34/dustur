@@ -139,7 +139,7 @@ Her kurulum **tek sahiplidir**: kendi Cloudflare hesabınızda, kendi anahtarlar
 
 ## Claude Code'a bağla
 
-İki yol var; kapının `ORTAM` değeri hangisinin açık olduğunu belirler.
+Üç yol var. İlk ikisi `ORTAM=gelistirme`, sonuncusu `ORTAM=uretim` ister.
 
 ### Anahtarla
 
@@ -168,6 +168,16 @@ Ajanınız kapıya bağlıyken bile resmî sitelere kendi ağınızdan gidebilir
 ```text
 Türk hukuku için yalnız turk-hukuku MCP'sini kullan, .gov.tr adreslerine doğrudan gitme
 ```
+
+### Bulut oturumunda, masaüstünde ve telefonda
+
+Bilgisayarınızdaki kayıt bulut oturumuna geçmez. Bunun yerine Düstur'u claude.ai hesabınıza [özel bağlayıcı](https://claude.com/docs/connectors/custom/add-unlisted) olarak ekleyin; aynı hesapla açtığınız bütün oturumlarda görünür.
+
+1. [Bağlayıcılar](https://claude.ai/customize/connectors) sayfasında özel bağlayıcı ekleyin, adresi yazın: `https://ustaz-hukuk.<alt-alan>.workers.dev/mcp`
+2. Kimlik doğrulamada API anahtarını seçin; başlık `Authorization`, biçim `Bearer`, değer anahtarınızdır. Anahtarı sohbete ya da depoya yazmayın.
+3. Yeni bir oturumda «Düstur nasıl kullanılır?» diye sorun.
+
+Anahtarı değiştirirseniz bağlayıcıyı kaldırıp yeniden eklemeniz gerekir. Bulut makinesi geçicidir: ajanın projeye yazdığı `docs/hukuk/` dosyalarını commit edip gönderin. `.gitignore`daki `docs/hukuk/abonelik.yerel.json` gönderilmez, oturumla birlikte kaybolur; özel depoda bu ayrıntılar `abonelik.json`da durabilir.
 
 ### OAuth ile
 
@@ -263,7 +273,7 @@ Mahkeme düzeyi verilmeyen karar araması yalnız Yargıtay ve Danıştay'ı tar
 | `bedesten` | Yargı kararları ve mevzuat |
 | `aym` | Anayasa Mahkemesi kararları |
 | `resmi_gazete` | Resmî Gazete |
-| `mevzuat_gov` | mevzuat.gov.tr; yalnız yedek olarak |
+| `mevzuat_gov` | mevzuat.gov.tr; yönetmelik ve tebliğin güncel metni, öbürlerinde yedek |
 | `uyusmazlik` | Uyuşmazlık Mahkemesi kararları; kişi adları gizlenir |
 | `kvkk` | KVKK Kurul kararları; TLS köprüsü deploy edilince |
 | `rekabet` | Rekabet Kurulu kararları |

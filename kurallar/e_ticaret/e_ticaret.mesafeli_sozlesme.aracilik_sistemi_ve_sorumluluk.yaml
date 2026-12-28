@@ -1,5 +1,5 @@
 kimlik: e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk
-surum: 7
+surum: 8
 baslik: "Mesafeli sözleşmeye aracılık eden aracı hizmet sağlayıcının talep ve bildirim sistemi ile müteselsil sorumlulukları"
 alan: e_ticaret
 tetik:
@@ -30,12 +30,13 @@ yukumluluk: >
   bentlerindeki kısmî ayrıklardır ve `istisnalar` alanındadır; yalnız bu iki bendi daraltır. Kapsam dışı sözleşmeleri
   (m.48/7) Mesafeli Sözleşmeler Yönetmeliği m.2/2 sayar: ör. finansal hizmetler (6502 m.49 uygulanır), konut kiralama,
   paket tur, yolcu taşıma (bazı yükümlülükler sürer); bu kuralı uygulamadan önce listeye bakın
-  (tr://yonetmelik/20237/m2). Bu adresteki metin 10/8/2024 tarihlidir; 1/1/2026'da yürürlüğe giren değişiklik (RG
-  24/5/2025-32909, ikincil kaynak) orada yoktur. Ön bilgilendirmenin ve sistemin ayrıntıları da bu Yönetmeliktedir
-  (m.5–8, 12/A; m.5/1-g ve k o değişiklikle değişti). Kural, başkalarının elektronik ticaretine aracılık eden
-  (aracilik_hizmeti) ve tüketiciye yönelik satışa (b2c_satis) aracılık eden projeler içindir; yalnız işletmeler arası
-  (B2B) aracılık 6502'nin mesafeli sözleşme hükümlerinin kapsamında değildir (mesafeli sözleşme: satıcı/sağlayıcı ile
-  tüketici).
+  (tr://yonetmelik/20237/m2). Ön bilgilendirmenin ve sistemin ayrıntıları da bu Yönetmeliktedir (m.5–8, 12/A); m.5/1-g
+  ve k 1/1/2026'da değişti (RG 24/5/2025-32909). İade masrafı, satıcının belirttiği taşıyıcıyla yapılan iadede de
+  taşıyıcı hiç belirtilmemişse de tüketiciden istenemez. Taşıyıcının ön bilgilendirmede yer almaması ya da tüketicinin
+  bulunduğu yerde şubesinin olmaması aracı hizmet sağlayıcıdan kaynaklanıyorsa masrafı ve malın tüketiciden alınmasını o
+  karşılar (Yönetmelik m.12/5). Kural, başkalarının elektronik ticaretine aracılık eden (aracilik_hizmeti) ve tüketiciye
+  yönelik satışa (b2c_satis) aracılık eden projeler içindir; yalnız işletmeler arası (B2B) aracılık 6502'nin mesafeli
+  sözleşme hükümlerinin kapsamında değildir (mesafeli sözleşme: satıcı/sağlayıcı ile tüketici).
 parametreler: []
 dayanaklar:
   - tr_uri: "tr://kanun/6502/m48/f5"

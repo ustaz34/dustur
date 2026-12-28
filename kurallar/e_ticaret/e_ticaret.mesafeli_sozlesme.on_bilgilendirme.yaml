@@ -1,5 +1,5 @@
 kimlik: e_ticaret.mesafeli_sozlesme.on_bilgilendirme
-surum: 5
+surum: 7
 baslik: "Mesafeli sözleşmede tüketicinin teklifi kabul etmeden önce bilgilendirilmesi ve ödeme yükümlülüğünün açıkça bildirilmesi"
 alan: e_ticaret
 tetik:
@@ -16,17 +16,20 @@ yukumluluk: >
   uzaktan pazarlama için kurulmuş bir sistem içinde, kurulduğu an da dâhil uzaktan iletişim araçlarıyla (ör. internet,
   telefon) kurulan sözleşmedir (m.48/1). Kapsam dışı sözleşmeleri (m.48/7) Mesafeli Sözleşmeler Yönetmeliği m.2/2
   sayar: ör. finansal hizmetler (6502 m.49 uygulanır), konut kiralama, paket tur, yolcu taşıma (bazı yükümlülükler
-  sürer); bu kuralı uygulamadan önce listeye bakın (tr://yonetmelik/20237/m2). Bu adresteki metin 10/8/2024
-  tarihlidir; 1/1/2026'da yürürlüğe giren değişiklik (RG 24/5/2025-32909, ikincil kaynak) orada yoktur.
-  Bilgilendirilecek hususların listesi Yönetmelik m.5/1'dedir (10/8/2024 metni; (g) ve (k) bentleri o değişiklikle
-  değişti); biçimi, teyidi ve ilgili öbür yükümlülükler m.6–8'dedir. Yolcu taşımada Yönetmelik m.5/1-a, b ve d'deki
-  bilgiler yine verilir (Yönetmelik m.2/2-h). Finansal hizmetlere (banka, kredi, sigorta, bireysel emeklilik, yatırım,
-  ödeme) ilişkin mesafeli sözleşmelerde bilgilendirme m.49/2–3'te ayrıca düzenlenir; usul ve esasları ayrı
-  yönetmeliktedir (m.49/7; tr://yonetmelik/20495). Sözleşmeye aracılık eden aracı hizmet sağlayıcı (aracilik_hizmeti),
-  ön bilgilendirmenin yapılmasından, teyidinden ve ispatından satıcı veya sağlayıcıyla birlikte müteselsilen
-  sorumludur (m.48/6-a; öbür sorumlulukları e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk kuralındadır).
-  Aykırılıkta idari para cezası verilir (m.77/1-a; Kanunda yazan tutar her işlem ya da sözleşme için 2.200 TL, her yıl
-  yeniden değerleme oranında artar: 5326 m.17/7; yıllık toplamın sınırı m.77/19'dadır).
+  sürer); bu kuralı uygulamadan önce listeye bakın (tr://yonetmelik/20237/m2). Bilgilendirilecek hususların listesi
+  Yönetmelik m.5/1'dedir. (g) ve (k) bentleri 1/1/2026'da değişti (RG 24/5/2025-32909): (g), cayma hakkı varsa, bu
+  hakkın kullanılma şartlarını, süresini, usulünü ve satıcının iade için öngördüğü taşıyıcıya ilişkin bilgileri; (k),
+  tüketici hakem heyetine ya da, dava açmadan önce arabulucuya başvurmak şartıyla (6502 m.73/A), tüketici mahkemesine
+  başvurulabileceği bilgisini ister. İade masrafı, satıcının belirttiği taşıyıcıyla yapılan iadede de taşıyıcı hiç
+  belirtilmemişse de tüketiciden istenemez (Yönetmelik m.12/5). Bilgilendirmenin biçimi, teyidi ve ilgili öbür
+  yükümlülükler Yönetmelik m.6–8'dedir. Yolcu taşımada Yönetmelik m.5/1-a, b ve d'deki bilgiler yine verilir (Yönetmelik
+  m.2/2-h). Finansal hizmetlere (banka, kredi, sigorta, bireysel emeklilik, yatırım, ödeme) ilişkin mesafeli
+  sözleşmelerde bilgilendirme m.49/2–3'te ayrıca düzenlenir; usul ve esasları ayrı yönetmeliktedir (m.49/7;
+  tr://yonetmelik/20495). Sözleşmeye aracılık eden aracı hizmet sağlayıcı (aracilik_hizmeti), ön bilgilendirmenin
+  yapılmasından, teyidinden ve ispatından satıcı veya sağlayıcıyla birlikte müteselsilen sorumludur (m.48/6-a; öbür
+  sorumlulukları e_ticaret.mesafeli_sozlesme.aracilik_sistemi_ve_sorumluluk kuralındadır). Aykırılıkta idari para cezası
+  verilir (m.77/1-a; Kanunda yazan tutar her işlem ya da sözleşme için 2.200 TL, her yıl yeniden değerleme oranında
+  artar: 5326 m.17/7; yıllık toplamın sınırı m.77/19'dadır).
 parametreler: []
 dayanaklar:
   - tr_uri: "tr://kanun/6502/m48/f2"

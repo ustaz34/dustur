@@ -7,6 +7,7 @@
 //   `GirdiHatasi` (araç hatası) olur ve ileti mevzuat/Resmî Gazete araçlarına yönlendirir. Bağlı olmayan kurumun `tr://kurul/` adresi zarf (`kaynak_aktif_degil`) olur.
 //   `sorgu` alanı aracın girdisidir (kullanılan `depth` dahil).
 // - `dayanak_durumu` (tasarım 2026-12-23 §5.2): ilk sayfada (`devam_imleci` yokken) kararın andığı maddelerin karardan sonraki değişikliği; işi `dayanak/durum.ts` yapar.
+// - Ortak sınıra takılan canlı karar isteği (`retliNot`): yanıtın ne bilinmediğini ve beklerken ne yapılabileceğini söyleyen tek not eklenir; `ictihat_ara` ve `toplu_sorgu` aynı işlevden geçer.
 // - Skeleton atıfları (birleştirme B): `skeleton` (ve skeleton'a düşen `extract`) özetinin "Atıflar" satırı belge metninden `atiflariAyiklaDetay` ile ayıklanır;
 //   belgenin KENDİ künyesi süzülür (daire biliniyorsa `atifAnahtari` eşit; bilinmiyorsa mahkeme + esas + karar numarası eşit), kalanlar `atifMetni` ile yazılır.
 //   Ayıklama belge metninin saf ve belirli bir işlevidir: aynı belge aynı atıf listesini verir, böylece `devam_imleci` (istek bağı atıfları da içerir)
@@ -21,14 +22,16 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
 import { ATIF_METIN_AZAMI, atifAnahtari, atifMetni, atiflariAyiklaDetay, AYIKLANAN_ATIF_AZAMI, daireyiNormallestir, numaraAyir, type Atif } from "../atif-ayikla";
+import { SOGUK_SUZGEC_UYARISI } from "../arsiv/karar-kolu";
+import { kararReddiNotu, kararSiniriDoluMu } from "../bekci-reddi";
 import { dayanakEkleri } from "../dayanak/durum";
 import { ATIF_AZAMI, DerinlikHatasi, imlecShasi } from "../derinlik";
-import { arsivAl, federasyonAra, girdiDogrula, GirdiHatasi, kararGetir, KararAraGirdisi, KararKimligi, type FederasyonBaglami } from "../federasyon";
+import { arsivAl, federasyonAra, girdiDogrula, GirdiHatasi, kararGetir, KararAraGirdisi, KararKimligi, yalnizArsivden, type FederasyonBaglami } from "../federasyon";
 import { duzeyMetni, VARSAYILAN_ALANLAR, VARSAYILAN_DUZEYLER } from "../karar-sabitleri";
 import { Nereden } from "../nereden";
 import type { Belge } from "../tipler";
 import { ayristir, slug } from "../tr-uri";
-import { ajanIpucu, Zarf } from "../zarf";
+import { ajanIpucu, ARSIV_KAYNAGI, Zarf } from "../zarf";
 import type { AracBaglami } from "./baglam";
 import { bultenGetirZarfi, bultenHedefi } from "./bulten-getir";
 import { neredenli } from "./nereden-zarfi";
@@ -53,7 +56,7 @@ export type KararGetirGirdisi = z.infer<typeof KararGetirGirdisi>;
 
 export const KARAR_ARA_ACIKLAMALARI: Readonly<Record<string, string>> = {
   metin:
-    'Aranacak sözcükler; hepsi zorunludur. Konu sözünü 2–4 sözcükle, tırnak içinde yazın ("kira tespit davası"; "kıdem tazminatı" zamanaşımı): "…" tam ifade arar; ayrı aranan sözcükler kararın ayrı yerlerinde geçebilir, sıra da tarihtir. ' +
+    'Aranacak sözcükler; hepsi zorunludur. Ayırt edici tek söz öbeğiyle başlayın, çok karar gelirse sözcük ekleyin. Konu sözünü 2–4 sözcükle, tırnak içinde yazın ("kira tespit davası"; "kıdem tazminatı" zamanaşımı): "…" tam ifade arar; ayrı aranan sözcükler kararın ayrı yerlerinde geçebilir, sıra da tarihtir. ' +
     'Tırnaklı arama boş gelirse tırnaksız yeniden arayın: 2–5 sözcükte önce tam ifade aranır, sayfa dolmazsa sözcükler de. - dışlar (örn. "işe iade" fesih -sendika); AYM dışlamayı uygulamaz. OR, NOT, parantez ve * işleç değildir; tek harf aranmaz (4/B → 4). ' +
     "«emsal karar» gibi sözler ve bir daire adı yazılabilir, daire süzgece geçer. En çok 250 karakter. metin ya da esas_no zorunludur.",
   bedesten_turler: "Yalnız Bedesten ve yalnız bu itemType değerleriyle ara (örn. YARGITAYKARARI, KYB, DANISTAYKARAR, ISTINAFHUKUK, YERELHUKUK). Verilirse mahkeme_duzeyi/alan/mahkeme_turu yok sayılır (filtre_yok_sayildi).",
@@ -150,7 +153,34 @@ export function atifSaglayici(belge: Belge): { saglayici: () => string[]; notlar
 
 // --- işlevler ---------------------------------------------------------------------------------------------------------
 
-export const kararAraZarfi = neredenli((ctx, girdi) => federasyonAra(ctx, girdi as KararAraGirdisi), true); // girdiyi kendisi doğrular (GirdiHatasi)
+/** Notu, reddi anlatan satırların ardına koyar: başta kalan notlar yerinde durur. */
+function retliNot(zarf: Zarf, not: string | null): Zarf {
+  if (not === null) return zarf;
+  const { notlar } = zarf.sorgu_yorumu;
+  const son = notlar.findLastIndex((n) => n.startsWith("ayrinti.bedesten: ") || n.startsWith("bedesten: "));
+  return { ...zarf, sorgu_yorumu: { ...zarf.sorgu_yorumu, notlar: notlar.toSpliced(son + 1, 0, not) } };
+}
+
+export const kararAraZarfi = neredenli(async (ctx, girdi) => {
+  const g = girdi as KararAraGirdisi;
+  const zarf = await federasyonAra(ctx, g); // girdiyi kendisi doğrular (GirdiHatasi)
+  const arsivVar = (ctx.ekArsiv ?? arsivAl(ctx)) !== null;
+  // Arşiv numarayı yalnız yüksek yargıda, 1. sayfada ve tür süzgeci yokken arar; bu yanıtta zaten aradıysa yeniden sorulması bir şey getirmez.
+  const arsivAranabilir = arsivVar && (g.sayfa ?? 1) === 1 && g.bedesten_turler === undefined && g.mahkeme_turu === undefined && (g.mahkeme_duzeyi?.includes("yuksek_yargi") ?? true);
+  return retliNot(
+    zarf,
+    kararReddiNotu(zarf.sorgu_yorumu.notlar, {
+      numarayla: g.esas_no !== undefined || g.karar_no !== undefined,
+      sonucVar: zarf.sonuclar.length > 0,
+      canlidan: zarf.sonuclar.some((o) => !yalnizArsivden(o)),
+      arsivden: zarf.kaynaklar_durumu.some((k) => k.kaynak === ARSIV_KAYNAGI && k.durum === "tamam"),
+      arsivOner: arsivAranabilir && (g.nereden === "canli" || zarf.uyari.includes(SOGUK_SUZGEC_UYARISI)),
+    }),
+  );
+}, true);
+
+/** `nereden: "canli"` ile istenen metin ortak sınıra takıldı: arşivdeki kopya bu sınıra bağlı değildir. Öbür çağrılarda arşive zaten bakılmıştır. */
+export const ARSIVDEN_OKUYUN_NOTU = 'arşivdeki kopya bu sınıra bağlı değildir: nereden: "arsiv" ile beklemeden isteyebilirsiniz, orada yoksa söylenir';
 
 /** Null `dayanak_durumu`nun notu: sessiz kalsaydı «madde aynı» diye okunurdu. */
 const dayanakYokNotu = (neden: string): string => `dayanak maddeleri denetlenemedi: ${neden}; değişiklik yok demek değildir`;
@@ -173,7 +203,10 @@ export const kararGetirZarfi = neredenli(async (ctx, girdi) => {
   const sorgu: Record<string, unknown> = { ...g, depth };
   // Arşivdeki kopya imlece uymadı ve başka kopya da gelmedi (canlı kapalı/erişilemez, `korpus:` kimliği): "kaynak erişilemedi/bulunamadı" demek yanıltıcıdır; imleç bu kopyaya ait değildir.
   if (imlecUyusmadi === true && zarf.durum !== "sonuc_var") throw new DerinlikHatasi("devam_imleci_baska_belge", "imleç bu kopyaya ait değil (başka bir kaynak kopyasından üretilmiş): devam_imleci olmadan yeniden okuyun");
-  if (zarf.durum !== "sonuc_var" || belge === undefined) return Zarf.parse({ ...zarf, sorgu });
+  if (zarf.durum !== "sonuc_var" || belge === undefined) {
+    const arsivden = g.nereden === "canli" && (ctx.ekArsiv ?? null) !== null && kararSiniriDoluMu(zarf.sorgu_yorumu.notlar);
+    return Zarf.parse({ ...retliNot(zarf, arsivden ? ARSIVDEN_OKUYUN_NOTU : null), sorgu });
+  }
 
   // Atıflar yalnız skeleton'da (ve skeleton'a düşen extract'ta) görünür; full ve eşleşen extract metni olduğu gibi döner. Sağlayıcı tembeldir: derinlik katmanı
   // yalnız atıflar çıktıya girecekse çağırır (ayıklama maliyeti ve olası hatası da yalnız o zaman); notlar ancak çağrıldıysa dolar.
@@ -212,7 +245,7 @@ export const KARAR_ARA_TANIMI = {
     "metin ya da esas_no zorunludur. " +
     "Yanıt zarfı durum, kaynaklar_durumu, uyari ve agent_action_hint taşır: erişilemeyen kaynak, uygulanamayan süzgeç ve değiştirilen sorgu burada ve sorgu_yorumu.notlar'da görünür. " +
     "Bedesten sonuçları karar tarihine göre sıralıdır (yeni önce), ilgi sırası yoktur; tırnaksız konuda tam ifadeyi taşıyan az sayıda karar 1. sayfanın başına alınır. AYM sonuçları tarihe göre sıralı değildir. toplam kaynağın sayısıdır, alan süzgecinden öncedir. " +
-    "Konu sözünü tırnak içinde yazın. " +
+    "Konu sözünü tırnak içinde yazın. Sözcüklerin hepsi zorunludur: az sonuç çıkarsa sözcük azaltın, istinaf ve ilk dereceyi de isteyin. " +
     "Alan verilmezse hukuk, ceza ve idare kararları tarih sırasında karışık gelir; konu belliyse alan verin. " +
     "1. sayfada arşive de bakar, yalnız orada bulunanları sona ekler (kunye.kaynak_kolu: arsiv_sicak | arsiv_soguk; alinma_zamani): bunlar ilgiye göre gelir ve sözcüklerin hepsini taşımayabilir. " +
     "Arşivin büyük bölümünde metin aranmaz: karar orada esas_no ya da karar_no ile, yanında daire ya da en çok 366 günlük tarih aralığı verilirse bulunur. Numara tek başına yetmez. " +

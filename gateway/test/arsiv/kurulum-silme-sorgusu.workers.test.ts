@@ -184,7 +184,7 @@ describe("docs/kurulum.md §D.7, 1. adım: belgedeki D1 sorgusu", () => {
 
     // Kanun dışı türün D1 anahtarı `tr://…` değil künyedeki kimliktir.
     const teblig = kanun("200915478", { kaynak: "bedesten", kimlik: "bedesten_mevzuat:9", tur: "TEBLIGLER" });
-    await yedektenOku(teblig, "tr://teblig/200915478", "<p>MADDE 1- (1) Sentetik tebliğ maddesi.</p>");
+    await yedektenOku(teblig, "tr://teblig/200915478", `<p>${teblig.ad}</p><p>MADDE 1- (1) Sentetik tebliğ maddesi.</p>`); // adını taşımayan sayfa arşive girmez (Tur 26)
     expect(await belgeninSorgusu("tr://teblig/200915478")).toEqual([]);
     expect(await belgeninSorgusu("bedesten_mevzuat:9")).toMatchObject([{ kimlik: "bedesten_mevzuat:9", kaynak: "mevzuat_gov" }]);
     expect(await kovadakiler("ham/mevzuat_gov/mevzuat_gov%3A9.5.200915478/")).toHaveLength(1);

@@ -147,6 +147,12 @@ hedefler:
     method: GET
     url: "https://www.mevzuat.gov.tr/anasayfa/MevzuatFihristDetayIframe?MevzuatTur=1&MevzuatNo=6698&MevzuatTertip=5"
 
+  # Aynı yol, kanun dışı tür (Kurum ve Kuruluş Yönetmelikleri = 7): Bedesten'in 10/8/2024'te kalan 20237 metni burada güncel mi?
+  - kimlik: mevzuat_gov_metin_yonetmelik
+    kova: cumhurbaskanligi
+    method: GET
+    url: "https://www.mevzuat.gov.tr/anasayfa/MevzuatFihristDetayIframe?MevzuatTur=7&MevzuatNo=20237&MevzuatTertip=5"
+
   # --- KAYSIS (SGK/ÇSGB genelgeleri) ----------------------------------------------------------
   # RG ve mevzuat.gov.tr ile aynı anda RST verdi: aynı Cumhurbaşkanlığı WAF katmanı varsayımıyla ortak kova.
   # Engel kalkmadan (≥24 saat) denenmez.

@@ -126,7 +126,11 @@
 // Kanunun ne yürürlükteki ne mülga kaydı varsa `var:"bilinmiyor"` + `bulunamadi` (kapsam dışı yıldaki karar gibi): kaynak bütün kanunları taşımaz (3182, 4389 ve 5680 yoktur).
 // Bakılan kanunların kaynaktaki adı tek genel notta, kanun başına bir kez yazılır ("Bakılan kanunlar: 5237 TÜRK CEZA KANUNU; …"): `var:true` tek başına yanlış numarayı gizler (5327 sayılı
 // kanunun da 3. maddesi vardır ama "TCK" değildir). Adı kendi notunda geçen kanun (kaldırılmış, adaşlı ya da son maddesi aşılmış) yinelenmez.
-// Madde var ama FIKRA verilmişse `var:true`, `kunye_eslesir:"bilinmiyor"` (fıkra doğrulanamaz: kanıtsız `true` yok) + `fikra_duzeyi_desteklenmiyor` uyarısı + not.
+// Madde var ve FIKRA verilmişse fıkra, maddenin tam metindeki hâlinde aranır (`araclar/fikra.ts`; ne dediğine bakılmaz, kanun atfının alıntısı yoktur):
+//   - Fıkraları numaralı ve kesin ayrılan maddede varsa `kunye_eslesir:true`. Yerinde yalnız değişiklik notu kalmışsa (`(4) (Mülga: …)`) yine `true` + not + en az `proceed_with_caveat`; `yururlukte` `"bilinmiyor"` kalır.
+//   - Yoksa `var:true`, `kunye_eslesir:false` + `kunye_uyusmaz`; not son fıkrayı söyler. Önbellekteki metinle denmez, canlısı okunur. Madde başka bir kanunun olabiliyorsa (numarayı iki kanun taşıyor, kayıtların tamamı
+//     görülemedi, `tanimdanGelen`, `zincirdenGelen`) `"bilinmiyor"` + `eslesme_belirsiz`: madde düzeyindeki «yok» kuralı.
+//   - Kesin ayrılamıyorsa (numarasız madde: 6098; sıra bozuk; yalnız ağaçta ya da kaldırılmış hükümlerin belgesinde bulunan madde; yerinde yalnız not kalan madde) `"bilinmiyor"` + `fikra_duzeyi_desteklenmiyor` + not.
 //
 // --- İşleme sırası ve sınırlar ------------------------------------------------------------------------------------------------
 // Sonuç sırası girdi sırasıdır, İŞLEME sırası değil (`atiflariIsle`): önce önbellek ve arşiv, sonra kanunlar (yürürlükteki kaydı önbellekte olanlar önde: `kaynak-onbellek.ts`), sonra alıntısız kararlar, en son alıntılı kararlar. Neden: Bedesten karar araması ve metni
@@ -163,6 +167,7 @@
 import { z } from "zod";
 
 import { dipnotlariBul } from "./araclar/dipnot";
+import { fikraBul } from "./araclar/fikra";
 import { duzImleriAyracla, kenarBasligi, sonrakiBasliklariAt } from "./araclar/kenar-basligi";
 import { MADDE_ONEKI, maddeAyiklaDetay, maddeBasliklari, maddeDizini, maddeNoAyni, maddeNoCoz, maddeNoYaz, pyKirp, type BulunanMadde, type MaddeBasligi, type MaddeNo } from "./araclar/madde-ayikla";
 import { mulgaKuskusu, mulgaMaddesi } from "./araclar/mulga-metin";
@@ -1566,43 +1571,72 @@ function hukumKalmamis(metin: string): boolean {
   return /^\s*(?:mülga|[İi]ptal)/iu.test(olaylar.at(-1) ?? "") && !kalan.some((satir) => /[.,;:][\s0-9]*$/u.test(satir) && /\p{L}/u.test(satir));
 }
 
+/** Ayıklanan maddenin kendi metni: sondaki kenar başlığı (sonraki maddenindir) atılmış olarak. */
+function maddeninGovdesi({ metin: madde, baslik, ayrilan }: BulunanMadde, { metin, basliklar }: MetinBilgisi): string {
+  // Yürütme maddesinin ardındakiler zaten ayrılmıştır; metne eklenmiş sonraki maddenin (3160 m. 50) başlığı bu maddenin içinde değildir.
+  if (ayrilan > 0) return madde;
+  let govde = madde;
+  const sonrakinin = kenarBasligi(metin, basliklar, basliklar.findIndex((b) => b.ofset === baslik.ofset) + 1)?.split("\n").length ?? 0;
+  for (let n = 0; n < sonrakinin; n++) govde = pyKirp(govde.slice(0, govde.lastIndexOf("\n")));
+  return sonrakiBasliklariAt(govde);
+}
+
 /**
  * Maddenin bir Anayasa Mahkemesi iptalini anan dipnotları ("[39]"). HMK m. 326/2'nin bir bölümü iptal edildi, metin olduğu gibi duruyor ve bunu yalnız dipnot söylüyor. Madde ile tanımlar AYNI metinden
  * gelir: numaralar kaynağın madde düğümünde farklı olabilir. Hangi imin maddenin olduğuna `mevzuat_getir`in kuralları karar verir (`kenar-basligi.ts`): kaynak kenar başlığını `MADDE N` satırının üstüne
  * yazar, yani maddenin sonundaki başlık sonrakinindir (HMK m. 340'ın sonundaki [44] m. 341'in), kendi başlığı da öncekinin sonundadır; yinelenen dipnotun numarası ayraçsız olabilir (1136 m. 29–31).
  * Ölçüm: 42 canlı metnin 2.938 maddesinde sayılan dipnotlar `mevzuat_getir`inkilerle aynı.
  */
-function iptalDipnotlari({ metin: madde, baslik, ayrilan }: BulunanMadde, { metin, basliklar }: MetinBilgisi): string[] {
-  const i = basliklar.findIndex((b) => b.ofset === baslik.ofset);
-  const kenar = kenarBasligi(metin, basliklar, i);
-  let govde = madde;
-  // Yürütme maddesinin ardındakiler zaten ayrılmıştır; metne eklenmiş sonraki maddenin (3160 m. 50) başlığı bu maddenin içinde değildir.
-  if (ayrilan === 0) {
-    const sonrakinin = kenarBasligi(metin, basliklar, i + 1)?.split("\n").length ?? 0;
-    for (let n = 0; n < sonrakinin; n++) govde = pyKirp(govde.slice(0, govde.lastIndexOf("\n")));
-    govde = sonrakiBasliklariAt(govde);
-  }
-  const oncekiler = new Set(Array.from(metin.slice(0, baslik.ofset).matchAll(/\[([0-9]{1,3})\]/g), (m) => m[1]!));
+function iptalDipnotlari(bulunan: BulunanMadde, { metin, basliklar }: MetinBilgisi, govde: string): string[] {
+  const kenar = kenarBasligi(metin, basliklar, basliklar.findIndex((b) => b.ofset === bulunan.baslik.ofset));
+  const oncekiler = new Set(Array.from(metin.slice(0, bulunan.baslik.ofset).matchAll(/\[([0-9]{1,3})\]/g), (m) => m[1]!));
   const imli = duzImleriAyracla(kenar === null ? govde : `${kenar}\n${govde}`, kenar, (no) => oncekiler.has(no));
   return aymDipnotlari(imli, metin);
 }
 
 const aymDipnotlari = (madde: string, metin: string): string[] => dipnotlariBul(madde, metin).dipnotlar.filter((d) => d.aymIptali).map((d) => `[${d.no}]`);
 
-/** Maddenin bir kaydın metnindeki hâli: hükmün ve notların baktığı kadarı (`BulunanMadde`). `yazim`: kanundaki yazımı. `kusku`: bu kanunun maddesi olduğu kesin değilse nedeni; öyleyse hüküm verilmez. */
-type MetindekiMadde = Pick<BulunanMadde, "metin" | "oburleri" | "belirsiz" | "oburYazim"> & { yazim: MaddeNo; kusku: string | null; dipnotlar: string[] };
+/** Maddenin bir kaydın metnindeki hâli: hükmün ve notların baktığı kadarı (`BulunanMadde`). `yazim`: kanundaki yazımı. `kusku`: bu kanunun maddesi olduğu kesin değilse nedeni; öyleyse hüküm verilmez. `govde`: `maddeninGovdesi`, fıkra onda aranır. */
+type MetindekiMadde = Pick<BulunanMadde, "metin" | "oburleri" | "belirsiz" | "oburYazim"> & { govde: string; yazim: MaddeNo; kusku: string | null; dipnotlar: string[] };
 
 /**
- * Madde kaynakta (`yer`) bulundu. Fıkra denetlenmez: atıf fıkra taşıyorsa (ya da metinde çözülemeyen bir fıkra anılıyorsa) künye eşleşmesi kanıtsız `true` olamaz.
- * `mulga`: maddenin bugün yürürlükte olmadığı görüldü. `madde`: yanıtta yazılan adı (`muvakkat 5` sorulur, `geçici 5` yazılır: `yanittakiNo`).
+ * Madde kaynakta (`yer`) bulundu. Atıf fıkra taşıyorsa (ya da metinde çözülemeyen bir fıkra anılıyorsa) künye eşleşmesi kanıtsız `true` olamaz.
+ * `mulga`: maddenin bugün yürürlükte olmadığı görüldü. `madde`: yanıtta yazılan adı (`muvakkat 5` sorulur, `geçici 5` yazılır: `yanittakiNo`). `fikraYeri`: fıkranın aranacağı madde metni; `null` ise fıkra denetlenemez.
+ * `baskasininOlabilir`: atıftaki madde başka bir kanunun olabilir, olmayan fıkraya "yok" denmez.
  */
-function maddeVar(g: Gorev, atif: KanunAtfi, no: number, kunye: MevzuatKunye, yer: "ağaçta" | "kanunun tam metninde" | "kanunun kaldırılmış hükümlerinde", mulga = false, madde = atif.madde): DogrulamaSonucu {
+function maddeVar(
+  g: Gorev,
+  atif: KanunAtfi,
+  no: number,
+  kunye: MevzuatKunye,
+  yer: "ağaçta" | "kanunun tam metninde" | "kanunun kaldırılmış hükümlerinde",
+  mulga = false,
+  madde = atif.madde,
+  fikraYeri: { metin: string; baskasininOlabilir: boolean } | null = null,
+): DogrulamaSonucu {
   // Metinde geçersiz (1–99 dışı) ya da tanınamayan ("ikinci fıkrası", "son fıkrası") fıkra yazılmışsa (ayıklayıcı fıkrayı şema gereği düşürür ama işaretler) aynı kural uygulanır:
   // saçma fıkra geçerli fıkradan daha temiz sonuç alamaz.
   const gecersizFikra = atif.fikra === undefined && g.gecersizFikra.has(no);
   const yazilan: KanunAtfi = { ...atif, madde };
   g.bakilanlar.get(no)!.bulunan = kunye.ad;
   if (atif.fikra === undefined && !gecersizFikra) return sonucKur(yazilan, { var: true, kunye: true, mulga, link: kunye.resmi_link });
+  const fikra = atif.fikra === undefined || fikraYeri === null ? null : fikraBul(fikraYeri.metin, atif.fikra);
+  if (fikra?.tur === "var") {
+    if (fikra.hukumsuz) {
+      g.ihtiyat.add(no);
+      ekNotYaz(g, no, `fıkra ${atif.fikra} numarasıyla duruyor ama yerinde yalnız değişiklik notu var: kaldırılmış ya da iptal edilmiş olabilir, metni okuyun (mevzuat_getir)`);
+    }
+    return sonucKur(yazilan, { var: true, kunye: true, mulga, link: kunye.resmi_link });
+  }
+  if (fikra?.tur === "yok") {
+    if (fikraYeri!.baskasininOlabilir) {
+      uyariEkle(g, "eslesme_belirsiz");
+      hukumNotuYaz(g, no, `maddenin son fıkrası ${fikra.son}, fıkra ${atif.fikra} onda yok; ama atfın başka bir kanunun maddesi olabileceğinden "yok" denmedi`);
+      return sonucKur(yazilan, { var: true, kunye: "bilinmiyor", mulga, link: kunye.resmi_link });
+    }
+    hukumNotuYaz(g, no, `madde ${madde} var, fıkra ${atif.fikra} yok: ${yer} maddenin son fıkrası ${fikra.son}; son günlerde eklenen fıkra kaynağa işlenmemiş olabilir`);
+    return sonucKur(yazilan, { var: true, kunye: false, mulga, hata: "kunye_uyusmaz", link: kunye.resmi_link });
+  }
   uyariEkle(g, "fikra_duzeyi_desteklenmiyor");
   // Söz ortaktır, numara yazmaz: aynı notlar tek satırda toplanır (`notlariTopla`; ölçüm, 100 fıkralı madde: notlar 12,0 → 1,2 bin karakter). Madde ve fıkra numarası sonucun `atif`ındadır.
   ekNotYaz(
@@ -1610,7 +1644,7 @@ function maddeVar(g: Gorev, atif: KanunAtfi, no: number, kunye: MevzuatKunye, ye
     no,
     gecersizFikra
       ? `fıkra numarası geçersiz ya da tanınamadı (metindeki fıkra 1–99 sayısına çözülemedi: 0, > 99, sözcükle yazılmış, "son" …) ve doğrulanamaz: yalnız madde ${yer} bulundu; künye eşleşmesi bilinmiyor`
-      : `fıkra düzeyi doğrulanamaz: yalnız madde ${yer} bulundu, fıkra denetlenmedi; künye eşleşmesi bilinmiyor`,
+      : `fıkra düzeyi doğrulanamaz: yalnız madde ${yer} bulundu, fıkra denetlenmedi${fikra === null ? "" : ` (${fikra.neden})`}; künye eşleşmesi bilinmiyor`,
   );
   return sonucKur(yazilan, { var: true, kunye: "bilinmiyor", mulga, link: kunye.resmi_link });
 }
@@ -1618,7 +1652,7 @@ function maddeVar(g: Gorev, atif: KanunAtfi, no: number, kunye: MevzuatKunye, ye
 /**
  * Kanun atfının hükmü. Kanunun bir isteği yanıtsız kaldıysa kesinleşmeyen atıf, engel kalkınca hüküm alabilir.
  *
- * Yanıt önbelleği yalnız "var" diyebilir: başka her sonuçta (yok, bilinmiyor, madde önbellekteki metinde çıkmadı) ilk geçiş atılır ve önbellekten gelen parçalar bir kez canlıdan alınır. "Mülga" da böyledir: yürürlükte
+ * Yanıt önbelleği yalnız "var" diyebilir: başka her sonuçta (yok, bilinmiyor, madde ya da fıkrası önbellekteki metinde çıkmadı) ilk geçiş atılır ve önbellekten gelen parçalar bir kez canlıdan alınır. "Mülga" da böyledir: yürürlükte
  * kaydın, maddede hükmün ya da numarayı taşıyan başka kanunun kalmadığını söyler. Canlı dosya çağrının bütün atıflarına geçer (öncekiler: `atiflariIsle`); kaynak yanıt vermediyse önbellekteki dosya durur: metinde
  * duran madde kaynak düşükken de doğrulanır.
  */
@@ -1629,7 +1663,7 @@ async function kanunDogrula(g: Gorev, atif: KanunAtfi, no: number): Promise<Dogr
   const yeniGecis = (): Gorev => ({ ...g, notlar: [], uyarilar: [], ihtiyat: new Set(), hukumNotlari: new Map(), detayNotlari: new Map(), bakilanlar: new Map() });
   let gecis = yeniGecis();
   let s = await kanunHukmu(gecis, atif, no, dosya);
-  if (s === null || (dosya.onbellek.enEski !== null && (s.var !== true || s.yururlukte === "mulga"))) {
+  if (s === null || (dosya.onbellek.enEski !== null && (s.var !== true || s.kunye_eslesir === false || s.yururlukte === "mulga"))) {
     dosya = kanunAc(g, kanunNo, canlidan(dosya.onbellek));
     gecis = yeniGecis();
     s = (await kanunHukmu(gecis, atif, no, dosya))!; // canlı dosya `null` vermez
@@ -1696,13 +1730,14 @@ async function kanunHukmu(g: Gorev, atif: KanunAtfi, no: number, dosya: KanunDos
       const metinler = s.tur === "bulundu" ? s.metinler.map((x) => x.metin) : [];
       if (metinler.length > 0 || kusku !== null) {
         const [yazim, oburYazim] = s.tur === "bulundu" ? [s.yazim, s.oburYazim] : [hedef, null];
-        return { metin: metinler[0] ?? "", yazim, oburYazim, oburleri: 0, belirsiz: false, kusku: kusku === null ? null : `kaldırılmış hükümlerin belgesinde ${kusku}`, dipnotlar: aymDipnotlari(metinler.join("\n\n"), m.metin) };
+        return { metin: metinler[0] ?? "", govde: metinler[0] ?? "", yazim, oburYazim, oburleri: 0, belirsiz: false, kusku: kusku === null ? null : `kaldırılmış hükümlerin belgesinde ${kusku}`, dipnotlar: aymDipnotlari(metinler.join("\n\n"), m.metin) };
       }
     }
     const bulunan = onekli && mulgaBelge ? null : maddeAyiklaDetay(m.metin, atif.madde);
     if (bulunan?.tur === "bulundu") {
       const kusku = bulunan.siraDisi && !mulgaBelge ? `kanunun ${onekli ? "yürütme maddesinden sonra duruyor" : "kendi madde sırasına oturmuyor"}: metne eklenmiş başka bir düzenlemeye ait olabilir` : null;
-      return { ...bulunan, yazim: kanundakiNo(hedef, bulunan), kusku, dipnotlar: iptalDipnotlari(bulunan, m) };
+      const govde = maddeninGovdesi(bulunan, m);
+      return { ...bulunan, govde, yazim: kanundakiNo(hedef, bulunan), kusku, dipnotlar: iptalDipnotlari(bulunan, m, govde) };
     }
     harfsiziVar ||= maddeAyiklaDetay(m.metin, hedef.sayi).tur === "bulundu";
     sonMadde = Math.max(sonMadde, m.sonMadde);
@@ -1754,7 +1789,10 @@ async function kanunHukmu(g: Gorev, atif: KanunAtfi, no: number, dosya: KanunDos
     }
     onekliyiSoyle(b);
     dipnotlariSoyle(b.dipnotlar);
-    return maddeVar(g, atif, no, kayit.kunye, "kanunun tam metninde", mulgaKanun, onekliAdi(b));
+    // Kaldırılmış hükümlerin belgesi maddenin yalnız değişen parçasını taşıyabilir; aynı adlı başlıkların hangisinin kanunun olduğu bilinmiyorsa fıkra da başkasının olabilir; eksik okunan metinde fıkra düşmüş olabilir.
+    const baskasininOlabilir = k.belirsiz || !k.tam || kayitlar.length > 1 || g.tanimdanGelen.has(no) || g.zincirdenGelen.has(no);
+    const fikraYeri = kaldirilmis || b.belirsiz || b.oburYazim !== null || (await kayit.metin()).engel !== null ? null : { metin: b.govde, baskasininOlabilir };
+    return maddeVar(g, atif, no, kayit.kunye, "kanunun tam metninde", mulgaKanun, onekliAdi(b), fikraYeri);
   }
   if (notlu !== null) {
     const { kayit, iptal, bulunan } = notlu;

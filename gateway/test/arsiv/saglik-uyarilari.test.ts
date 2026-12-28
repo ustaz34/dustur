@@ -10,9 +10,9 @@ import { ZAMANLI_ISLER, type ZamanliIs } from "../../src/arsiv/is-izi";
 import { KOTA_KALEMLERI } from "../../src/arsiv/kota";
 import { OLU_ILETI_AZAMI, OLU_ILETILER_ADI } from "../../src/arsiv/olu-ileti-izi";
 import { IS_DURUMU_ADLARI } from "../../src/arsiv/saglik";
-import { durumUyarilari, kotaDoluNotu, NOBET_DURUM_ADI, NOBET_ESKI_GUN, TAKIP_BASLANGIC, type ArsivDurumu, type DurumSatiri, type Uyarilar } from "../../src/arsiv/saglik-uyarilari";
+import { durumUyarilari, kotaDoluNotu, kotaPayi, kotaYuzdeNotu, NOBET_DURUM_ADI, NOBET_ESKI_GUN, TAKIP_BASLANGIC, yuklemeSiniriNotu, type ArsivDurumu, type DurumSatiri, type Uyarilar } from "../../src/arsiv/saglik-uyarilari";
 import { TAKIP_BASLANGIC_GUNU } from "../../src/arsiv/takip";
-import { KOTA_DONEM_GUNU } from "../../src/arsiv/tipler";
+import { D1_YAZMA_TAVANI_AYLIK, KORPUS_YAZMA_TAVANI, KOTA_DONEM_GUNU } from "../../src/arsiv/tipler";
 import { istanbulZamani } from "../../src/tipler";
 import * as nobetModulu from "../../src/uyum/nobet";
 
@@ -138,6 +138,61 @@ describe("gece takibi", () => {
     expect(o.notlar).toEqual(["Gece takibi 4 gün geride: 2026-12-23 sonrası için resmi_gazete_ara kullanın."]);
   });
 
+  // Canlı, 28 Aralık 2026: takip her gece birkaç gün okuyup birikmişi kapatıyordu, «8 gün geride» sözü «durmuş» diye okundu.
+  describe("geride kalan takibin son koşusu", () => {
+    const AN = new Date("2026-12-28T00:00:00.000Z");
+    const not = (ozet: unknown, simdi = AN, takipSonGun: string | null = "2026-12-20") =>
+      sor({ takipSonGun }, { "takip:son_ozet": ozet }, { simdi }).notlar.find((n) => n.startsWith("Gece takibi "));
+    const kosu = (gun_ilk: string | null, gun_son: string | null, zaman = "2026-12-27T00:30:05.430Z") => ({ zaman, gun_ilk, gun_son });
+    const SONU = ": 2026-12-20 sonrası için resmi_gazete_ara kullanın.";
+
+    test("ilerleyen_takip_durmadi_der_hizini_ve_kac_gecede_yetisecegini_yazar", () => {
+      // 27 Aralık gecesi hedef 26 Aralık'tı: 6 gün kaldı. Her gece bir gün de eklenir: 5 gün okuyan gece açığı 4 kapatır.
+      expect(not(kosu("2026-12-16", "2026-12-20"))).toBe(`Gece takibi 8 gün geride ama durmadı (son koşu 2026-12-27, 5 gün ilerledi; bu hızla yaklaşık 2 gecede yetişir)${SONU}`);
+      expect(not(kosu("2026-12-19", "2026-12-20"))).toContain("2 gün ilerledi; bu hızla yaklaşık 6 gecede yetişir)");
+      expect(not(kosu("2026-12-10", "2026-12-20"))).toContain("yaklaşık 1 gecede");
+    });
+
+    test("gun_istanbul_gunudur", () => expect(not(kosu("2026-12-16", "2026-12-20", "2026-12-27T22:30:00.000Z"))).toContain("son koşu 2026-12-28,"));
+
+    // Hedef de her gece bir gün ilerler: gecede bir gün okuyan takip yeni günü karşılar, açığı kapatmaz.
+    test("gecede_bir_gun_ilerleyen_takipte_acigin_kapanmadigi_yazar", () => {
+      expect(not(kosu("2026-12-20", "2026-12-20"))).toBe(`Gece takibi 8 gün geride ama durmadı (son koşu 2026-12-27, 1 gün ilerledi; bu hızla açık kapanmıyor)${SONU}`);
+      expect(not(kosu("2026-12-19", "2026-12-20"))).not.toContain("kapanmıyor");
+    });
+
+    // İnceleme, 28 Aralık 2026: özet yazamadan düşen gecede dünkü özetle «ama durmadı», altında «son koşu düştü» yazıyordu.
+    test("son_kosu_dustuyse_durmadi_denmez", () => {
+      const OZET = kosu("2026-12-16", "2026-12-20");
+      const dusen = (son_kosu: unknown, ozet: unknown = OZET, takipSonGun: string | null = "2026-12-20") =>
+        sor({ takipSonGun }, { "takip:son_ozet": ozet, "is:takip": { ilk_kosu: ESKI, son_kosu, son_basari: "2026-12-27T03:31:00.000+03:00", sonuc: "dustu", hata_adi: "TypeError" } }, { simdi: new Date("2026-12-28T06:00:00.000Z") }).notlar;
+      const DUSTU = `Gece takibi 8 gün geride (son koşu 2026-12-28 düştü)${SONU}`;
+      expect(dusen("2026-12-28T03:31:00.000+03:00")).toEqual([DUSTU, "takip: son başarı 2026-12-27; son koşu düştü: TypeError."]);
+      // Yarıda düşen koşu özetini yazar, birkaç gün de okumuş olabilir: yine «durmadı» denmez.
+      expect(dusen("2026-12-28T03:31:00.000+03:00", kosu("2026-12-16", "2026-12-20", "2026-12-28T00:30:05.430Z"))[0]).toBe(DUSTU);
+      expect(dusen("2026-12-28T03:31:00.000+03:00", undefined)[0]).toBe(DUSTU);
+      expect(dusen("dün")[0]).toBe(`Gece takibi 8 gün geride (son koşu düştü)${SONU}`);
+      expect(dusen("2026-12-28T03:31:00.000+03:00", OZET, null)[0]).toBe("Gece takibi hiç gün okuyamadı (son koşu 2026-12-28 düştü): 2026-12-01 sonrası için resmi_gazete_ara kullanın.");
+      // Düşen iz özetten eskiyse özet daha yeni bir koşunundur (o koşunun izi yazılamamış).
+      expect(dusen("2026-12-26T03:31:00.000+03:00")[0]).toContain("ama durmadı (son koşu 2026-12-27, 5 gün ilerledi");
+    });
+
+    test("eski_ya_da_gun_okuyamayan_kosu_ilerlemiyor_denir", () => {
+      expect(not(kosu(null, null))).toBe(`Gece takibi 8 gün geride (son koşu 2026-12-27, ilerlemiyor)${SONU}`);
+      const otuzAlti = (ek: number) => new Date(Date.parse("2026-12-27T00:30:05.430Z") + 36 * SAAT_MS + ek);
+      expect(not(kosu("2026-12-16", "2026-12-20"), otuzAlti(0))).toContain("ama durmadı");
+      expect(not(kosu("2026-12-16", "2026-12-20"), otuzAlti(1))).toBe(`Gece takibi 8 gün geride (son koşu 2026-12-27, ilerlemiyor)${SONU}`);
+      expect(not(kosu(null, null), AN, null)).toBe("Gece takibi hiç gün okuyamadı (son koşu 2026-12-27, ilerlemiyor): 2026-12-01 sonrası için resmi_gazete_ara kullanın.");
+    });
+
+    test("ozet_okunamiyorsa_surdugu_de_durdugu_da_soylenmez", () => {
+      const yalin = `Gece takibi 8 gün geride${SONU}`;
+      for (const ozet of [undefined, {}, kosu("2026-12-16", "2026-12-20", "dün"), { ...kosu("20261216", "2026-12-20") }, { zaman: "2026-12-27T00:30:05.430Z" }, kosu("2026-12-20", "2026-12-16")]) expect(not(ozet), JSON.stringify(ozet)).toBe(yalin);
+    });
+
+    test("yetismis_takipte_son_kosu_yazilmaz", () => expect(sor({ takipSonGun: "2026-12-26" }, { "takip:son_ozet": kosu(null, null) })).toEqual({ uyarilar: [], notlar: [], ihtiyat: false }));
+  });
+
   test("takip_daha_kosmadiysa_sessiz_kalir", () => {
     const yeni = Object.fromEntries(Object.keys(ZAMANLI_ISLER).map((ad) => [`is:${ad}`, undefined]));
     expect(sor({ takipSonGun: null }, yeni).uyarilar).toEqual([]);
@@ -206,6 +261,8 @@ describe("gece takibi", () => {
     expect(notlar({ mukerrer_yok, islenmeyen })).toEqual(["Gece takibinde 2 bırakılan mükerrer, 1 işlenmemiş değişiklik."]);
     expect(notlar({ mukerrer_yok, islenmeyen: [] })).toEqual(["Gece takibinde 2 bırakılan mükerrer."]);
     expect(notlar({ islenmeyen })).toEqual(["Gece takibinde 1 işlenmemiş değişiklik."]);
+    const bakilamayan = [{ id: "rg:20261210-1", gun: "2026-12-10", no: "20237", g: "yonetmelik" }];
+    expect(notlar({ islenmeyen, bakilamayan })).toEqual(["Gece takibinde 1 işlenmemiş değişiklik, 1 güncel metnine bakılamayan yönetmelik/tebliğ değişikliği (işlenmiş olabilir)."]);
     for (const bos of [{}, { mukerrer_yok: [], islenmeyen: [] }, { mukerrer_yok: "x", islenmeyen: 3 }]) expect(notlar(bos)).toEqual([]); // alan yoksa sıfır
   });
 });
@@ -317,10 +374,43 @@ test("kota_dolu_notu_sonucu_ve_yenilenme_gununu_soyler", () => {
   for (const kalem of KOTA_KALEMLERI) expect(kotaDoluNotu(kalem, 1e10, 1e10), kalem).toMatch(new RegExp(`^kota_dolu: ${kalem}: [^.]+\\.$`));
 });
 
+describe("yazma sayacı ve yaklaşan kota", () => {
+  const AN = new Date("2026-12-28T00:00:00.000Z");
+  const PAY = D1_YAZMA_TAVANI_AYLIK - KORPUS_YAZMA_TAVANI;
+
+  // Toplu yükleme bilerek 45 milyonda durur: %96 «dolmak üzere» demek değildir, ölçü kalan 2 milyondur.
+  test("yazma_sayacinda_olcu_gundelik_paydir_obur_kalemlerde_tavandir", () => {
+    expect(kotaPayi("d1_yazilan_satir", 45_350_268, D1_YAZMA_TAVANI_AYLIK)).toEqual({ kullanilan: 350_268, tavan: PAY });
+    expect(kotaPayi("d1_yazilan_satir", 40_000_000, D1_YAZMA_TAVANI_AYLIK).kullanilan).toBeLessThan(0);
+    for (const kalem of KOTA_KALEMLERI.filter((k) => k !== "d1_yazilan_satir")) expect(kotaPayi(kalem, 5, 10), kalem).toEqual({ kullanilan: 5, tavan: 10 });
+  });
+
+  test("yukleme_sinirda_durduysa_not_kalani_ve_sifirlanma_gununu_soyler_varmadiysa_not_yok", () => {
+    expect(yuklemeSiniriNotu("d1_yazilan_satir", 45_350_268, D1_YAZMA_TAVANI_AYLIK, AN)).toBe(
+      "d1_yazilan_satir %96, olağan: toplu yükleme 45.000.000 satırda bilerek durdurulur; gündelik yazıma 1.649.732 satır kaldı, sayaç 2027-01-18 günü sıfırlanır.",
+    );
+    expect(yuklemeSiniriNotu("d1_yazilan_satir", KORPUS_YAZMA_TAVANI, D1_YAZMA_TAVANI_AYLIK, AN)).toContain("2.000.000 satır kaldı");
+    expect(yuklemeSiniriNotu("d1_yazilan_satir", KORPUS_YAZMA_TAVANI - 1, D1_YAZMA_TAVANI_AYLIK, AN)).toBeNull();
+    for (const kalem of KOTA_KALEMLERI.filter((k) => k !== "d1_yazilan_satir")) expect(yuklemeSiniriNotu(kalem, 46_000_000, D1_YAZMA_TAVANI_AYLIK, AN), kalem).toBeNull();
+  });
+
+  test("yaklasan_her_kalemin_notu_kalani_ve_sifirlanma_gununu_soyler", () => {
+    expect(kotaYuzdeNotu("d1_yazilan_satir", 46_700_000, D1_YAZMA_TAVANI_AYLIK, AN)).toBe("d1_yazilan_satir gündelik payı %85 (kalan 300.000, 2027-01-18 günü sıfırlanır)");
+    expect(kotaYuzdeNotu("vektor_saklanan", 246_500, 290_000, AN)).toBe("vektor_saklanan %85 (kalan 43.500, sıfırlanmaz)");
+    expect(kotaYuzdeNotu("r2_bayt", 8, 10, AN)).toBe("r2_bayt %80 (kalan 2, sıfırlanmaz)");
+    expect(kotaYuzdeNotu("gomme_parca_aylik", 800_000, 1_000_000, new Date("2027-01-18T00:00:00.000Z"))).toBe("gomme_parca_aylik %80 (kalan 200.000, 2027-02-18 günü sıfırlanır)");
+    expect(kotaYuzdeNotu("vektor_sorgu_gunluk", 8_000, 9_600, new Date("2026-12-28T21:30:00.000Z"))).toBe("vektor_sorgu_gunluk %83 (kalan 1.600, 2026-12-29 günü sıfırlanır)");
+  });
+
+  test("dolan_stok_kalemi_sifirlanmadigini_soyler", () => {
+    for (const kalem of KOTA_KALEMLERI) expect(kotaDoluNotu(kalem, 1e10, 1e10)!.includes("sıfırlanmaz"), kalem).toBe(kalem === "vektor_saklanan" || kalem === "r2_bayt");
+  });
+});
+
 test("notlar_tek_cumledir_ve_ic_ad_tasimaz", () => {
   const { notlar } = sor(
     { sicak_parca: 0, dlq: 5, takipSonGun: "2026-12-01", yalnizFts: 3 },
-    { "is:takip": { son_basari: null }, "is:nobet": undefined, "is:doktrin": { son_basari: null }, korpus_ice_aktarma: { durum: "durdu:x" }, "takip:hatalar": { gunler_okunamadi: [{ gun: "2026-12-02" }], mukerrer_yok: [{ gun: "2026-12-03", sayi: 1 }] }, [NOBET_DURUM_ADI]: { kanunlar: { a: { son_okuma: "2026-11-01" } } } },
+    { "is:takip": { son_basari: null }, "is:nobet": undefined, "is:doktrin": { son_basari: null }, korpus_ice_aktarma: { durum: "durdu:x" }, "takip:hatalar": { gunler_okunamadi: [{ gun: "2026-12-02" }], mukerrer_yok: [{ gun: "2026-12-03", sayi: 1 }] }, "takip:son_ozet": { zaman: "2026-12-27T00:30:00.000Z", gun_ilk: "2026-11-28", gun_son: "2026-12-01" }, [NOBET_DURUM_ADI]: { kanunlar: { a: { son_okuma: "2026-11-01" } } } },
   );
   expect(notlar).toHaveLength(10);
   for (const n of notlar) {

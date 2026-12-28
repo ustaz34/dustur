@@ -194,7 +194,7 @@ export function mevzuatGrubu(baslik: string): MevzuatHedefTuru | null {
 }
 
 /** Resmî Gazete ile kaynak aynı adı şapkalı ya da şapkasız yazabilir (`İskân Kanunu`, `İSKAN KANUNU`). `hükûmet`in yaygın şapkasız yazımı `hükümet`tir: üç yazımı da ona iner. */
-const sapkasiz = (kucuk: string): string => kucuk.replace(/hük[ûu]met/g, "hükümet").replace(/â/g, "a").replace(/î/g, "i").replace(/û/g, "u");
+export const sapkasiz = (kucuk: string): string => kucuk.replace(/hük[ûu]met/g, "hükümet").replace(/â/g, "a").replace(/î/g, "i").replace(/û/g, "u");
 
 /**
  * Başlık karşılaştırma anahtarı: Türkçe küçük harf, şapkasız, baştaki "N sayılı" atılmış, noktalama tek boşluk. Parantez içleri atılır AMA içinde RAKAM olan (belgeyi tanımlayan: "(Sıra No: 2)", "(Seri No: 3)",

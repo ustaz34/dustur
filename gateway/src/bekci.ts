@@ -18,7 +18,7 @@
 //     `kanarya.islem`i üzerinden) bir jeton harcar; `dolum_sn` saniyede bir jeton dolar, en çok `kapasite` birikir. Jeton yoksa iş dolumu bekler, ama jeton istemeyen işi
 //     durdurmaz: o iş öne geçer, beklerken gelmişse bile (`siradaki`). Aynı türdeki işler geliş sırasıyla gider. 45 sn içinde başlayamayacağı belli olan iş kuyruğa alınmaz,
 //     hemen `hiz_siniri/jeton_yok` alır (devreyi açmaz); öndeki yanıtlar uzadığı için 45 sn'yi sırada dolduran iş de gönderilmeden aynı sonucu alır. İstek daha kısa bir sınır
-//     verebilir (`baslama_siniri_ms`): iki denetim de o sınırla yapılır. Kaynak 429 verirse sayacı bizimkinden ileridedir: kova boşalır, dolum o andan başlar.
+//     verebilir (`baslama_siniri_ms`): iki denetim de o sınırla yapılır. Jeton istemeyen işin kendiliğinden sınırı yoktur; sınır verirse aynı iki denetimden geçer ve `hiz_siniri/kuyruk_dolu` alır. Kaynak 429 verirse sayacı bizimkinden ileridedir: kova boşalır, dolum o andan başlar.
 //   - Devre kesici: çağırıcıdan `hiz_siniri`, `insan_dogrulamasi`, `http_403`, `http_418`, `http_428` gelirse devre
 //     max(120, `devre_kesici_sn`) sn açılır; `baglanti_kesildi` max(1800, `devre_kesici_sn`) sn açar. Kaynak `retry_after_sn`
 //     bildirirse süre ondan kısa olamaz (en çok 24 saat: istemcinin `RETRY_AFTER_AZAMI_SN` tavanıyla AYNI sabit). Devre açıkken çağrılar kaynağa gitmeden açan sebeple döner; devre
@@ -111,8 +111,8 @@ export type BekciKaynagi = {
 export type BekciManifestleri = { readonly kaynaklar: Readonly<Record<string, BekciKaynagi>> };
 
 /**
- * `baslama_siniri_ms`: jeton isteyen iş bekçiye ulaştıktan sonra en geç bu kadar sürede başlamalıdır; başlayamayacaksa gönderilmez ve `jeton_yok` alır, jeton harcanmaz. Çağıran o andan sonraki yanıtı
- * bekleyemeyecekse verir. `BEKLEME_AZAMI_MS`i uzatmaz; verilmediyse ya da geçersizse o geçerlidir. Tek uçuş anahtarına girmez.
+ * `baslama_siniri_ms`: iş bekçiye ulaştıktan sonra en geç bu kadar sürede başlamalıdır; başlayamayacaksa gönderilmez, jeton isteyen iş `jeton_yok` (jeton harcanmaz), öbürü `kuyruk_dolu` alır. Çağıran o andan
+ * sonraki yanıtı bekleyemeyecekse verir. `BEKLEME_AZAMI_MS`i uzatmaz; verilmediyse ya da geçersizse jeton isteyen işte o geçerlidir, öbürü sınırsız bekler. Tek uçuş anahtarına girmez.
  * `kisa_bekle`: çağıran kaynağın az önce başka bir işlemde yanıt vermediğini gördü (`toplu/pay.ts`); kısa bekleyiş bekçinin kendi işareti olmadan da uygulanır, yalnız bunu isteyen çağırana.
  */
 export type CagriIstegi = { kaynak: string; islem: string; govde: unknown; anahtar: string; baslama_siniri_ms?: number; arsiv_yedekli?: boolean; kisa_bekle?: boolean };
@@ -166,11 +166,13 @@ const IC_HATA: CagriSonucu = basarisiz("ayristirma", "bekci_ic_hata");
 /** Kaynak katmanı yüklenemedi: istek gitmedi. Neden kapının kendi kodudur ve bütün kaynakları birden durdurabilir; bu yüzden öbür iç hatalardan ayrı yazılır. */
 const KATMAN_YUKLENEMEDI: CagriSonucu = basarisiz("ayristirma", "bekci_katman_yuklenemedi");
 
-/** İsteğin bekleyebileceği süre: kendi sınırı, en çok `BEKLEME_AZAMI_MS`. RPC'den gelen değer sayı olmayabilir. */
-function beklemeSiniri({ baslama_siniri_ms }: CagriIstegi): number {
+/** İsteğin bekleyebileceği süre: kendi sınırı, en çok `BEKLEME_AZAMI_MS`; vermediyse `varsayilan`. RPC'den gelen değer sayı olmayabilir. */
+function beklemeSiniri({ baslama_siniri_ms }: CagriIstegi, varsayilan: number): number {
   const verilen: unknown = baslama_siniri_ms;
-  return typeof verilen === "number" && verilen >= 0 ? Math.min(verilen, BEKLEME_AZAMI_MS) : BEKLEME_AZAMI_MS;
+  return typeof verilen === "number" && verilen >= 0 ? Math.min(verilen, BEKLEME_AZAMI_MS) : varsayilan;
 }
+/** Sınırında başlayamayan işin sonucu. */
+const baslayamadi = ({ jeton }: SiraIsi): CagriSonucu => (jeton === null ? KUYRUK_DOLU : JETON_YOK);
 
 const yanitsizAnahtari = ({ kaynak, islem }: CagriIstegi): string => `${kaynak}/${islem}`;
 
@@ -346,21 +348,22 @@ export class KovaBekcisi extends DurableObject<Env> {
       return BILINMEYEN_ISLEM;
     }
 
-    const sinir = beklemeSiniri(istek);
+    const yeni: SiraIsi = { manifest, jeton: jetonAyari(istek.islem, manifest) };
+    const enCok = yeni.jeton === null ? Infinity : BEKLEME_AZAMI_MS;
+    const sinir = beklemeSiniri(istek, enCok);
     const ucustaki = this.#tekUcus.get(istek.anahtar);
     if (ucustaki !== undefined) {
       // Katılan daha uzun bekleyebiliyorsa iş onun sınırına dek sırada kalır: ilk çağıranın kısa sınırı başkasının isteğini düşürmez.
       const bekleyen = this.#kuyruk.find((k) => k.istek.anahtar === istek.anahtar);
-      if (bekleyen !== undefined) bekleyen.sinir = Math.max(bekleyen.sinir, Math.min(this.saat.simdi() - bekleyen.gelis + sinir, BEKLEME_AZAMI_MS));
+      if (bekleyen !== undefined) bekleyen.sinir = Math.max(bekleyen.sinir, Math.min(this.saat.simdi() - bekleyen.gelis + sinir, enCok));
       return bekle(ucustaki);
     }
 
     const acan = this.#acikDevre();
     if (acan !== null) return basarisiz(acan.acan_sebep);
     if (this.#kuyruk.length >= KUYRUK_AZAMI + (this.#ucusta ? 0 : 1)) return KUYRUK_DOLU; // uçuşta istek yokken sırası gelen iş de kuyruktadır
-    const yeni: SiraIsi = { manifest, jeton: jetonAyari(istek.islem, manifest) };
     const gelis = this.saat.simdi();
-    if (yeni.jeton !== null && tahminiBaslama(this.#kuyruk, yeni, this.#hizDurumu(gelis), gelis) - gelis > sinir) return JETON_YOK;
+    if (sinir !== Infinity && tahminiBaslama(this.#kuyruk, yeni, this.#hizDurumu(gelis), gelis) - gelis > sinir) return baslayamadi(yeni);
 
     let oge!: Oge;
     const sonuc = new Promise<CagriSonucu>((coz) => {
@@ -542,8 +545,8 @@ export class KovaBekcisi extends DurableObject<Env> {
       return KATMAN_YUKLENEMEDI;
     }
     const yazmaOncesi = this.saat.simdi(); // yüklemeden sonra: aşağıdaki sınır yüklemenin süresini de kapsar
-    // `cagir`daki tahmin öndeki yanıtların süresini ve sonradan gelen jetonsuz işleri bilemez. Sınırını (en çok 45 sn) sırada dolduran işin çağıranı gitmek üzeredir: jeton harcanmaz, depoya yazılmaz.
-    if (oge.jeton !== null && yazmaOncesi - oge.gelis > oge.sinir) return JETON_YOK;
+    // `cagir`daki tahmin öndeki yanıtların süresini ve sonradan gelen jetonsuz işleri bilemez. Sınırını (en çok 45 sn) sırada dolduran işin çağıranı gitmek üzeredir: istek gitmez, jeton harcanmaz, depoya yazılmaz.
+    if (yazmaOncesi - oge.gelis > oge.sinir) return baslayamadi(oge);
 
     // Write-ahead: gönderim damgası (ve harcanan jeton) gönderimden önce, `YENIDEN_BASLAMA_PAYI_MS` ileri tarihli olarak kalıcı yazılır (neden: sabitin
     // açıklaması). `put` üretimde bellek tamponuna yazıp hemen döner; `sync()` yazmanın kalıcı olmasını bekler (çıkış kapısı

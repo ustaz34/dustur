@@ -12,6 +12,10 @@
 //
 // ÇİFT İSTEK. Pay bekçiye giden çağrıyı değil siteye giden isteği sayar. Uyuşmazlık Mahkemesi'nin araması iki istektir: form durumunu taşıyan sayfa, sonra arama (`siteIstegi`).
 //
+// İKİNCİ METİN. Yönetmelik ve tebliğde mevzuat.gov.tr'nin metni Bedesten'inkiyle birlikte istenir (`araclar/mevzuat.ts` `govMetniIste`). İşin en az gereksinimine yazılmaz: yalnız boştaki payı harcar, işin Bedesten'e
+// ayrılan yerine dokunmaz (hangisinin önce ulaştığı fark etmez). Boşta pay yoksa gitmez, eldeki metin uyarısıyla döner ve iş tamdır. Kanun, KHK ve CBK'de mevzuat.gov.tr yalnız Bedesten düşünce sorulan yedektir: işin
+// kendi payından gider.
+//
 // RET. Payı yetmeyen istek bekçiye gitmeden `hiz_siniri/istek_payi` alır (`bekci-reddi.ts`: kaynağın engeli değildir). Bekçinin devresini açan bir yanıttan sonra kova bu çağrıda kapanır: sonraki istekler bekçinin açık
 // devrede vereceği yanıtı alır ve paydan düşmez.
 //
@@ -33,6 +37,7 @@ import { kotaDurumu } from "../arsiv/kota";
 import type { CagriIstegi } from "../bekci";
 import { bekciReddi, BULTEN_400, gecici400, IKI_KEZ_400, kapiHatasiMi, yanitsizMi, type CagriDurumu } from "../bekci-reddi";
 import { arsivAl, bekciUcu, saatAl, type BekciUcu, type FederasyonBaglami } from "../federasyon";
+import { guncelTutulmuyorMu } from "../guncel-metin";
 import { bultenKurumuMu } from "../kurumlar";
 import type { CagriSonucu, Sebep } from "../tipler";
 
@@ -122,6 +127,10 @@ export const siteIstegi = ({ kaynak, islem, govde }: { kaynak: string; islem: st
 
 /** Bedesten'in jeton harcayan işlemleri (`sources/bedesten.yaml` `hiz.jeton.islemler`). */
 const kararIstegiMi = ({ kaynak, islem }: CagriIstegi): boolean => kaynak === "bedesten" && (islem === "ara" || islem === "getir");
+
+/** Yönetmelik ve tebliğin mevzuat.gov.tr'den birlikte istenen ikinci metni mi? */
+const ikinciMetinMi = ({ kaynak, islem, govde }: CagriIstegi): boolean =>
+  kaynak === "mevzuat_gov" && islem === "metin" && guncelTutulmuyorMu({ tur: String((govde as { tur?: unknown } | null)?.tur) });
 
 const servis = (kova: string, karar: boolean): string => `${kova}/${karar}`;
 
@@ -231,8 +240,11 @@ export function payKur(ctx: FederasyonBaglami): CagriPayi {
             const kesin400 = (): boolean => (dortyuzler.get(istek.anahtar) ?? 0) >= 2;
             const bulten = bultenIstegiMi(istek);
             const adet = siteIstegi(istek);
-            const yerVar = (): boolean => sigar(is, "istek", adet) && (!karar || sigar(is, "karar", 1)) && (!bulten || istenenBulten < BULTEN_PAYI);
+            /** Belge işinin ikinci metni ayrılanın üstünedir: ayrılan, asıl kaynağa kalır. */
+            const ustune = belge && ikinciMetinMi(istek) ? Math.max(0, is.istek.ayrilan - is.istek.harcanan) : 0;
+            const yerVar = (): boolean => sigar(is, "istek", ustune + adet) && (!karar || sigar(is, "karar", 1)) && (!bulten || istenenBulten < BULTEN_PAYI);
             const sor = async (): Promise<CagriSonucu> => {
+              if (ustune > 0) is.istek.ayrilan += adet;
               is.istek.harcanan += adet;
               if (karar) is.karar.harcanan++;
               if (bulten) istenenBulten++;

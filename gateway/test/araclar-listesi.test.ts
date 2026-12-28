@@ -216,7 +216,7 @@ describe("araç açıklamaları: uzunluk ve kritik bilginin yeri", () => {
 
   // Başka testler bu cümleleri hiç aramaz ya da yalnız bir parçasını arar. Silinirse ajan şunları öğrenemez: kuralı olmayan konunun yeri (2026-12-22: 20 örnek profilin
   // hepsinde `kapsam_disi` dolu, 18'inde not yok), boş dizinin anlamı, `kimlikler`in öbür kuralları özete indirdiği, lisans ipucu, künyenin de eşleşmesi gerektiği,
-  // doğrulanmayan atıf kaldığı, metin de gerekiyorsa hangi aracın kullanılacağı, fıkranın doğrulanmadığı, ipucunun ne zaman yükseldiği, kota uyarısının caveat olmadığı.
+  // doğrulanmayan atıf kaldığı, metin de gerekiyorsa hangi aracın kullanılacağı, fıkranın ne zaman denetlenemediği, ipucunun ne zaman yükseldiği, kota uyarısının caveat olmadığı.
   test.each([
     ["uyum_kontrol", "kuralı olmayan konu", "hiçbir kuralın tetiğinde geçmiyorsa alan kapsam_disi'nda, değer kapsamda_kural_yok (not) ile söylenir."],
     ["uyum_kontrol", "boş dizi", "(yazılmayan değere bağlı kural dönmez; boş dizi = hiçbiri)"],
@@ -225,9 +225,9 @@ describe("araç açıklamaları: uzunluk ve kritik bilginin yeri", () => {
     ["kunye_dogrula", "künye", "var=true yetmez, kunye_eslesir de true olmalı."],
     ["kunye_dogrula", "ayıklanamayan atıf", "ayiklanamayan_atif_olasi: metinde sayılan ama doğrulanmayan atıf var"],
     ["kunye_dogrula", "toplu iş", "Metni de gerekiyorsa toplu_sorgu."],
-    ["kunye_dogrula", "fıkra", 'Fıkra doğrulanmaz: fıkralı atıfta kunye_eslesir "bilinmiyor" olur.'],
+    ["kunye_dogrula", "fıkra", 'Fıkra yoksa kunye_uyusmaz, numarasızsa kunye_eslesir "bilinmiyor".'],
     ["kunye_dogrula", "ipucu", 'Doğrulanamayan, arşive dayanan ya da "mulga" sonuçta, ayiklanamayan_atif_olasi ve olumsuz_bulgu_var uyarılarında agent_action_hint en az proceed_with_caveat olur.'],
-    ["kaynak_saglik", "kota", "Tavanının %80'ine ulaşan her kota kalemi için kota_yuzde_80:<kalem> uyarısı eklenir (operasyon bilgisidir, caveat değildir)."],
+    ["kaynak_saglik", "kota", "Tavanının %80'ine ulaşan her kota kalemi için kota_yuzde_80:<kalem> uyarısı eklenir (d1_yazilan_satir'da ölçü, toplu yüklemenin bilerek durduğu sınırdan sonra kalan gündelik paydır; operasyon bilgisidir, caveat değildir)."],
     ["kaynak_saglik", "null", "null = kayıt yok ya da okunamadı; okunamadıysa nedeni notlarda"],
   ])("korunan_cumleler: %s, %s", async (ad, _konu, cumle) => {
     expect(await aciklama(ad)).toContain(cumle);

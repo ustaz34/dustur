@@ -31,6 +31,7 @@ import type { Env } from "../src/env";
 import { KararAraGirdisi } from "../src/federasyon";
 import { KunyeDogrulaGirdisi } from "../src/kunye-dogrula";
 import { manifestler } from "../src/manifestler";
+import { KARAR_PAYI } from "../src/toplu/pay";
 import { ayristir } from "../src/tr-uri";
 import { YETENEKLER } from "../src/yetenekler";
 import { cagrilar, DIZGE } from "./yardimci/cagrilar";
@@ -171,6 +172,12 @@ test("kullanım yeteneği öbürlerinin hepsine yollar, bakılamayanı boş sonu
     "yanıt hukuki görüş değildir",
     "yazılmazsa yalnız Yargıtay ve Danıştay'a bakar",
     "Araç atfın varlığına bakar",
+    // Koşut alt ajanlar (canlı, 28 Aralık 2026): karar sınırı ortaktır, arşiv konu aramasında canlının yerini tutmaz.
+    "dakikada yaklaşık üç istek, birikmişse en çok beş",
+    "Bu işi tek ajana verin ya da ajanlara sırayla yaptırın",
+    "Bir çağrıda en çok üç canlı karar isteği gider",
+    "Arşiv, konu aramasında canlının yerine geçmez",
+    "Yarım kalan arama «karar yok» diye yazılmaz",
   ])
     expect(govde).toContain(c);
   // Çizelgedeki «ilk araç», planın «Araç sırası»ndaki ilk çağrının aracıdır. Çizelgede olmayan tek plan `son-kontrol`dür: iş değil, teslim adımıdır.
@@ -178,6 +185,17 @@ test("kullanım yeteneği öbürlerinin hepsine yollar, bakılamayanı boş sonu
   expect(satirlar.map((s) => s.plan).sort()).toEqual(ADLAR.filter((a) => !["dustur-kullanimi", "son-kontrol"].includes(a)).sort());
   for (const { plan, arac } of satirlar) expect(arac, plan).toBe(cagrilar(YETENEKLER.find((y) => y.ad === plan)!.govde.split("## Araç sırası")[1]!)[0]!.ad);
   for (const c of ["neler yapabilirsin", "Düstur nasıl kullanılır", "Belli bir hukuk işi varsa bunu değil, o işin planını açın"]) expect(aciklama).toContain(c);
+});
+
+test("kullanım yeteneğinin yazdığı sınırlar manifestteki ve toplu çağrıdaki sayılardır", () => {
+  const { kapasite, dolum_sn, islemler } = manifestler.kaynaklar.bedesten.hiz.jeton;
+  expect([kapasite, Math.round(60 / dolum_sn), islemler, KARAR_PAYI]).toEqual([5, 3, ["ara", "getir"], 3]);
+});
+
+test("emsal planı tek söz öbeğiyle başlatır, az sonuçta sözcük azaltır, alt düzeylere bakmadan «karar yok» dedirtmez", () => {
+  const { govde } = YETENEKLER.find((y) => y.ad === "emsal-karar")!;
+  for (const c of ["Önce tek söz öbeğiyle arayın, çok karar gelirse sözcük ekleyip daraltın", "Az karar çıkarsa sözcük azaltın, sonra istinaf ve ilk dereceye bakın", "İkisi de yapılmadan «karar yok» demeyin"]) expect(govde).toContain(c);
+  expect(cagrilar(govde).filter((c) => c.ad === "karar_ara").map((c) => c.girdi["mahkeme_duzeyi"]).filter(Boolean)).toEqual([["istinaf", "ilk_derece"]]);
 });
 
 test("KVKK incelemesi GDPR'ı ezberden yazdırmaz, metnini okutur", () => {

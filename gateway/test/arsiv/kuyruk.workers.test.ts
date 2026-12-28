@@ -258,6 +258,106 @@ describe("arsivKuyruguIsle: canlıdan okunan belge", () => {
   });
 });
 
+describe("arsivKuyruguIsle: yönetmelik ve tebliğin eski metni yenisini ezmez", () => {
+  // Bedesten bu türleri güncel tutmuyor: `mevzuat_getir` mevzuat.gov.tr'ye ulaşamayınca arşive onun eski metnini yollar.
+  const YON = kanun("20237", { kaynak: "bedesten", kimlik: "bedesten_mevzuat:b20237", ad: "Sentetik Mesafeli Satış Yönetmeliği", tur: "KKY", rg_tarihi: null });
+  const KIMLIK = "bedesten_mevzuat:b20237";
+  const [ESKI, YENI] = ["10/8/2024-32628", "24/5/2025-32909"];
+  const ILK = new Date("2026-12-19T09:00:00.000Z");
+  const html = (not: string | null, ek = ""): string => `<p>SENTETİK YÖNETMELİK</p><p>MADDE 1- (1) Birinci madde metni.${not === null ? "" : ` (Değişik ibare:RG-${not})`}</p><p>MADDE 2- (1) İkinci madde metni.${ek}</p>`;
+  const isle = async (kaynak: string, metin: string, o: { kunye?: MevzuatKunye; zaman?: Date; baglam?: SahteBaglam } = {}) => {
+    const k = o.kunye ?? YON;
+    const { govde } = await hamKoy(kaynak, kaynak === "mevzuat_gov" ? `mevzuat_gov:7.5.${k.mevzuat_no}` : k.kimlik, metin, k);
+    const m = ileti(govde, { timestamp: o.zaman ?? ILETI_ZAMANI });
+    await arsivKuyruguIsle(toplu(m), (o.baglam ?? ab).env, o.baglam ?? ab);
+    expect([m.ackSayisi, m.retryler]).toEqual([1, []]);
+    return govde;
+  };
+
+  test.each<[string, string, string | null, string, string | null]>([
+    ["gelen daha eski", "bedesten", YENI, "bedesten", ESKI],
+    ["gelende not yok, arşivdekinde var", "bedesten", ESKI, "bedesten", null],
+    ["arşivdeki mevzuat.gov.tr'den, Bedesten'inki daha eski", "mevzuat_gov", YENI, "bedesten", ESKI],
+    ["arşivdeki mevzuat.gov.tr'den, Bedesten'inki aynı günlü", "mevzuat_gov", YENI, "bedesten", YENI],
+    ["arşivdeki mevzuat.gov.tr'den, ikisinde de not yok", "mevzuat_gov", null, "bedesten", null],
+    ["mevzuat.gov.tr'den gelen de daha eskiyse", "bedesten", YENI, "mevzuat_gov", ESKI],
+  ])("%s: yazılmaz, alınma zamanı ilerlemez, ileti biter", async (_ad, kaynak, not, gelenKaynak, gelenNot) => {
+    await isle(kaynak, html(not), { zaman: ILK });
+    const once = [await belgeSatiri(KIMLIK), (await sicakBelgeGetir(ab, KIMLIK))?.metin, ab.gomulenler.length];
+    expect(once[0]).toMatchObject({ kaynak, alinma_zamani: ILK.toISOString() });
+    logSpy.mockClear();
+    await isle(gelenKaynak, html(gelenNot, " Başka söz."));
+    expect([await belgeSatiri(KIMLIK), (await sicakBelgeGetir(ab, KIMLIK))?.metin, ab.gomulenler.length]).toEqual(once);
+    expect(tumGunluk().map((s) => JSON.parse(s) as Record<string, unknown>)).toEqual([{ zaman: expect.any(String), olay: "arsiv_kuyruk_eski_metin", kimlik: KIMLIK }]);
+  });
+
+  test.each<[string, string, string | null, string, string | null]>([
+    ["gelen daha yeni", "bedesten", ESKI, "bedesten", YENI],
+    ["arşivdeki mevzuat.gov.tr'den ama Bedesten'inki daha yeni", "mevzuat_gov", ESKI, "bedesten", YENI],
+    ["aynı gün", "bedesten", ESKI, "bedesten", ESKI],
+    ["ikisinde de not yok", "bedesten", null, "bedesten", null],
+    ["aynı günlü metin mevzuat.gov.tr'den geliyor", "bedesten", ESKI, "mevzuat_gov", ESKI],
+    ["ikisi de mevzuat.gov.tr'den, aynı gün", "mevzuat_gov", ESKI, "mevzuat_gov", ESKI],
+  ])("%s: bugünkü gibi yazılır", async (_ad, kaynak, not, gelenKaynak, gelenNot) => {
+    await isle(kaynak, html(not), { zaman: ILK });
+    const { ham_sha256 } = await isle(gelenKaynak, html(gelenNot, " Başka söz.")) as { ham_sha256: string };
+    expect(await belgeSatiri(KIMLIK)).toMatchObject({ kaynak: gelenKaynak, ham_sha256, alinma_zamani: ILETI_ZAMANI.toISOString(), indeks_durumu: "tamam" });
+    expect((await sicakBelgeGetir(ab, KIMLIK))?.metin).toContain("Başka söz.");
+  });
+
+  test("arşive yalnız bu türlerde ve kayıt varsa bakılır; sorgular birincil anahtarı ve parça dizinini kullanır", async () => {
+    const sorgular: string[] = [];
+    const db = new Proxy(DB, {
+      get(hedef, ad) {
+        if (ad === "prepare") return (sql: string) => (sorgular.push(sql), hedef.prepare(sql));
+        const d = (hedef as unknown as Record<string | symbol, unknown>)[ad];
+        return typeof d === "function" ? (d as (...a: unknown[]) => unknown).bind(hedef) : d;
+      },
+    });
+    const baglam = { ...ab, env: baglamEnv(db) };
+    /** `belgeYaz` ve `vektorle`nin sorguları değil, eski metin denetiminin okudukları. */
+    const okunan = async (kaynak: string, metin: string, o: { kunye?: MevzuatKunye; zaman?: Date } = {}): Promise<string[]> => {
+      sorgular.length = 0;
+      await isle(kaynak, metin, { ...o, baglam });
+      const yazim = sorgular.findIndex((s) => s.includes("is_durumu"));
+      return sorgular.slice(0, yazim < 0 ? undefined : yazim);
+    };
+    const kayitSorgusu = expect.stringMatching(/^SELECT kaynak, ham_sha256 FROM belge WHERE kimlik = \?1$/);
+    expect(await okunan("bedesten", html(YENI), { zaman: ILK })).toEqual([kayitSorgusu]); // kayıt yok: metin okunmaz
+    const kayitli = await okunan("bedesten", html(ESKI));
+    expect(kayitli).toEqual([kayitSorgusu, expect.stringContaining("FROM belge WHERE kimlik = ?1"), expect.stringContaining("FROM parca WHERE belge_kimlik = ?1")]);
+    for (const s of kayitli) {
+      const plan = (await DB.prepare(`EXPLAIN QUERY PLAN ${s}`).bind("a").all<{ detail: string }>()).results.map((r) => r.detail).join("\n");
+      expect(plan).toMatch(/^SEARCH (belge|parca) USING /);
+    }
+    // Kanun, KHK ve CBK: arşive bakılmaz, daha eski görünen metin de bugünkü gibi yazılır.
+    for (const [no, tur] of [["6098", "KANUN"], ["375", "KHK"], ["1", "CB_KARARNAME"]] as const) {
+      const kunye = kanun(no, { kaynak: "bedesten", kimlik: `bedesten_mevzuat:k${no}`, tur });
+      expect(await okunan("bedesten", html(YENI), { kunye, zaman: ILK })).toEqual([]);
+      expect(await okunan("bedesten", html(ESKI), { kunye })).toEqual([]);
+      expect((await sicakBelgeGetir(ab, belgeKimligi(kunye)))?.metin).toContain(ESKI);
+    }
+  });
+
+  test("arşive bakılamazsa ileti yeniden denenir, hiçbir şey yazılmaz", async () => {
+    await isle("bedesten", html(YENI), { zaman: ILK });
+    const once = await belgeSatiri(KIMLIK);
+    const db = new Proxy(DB, {
+      get(hedef, ad) {
+        if (ad === "prepare") return (sql: string) => { if (sql.startsWith("SELECT kaynak, ham_sha256 FROM belge")) throw new Error("d1_patladi"); return hedef.prepare(sql); };
+        const d = (hedef as unknown as Record<string | symbol, unknown>)[ad];
+        return typeof d === "function" ? (d as (...a: unknown[]) => unknown).bind(hedef) : d;
+      },
+    });
+    const baglam = { ...ab, env: baglamEnv(db) };
+    const { govde } = await hamKoy("bedesten", YON.kimlik, html(ESKI), YON);
+    const m = ileti(govde);
+    await arsivKuyruguIsle(toplu(m), baglam.env, baglam);
+    expect([m.ackSayisi, m.retryler.length]).toEqual([0, 1]);
+    expect(await belgeSatiri(KIMLIK)).toEqual(once);
+  });
+});
+
 describe("arsivKuyruguIsle: hata ve yeniden deneme (DLQ'ya giden yol)", () => {
   test("uc_denemeden_sonra_dlq: kalici hatada ack yok, her teslimatta retry (kuyruk 3 yeniden denemeden sonra DLQ'ya alir)", async () => {
     const k = karar();

@@ -30,7 +30,7 @@ Elde atıf taşıyan hazır bir metin varken. Metni siz yazıyorsanız ve teslim
 - Adım 2: `kunye_dogrula(metin:"… TBK m. 344 uyarınca … Yargıtay 3. HD 2024/1234 E., 2024/5678 K. …")`. Metni olduğu gibi verin, atıfları kendiniz ayıklamayın. `butce_asildi` alanlar işlenmemiştir, onları yeniden sorun. `ayiklanamayan_atif_olasi` uyarısı varsa kalan atıfları («aynı Kanunun … maddesi») bulup açık biçimde sorun.
 - Adım 2, sonuç: `var` ve `kunye_eslesir` ikisi de `true` ise kaynak vardır. Biri `false` ise atıf yanlıştır, nedeni `hata_kodu` alanındadır. `bilinmiyor` ne «var» ne «yok» demektir.
 - Adım 3: `yururlukte` değeri `mulga` ise hüküm kalkmıştır; `bilinmiyor` ise yürürlükte olduğu doğrulanmamıştır, maddenin metnini açın. Olay eskiyse `mevzuat-degisikligi` planına geçin.
-- Adım 4: `toplu_sorgu(belgeler:[{ad:"m344",tr_uri:"tr://kanun/6098/m344"},{ad:"karar1",kimlik:"bedesten:123456789",sorgu:"kira bedeli"}])`. Fıkra ve bendi araç doğrulamaz, metinden siz bakın.
+- Adım 4: `toplu_sorgu(belgeler:[{ad:"m344",tr_uri:"tr://kanun/6098/m344"},{ad:"karar1",kimlik:"bedesten:123456789",sorgu:"kira bedeli"}])`. Adresin sonuna fıkra da yazılırsa (tr://kanun/6698/m9/f5) madde yine tam döner, not o fıkranın metnini verir; fıkra yoksa `fikra_yok` uyarısı gelir. Fıkraları numarasız kanunda (TBK, TMK) sayım kesin değildir, metinden siz bakın.
 - Adım 5: `kunye_dogrula(atiflar:[{tur:"karar",mahkeme:"Yargıtay",daire:"3. Hukuk Dairesi",esas_no:"2024/1234",karar_no:"2024/5678",alinti:"alıntının kendisi"}])`. `alinti_eslesir` sözün metinde geçtiğini gösterir, kimin sözü olduğunu göstermez.
 - Adım 7: `mevzuat_ara(ifade:"kira bedelinin belirlenmesi")` ve `karar_ara(metin:"\"kira tespit davası\"")`. Bulduğunuz «önerilen»dir; metnini okumadan taslağa koymayın.
 

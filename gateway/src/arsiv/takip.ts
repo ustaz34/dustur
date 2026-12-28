@@ -1,6 +1,6 @@
 // Günlük değişiklik takibi (Görev 11; spec §5.5c "Günlük değişiklik takibi"): Resmî Gazete fihristi + Bedesten mevzuat türü değişiklik göstergeleri.
 //
-// AKIŞ (gece cron'u, `zamanlanmis.ts`; her çalıştırma en çok `TAKIP_ISTEK_AZAMI` = 10 BEKÇİ çağrısı ve 9 dakika (`takip_sure_bitti`); kaynağa yalnız bekçi üzerinden gidilir). Üç aşama, bu SIRAYLA bütçeden pay alır:
+// AKIŞ (gece cron'u, `zamanlanmis.ts`; her çalıştırma en çok `TAKIP_ISTEK_AZAMI` = 10 BEKÇİ çağrısı ve 9 dakika (`takip_sure_bitti`); kaynağa yalnız bekçi üzerinden gidilir). Dört aşama, bu SIRAYLA bütçeden pay alır:
 //   A. RG FİHRİSTİ (öncelikli). Durum `is_durumu`: `takip:son_gun` (bakılan son RG günü; okunamayanlar `takip:hatalar.gunler_okunamadi`de). Başlangıç `TAKIP_BASLANGIC_GUNU` (2026-12-01). Günler sırayla `dün`e (İstanbul) kadar okunur
 //      (günde 1 çağrı, mükerrer sayı varsa en çok `MUKERRER_FIHRIST_AZAMI` ek, sonraki mükerrerler bekleyen listesine); kalemler (günün PDF'i hariç) sıcağa `tur: rg`, `tamlik: kismi` yazılır (metin = başlık). Gün YALNIZ fihristin okunmasına
 //      bağlıdır: Bedesten tarafındaki bir sorun günü hiç etkilemez. Resmî Gazete'ye gecede en çok `TAKIP_RG_AZAMI` = 5 istek gider: birikmiş günler gecelere yayılır (23 gün ~6 gecedir), kalan pay Bedesten'indir.
@@ -12,8 +12,19 @@
 //      (artanı kanunlara döner): kaynağın haftalarca işlemediği büyük torba onları aç bırakmaz.
 //      ARŞİVDE OLMAYAN YÖNETMELİK VE TEBLİĞ yenilenmez, bu yüzden kaynağa da sorulmaz: adayların hedef adları gecede bir kez arşivdeki yönetmelik ve tebliğ adlarıyla (`baslikAnahtari`) karşılaştırılır, hiçbiri
 //      tutmayan aday kapanır (`takip_arsiv_disi=<sayı>`; hata listesine yazılmaz). Kanun, KHK ve CBK'ya uygulanmaz: arşivde yoksa eklenirler.
+//      YÖNETMELİK VE TEBLİĞİN METNİ MEVZUAT.GOV.TR'DEN (`guncel-metin.ts`; Bedesten bu türleri güncel tutmuyor): künye Bedesten'de bulunur, metin aynı koordinatla mevzuat.gov.tr'den istenir ve arşivdeki metinle
+//      karşılaştırılır (`metinSec`). Seçilirse `kaynak: "mevzuat_gov"` ile, arşivdeki kaydın kimliğiyle yazılır. Koordinat yoksa, istek düşerse ya da sayfa doğrulanamazsa (`takip_gov_…` uyarısı) Bedesten'in metni okunur;
+//      arşivdekinden eskiyse, ya da arşivdeki mevzuat.gov.tr'den alınmışken ondan yeni değilse yazılmaz (`eski-metin.ts`; arşiv kuyruğu da aynı kurala bakar). Gecede en çok `GOV_METIN_AZAMI` (3) istek: pay bitince kalan aday aranmadan ertesi geceyi bekler. mevzuat.gov.tr'nin
+//      hatası ne adayın ne Bedesten'in sorunudur. Engel siteninse (403, hız sınırı, insan doğrulaması, TLS) o gece oraya başka istek gitmez; kova Resmî Gazete ile ortak olduğundan TLS dışındaki engel ikisini birden
+//      durdurur. Yedek okumaya o gece pay kalmadıysa ertesi gece doğrudan Bedesten okunur (`bedesten`): büyük torba belgeyi aç bırakmaz.
+//      Yönetmelik ve tebliğin DEĞİŞİKLİĞİ tür kapısını beklemez (`degisiklikleriAc`): Bedesten'in göstergesi onu haber vermez. Kapı yalnız yeni yayımlanan yönetmelik ve tebliğ içindir.
 //   C. KALEM METNİ (artan bütçe). Son okunan günün kanun/KHK/CBK kalemlerinin metni (`kalem_getir`, en çok 2) `hamYazVeKuyrukla` ile arşiv kuyruğuna verilir (kuyruk tüketicisi kaynağın kendi
-//      çıkarıcısıyla `tam` metni yazar).
+//      çıkarıcısıyla `tam` metni yazar). Kuyrukta yönetmelik ya da tebliğ varsa bu adım ONLARDAN ÖNCE, `IKINCIL_PAYI` onlara bırakılarak yapılır: mevzuat.gov.tr'nin engeli Resmî Gazete'yi de durdurur, kanunun metni
+//      ondan etkilenmesin. Gün bir daha okunmaz; bu yüzden engel ya da kaynak hatası yüzünden okunamayan metin `takip:hatalar.metin_bekler`e yazılır ve sonraki geceler günün kalemlerinden sonra istenir (kuyrukta zaten
+//      `metin` hedefi olarak bekleyen yazılmaz). En çok `METIN_BEKLER_AZAMI` kalem; içeriği okunamayan (`yok`) bekletilmez.
+//   D. TAZELEME (artan bütçe, mevzuat.gov.tr payından artanla). Arşivdeki yönetmelik ve tebliğlerden `TAZELEME_GUNU` (7) gündür okunmamış olanlar, en eskisinden başlayarak aynı yolla yeniden okunur: takibin kaçırdığı ya da
+//      başlamadan önce yayımlanmış değişiklik böyle görülür. Künye arşivdedir, arama yapılmaz. Metin değişmediyse `guncellenen` artmaz (sayısı `tazelenen`dedir). Okunamayan belge (`sayac["tazele:<kimlik>"]`) yedi gün
+//      sıraya girmez, öbürlerini bekletmez. Kuyruk ve hatalar yazıldıktan sonra çalışır: buradaki bir hata gecenin işini geri almaz.
 //
 // ADAY VE HEDEF. Aday = bir RG kalemi. Hedefler: (1) kalemin kendi adı (yeni belge ise Bedesten'de aynı adla bulunur), (2) kalem bir DEĞİŞİKLİK belgesiyse («… Değişiklik Yapılmasına Dair / İlişkin», «… Değişiklikler Yapılması Hakkında», «… Değişiklik Yapılması ile … Dair») DEĞİŞTİRİLEN
 // belge: tek belge adı ("X Yönetmeliğinde …" → "X Yönetmeliği", "… Hakkında Yönetmelikte …" → "… Hakkında Yönetmelik"); kanunda başlık tek bir kanunu adıyla söylemiyorsa kalem metninin değiştirdiği kanunlar (`kalem_getir`) ve yanında başlıktaki
@@ -45,7 +56,13 @@
 // DEĞİŞTİRİLEN KANUN AÇIK KALIR. Kaynak, kanunun metnine değişikliği Resmî Gazete'den günler, kimi zaman haftalar sonra işler. Kanun adayının değiştirdiği belge (numara hedefi ya da `r:"temel"`), okunan metin
 //  değişikliği taşıyana dek kapanmaz: metinde değiştiren kanunun numarası aranır (`islenmisNolar`; numara başlıktan ya da kalem metninden okunur), numara bilinmiyorsa arşivdeki metnin değişmiş olması beklenir.
 //  Taşımıyorsa hedefe sonraki bakış günü yazılır (`yeniden`; yayımdan sonraki `BAKIS_GUNLERI`): o güne dek istek harcamaz, sırayı tıkamaz, kuyrukta ve `mevzuat_takip`te görünür. Son bakışta da taşımıyorsa
-//  `takip:hatalar.islenmeyen`e yazılır ve `takip_islenmeyen` uyarısı verilir. Yönetmelik ve tebliğde bu bekleme yoktur: ilk okumada kapanırlar.
+//  `takip:hatalar.islenmeyen`e yazılır ve `takip_islenmeyen` uyarısı verilir.
+//  «İŞLENMEMİŞ» İLE «BAKILAMADI» AYRIDIR: yönetmelik ve tebliğde `islenmeyen` yalnız mevzuat.gov.tr'nin sayfası o gece okunup bu belgenin olduğu görüldüyse yazılır (metni seçildi ya da arşivdekinden eski çıktı). Sayfa
+//  belgeyi göstermediyse, eksik göründüyse, okunamadıysa, istek düştüyse ya da hiç sorulamadıysa elde yalnız Bedesten'in ya da arşivin eski metni vardır: değişiklik işlenmiş olabilir. O belge
+//  `takip:hatalar.bakilamayan`a yazılır, uyarısı `takip_bakilamayan`dır.
+//  YÖNETMELİK VE TEBLİĞ de aynı bakış günleriyle bekler, ölçüsü gündür: değişiklik notu Resmî Gazete gününü yazar (`RG-24/5/2025-32909`), metne işlenmiş son değişiklik (`sonDegisiklik`) kalemin gününden eskiyse değişiklik
+//  daha işlenmemiştir. Metin hiç not taşımıyorsa bir şey söylenemez, aday kapanır; yeni yayımlanan (değişiklik olmayan) belgede beklenmez. Numarası hedefe yazılmaz, `islenmeyen` kaydı türünü (`g`) taşır: kurum
+//  yönetmeliğinin numarası bir kanununkiyle aynı olabilir.
 //  KARARNAME (KHK, CBK) da değiştirdiği belgeyi numarasıyla yeniler; metni, başlığı ne derse desin okunur. Kararnamenin numarası metinde yazmıyorsa sonraki bir bakışta metnin değişmiş olması yeter: 56 CBK'da değiştirilenlerin
 //  yarısında, çoğu kadro cetveli değişikliği olmak üzere, not yoktur.
 //  BİR HEDEFİN BULUNMASI ÖBÜRLERİNİ DÜŞÜRMEZ: bulunamayanlar kendi başına yeniden denenir.
@@ -56,7 +73,7 @@
 //
 // GEÇİŞ (yeni sürüm yayımlanınca elle adım gerekmez). Eski sürümün kurduğu aday yeni kuralların hedeflerini taşımaz, kapattığı kalem ise kuyrukta bile değildir. `takip:son_ozet.kural` bu sürümünkü (`KURAL_SURUMU`) değilse, `son_gun`e dek
 //  kanun, KHK ya da CBK taşıyan günler (`eskiGunleriBul`) `takip:son_ozet.eski_gunler`e yazılır ve gecelik Resmî Gazete payının artanıyla BİR KEZ yeniden okunur. Okunan günün kanun, KHK ve CBK adayları ve kayıtları silinip baştan kurulur
-//  (`eskileriDusur`), yönetmelik ve tebliğe dokunulmaz. Gün okunamazsa eski aday durur ve işlenir, gün sırasını bekler. Metni o arada yeni kurallarla okunan kanun baştan kurulmaz (`bilinen`). Liste özetin içindedir: `gunler_okunamadi`
+//  (`eskileriDusur`), yönetmelik ve tebliğe dokunulmaz (bu yüzden mevzuat.gov.tr'den okuma sürümü artırmadı: kuyruktaki adayı o gece yeni yoldan işlenir, kapanmış olanın belgesini tazeleme okur). Gün okunamazsa eski aday durur ve işlenir, gün sırasını bekler. Metni o arada yeni kurallarla okunan kanun baştan kurulmaz (`bilinen`). Liste özetin içindedir: `gunler_okunamadi`
 //  hiç okunmamış günleri söyler, bunlar okunmuştur; özeti her gece baştan yazan eski sürüme dönülürse sürüm de silinir ve sonraki yayında geçiş kendiliğinden yinelenir.
 //
 // ZEHİRLİ KAYIT (I-1, m-1, m-2). Bir adayın kaynak sorunu (zaman aşımı, 5xx…) o gece Aşama B'yi durdurur ve adayı kuyruğun sonuna atar. AYNI aday `OGE_HATA_ESIGI` (3) ayrı gece üst üste düşerse düşen HEDEFİ ATLANIR (kanunsa numarası `disarida`ya yazılır;
@@ -70,7 +87,7 @@
 // okunmuş DEĞİLDİR: bu listedekiler eksiktir. Bekleyen günler yeni günlerden sonra, gecede birer kez, Resmî Gazete payından kalem metnine iki istek ayrılarak yeniden denenir; denenen sona geçer. Kaç gece denendiği
 // `sayac["gun:<gün>"]`dedir. Okununca adayları kuyruğa girer, gün listeden düşer. Günün `MUKERRER_FIHRIST_AZAMI`yi aşan mükerrer sayıları da
 // aynı listede (`sayi` ile) sırasını bekler; okunamayan mükerrer `OGE_HATA_ESIGI` geceden sonra `mukerrer_yok`a yazılıp atlanır. Okunmamış sayfalar `HATA_LISTESI_AZAMI`ye varmışsa imleç o günde durur (kayıt düşürülmez). Yeni gün okunamadıysa o gece Resmî Gazete'ye başka istek gitmez.
-// KAYNAK HATASI VEREN SAYFA (`sayfaDustu`: bekleyen gün, mükerrer sayı, torba kanunun metni). Site o gece başka bir sayfaya yanıt verdiyse sorun o sayfadadır: sona geçer, `sayac["kaynak:…"]`da AYRI geceler için sayılır, öbür sayfalar istenir.
+// KAYNAK HATASI VEREN SAYFA (`sayfaDustu`: bekleyen gün, mükerrer sayı, kanunun metni). Site o gece başka bir sayfaya yanıt verdiyse sorun o sayfadadır: sona geçer, `sayac["kaynak:…"]`da AYRI geceler için sayılır, öbür sayfalar istenir.
 // `SAYFA_HATA_ESIGI` (5) geceden sonra yalnız `SAYFA_HATA_ARALIGI` (7) günde bir denenir; hiç bırakılmaz, yanıt gelince sayaç silinir. O gece ikinci sayfa da düşerse (`RG_DUSEN_AZAMI`), yanıt siteninse (403, hız sınırı, insan doğrulaması,
 // TLS) ya da site hiç yanıt vermediyse Resmî Gazete'ye o gece başka istek gitmez; hiç yanıt vermediyse imlecin günü dışında kimse sayılmaz. Yeni günün mükerreri böyle düşerse gün kapanır, sayı bekleyen listesine geçer.
 // İMLECİN GÜNÜ (yeni günün ANA sayfası) düşerse imleç bekler; sayfa `OGE_HATA_ESIGI` (3) ayrı gece 5xx, zaman aşımı ya da kopuk bağlantı verdiyse gün bekleyen listesine geçer ve imleç ilerler. Engel siteninse gün geçilmez, sayılmaz.
@@ -81,8 +98,8 @@
 // GÖSTERGE (I-4). `last_operation_date` (ölçülen yanıtta YOK) ve `count`: iki tarafta karşılaştırılabilen her gösterge BAKILIR ve BİRİ bile değişmişse tür değişmiştir. Hiçbiri karşılaştırılamıyorsa tür değişmiş sayılır ve
 // `takip_tur_bilinmiyor` uyarısı verilir. Grubun tür kodu listede yoksa `takip_tur_kodu_yok:<KOD>` uyarısı verilir; hiçbir kodu yoksa grup değişmiş sayılır.
 //
-// DURUM SATIRLARI (`is_durumu`): `takip:son_gun`, `takip:turler` (baz), `takip:bekleyen` (aday listesi; sınırlı), `takip:hatalar` (sayaç + atlanan + bulunamayan + kesilen + gunler_yok + gunler_okunamadi + mukerrer_yok + disarida + islenmeyen; hepsi sınırlı), `takip:son_ozet` (son çalıştırmanın özeti:
-// uyarı adları + sayıları, gün aralığı, istek sayısı; `kaynak_saglik` bunu gösterir. `kural` ve `eski_gunler` geçişindir, geceden geceye taşınır).
+// DURUM SATIRLARI (`is_durumu`): `takip:son_gun`, `takip:turler` (baz), `takip:bekleyen` (aday listesi; sınırlı), `takip:hatalar` (sayaç + atlanan + bulunamayan + kesilen + gunler_yok + gunler_okunamadi + mukerrer_yok + disarida + islenmeyen + bakilamayan + metin_bekler; hepsi sınırlı), `takip:son_ozet` (son çalıştırmanın özeti:
+// uyarı adları + sayıları, gün aralığı, istek, güncellenen ve tazelenen sayısı; `kaynak_saglik` bunu gösterir. `kural` ve `eski_gunler` geçişindir, geceden geceye taşınır).
 //
 // KANUN SERİSİ. Kanun numarası 1960'ta yeniden başladı (tertip 1–3: 1960 öncesi; 4 ve 5: sonrası): `tr://kanun/<no>` YALNIZ tertibi `GUNCEL_KANUN_TERTIPLERI` içinde olan kanun için kullanılır, 1960 öncesi kanun
 // KAYNAK kimliğiyle (`bedesten_mevzuat:<id>`) yazılır (`kanun-seri.ts`). Numarayla anılan kanunda güncel seri önceliklidir; o numarada yalnız eski seri varsa anılan odur (İİK değişikliği). Tertibi okunamayan kanun sıcağa
@@ -105,24 +122,27 @@
 //   - Resmî Gazete bizi durdurduğu sürece (403, hız sınırı, insan doğrulaması, TLS) imleç bekler; gerilik `takip:son_gun`de görünür. Site haftalarca 5xx verirse imleç üç gecede bir gün ilerler.
 
 import { aramaIfadesi } from "../arama-ifadesi";
+import { sonDegisiklik } from "../araclar/metin-tarihi";
 import { cagriAnahtari } from "../cagri-anahtari";
 import type { Env } from "../env";
 import { bekciCagir, hamYazilabilir, type FederasyonBaglami, type FederasyonManifestleri } from "../federasyon";
 import { GirdiHatasi } from "../girdi-hatasi";
 import { belgeTamligi } from "../govde-resim";
+import { govMetinGovdesi, guncelTutulmuyorMu, metinSec } from "../guncel-metin";
 import { hamYaz } from "../ham-depo";
 import { atifYerleri, ATIF_AZAMI, atiflariCikar, baslikAnahtari, degisiklikMi, kendiNumaralari, mevzuatGrubu, parantezsiz, SONRAKI_ATIF, temelCoz, uygunBulmaMi, YALIN_NO, type Atif } from "../gazete/baslik";
 import { manifestler as paketliManifestler } from "../manifestler";
 import { HEDEF_TUR_KODLARI, hedefTuruMu, type MevzuatHedefTuru } from "../mevzuat-turleri";
 import { sha256Hex } from "../ozet";
-import { AramaSonucu, Belge, istanbulZamani, RGKalemi, type CagriSonucu, type MevzuatKunye } from "../tipler";
+import { AramaSonucu, Belge, istanbulZamani, MevzuatKunye, RGKalemi, type CagriSonucu } from "../tipler";
 import { trKucuk } from "../turkce";
 import { arsivBaglami, type ArsivBaglami } from "./baglam";
+import { arsivdekiKalir, arsivKaydi, type ArsivKaydi } from "./eski-metin";
 import { butceyle } from "./karar-kolu";
 import { eskiSeriKanunuMu, GUNCEL_KANUN_TERTIPLERI, guncelKanunTertibiMi, kanunKimligiYazilabilir } from "./kanun-seri";
 import { kotaEkle } from "./kota";
 import { hamYazVeKuyrukla } from "./kuyruk";
-import { belgeKimligi, belgeYaz, gunluk } from "./sicak-depo";
+import { arsivMetni, belgeKimligi, belgeYaz, gunluk, sicakBelgeGetir, type BelgeYazSonucu } from "./sicak-depo";
 import { dayanilanNolar } from "../uyum/nobet";
 
 // --- sabitler --------------------------------------------------------------------------------------------------
@@ -134,6 +154,10 @@ export const TAKIP_ISTEK_AZAMI = 10;
  * arkasındadır; birikmiş günler (ilk açılışta 1 Aralık'tan bu yana) toplu çekilmez, gecelere yayılır.
  */
 export const TAKIP_RG_AZAMI = 5;
+/** Yönetmelik ve tebliğ metni için bir gecede mevzuat.gov.tr'ye giden en çok istek (adaylar ve tazeleme birlikte). Kova Resmî Gazete ile ortaktır; onun payından (`TAKIP_RG_AZAMI`) ayrı sayılır. */
+export const GOV_METIN_AZAMI = 3;
+/** Arşivdeki yönetmelik ya da tebliğ bu kadar gündür okunmadıysa artan payla yeniden okunur. */
+const TAZELEME_GUNU = 7;
 /** Gecenin süresi: zamanlanmış işin 15 dakikasının 4'ü nöbetindir (`uyum/nobet.ts`). Dolunca yeni istek atılmaz, kaldığı yer yazılır. */
 const TAKIP_SURE_AZAMI_MS = 540_000;
 /** Bekçi 45 saniyede yanıtlar; ondan uzun süren çağrı askıda kalmıştır. */
@@ -151,6 +175,8 @@ const KURAL_SURUMU = 2;
 export const MUKERRER_FIHRIST_AZAMI = 2;
 /** Günde en çok kaç kalemin (kanun/KHK/CBK) metni `kalem_getir` ile okunur. */
 export const KALEM_METNI_GUNLUK_AZAMI = 2;
+/** Kaynak hatası yüzünden okunamayıp sonraki geceyi bekleyen en çok kalem metni (en eski düşer). */
+const METIN_BEKLER_AZAMI = 20;
 /** Bir günde sıcağa yazılan en çok fihrist kalemi (fihrist sayfası zaten ≤ 2000 bağlantıdır). Fazlası `takip_kalem_kesildi`. */
 export const GUN_KALEM_AZAMI = 500;
 /** Bu kadar kalem yazıldıysa çalıştırma YENİ gün başlatmaz (alt istek sınırı: kalem başına ~5 D1 çağrısı). Başlanan gün tamamlanır. */
@@ -185,6 +211,8 @@ const SAYFA_HATA_ARALIGI = 7;
 const RG_DUSEN_AZAMI = 2;
 /** Tek sayfanın sorunu olabilecek kaynak hataları; öbürleri (403, hız sınırı, insan doğrulaması, TLS) sitenindir. */
 const SAYFA_HATASI = /^(?:http_5\d\d|zaman_asimi|baglanti_kesildi)$/;
+/** Resmî Gazete ile mevzuat.gov.tr aynı kovada, aynı güvenlik duvarının arkasındadır: birinin bu engeli öbürünü de durdurur. */
+const ORTAK_ENGEL = /^(?:http_4(?:03|18|28|29)|hiz_siniri|insan_dogrulamasi)$/;
 /** Kaynağın o gece hiç yanıt vermediği gecede, sorunlu çıkan bu kadar aday "şüpheli" olunca aşama durur (genel kesinti varsayılır). */
 export const SUPHELI_AZAMI = 2;
 /** `takip:hatalar` listelerinin en çok uzunluğu (en eski düşer). */
@@ -200,6 +228,7 @@ const DISARIDA_NO_AZAMI = 200;
 /** `mevzuat_takip` kaydının `KUNYE_KV` öneki; ardından `<kanun no>/<madde>` gelir. Kapının tek kullanıcısı vardır (`authorize.ts`): çok kullanıcıya geçilirse `sahip` oturumun sahibi olur. */
 export const TAKIP_KAYDI_ONEKI = "takip:v1:sahip:";
 const BEDESTEN_KIMLIK_ONEKI = "bedesten_mevzuat:";
+const GOV = "mevzuat_gov";
 // `tr://kanun/<no>` kimliğine yazılabilen Düstur tertipleri (`GUNCEL_KANUN_TERTIPLERI`) ve adres öneki `kanun-seri.ts`tedir (kuyruk tüketicisiyle ORTAK kural, Görev 12b ek 1); eski içe aktarmalar bozulmasın diye buradan da dışa açılır.
 export { GUNCEL_KANUN_TERTIPLERI };
 // Saf başlık işlevleri `gazete/baslik.ts`tedir (bildirim Worker'ı da kullanır); eski içe aktarmalar bozulmasın diye buradan da dışa açılır.
@@ -398,8 +427,9 @@ type Grup = MevzuatHedefTuru;
 /**
  * `ad`: adla aranan belge. `r` yoksa kalemin KENDİSİ (o gün yayımlanan belge); `r: "temel"` değiştirilen (eski) belge. `no`: başlığın söylediği numara (kendisi: kalemin kendi numarası; temel: değiştirilen
  * kanunun numarası); adla bulunan künye bu numarayı taşımalıdır. `kalem`: kanun adından anlaşılmazsa numarasının okunacağı kalem. `yeniden`: değiştirilen kanunun okunan metni değişikliği taşımıyordu; bu günden önce yeniden bakılmaz.
+ * `bedesten`: mevzuat.gov.tr metni vermedi, Bedesten'e o gece pay kalmadı; sıradaki bakış doğrudan Bedesten'e gider.
  */
-type AdHedefi = { t: "ad"; ad: string; r?: "temel"; no?: string; kalem?: RGKalemi; yeniden?: string };
+type AdHedefi = { t: "ad"; ad: string; r?: "temel"; no?: string; kalem?: RGKalemi; yeniden?: string; bedesten?: true };
 type NoHedefi = { t: "no"; no: string; g?: Atif["grup"]; yeniden?: string };
 type Hedef = AdHedefi | NoHedefi | { t: "metin"; kalem: RGKalemi };
 /** Kalemin DEĞİŞTİRDİĞİ belge mi (kendisi değil)? */
@@ -438,7 +468,7 @@ type Aday = {
 type BekleyenSayfa = { gun: string; sayi?: number; eksik?: number; bilinen?: string[]; okuma?: GeceSayaci };
 type GeceSayaci = { n: number; gece: string };
 type Hatalar = {
-  /** Aday kimliği (ya da `gun:<gün>`, `mukerrer:<gün>/M<n>`; kaynak hatası veren sayfada `kaynak:<gün>`, `kaynak:<gün>/M<n>`, `kaynak:<kalem kimliği>`) → hata aldığı AYRI gece sayısı. */
+  /** Aday kimliği (ya da `gun:<gün>`, `mukerrer:<gün>/M<n>`; tazelenemeyen belgede `tazele:<belge kimliği>`; kaynak hatası veren sayfada `kaynak:<gün>`, `kaynak:<gün>/M<n>`, `kaynak:<kalem kimliği>`) → hata aldığı AYRI gece sayısı. */
   sayac: Record<string, GeceSayaci>;
   atlanan: string[];
   /** Yenilenemeyen kalemler. `kendi`: yalnız yayımlanan kanunun kendisi bulunamadı; bulununca kayıt silinir. */
@@ -458,11 +488,15 @@ type Hatalar = {
   mukerrer_yok: { gun: string; sayi: number }[];
   /** Kalemin andığı ama değiştirdiği anlaşılmadığından, `DEGISTIRILEN_AZAMI`yi aştığından ya da kaynak hatasından yenilenmeyen kanunların numaraları. */
   disarida: { id: string; gun: string; nolar: string[] }[];
-  /** Son bakışta da değişikliği taşımayan belgeler. `sha`: o gün okunan metnin özeti; arşivdeki metin değişince kayıt eskir. `g`: numara kanunun değil KHK ya da CBK'nındır. */
-  islenmeyen: { id: string; gun: string; no: string; sha: string; g?: Atif["grup"] }[];
+  /** Son bakışta da değişikliği taşımayan belgeler. `sha`: o gün okunan metnin özeti; arşivdeki metin değişince kayıt eskir. `g`: numara kanunun değil bu türündür (kurum yönetmeliğinin numarası kanununkiyle aynı olabilir). */
+  islenmeyen: { id: string; gun: string; no: string; sha: string; g?: Exclude<Grup, "kanun"> }[];
+  /** Son bakışta güncel metni mevzuat.gov.tr'den okunamayan yönetmelik ve tebliğler: değişikliğin işlenip işlenmediği bilinmiyor. */
+  bakilamayan: { id: string; gun: string; no: string; g: "yonetmelik" | "teblig" }[];
+  /** Metni engel ya da kaynak hatası yüzünden okunamayan kanun, KHK ve CBK kalemleri (Aşama C). */
+  metin_bekler: RGKalemi[];
 };
 
-const bosHatalar = (): Hatalar => ({ sayac: {}, atlanan: [], bulunamayan: [], kesilen: [], gunler_yok: [], gunler_okunamadi: [], mukerrer_yok: [], disarida: [], islenmeyen: [] });
+const bosHatalar = (): Hatalar => ({ sayac: {}, atlanan: [], bulunamayan: [], kesilen: [], gunler_yok: [], gunler_okunamadi: [], mukerrer_yok: [], disarida: [], islenmeyen: [], bakilamayan: [], metin_bekler: [] });
 
 function hedefCoz(x: unknown): Hedef | null {
   if (x === null || typeof x !== "object") return null;
@@ -470,7 +504,7 @@ function hedefCoz(x: unknown): Hedef | null {
   const yeniden = gunGecerli(o.yeniden) ? { yeniden: o.yeniden } : {};
   const kalem = RGKalemi.safeParse(o.kalem).data;
   if (o.t === "ad" && typeof o.ad === "string" && o.ad !== "" && o.ad.length <= 600) {
-    return { t: "ad", ad: o.ad, ...(o.r === "temel" ? { r: "temel" as const } : {}), ...(typeof o.no === "string" && /^[0-9]{1,9}$/.test(o.no) ? { no: o.no } : {}), ...(kalem === undefined ? {} : { kalem }), ...yeniden };
+    return { t: "ad", ad: o.ad, ...(o.r === "temel" ? { r: "temel" as const } : {}), ...(typeof o.no === "string" && /^[0-9]{1,9}$/.test(o.no) ? { no: o.no } : {}), ...(kalem === undefined ? {} : { kalem }), ...yeniden, ...(o.bedesten === true ? { bedesten: true as const } : {}) };
   }
   if (o.t === "no" && typeof o.no === "string" && /^[0-9]{1,9}$/.test(o.no)) return { t: "no", no: o.no, ...(o.g === "khk" || o.g === "cbk" ? { g: o.g } : {}), ...yeniden };
   return o.t === "metin" && kalem !== undefined ? { t: "metin", kalem } : null;
@@ -533,7 +567,9 @@ function hatalarCoz(x: unknown): Hatalar | null {
     ...(sayiMi(ozet.sayfa) && gunGecerli(ozet.ilk) && gunGecerli(ozet.son) ? { eksik_ozet: { sayfa: ozet.sayfa, ilk: ozet.ilk, son: ozet.son } } : {}),
     mukerrer_yok: son(kayitlar(o.mukerrer_yok, ({ gun, sayi }) => (gunGecerli(gun) && sayiMi(sayi) ? { gun, sayi } : null))),
     disarida: son(kayitlar(o.disarida, ({ id, gun, nolar }) => (metinMi(id) && gunGecerli(gun) && Array.isArray(nolar) ? { id, gun, nolar: metinler(nolar) } : null))),
-    islenmeyen: son(kayitlar(o.islenmeyen, ({ id, gun, no, sha, g }) => (metinMi(id) && gunGecerli(gun) && metinMi(no) && metinMi(sha) ? { id, gun, no, sha, ...(g === "khk" || g === "cbk" ? { g } : {}) } : null))),
+    islenmeyen: son(kayitlar(o.islenmeyen, ({ id, gun, no, sha, g }) => (metinMi(id) && gunGecerli(gun) && metinMi(no) && metinMi(sha) ? { id, gun, no, sha, ...(g === "khk" || g === "cbk" || g === "yonetmelik" || g === "teblig" ? { g } : {}) } : null))),
+    bakilamayan: son(kayitlar(o.bakilamayan, ({ id, gun, no, g }) => (metinMi(id) && gunGecerli(gun) && metinMi(no) && (g === "yonetmelik" || g === "teblig") ? { id, gun, no, g } : null))),
+    metin_bekler: kayitlar(o.metin_bekler, (k) => RGKalemi.safeParse(k).data ?? null).slice(-METIN_BEKLER_AZAMI),
   };
 }
 
@@ -546,8 +582,8 @@ const eskiGunCoz = (v: unknown): BekleyenSayfa[] =>
 
 // --- çalışma durumu --------------------------------------------------------------------------------------------
 
-/** Bu gece okunmuş belge: numarası, metni, metnin tam olup olmadığı (`belgeTamligi`), özeti, metinde yazan değiştiren kanunlar (`islenmisNolar`) ve arşivdeki metnin değişip değişmediği. */
-type Okuma = { no: string; metin: string; tam: boolean; sha: string; nolar: Set<string>; guncellendi: boolean };
+/** Bu gece okunmuş belge: numarası, metni, metnin tam olup olmadığı (`belgeTamligi`), özeti, metinde yazan değiştiren kanunlar (`islenmisNolar`), arşivdeki metnin değişip değişmediği ve mevzuat.gov.tr'deki metnine bakılıp bakılamadığı. */
+type Okuma = { no: string; metin: string; tam: boolean; sha: string; nolar: Set<string>; guncellendi: boolean; govBakildi: boolean };
 
 type TurAsamasi = { durum: "alinmadi" } | { durum: "kapali" } | { durum: "hazir"; simdiki: TurDurumlari; degisen: ReadonlySet<string> };
 
@@ -569,9 +605,15 @@ type Calisma = {
   rgDurdu: boolean;
   /** Bu gece kaynak hatasıyla düşen Resmî Gazete sayfaları (`sayfaDustu`). */
   rgDusen: number;
+  /** `istek`in mevzuat.gov.tr payı (`GOV_METIN_AZAMI`). */
+  govIstek: number;
+  /** mevzuat.gov.tr'ye bu gece istek gitmez: kaynak aktif değil, site bizi durdurdu ya da ortak kova engellendi. */
+  govDurdu: boolean;
   /** İşlenen aday kanunken yönetmelik ve tebliğe ayrılan istek (`IKINCIL_PAYI`), yoksa 0. */
   ayrilan: number;
   guncellenen: number;
+  /** Aday olmadan, yalnız uzun süredir okunmadığı için yeniden okunan yönetmelik ve tebliğ sayısı. */
+  tazelenen: number;
   /** Uyarı adı → bu çalıştırmadaki sayısı (ekleme sırası korunur). */
   uyarilar: Map<string, number>;
   /** Yazılan `is_durumu` satırı (çalıştırma sonunda `kotaEkle`). */
@@ -607,6 +649,8 @@ type Calisma = {
   kalemOkunan: Set<string>;
   /** Son okunan RG gününün kalemleri (Aşama C). */
   sonGunOgeleri: RGKalemi[] | null;
+  /** Aşama C'nin bu gece daha istemediği kalemler; `null`: sıra kurulmadı. */
+  metinSirasi: RGKalemi[] | null;
   gunIlk: string | null;
   gunSon: string | null;
   /** `son_gun` `dün`e ulaştı mı. */
@@ -617,6 +661,9 @@ const sureBitti = (c: Calisma): boolean => c.ab.saat().getTime() >= c.bitis;
 const kalan = (c: Calisma): number => (sureBitti(c) ? 0 : TAKIP_ISTEK_AZAMI - c.ayrilan - c.istek);
 /** Resmî Gazete'ye bu gece kaç istek daha gidebilir. Fihrist hatasından sonra 0: site bizi durdurmuş olabilir. */
 const rgKalan = (c: Calisma): number => (c.rgDurdu || c.rgDusen >= RG_DUSEN_AZAMI ? 0 : Math.min(kalan(c), TAKIP_RG_AZAMI - c.rgIstek));
+
+/** mevzuat.gov.tr'ye bu gece kaç istek daha gidebilir. */
+const govKalan = (c: Calisma): number => (c.govDurdu ? 0 : Math.min(kalan(c), GOV_METIN_AZAMI - c.govIstek));
 
 function uyar(c: Calisma, uyari: string, adet = 1): void {
   c.uyarilar.set(uyari, (c.uyarilar.get(uyari) ?? 0) + adet);
@@ -637,6 +684,7 @@ type Cevap = { tamam: true; veri: unknown } | { tamam: false; sebep: string; ayr
 async function cagir(c: Calisma, kaynak: string, islem: string, govde: Record<string, unknown>): Promise<Cevap> {
   c.istek++;
   if (kaynak === "resmi_gazete") c.rgIstek++;
+  if (kaynak === GOV) c.govIstek++;
   const kova = c.ctx.manifestler.kaynaklar[kaynak]!.kova;
   let anahtar: string;
   try {
@@ -646,6 +694,10 @@ async function cagir(c: Calisma, kaynak: string, islem: string, govde: Record<st
   }
   const sonuc = await butceyle<CagriSonucu>({}, () => bekciCagir(c.ctx, kova, { kaynak, islem, govde, anahtar }), ISTEK_SURE_AZAMI_MS, () => ({ tamam: false, sebep: "zaman_asimi" }));
   if (sonuc.tamam || ICERIK_SEBEPLERI.has(sonuc.sebep)) c.yanitli.add(kaynak);
+  else if (ORTAK_ENGEL.test(sonuc.sebep) && (kaynak === GOV || kaynak === "resmi_gazete")) {
+    c.govDurdu = true;
+    c.rgDurdu ||= kaynak === GOV; // Resmî Gazete'nin kendi engelini `sayfaDustu` ve imleç yönetir
+  }
   return sonuc.tamam ? { tamam: true, veri: sonuc.veri } : { tamam: false, sebep: sonuc.sebep, ayrinti: sonuc.ayrinti ?? null };
 }
 
@@ -1161,17 +1213,64 @@ function okunanKanun(c: Calisma, k: RGKalemi, metin: Pick<Okuma, "metin" | "tam"
   else disaridaEkle(c, aday.id, aday.gun, aday.hedefler.flatMap((h) => (h.t === "no" ? [disaridaAdi({ no: h.no, grup: h.g ?? "kanun" })] : [])));
 }
 
-/** Aşama C: son okunan günün kanun/KHK/CBK kalemlerinin metni (artan bütçeyle). */
-async function kalemMetinleri(c: Calisma): Promise<void> {
-  if (c.sonGunOgeleri === null || !hamYazilabilir(c.ctx, "resmi_gazete")) return;
-  const secilen = c.sonGunOgeleri.filter((k) => kalemMi(k) && KALEM_METNI_GRUPLARI.includes(mevzuatGrubu(k.baslik) as MevzuatHedefTuru) && !c.kalemOkunan.has(k.kimlik)).slice(0, KALEM_METNI_GUNLUK_AZAMI);
-  for (const k of secilen) {
-    if (rgKalan(c) < 1) return;
+/** Aşama C'nin sırası: son okunan günün ilk kanun/KHK/CBK kalemleri, sonra önceki gecelerden kalanlar. Bu gece düşmüş ya da haftalık denemeye kalmış sayfa istenmez. */
+function metinSirasiKur(c: Calisma): RGKalemi[] {
+  const istenir = (k: RGKalemi): boolean => !c.kalemOkunan.has(k.kimlik) && !sayfaBekler(c, c.hatalar.sayac[`kaynak:${k.kimlik}`]);
+  const gunun = (c.sonGunOgeleri ?? []).filter((k) => kalemMi(k) && KALEM_METNI_GRUPLARI.includes(mevzuatGrubu(k.baslik) as MevzuatHedefTuru) && istenir(k)).slice(0, KALEM_METNI_GUNLUK_AZAMI);
+  return [...gunun, ...c.hatalar.metin_bekler.filter((k) => istenir(k) && !gunun.some((g) => g.kimlik === k.kimlik))];
+}
+
+/** Kalemin metni kuyruktaki bir adayın hedefi mi: öyleyse onu aday okur. */
+const metniKuyrukta = (c: Calisma, id: string): boolean => c.bekleyen.some((a) => [...a.hedefler, ...a.tekrar].some((h) => h.t === "metin" && h.kalem.kimlik === id));
+
+/** Günün, kaynak hatası yüzünden okunamayan metnini sonraki gecelere bırakır. Önceki gecelerden kalan zaten listededir; yer açmak için çıkarılmışsa geri dönmez. */
+function metniBeklet(c: Calisma, k: RGKalemi): void {
+  const liste = c.hatalar.metin_bekler;
+  if (c.sonGunOgeleri?.includes(k) !== true || metniKuyrukta(c, k.kimlik) || liste.some((b) => b.kimlik === k.kimlik)) return;
+  liste.push(k);
+  for (const dusen of liste.splice(0, Math.max(0, liste.length - METIN_BEKLER_AZAMI))) sayaciSil(c, `kaynak:${dusen.kimlik}`);
+  c.hatalarDegisti = true;
+  uyar(c, "takip_kalem_metni_bekliyor");
+}
+
+/** Metni okunan ya da içeriği okunamayan kalem artık beklemez. */
+function metniBirak(c: Calisma, id: string): void {
+  sayaciSil(c, `kaynak:${id}`);
+  const kalir = c.hatalar.metin_bekler.filter((b) => b.kimlik !== id);
+  if (kalir.length < c.hatalar.metin_bekler.length) c.hatalarDegisti = true;
+  c.hatalar.metin_bekler = kalir;
+}
+
+/**
+ * Aşama C: kanun/KHK/CBK kalemlerinin metni (artan bütçeyle). Gecede iki kez çağrılır, hiçbir kalem iki kez istenmez: yönetmelik ve tebliğden önce (`ayrilan`: onlara bırakılan istek; metni kuyruktaki adayın okuyacağı
+ * kalem atlanır) ve Aşama B'den sonra. İkincisinde Resmî Gazete durmuşsa kalanlar sonraki geceye yazılır.
+ */
+async function kalemMetinleri(c: Calisma, ayrilan = 0): Promise<void> {
+  if (!hamYazilabilir(c.ctx, "resmi_gazete")) return;
+  c.metinSirasi ??= metinSirasiKur(c);
+  c.ayrilan = ayrilan;
+  for (const k of [...c.metinSirasi]) {
+    if (rgKalan(c) < 1) break;
+    if (ayrilan > 0 && metniKuyrukta(c, k.kimlik)) continue;
+    c.metinSirasi = c.metinSirasi.filter((x) => x !== k);
+    if (c.kalemOkunan.has(k.kimlik)) {
+      metniBirak(c, k.kimlik);
+      continue;
+    }
+    const onceden = c.hatalar.metin_bekler.some((b) => b.kimlik === k.kimlik);
     const r = await kalemOku(c, k);
-    if (r.durum === "dur") sayfaDustu(c, null, r.sebep);
+    if (r.durum === "dur") {
+      sayfaDustu(c, `kaynak:${k.kimlik}`, r.sebep);
+      metniBeklet(c, k);
+      continue;
+    }
+    metniBirak(c, k.kimlik);
     if (r.durum === "yok") uyar(c, "takip_kalem_metni_yok");
-    if (r.durum === "belge") okunanKanun(c, k, okunanMetin(r.belge));
+    // Geç okunan metnin kanunu kaynakta bulunup kapanmış olabilir: değiştirdikleri o zaman kendi metninden çıkarıldı, yenilenmemiş sayılmaz.
+    else if (!onceden || c.bekleyen.some((a) => a.id === k.kimlik) || c.kapanan.has(k.kimlik) || c.hatalar.atlanan.includes(k.kimlik) || c.hatalar.kesilen.includes(k.kimlik)) okunanKanun(c, k, okunanMetin(r.belge));
   }
+  c.ayrilan = 0;
+  if (ayrilan === 0 && (c.rgDurdu || c.rgDusen >= RG_DUSEN_AZAMI)) for (const k of c.metinSirasi) metniBeklet(c, k);
 }
 
 // --- Bedesten: tür kapısı --------------------------------------------------------------------------------------
@@ -1248,6 +1347,20 @@ function kapiyiAc(c: Calisma, simdiki: TurDurumlari, degisen: ReadonlySet<string
   }
 }
 
+/**
+ * Yönetmelik ve tebliğin DEĞİŞİKLİĞİ tür kapısını beklemez, bütün alt türlerde aranır: güncel metni mevzuat.gov.tr verir, Bedesten'in göstergesi onun değiştiğini söylemez (aday bakılmadan düşerdi). Eski sürümün
+ * kuyrukta bıraktığı kapalı aday da böyle açılır.
+ */
+function degisiklikleriAc(c: Calisma): void {
+  for (const a of c.bekleyen) {
+    const kodlar = HEDEF_TUR_KODLARI[a.grup];
+    if (!ikincilMi(a) || ![...a.hedefler, ...a.tekrar].some(degistirilenMi) || (a.durum === "hazir" && kodlar.every((k) => a.turler.includes(k)))) continue;
+    a.durum = "hazir";
+    a.turler = [...kodlar];
+    c.bekleyenDegisti = true;
+  }
+}
+
 /** Bekleme süresi dolan kapalı yönetmelik ve tebliğleri düşürür. Kanun, KHK ve CBK düşmez, işlenmeye başlar: türün sayısı ne değişen kanunun metnini ne de kaynağın yeni kanunu geç aldığını gösterir. */
 function suresiDolanlariAt(c: Calisma): void {
   const kalanlar = c.bekleyen.filter((a) => {
@@ -1268,13 +1381,16 @@ function suresiDolanlariAt(c: Calisma): void {
 
 // --- arşivde olmayan yönetmelik ve tebliğ ---------------------------------------------------------------------
 
+/** Yönetmelik ve tebliğin durduğu birincil anahtar aralığı (KHK, CBK ve 1960 öncesi kanunla birlikte). */
+const IKINCIL_ARALIGI = [BEDESTEN_KIMLIK_ONEKI, `${BEDESTEN_KIMLIK_ONEKI.slice(0, -1)};`] as const; // `;`, `:`den sonraki karakterdir
+
 /**
  * Arşivdeki yönetmelik ve tebliğlerin ad anahtarları. Takip onları yalnız bu önekli kimlikle yazar; dizindeki o aralık okunur, bütün tablo değil. `yalin`: parantezsiz adlar (değişikliğin başlığı belgeyi parantez
  * içindeki numarası olmadan anabilir).
  */
 async function ikincilAdlari(c: Calisma): Promise<{ tam: Set<string>; yalin: Set<string> }> {
   const { results } = await c.ab.env.ARSIV_SICAK.prepare("SELECT kunye_json FROM belge WHERE kimlik >= ?1 AND kimlik < ?2 AND tur = 'mevzuat'")
-    .bind(BEDESTEN_KIMLIK_ONEKI, `${BEDESTEN_KIMLIK_ONEKI.slice(0, -1)};`) // `;`, `:`den sonraki karakterdir
+    .bind(...IKINCIL_ARALIGI)
     .all<{ kunye_json: string }>();
   const adlar = results.map((r) => JSON.parse(r.kunye_json) as MevzuatKunye).filter((k) => hedefTuruMu(k.tur, "yonetmelik") || hedefTuruMu(k.tur, "teblig")).map((k) => k.ad);
   return { tam: new Set(adlar.map(baslikAnahtari)), yalin: new Set(adlar.map((ad) => baslikAnahtari(parantezsiz(ad)))) };
@@ -1313,8 +1429,86 @@ async function arsivDisiniKapat(c: Calisma): Promise<void> {
 
 // --- Bedesten: aday işleme -------------------------------------------------------------------------------------
 
-async function sicakVarMi(c: Calisma, kimlik: string): Promise<boolean> {
-  return (await c.ab.env.ARSIV_SICAK.prepare("SELECT 1 AS v FROM belge WHERE kimlik = ?1").bind(kimlik).first()) !== null;
+/**
+ * Belgenin mevzuat.gov.tr'deki metni; koordinatı yoksa, pay kalmadıysa, istek düştüyse ya da sayfa arşivdeki metnin yerini alamıyorsa (`metinSec`) `null`: Bedesten yolu sürer. Hata adayın ya da Bedesten'in sorunu
+ * sayılmaz. Tek sayfanın olmayan hata (403, hız sınırı, insan doğrulaması, TLS…) sitenindir: o gece oraya başka istek gitmez. `bakildi`: sayfa okundu ve bu belgenin güncel metni olduğu görüldü (seçildi ya da
+ * arşivdekinden eski çıktı); başka her sonuçta güncel metnin ne dediği bilinmez.
+ */
+async function govMetni(c: Calisma, kunye: MevzuatKunye, arsivdeki: string): Promise<{ belge: Belge | null; bakildi: boolean }> {
+  const bakilamadi = { belge: null, bakildi: false };
+  const govde = govMetinGovdesi(kunye);
+  if (govde === null || govKalan(c) < 1) return bakilamadi;
+  const r = await cagir(c, GOV, "metin", govde);
+  if (!r.tamam) {
+    uyar(c, `takip_gov_istek_hatasi:${r.sebep}`);
+    c.govDurdu ||= !ICERIK_SEBEPLERI.has(r.sebep) && !SAYFA_HATASI.test(r.sebep);
+    return bakilamadi;
+  }
+  const okunan = Belge.safeParse(r.veri);
+  if (!okunan.success || okunan.data.metin.trim() === "" || belgeTamligi(okunan.data) !== "tam") {
+    uyar(c, "takip_gov_metin_okunamadi");
+    return bakilamadi;
+  }
+  const { secilen, neden } = metinSec(kunye.ad, arsivdeki, okunan.data.metin, c.bugun);
+  if (secilen === GOV) return { belge: { ...okunan.data, kunye }, bakildi: true };
+  uyar(c, `takip_gov_metin_${neden}`);
+  return { belge: null, bakildi: neden === "eski" };
+}
+
+/** `onceki`: arşivdeki metin (yalnız yönetmelik ve tebliğde okunur). `kalir`: gelen metin arşivdekinin yerini alamaz, arşivdeki durur. `dustu`: Bedesten kaynak sorunu verdi. `govBakildi`: `govMetni`nin `bakildi`sı. */
+type Gelen =
+  | { tur: "metin"; belge: Belge; kaynak: "bedesten" | typeof GOV; onceki: string | null; govBakildi: boolean }
+  | { tur: "kalir"; onceki: string; govBakildi: boolean }
+  | { tur: "yok" }
+  | { tur: "butce" }
+  | { tur: "dustu"; sebep: string };
+
+/** Belgenin metnini kaynaktan okur: arşivdeki yönetmelik ve tebliğde önce mevzuat.gov.tr (`govsuz`: sorulmaz), olmadıysa ve öbür türlerde Bedesten. */
+async function metniGetir(c: Calisma, kunye: MevzuatKunye, kayit: ArsivKaydi | null, govsuz = false): Promise<Gelen> {
+  const onceki = kayit !== null && guncelTutulmuyorMu(kunye) ? ((await sicakBelgeGetir(c.ab, belgeKimligi(kunye)))?.metin ?? null) : null;
+  let govBakildi = false;
+  if (onceki !== null && !govsuz) {
+    const { belge, bakildi } = await govMetni(c, kunye, onceki);
+    if (belge !== null) return { tur: "metin", belge, kaynak: GOV, onceki, govBakildi: bakildi };
+    govBakildi = bakildi;
+  }
+  if (kalan(c) < 1) return { tur: "butce" };
+  const r = await cagir(c, "bedesten", "mevzuat_metni", { mevzuat_id: kunye.kimlik.slice(BEDESTEN_KIMLIK_ONEKI.length) });
+  if (!r.tamam) {
+    if (!ICERIK_SEBEPLERI.has(r.sebep)) return { tur: "dustu", sebep: r.sebep };
+    uyar(c, "takip_belge_okunamadi");
+    return { tur: "yok" };
+  }
+  const okunan = Belge.safeParse(r.veri);
+  if (!okunan.success || okunan.data.metin.trim() === "") {
+    uyar(c, okunan.success ? "takip_bos_metin" : "takip_belge_okunamadi");
+    return { tur: "yok" };
+  }
+  if (kayit !== null && onceki !== null && arsivdekiKalir({ kaynak: "bedesten", metin: okunan.data.metin }, { kaynak: kayit.kaynak, metin: onceki }, c.bugun)) return { tur: "kalir", onceki, govBakildi };
+  return { tur: "metin", belge: { ...okunan.data, kunye }, kaynak: "bedesten", onceki, govBakildi };
+}
+
+/** Okunan metni ham kopyasıyla arşive yazar; kimlik künyeninkidir, metin hangi kaynaktan gelirse gelsin kayıt aynıdır. Yazılamadıysa `null` (uyarısı verildi). */
+async function metniYaz(c: Calisma, belge: Belge & { kunye: MevzuatKunye }, kaynak: "bedesten" | typeof GOV): Promise<BelgeYazSonucu | null> {
+  // Ham önce (kuyruk tüketicisiyle aynı sıra): içerik adresli anahtar, eski sürümün hamı yerinde kalır.
+  if (hamYazilabilir(c.ctx, kaynak)) {
+    const { tur, tertip, no } = (kaynak === GOV ? govMetinGovdesi(belge.kunye) : null) ?? {};
+    try {
+      const ham = await hamYaz(c.env, kaynak, tur === undefined ? belge.kunye.kimlik : `${GOV}:${tur}.${tertip}.${no}`, belge); // `mevzuat_getir`in ham anahtarıyla aynı
+      if (ham === null) uyar(c, "takip_ham_yazilmadi"); // R2 kotası dolu ya da ham yok/bozuk: değişen metin yine yazılır (eski metin arşivde kalmasın), ham kopyası eksik olur
+    } catch {
+      uyar(c, "takip_ham_yazma_hatasi"); // R2 hatası: sıcak yazım yine de yapılır
+    }
+  }
+  try {
+    const s = await belgeYaz(c.ab, { belge, kaynak, kaynak_kolu: "canli", tamlik: belgeTamligi(belge), alinma_zamani: c.simdi.toISOString(), vektorle: true });
+    if (s.durum === "kota") uyar(c, `takip_kota:${s.uyari ?? "bilinmiyor"}`);
+    return s;
+  } catch (e) {
+    if (!(e instanceof RangeError)) throw e;
+    uyar(c, "takip_yazma_hatasi");
+    return null;
+  }
 }
 
 /** `belirsiz`: belge var ama hangisi olduğu (ya da hangi seriden olduğu) söylenemiyor, yazılmaz. */
@@ -1388,24 +1582,36 @@ const beklemede = (c: Calisma, h: Hedef): boolean => (h.t === "metin" ? sayfaBek
 
 /**
  * Belgesi bulunan hedefin sonucu. DEĞİŞTİRİLEN kanun, okunan metin değişikliği taşıyana dek kapanmaz (`islenmedi`: sonraki bakış günü hedefe yazıldı). Metin, değiştiren kanunun numarasını taşımalıdır; o numara
- * bilinmiyorsa arşivdeki metin değişmiş olmalıdır. Son bakışta da taşımıyorsa hedef `takip:hatalar.islenmeyen`e yazılıp kapanır. `okuma` `null`: belge okunmadı (serisi belirsiz, arşivde yok).
+ * bilinmiyorsa arşivdeki metin değişmiş olmalıdır. Yönetmelik ve tebliğde not Resmî Gazete gününü yazar: metne işlenmiş son değişiklik kalemin gününden eski olmamalıdır; not taşımayan metin için bir şey söylenemez. Son bakışta da taşımıyorsa hedef `takip:hatalar.islenmeyen`e, güncel metnine bakılamadıysa `bakilamayan`a yazılıp kapanır. `okuma` `null`: belge okunmadı (serisi belirsiz, arşivde yok).
  */
 function degisiklikSonucu(c: Calisma, aday: Aday, hedef: Hedef, okuma: Okuma | null): "bulundu" | "islenmedi" {
-  if (okuma === null || ikincilMi(aday) || !degistirilenMi(hedef)) return "bulundu";
+  if (okuma === null || !degistirilenMi(hedef)) return "bulundu";
+  const ikincil = ikincilMi(aday);
+  const islenen = ikincil ? sonDegisiklik(okuma.metin, c.bugun)?.tarih : undefined;
+  if (ikincil && (islenen === undefined || islenen >= aday.gun)) return "bulundu";
   const no = aday.kanun_no ?? aday.kararname_no;
   // Kararnameyle yapılan değişikliğin notu her zaman yazılmaz (kadro cetvelleri): sonraki bakışta metnin değişmiş olması da yeter. İlk bakışta yetmez, arşivdeki metin başka nedenle de eskidir.
   const degisti = okuma.guncellendi && (aday.grup === "kanun" ? no === undefined : hedef.yeniden !== undefined);
-  if (degisti || (no !== undefined && okuma.nolar.has(no))) return "bulundu";
+  if (!ikincil && (degisti || (no !== undefined && okuma.nolar.has(no)))) return "bulundu";
   const yeniden = BAKIS_GUNLERI.map((n) => gunEkle(aday.gun, n)).find((g) => g > c.bugun);
   if (yeniden !== undefined) {
     hedef.yeniden = yeniden;
-    hedef.no ??= okuma.no; // `mevzuat_takip` bekleyen kanunu numarasıyla gösterir
+    if (!ikincil) hedef.no ??= okuma.no; // `mevzuat_takip` bekleyen kanunu numarasıyla gösterir; yönetmeliğin numarasını kanun numarası sanardı
+    if (hedef.t === "ad") delete hedef.bedesten; // sonraki bakış yine mevzuat.gov.tr'den başlar
     return "islenmedi";
   }
-  sinirliEkle(c.hatalar.islenmeyen, { id: aday.id, gun: aday.gun, no: okuma.no, sha: okuma.sha, ...(hedef.t === "no" && hedef.g !== undefined ? { g: hedef.g } : {}) });
+  if ((aday.grup === "yonetmelik" || aday.grup === "teblig") && !okuma.govBakildi) {
+    sinirliEkle(c.hatalar.bakilamayan, { id: aday.id, gun: aday.gun, no: okuma.no, g: aday.grup });
+    c.hatalarDegisti = true;
+    uyar(c, "takip_bakilamayan");
+    yaz(c, "takip_bakilamayan", { kimlik: aday.id, gun: aday.gun, mevzuat_no: okuma.no });
+    return "bulundu";
+  }
+  const g = ikincil ? aday.grup : hedef.t === "no" ? hedef.g : undefined;
+  sinirliEkle(c.hatalar.islenmeyen, { id: aday.id, gun: aday.gun, no: okuma.no, sha: okuma.sha, ...(g === undefined || g === "kanun" ? {} : { g }) });
   c.hatalarDegisti = true;
   uyar(c, "takip_islenmeyen");
-  yaz(c, "takip_islenmeyen", { kimlik: aday.id, gun: aday.gun, kanun: okuma.no });
+  yaz(c, "takip_islenmeyen", { kimlik: aday.id, gun: aday.gun, [ikincil ? "mevzuat_no" : "kanun"]: okuma.no });
   return "bulundu";
 }
 
@@ -1419,8 +1625,8 @@ async function kunyeIsle(c: Calisma, aday: Aday, hedef: Hedef, grup: Grup, kunye
     uyar(c, "takip_kanun_serisi_belirsiz");
     return "belirsiz";
   }
-  const mevcut = await sicakVarMi(c, hotKimlik);
-  if (!mevcut && (yalnizMevcut || !YENI_EKLENEBILIR.includes(grup))) {
+  const kayit = await arsivKaydi(c.ab, hotKimlik);
+  if (kayit === null && (yalnizMevcut || !YENI_EKLENEBILIR.includes(grup))) {
     yaz(c, "takip_yeni_belge_atlandi", { kimlik: hotKimlik });
     return ikincilMi(aday) ? "bulundu" : "belirsiz"; // arşivde olmayan kanun yalnız adıyla eklenmez: numarası metinden okunur
   }
@@ -1429,48 +1635,25 @@ async function kunyeIsle(c: Calisma, aday: Aday, hedef: Hedef, grup: Grup, kunye
     return "yok";
   }
   if (kalan(c) < 1) return "butce";
-  const metin = await cagir(c, "bedesten", "mevzuat_metni", { mevzuat_id: kunye.kimlik.slice(BEDESTEN_KIMLIK_ONEKI.length) });
-  if (!metin.tamam) {
-    if (ICERIK_SEBEPLERI.has(metin.sebep)) {
-      uyar(c, "takip_belge_okunamadi");
-      return "yok";
-    }
-    return adayHatasi(c, aday, hedef, "bedesten", metin.sebep);
+  const g = await metniGetir(c, kunye, kayit, hedef.t === "ad" && hedef.bedesten === true);
+  if (g.tur === "butce") {
+    if (hedef.t === "ad") hedef.bedesten = true;
+    c.bekleyenDegisti = true;
   }
-  const okunan = Belge.safeParse(metin.veri);
-  if (!okunan.success) {
-    uyar(c, "takip_belge_okunamadi");
-    return "yok";
+  if (g.tur === "yok" || g.tur === "butce") return g.tur;
+  if (g.tur === "dustu") return adayHatasi(c, aday, hedef, "bedesten", g.sebep);
+  if (g.tur === "kalir") {
+    c.okunan.set(kunye.kimlik, { no: kunye.mevzuat_no, metin: g.onceki, tam: true, sha: kayit?.ham_sha256 ?? "", nolar: new Set(), guncellendi: false, govBakildi: g.govBakildi });
+    return "bulundu";
   }
-  if (okunan.data.metin.trim() === "") {
-    uyar(c, "takip_bos_metin");
-    return "yok";
-  }
-  const belge: Belge = { ...okunan.data, kunye };
-  // Ham önce (kuyruk tüketicisiyle aynı sıra): içerik adresli anahtar, eski sürümün hamı yerinde kalır.
-  if (hamYazilabilir(c.ctx, "bedesten")) {
-    try {
-      const ham = await hamYaz(c.env, "bedesten", kunye.kimlik, belge);
-      if (ham === null) uyar(c, "takip_ham_yazilmadi"); // R2 kotası dolu ya da ham yok/bozuk: değişen metin yine yazılır (eski metin arşivde kalmasın), ham kopyası eksik olur
-    } catch {
-      uyar(c, "takip_ham_yazma_hatasi"); // R2 hatası: sıcak yazım yine de yapılır
-    }
-  }
-  try {
-    const s = await belgeYaz(c.ab, { belge, kaynak: "bedesten", kaynak_kolu: "canli", tamlik: belgeTamligi(belge), alinma_zamani: c.simdi.toISOString(), vektorle: true });
-    if (s.durum === "kota") {
-      uyar(c, `takip_kota:${s.uyari ?? "bilinmiyor"}`);
-      return "dur";
-    }
-    c.okunan.set(kunye.kimlik, { no: kunye.mevzuat_no, ...okunanMetin(belge), sha: belge.ham_sha256, nolar: islenmisNolar(belge.metin), guncellendi: s.durum === "guncellendi" });
-    if (s.durum === "yeni" || s.durum === "guncellendi") {
-      c.guncellenen++;
-      yaz(c, "takip_degisen_belge", { kimlik: s.kimlik, durum: s.durum });
-    }
-  } catch (e) {
-    if (!(e instanceof RangeError)) throw e;
-    uyar(c, "takip_yazma_hatasi");
-    return "yok";
+  const belge = { ...g.belge, kunye };
+  const s = await metniYaz(c, belge, g.kaynak);
+  if (s === null) return "yok";
+  if (s.durum === "kota") return "dur";
+  c.okunan.set(kunye.kimlik, { no: kunye.mevzuat_no, ...okunanMetin(belge), sha: belge.ham_sha256, nolar: islenmisNolar(belge.metin), guncellendi: s.durum === "guncellendi", govBakildi: g.govBakildi });
+  if (s.durum === "yeni" || s.durum === "guncellendi") {
+    c.guncellenen++;
+    yaz(c, "takip_degisen_belge", { kimlik: s.kimlik, durum: s.durum });
   }
   return "bulundu";
 }
@@ -1537,6 +1720,7 @@ async function hedefIsle(c: Calisma, aday: Aday, hedef: Hedef): Promise<HedefSon
   if (onceki === "belirsiz") return onceki;
   if (onceki !== undefined) return onceki === false ? "yok" : degisiklikSonucu(c, aday, hedef, onceki === true ? null : onceki); // aynı hedef bu gece zaten çözüldü
   if (kalan(c) < 1) return "butce";
+  if (ikincilMi(aday) && !c.govDurdu && c.govIstek >= GOV_METIN_AZAMI && !(hedef.t === "ad" && hedef.bedesten)) return "ertele"; // güncel metni verecek kaynağın payı bitti: aday aranmadan ertesi geceyi bekler
 
   const phrase = hedef.t === "ad" ? phraseOlustur(hedef.ad.replace(/^\s*\d+\s+sayılı\s+/iu, "")) : undefined;
   if (phrase === null) {
@@ -1713,9 +1897,10 @@ async function hazirDongusu(c: Calisma): Promise<void> {
   const gunSayaci = new Map<string, number>();
   for (const [i, tur] of sira.entries()) {
     const { aday, ilk } = tur;
-    c.ayrilan = !ikincilMi(aday) && sira.slice(i + 1).some((t) => ikincilMi(t.aday)) ? IKINCIL_PAYI : 0;
     const n = gunSayaci.get(aday.gun) ?? 0;
     if (n >= GUN_ARAMA_AZAMI && ikincilMi(aday)) continue;
+    if (ikincilMi(aday)) await kalemMetinleri(c, IKINCIL_PAYI); // mevzuat.gov.tr'nin engeli Resmî Gazete'yi de durdurur: kanun metni önce okunur
+    c.ayrilan = !ikincilMi(aday) && sira.slice(i + 1).some((t) => ikincilMi(t.aday)) ? IKINCIL_PAYI : 0;
     if (ilk) gunSayaci.set(aday.gun, n + 1);
     const r = kalan(c) < 1 ? "butce" : await adayiIsle(c, aday, ilk);
     if (r === "butce") {
@@ -1745,6 +1930,7 @@ async function hazirAdaylariIsle(c: Calisma): Promise<void> {
 /** Aşama B: arşivde olmayan yönetmelik ve tebliğler (istek harcamadan) + tür kapısı (yetişilmişse) + hazır adaylar. */
 async function bedestenAsamasi(c: Calisma): Promise<void> {
   await arsivDisiniKapat(c);
+  degisiklikleriAc(c);
   if (c.yetisildi) {
     const kapaliAday = c.bekleyen.some((a) => a.durum === "bekliyor");
     if (kapaliAday || c.baz === null) {
@@ -1761,6 +1947,53 @@ async function bedestenAsamasi(c: Calisma): Promise<void> {
     }
   }
   await hazirAdaylariIsle(c);
+}
+
+// --- tazeleme --------------------------------------------------------------------------------------------------
+
+/**
+ * Arşivdeki yönetmelik ve tebliğlerden `TAZELEME_GUNU` gündür okunmamış olanları, en eskisinden başlayarak yeniden okur (adaylardan ve kalem metninden artan pay ile). Künyeleri arşivdedir, aranmaz. Okunamayan ya da
+ * arşivdekinin yerini almayan belge o kadar gün daha sıraya girmez: hep düşen sayfa öbürlerini bekletmez.
+ */
+async function tazele(c: Calisma): Promise<void> {
+  if (govKalan(c) < 1) return;
+  let kayitlar: (ArsivKaydi & { kimlik: string; kunye: MevzuatKunye })[];
+  try {
+    const { results } = await c.ab.env.ARSIV_SICAK.prepare("SELECT kimlik, kaynak, ham_sha256, kunye_json FROM belge WHERE kimlik >= ?1 AND kimlik < ?2 AND tur = 'mevzuat' AND alinma_zamani < ?3 ORDER BY alinma_zamani, kimlik")
+      .bind(...IKINCIL_ARALIGI, new Date(c.simdi.getTime() - TAZELEME_GUNU * 86_400_000).toISOString())
+      .all<ArsivKaydi & { kimlik: string; kunye_json: string }>();
+    kayitlar = results.flatMap(({ kunye_json, ...k }) => {
+      const kunye = MevzuatKunye.safeParse(JSON.parse(kunye_json)).data;
+      return kunye !== undefined && guncelTutulmuyorMu(kunye) ? [{ ...k, kunye }] : [];
+    });
+  } catch {
+    uyar(c, "takip_tazeleme_okunamadi");
+    return;
+  }
+  for (const { kimlik, kunye, ...kayit } of kayitlar) {
+    if (govKalan(c) < 1) return;
+    const anahtar = `tazele:${kimlik}`;
+    const s = c.hatalar.sayac[anahtar];
+    if (c.okunan.has(kunye.kimlik) || (s !== undefined && gunFarki(s.gece, c.bugun) < TAZELEME_GUNU)) continue;
+    const g = await metniGetir(c, kunye, kayit);
+    if (g.tur === "butce") return;
+    if (g.tur === "dustu") kaynakSorunu(c, g.sebep);
+    const yazim = g.tur === "metin" ? await metniYaz(c, { ...g.belge, kunye }, g.kaynak) : null;
+    if (yazim?.durum === "kota") return;
+    if (g.tur !== "metin" || yazim === null) {
+      sayaciArtir(c, anahtar);
+      continue;
+    }
+    sayaciSil(c, anahtar);
+    c.tazelenen++;
+    // Kaynağın değişmesi ya da sayfanın baytlarının oynaması metni değiştirmez: arşivdeki kurulumla karşılaştırılır.
+    const degisti = yazim.durum === "guncellendi" && arsivMetni(g.belge.metin, "mevzuat")?.metin !== g.onceki;
+    if (degisti) {
+      c.guncellenen++;
+      yaz(c, "takip_degisen_belge", { kimlik, durum: yazim.durum });
+    }
+    yaz(c, "takip_tazelendi", { kimlik, kaynak: g.kaynak, degisti });
+  }
 }
 
 // --- giriş ---------------------------------------------------------------------------------------------------------
@@ -1797,8 +2030,11 @@ export async function gunlukTakip(env: Env, ab?: ArsivBaglami, simdi?: Date, dik
       rgIstek: 0,
       rgDurdu: false,
       rgDusen: 0,
+      govIstek: 0,
+      govDurdu: !(Object.hasOwn(manifestler.kaynaklar, GOV) && manifestler.kaynaklar[GOV]!.durum === "aktif"),
       ayrilan: 0,
       guncellenen: 0,
+      tazelenen: 0,
       uyarilar: new Map(),
       durumYazimi: 0,
       rgYazilan: 0,
@@ -1819,6 +2055,7 @@ export async function gunlukTakip(env: Env, ab?: ArsivBaglami, simdi?: Date, dik
       hedefSonucu: new Map(),
       kalemOkunan: new Set(),
       sonGunOgeleri: null,
+      metinSirasi: null,
       gunIlk: null,
       gunSon: null,
       yetisildi: false,
@@ -1849,6 +2086,7 @@ async function ozetiYaz(c: Calisma): Promise<void> {
       gun_son: c.gunSon,
       istek: c.istek,
       guncellenen: c.guncellenen,
+      tazelenen: c.tazelenen,
       bekleyen: c.bekleyen.length,
       uyarilar,
       ...(c.eskiKalici === null ? {} : { kural: KURAL_SURUMU, eski_gunler: c.eskiKalici }),
@@ -1861,7 +2099,7 @@ async function ozetiYaz(c: Calisma): Promise<void> {
   } catch {
     yaz(c, "takip_kota_sayaci_hatasi");
   }
-  yaz(c, "takip_ozet", { istek: c.istek, guncellenen: c.guncellenen, uyari: c.uyarilar.size, uyarilar: adlar, bekleyen: c.bekleyen.length, gun_ilk: c.gunIlk, gun_son: c.gunSon });
+  yaz(c, "takip_ozet", { istek: c.istek, guncellenen: c.guncellenen, tazelenen: c.tazelenen, uyari: c.uyarilar.size, uyarilar: adlar, bekleyen: c.bekleyen.length, gun_ilk: c.gunIlk, gun_son: c.gunSon });
 }
 
 async function calistir(c: Calisma): Promise<void> {
@@ -1925,11 +2163,15 @@ async function calistir(c: Calisma): Promise<void> {
   c.yetisildi = sonGun !== null && sonGun >= c.dun;
   await bekleyenGunleriOku(c);
 
-  // Aşama B: Bedesten (kalan bütçe); Aşama C: kalem metni (artan bütçe)
+  // Aşama B: Bedesten (kalan bütçe; yönetmelik ve tebliğden önce Aşama C'yi de çağırır); Aşama C: kalem metninin kalanı (artan bütçe)
   await bedestenAsamasi(c);
   await kalemMetinleri(c);
-  if (sureBitti(c)) uyar(c, "takip_sure_bitti");
   await bekleyenYaz(c);
   await hatalarYaz(c);
   c.eskiKalici = c.eskiGunler;
+
+  // Kuyruk kalıcı olduktan sonra: tazelemenin hatası gecenin işini geri almaz
+  await tazele(c);
+  await hatalarYaz(c);
+  if (sureBitti(c)) uyar(c, "takip_sure_bitti");
 }

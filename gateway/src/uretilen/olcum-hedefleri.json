@@ -203,6 +203,12 @@
       "method": "GET",
       "url": "https://www.mevzuat.gov.tr/anasayfa/MevzuatFihristDetayIframe?MevzuatTur=1&MevzuatNo=6698&MevzuatTertip=5"
     },
+    "mevzuat_gov_metin_yonetmelik": {
+      "kimlik": "mevzuat_gov_metin_yonetmelik",
+      "kova": "cumhurbaskanligi",
+      "method": "GET",
+      "url": "https://www.mevzuat.gov.tr/anasayfa/MevzuatFihristDetayIframe?MevzuatTur=7&MevzuatNo=20237&MevzuatTertip=5"
+    },
     "kaysis_ana": {
       "kimlik": "kaysis_ana",
       "kova": "cumhurbaskanligi",

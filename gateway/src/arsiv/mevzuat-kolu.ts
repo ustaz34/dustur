@@ -419,14 +419,14 @@ export type ArsivMevzuatSecenegi = { imlecSha?: string | null; butceMs?: number 
 export type ArsivAyiklamasi = { tam: string; sonuc: BulunanMadde };
 
 /**
- * Arşivden mevzuat okumasının sonucu. `bulundu`: sunulacak metin (tam kanun ya da ayıklanan madde), künye (`kaynak_kolu`, `alinma_zamani`, `tamlik` dolu) ve madde istendiyse `ayiklama`. Diğerleri sunulmaz:
+ * Arşivden mevzuat okumasının sonucu. `bulundu`: sunulacak metin (tam kanun ya da ayıklanan madde), künye (`kaynak_kolu`, `alinma_zamani`, `tamlik` dolu), metnin geldiği `kaynak` ve madde istendiyse `ayiklama`. Diğerleri sunulmaz:
  * `yok` kayıt yok; `kismi` kayıt var ama tam kanun isteğine uygun değil; `madde_yok` kayıt var, madde arşiv metninde bulunamadı (KANIT DEĞİL); `seri_belirsiz` kayıtta kanun serisi (tertip) doğrulanamadı ya da
  * numarayı iki seri taşıyor ve arşivde yalnız 1960 öncesindeki var (hangisinin istendiği bilinmez);
  * `ortak_numara` Kanun dışı türde numaranın arşivdeki kayıtlarından (`adlar`) hangisinin istendiği bilinmiyor: birden çoklar ya da canlı listedeki kayıt (`kayit`) değiller;
  * `imlec_uyusmadi` imleç başka bir kopyaya ait; `hata` arşiv okunamadı (sebep: `arsiv` kaynak sağlığına katılmaz).
  */
 export type ArsivMevzuatSonucu =
-  | { tur: "bulundu"; kunye: MevzuatKunye; metin: string; ham_sha256: string; ayiklama: ArsivAyiklamasi | null }
+  | { tur: "bulundu"; kunye: MevzuatKunye; kaynak: string; metin: string; ham_sha256: string; ayiklama: ArsivAyiklamasi | null }
   | { tur: "yok" }
   | { tur: "kismi" }
   | { tur: "madde_yok" }
@@ -505,7 +505,7 @@ async function arsivMevzuatGetirIc(ab: ArsivBaglami, h: ArsivMevzuatHedefi, sece
       ...(zaman === null ? {} : { alinma_zamani: zaman }),
       tamlik: b.tamlik,
     };
-    return { tur: "bulundu", kunye, metin, ham_sha256: sha, ayiklama };
+    return { tur: "bulundu", kunye, kaynak: b.kaynak, metin, ham_sha256: sha, ayiklama };
   } catch (e) {
     if (e instanceof CagriBitti) throw e;
     try {

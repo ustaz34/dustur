@@ -29,8 +29,8 @@
 // Hedef tür: `tr://kanun/…` (ve `mevzuat_no` girdisi) Kanun'dur; `tr://yonetmelik|teblig|cbk|khk/<mevzuat_no>[/m<madde>]` Task 6'da eklendi. Kanun dışı türlerde adım 1 numarayı tür
 // kodlarıyla (`mevzuat-turleri.ts` `HEDEF_TUR_KODLARI`; `yonetmelik` dört Bedesten türüdür) birlikte arar (aynı numara farklı türlerde bulunabilir: KHK 375 / Kanun 375).
 // mevzuat.gov.tr yedeği kanun dışı türlerde BAŞLIK ARAMASI YAPMAZ: Bedesten künyesinin kendi koordinatları (tür kodunun
-// sayısal karşılığı, tertip, numara; mevzuat.gov.tr `MevzuatTur`/`MevzuatTertip`/`MevzuatNo` ile aynıdır) doğrudan `metin`e verilir. Bu yol canlıda ÖLÇÜLMEDİ (Task 6 yalnız Bedesten
-// türlerini ölçtü); tertip yoksa ya da numara `GOV_METIN_NO_AZAMI_HANE` (9) haneyi aşarsa denenmez ve sonuç `kaynak_erisilemedi` olur (`govYedekKoordinati`). 9 hane, ölçülen en uzun yönetmelik numarasıdır (200915478) ve
+// sayısal karşılığı, tertip, numara; mevzuat.gov.tr `MevzuatTur`/`MevzuatTertip`/`MevzuatNo` ile aynıdır) doğrudan `metin`e verilir. Bu yol canlıda yalnız yönetmelikte (`KKY`) ölçüldü
+// (28 Aralık 2026, `guncel-metin.ts`); tertip yoksa ya da numara `GOV_METIN_NO_AZAMI_HANE` (9) haneyi aşarsa denenmez ve sonuç `kaynak_erisilemedi` olur (`govYedekKoordinati`). 9 hane, ölçülen en uzun yönetmelik numarasıdır (200915478) ve
 // BU PROJENİN `metin` istek sözleşmesinin sınırıdır (mevzuat.gov.tr'nin ölçülmüş sınırı değil; bkz. `GOV_METIN_NO_AZAMI_HANE`); ölçülen 8 haneli (20112226) ve 9 haneli numaralar için yedek denenir.
 // Dört yönetmelik kodunun (`YONETMELIK`, `CB_YONETMELIK`, `KKY`, `UY`) TEK `mevzuatTurList` isteğinde birlikte gönderilmesi de ölçülmedi (en çok iki kod birlikte ölçüldü):
 // docs/olcum/2026-12-mevzuat-turleri.json `dogrulanmadi`; canlı denemede (plan Task 10 Adım 2) dört koddan birer numara sınanır.
@@ -54,6 +54,12 @@
 // türde `metin_eski_olabilir` taşır.
 // Kaynak kurum yönetmeliklerini ve tebliğleri hiç güncel tutmuyor (listelerinin kök tarihi yalnız toplu yükleme günleri: 2/3/2023, 6/4/2023, 13/5/2025), Cumhurbaşkanı yönetmeliğinde de değişiklik eksik kalabiliyor (200713012):
 // bunların metni her yolda `metin_eski_olabilir` taşır. Not, metne işlenmiş son değişikliğin gününü söyler (`metin-tarihi.ts`).
+// Bu yüzden yönetmelik ve tebliğde mevzuat.gov.tr'nin metni Bedesten'inkiyle BİRLİKTE istenir (`govMetniIste`; en çok `YEDEK_AZAMI_MS` beklenir, geç gelen yanıt da 12 saat saklanır) ve `guncel-metin.ts` seçer (`metniSec`). ÖLÇÜLDÜ
+// (28 Aralık 2026): 20237 Bedesten'de 10/8/2024-32628'de kalmış, mevzuat.gov.tr'de 24/5/2025-32909 da işlenmiş.
+//   - mevzuat.gov.tr seçilirse madde, `sorgu`, `depth`, imleç ve arşive yazma o metinle yürür; künye Bedesten'indir. Metnin kaynağını «metin mevzuat.gov.tr'den alındı» notu söyler, `bedesten_metin_servisi_yok` düşmez.
+//   - Bedesten'inki kalırsa nedeni nottadır. mevzuat.gov.tr okunamadıysa o metin arşivdeki kaydın yerine geçmez (kayıt mevzuat.gov.tr'den alınmış daha yeni metin olabilir) ve onda bulunmayan maddeye «yok» denmez.
+//   - Sayfanın başlığı aranan mevzuatın adı değilse (`ayniMevzuatMi`) metin kullanılmaz. Başında «yürürlükten kaldırılmıştır» yazıyorsa söz nota geçer, hangi metin dönerse dönsün.
+//   - Kanun, KHK, CBK ve mülga mevzuatta ek istek gitmez.
 //
 // Tek 50 sn bütçesi altında ardışık adımlar; her adım `kaynaklar_durumu`na yazılır (`bedesten`/`mevzuat_gov` girişleri adım sırasıyla; adımın adı
 // `sorgu_yorumu.notlar`ta `adim: <kaynak>.<islem> …`). Bedesten adımları aynı gün okunmuş yanıtı önbellekten alır (`kaynak-onbellek.ts`; not alınma anını taşır) ve önbellekle yalnız BULUNAN verilir: sonuç `sonuc_var`
@@ -82,8 +88,10 @@
 //      Liste de vermiyorsa tam metinde bulunan ama kanunun sırasına oturmayan madde (alıntı ya da eklenmiş başka düzenleme) `eslesme_belirsiz` ile döner.
 //      Önekli maddenin (ek, geçici, muvakkat, mükerrer) listede düğümü yoktur: liste sorulmaz, yalnız tam metinden alınır (`onekli-madde.ts`).
 //   4. Bedesten'in tam metni alınamadıysa ve liste de maddeyi vermiyorsa: mevzuat.gov.tr `ara(ifade=kanun adı, tur=1)` → kayıt (`tur`, `tertip`) → `metin` → (madde varsa) aynı ayıklama. `bedesten_metin_servisi_yok` uyarısı YALNIZ
-//      burada eklenir: metnin mevzuat.gov.tr'den geldiğini yalnız o söyler (künye hep Bedesten'indir; `scripts/kural-dogrula/kapi.mjs` buna dayanır).
-//   5. `fikra` (ya da tr_uri'deki fıkra/bent): madde metninin tamamı döner + `fikra_duzeyi_desteklenmiyor`.
+//      burada eklenir (künye hep Bedesten'indir; `scripts/kural-dogrula/kapi.mjs` metnin kaynağını bu uyarıdan ya da «metin mevzuat.gov.tr'den alındı» notundan anlar). Yönetmelik ve tebliğde metin 2. adımda istenmiştir,
+//      ikinci kez istenmez; adı doğrulanırsa listeden önce gelir, doğrulanmazsa (`ayniMevzuatMi`) listeden sonra ve `eslesme_belirsiz` ile döner.
+//   5. `fikra` (ya da tr_uri'deki fıkra/bent): madde metninin tamamı döner, not istenen fıkranın (bendin) metnini verir (`fikra.ts`). Numaralı maddede o fıkra yoksa `fikra_yok` + son fıkranın numarası; fıkralar kesin
+//      ayrılamıyorsa (numarasız madde, bozuk sıra, mülga belge) `fikra_duzeyi_desteklenmiyor` + nedeni. Metin eski olabiliyorsa (`metin_eski_olabilir`, önbellek, arşiv) olmayan fıkranın sonradan eklenmiş olabileceği söylenir.
 //   6. `gerekce=true`: `gerekce_id` doluysa Bedesten `gerekce_getir` ayrı `Belge` (rol `gerekce`); boşsa nota "gerekçe kaydı yok". Gerekçe hatalıysa ana belge kalır
 //      (hata `kaynaklar_durumu`nda). Gerekçe de aynı `depth`/`sorgu`/`max_tokens` ile indirgenir (bir kanunun gerekçesi yüzlerce KB olabilir); `depth` yazılmadıysa
 //      gerekçede yalnız `sorgu`ya bakılır: tek madde istemek gerekçenin tamamını istemek değildir (not düşer).
@@ -138,10 +146,12 @@ import {
   type FederasyonManifesti,
   type ParcaSonuclari,
   type PlanOgesi,
+  type TekSonuc,
 } from "../federasyon";
 import { adliKonu, kanununAdiMi, type AdliKonu, type OburKanun } from "../adli-konu";
 import { belgeTamligi, GOVDE_RESIM_NOTU, GOVDE_RESIM_UYARISI, govdeEksikMi } from "../govde-resim";
-import { yanitsizlikNotu } from "../bekci-reddi";
+import { bekciReddi, yanitsizlikNotu } from "../bekci-reddi";
+import { ayniMevzuatMi, govMetinGovdesi, guncelTutulmuyorMu, kaldirilmaSozu, metinSec, type MetinSecimi } from "../guncel-metin";
 import { KANUN_ADLARI, ONCEKI_KANUNLAR } from "../kanun-adlari";
 import { alinmaYaz, canlidan, yanitOnbellegi } from "../kaynak-onbellek";
 import { kunyeKaydet } from "../kunye-onbellek";
@@ -160,6 +170,7 @@ import { gecmisModulu } from "./gecmis-modulu";
 import type { Alinti } from "./alinti-tazeligi";
 import type { TakipDurumu } from "./mevzuat-takip-govde";
 import { dipnotBlogu, dipnotlariBul, dipnotluMetin, type DipnotSonucu } from "./dipnot";
+import { fikraNotu } from "./fikra";
 import { baslikOlabilir, duzImleriAyracla, kenarBasligi, sonrakiBasliklariAt } from "./kenar-basligi";
 import {
   adresMaddesi,
@@ -181,7 +192,7 @@ import {
   type MaddeBasligi,
   type MaddeNo,
 } from "./madde-ayikla";
-import { gunYaz, kanunSonDegisikligi, metinTarihiNotu } from "./metin-tarihi";
+import { arsivTarihiNotu, GOV_METNI_SOZU, guncelMetinNotu, gunYaz, kanunSonDegisikligi, metinTarihiNotu } from "./metin-tarihi";
 import { mulgaMaddesi, yalnizMulga } from "./mulga-metin";
 import { neredenli } from "./nereden-zarfi";
 import { kanundakiNo, onekliNotlari, onekliYokNotu, yanittakiNo, yazimFarki, yokluguKanitlanabilir } from "./onekli-madde";
@@ -301,7 +312,7 @@ export const MevzuatGetirGirdisi = z
         'Madde numarası, örn. "5", "5/A" ya da "53/Ç" (53/C başka maddedir). Ek, geçici ve mükerrer madde adıyla yazılır: "ek 4", "geçici 3", "mükerrer 20/B"; yalnız "3" yazılırsa Madde 3 döner. ' +
           "Verilirse maddenin tamamı döner; verilmezse sorguyla ilgili maddeler ya da içindekiler (bkz. depth).",
       ),
-    fikra: z.number().int().min(1).max(99).optional().describe("Fıkra numarası. Fıkra düzeyi desteklenmez: madde metninin tamamı döner (fikra_duzeyi_desteklenmiyor uyarısı)."),
+    fikra: z.number().int().min(1).max(99).optional().describe("Fıkra numarası. Maddenin tamamı döner, not o fıkranın metnini verir; numaralı maddede yoksa fikra_yok uyarısı gelir. Fıkraları numarasız maddede (ör. 6098) sayım kesin değildir: fikra_duzeyi_desteklenmiyor."),
     gerekce: z.boolean().optional().describe("true ise (ve gerekçe kaydı varsa) gerekçe ayrı belge olarak eklenir. devam_imleci ile birlikte verilirse imleç gerekçeye uygulanır."),
     ...DerinlikAlanlari,
     nereden: Nereden,
@@ -591,6 +602,13 @@ const darSorguNotu = (numarayla: boolean): string =>
 const AZAMI_ISTEK = 3;
 /** Yedek mevzuat.gov.tr araması en çok bu kadar beklenir (kovanın 3 sn aralığı + ölçülen 0,7 sn yanıt sığar). */
 const YEDEK_AZAMI_MS = 10_000;
+/**
+ * Yönetmelik ve tebliğin mevzuat.gov.tr isteği yanıttan sonra da sürer, geç gelen metin saklanır: sonraki okuma onu istek göndermeden bulur. En çok bu kadar yaşar: yanıt en erken 10. saniyede döner, `waitUntil` işi
+ * yanıttan sonra 30 saniye yaşatır (belgelenen sınır, burada ölçülmedi).
+ */
+const GOV_ISTEK_AZAMI_MS = 40_000;
+/** Bekçinin sırasında bundan çok bekleyecek istek hiç gitmez: yanıtı saklanamadan süresi dolardı, siteye boşuna istek olurdu. */
+const GOV_SIRA_AZAMI_MS = 30_000;
 /** Numara isteği hep ilk sayfayı en büyük boyutla ister: ad denetimi ve sıra aynı numaralı bütün türleri görmelidir. Ajanın sayfası yerelde dilimlenir. */
 const NUMARA_SAYFASI: Sayfalama = { sayfa: 1, boyut: BEDESTEN_AZAMI_BOYUT };
 /** Kendi numarasıyla anılan türler (mülga kaydın eski türü bilinmez). `tur` süzgeci hiçbirini içermiyorsa ifadedeki numara dayanak kanunundur. */
@@ -1942,8 +1960,8 @@ class Gidis {
   madde: string | null = null;
   /** Bulunan maddenin kanundaki yazımı (`kanundakiNo`); yanıttaki adından ayrılabilir (`8/İ` istendi, kanunda `8/I`). */
   kanundaki: MaddeNo | null = null;
-  /** İstenen maddenin çıkmadığı canlı tam metinler: arşive yazılıp yazılmayacakları arşive bakılınca bilinir (`mevzuatGetirZarfi`). `tarandi`: metin tarandı ve madde bulunamadı. */
-  readonly bekleyenler: { ana: Ana; kunye: MevzuatKunye; tarandi: boolean }[] = [];
+  /** İstenen maddenin çıkmadığı canlı tam metinler: arşive yazılıp yazılmayacakları arşive bakılınca bilinir (`mevzuatGetirZarfi`). `tarandi`: metin tarandı ve madde bulunamadı. `yalnizHam`: bkz. `tamMetniArsivle`. */
+  readonly bekleyenler: { ana: Ana; kunye: MevzuatKunye; tarandi: boolean; yalnizHam: boolean }[] = [];
   /** Kaynaktan gelip arşive gidecek belgeler (`hamArsivle`). Geçiş tutulursa gönderilir (`mevzuatGetirZarfi`): atılan geçişin belgesini canlı geçiş yeniden kullanır. */
   readonly arsivlik: { kaynak: string; kimlik: string; ham: Belge; arsiv: ArsivNiyeti | null }[] = [];
   /** Arşivdeki kayıt istenen maddeyi taşıyor (ya da taşımadığı bilinmiyor): bu istekte ezilmez. */
@@ -2005,8 +2023,9 @@ class Gidis {
 /**
  * Dönecek metin. Ya mevzuatın tam metnindendir (`tamMetin`: kaynağın verdiği bütün metin) ya da Bedesten'in madde listesinden (`liste`; `baski`: listenin yazıldığı gün, kaynak vermediyse `null`).
  * `maddeMetni`: tek madde istendiyse maddenin dipnotları eklenmemiş metni. `onbellekten`: tam metin yanıt önbelleğinden geldi; aranan madde onda yoksa bu bir bulgu değildir (`mevzuatGetirZarfi`).
+ * `guncelNot`: metin, iki kaynaktan seçilen mevzuat.gov.tr metnidir (`metniSec`). `kanitDegil`: metin eski ya da başka belge olabilir; içinde bulunmayan maddeye «yok» denmez.
  */
-type Ana = { kaynak: string; kimlik: string; belge: Belge; tamMetin?: string; liste?: { baski: string | null }; maddeMetni?: string; onbellekten?: boolean };
+type Ana = { kaynak: string; kimlik: string; belge: Belge; tamMetin?: string; liste?: { baski: string | null }; maddeMetni?: string; onbellekten?: boolean; guncelNot?: string; kanitDegil?: boolean };
 
 /**
  * `parcalariCalistir` ile TEK arama/ağaç çağrısı; adım kaydedilir. Parça `parcaKarari` ile (zarflariBirlestir kuralı: engel, bozuk kanarya, tavan,
@@ -2047,7 +2066,11 @@ async function belgeAdimi(
     gidis.adim(kaynak, islem, { tamam: false, sebep: "ayristirma", ayrinti: "gecersiz_kimlik" });
     return null;
   }
-  const r = await tekCagri(ctx, butce, kaynak, islem, govde);
+  return belgeSonucu(gidis, kaynak, islem, await tekCagri(ctx, butce, kaynak, islem, govde));
+}
+
+/** Tek `Belge` döndüren çağrının yanıtı; adım kaydedilir. */
+function belgeSonucu(gidis: Gidis, kaynak: string, islem: string, r: TekSonuc): { belge: Belge; onbellekten: boolean } | null {
   if (!r.tamam) {
     gidis.adim(kaynak, islem, r);
     return null;
@@ -2077,10 +2100,11 @@ async function hamArsivle(ctx: FederasyonBaglami, kaynak: string, kimlik: string
 /**
  * Kanunun canlı tam metni (madde istenmiş olsa da kaynaktan gelen belge kanunun tamamıdır) arşive gider. İstenen madde çıkmadıysa bekletilir: arşivdeki kopya maddeyi taşıyorsa yeni metin onu ezmemelidir, yoksa ikinci
  * sayfa ve yinelenen istek aynı yanıtı alamaz.
+ * `yalnizHam`: metin mevzuatın eski ya da başka bir metni olabilir (mevzuat.gov.tr okunamadı, sayfa doğrulanmadı): arşivde duran yenisinin yerine geçmesin.
  */
-function tamMetniArsivle(gidis: Gidis, ana: Ana, kunye: MevzuatKunye, sonuc: YedekSonucu): void {
-  if (sonuc.tur === "yok") gidis.bekleyenler.push({ ana, kunye, tarandi: sonuc.tarandi === true });
-  else gidis.arsivlik.push({ kaynak: ana.kaynak, kimlik: ana.kimlik, ham: ana.belge, arsiv: { kunye, tamlik: belgeTamligi(ana.belge) } });
+function tamMetniArsivle(gidis: Gidis, ana: Ana, kunye: MevzuatKunye, sonuc: YedekSonucu, yalnizHam = false): void {
+  if (sonuc.tur === "yok") gidis.bekleyenler.push({ ana, kunye, tarandi: sonuc.tarandi === true, yalnizHam });
+  else gidis.arsivlik.push({ kaynak: ana.kaynak, kimlik: ana.kimlik, ham: ana.belge, arsiv: yalnizHam ? null : { kunye, tamlik: belgeTamligi(ana.belge) } });
 }
 
 /** Ağaçtaki düz numaralı düğümler (önekli maddenin düğümü yoktur, ağaç onun için sorulmaz), ağaç sırasıyla (madde sırası değildir, bkz. `dugumSec`); `madde_no` biçimleri `maddeNoCoz` ile (ve baştaki "Madde" sözcüğü atılarak) normalleştirilir. */
@@ -2304,6 +2328,7 @@ async function tamMetindenMadde(gidis: Gidis, tam: Ana, hedef: MaddeHedefi, bozu
   const sonMadde = s.sonMadde === null || (agactaki === null && !yalnizMetinden) ? null : Math.max(agactaki ?? 0, s.sonMadde);
   if (istenen.harf !== "") gidis.notlar.push("harfli maddenin olmadığı söylenemez: madde ağacı harfli maddelerin çoğunu göstermez, metinde başlığı tanınmamış olabilir");
   else if (sonMadde !== null && Number(istenen.sayi) <= sonMadde) gidis.notlar.push(`${mevzuatin} son maddesi ${sonMadde}: aradaki bir maddenin olmadığı söylenemez, başlığı tanınmamış olabilir`);
+  else if (tam.kanitDegil === true) gidis.notlar.push(`okunan metin güncel olmayabilir: madde ${hedef.madde} sonradan eklenmiş olabilir, olmadığı söylenemez`);
   else if (sonMadde !== null && !bozuk && !govdeEksikMi(tam.belge)) {
     const taranan = yalnizMetinden ? `${kaynakAdi} metni tarandı; madde ağacı boş, metin ${mevzuatin} yürütme maddesiyle bitiyor` : `Bedesten madde ağacı ve ${kaynakAdi} metni tarandı`;
     gidis.notlar.push(`madde ${hedef.madde} hiçbir kaynakta bulunamadı (${taranan}): ${mevzuatin} son maddesi ${sonMadde}`);
@@ -2444,22 +2469,151 @@ async function govdenMetin(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, k
       return { tur: "yok" };
     }
     govKimlik = koordinat.kimlik;
-    gidis.notlar.push(`mevzuat.gov.tr yedeği künye koordinatlarıyla denendi (${govKimlik}); başlık araması ${HEDEF_TUR_ADLARI[tur]} türünde yapılmaz`);
+    gidis.notlar.push(koordinatNotu(govKimlik, tur));
   }
   const k = govKimligiCoz(govKimlik);
   if (k === null) {
     gidis.adim("mevzuat_gov", "metin", { tamam: false, sebep: "ayristirma", ayrinti: "gecersiz_kimlik" });
     return { tur: "yok" };
   }
-  const tam = (await belgeAdimi(ctx, butce, gidis, "mevzuat_gov", "metin", { tur: k.tur, no: k.no, tertip: k.tertip }, []))?.belge;
-  if (tam === undefined) return { tur: "yok" };
-  gidis.uyar("bedesten_metin_servisi_yok");
-  gidis.notlar.push(`metin mevzuat.gov.tr'den alındı (${govKimlik}); Bedesten metin servisi bu istek için kullanılamadı`);
+  const gelen = await belgeAdimi(ctx, butce, gidis, "mevzuat_gov", "metin", { tur: k.tur, no: k.no, tertip: k.tertip }, []);
+  if (gelen === null) return { tur: "yok" };
+  return yedekMetinden(ctx, gidis, govAnasi(govKimlik, gelen), kunye, hedef, govBozuk, async () => ({ sonuc: null, sonMadde })); // liste önceden soruldu
+}
 
-  const ana: Ana = { kaynak: "mevzuat_gov", kimlik: govKimlik, belge: tam, tamMetin: tam.metin };
-  const sonuc: YedekSonucu = madde === undefined ? { tur: "belge", ana } : await tamMetindenMadde(gidis, ana, { ...hedef, madde }, govBozuk, bugunAl(ctx), async () => ({ sonuc: null, sonMadde })); // liste önceden soruldu
-  tamMetniArsivle(gidis, ana, kunye, sonuc);
+const koordinatNotu = (kimlik: string, tur: MevzuatHedefTuru): string => `mevzuat.gov.tr yedeği künye koordinatlarıyla denendi (${kimlik}); başlık araması ${HEDEF_TUR_ADLARI[tur]} türünde yapılmaz`;
+
+const govAnasi = (kimlik: string, { belge, onbellekten }: { belge: Belge; onbellekten: boolean }): Ana => ({ kaynak: "mevzuat_gov", kimlik, belge, tamMetin: belge.metin, onbellekten });
+
+/** Sayfanın başı mevzuatın kaldırıldığını söylüyorsa söz nota olduğu gibi yazılır. Yalnız adı doğrulanmış sayfada çağrılır. */
+function kaldirilmayiSoyle(gidis: Gidis, { belge }: Ana): void {
+  const soz = kaldirilmaSozu(belge.metin);
+  if (soz !== null) gidis.notlar.push(`mevzuat.gov.tr'deki sayfanın başında yazıyor: «${soz}»`);
+}
+
+/**
+ * Bedesten'in metni alınamadı: istenen, mevzuat.gov.tr'nin metninden verilir. Yönetmelik ve tebliğde sayfanın o mevzuat olduğu denetlenir (`ayniMevzuatMi`): koordinat künyedendir, sayfa numara taşımaz.
+ * Madde o metinde çıkmayıp `agac`tan geldiyse dönen metin Bedesten'in listesindendir: `bedesten_metin_servisi_yok` ve kaynak notu yazılmaz.
+ */
+async function yedekMetinden(ctx: FederasyonBaglami, gidis: Gidis, gov: Ana, kunye: MevzuatKunye, hedef: MetinHedefi, bozuk: boolean, agac: () => Promise<AgacBulgusu>): Promise<YedekSonucu> {
+  const { madde } = hedef;
+  const ikinciMetin = guncelTutulmuyorMu(kunye);
+  const kuskulu = ikinciMetin && !ayniMevzuatMi(kunye.ad, gov.belge.metin);
+  const ana: Ana = kuskulu ? { ...gov, kanitDegil: true } : gov;
+  // Kaynağı söyleyenler sonuç belli olunca, ama önceden bildirilenlerin hemen arkasına yazılır.
+  const [uyariYeri, notYeri] = [gidis.uyarilar.length, gidis.notlar.length];
+  if (kuskulu) {
+    gidis.uyar("eslesme_belirsiz");
+    gidis.notlar.push(`${KULLANILMAMA_NEDENI.dogrulanamadi}: başlığı ${kayitAdi(kunye)} değil, resmi_link ile doğrulayın`);
+  } else if (ikinciMetin) kaldirilmayiSoyle(gidis, gov);
+  let listeden = false;
+  const listeyeSor = async (): Promise<AgacBulgusu> => {
+    const bulgu = await agac();
+    listeden = bulgu.sonuc !== null;
+    return bulgu;
+  };
+  const sonuc: YedekSonucu = madde === undefined ? { tur: "belge", ana } : await tamMetindenMadde(gidis, ana, { ...hedef, madde }, bozuk, bugunAl(ctx), listeyeSor);
+  if (listeden) {
+    gidis.uyar("eslesme_belirsiz");
+    gidis.notlar.push(`madde ${madde} mevzuat.gov.tr'deki güncel metinde bulunamadı, Bedesten'in madde listesinden alındı: kaldırılmış ya da numarası değişmiş olabilir`);
+  } else {
+    if (!gidis.uyarilar.includes("bedesten_metin_servisi_yok")) gidis.uyarilar.splice(uyariYeri, 0, "bedesten_metin_servisi_yok");
+    gidis.notlar.splice(notYeri, 0, `${GOV_METNI_SOZU} (${gov.kimlik}); Bedesten metin servisi bu istek için kullanılamadı`);
+  }
+  tamMetniArsivle(gidis, ana, kunye, sonuc, kuskulu);
   return sonuc;
+}
+
+/** Bedesten'in metniyle birlikte istenen mevzuat.gov.tr metni ya da neden alınamadığı. `soruldu`: istek gitti (ya da gitmesi gerekiyordu), yanıtı alınamadı; künyede koordinat yoksa hiç sorulamaz. */
+type GovMetni = { ana: Ana } | { neden: string; soruldu: boolean };
+
+/**
+ * Kaynağın güncel tutmadığı türlerde (`guncel-metin.ts`) mevzuat.gov.tr metninin isteği; öbür türlerde `null`, istek gitmez. Bedesten'in metni beklenmeden gönderilir, en çok `YEDEK_AZAMI_MS` beklenir. Dönen işlev
+ * yanıtı bekler ve adımı kaydeder; hiç fırlatmaz (`tekCagri`).
+ *
+ * Beklemenin süresi ile isteğin ömrü ayrıdır. Kova ortaktır ve üç saniyede bir istek alır: koşut okumada dördüncü yönetmelikten sonrası 10 saniyeyi sırada geçirir. O yanıt atılsaydı siteye yine istek gider, aynı
+ * yönetmelik her okumada eski dönerdi. İstek arka planda sürer (`GOV_ISTEK_AZAMI_MS`) ve yanıtı önbelleğe yazılır; arka plan yoksa (`ctx.arkaPlan`) beklemeyle birlikte biter.
+ * Bir kez süresinde yanıt vermediyse aynı çağrıda (numarayı taşıyan öbür kayıtlar, canlı geçiş) yeniden sorulmaz.
+ */
+function govMetniIste(ctx: FederasyonBaglami, butce: Butce, kunye: MevzuatKunye): ((gidis: Gidis) => Promise<GovMetni>) | null {
+  if (!guncelTutulmuyorMu(kunye)) return null;
+  const govde = govMetinGovdesi(kunye);
+  if (govde === null) {
+    const k = govYedekKoordinati(kunye.tur, kunye.tertip, numaraNormal(kunye.mevzuat_no));
+    return async () => ({ neden: `sorulamadı, ${"engeller" in k ? k.engeller.join("; ") : "künyenin numarası okunamadı"}`, soruldu: false });
+  }
+  const kimlik = `mevzuat_gov:${govde.tur}.${govde.tertip}.${govde.no}`;
+  const yanitsizlar = ctx.yanitOnbellegi?.istek.yanitsizlar;
+  if (yanitsizlar?.has("mevzuat_gov") === true) return async () => ({ neden: "bu çağrıda daha önce yanıt vermedi, yeniden sorulmadı", soruldu: true });
+  const simdi = saatAl(ctx).simdi();
+  const kisa = yeniButce({ ...ctx, sonAn: Math.min(butce.bitis, simdi + YEDEK_AZAMI_MS) });
+  const uzun = ctx.arkaPlan === undefined ? kisa : yeniButce({ ...ctx, sonAn: simdi + GOV_ISTEK_AZAMI_MS });
+  const istek = tekCagri(ctx, uzun, "mevzuat_gov", "metin", govde, GOV_SIRA_AZAMI_MS).finally(() => uzun.birak());
+  if (ctx.arkaPlan !== undefined) void arkaPlanda(ctx, () => istek, "onbellek_hatasi");
+  const yanit = Promise.race([istek, kisa.doldu.then(() => null)]).finally(() => kisa.birak());
+  return async (gidis) => {
+    const r = (await yanit) ?? SURESI_DOLDU;
+    const gelen = belgeSonucu(gidis, "mevzuat_gov", "metin", r);
+    if (gelen !== null) return { ana: govAnasi(kimlik, gelen) };
+    if (r.tamam) return { neden: "okunamadı (ayristirma)", soruldu: true };
+    if (kisa.bitti && !butce.bitti) {
+      yanitsizlar?.add("mevzuat_gov");
+      return { neden: `${YEDEK_AZAMI_MS / 1000} saniyede yanıt vermedi, biraz sonra yeniden okunabilir`, soruldu: true };
+    }
+    return { neden: GOV_RET_NEDENI[bekciReddi(r) ?? ""] ?? `okunamadı (${r.sebep})`, soruldu: true };
+  };
+}
+const SURESI_DOLDU: TekSonuc = { tamam: false, sebep: "zaman_asimi", ayrinti: "arac_butcesi" };
+/** İstek siteye hiç gitmediyse nedeni (`bekciReddi`). */
+const GOV_RET_NEDENI: Readonly<Record<string, string>> = {
+  istek_payi: "bu toplu çağrıda istenemedi, ayrı bir çağrıda okunabilir",
+  kuyruk_dolu: "istek sırası dolu, biraz sonra yeniden okunabilir",
+};
+
+const KULLANILMAMA_NEDENI: Readonly<Record<Exclude<MetinSecimi["neden"], "yeni" | "ayni">, string>> = {
+  dogrulanamadi: "sayfa bu mevzuatın olduğunu göstermedi",
+  kisa: "sayfa eksik göründü",
+  eski: "eldeki metin daha yeni",
+  gunsuz: "sayfada değişiklik günü yok, eldeki metinde var: hangisinin yeni olduğu bilinmiyor",
+};
+
+/** İstenen madde bu tam metinden, kanunun sırasına oturarak alınabiliyor mu? */
+function maddeyiTasiyor({ belge }: Ana, madde: string): boolean {
+  const s = tamMetindenAyikla(belge.metin, madde);
+  return s.tur === "bulundu" && (!s.siraDisi || maddeNoCoz(madde)!.onek !== "");
+}
+
+/**
+ * Yönetmelik ve tebliğde iki metinden hangisi okunacak (`metinSec`; kuşkuda Bedesten'inki). Kararın nedeni nottadır. İki ayrık durumda da Bedesten'inki okunur:
+ *   - İstenen madde yalnız ondadır: yeni metinde kaldırılmış ya da numarası değişmiş olabilir (`eslesme_belirsiz`).
+ *   - `imlecSha` (devam imlecinin özeti) onundur: ilk sayfa mevzuat.gov.tr okunamadığı için ondan verilmişti, kalanı başka metinden gelemez.
+ */
+async function metniSec(ctx: FederasyonBaglami, gidis: Gidis, kunye: MevzuatKunye, hedef: MetinHedefi, bedesten: Ana, gov: GovMetni, imlecSha: string | null): Promise<{ ana: Ana; yalnizHam: boolean }> {
+  const { madde } = hedef;
+  const bugun = bugunAl(ctx);
+  const kalir = (neden: string, o: { kanitDegil: boolean; yalnizHam: boolean }): { ana: Ana; yalnizHam: boolean } => {
+    gidis.notlar.push(`mevzuat.gov.tr'deki metin kullanılmadı: ${neden}`);
+    return { ana: { ...bedesten, kanitDegil: o.kanitDegil }, yalnizHam: o.yalnizHam };
+  };
+  if (!("ana" in gov)) return kalir(gov.neden, { kanitDegil: true, yalnizHam: gov.soruldu });
+  const secim = metinSec(kunye.ad, bedesten.belge.metin, gov.ana.belge.metin, bugun);
+  if (secim.neden !== "dogrulanamadi") kaldirilmayiSoyle(gidis, gov.ana);
+  if (secim.neden !== "yeni" && secim.neden !== "ayni") return kalir(KULLANILMAMA_NEDENI[secim.neden], { kanitDegil: secim.neden !== "eski", yalnizHam: false });
+  const guncel: Ana = { ...gov.ana, guncelNot: guncelMetinNotu(gov.ana.kimlik, secim) };
+  if (madde !== undefined && !maddeyiTasiyor(guncel, madde) && maddeyiTasiyor(bedesten, madde)) {
+    gidis.uyar("eslesme_belirsiz");
+    gidis.notlar.push(`madde ${madde} mevzuat.gov.tr'deki metinde bulunamadı, Bedesten'deki kopyadan alındı: kaldırılmış ya da numarası değişmiş olabilir`);
+    return { ana: bedesten, yalnizHam: true };
+  }
+  if (imlecSha !== null) {
+    const ozeti = async (ana: Ana): Promise<string | null> => {
+      if (madde === undefined) return ana.belge.ham_sha256;
+      const s = await tamMetindenMadde(new Gidis(), ana, { ...hedef, madde }, false, bugun, async () => ({ sonuc: null, sonMadde: null }));
+      return s.tur === "belge" ? s.ana.belge.ham_sha256 : null;
+    };
+    if ((await ozeti(guncel)) !== imlecSha && (await ozeti(bedesten)) === imlecSha) return kalir("devam_imleci Bedesten'deki kopyanındır", { kanitDegil: true, yalnizHam: true });
+  }
+  return { ana: guncel, yalnizHam: false };
 }
 
 /** `govdenMetin`, iki isteği birlikte en çok `YEDEK_AZAMI_MS` beklenerek: sırada bekleyen arşiv kopyası asılı kalan kaynak yüzünden gecikmesin. */
@@ -2514,25 +2668,41 @@ async function agactanMadde(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, 
   return { ...yok, sonuc: await maddeBelgesi(gidis, ana, bulunan.metin, dipnotlariBul(bulunan.metin, belge.metin), "alınamadı") };
 }
 
-/** Ana metin (adım 2–4): Bedesten'in tam metni; madde ondan alınamıyorsa madde listesi; tam metin hiç alınamadıysa ve liste de vermiyorsa mevzuat.gov.tr. Mülga belgede liste sorulmaz (dosya başı). */
-async function anaMetin(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, kunye: MevzuatKunye, hedef: MetinHedefi): Promise<YedekSonucu> {
+/**
+ * Ana metin (adım 2–4): Bedesten'in tam metni; madde ondan alınamıyorsa madde listesi; tam metin hiç alınamadıysa ve liste de vermiyorsa mevzuat.gov.tr. Mülga belgede liste sorulmaz (dosya başı).
+ * Yönetmelik ve tebliğde mevzuat.gov.tr'nin metni birlikte istenir (`govMetniIste`): seçilirse her şey onunla yürür (`metniSec`), Bedesten'inki gelmezse yedek odur, ikinci kez istenmez.
+ */
+async function anaMetin(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, kunye: MevzuatKunye, hedef: MetinHedefi, imlecSha: string | null): Promise<YedekSonucu> {
   const { tur, madde } = hedef;
   const mevzuatId = kunye.kimlik.slice(BEDESTEN_MEVZUAT_ONEKI.length);
   if (!GECERLI_KIMLIK.test(mevzuatId)) {
     gidis.adim("bedesten", "mevzuat_id", { tamam: false, sebep: "ayristirma", ayrinti: "gecersiz_kimlik" });
     return govYedegi(ctx, butce, gidis, kunye, hedef, null);
   }
-  const gelen = await belgeAdimi(ctx, butce, gidis, "bedesten", "mevzuat_metni", { mevzuat_id: mevzuatId }, [mevzuatId]);
+  const bedesten = belgeAdimi(ctx, butce, gidis, "bedesten", "mevzuat_metni", { mevzuat_id: mevzuatId }, [mevzuatId]);
+  const govIstegi = govMetniIste(ctx, butce, kunye);
+  const gelen = await bedesten;
+  const gov = (await govIstegi?.(gidis)) ?? null;
   if (gelen === null) {
-    const agac = madde === undefined || tur === "mulga" || maddeNoCoz(madde)!.onek !== "" ? null : await agactanMadde(ctx, butce, gidis, kunye, mevzuatId, { ...hedef, madde });
-    return agac?.sonuc ?? govYedegi(ctx, butce, gidis, kunye, hedef, agac?.sonMadde ?? null);
+    const listeden = async (): Promise<AgacBulgusu> =>
+      madde === undefined || tur === "mulga" || maddeNoCoz(madde)!.onek !== "" ? { sonuc: null, sonMadde: null } : agactanMadde(ctx, butce, gidis, kunye, mevzuatId, { ...hedef, madde });
+    if (gov === null || ("soruldu" in gov && !gov.soruldu)) {
+      const { sonuc, sonMadde } = await listeden();
+      return sonuc ?? govYedegi(ctx, butce, gidis, kunye, hedef, sonMadde);
+    }
+    if ("ana" in gov) gidis.notlar.push(koordinatNotu(gov.ana.kimlik, tur));
+    // Eldeki metin bu mevzuatınsa listeden önce gelir: liste eski olabilir.
+    if ("ana" in gov && ayniMevzuatMi(kunye.ad, gov.ana.belge.metin)) return yedekMetinden(ctx, gidis, gov.ana, kunye, hedef, false, listeden);
+    const agac = await listeden();
+    return agac.sonuc ?? ("ana" in gov ? yedekMetinden(ctx, gidis, gov.ana, kunye, hedef, false, async () => agac) : { tur: "yok" });
   }
-  const tam: Ana = { kaynak: "bedesten", kimlik: kunye.kimlik, belge: gelen.belge, tamMetin: gelen.belge.metin, onbellekten: gelen.onbellekten };
+  const bedestenAnasi: Ana = { kaynak: "bedesten", kimlik: kunye.kimlik, belge: gelen.belge, tamMetin: gelen.belge.metin, onbellekten: gelen.onbellekten };
+  const { ana: tam, yalnizHam } = gov === null ? { ana: bedestenAnasi, yalnizHam: false } : await metniSec(ctx, gidis, kunye, hedef, bedestenAnasi, gov, imlecSha);
   const sonuc: YedekSonucu =
     madde === undefined
       ? { tur: "belge", ana: tam }
       : await tamMetindenMadde(gidis, tam, { ...hedef, madde }, false, bugunAl(ctx), () => agactanMadde(ctx, butce, gidis, kunye, mevzuatId, { ...hedef, madde })); // Bedesten kanaryası `sonMadde`nin içindedir
-  tamMetniArsivle(gidis, tam, kunye, sonuc);
+  tamMetniArsivle(gidis, tam, kunye, sonuc, yalnizHam);
   return sonuc;
 }
 
@@ -2545,12 +2715,12 @@ const maddeCikmadi = (s: YedekSonucu): boolean => s.tur === "madde_yok" || (s.tu
  * İstenen metin, numarayı taşıyan kayıtlarda sırayla aranır: madde bir kayıtta yoksa sıradakine bakılır. Metni okunamayan kayıtta durulur: aranan madde onun olabilir, başka bir kanunun aynı numaralı maddesi onun yerine
  * verilmez. `numaraOrtak`: numarayı birden çok kanun taşıyor (bkz. `MaddeHedefi.adressiz`).
  */
-async function kayitlardaAra(ctx: FederasyonBaglami, butce: Butce, kayitlar: readonly MevzuatKunye[], hedef: MevzuatHedefi, numaraOrtak: boolean): Promise<Bakis[]> {
+async function kayitlardaAra(ctx: FederasyonBaglami, butce: Butce, kayitlar: readonly MevzuatKunye[], hedef: MevzuatHedefi, numaraOrtak: boolean, imlecSha: string | null): Promise<Bakis[]> {
   const bakislar: Bakis[] = [];
   for (const kunye of kayitlar) {
     const gidis = new Gidis();
     const adressiz = numaraOrtak && kanunMu(kunye) && kunye.tr_uri === null;
-    const sonuc = await anaMetin(ctx, butce, gidis, kunye, { tur: kaydinTuru(kunye, hedef.tur), no: hedef.no, madde: hedef.madde, adressiz });
+    const sonuc = await anaMetin(ctx, butce, gidis, kunye, { tur: kaydinTuru(kunye, hedef.tur), no: hedef.no, madde: hedef.madde, adressiz }, imlecSha);
     bakislar.push({ kunye, gidis, sonuc });
     if (!maddeCikmadi(sonuc)) break;
   }
@@ -2591,14 +2761,14 @@ const GUNCEL_TUTULMAYANLAR: ReadonlySet<MevzuatHedefTuru> = new Set(["yonetmelik
  * Dönen metnin tarihi, eldeki metinden (ek istek atılmaz). Listenin günü yalnız listeden dönen metin için söylenir: tam metnin günü o değildir (ÖLÇÜLDÜ: 1512'nin listesi 10/5/2023'te kalmış, tam metninde 16/7/2026
  * değişikliği var).
  */
-function metninTarihiniSoyle(gidis: Gidis, tur: MevzuatHedefTuru, { liste, tamMetin }: Ana, bugun: string): void {
+function metninTarihiniSoyle(gidis: Gidis, tur: MevzuatHedefTuru, { liste, tamMetin, guncelNot }: Ana, bugun: string): void {
   if (liste !== undefined) {
     gidis.uyar("metin_eski_olabilir");
     gidis.notlar.push(`madde kaynağın madde listesinden alındı; liste tam metinden eski olabilir${liste.baski === null ? "" : ` (baskı tarihi ${gunYaz(liste.baski)})`}`);
   }
   if (GUNCEL_TUTULMAYANLAR.has(tur)) {
     gidis.uyar("metin_eski_olabilir");
-    gidis.notlar.push(metinTarihiNotu(liste?.baski ?? null, tamMetin, bugun));
+    gidis.notlar.push(guncelNot ?? metinTarihiNotu(liste?.baski ?? null, tamMetin, bugun));
   } else if (tur !== "mulga" && tamMetin !== undefined) {
     const son = kanunSonDegisikligi(tamMetin, bugun);
     if (son !== null) gidis.notlar.push(`${tur === "kanun" ? "kanunun" : "mevzuatın"} tam metnine işlenmiş son değişiklik ${gunYaz(son)}`); // istenen maddenin günü sanılmasın
@@ -2767,7 +2937,7 @@ async function zincir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, g: Mev
   const belirsizMi = (donen: Belge["kunye"] | undefined): boolean => kayitlar.length > 1 && !(adresliler.length === 1 && adresliler[0] === donen);
 
   // 2–5. ana metin
-  const bakislar = gerekceDevam ? [] : await kayitlardaAra(ctx, butce, kayitlar, hedef, kayitlar.length > 1 || adas !== undefined);
+  const bakislar = gerekceDevam ? [] : await kayitlardaAra(ctx, butce, kayitlar, hedef, kayitlar.length > 1 || adas !== undefined, g.devam_imleci === undefined ? null : imlecShasi(g.devam_imleci));
   const son = bakislar.at(-1);
   const bulunan = son?.sonuc.tur === "belge" ? { kunye: son.kunye, ana: son.sonuc.ana } : null;
   const ana = bulunan?.ana ?? null;
@@ -2838,9 +3008,10 @@ async function zincir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, g: Mev
   }
 
   // 5. fıkra / bent
-  if (ana !== null && (hedef.fikra !== undefined || hedef.bent !== undefined)) {
-    gidis.uyar("fikra_duzeyi_desteklenmiyor");
-    gidis.notlar.push(`${hedef.bent === undefined ? "fıkra" : "fıkra/bent"} düzeyi desteklenmiyor: madde ${hedef.madde} metninin tamamı döndü`);
+  if (ana !== null) {
+    const f = istenenFikra(ana.maddeMetni ?? ana.belge.metin, hedef, { mulga: tur === "mulga", eksik: govdeEksikMi(ana.belge), eski: ana.onbellekten === true || gidis.uyarilar.includes("metin_eski_olabilir") });
+    if (f?.uyari != null) gidis.uyar(f.uyari);
+    if (f !== null) gidis.notlar.push(f.not);
   }
 
   // derinlik
@@ -2866,6 +3037,13 @@ async function zincir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, g: Mev
   }
   for (const u of [...derinlikUyarilari, ...(ana?.belge.uyarilar ?? []), ...(gerekce?.uyarilar ?? [])]) gidis.uyar(u);
   return bitir({ durum: "sonuc_var", belgeler, toplam: 1 });
+}
+
+/** İstenen fıkranın notu ve uyarısı (`fikra.ts`); fıkra istenmediyse `null`. Bent yalnız fıkrasıyla istenir (`tr://` dilbilgisi). `metin`: maddenin dipnotları eklenmemiş metni; `eski`: metin güncel olmayabilir. */
+function istenenFikra(metin: string, { madde, fikra, bent }: MevzuatHedefi, { mulga, eksik, eski }: { mulga: boolean; eksik: boolean; eski: boolean }): ReturnType<typeof fikraNotu> | null {
+  if (madde === undefined || fikra === undefined) return null;
+  const kusku = mulga ? "kaldırılmış mevzuatın belgesi maddenin yalnız değişen parçasını ya da birden çok eski metnini taşıyabilir" : eksik ? "metnin bir bölümü okunamamış olabilir" : null;
+  return fikraNotu(metin, { madde, fikra, ...(bent === undefined ? {} : { bent }) }, { kusku, eski });
 }
 
 /** `canli` zarfına arşiv notu/uyarısı/durumu ekler (durum ve sebep değişmez). */
@@ -2936,7 +3114,8 @@ async function arsivYedegi(ctx: FederasyonBaglami, gidis: Gidis, g: MevzuatGetir
       const ozut = ozutNotlari(secim, s.kunye, hedef.tur, hedef);
       const eskiyebilir = GUNCEL_TUTULMAYANLAR.has(hedef.tur);
       const uyari = [...canli.uyari, "bayat_veri", ...derinlikUyarilari, ...ozut.uyarilar];
-      if (hedef.fikra !== undefined || hedef.bent !== undefined) uyari.push("fikra_duzeyi_desteklenmiyor");
+      const fikra = istenenFikra(madde?.metin ?? s.metin, hedef, { mulga: false, eksik: false, eski: true });
+      if (fikra?.uyari != null) uyari.push(fikra.uyari);
       if (madde?.siraDisi === true || madde?.belirsiz === true) uyari.push("eslesme_belirsiz");
       const adressiz = eskiSeriKanunuMu(s.kunye);
       const adas = g.tr_uri !== undefined ? undefined : KAYNAKTA_ORTAK_NOLAR.has(hedef.no) ? "1960 öncesi" : adressiz && KAYNAKTA_OLMAYAN_ADAS.has(hedef.no) ? `${KAYNAKTA_OLMAYAN_ADAS.get(hedef.no)} tarihli` : undefined;
@@ -2949,9 +3128,9 @@ async function arsivYedegi(ctx: FederasyonBaglami, gidis: Gidis, g: MevzuatGetir
           : `canlı kaynaklardan alınamadı (${canli.sebep ?? "bilinmiyor"}): belge arşivden döndü (${s.kunye.kaynak_kolu ?? "arsiv_sicak"}, alinma_zamani ${s.kunye.alinma_zamani ?? "bilinmiyor"}); canlı kaynakça doğrulanmadı ve güncel olmayabilir`,
         ...(s.kunye.tamlik === "kismi" ? ["arşivdeki kayıt kısmi: yalnız istenen madde sunuldu; madde metni eksik ya da eski olabilir"] : []),
         ...(g.gerekce === true ? ["gerekçe arşivde tutulmaz: yalnız ana metin döndü"] : []),
-        ...(hedef.fikra !== undefined || hedef.bent !== undefined ? [`${hedef.bent === undefined ? "fıkra" : "fıkra/bent"} düzeyi desteklenmiyor: madde ${hedef.madde} metninin tamamı döndü`] : []),
+        ...(fikra === null ? [] : [fikra.not]),
         ...(adas === undefined ? [] : [`${hedef.no} numarasını ${adas} başka bir kanun da taşıyor; dönen metin: ${kisaAd(s.kunye.ad)}`]),
-        ...(eskiyebilir ? [metinTarihiNotu(null, s.ayiklama?.tam ?? s.metin, bugunAl(ctx))] : []),
+        ...(eskiyebilir ? [arsivTarihiNotu(s.kaynak, s.ayiklama?.tam ?? s.metin, bugunAl(ctx))] : []),
         ...(hedef.tur === "yonetmelik" ? [`${hedef.no} numaralı arşiv kaydı: «${kisaAd(s.kunye.ad)}»; aynı numarayı başka bir yönetmelik de taşıyabilir, adını denetleyin`] : []),
         ...(madde === null ? [] : ayiklamaNotlari({ tur: hedef.tur, no: hedef.no, madde: hedef.madde!, adressiz }, madde, metindeAyni(s.ayiklama!.tam, madde))),
         ...dipnotlu.notlar,
@@ -3075,7 +3254,7 @@ const numaraylaGetir = neredenli(async (ctx, girdi) => {
     for (const { kaynak, kimlik, ham, arsiv } of gidis.arsivlik) await hamArsivle(ctx, kaynak, kimlik, ham, arsiv); // istek girdi hatasıyla bitse de okunan belge arşive gider
   }
   const zarf = await arsivYedegi(ctx, gidis, g, hedef, canli);
-  for (const { ana, kunye } of gidis.bekleyenler) await hamArsivle(ctx, ana.kaynak, ana.kimlik, ana.belge, gidis.arsivKorunur ? null : { kunye, tamlik: belgeTamligi(ana.belge) });
+  for (const { ana, kunye, yalnizHam } of gidis.bekleyenler) await hamArsivle(ctx, ana.kaynak, ana.kimlik, ana.belge, gidis.arsivKorunur || yalnizHam ? null : { kunye, tamlik: belgeTamligi(ana.belge) });
   return dagilimEkle(ctx, gidis, g, hedef, zarf);
 });
 
@@ -3111,9 +3290,9 @@ export const MEVZUAT_GETIR_TANIMI = {
     "yönetmelik, tebliğ, Cumhurbaşkanlığı kararnamesi ve KHK için tr://yonetmelik|teblig|cbk|khk/<mevzuat_no>[/m<madde>] (mevzuat_no mevzuat_ara sonucundakidir). " +
     "Aynı numarayı iki kanun (ör. 657) ya da iki yönetmelik taşıyabilir: eslesme_belirsiz notuna bakın; 1960 sonrası kanunu tr:// adresiyle isteyin. " +
     "Yürürlükten kaldırılmış mevzuat: tr://mulga/<no>[/m<madde>] (maddenin bütün eski metinleri, en yenisi önce); yürürlükte kaydı kalmamış kanun, KHK ve CBK isteğine de bu döner. uyari=mulga_mevzuat taşır: geçiş hükümleri bazı maddelerini uygulatabilir. " +
-    "Yönetmelik ve tebliğ metni güncel olmayabilir (uyari=metin_eski_olabilir): notta yazan günden sonrasını Resmî Gazete'de arayın. " +
+    "Yönetmelik ve tebliğ mevzuat.gov.tr'den, olmazsa Bedesten'den okunur: notta yazan günden sonrasını Resmî Gazete'de arayın. " +
     "Tek madde mevzuatın tam metninden ayıklanır; orada bulunamazsa madde listesinden alınır (eski olabilir: uyari=metin_eski_olabilir). Bedesten metni alınamazsa mevzuat.gov.tr kullanılır " +
-    "(bedesten_metin_servisi_yok uyarısı). max_tokens ile bütçelenir, kesilirse devam_imleci döner. gerekce=true gerekçeyi ekler. Fıkra düzeyi desteklenmez (madde döner). " +
+    "(bedesten_metin_servisi_yok uyarısı). max_tokens ile bütçelenir, kesilirse devam_imleci döner. gerekce=true gerekçeyi ekler. fikra: metni nottadır, yoksa fikra_yok. " +
     "Madde bulunamazsa durum=sonuc_yok YALNIZ tam kanıtla söylenir (ağaç ve tam metin taranmış, numara son maddeden büyük); harfli, ek ya da geçici maddede, aradaki numarada ve kanıt eksikse " +
     "durum=kaynak_erisilemedi, sebep=indeks_yok ve uyari=eslesme_belirsiz olur. " +
     "Arşiv yedektir (nereden ile değişir): canlı kaynaklar okunamazsa arşivdeki kopya döner; uyari=bayat_veri, agent_action_hint=proceed_with_caveat olur, " +

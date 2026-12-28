@@ -33,7 +33,7 @@ export const KUNYE_DOGRULA_TANIMI = {
     "Tanınan yazım örnekleri: 'Yargıtay 9. HD 2026/6327 E., 2026/10989 K.', 'TBK m. 347'. " +
     "ayiklanamayan_atif_olasi: metinde sayılan ama doğrulanmayan atıf var ('aynı Kanun m. 5'). " +
     "hata_kodu: bulunamadi, kunye_uyusmaz (başka esas, karar no ya da tarih), alinti_yok (metin okundu, alıntı yok), metin_erisilemedi, kaynak_erisilemedi, butce_asildi. " +
-    'Fıkra doğrulanmaz: fıkralı atıfta kunye_eslesir "bilinmiyor" olur. Ek, geçici ve mükerrer madde adıyla sorulur: "geçici 3". ' +
+    'Fıkra yoksa kunye_uyusmaz, numarasızsa kunye_eslesir "bilinmiyor". Ek, geçici ve mükerrer madde adıyla sorulur: "geçici 3". ' +
     'Doğrulanamayan, arşive dayanan ya da "mulga" sonuçta, ayiklanamayan_atif_olasi ve olumsuz_bulgu_var uyarılarında agent_action_hint en az proceed_with_caveat olur.',
   sema: KunyeDogrulaGirdisi,
 } as const;

@@ -18,6 +18,9 @@
 // ZAMAN. `alinma_zamani` = iletinin kuyruğa girdiği an (`Message.timestamp`): kaynaktan getirmenin hemen ardındandır ve yeniden denemelerde DEĞİŞMEZ (işlem zamanı olsaydı sırasız gelen
 // eski bir okuma yeni kaydı ezebilirdi). `kaynak_kolu` her zaman `canli`dir.
 //
+// ESKİ METİN. Yönetmelik ve tebliğde (`guncelTutulmuyorMu`) gelen metin arşivdekinden eskiyse yazılmaz (kural: `eski-metin.ts`, gece takibiyle ortak): ileti ack edilir, `arsiv_kuyruk_eski_metin` olayı (yalnız kimlik)
+// iz bırakır. Alınma zamanı ilerlemez: okunan eski metindir, arşivdeki yeni metin doğrulanmış olmaz. Öbür türlerde ve kaydı olmayan belgede arşivdeki metin okunmaz.
+//
 // HATA VE DLQ. Her başarısızlıkta (istisna, R2'de ham yok, desteklenmeyen tür, geçersiz ileti, vektör hatası) ileti `retry` edilir (artan gecikmeyle); kuyruk `max_retries: 3`
 // (= 1 ilk + 3 yeniden = 4 teslimat) sonunda ölü mektup kuyruğuna (DLQ) alır (wrangler.jsonc). Kalıcı hata sessizce yutulmaz: DLQ'da görünür. Son teslimatta (`attempts > KUYRUK_MAX_RETRIES`) yeniden
 // deneme DLQ'ya gidiş demektir: o ileti için ayrıca sabit `arsiv_kuyruk_olu_mektup` olayı (kimlik, deneme) yazılır; tüm günlük satırları `deneme` taşır. (DLQ'daki ileti sayısını `kaynak_saglik`in arşiv bölümü DLQ'nun üretici bağlamasının `metrics()` değerinden okur: Görev 13, `arsiv/saglik.ts`. DLQ iletileri kuyruğun saklama süresi dolunca düşer: kalıcı iz `is_durumu` satırıdır, `olu-ileti-izi.ts`; günlük olayı kimsenin okumadığı yerde kalabilir.) `ack` belgenin işlendiği durumlarda verilir: yeni/güncellendi/atlandı
@@ -52,16 +55,18 @@
 // ve kimlik güvensiz dizgi taşıyabileceğinden yalnız beklenen biçimdeyse (`KAYNAK_ADI_KALIBI`, `KIMLIK_KALIBI`: kısa, ASCII) yazılır, değilse `null`.
 
 import type { Env } from "../env";
+import { guncelTutulmuyorMu } from "../guncel-metin";
 import { hamAnahtari, hamYaz, type HamOrtami } from "../ham-depo";
 import { AdaptorHatasi } from "../kaynak/hata";
 import { HAM_B64_AZAMI_BAYT, Sonuc, istanbulZamani, type Belge } from "../tipler";
 import { mulgaTuruMu } from "../tr-uri";
 import { arsivBaglami, type ArsivBaglami } from "./baglam";
+import { arsivdekiKalir, arsivKaydi } from "./eski-metin";
 import { hamMetinCikaricisiVarMi, hamdanMetin } from "./ham-metin";
 import { hataAdi } from "./is-izi";
 import { kanunKimligiYazilabilir } from "./kanun-seri";
 import { oluIletileriYaz, type OluIleti, type OluSebep } from "./olu-ileti-izi";
-import { belgeYaz, gunluk } from "./sicak-depo";
+import { belgeKimligi, belgeYaz, gunluk, sicakBelgeGetir } from "./sicak-depo";
 import type { ArsivMesaji, ArsivOkumaMesaji, Tamlik } from "./tipler";
 import { kotaDurumu } from "./kota";
 import { BEKLEYEN_AZAMI, vektorle, type VektorAsamasi, type VektorSonucu } from "./vektor";
@@ -185,6 +190,16 @@ async function vektorBekliyorMu(ab: ArsivBaglami, kimlik: string): Promise<boole
 /** Günlüğe yazılabilir tertip: 1–2 haneli rakam; başka her dizgi (güvensiz ileti gövdesi) `null`. */
 const gunlukTertibi = (tertip: string | null): string | null => (tertip !== null && /^[0-9]{1,2}$/.test(tertip) ? tertip : null);
 
+/** Yönetmelik ya da tebliğin arşivdeki metni gelene karşı yerinde kalmalıysa kaydın kimliği, değilse `null`. */
+async function yenisiArsivde(ab: ArsivBaglami, kunye: Sonuc, kaynak: string, metin: string): Promise<string | null> {
+  if (kunye.tip !== "mevzuat" || !guncelTutulmuyorMu(kunye)) return null;
+  const kimlik = belgeKimligi(kunye);
+  const kayit = await arsivKaydi(ab, kimlik);
+  const arsivdeki = kayit === null ? null : await sicakBelgeGetir(ab, kimlik);
+  if (kayit === null || arsivdeki === null) return null;
+  return arsivdekiKalir({ kaynak, metin }, { kaynak: kayit.kaynak, metin: arsivdeki.metin }, istanbulZamani(ab.saat()).slice(0, 10)) ? kimlik : null;
+}
+
 async function okumaIsle(ab: ArsivBaglami, g: ArsivOkumaMesaji, zaman: Date, deneme: number, adim: Adim): Promise<IletiSonucu> {
   // KANUN SERİSİ (Görev 12b ek 1, `kanun-seri.ts`): tertibi bilinmeyen kanun YAZILMAZ (`tr://kanun/<no>` başka bir kanunun kaydını ezebilirdi); 1960 öncesi kanunu `belgeYaz` kaynak kimliğiyle yazar.
   // R2 bile okunmaz; ileti ack edilir (yeniden denemek faydasız). Ham kopya (`ham/<kaynak>/<kimlik>/<sha>`) yerinde kalır; belge kaynak kimliğiyle `mevzuat_getir` tarafından yine okunabilir.
@@ -217,6 +232,11 @@ async function okumaIsle(ab: ArsivBaglami, g: ArsivOkumaMesaji, zaman: Date, den
 
   const belge: Belge = { kunye: g.kunye, mime, metin, ham_sha256: g.ham_sha256, ham_b64: null, uyarilar };
   adim.ad = "arsive_yazilamadi";
+  const kalan = await yenisiArsivde(ab, g.kunye, g.kaynak, metin);
+  if (kalan !== null) {
+    gunluk(ab, "arsiv_kuyruk_eski_metin", { kimlik: gunlukKimligi(kalan) });
+    return "tamam";
+  }
   const sonuc = await belgeYaz(ab, {
     belge,
     kaynak: g.kaynak,

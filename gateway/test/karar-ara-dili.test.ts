@@ -895,7 +895,7 @@ describe("varsayılan düzey: mahkeme_duzeyi verilmezse yalnız Yargıtay ve Dan
   test("not yalnız açık kaynağı olan düzeyi önerir; hangisinin olduğu manifestten okunur", async () => {
     const kaynaklar = gercekManifestler.kaynaklar as unknown as FederasyonManifestleri["kaynaklar"];
     const olmadan = (...duzeyler: string[]): FederasyonManifestleri => ({ kaynaklar: { ...kaynaklar, bedesten: { ...kaynaklar["bedesten"]!, kapsam: kaynaklar["bedesten"]!.kapsam.filter((k) => !duzeyler.includes(k.mahkeme_duzeyi!)) } } });
-    const not = async (m: FederasyonManifestleri) => kapsam(await ara({ metin: "kira" }, { bedesten: arama([HUKUK]) }, { manifestler: m }))[0];
+    const not = async (m: FederasyonManifestleri) => kapsam(await ara({ metin: "kira" }, { bedesten: arama([HUKUK], 5_000) }, { manifestler: m }))[0];
     expect(await not(olmadan("istinaf"))).toContain('; ilk derece için mahkeme_duzeyi: ["ilk_derece"], tek konuya daraltmak için');
     expect(await not(olmadan("istinaf", "ilk_derece"))).toContain("; istinaf ve ilk derece için kamuya açık kaynak yok, tek konuya daraltmak için");
   });
@@ -907,7 +907,7 @@ describe("varsayılan düzey: mahkeme_duzeyi verilmezse yalnız Yargıtay ve Dan
       [["idare"], ["DANISTAYKARAR"], "Danıştay"],
       [["idare", "hukuk"], [...YUKSEK, "DANISTAYKARAR"], "Yargıtay ve Danıştay"],
     ] as const) {
-      const r = await ara({ metin: "kira", alan: [...alan] }, { bedesten: arama([DAIRESIZ]) });
+      const r = await ara({ metin: "kira", alan: [...alan] }, { bedesten: arama([DAIRESIZ], 5_000) });
       expect(turler(r), alan.join()).toEqual(beklenenTurler);
       const oneri = (alan as readonly string[]).includes("hukuk") ? 'istinaf ve ilk derece için mahkeme_duzeyi: ["istinaf","ilk_derece"]' : "bu alanda istinaf ve ilk derece için kamuya açık kaynak yok";
       expect(kapsam(r), alan.join()).toEqual([`varsayilan_kapsam: mahkeme_duzeyi verilmedi, arama yalnız ${mahkeme} ile sınırlı (alan: ${alan.join(", ")}); ${oneri}`]);
@@ -937,7 +937,7 @@ describe("varsayılan düzey: mahkeme_duzeyi verilmezse yalnız Yargıtay ve Dan
     expect(arsivden.zarf).toMatchObject({ durum: "sonuc_var", uyari: [] });
     for (const r of [hatali, arsivden]) {
       expect(kapsam(r)).toHaveLength(1);
-      expect(kapsam(r)[0]).not.toContain("aranmadı");
+      expect(kapsam(r)[0]).not.toContain("öbür düzeyler aranmadı");
     }
     // bir kaynak hata verirken öbürü gerçekten 0 döndüyse o 0 yine eksik kapsamdandır
     arsivKolu.yanit = BOS_ARSIV;
@@ -994,6 +994,212 @@ describe("varsayılan düzey: mahkeme_duzeyi verilmezse yalnız Yargıtay ve Dan
 
 // --- A5: yüksek yargı görünmüyor ---------------------------------------------------------------------------------------------
 
+// Canlı, 28 Aralık 2026: beş zorunlu terimle 3 karar, yalnız söz öbeğiyle 30, istinaf ve ilk derecede 278. Ajan 3 kararı görüp «bu konuda karar yok» dedi.
+describe("az sonuç: neden az olduğu ve ne yapılacağı notların başında yazar", () => {
+  const UZUN = '"aracı hizmet sağlayıcı" satıcı ayıplı mal sorumluluk';
+  const KAPSAM = 'varsayilan_kapsam: yalnız Yargıtay ve Danıştay arandı, istinaf ve ilk derece aranmadı: mahkeme_duzeyi: ["istinaf","ilk_derece"] ile sorun';
+  const bas = (r: Awaited<ReturnType<typeof ara>>, n = 2): string[] => r.zarf.sorgu_yorumu.notlar.slice(0, n);
+
+  test("terim sayısını, kısa örneği ve aranmayan düzeyleri söyler; yeni istek atmaz, uyarı düşürmez", async () => {
+    const r = await ara({ metin: UZUN }, { bedesten: arama([HUKUK], 3) });
+    expect(bas(r)).toEqual(['az_sonuc: canlı aramada 3 karar çıktı, 5 terimin hepsi zorunlu tutuldu; daha az sözcükle (örn. metin: "aracı hizmet sağlayıcı") yinelenirse daha çok karar gelebilir', KAPSAM]);
+    expect(r.notlar("varsayilan_kapsam:")).toHaveLength(1);
+    expect(r.govdeler("bedesten")).toHaveLength(1);
+    expect(r.zarf).toMatchObject({ durum: "sonuc_var", toplam: 3, uyari: [], agent_action_hint: "auto_proceed" });
+  });
+
+  test("az, 10'dan azdır; 0 sonuçta yalnız kapsam öne gelir, sözcükleri var olan uyarı anlatır", async () => {
+    expect((await ara({ metin: UZUN }, { bedesten: arama([HUKUK], 9) })).notlar("az_sonuc:")).toHaveLength(1);
+    const on = await ara({ metin: UZUN }, { bedesten: arama([HUKUK], 10) });
+    expect(on.notlar("az_sonuc:")).toEqual([]);
+    expect(on.notlar("varsayilan_kapsam:")[0]).toContain("mahkeme_duzeyi verilmedi");
+    expect(bas(on, 1)[0]).not.toContain("varsayilan_kapsam");
+    const sifir = await ara({ metin: UZUN });
+    expect(sifir.notlar("az_sonuc:")).toEqual([]);
+    expect(sifir.notlar("sorgu_dar_olabilir:")).toHaveLength(1);
+    expect(bas(sifir)).toEqual([expect.stringMatching(/^bos_arama: /), expect.stringMatching(/^varsayilan_kapsam: .*öbür düzeyler aranmadı/)]);
+  });
+
+  test("tek terimde sözcük azaltma önerilmez, kapsam yine öndedir", async () => {
+    for (const metin of ['"aracı hizmet sağlayıcı"', "kira"]) {
+      const r = await ara({ metin }, { bedesten: arama([HUKUK], 5) });
+      expect(r.notlar("az_sonuc:"), metin).toEqual([]);
+      expect(bas(r, 1), metin).toEqual([KAPSAM]);
+    }
+  });
+
+  test("tırnaksız konuda son giden ifadeye bakılır; öbek yoksa örnek yazılmaz; dışlanan sözcük sayılmaz", async () => {
+    const yalniz = (ifade: string, toplam: number): Record<string, Yanit> => ({ bedesten: (i) => ((i.govde as { phrase: string }).phrase === ifade ? arama([HUKUK], toplam) : arama([])) });
+    const not = async (g: KararAraGirdisi, y: Record<string, Yanit>) => (await ara(g, y)).notlar("az_sonuc:")[0];
+    const konu = "kıdem tazminatı zamanaşımı";
+    expect(await not({ metin: konu }, yalniz('+"kıdem tazminatı zamanaşımı"', 2))).toContain('canlı aramada 2 karar çıktı, 2 terimin hepsi zorunlu tutuldu; daha az sözcükle (örn. metin: "kıdem tazminatı") yinelenirse');
+    expect(await not({ metin: konu }, yalniz("+kıdem +tazminatı +zamanaşımı", 4))).toContain("canlı aramada 4 karar çıktı, 3 terimin hepsi zorunlu tutuldu; daha az sözcükle yinelenirse");
+    expect(await not({ metin: "kira tespit -tahliye" }, { bedesten: arama([HUKUK], 4) })).toContain(" 2 terimin hepsi");
+    // Metinden süzgece geçen daire örnekte yitmez.
+    expect(await not({ metin: `3. HD ${konu}` }, yalniz('+"kıdem tazminatı zamanaşımı"', 2))).toContain('(örn. daire: 3. Hukuk Dairesi, metin: "kıdem tazminatı")');
+  });
+
+  // Bir haftalık aralıkta çıkan 1 karar da az sonuçtur: nedeni sözcükler olmayabilir.
+  test("tarih aralığı da neden olarak anılır, tek terimde de; aralığı uygulamayan kaynağın kararında anılmaz", async () => {
+    const HAFTA = { tarih_bas: "2026-12-01", tarih_bit: "2026-12-07" };
+    const cok = await ara({ metin: UZUN, ...HAFTA }, { bedesten: arama([HUKUK], 1) });
+    expect(bas(cok, 1)).toEqual([
+      'az_sonuc: canlı aramada 1 karar çıktı, 5 terimin hepsi zorunlu tutuldu, arama 2026-12-01 ile 2026-12-07 arasıyla sınırlı; daha az sözcükle (örn. metin: "aracı hizmet sağlayıcı") ya da daha geniş tarih aralığıyla yinelenirse daha çok karar gelebilir',
+    ]);
+    const tek = await ara({ metin: '"aracı hizmet sağlayıcı"', ...HAFTA }, { bedesten: arama([HUKUK], 1) });
+    expect(bas(tek)).toEqual(["az_sonuc: canlı aramada 1 karar çıktı, arama 2026-12-01 ile 2026-12-07 arasıyla sınırlı; daha geniş tarih aralığıyla yinelenirse daha çok karar gelebilir", KAPSAM]);
+    const aym = await ara({ metin: UZUN, mahkeme_duzeyi: ["anayasa"], ...HAFTA }, { aym: arama([kunye("X", { kaynak: "aym", kimlik: "aym:NormDenetimi:x1", tur: "AYM_NORM", mahkeme: "Anayasa Mahkemesi", daire: null })], 1) });
+    expect(aym.notlar("yok_sayilan_filtre: aym")).not.toEqual([]);
+    expect(aym.notlar("az_sonuc:")).toEqual([expect.not.stringContaining("tarih")]);
+  });
+
+  test("düzeyi ajan verdiyse kapsam notu yoktur; açık kaynağı olmayan alanda düzey önerilmez", async () => {
+    const r = await ara({ metin: UZUN, mahkeme_duzeyi: ["istinaf", "ilk_derece"] }, { bedesten: arama([ISTINAF], 3) });
+    expect([r.notlar("az_sonuc:").length, r.notlar("varsayilan_kapsam:").length]).toEqual([1, 0]);
+    const idare = await ara({ metin: UZUN, alan: ["idare"] }, { bedesten: arama([DANISTAY], 3) });
+    expect(bas(idare)[1]).toBe("varsayilan_kapsam: yalnız Danıştay arandı (alan: idare); bu alanda istinaf ve ilk derece için kamuya açık kaynak yok");
+  });
+
+  test("sonraki sayfada, numarayla aramada ve kaynak yanıt vermediyse yazılmaz; kapsam notu olağan hâliyle sondadır", async () => {
+    for (const [g, y] of [
+      [{ metin: UZUN, sayfa: 2 }, arama([HUKUK], 3)],
+      [{ metin: UZUN, esas_no: "2021/6946" }, arama([HUKUK], 3)],
+      [{ metin: UZUN, karar_no: "2021/6946" }, arama([HUKUK], 3)],
+      [{ esas_no: "2021/6946" }, arama([HUKUK], 1)],
+      [{ metin: UZUN }, { tamam: false, sebep: "zaman_asimi" }],
+    ] as [KararAraGirdisi, CagriSonucu][]) {
+      const r = await ara(g, { bedesten: y });
+      expect(r.notlar("az_sonuc:"), JSON.stringify(g)).toEqual([]);
+      expect(r.notlar("varsayilan_kapsam:"), JSON.stringify(g)).toEqual([expect.stringContaining("mahkeme_duzeyi verilmedi")]);
+    }
+  });
+});
+
+// İnceleme, 28 Aralık 2026: Bedesten hiç yanıt vermemişken ilk not az kararı sözcük sayısına bağlıyordu.
+describe("az sonuç, düşen parçayla: neden sözcükler değil, aranamayan kaynaktır", () => {
+  const UZUN = '"aracı hizmet sağlayıcı" satıcı ayıplı mal sorumluluk';
+  const IKISI = { mahkeme_duzeyi: ["yuksek_yargi", "anayasa"] } satisfies Partial<KararAraGirdisi>;
+  const aymKarari = kunye("X", { kaynak: "aym", kimlik: "aym:NormDenetimi:x1", tur: "AYM_NORM", mahkeme: "Anayasa Mahkemesi", daire: null });
+  /** AYM'nin iki parçasından biri `n` karar bulur, öbürü boştur. */
+  const aym = (n: number): Yanit => (i) => ((i.govde as { tip: string }).tip === "NormDenetimi" && n > 0 ? arama([aymKarari], n) : arama([]));
+  const hata = (sebep: "zaman_asimi" | "hiz_siniri", ayrinti?: string): CagriSonucu => ({ tamam: false, sebep, ...(ayrinti === undefined ? {} : { ayrinti }) });
+  const ilk = (r: Awaited<ReturnType<typeof ara>>): string => r.zarf.sorgu_yorumu.notlar[0]!;
+  const GOSTERMEZ = "bu konuda başka karar olmadığını göstermez";
+
+  test("ilk not düşen kaynağı mahkemeleriyle adlandırır, sözcük azaltmayı önermez", async () => {
+    const r = await ara({ metin: UZUN, ...IKISI }, { bedesten: hata("zaman_asimi"), aym: aym(4) });
+    expect(ilk(r)).toBe(`eksik_arama: bedesten (Yargıtay, Danıştay) araması tamamlanamadı (zaman_asimi); canlı aramada çıkan 4 karar yalnız yanıt veren kaynaklardandır, ${GOSTERMEZ}`);
+    expect(r.notlar("az_sonuc:")).toEqual([]);
+    expect(r.zarf).toMatchObject({ durum: "sonuc_var", toplam: 4, agent_action_hint: "proceed_with_caveat" });
+  });
+
+  test("yanıt verenler boş döndüyse de söylenir; ortak sınırda da, kaynağın kendi engelinde de aynıdır", async () => {
+    expect(ilk(await ara({ metin: UZUN, ...IKISI }, { bedesten: hata("zaman_asimi"), aym: aym(0) }))).toBe("eksik_arama: bedesten (Yargıtay, Danıştay) araması tamamlanamadı (zaman_asimi); yanıt veren kaynaklarda karar çıkmadı, bu konuda karar olmadığını göstermez");
+    for (const ayrinti of ["jeton_yok", "HTTP 429"]) {
+      const r = await ara({ metin: UZUN, ...IKISI }, { bedesten: hata("hiz_siniri", ayrinti), aym: aym(2) });
+      expect(ilk(r), ayrinti).toContain("bedesten (Yargıtay, Danıştay) araması tamamlanamadı (hiz_siniri); canlı aramada çıkan 2 karar");
+      expect(r.notlar("az_sonuc:"), ayrinti).toEqual([]);
+    }
+  });
+
+  test("aranan düzeyler ne ise onlar yazılır; AYM'nin düşen parçası dava tipiyle adlandırılır", async () => {
+    const hepsi = await ara({ metin: UZUN, mahkeme_duzeyi: ["yuksek_yargi", "istinaf", "ilk_derece", "anayasa"] }, { bedesten: hata("zaman_asimi"), aym: aym(4) });
+    expect(ilk(hepsi)).toContain("bedesten (Yargıtay, Danıştay, istinaf, ilk derece) araması");
+    const yarisi = await ara({ metin: UZUN, ...IKISI }, { bedesten: arama([HUKUK], 3), aym: (i) => ((i.govde as { tip: string }).tip === "NormDenetimi" ? hata("zaman_asimi") : arama([])) });
+    expect(ilk(yarisi)).toContain("eksik_arama: aym.NormDenetimi araması tamamlanamadı (zaman_asimi); canlı aramada çıkan 3 karar");
+    expect(yarisi.notlar("az_sonuc:")).toEqual([]);
+  });
+
+  test("sonuç az değilse, hiçbir kaynak yanıt vermediyse, sonraki sayfada ve numarayla aramada yazılmaz", async () => {
+    const dusen = hata("zaman_asimi");
+    expect((await ara({ metin: UZUN, ...IKISI }, { bedesten: dusen, aym: aym(10) })).notlar("eksik_arama:")).toEqual([]);
+    expect((await ara({ metin: UZUN, ...IKISI }, { bedesten: dusen, aym: dusen })).notlar("eksik_arama:")).toEqual([]);
+    expect((await ara({ metin: UZUN, sayfa: 2, ...IKISI }, { bedesten: dusen, aym: aym(4) })).notlar("eksik_arama:")).toEqual([]);
+    expect((await ara({ metin: UZUN, esas_no: "2021/6946", ...IKISI }, { bedesten: dusen, aym: aym(4) })).notlar("eksik_arama:")).toEqual([]);
+  });
+
+  // İnceleme (Y2), 28 Aralık 2026: Bedesten yanıt vermiş, kararları alan süzgecinde elenmişti; «tamamlanamadı» sözü `alan_suzgeci` notuyla çelişiyordu.
+  test("sayfası alan süzgecinde boşalan kaynak düşmüş sayılmaz: nedeni alan_suzgeci söyler, sözcükler de suçlanmaz", async () => {
+    const HUKUK_ISTENDI = { metin: UZUN, alan: ["hukuk"], ...IKISI } satisfies KararAraGirdisi;
+    for (const n of [2, 0]) {
+      const r = await ara(HUKUK_ISTENDI, { bedesten: arama([CEZA, CGK, KYB_CEZA], 3), aym: aym(n) });
+      expect(r.zarf.kaynaklar_durumu.find((k) => k.kaynak === "bedesten"), String(n)).toMatchObject({ durum: "erisilemedi", sebep: "indeks_yok" });
+      expect([...r.notlar("eksik_arama:"), ...r.notlar("az_sonuc:")], String(n)).toEqual([]);
+      expect(r.notlar("alan_suzgeci:"), String(n)).toEqual([expect.stringContaining("bu sayfadan 3 ceza kararı elendi")]);
+    }
+    // Gerçekten düşen parça yine yazılır; elenen kararlar varken çıkan karar sayılmaz.
+    for (const n of [2, 0]) {
+      const r = await ara(HUKUK_ISTENDI, { bedesten: arama([CEZA], 1), aym: (i) => ((i.govde as { tip: string }).tip === "BireyselBasvuru" ? hata("zaman_asimi") : (aym(n) as (i: CagriIstegi) => CagriSonucu)(i)) });
+      expect(ilk(r), String(n)).toBe("eksik_arama: aym.BireyselBasvuru araması tamamlanamadı (zaman_asimi); bu konuda başka karar olmadığını göstermez");
+    }
+  });
+
+  // Kanaryası bozuk kaynağın boş yanıtına güvenilmez: o arama tamamlanmış sayılmaz.
+  test("kanaryası bozuk kaynağın boş yanıtı eksik aramadır", async () => {
+    const bozuk: BekciDurumu = { devre: "kapali", son_kanarya: { bedesten: { kaynak: "bedesten", zaman: new Date().toISOString(), durum: "bozuk", toplam: 0 } as unknown as BekciDurumu["son_kanarya"][string] } };
+    const kova = (gercekManifestler.kaynaklar as unknown as FederasyonManifestleri["kaynaklar"])["bedesten"]!.kova;
+    const r = await ara({ metin: UZUN, ...IKISI }, { aym: aym(2) }, { durumlar: { [kova]: bozuk } });
+    expect(ilk(r)).toContain("eksik_arama: bedesten (Yargıtay, Danıştay) araması tamamlanamadı (ayristirma_kaymasi); canlı aramada çıkan 2 karar");
+  });
+
+  test("konunun ikinci isteği yapılamadıysa da azlık sözcüklere bağlanmaz", async () => {
+    const r = await ara(
+      { metin: "kıdem tazminatı zamanaşımı", ...IKISI },
+      {
+        bedesten: (i) => ((i.govde as { phrase: string }).phrase === '+"kıdem tazminatı zamanaşımı"' ? arama([HUKUK], 2) : hata("zaman_asimi")),
+        aym: (i) => ((i.govde as { sorgu: string }).sorgu === "+kıdem +tazminatı +zamanaşımı" ? arama([aymKarari], 1) : arama([])),
+      },
+    );
+    expect(r.notlar("az_sonuc:")).toEqual([]);
+    expect(r.notlar("arama_yolu: bedesten: ")).toEqual([expect.stringContaining("ikinci istek yapılamadı (zaman_asimi). Öbür kararları tek istekle aramak için metin: ")]);
+  });
+});
+
+// İnceleme, 28 Aralık 2026: konu araması iki istek harcar, ret çoğu kez ikincisine düşer; ne zaman yineleneceği yazmıyordu, notlar da dolu sınıra yeni istek öneriyordu.
+describe("ortak sınır doluyken notlar yeni istek önermez", () => {
+  const KONU = "kıdem tazminatı zamanaşımı";
+  const RET = (ayrinti: string): CagriSonucu => ({ tamam: false, sebep: "hiz_siniri", ayrinti });
+  /** İlk istek `n` karar bulur, ikincisi reddedilir. */
+  const ikincisiDusen = (n: number, ayrinti: string): Record<string, Yanit> => ({ bedesten: (i) => ((i.govde as { phrase: string }).phrase === `+"${KONU}"` ? arama(["A", "B"].slice(0, n).map((id) => kunye(id))) : RET(ayrinti)) });
+  const ONERI = /metin: |mahkeme_duzeyi: \[|alan: \[|tek konuya daraltmak|yeniden arayın|ile sorun/u;
+
+  test.each(["jeton_yok", "kuyruk_dolu"])("ikinci istek reddedildiyse (%s) ilkinin kararları döner, reddin satırları yazılır", async (kod) => {
+    const r = await ara({ metin: KONU }, ikincisiDusen(2, kod));
+    expect(r.zarf).toMatchObject({ durum: "sonuc_var", toplam: 2, uyari: ["sorgu_dar_olabilir"], agent_action_hint: "proceed_with_caveat", sonuclar: [{ kimlik: "bedesten:A" }, { kimlik: "bedesten:B" }] });
+    expect(r.notlar("ayrinti.bedesten:")).toEqual([`ayrinti.bedesten: ${kod}`]);
+    expect(r.notlar("bedesten: ")).toEqual([expect.stringMatching(/şu an doludur; yaklaşık 45 sn sonra yeniden deneyin$/)]);
+    expect(r.notlar("arama_yolu:")).toEqual([`arama_yolu: yalnız tam ifadeyi ("${KONU}") taşıyan 2 karar döndü; sözcükleri ayrı arayan ikinci istek yapılamadı (hiz_siniri)`]);
+    expect(r.notlar("varsayilan_kapsam:")).toEqual(["varsayilan_kapsam: mahkeme_duzeyi verilmedi, arama yalnız Yargıtay ve Danıştay ile sınırlı; istinaf ve ilk derece aranmadı"]);
+    expect(r.zarf.sorgu_yorumu.notlar.filter((n) => ONERI.test(n))).toEqual([]);
+  });
+
+  test("ilk istek boşsa ya da o da reddedildiyse de önermez", async () => {
+    const bos = await ara({ metin: KONU }, ikincisiDusen(0, "jeton_yok"));
+    expect(bos.zarf).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "hiz_siniri" });
+    expect(bos.notlar("arama_yolu:")).toEqual([`arama_yolu: tam ifadeyle ("${KONU}") karar bulunamadı; sözcükleri ayrı arayan ikinci istek yapılamadı (hiz_siniri)`]);
+    expect(bos.notlar("ayrinti.bedesten:")).toHaveLength(1);
+    for (const r of [bos, await ara({ metin: KONU }, { bedesten: RET("jeton_yok") })]) expect(r.zarf.sorgu_yorumu.notlar.filter((n) => ONERI.test(n))).toEqual([]);
+  });
+
+  test("öbür kaynağın ve alan süzgecinin notları da önermez", async () => {
+    const ceza = kunye("C", { daire: "12. Ceza Dairesi" });
+    const r = await ara({ metin: KONU, alan: ["hukuk"] }, { bedesten: (i) => ((i.govde as { phrase: string }).phrase === `+"${KONU}"` ? arama([kunye("A"), ceza]) : RET("jeton_yok")) });
+    expect(r.notlar("alan_suzgeci:")).toEqual(["alan_suzgeci: bu sayfadan 1 ceza kararı elendi (istenen alan: hukuk; bedesten hukuk ile cezayı ayırmaz). toplam (2) süzülmemiştir"]);
+    expect(r.zarf.sorgu_yorumu.notlar.filter((n) => ONERI.test(n))).toEqual([]);
+    const aymBos = await ara({ metin: KONU, mahkeme_duzeyi: ["yuksek_yargi", "anayasa"] }, { bedesten: RET("jeton_yok") });
+    expect(aymBos.zarf.uyari).toContain("sorgu_dar_olabilir");
+    expect(aymBos.zarf.sorgu_yorumu.notlar.filter((n) => ONERI.test(n))).toEqual([]);
+  });
+
+  test("toplu çağrının kendi payı ve kaynağın 429'u ortak sınır değildir: öneriler yerindedir", async () => {
+    for (const ayrinti of ["istek_payi", "HTTP 429"]) {
+      const r = await ara({ metin: KONU }, ikincisiDusen(2, ayrinti));
+      expect(r.notlar("ayrinti.bedesten:"), ayrinti).toEqual([]);
+      expect(r.notlar("arama_yolu:")[0], ayrinti).toContain("Öbür kararları tek istekle aramak için metin: +kıdem +tazminatı +zamanaşımı");
+    }
+  });
+});
+
 describe("A5: sayfada yüksek yargı kararı yoksa söylenir", () => {
   /** Karışık düzey yalnız açıkça istenir: varsayılan aramada yüksek yargının önüne geçecek karar yoktur. */
   const KARISIK = { metin: "kira", mahkeme_duzeyi: ["yuksek_yargi", "istinaf", "ilk_derece"] } satisfies KararAraGirdisi;
@@ -1046,6 +1252,8 @@ describe("A2: araç ve alan açıklamaları sorgu dilini öğretir", () => {
     expect([ilk, ikinci]).toEqual(['"kira tespit davası"', '"kıdem tazminatı" zamanaşımı']);
     for (const metin of [ilk!, ikinci!]) expect((await ara({ metin })).govdeler("bedesten"), metin).toEqual([expect.objectContaining({ phrase: aramaIfadesi(metin, { kip: "zorunlu" }).ifade })]);
     expect(m).toContain("2–5 sözcükte önce tam ifade aranır, sayfa dolmazsa sözcükler de");
+    expect(m).toContain("Ayırt edici tek söz öbeğiyle başlayın, çok karar gelirse sözcük ekleyin");
+    expect(KARAR_ARA_TANIMI.description).toContain("Sözcüklerin hepsi zorunludur: az sonuç çıkarsa sözcük azaltın");
     expect(KARAR_ARA_TANIMI.description).toContain("Konu sözünü tırnak içinde yazın");
   });
 

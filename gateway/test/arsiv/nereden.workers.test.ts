@@ -5,7 +5,7 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { kararAraZarfi, kararGetirZarfi } from "../../src/araclar/karar";
+import { ARSIVDEN_OKUYUN_NOTU, kararAraZarfi, kararGetirZarfi } from "../../src/araclar/karar";
 import { mevzuatAraZarfi, mevzuatGetirZarfi } from "../../src/araclar/mevzuat";
 import { topluSorguZarfi } from "../../src/araclar/toplu-sorgu";
 import { ictihatAraZarfi } from "../../src/araclar/v1-takma-adlar";
@@ -31,15 +31,16 @@ const KAPALI_DEVRE: BekciDurumu = { devre: "kapali", son_kanarya: {} };
 class SahteBekci {
   cagrilar: CagriIstegi[] = [];
   durumu: BekciDurumu = KAPALI_DEVRE;
-  private yanitlar = new Map<string, CagriSonucu>();
-  yanit(ne: string, y: CagriSonucu): this {
+  private yanitlar = new Map<string, CagriSonucu | ((istek: CagriIstegi) => CagriSonucu)>();
+  yanit(ne: string, y: CagriSonucu | ((istek: CagriIstegi) => CagriSonucu)): this {
     this.yanitlar.set(ne, y);
     return this;
   }
   ucu = () => ({
     cagir: async (istek: CagriIstegi): Promise<CagriSonucu> => {
       this.cagrilar.push(istek);
-      return this.yanitlar.get(`${istek.kaynak}/${istek.islem}`) ?? arama([]);
+      const y = this.yanitlar.get(`${istek.kaynak}/${istek.islem}`) ?? arama([]);
+      return typeof y === "function" ? y(istek) : y;
     },
     durum: async (): Promise<BekciDurumu> => this.durumu,
   });
@@ -216,6 +217,69 @@ describe("karar_ara nereden", () => {
     expect(notlari(z)).toContainEqual(expect.stringContaining('arşive bakılmadı (nereden: "canli")'));
   });
 
+  // Canlı, 28 Aralık 2026: koşut alt ajanlar ortak karar sınırına takıldı, yanıtı «karar yok» diye okudu.
+  describe("ortak karar sınırı doluyken", () => {
+    const sor = async (girdi: object, ek: Partial<FederasyonBaglami> = {}) => {
+      const z = await kararAraZarfi(baglam(new SahteBekci().yanit("bedesten/ara", JETON_YOK), ek), girdi);
+      expect(Zarf.safeParse(z).success).toBe(true);
+      const { notlar } = z.sorgu_yorumu;
+      const eklenen = notlar.filter((n) => n.startsWith("canlı karar araması yapılamadı"));
+      expect(eklenen.length).toBeLessThanOrEqual(1);
+      if (eklenen.length === 1) expect(notlar[notlar.indexOf(eklenen[0]!) - 1]).toMatch(/^bedesten: .*yeniden deneyin$/);
+      return { z, not: eklenen[0] };
+    };
+    const BILINMIYOR = "karar olup olmadığı BİLİNMİYOR; yaklaşık 45 sn sonra aynı çağrıyı yineleyin";
+
+    test("konu araması: karar olup olmadığı bilinmez, arşive yollanmaz", async () => {
+      for (const ek of [{}, { nereden: "canli" }, { sayfa: 2 }]) expect((await sor({ metin: "kira alacağı", ...ek })).not, JSON.stringify(ek)).toBe(`canlı karar araması yapılamadı: bu konuda ${BILINMIYOR}`);
+      expect((await sor({ metin: "kira alacağı" }, { arsiv: null })).not).toBe(`canlı karar araması yapılamadı: bu konuda ${BILINMIYOR}`);
+    });
+
+    test("arşiv sonuç verdiyse canlı aramanın yerine geçmediği yazar", async () => {
+      await yazBelge(ab, KUNYE, ARSIV_METNI);
+      const { z, not } = await sor({ metin: "kira alacağı" });
+      expect(z).toMatchObject({ durum: "sonuc_var", sonuclar: [{ kimlik: "yargitay:AAA" }] });
+      expect(not).toBe(`canlı karar araması yapılamadı: bu konuda başka ${BILINMIYOR}; arşivden gelenler yalnız daha önce açılmış kararlardır, canlı aramanın yerine geçmez`);
+    });
+
+    test("numara araması: arşive bakılmadıysa ya da dairesizse arşiv önerilir, bakıldıysa önerilmez", async () => {
+      const arsivOneren = async (girdi: object, ek: Partial<FederasyonBaglami> = {}) => (await sor(girdi, ek)).not!.includes('nereden: "arsiv"');
+      const numara = { esas_no: "2024/512" };
+      const daireli = { ...numara, daire: "9. Hukuk Dairesi" };
+      expect((await sor(daireli)).not).toBe(`canlı karar araması yapılamadı: bu numarayla ${BILINMIYOR}`);
+      expect(await arsivOneren({ ...daireli, nereden: "canli" })).toBe(true);
+      expect(await arsivOneren(numara)).toBe(true); // dairesiz numara arşivde aranamadı
+      expect(await arsivOneren(numara, { arsiv: null })).toBe(false);
+      for (const ek of [{ sayfa: 2 }, { mahkeme_duzeyi: ["istinaf"] }, { bedesten_turler: ["KYB"] }]) expect(await arsivOneren({ ...numara, nereden: "canli", ...ek }), JSON.stringify(ek)).toBe(false);
+    });
+
+    // İnceleme, 28 Aralık 2026: ilk istek karar bulup ikincisi reddedilince parça «tamam» sayılıyor, bu not düşmüyordu.
+    test("konunun ikinci isteği reddedildiyse ilkinin kararı döner, başta yarım kaldığı ve ne zaman yineleneceği yazar", async () => {
+      const bekci = new SahteBekci().yanit("bedesten/ara", (i) => ((i.govde as { phrase: string }).phrase === '+"kira alacağı davası"' ? arama([KUNYE]) : JETON_YOK));
+      const z = await kararAraZarfi(baglam(bekci, { arsiv: null }), { metin: "kira alacağı davası" });
+      expect(bekci.cagrilar.filter((c) => c.kaynak === "bedesten")).toHaveLength(2);
+      expect(z).toMatchObject({ durum: "sonuc_var", sonuclar: [{ kimlik: "yargitay:AAA" }] });
+      const sira = notlari(z).indexOf("ayrinti.bedesten: jeton_yok");
+      expect(notlari(z).slice(sira + 1, sira + 3)).toEqual([expect.stringMatching(/^bedesten: .*yeniden deneyin$/), `canlı karar araması yarım kaldı: bu konuda başka ${BILINMIYOR}`]);
+      expect(sira).toBeLessThan(notlari(z).findIndex((n) => n.startsWith("arama_yolu:")));
+      expect(notlari(z).filter((n) => /ile sorun|metin: \+/.test(n))).toEqual([]);
+    });
+
+    test("öbür kaynak karar verdiyse canlı arama «yapılamadı» denmez; ilk not reddedilen kaynağı söyler", async () => {
+      const aymKarari = karar({ kaynak: "aym", kimlik: "aym:NormDenetimi:x1", tur: "AYM_NORM", mahkeme: "Anayasa Mahkemesi", daire: null, tr_uri: null });
+      const z = await kararAraZarfi(baglam(new SahteBekci().yanit("bedesten/ara", JETON_YOK).yanit("yargitay/ara", JETON_YOK).yanit("aym/ara", arama([aymKarari])), { arsiv: null }), { metin: "kira alacağı", mahkeme_duzeyi: ["yuksek_yargi", "anayasa"] });
+      expect(notlari(z)[0]).toMatch(/^eksik_arama: bedesten \(Yargıtay, Danıştay\).* araması tamamlanamadı \(hiz_siniri\)/);
+      expect(notlari(z)).toContain(`canlı karar araması yarım kaldı: bu konuda başka ${BILINMIYOR}`);
+      expect(notlari(z).join("\n")).not.toMatch(/az_sonuc|canlı karar araması yapılamadı/);
+    });
+
+    test("başka kaynağın reddinde ve kaynağın kendi 429'unda eklenmez", async () => {
+      const notu = async (bekci: SahteBekci, girdi: object) => notlari(await kararAraZarfi(baglam(bekci), girdi)).join("\n");
+      expect(await notu(new SahteBekci().yanit("aym/ara", JETON_YOK), { metin: "ifade özgürlüğü", mahkeme_duzeyi: ["anayasa"] })).not.toContain("canlı karar araması yapılamadı");
+      expect(await notu(new SahteBekci().yanit("bedesten/ara", { tamam: false, sebep: "hiz_siniri", ayrinti: "http_429" }), { metin: "kira alacağı" })).not.toContain("canlı karar araması yapılamadı");
+    });
+  });
+
   test("canli: kaynağın devresi açıksa hangi saatte kapanacağı yazar", async () => {
     const bekci = new SahteBekci().yanit("bedesten/ara", { tamam: false, sebep: "hiz_siniri" }).yanit("yargitay/ara", { tamam: false, sebep: "hiz_siniri" });
     bekci.durumu = { devre: "acik", acik_kadar: "2027-01-20T15:04:30.000+03:00", acan_sebep: "hiz_siniri", son_kanarya: {} };
@@ -291,6 +355,13 @@ describe("karar_getir nereden", () => {
     expect(z).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "hiz_siniri", belgeler: [] });
     expect(notlari(z)).toContainEqual(expect.stringMatching(/yeniden deneyin/));
     expect(notlari(z)).toContainEqual(expect.stringContaining('arşive bakılmadı (nereden: "canli")'));
+
+    // Arşivdeki kopya ancak Bedesten'in ortak karar sınırında ve arşive bakılmadıysa önerilir.
+    const bedestenli = async (ek: object, baglamEki: Partial<FederasyonBaglami> = {}) => notlari(await kararGetirZarfi(baglam(new SahteBekci().yanit("bedesten/getir", JETON_YOK), baglamEki), { kimlik: "bedesten:B1", ...ek }));
+    expect(notlari(z)).not.toContain(ARSIVDEN_OKUYUN_NOTU);
+    expect(await bedestenli({ nereden: "canli" })).toContain(ARSIVDEN_OKUYUN_NOTU);
+    expect(await bedestenli({})).not.toContain(ARSIVDEN_OKUYUN_NOTU);
+    expect(await bedestenli({ nereden: "canli" }, { arsiv: null })).not.toContain(ARSIVDEN_OKUYUN_NOTU);
 
     const korpus = await kararGetirZarfi(baglam(new SahteBekci()), { kimlik: "korpus:yargitay:7001", nereden: "canli" });
     expect(korpus.durum).toBe("kaynak_erisilemedi");
