@@ -21,7 +21,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
-import { girdiDogrula, KararAraGirdisi, LISTE_AZAMI, saatAl, type FederasyonBaglami } from "../federasyon";
+import { girdiDogrula, KararAraGirdisi, LISTE_AZAMI, saatAl, type FederasyonBaglami, numaraSemasi } from "../federasyon";
 import { Nereden } from "../nereden";
 import { Zarf } from "../zarf";
 import type { AracBaglami } from "./baglam";
@@ -70,7 +70,8 @@ export type IctihatAraGirdisi = z.infer<typeof IctihatAraGirdisi>;
 export const AymAraGirdisi = z
   .strictObject({
     metin: IctihatAlanlari.metin,
-    esas_no: IctihatAlanlari.esas_no,
+    // Ortasında daire yazan biçim genel kurullarındır, AYM'de yoktur (`karar_ara` şemasından dar).
+    esas_no: numaraSemasi("esas_no").optional().describe(KARAR_ARA_ACIKLAMALARI["esas_no"]!),
     tarih_bas: IctihatAlanlari.tarih_bas,
     tarih_bit: IctihatAlanlari.tarih_bit,
     sayfa: IctihatAlanlari.sayfa,

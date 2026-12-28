@@ -6,7 +6,7 @@
 //                 (3) kaynak nöbeti: uyum kurallarının dayandığı kanunlar (`uyum/nobet.ts` `kaynakNobeti`);
 //                 (4) soğuk arşivin iki mahkemedeki sınır günü KV'de tazelenir (`karsi-tez/aday.ts` `sonTarihiTazele`). Biri düşerse sonrakiler yine çalışır.
 //   "3,13,23,33,43,53 * * * *"  On dakikada bir: vektörü bekleyen belge varken arşiv kuyruğunu doldurur (`arsiv/kuyruk.ts` `vektorKuyrugunuDoldur`). Dakikaları gece işinin 30'una denk gelmez:
-//                 ikisi aynı anda koşup aynı belgeleri atmasın.
+//                 ikisi aynı anda koşup aynı belgeleri atmasın. En sonda, UTC 19.00–23.59 ve 02.00–04.59 arasında, Resmî Gazete dizininin geriye doldurması (`arsiv/rg-dizini.ts` `rgGeriDoldurmaUyanisi`; `RG_GERI_DOLDURMA_GECELIK` 0 iken kapalıdır).
 //   "50 2 * * *"  02:50 UTC = 05:50 İstanbul. Doktrin künyeleri (`doktrin/topla.ts` `doktrinDeposunuTazele`): her gece uyanır, bu ayın deposu varsa hemen döner; toplama ayda bir gecedir.
 //                 Deponun hazır olduğu gecelerde OpenAIRE'nin bir yıl dilimi toplanır (`doktrin/openaire-topla.ts` `openaireDiliminiTazele`; `OPENAIRE_DILIMLERI` boşsa kapalıdır).
 //
@@ -27,11 +27,13 @@
 import { arsivBaglami, type ArsivBaglami } from "./arsiv/baglam";
 import { hataAdi, isIziYaz, type ZamanliIs } from "./arsiv/is-izi";
 import { geceYenidenKuyrukla, vektorKuyrugunuDoldur } from "./arsiv/kuyruk";
+import { rgGeriDoldurmaUyanisi } from "./arsiv/rg-dizini";
 import { gunlukTakip } from "./arsiv/takip";
 import { openaireDiliminiTazele } from "./doktrin/openaire-topla";
 import { doktrinDeposunuTazele, type DoktrinOrtami } from "./doktrin/topla";
 import type { Env } from "./env";
 import { kanaryaCalistir, type KanaryaDikisi } from "./kanarya";
+import { manifestler as paketliManifestler } from "./manifestler";
 import type { KanaryaSonucu } from "./kanarya-sonucu";
 import { sonTarihiTazele } from "./karsi-tez/aday";
 import { GERCEK_SAAT } from "./saat";
@@ -47,8 +49,8 @@ export const DOLDURMA_CRONU = "3,13,23,33,43,53 * * * *";
 /** Doktrin künyelerinin aylık toplanması: 02:50 UTC = 05:50 İstanbul (her gece yoklar). */
 export const DOKTRIN_CRONU = "50 2 * * *";
 
-/** `arsiv` yalnız testler içindir (sahte gömme/Vectorize bağlamı); üretimde `geceYenidenKuyrukla` kendi bağlamını kurar. */
-export type ZamanlanmisDikisi = KanaryaDikisi & { arsiv?: ArsivBaglami };
+/** `arsiv` yalnız testler içindir (sahte gömme/Vectorize bağlamı); üretimde `geceYenidenKuyrukla` kendi bağlamını kurar. `rgGecelik`: testte `RG_GERI_DOLDURMA_GECELIK` yerine. */
+export type ZamanlanmisDikisi = KanaryaDikisi & { arsiv?: ArsivBaglami; rgGecelik?: number };
 
 /** Sabit tanı satırı; günlük yazılamasa bile istisna fırlatmaz. */
 function tanilamaSatiri(satir: Record<string, unknown>, tur: "log" | "error" = "log"): void {
@@ -155,11 +157,30 @@ async function doktrinAdimi(env: Env, dikis: ZamanlanmisDikisi): Promise<void> {
   await izli(env, dikis, "openaire", "openaire_toplama_hatasi", () => openaireDiliminiTazele(ortam));
 }
 
+/**
+ * On dakikalık adım: vektör kuyruğunu doldurur (düşen tur on dakika sonra yeniden denenir), EN SONDA Resmî Gazete dizinini geriye doldurur (`RG_GERI_DOLDURMA_GECELIK` 0 iken hiçbir şey yapmaz).
+ * İkincisinin hatası ayrı yakalanır: öbür işi ve onun izini bozmaz.
+ */
+async function doldurmaAdimi(env: Env, dikis: ZamanlanmisDikisi): Promise<void> {
+  await izli(env, dikis, "vektor_doldurma", "vektor_doldurma_hatasi", () => vektorKuyrugunuDoldur(env, dikis.arsiv));
+  const saat = dikis.saat ?? GERCEK_SAAT;
+  try {
+    await rgGeriDoldurmaUyanisi(env, {
+      manifestler: dikis.manifestler ?? paketliManifestler,
+      ...(dikis.bekci === undefined ? {} : { bekci: dikis.bekci }),
+      ...(dikis.rgGecelik === undefined ? {} : { gecelik: dikis.rgGecelik }),
+      simdi: () => saat.simdi(),
+    });
+  } catch {
+    hataSatiri("rg_dizini_hatasi");
+  }
+}
+
 /** `dikis` yalnız testler içindir (sahte bekçi, manifest, saat, arşiv bağlamı); üretimde varsayılanlar kullanılır (`zamanlanmis`). */
 export function zamanlanmisKur(dikis: ZamanlanmisDikisi = {}): ExportedHandlerScheduledHandler<Env> {
   return async (denetleyici, env, ctx) => {
     if (denetleyici.cron === GECE_CRONU) ctx.waitUntil(geceAdimi(env, dikis));
-    else if (denetleyici.cron === DOLDURMA_CRONU) ctx.waitUntil(izli(env, dikis, "vektor_doldurma", "vektor_doldurma_hatasi", () => vektorKuyrugunuDoldur(env, dikis.arsiv))); // düşen tur on dakika sonra yeniden denenir
+    else if (denetleyici.cron === DOLDURMA_CRONU) ctx.waitUntil(doldurmaAdimi(env, dikis));
     else if (denetleyici.cron === DOKTRIN_CRONU) ctx.waitUntil(doktrinAdimi(env, dikis));
     else ctx.waitUntil(kanaryaTuru(env, dikis));
   };

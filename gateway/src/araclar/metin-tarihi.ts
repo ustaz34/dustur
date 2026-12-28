@@ -134,6 +134,10 @@ const govGunu = (son: SonDegisiklik | null, sayilmayan: string, kopya = ""): str
 export const arsivTarihiNotu = (kaynak: string, tam: string, bugun: string): string =>
   kaynak === "mevzuat_gov" ? `arşivdeki metin mevzuat.gov.tr'dendir: ${govGunu(sonDegisiklik(tam, bugun), sayilmayanSozu(tam, bugun))}` : metinTarihiNotu(null, tam, bugun);
 
+/** Yönetmelik/tebliğ tarih notunun «sonrasını Resmî Gazete'de arayın» yönlendirmesi atılmış hâli: dönemin tamamına bakıldığında (`arsiv/rg-dizini.ts`) yönlendirme yersizdir. */
+export const yonlendirmesiz = (not: string): string =>
+  not.replace(/(?:: sonraki değişiklikler metinde yok)?(?:\. Sonraki değişikliklerin hepsi metinde olmayabilir)?(?:\. |: )[Gg]üncel hâli[^\n]*$/u, "");
+
 /** Yönetmelik ve tebliğ için. `tam`: dönen metnin alındığı tam metin; metin madde listesindense yoktur, `baski` listenin yazıldığı gündür. */
 export function metinTarihiNotu(baski: string | null, tam: string | undefined, bugun: string): string {
   const son = tam === undefined ? null : sonDegisiklik(tam, bugun);

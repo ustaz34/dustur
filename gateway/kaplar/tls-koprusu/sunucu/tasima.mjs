@@ -8,8 +8,8 @@
 //
 // Yarıda kalan HATA yanıtı (≥ 400): başlıklar geldiyse durum kodu ve `retry-after` atılmaz. Gövde takılırsa başlıklardan sonra en çok `HATA_GOVDE_BEKLEME_MS` beklenir (toplam
 // süre daha önce dolarsa o kadar) ve okunan kısım normal yanıt gibi döner; kaynak bağlantıyı keserse yanıt `kesildi: true` taşır (kapı bunu `baglanti_kesildi` sayar ve
-// kaynağın `retry-after`'ına da uyar: src/kaynak/kopru.ts). Sınırı: yanıt kapıya ancak başlıklar, soğuk açılış dâhil, kapının 20 sn'si içinde gelirse ulaşır (gövde takılırsa
-// bekleme payı da sığmalıdır: en geç ≈ 18. sn); daha geç kalırsa kapı `zaman_asimi` görür.
+// kaynağın `retry-after`'ına da uyar: src/kaynak/kopru.ts). Kapı bu yanıtı soğuk açılış dâhil 30 sn bekler
+// (src/kaynak/kopru.ts `KOPRU_ISTEK_SINIRI_MS`); `toplu_sorgu` içinde 20 sn'dir ve geç kalan yanıtta kapı `zaman_asimi` görür.
 // Başarılı ve yönlendirme yanıtlarında yarım gövde verilmez: hata kodu döner.
 //
 // `koprulemeIsle`: doğrulanmış isteği taşımaya verir ve tel yanıtını (`{durum, basliklar, govde, govde_bayt, kesildi?}`) ya da hata kodunu kurar. Taşıma enjekte edilir
@@ -21,13 +21,14 @@ import zlib from "node:zlib";
 import { GOVDE_AZAMI_BAYT, HATA_GOVDE_AZAMI_BAYT, hataGovdesi, istekDogrula, yanitBasliklari } from "../ortak/dogrulama.mjs";
 
 /**
- * Köprünün kaynağa attığı isteğin toplam süresi (bağlantı, TLS, başlık ve gövde). Kapının kendi sınırı 20 sn'dir: soğuk başlatmaya 8 sn pay kalır. Ölçülen açılış ≈ 9 sn
- * olduğundan, toplam süreyi dolduran bir istek soğuk Container'da kapıya yetişmez.
+ * Köprünün kaynağa attığı isteğin toplam süresi (bağlantı, TLS, başlık ve gövde). Kapının köprüye tanıdığı süre (src/kaynak/kopru.ts, 30 sn) hazır bekleme
+ * (../src/index.ts, 14 sn) + bu süre + hata gövdesi beklemesinden uzun kalmalıdır.
  */
 export const ZAMAN_ASIMI_MS = 12_000;
 /**
  * Hata yanıtının (≥ 400) başlıkları geldikten sonra gövdesi için en çok bekleme. Bu gövde içerik değildir, kapı onu yalnız işaret (insan doğrulaması) için tarar; asıl bilgi
- * durum kodu ve `retry-after`'dır. Takılan gövde toplam süre dolana dek beklenseydi bunlar da soğuk Container'da kapıya yetişmezdi (9 + 12 = 21 sn).
+ * durum kodu ve `retry-after`'dır. Takılan gövde toplam süre dolana dek beklenseydi bunlar da, kapı 20 sn beklerken (`toplu_sorgu`),
+ * soğuk Container'da yetişmezdi (9 + 12 = 21 sn).
  */
 export const HATA_GOVDE_BEKLEME_MS = 2_000;
 

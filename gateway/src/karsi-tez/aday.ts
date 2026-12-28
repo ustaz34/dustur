@@ -17,7 +17,7 @@ import { OKUMA_KOTASI_UYARISI, okumaKotasiyla, OkumaKotasiDolu } from "../arsiv/
 import { maddeKararlari, sayilmayanCumlesi, sayimBilgisi, sayimHatasi, sogukKunyeleriGetir, type ListeKarari, type SayimSuzgeci } from "../arsiv/sayim/oku";
 import { usulMu } from "../arsiv/sayim/usul-maddeleri";
 import { arsivMetni, belgeKimligi, gunluk, sicakBelgeGetir } from "../arsiv/sicak-depo";
-import { korpusKunyesi, numaraNormal, sogukKarariGetir } from "../arsiv/soguk";
+import { esasNormal, korpusKunyesi, numaraNormal, sogukKarariGetir } from "../arsiv/soguk";
 import { D1_OKUMA_TAHMINI_SOGUK_KUCUK, type SogukKunye } from "../arsiv/tipler";
 import { arsivEtiketleri, daireCoz, daireNormal } from "../daire-normal";
 import { arkaPlanda, BOYUT_AZAMI, sabitHataGunlugu } from "../federasyon";
@@ -141,12 +141,13 @@ export function sogukEslemeSorgusu(kunyeler: readonly Kunye[]): { sorgu: { sql: 
   const aranamayan = new Set<number>();
   const anahtarlar = kunyeler.flatMap((k, i) => {
     const kaynak = KAYNAKLAR[k.mahkeme];
-    const [esas, karar] = [k.esas_no, k.karar_no ?? ""].map((n) => numaraNormal(n.trim()));
+    const esas = esasNormal(k.esas_no.trim(), k.daire ?? "");
+    const karar = numaraNormal((k.karar_no ?? "").trim());
     if (kaynak === undefined) return []; // soğuk eşleme yalnız iki mahkemenindir
     const daireler = arsivEtiketleri(k.daire ?? "")
       .map(daireNormal)
       .filter((d) => d !== "");
-    if (daireler.length === 0 || !rakamli(esas!) || karar === "") {
+    if (daireler.length === 0 || !rakamli(esas) || karar === "") {
       aranamayan.add(i);
       return [];
     }
@@ -426,7 +427,9 @@ const kunyeKolu = ({ kunye, soguk }: OkunacakAday): KararAdayi["kol"] =>
   kunye.kaynak !== "korpus" && (kunye.kaynak_kolu ?? "canli") === "canli" ? "canli" : soguk === undefined ? "sicak" : "soguk";
 
 async function sicaktanOku(ab: ArsivBaglami, kunye: Kunye, adres: Kunye): Promise<KararAdayi | null> {
-  const b = await sicakBelgeGetir(ab, belgeKimligi(adres));
+  // Adres sonradan üretilebilir olmuş kayıt (daireli genel kurul esası) eskiden kimliğiyle yazılmıştır ve orada durur: adreste yoksa kimliğiyle sorulur.
+  const anahtar = belgeKimligi(adres);
+  const b = (await sicakBelgeGetir(ab, anahtar)) ?? (anahtar === adres.kimlik ? null : await sicakBelgeGetir(ab, adres.kimlik));
   return b === null || b.tamlik === "kismi" ? null : { kunye, metin: b.metin, kol: "sicak" };
 }
 

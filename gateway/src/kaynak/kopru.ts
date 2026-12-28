@@ -22,6 +22,7 @@
 //   govde_cok_buyuk               → ayristirma/govde_cok_buyuk
 //   govde_cozulemedi, desteklenmeyen_kodlama → ayristirma/yanit_cozulemedi
 //   mesgul, hazir_degil           → tr_isci_cevrimdisi/kopru_mesgul, kopru_hazir_degil  (köprü katmanı geçici dolu/uyanıyor: devre açmaz)
+//   (`ag_yok` ve `hazir_degil` en çok üç kez, uyuyan köprüdeki `zaman_asimi` bir kez kendiliğinden yeniden denenir: `SITEYE_ULASMADI`, `UYANIK_MS`)
 //   isinma                        → tr_isci_cevrimdisi/kopru_isinma    (Container soğuk başlangıcının ilk 30 sn'sindeki `baglanti`: köprü Worker'ı yeniden yazar; devre açmaz, R3 I-5)
 //   gecersiz_istek, izinsiz_adres, gecersiz_ua, izinsiz_baslik, istek_cok_buyuk → ayristirma/kopru_reddetti  (yapılandırma/programlama hatası)
 //   başka her köprü hatası, biçimsiz yanıt, köprüye erişilemedi → tr_isci_cevrimdisi/kopru_hatasi | kopru_yaniti_gecersiz | kopru_erisilemedi
@@ -33,6 +34,27 @@
 import type { Env } from "../env";
 import { AdaptorHatasi } from "./hata";
 import { BAGLANTI_KESILDI_DEVRE_SN, DEVRE_TABAN_SN } from "./istemci";
+
+/**
+ * Köprüden geçen tek isteğin kapıdaki süre sınırı (öbür kaynaklarda `istemci.ts` 20 sn). Köprünün en uzun süresi sığmalı, yoksa ne yavaş sitenin yanıtı ne köprünün hata kodu kapıya yetişir:
+ * Container'ı bekleme 14 sn (`src/index.ts` `HAZIR_BEKLEME_MS`) + siteye tanınan 12 sn ve yarım hata gövdesi için 2 sn (`sunucu/tasima.mjs`) + pay. Bağı `kopru-suresi.test.ts` tutar.
+ * İşlem sınırı (`cagir.ts`, 45 sn) bunun üstündedir.
+ */
+export const KOPRU_ISTEK_SINIRI_MS = 30_000;
+
+/**
+ * UYANAN KÖPRÜNÜN AĞI GEÇ GELİR. Ölçüldü (canlı, 28 Aralık 2026): Container `/health`e yanıt verdiğinde çıkışı daha hazır değildi; ilk istek 2,8 sn'de `ag_yok` aldı, köprü uyanıkken aynı istek 1,5 sn'de geldi. Kapı bu
+ * hatalarda bekleyip kendisi yeniden dener: istek siteye hiç ulaşmamıştır, siteye ek yük binmez. Ağ hazır değilken istek hata almadan askıda da kalabilir (`zaman_asimi`): bir kez yinelenir.
+ * Beklemeler ve denemeler isteğin süre sınırı içindedir; sınır dolarsa istemci `zaman_asimi` verir.
+ */
+const SITEYE_ULASMADI: ReadonlySet<unknown> = new Set(["ag_yok", "hazir_degil"]);
+const YENIDEN_DENEME_MS = [2_000, 4_000, 6_000] as const;
+/**
+ * Köprü bu süre içinde ayaktaysa ağı vardır: hata sitedendir (yavaşlık, bağlantıyı reddetme), HİÇBİR hata yinelenmez. Container boşta 2 dakikada durur (`src/index.ts` `BOSTA_MS`), süre ondan kısadır.
+ */
+const UYANIK_MS = 110_000;
+/** Köprünün ayakta olduğunu gösteren hatalar (`ag_yok`ta Container ayaktadır, ağı sonraki çağrıya dek açılır). */
+const AYAKTA: ReadonlySet<unknown> = new Set(["zaman_asimi", "tls", "baglanti", "ag_yok"]);
 
 /** Servis bağlaması (`Fetcher`) olarak kullanılan en küçük yüzey (`Env.TLS_KOPRUSU?: Fetcher`; testler yalnız `fetch` taşıyan sahte verir). */
 export type KopruBaglamasi = { fetch(girdi: string, init?: RequestInit): Promise<Response> };
@@ -63,6 +85,21 @@ function zamanAsimiMi(hata: unknown): boolean {
   if (hata === null || typeof hata !== "object") return false;
   const ad = (hata as { name?: unknown }).name;
   return ad === "TimeoutError" || ad === "AbortError";
+}
+
+/** `ms` bekler; sinyal önce iptal edilirse beklemeyi bırakıp `false` döner. */
+function bekle(ms: number, sinyal: AbortSignal | null | undefined): Promise<boolean> {
+  return new Promise((coz) => {
+    if (sinyal?.aborted === true) return coz(false);
+    const bitir = (doldu: boolean): void => {
+      clearTimeout(zaman);
+      sinyal?.removeEventListener("abort", iptal);
+      coz(doldu);
+    };
+    const iptal = (): void => bitir(false);
+    const zaman = setTimeout(() => bitir(true), ms);
+    sinyal?.addEventListener("abort", iptal, { once: true });
+  });
 }
 
 function cevrimdisi(ayrinti: string): AdaptorHatasi {
@@ -153,6 +190,7 @@ function zarftanYanit(zarf: unknown): Response | null {
  */
 export function kopruFetch(baglama: KopruBaglamasi, secenek: { devreKesiciSn?: number } = {}): typeof fetch {
   const devreKesiciSn = secenek.devreKesiciSn ?? 0;
+  let sonAyakta = Number.NEGATIVE_INFINITY;
   return (async (girdi: RequestInfo | URL, init: RequestInit = {}): Promise<Response> => {
     const adres = typeof girdi === "string" ? girdi : girdi instanceof URL ? girdi.href : girdi.url;
     const yontem = (init.method ?? "GET").toUpperCase();
@@ -167,33 +205,40 @@ export function kopruFetch(baglama: KopruBaglamasi, secenek: { devreKesiciSn?: n
       if (deger !== null) iletilecek[ad] = deger;
     }
 
-    let yanit: Response;
-    let zarf: unknown;
-    try {
-      yanit = await baglama.fetch(KOPRU_ADRESI, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url: adres, ua, basliklar: iletilecek }),
-        ...(init.signal === undefined || init.signal === null ? {} : { signal: init.signal }),
-      });
-      const metin = await yanit.text();
+    const uyanik = Date.now() - sonAyakta < UYANIK_MS;
+    for (let deneme = 0; ; deneme += 1) {
+      let yanit: Response;
+      let zarf: unknown;
       try {
-        zarf = JSON.parse(metin);
-      } catch {
-        throw cevrimdisi("kopru_yaniti_gecersiz");
+        yanit = await baglama.fetch(KOPRU_ADRESI, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ url: adres, ua, basliklar: iletilecek }),
+          ...(init.signal === undefined || init.signal === null ? {} : { signal: init.signal }),
+        });
+        const metin = await yanit.text();
+        try {
+          zarf = JSON.parse(metin);
+        } catch {
+          throw cevrimdisi("kopru_yaniti_gecersiz");
+        }
+      } catch (hata) {
+        if (hata instanceof AdaptorHatasi) throw hata;
+        if (zamanAsimiMi(hata)) throw hata; // KaynakIstemcisi bunu `zaman_asimi` yapar
+        throw cevrimdisi("kopru_erisilemedi"); // bağlama reddetti/Worker çöktü: iletisi (adres taşıyabilir) yazılmaz
       }
-    } catch (hata) {
-      if (hata instanceof AdaptorHatasi) throw hata;
-      if (zamanAsimiMi(hata)) throw hata; // KaynakIstemcisi bunu `zaman_asimi` yapar
-      throw cevrimdisi("kopru_erisilemedi"); // bağlama reddetti/Worker çöktü: iletisi (adres taşıyabilir) yazılmaz
-    }
 
-    if (yanit.status !== 200) {
+      if (yanit.status === 200) {
+        const sonuc = zarftanYanit(zarf);
+        if (sonuc === null) throw cevrimdisi("kopru_yaniti_gecersiz");
+        sonAyakta = Date.now();
+        return sonuc;
+      }
       const kod = zarf !== null && typeof zarf === "object" ? (zarf as { hata?: unknown }).hata : undefined;
+      const ara = uyanik ? undefined : SITEYE_ULASMADI.has(kod) ? YENIDEN_DENEME_MS[deneme] : kod === "zaman_asimi" && deneme === 0 ? 0 : undefined;
+      if (AYAKTA.has(kod)) sonAyakta = Date.now(); // yinelemeden önce: yineleme süre sınırında kesilebilir
+      if (ara !== undefined && (ara === 0 || (await bekle(ara, init.signal)))) continue;
       throw kod === undefined ? cevrimdisi("kopru_erisilemedi") : kopruHatasi(kod, devreKesiciSn);
     }
-    const sonuc = zarftanYanit(zarf);
-    if (sonuc === null) throw cevrimdisi("kopru_yaniti_gecersiz");
-    return sonuc;
   }) as typeof fetch;
 }

@@ -124,6 +124,7 @@ async function dogrula({ ctx, pay, k }: Cagri, gonderilen: readonly CozulenAtif[
     tanimdanGelen: new Map(gonderilen.flatMap(({ coz }, i) => (coz.bilgi.tanimdanGelen === null ? [] : [[i, coz.bilgi.tanimdanGelen] as const]))),
     zincirdenGelen: new Set(gonderilen.flatMap(({ coz }, i) => (coz.bilgi.zincirdenGelen ? [i] : []))),
     sozler: new Map(gonderilen.map(({ coz }, i) => [i, coz.soz])),
+    hukumsuz: true, // hükmün metni toplu yanıta girmez: yeri sınırlıdır, tekli araçta döner
   };
   // Aşama tek başına koşar: bir istek ayrılır, gerisi boştaki paydan gelir.
   const biten = await isiKos(pay, "kunye_dogrula", { toplam: 1, karar: 0, okuma: 0 }, [], (c) => kunyeDogrulaDetay(c, { atiflar: gonderilen.map(({ coz }) => coz.atif) }, ic));

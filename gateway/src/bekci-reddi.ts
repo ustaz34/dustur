@@ -78,6 +78,8 @@ export function bekciReddiNotu(kaynak: string, sonuc: CagriDurumu): string | nul
 
 /** Canlı karar araması ve okuması bu kaynağın ortak jetonunu harcar (`sources/bedesten.yaml`). */
 const KARAR_KAYNAGI = "bedesten";
+/** Konu aramasında (Tur 31): koşut ajanlar ortak sınırı birbirine doldurur. Numarayla arama ancak iki numara birlikteyken ve karar arşivde kesin bulununca canlıya sormaz (`federasyon.ts: arsivTekBasinaYeter`). */
+const KONUYU_SIRAYA_KOY = "Koşut ajanlar konu arıyorsa aramaları sıraya koyun; esas ve karar numarası birlikte yazılan arama, karar arşivde kesin bulunursa bu sınırı harcamaz";
 /** Zarfın notlarına göre (`ayrinti.<kaynak>: <kod>`) karar isteği ortak sınıra mı takıldı? Toplu çağrının kendi payı (`istek_payi`) ve kaynağın 429'u sayılmaz. */
 export const kararSiniriDoluMu = (notlar: readonly string[]): boolean => (["jeton_yok", "kuyruk_dolu"] satisfies BekciReddi[]).some((kod) => notlar.includes(`ayrinti.${KARAR_KAYNAGI}: ${kod}`));
 
@@ -90,5 +92,5 @@ export function kararReddiNotu(notlar: readonly string[], { numarayla, sonucVar,
   if (!kararSiniriDoluMu(notlar)) return null;
   const not = `canlı karar araması ${canlidan ? "yarım kaldı" : "yapılamadı"}: bu ${numarayla ? "numarayla" : "konuda"} ${sonucVar ? "başka " : ""}karar olup olmadığı BİLİNMİYOR; ${bekleyis(KARAR_KAYNAGI)} sonra aynı çağrıyı yineleyin`;
   if (numarayla) return arsivOner ? `${not} ya da beklemeden nereden: "arsiv" ile sorun: arşivin son gününden eski karar orada bulunabilir` : not;
-  return arsivden ? `${not}; arşivden gelenler yalnız daha önce açılmış kararlardır, canlı aramanın yerine geçmez` : not;
+  return `${arsivden ? `${not}; arşivden gelenler yalnız daha önce açılmış kararlardır, canlı aramanın yerine geçmez` : not}. ${KONUYU_SIRAYA_KOY}`;
 }

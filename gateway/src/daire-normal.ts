@@ -88,10 +88,21 @@ const GENEL_KURULLAR: readonly string[] = ["hukuk-genel-kurulu", "ceza-genel-kur
 /** «2017/(7)22-2122», «2017/22-2122», «2017/16.MD-956»: yıl ve sıra (`atif-ayikla.ts` `NUMARA_KALIBI` ile aynı yazımlar). */
 const GENEL_KURUL_NO = /^([0-9]{4}) ?\/ ?(?:\([0-9]{1,2}\) ?[0-9]{0,2}|[0-9]{1,2})(?:\.?(?:MD|HD|CD|H\.D|C\.D)\.?)? ?- ?0*([0-9]{1,9})$/;
 
+/** Ortasında daire de yazan genel kurul esası mı (yazım; dairesine bakılmaz)? */
+export const GENEL_KURUL_ESAS_KALIBI: RegExp = GENEL_KURUL_NO;
+
+export const genelKurulMu = (daire: string): boolean => GENEL_KURULLAR.includes(daireNormal(daire));
+
+/** Genel kurul esasının ortasındaki daireyi atar; başka daire ve yazımda numaraya dokunmaz (`kunyedenUri`: adres üretimi yalnız bu kadar genişler). */
+export function genelKurulEsasi(no: string, daire: string): string {
+  const m = GENEL_KURUL_NO.exec(no);
+  return m !== null && genelKurulMu(daire) ? `${m[1]}/${m[2]}` : no;
+}
+
 /** `numaraNormal`; genel kurul esasında ortadaki daire de atılır («2017/(7)22-2122» → «2017/2122»): karar metni ve atıf daireyi yazar, arşivin künyesi yazmaz. `daire`: künyedeki ya da sorudaki ad. */
 export function esasNormal(no: string, daire: string): string {
-  const m = GENEL_KURUL_NO.exec(no);
-  return m !== null && GENEL_KURULLAR.includes(daireNormal(daire)) ? `${m[1]}/${m[2]}` : numaraNormal(no);
+  const duz = genelKurulEsasi(no, daire);
+  return duz === no ? numaraNormal(no) : duz;
 }
 
 // --- kaynağın tam daire adı ve alanı (şerit A: `karar_ara` `daire` girdisi, sonuç künyesi süzmesi) ---------------------------------

@@ -81,7 +81,7 @@ import { daireAnahtari } from "./atif-ayikla";
 import type { BekciDurumu, CagriIstegi } from "./bekci";
 import { bekciReddiNotu, ortakSinirMi, YOKLUK_DEGIL, type CagriDurumu } from "./bekci-reddi";
 import { cagriAnahtari } from "./cagri-anahtari";
-import { daireCoz, esasNormal, yargitayAlani } from "./daire-normal";
+import { daireCoz, esasNormal, GENEL_KURUL_ESAS_KALIBI, genelKurulMu, yargitayAlani } from "./daire-normal";
 import { tokenTahmini } from "./derinlik";
 import type { Env } from "./env";
 import { GirdiHatasi } from "./girdi-hatasi";
@@ -216,11 +216,19 @@ const TUR_KALIBI = /^[A-Za-z0-9_]{1,40}$/;
 const tekrarsiz = (liste: readonly string[]): boolean => new Set(liste).size === liste.length;
 const bosDegil = (s: string): boolean => s.trim() !== "";
 
-function numaraSemasi(ad: string) {
+export function numaraSemasi(ad: string) {
   return z
     .string()
     .regex(NUMARA_KALIBI, `${ad} "YYYY/N" biçiminde olmalı (örn. 2026/6327)`)
     .refine((s) => Number(s.slice(5)) >= 1, `${ad}: sıra numarası 1 ya da daha büyük olmalı`);
+}
+
+/** `esas_no` ayrıca genel kurulun ortasında daire yazan biçimini kabul eder («2017/(7)22-2122»; daire denetimi `KararAraGirdisi`nde, düzleştirme `federasyonAra`da). */
+function esasSemasi() {
+  return z
+    .string()
+    .regex(new RegExp(`${NUMARA_KALIBI.source}|${GENEL_KURUL_ESAS_KALIBI.source}`), 'esas_no "YYYY/N" biçiminde olmalı (örn. 2026/6327)')
+    .refine((s) => Number(GENEL_KURUL_ESAS_KALIBI.exec(s)?.[2] ?? s.slice(5)) >= 1, "esas_no: sıra numarası 1 ya da daha büyük olmalı");
 }
 
 function adSemasi(ad: string, azami: number) {
@@ -243,7 +251,7 @@ export const KararAraGirdisi = z
     alan: listeSemasi(z.enum(ALANLAR), "alan").max(ALANLAR.length).optional(),
     mahkeme_turu: listeSemasi(adSemasi("mahkeme_turu", 100), "mahkeme_turu").optional(),
     daire: adSemasi("daire", 100).optional(),
-    esas_no: numaraSemasi("esas_no").optional(),
+    esas_no: esasSemasi().optional(),
     karar_no: numaraSemasi("karar_no").optional(),
     tarih_bas: Tarih.optional(),
     tarih_bit: Tarih.optional(),
@@ -254,6 +262,18 @@ export const KararAraGirdisi = z
   .superRefine((g, ctx) => {
     if (g.metin === undefined && g.esas_no === undefined) {
       ctx.addIssue({ code: "custom", message: "metin ya da esas_no verilmeli", path: ["metin"] });
+    }
+    // Ortasında daire yazan esas yalnız Yargıtay genel kurullarınındır: başka yeri arayan girdide aynı numara ilgisiz bir kararı getirirdi.
+    if (
+      g.esas_no !== undefined &&
+      GENEL_KURUL_ESAS_KALIBI.test(g.esas_no) &&
+      ((g.daire !== undefined && !genelKurulMu(daireCoz(g.daire)?.ad ?? g.daire)) ||
+        g.mahkeme_duzeyi?.some((d) => d !== "yuksek_yargi") === true ||
+        g.alan?.includes("idare") === true ||
+        g.mahkeme_turu !== undefined ||
+        g.bedesten_turler?.some((t) => t !== "YARGITAYKARARI" && t !== "KYB") === true)
+    ) {
+      ctx.addIssue({ code: "custom", message: 'esas_no "YYYY/N" biçiminde olmalı; ortasında daire yazan biçim yalnız Yargıtay Hukuk ve Ceza Genel Kurulu aramasında kullanılır (başka daire, mahkeme düzeyi ya da alan istemeyin)', path: ["esas_no"] });
     }
     if ((g.tarih_bas === undefined) !== (g.tarih_bit === undefined)) {
       ctx.addIssue({ code: "custom", message: "tarih_bas ve tarih_bit birlikte verilmeli (tek taraflı tarih kaynakta yok sayılır)", path: [g.tarih_bas === undefined ? "tarih_bas" : "tarih_bit"] });
@@ -1307,8 +1327,12 @@ const uyusmazlikNumarasi = (no: string | undefined): string | null => {
   return n === null ? null : `${n.yil}-${n.sira}`;
 };
 /** Arama iki istektir ve site yavaştır (ölçüldü: 12–26 sn, kimi gün daha uzun; aramanın süre sınırı `uyusmazlik.ts`tedir). Kendiliğinden yinelenmez, ne yapılacağı yazılır. */
-const uyusmazlikYavasNotu = (g: KararAraGirdisi): string =>
-  `uyusmazlik: site yavaş, arama süresinde bitmedi; ${YOKLUK_DEGIL} (daha dar bir sözle). Esas numarası belliyse aramadan açın: karar_getir, kimlik: "uyusmazlik:${uyusmazlikNumarasi(g.esas_no) ?? "<esas yılı>-<esas no>"}". Sitenin kendi araması: ${UYUSMAZLIK_SITESI}`;
+const uyusmazlikYavasNotu = (g: KararAraGirdisi, hal: UyusmazlikHali): string => {
+  // Numarayla aramada daraltacak söz yoktur; metin kapalıyken «aramadan açma» da yavaş form aramasıdır (`uyusmazlikKunyesi`).
+  const daralt = g.esas_no === undefined && g.karar_no === undefined ? " (daha dar bir sözle)" : "";
+  const ac = hal === "yalniz_kunye" ? "" : ` Esas numarası belliyse aramadan açın: karar_getir, kimlik: "uyusmazlik:${uyusmazlikNumarasi(g.esas_no) ?? "<esas yılı>-<esas no>"}".`;
+  return `uyusmazlik: site yavaş, arama süresinde bitmedi; ${YOKLUK_DEGIL}${daralt}.${ac} Sitenin kendi araması: ${UYUSMAZLIK_SITESI}`;
+};
 /** Metin manifestte kapalıyken (`metin: yok`) `UYUSMAZLIK_AD_NOTU`nun yerine: karar taşıyan aramada ve kimlikle istenen her kararda. `toplu/kosu.ts` metinsizliğin nedenini bu nottan okur. */
 export const UYUSMAZLIK_METIN_NOTU = "uyusmazlik: metin verilmiyor: bazı kararlarda kişi adı açık kalmış; resmî bağlantıdan açın";
 /** Onunla birlikte, sözle aranınca: künyede aranan söz yazmaz. */
@@ -1476,7 +1500,7 @@ function sonucuAcikla(zarf: Zarf, yon: Yonlendirme, { girdi, suzgec }: { girdi: 
   }
   const uyusmazliklar = parcalar.flatMap((p) => (p.kaynak === "uyusmazlik" && p.tamam ? [p] : []));
   const uyusmazlikKararlari = [...uyusmazliklar.flatMap((p) => p.ogeler).filter((o): o is KararKunyesi => o.tip === "karar"), ...(sakli === null ? [] : [sakli])];
-  if (yavas) notlar.push(uyusmazlikYavasNotu(girdi));
+  if (yavas) notlar.push(uyusmazlikYavasNotu(girdi, uyusmazlik));
   if (sakli !== null) {
     uyarilar.push("bayat_veri");
     notlar.push(`${sakli.kimlik} künyesi depodandır: siteden en çok ${KUNYE_TTL_SN / 86_400} gün önce alındı, bu çağrıda doğrulanmadı`);
@@ -1577,7 +1601,16 @@ async function arsivTekBasinaYeter(ctx: FederasyonBaglami, ab: ArsivBaglami, kol
  * künye önbelleğine arka planda yazar.
  */
 export async function federasyonAra(ctx: FederasyonBaglami, g: KararAraGirdisi): Promise<Zarf> {
-  const girdi = girdiDogrula(KararAraGirdisi, g);
+  const ham = girdiDogrula(KararAraGirdisi, g);
+  // Arşivin ve canlı kaynakların numarası düzdür: ortadaki daire aramadan önce atılır.
+  const kurul = ham.esas_no === undefined ? null : GENEL_KURUL_ESAS_KALIBI.exec(ham.esas_no);
+  // Daire, alan ve tür yazılmadıysa arama Yargıtay'la sınırlanır (varsayılan düzey yüksek yargıdır).
+  const yargitayla = ham.daire === undefined && ham.alan === undefined && ham.bedesten_turler === undefined;
+  const girdi: KararAraGirdisi = kurul === null ? ham : { ...ham, esas_no: `${kurul[1]}/${kurul[2]}`, ...(yargitayla ? { alan: ["hukuk", "ceza"] } : {}) };
+  const kurulNotlari =
+    kurul === null
+      ? []
+      : [`esas_no: genel kurul esasının ortasındaki daire atıldı, ${girdi.esas_no} arandı${ham.daire === undefined ? "; daire yazılmadığından yalnız Yargıtay arandı, başka dairelerin aynı numaralı kararları da gelebilir: kurulun kararını daire: \"Hukuk Genel Kurulu\" ya da \"Ceza Genel Kurulu\" ile sorun" : ""}`];
   const sade = metniSadelestir(girdi);
   const tam = yonlendirmeDetayi(sade.girdi, ctx.manifestler);
   // Arşivde Uyuşmazlık Mahkemesi kararı yoktur: yalnız o istendiyse kol çalışmaz.
@@ -1600,7 +1633,7 @@ export async function federasyonAra(ctx: FederasyonBaglami, g: KararAraGirdisi):
   const birlesik = zarflariBirlestir(suzulen.map((s) => s.parca), engeller, bozukKanaryalar, {
     simdi: saatAl(ctx).simdi(),
     sorgu: { ...girdi },
-    notlar: benzersiz([...redNotlari, ...abadNotu, ...sade.notlar, ...konuNotlari(konuYollari, new Set(suzulen.flatMap((s) => kararKimlikleri(s.parca))), sade.suzgec, yon.alanSuzgeci, oner), ...yon.notlar, ...suzulen.flatMap((s) => s.not ?? [])]),
+    notlar: benzersiz([...redNotlari, ...abadNotu, ...kurulNotlari, ...sade.notlar, ...konuNotlari(konuYollari, new Set(suzulen.flatMap((s) => kararKimlikleri(s.parca))), sade.suzgec, yon.alanSuzgeci, oner), ...yon.notlar, ...suzulen.flatMap((s) => s.not ?? [])]),
     uyarilar: konuYollari.some((y) => y.yol === "yarim") ? benzersiz([...yon.uyarilar, "sorgu_dar_olabilir"]) : yon.uyarilar,
     kapsamNotu: yon.kapsamNotu,
     sayfalama: yon.plan.map(sayfalamaOku),
@@ -1939,7 +1972,7 @@ async function bedestenYargitayaDus(ctx: FederasyonBaglami, butce: Butce, gidis:
     gidis.notlar.push("bedesten metin servisi bu karar için yanıt vermiyor (Yargıtay kararı değil: başka metin kaynağı yok)");
     return { tamam: false, sebep: "http_404" };
   }
-  const esas = numaraAyir(kunye.esas_no);
+  const esas = numaraAyir(esasNormal(kunye.esas_no, kunye.daire ?? ""));
   const karar = numaraAyir(kunye.karar_no);
   if (esas === null || karar === null || kunye.daire === null) return belirsiz("bedesten künyesinde esas no, karar no ya da daire eksik: Yargıtay'da tam künye eşleşmesi aranamadı");
 

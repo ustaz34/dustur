@@ -1,0 +1,49 @@
+// `kurum_karari_ara` / `kurum_karari_getir`de `kurum` alanının öbür yazımları (Tur 31): kısa ad, tam ad, harf büyüklüğü ve Türkçe harf farkı. Tablo KAPALIDIR, tahmin yoktur: tanınmayan ad olduğu gibi
+// kalır ve araç bağlı kurumların listesini gösterir. Katlama `slug` iledir. Saf modül.
+//
+// `BDDK` yazılmaz: kaynağı yoktur ve `bedk` başka kurumdur (Bilgi Edinme Değerlendirme Kurulu).
+
+import { LISTE_KURUMLARI, type ListeKurumu } from "./kurumlar";
+import type { Manifestler } from "./manifestler";
+import { slug } from "./tr-uri";
+
+const belediye = (il: string): string[] => [`${il} Büyükşehir Belediyesi`, `${il} Belediyesi`];
+
+const ADLAR: Readonly<Record<ListeKurumu | "kvkk" | "btk" | "kik" | "seddk" | "gib", readonly string[]>> = {
+  kvkk: ["Kişisel Verileri Koruma Kurulu", "Kişisel Verileri Koruma Kurumu", "Kişisel Verilerin Korunması Kurulu", "Kişisel Verilerin Korunması Kurumu", "KVK Kurulu", "KVK Kurumu", "KVKK Kurulu"],
+  reklam: ["Reklam Kurulu"],
+  rekabet: ["Rekabet Kurulu", "Rekabet Kurumu"],
+  spk: ["Sermaye Piyasası Kurulu"],
+  rtuk: ["Radyo ve Televizyon Üst Kurulu"],
+  tbb: ["Türkiye Barolar Birliği", "Türkiye Barolar Birliği Disiplin Kurulu"],
+  hsk: ["Hâkimler ve Savcılar Kurulu"],
+  csgb: ["Çalışma ve Sosyal Güvenlik Bakanlığı"],
+  cigm: ["Ceza İşleri Genel Müdürlüğü"],
+  higm: ["Hukuk İşleri Genel Müdürlüğü"],
+  arabuluculuk: ["Arabuluculuk Daire Başkanlığı"],
+  bilirkisilik: ["Bilirkişilik Daire Başkanlığı"],
+  yuksekogretim: ["YÖK", "Yükseköğretim Kurulu", "Yüksek Öğretim Kurulu"],
+  tihek: ["Türkiye İnsan Hakları ve Eşitlik Kurumu", "Türkiye İnsan Hakları ve Eşitlik Kurulu"],
+  kgk: ["Kamu Gözetimi Kurumu", "Kamu Gözetimi, Muhasebe ve Denetim Standartları Kurumu", "Kamu Gözetimi, Muhasebe ve Denetim Standartları Kurulu"],
+  bedk: ["Bilgi Edinme Değerlendirme Kurulu"],
+  bursabelediye: belediye("Bursa"),
+  kayseribelediye: belediye("Kayseri"),
+  gaziantepbelediye: belediye("Gaziantep"),
+  denizlibelediye: belediye("Denizli"),
+  sanliurfavalilik: ["Şanlıurfa Valiliği"],
+  mersinvalilik: ["Mersin Valiliği"],
+  giresunvalilik: ["Giresun Valiliği"],
+  // Kapalı kaynaklar: tam adla sorulunca da kapalılığın gerekçesi görünsün.
+  btk: ["Bilgi Teknolojileri ve İletişim Kurumu", "Bilgi Teknolojileri ve İletişim Kurulu"],
+  kik: ["Kamu İhale Kurumu", "Kamu İhale Kurulu"],
+  seddk: ["Sigortacılık ve Özel Emeklilik Düzenleme ve Denetleme Kurumu", "Sigortacılık ve Özel Emeklilik Düzenleme ve Denetleme Kurulu"],
+  gib: ["Gelir İdaresi Başkanlığı"],
+};
+
+const YAZIMDAN: ReadonlyMap<string, string> = new Map(Object.entries(ADLAR).flatMap(([kimlik, adlar]) => [kimlik, ...adlar].map((ad): [string, string] => [slug(ad), kimlik])));
+
+/** Yazılan adın kaynak kimliği; tanınmıyorsa girdinin kendisi. Kapalı kaynak kimliği de harf farkıyla bulunur. */
+export function kurumAdiniCoz(ad: string, { kapali }: Pick<Manifestler, "kapali">): string {
+  const s = slug(ad);
+  return YAZIMDAN.get(s) ?? (kapali.some((k) => k.kimlik === s) ? s : ad);
+}

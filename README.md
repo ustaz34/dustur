@@ -213,6 +213,7 @@ Aracı siz seçmezsiniz; ajan soruya göre çağırır. Girdi sözleşmesi: [`co
 ### Hesapla ve denetle
 
 - `hesapla`: yasal sürenin son günü
+- `ceza_tutari`: idari para cezasının istenen yıldaki tutarı, yeniden değerleme adımlarıyla
 - `uyum_kontrol`: yazdığınız özelliğin tetiklediği yükümlülükler, dayanak maddesiyle
 - `sema_tara`: veritabanı şemasındaki kişisel veri sütunları
 
@@ -255,7 +256,7 @@ Bunun için ayrı bir bildirim Worker'ı kurulur (`docs/kurulum.md` A.14); kurul
 
 <!-- sayilar: araç, kaynak, kural, süre ve iş planı sayıları yalnız bu bölümde geçer; araç listesi «Araçlar» bölümündedir -->
 
-28 Aralık 2026: 23 araç, 42 etkin kaynak, 73 uyum kuralı (65'i ajan incelemeli, 8'i taslak), 19 yasal süre, 14 iş planı.
+29 Aralık 2026: 24 araç, 42 etkin kaynak, 73 uyum kuralı (65'i ajan incelemeli, 8'i taslak), 19 yasal süre, 14 iş planı.
 
 Mevzuat, Resmî Gazete, mahkeme kararları, kurul ve kurum kararları, üç ilin genel emirleri, dört büyükşehir belediyesinin yönetmelikleri; ayrıca hukuki dayanak sayılmayan resmî veriler. Tam liste aşağıda.
 
@@ -320,6 +321,7 @@ Ayrıntı ve öteki bilinen sınırlamalar: [`docs/yayin-notlari.md`](docs/yayin
 ## Ne değildir
 
 - Avukat ya da hukuk bürosu arayüzü, dilekçe üretimi, müvekkil yönetimi **değildir**; kullanıcıları geliştiriciler ve ajanlardır.
+- **Satılan bir ürün değildir.** Açık kaynaktır; herkes kendi hesabına, kendi kullanımı için kurar. Bazı kaynakların koşulları da yalnız kişisel kullanıma izin verir ([`docs/kaynak-kosullari.md`](docs/kaynak-kosullari.md)).
 - **Hukuki görüş değildir.** Uyum katmanı «uygundur» ya da «yükümlülük yok» demez; yalnız kaynaklı kuralları ve kalan belirsizlikleri listeler.
 - **Hukukçu onaylı değildir.** Kural kataloğundaki kuralların hiçbirini bir hukukçu onaylamamıştır ve ileride onaylanması öngörülmüyor; en üst düzey «ajan incelemeli»dir (kaynak doğrulanmış, bağımsız bir inceleme ajanı sınamış) ve yanıtlar bunu açıkça söyler. İçtihat eğilimi gibi içerik yalnız kararlardan sayılı ve kaynaklı iddialarla sınırlıdır.
 

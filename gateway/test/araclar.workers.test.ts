@@ -140,6 +140,7 @@ function zarfOku(sonuc: Json): Json {
 const ARAC_ADLARI = [
   "aym_ara",
   "aym_getir",
+  "ceza_tutari",
   "hesapla",
   "ictihat_ara",
   "ictihat_getir",

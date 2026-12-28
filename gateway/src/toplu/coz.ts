@@ -12,6 +12,7 @@ import { GirdiHatasi, KararAraGirdisi, yonlendirmeDetayi, type PlanOgesi } from 
 import { metniSadelestir } from "../karar-metni";
 import { KVKK_KURUL } from "../kurul-kvkk";
 import { uyusmazlikHali } from "../karar-sabitleri";
+import { kurumAdiniCoz } from "../kurum-takma-adlari";
 import { LISTE_KURUMLARI, listeAyari, listeKurumuMu } from "../kurumlar";
 import type { Manifestler } from "../manifestler";
 import { ifadeTuru } from "../mevzuat-konusu";
@@ -95,7 +96,8 @@ export function aramaCoz(arac: AramaAraci, ham: unknown, m: Manifestler): Cozulm
     const arsivde = sayfa === 1 && ifade !== undefined && nereden !== "canli";
     return is({ toplam: 3, karar: 0, okuma: arsivde ? ARAMA_OKUMA_AYIRMA : 0 }, [kovasi("bedesten", m)], arsivde && mevzuat_no === undefined && ifadeTuru(aranan) === "konu");
   }
-  const { kurum, sorgu = "", sayfa = 1 } = girdi as KurumKarariAraGirdisi;
+  const { kurum: yazilan, sorgu = "", sayfa = 1 } = girdi as KurumKarariAraGirdisi;
+  const kurum = kurumAdiniCoz(yazilan, m); // tam adla yazılan kurumun payı ve kovası da sayılsın
   if (listeKurumuAktifMi(kurum, m)) return is({ toplam: kurumAraIstegi(kurum, listeAyari(kurum, m)!, girdi as KurumKarariAraGirdisi), karar: 0, okuma: 0 }, [kovasi(kurum, m)]);
   if (!kvkkAktifMi(kurum, m)) return is({ toplam: 0, karar: 0, okuma: 0 }, []);
   return is({ toplam: 1 + (sayfa === 1 ? Math.min(EK_ISTEK_AZAMI, kisaSozler(sorgu).length) : 0), karar: 0, okuma: 0 }, [kovasi(KVKK_KURUL, m)]);
@@ -123,7 +125,7 @@ export function belgeCoz({ ad: _, ...girdi }: BelgeOgesi, m: Manifestler): Cozul
   const adres = ayristir(tr_uri.trim());
   const tur = adres?.tur;
   if (tur === undefined) return gecersiz("adres okunamadı; sonuçtaki tr uri değerini aynen yazın");
-  if (tur === "rg") return gecersiz("Resmî Gazete kalemi toplu işte açılmaz; tek tek okuyun");
+  if (tur === "rg") return gecersiz("Resmî Gazete toplu açılmaz; mevzuat getir aracıyla okuyun");
   if (tur === "kanun" || (DIGER_MEVZUAT_TURLERI as readonly string[]).includes(tur)) {
     return neredenPayi({ tamam: true, arac: "mevzuat_getir", girdi, ihtiyac: { toplam: 2, karar: 0, okuma: 0 }, kovalar: [kovasi("bedesten", m)], arsivOnce: false });
   }

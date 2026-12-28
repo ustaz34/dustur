@@ -53,6 +53,7 @@ import {
   KurumBelgesi,
   ResmiVeri,
   ProjeTakipSonucu,
+  CezaTutariSonucu,
   TakipSonucu,
   TarihceSonucu,
   VERI_TURLERI,
@@ -112,6 +113,7 @@ const FIXTURELAR = join(KOK, "contract", "fixtures");
 
 const BEKLENEN_GECERLI_ZARF = [
   "gecerli_belgeli",
+  "gecerli_ceza_tutari",
   "gecerli_hesap",
   "gecerli_karisik_tipler",
   "gecerli_karsi_tez",
@@ -439,6 +441,7 @@ test("test_sonuc_tipleri_tip_alanina_gore_ayrilir", () => {
     uyum: UyumSonucu,
     karsi_tez: KarsiTezSonucu,
     hesap: HesapSonucu,
+    ceza_tutari: CezaTutariSonucu,
     toplu_is: TopluIs,
     resmi_veri: ResmiVeri,
     tarihce: TarihceSonucu,

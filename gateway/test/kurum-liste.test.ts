@@ -1333,12 +1333,15 @@ describe("incelemenin küçük bulguları", () => {
 
   test("tanınmayan kurum adı: bağlı kurumların adları yazar", async () => {
     const d = duzen(etkin(["reklam", "rtuk"]));
-    for (const kurum of ["RTÜK", "yök", "adalet", "tbb"]) {
+    for (const kurum of ["adalet", "tbb"]) {
       for (const z of [await ara(d, { kurum, sorgu: "örnek" }), await getir(d, { kurum, karar_id: "1" })]) {
         expect(z.sebep, kurum).toBe("kaynak_aktif_degil");
         expect(z.sorgu_yorumu.notlar, kurum).toEqual(["bağlı kurumlar: kvkk, reklam, rtuk; kurum alanına birini aynen yazın"]);
       }
     }
+    // Tur 31: harf farkı ve tam ad kurumun kendisini bulur; bağlı değilse liste yine görünür.
+    const yok = await ara(d, { kurum: "yök", sorgu: "örnek" });
+    expect([yok.sebep, yok.kaynak, yok.sorgu_yorumu.notlar]).toEqual(["kaynak_aktif_degil", "yuksekogretim", ["bağlı kurumlar: kvkk, reklam, rtuk; kurum alanına birini aynen yazın", "kurum: «yök» → yuksekogretim"]]);
   });
 
   test("sorgu alanının açıklaması numarayı kvkk dışındaki bütün kurumlar için söyler", () => {
@@ -1542,12 +1545,12 @@ describe("açıklamalar", () => {
   };
 
   test("kurum_aciklamasi", () => {
-    expect(kurumAciklamasi(etkin(ILK_DILIM))).toBe("Kurum: kvkk, reklam (Reklam Kurulu), rekabet (Rekabet Kurulu), spk (Sermaye Piyasası Kurulu). Küçük harfle.");
+    expect(kurumAciklamasi(etkin(ILK_DILIM))).toBe("Kurum: kvkk, reklam (Reklam Kurulu), rekabet (Rekabet Kurulu), spk (Sermaye Piyasası Kurulu). Tam ad da olur.");
     const hepsi = kurumAciklamasi(etkin());
     expect(hepsi.length).toBeLessThanOrEqual(600);
     const iller: ListeKurumu[] = ["bursabelediye", "kayseribelediye", "gaziantepbelediye", "denizlibelediye", "sanliurfavalilik", "mersinvalilik", "giresunvalilik"];
     for (const kurum of LISTE_KURUMLARI.filter((k) => !iller.includes(k))) expect(hepsi).toContain(`${kurum} (${ayari(kurum).tanim})`);
-    expect(hepsi).toContain(`), ${iller.join(", ")}. Küçük harfle.`); // türleri aracın ilk cümlesindedir
+    expect(hepsi).toContain(`), ${iller.join(", ")}. Tam ad da olur.`); // türleri aracın ilk cümlesindedir
     expect(kurumAciklamasi(etkin(LISTE_KURUMLARI.filter((k) => k !== "tbb")))).not.toContain("tbb");
     for (const { inputSchema } of araclar(etkin()).values()) expect((z.toJSONSchema(inputSchema) as { properties: Record<string, { description: string }> }).properties["kurum"]!.description).toBe(hepsi);
   });
@@ -1563,7 +1566,7 @@ describe("açıklamalar", () => {
     ];
     const hepsi = [...onIki.map((kurum) => ({ kurum: kurum as string, tanim: ayari(kurum).tanim })), ...yeni];
     expect(hepsi).toHaveLength(19);
-    const metin = `Kurum: ${["kvkk", ...tanimlaGrupla(hepsi)].join(", ")}. Küçük harfle.`;
+    const metin = `Kurum: ${["kvkk", ...tanimlaGrupla(hepsi)].join(", ")}. Tam ad da olur.`;
     expect(metin.length).toBeLessThanOrEqual(600);
     expect(metin).toContain("birincibelediye, ikincibelediyesi, ucuncubelediye, dorduncubelediye (belediye yönetmelikleri), birincivalilik, ");
     const m = etkin();

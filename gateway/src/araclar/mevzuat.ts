@@ -194,7 +194,8 @@ import {
   type MaddeBasligi,
   type MaddeNo,
 } from "./madde-ayikla";
-import { arsivTarihiNotu, GOV_METNI_SOZU, guncelMetinNotu, gunYaz, kanunSonDegisikligi, metinTarihiNotu, sayilmayanSozu } from "./metin-tarihi";
+import { rgDurumu, type RgDurumu } from "../arsiv/rg-dizini";
+import { arsivTarihiNotu, GOV_METNI_SOZU, guncelMetinNotu, gunYaz, kanunSonDegisikligi, metinTarihiNotu, sayilmayanSozu, sonDegisiklik, yonlendirmesiz } from "./metin-tarihi";
 import { mulgaMaddesi, yalnizMulga } from "./mulga-metin";
 import { neredenli } from "./nereden-zarfi";
 import { kanundakiNo, onekliNotlari, onekliYokNotu, yanittakiNo, yazimFarki, yokluguKanitlanabilir } from "./onekli-madde";
@@ -1114,30 +1115,90 @@ async function acikAdla(a: CanliArama, acik: AcikOkuma, ad: string, sakla: numbe
   return { adim: dilimle(adim.parca, basaAl(adim.parca.ogeler, odur), a.sayfalama), aranan, buldu: numaraGeldi, numaraGeldi };
 }
 
-/** Tebliğin adının sonundaki kendi numarası: `(SIRA NO: 593)`, `(SERİ NO:311)`. */
-const TEBLIG_NOSU = /no[ :]{0,3}([0-9]{1,6})[ )]{0,2}$/u;
+/** Tebliğin adının sonundaki kendi numarası: `(SIRA NO: 593)`, `(SERİ NO:311)`, `(SIRA NO: 594)*`. */
+const TEBLIG_NOSU = /no[ :]{0,3}([0-9]{1,6})[ )*]{0,3}$/u;
+/** Adın ilk numarası dizi türüyle (`sıra no 5`, `seri: b sıra no: 16`): dizinin adı bunun önündedir (`… (SERİ NO: 4)'DE DEĞİŞİKLİK …`). */
+const DIZI_NOSU = /(?:(?:seri|sıra)(?:[ :]{1,3}[a-zçğıöşü])?[ :]{1,3}){0,2}no[ :.]{0,3}[0-9]/u;
+/** İfade tebliğ numarasını yazıyor ama `KendiNo` okunmadı: `… Genel Tebliği 599`, `599 No'lu Tebliğ`. Dört haneli sayı (kanun numarası, yıl) tebliğ numarası sayılmaz. */
+const YALIN_TEBLIG_NOSU = /genel tebliği? ([0-9]{1,3})$/u;
+const NOLU_TEBLIG_NOSU = /(?:^| )([0-9]{1,3}) (?:(?:sıra|seri) )?no(?:[.'’]?lu)? (?:genel )?tebliği?$/u;
+
+/** İfadede tebliğden ve numarasından önce anılan kanun: `Gelir Vergisi`, `VUK`, `KDV` (tabloda `KDVK`). Çok anlamlı (`KVK`) ya da tanınmayan adda `undefined`. */
+function tebliginKanunu(ifade: string): { no: string; ad: string } | undefined {
+  const onu = trKucuk(ifade).split(/[0-9]|genel tebliğ|tebliğ/u, 1)[0]!.trim();
+  if (onu === "" || ortakKisaltmalar(onu.toLocaleUpperCase("tr")).length > 0) return undefined; // `KVK` + `k` = KVKK olmasın
+  return [onu, `${onu} kanunu`, `${onu}k`].map((ad) => adiylaKanun(ad)).find((k) => k !== undefined);
+}
+
+const yaziliTebligNosu = (ifade: string): string | null => {
+  const metin = trKucuk(ifade).trim();
+  const yalin = YALIN_TEBLIG_NOSU.exec(metin)?.[1];
+  if (yalin !== undefined) {
+    // Yalın sayı anılan kanunun kendi numarasıysa (`Gelir Vergisi Genel Tebliği 193`) kanun anılıyordur; kanun tanınmıyorsa her kanun numarası öyle sayılır
+    const kanun = tebliginKanunu(ifade);
+    return (kanun === undefined ? kanunNosuOlabilir(yalin) : kanun.no === yalin) ? null : yalin;
+  }
+  return NOLU_TEBLIG_NOSU.exec(metin)?.[1] ?? null;
+};
+
+/** `4734 sayılı …`: numara kanunun da olabilir; dört hanelisi gibi onda da karşılaştırmasız not yazılmaz. */
+const sayiliIleMi = (ifade: string, no: string): boolean => new RegExp(`(?:^| )${no} (?:sayılı|numaralı)(?: |$)`, "u").test(trKucuk(ifade));
+
+/** Kaynağın bildirdiği kayıtların hepsi gelmedi mi? */
+const kesikMi = ({ parca }: Adim): boolean => parca.tamam && parca.toplam > parca.ogeler.length;
 
 /**
- * Aranan numaralı tebliğin adaşlarından yalnız daha küçük numaralılar geldiyse not: yeni tebliğ Resmî Gazete'de çıkmış, kaynağa henüz girmemiş olabilir. Ek istek göndermez. Kaynak sayfanın gösterdiğinden çok kayıt
- * bildirdiyse «kaynaktaki en yeni» denmez.
+ * Gelenlerde `no` numaralı ve aranan olabilecek tebliğ var mı? Ancak ifadenin kanunu tanınıyor ve gelen ad onu taşımıyorsa başka tebliğdir; kuşkuda (`SGK`, `KVK`, konu adı) var sayılır: yanlış «yok» demek susmaktan kötüdür.
+ * Tebliğin adında «Kanunu» yazmayabilir (`GELİR VERGİSİ GENEL TEBLİĞİ`): kanunun adı onsuz aranır.
  */
-function yeniTebligNotu(adimlar: readonly Adim[], { no, ad }: KendiNo): string | null {
+function tebligGeldiMi(adimlar: readonly Adim[], no: string, ifadeler: readonly string[]): boolean {
+  const gelen = adimlar.flatMap(({ parca }) => ogeleri(parca).filter(mevzuatKunyesiMi)).filter((k) => TEBLIG_NOSU.exec(trKucuk(k.ad).trim())?.[1] === no);
+  const kanunlar = ifadeler.flatMap((i) => tebliginKanunu(i) ?? []);
+  if (kanunlar.length === 0) return gelen.length > 0;
+  return kanunlar.some((kanun) => {
+    const ad = adIfadesi(trKucuk(kanun.ad).replace(/ kanunu$/u, ""));
+    return gelen.some((k) => kendiNosuTutuyor(k.ad, no, ad));
+  });
+}
+
+/** Numarası ayırt edilemeyen ya da karşılaştırılacak kaydı olmayan tebliğin notu: «en yeni» demez. */
+const dizisizNot = (no: string, gorulmeyen: boolean): string =>
+  `resmi_gazete: ${no} bu aramada gelenlerde yok${gorulmeyen ? " ve görülmeyen kayıtlar var (öbür sayfalara bakın); orada da yoksa ve" : ";"} daha yeni bir numaraysa Resmî Gazete'de olabilir, günü biliniyorsa resmi_gazete_ara. «Bulunamadı», ${no} yok demek değildir`;
+
+/**
+ * Aranan numaralı tebliğ gelmediyse not: yeni tebliğ Resmî Gazete'de çıkmış, kaynağa henüz girmemiş olabilir. Ek istek göndermez. «En yeni» yalnız tek dizide (aynı alt konu, aynı sıra/seri) ve numarası en büyük kaydın
+ * günü de en yeniyse denir; dizinin daha büyük numarası geldiyse not yoktur. Görülmeyen kayıt varken (kesik liste, sonraki sayfa) «yalnız Resmî Gazete'de» denmez.
+ */
+function yeniTebligNotu(adimlar: readonly Adim[], { no, ad }: KendiNo, ifade: string, sayfa: number): string | null {
   if (!/^[0-9]+$/u.test(no)) return null;
   const adi = adIfadesi(ad);
-  let kesik = false;
   const adaslar = adimlar.flatMap(({ parca }) => {
     const bulunan = ogeleri(parca).filter(mevzuatKunyesiMi).flatMap((k) => {
-      const sayi = TEBLIG_NOSU.exec(trKucuk(k.ad).trim())?.[1];
-      return sayi !== undefined && adiTutuyor(k.ad, adi) ? [{ sayi: Number(sayi), gun: k.rg_tarihi }] : [];
+      const kucuk = trKucuk(k.ad).trim();
+      const sayi = TEBLIG_NOSU.exec(kucuk)?.[1];
+      const dizi = DIZI_NOSU.exec(kucuk);
+      if (sayi === undefined || dizi === null || !kendiNosuTutuyor(k.ad, sayi, adi)) return []; // sondaki numara: değişiklik tebliği de dizisindendir
+      return [{ sayi: Number(sayi), gun: k.rg_tarihi, kok: kucuk.slice(0, dizi.index), tur: dizi[0].replace(/[^a-zçğıöşü]/gu, "") }];
     });
-    if (bulunan.length > 0 && parca.tamam && parca.toplam > parca.ogeler.length) kesik = true;
     return bulunan;
   });
-  const enYeni = adaslar.sort((x, y) => y.sayi - x.sayi)[0];
-  if (enYeni === undefined || enYeni.sayi >= Number(no)) return null;
-  const nerede = kesik ? "bu aramada gelenlerin en yenisi" : "kaynaktaki en yeni";
+  const kesik = adimlar.some((x) => kesikMi(x) && ogeleri(x.parca).length > 0);
+  const dizisiz = (gorulmeyen: boolean): string | null => (no.length > 3 || sayiliIleMi(ifade, no) ? null : dizisizNot(no, gorulmeyen));
+  if (sayfa > 1) return dizisiz(true);
+  const sozler = trKucuk(ifade).split(/[^0-9a-zçğıöşüâîû]+/u);
+  const istenen = /(?:^| )(sıra|seri) (?:no|numara)/u.exec(sozler.join(" "))?.[1];
+  const dizide = istenen === undefined ? adaslar : adaslar.filter((x) => x.tur === `${istenen}no`);
+  const diziler = new Set(dizide.map((x) => `${x.kok.replace(/[^0-9a-zçğıöşüâîû]/gu, "")}|${x.tur}`));
+  // Ayraçtaki alt konu (`(TRANSİT REJİMİ)`) ifadede yazmıyorsa gelen dizinin aranan dizi olduğu bilinmez
+  const altKonu = (dizide[0]?.kok.match(/\([^()]*\)/gu) ?? []).flatMap((a) => a.split(/[^0-9a-zçğıöşüâîû]+/u)).filter((s) => s !== "");
+  const enYeni = [...dizide].sort((x, y) => y.sayi - x.sayi)[0];
+  if (enYeni === undefined || diziler.size > 1 || altKonu.some((s) => !sozler.includes(s))) return dizisiz(kesik);
+  if (enYeni.sayi >= Number(no)) return null;
+  if (enYeni.gun !== null && dizide.some((x) => x.gun !== null && x.gun > enYeni.gun!)) return dizisiz(kesik);
   const gun = enYeni.gun === null ? "" : ` ve ${enYeni.gun} günlü`;
-  return `resmi_gazete: ${nerede} ${enYeni.sayi} numaralı${gun}; daha yeni numara yalnız Resmî Gazete'de olabilir, günü biliniyorsa resmi_gazete_ara. «Bulunamadı», ${no} yok demek değildir`;
+  const nerede = kesik ? "bu aramada gelenlerin en yenisi" : "kaynaktaki en yeni";
+  const sonrasi = kesik ? "görülmeyen kayıtlar var, daha yeni numara onlarda ya da Resmî Gazete'de olabilir" : "daha yeni numara yalnız Resmî Gazete'de olabilir";
+  return `resmi_gazete: ${nerede} ${enYeni.sayi} numaralı${gun}; ${sonrasi}, günü biliniyorsa resmi_gazete_ara. «Bulunamadı», ${no} yok demek değildir`;
 }
 
 /** İşleçsiz ifade: numara → ad → belge metni. `icerik: true` ise metin araması ad sonucundan bağımsız yapılır. */
@@ -1253,9 +1314,11 @@ async function yoluylaAra(a: CanliArama, g: MevzuatAraGirdisi, ifade: string): P
     const obur = acikOkundu ? "; gelenler istenen numara değildir" : ""; // açık adla gelen öbür tebliğler
     if (adimlar.some((x) => ogeleri(x.parca).length > 0)) a.uyar("eslesme_belirsiz", `eslesme_belirsiz: ${not}${obur}`);
     else a.notlar.push(`arama_yolu: ${not}`);
-    const yeni = o.oburTur === "tebliğ" && kendi.adli ? yeniTebligNotu(adimlar, kendi) : null;
-    if (yeni !== null) a.notlar.push(yeni);
+    const yeni = o.oburTur === "tebliğ" && kendi.adli ? yeniTebligNotu(adimlar, kendi, yazilanIfade, a.sayfalama.sayfa) : null;
+    if (yeni !== null && !tebligGeldiMi(adimlar, kendi.no, [yazilanIfade, ...(acik === null ? [] : [acik.ifade])])) a.notlar.push(yeni);
   }
+  const yaziliNo = kendi === null && o.oburTur === "tebliğ" && !a.yanitsiz ? yaziliTebligNosu(yazilanIfade) : null;
+  if (yaziliNo !== null && !tebligGeldiMi(adimlar, yaziliNo, [yazilanIfade, ...(acik === null ? [] : [acik.ifade])])) a.notlar.push(dizisizNot(yaziliNo, a.sayfalama.sayfa > 1 || adimlar.some(kesikMi)));
   if (o.atlanan !== null && adAdimi !== null) {
     const oneri = kendi !== null || o.oburTur === null || o.oburTur === "belge" ? "" : `; ${KENDISININ[o.oburTur]} kendi numarasıysa «${o.atlanan} no'lu …» yazın`;
     a.notlar.push(`arama_yolu: ifadedeki ${o.atlanan} numarası aranmadı, adı geçen ya da dayanak kanunun sayıldı${oneri}`);
@@ -2055,8 +2118,8 @@ export function hedefCoz(g: MevzuatGetirGirdisi): Hedef {
     const ozgunBent = /\/f[0-9]+\/b-([a-zçğıöşü]{1,3})$/u.exec(adres)?.[1];
     const katli = ozgunBent === undefined ? adres : adres.slice(0, -ozgunBent.length) + katla(ozgunBent);
     const u = ayristir(katli) ?? fikraEkliAdres(katli);
-    if (u === null) throw new GirdiHatasi(["tr_uri: geçerli bir tr:// adresi değil (küçük harf, sondaki / ve sorgu olmadan; örn. tr://kanun/6698/m5 ya da tr://yonetmelik/46293/m3)"]);
-    if (u.tur === "rg") throw new GirdiHatasi(["tr_uri: rg adresi bir mevzuat değildir; Resmî Gazete için resmi_gazete_ara kullanın"]);
+    if (u === null) throw new GirdiHatasi(["tr_uri: geçerli bir tr:// adresi değil (küçük harf, sondaki / ve sorgu olmadan; örn. tr://kanun/6698/m5 ya da tr://yonetmelik/46293/m3; Resmî Gazete kalemi tr://rg/<gün>/<sıra> (mükerrerde tr://rg/<gün>/M1/<sıra>))"]);
+    if (u.tur === "rg") throw new GirdiHatasi(["tr_uri: rg adresi bu araçta mevzuat sayılmaz; Resmî Gazete kaleminin metnini mevzuat_getir(tr_uri) açar"]);
     if ((ASAMA2_TURLERI as readonly string[]).includes(u.tur)) return { asama2: u.tur };
     const kanunDisi = (DIGER_MEVZUAT_TURLERI as readonly string[]).includes(u.tur);
     if (u.tur !== "kanun" && !kanunDisi) throw new GirdiHatasi([`tr_uri: ${u.tur} adresi bir karardır; karar_getir kullanın`]);
@@ -2916,19 +2979,36 @@ const GUNCEL_TUTULMAYANLAR: ReadonlySet<MevzuatHedefTuru> = new Set(["yonetmelik
  * Dönen metnin tarihi, eldeki metinden (ek istek atılmaz). Listenin günü yalnız listeden dönen metin için söylenir: tam metnin günü o değildir (ÖLÇÜLDÜ: 1512'nin listesi 10/5/2023'te kalmış, tam metninde 16/7/2026
  * değişikliği var).
  */
-function metninTarihiniSoyle(gidis: Gidis, tur: MevzuatHedefTuru, { liste, tamMetin, guncelNot }: Ana, bugun: string): void {
+async function metninTarihiniSoyle(ctx: FederasyonBaglami, gidis: Gidis, kunye: MevzuatKunye, tur: MevzuatHedefTuru, { liste, tamMetin, guncelNot }: Ana, bugun: string): Promise<void> {
   if (liste !== undefined) {
     gidis.uyar("metin_eski_olabilir");
     gidis.notlar.push(`madde kaynağın madde listesinden alındı; liste tam metinden eski olabilir${liste.baski === null ? "" : ` (baskı tarihi ${gunYaz(liste.baski)})`}`);
   }
   if (GUNCEL_TUTULMAYANLAR.has(tur)) {
-    gidis.uyar("metin_eski_olabilir");
-    gidis.notlar.push(guncelNot ?? metinTarihiNotu(liste?.baski ?? null, tamMetin, bugun));
+    const not = guncelNot ?? metinTarihiNotu(liste?.baski ?? null, tamMetin, bugun);
+    // Metin madde listesinden döndüyse hangi güne ait olduğu bilinmez: dizine sorulmaz.
+    const rg = liste === undefined && tamMetin !== undefined ? await rgDizinineSor(ctx, kunye, tur as "yonetmelik" | "teblig", tamMetin, bugun) : null;
+    // Uyarının kalktığı TEK yol: X'ten düne her güne bakılmış ve uyaran kalem yok.
+    if (rg?.temiz !== true) gidis.uyar("metin_eski_olabilir");
+    gidis.notlar.push(rg?.temiz === true ? yonlendirmesiz(not) : not, ...(rg === null ? [] : [`Resmî Gazete: ${rg.metin}`]));
   } else if (tur !== "mulga" && tamMetin !== undefined) {
     const son = kanunSonDegisikligi(tamMetin, bugun);
     if (son !== null) gidis.notlar.push(`${tur === "kanun" ? "kanunun" : "mevzuatın"} tam metnine işlenmiş son değişiklik ${gunYaz(son)}`); // istenen maddenin günü sanılmasın
   }
 }
+
+/** Yönetmelik/tebliğ dizininde metne işlenmiş son değişiklikten (not yoksa ilk yayımdan) sonrası; dizin yoksa, okunamazsa ya da süresinde okunamazsa `null`: bugünkü not kalır. */
+async function rgDizinineSor(ctx: FederasyonBaglami, kunye: MevzuatKunye, tur: "yonetmelik" | "teblig", tamMetin: string, bugun: string): Promise<RgDurumu | null> {
+  const x = sonDegisiklik(tamMetin, bugun)?.tarih ?? kunye.rg_tarihi;
+  const ab = arsivAl(ctx);
+  if (x === null || ab === null) return null;
+  try {
+    return await butceyle<RgDurumu | null>(ab, () => rgDurumu(ab.env.ARSIV_SICAK, { ad: kunye.ad, tur, x, bugun }), RG_DIZINI_BUTCESI_MS, () => null);
+  } catch {
+    return null;
+  }
+}
+const RG_DIZINI_BUTCESI_MS = 2000;
 
 /** «Dayanak gösterilemez» denmez: HMK geçici m.3 1086'nın 427–444., 5320 m.8 1412'nin 305–326. maddelerini bugün de uygulatıyor. */
 const MULGA_NOTU = "yürürlükten kaldırılmış mevzuat: metin yürürlükte değildir; geçiş hükümleri bazı maddelerini uygulatmayı sürdürebilir (ör. HMK geçici m.3, 5320 m.8), bu denetlenmedi";
@@ -3153,7 +3233,7 @@ async function zincir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, g: Mev
     return bitir({ durum: "kaynak_erisilemedi", toplam: null });
   }
   if (ana !== null) {
-    metninTarihiniSoyle(gidis, tur, ana, bugunAl(ctx));
+    await metninTarihiniSoyle(ctx, gidis, kunye, tur, ana, bugunAl(ctx));
     if (hedef.madde !== undefined && mulgaBelgesiVar(kunye) && yalnizMulga(ana.maddeMetni ?? ana.belge.metin)) gidis.notlar.push(kaldirilmisMetinNotu(hedef.no, hedef.madde));
   }
 
@@ -3478,8 +3558,8 @@ export const MEVZUAT_ARA_TANIMI = {
     "Arşivden gelen künyede kaynak_kolu, alinma_zamani ve " +
     "tamlik (tam ya da kismi) görünür; arşiv metnine güncel denemiyorsa ya da canlı kaynaktan yanıt yoksa bayat_veri uyarısı gelir (agent_action_hint en az proceed_with_caveat): mevzuat_getir ile doğrulayın. " +
     "Yürürlükten kaldırılmış mevzuatın künyesi tr://mulga/<no> adresini taşır (yalnız bunlar için tur=Mülga); aynı numaralı yürürlükteki kanundan ayrı kayıttır. " +
-    "Kanun serisi: Kanun numarası 1960'ta yeniden başladı; tr_uri (tr://kanun/<no>) yalnız güncel seriyi (Düstur tertibi 4 ve 5) gösterir. 1960 öncesi (tertip 1–3) ya da tertibi okunamayan Kanun künyesinde " +
-    "tr_uri null olur: o kanunu mevzuat_no ile çağırın (numara güncel bir kanunda da varsa önce o döner), numaradan adres türetmeyin. Tertibi hiç okunamayan Kanun için ayrıca uyari=tertip_bilinmiyor gelir (agent_action_hint en az proceed_with_caveat).",
+    "Kanun serisi: Kanun numarası 1960'ta yeniden başladı; tr_uri (tr://kanun/<no>) yalnız güncel seriyi (resmî Düstur, tertip 4–5) gösterir. 1960 öncesi (tertip 1–3) ya da tertibi okunamayan Kanun künyesinde " +
+    "tr_uri null olur: o kanunu mevzuat_no ile çağırın (numara güncel bir kanunda da varsa önce o döner), numaradan adres türetmeyin. Tertibi hiç okunamayanda ayrıca uyari=tertip_bilinmiyor gelir (agent_action_hint en az proceed_with_caveat).",
   sema: MevzuatAraGirdisi,
 } as const;
 

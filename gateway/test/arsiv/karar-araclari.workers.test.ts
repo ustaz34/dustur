@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { kararGetirZarfi } from "../../src/araclar/karar";
 import { FTS_SQL_KARAR, sicakNumarayla, terimKesmeNotu } from "../../src/arsiv/ara";
 import { ftsSorgusu } from "../../src/arsiv/normal";
-import { ADRES_DUZEYLERI, ADRES_KULLANILMADI_NOTU, arsivdenKararGetir, arsivKararAra, BASKA_KARAR_NOTU, BELGE_NO_BELIRSIZ_NOTU, DAIRESIZ_NOTU, IMLEC_NOTU, KARAR_DOGRULANAMADI_NOTU, KARAR_KOLU_UYARILARI, kararAlani, KIMLIK_DENETLENEMEDI_NOTU, KIMLIK_FARKLI_NOTU, KISMI_CANLI_NOTU, KISMI_SOGUK_NOTU, KUNYE_UYUSMADI_NOTU, korpusKimligiCoz, METIN_ARANMADI_NOTU, OKUMA_KOTASI_NOTU, onbellegeUygunKunye, sunumKolu, SUZGEC_SINIRI_NOTU, TUR_ALANLARI, TUR_DUZEYLERI, type ArsivGetirHedefi } from "../../src/arsiv/karar-kolu";
+import { ADRES_DUZEYLERI, ADRES_KULLANILMADI_NOTU, ARSIV_KAYDI_BOZUK_BASKA_ADRES_NOTU, ARSIV_KAYDI_BOZUK_NOTU, ARSIV_KAYDI_OKUNAMADI_BASKA_ADRES_NOTU, ARSIV_KAYDI_OKUNAMADI_NOTU, arsivdenKararGetir, arsivKararAra, BASKA_KARAR_NOTU, BELGE_NO_BELIRSIZ_NOTU, DAIRESIZ_NOTU, IMLEC_NOTU, KARAR_DOGRULANAMADI_NOTU, KARAR_KOLU_UYARILARI, kararAlani, KIMLIK_DENETLENEMEDI_NOTU, KIMLIK_FARKLI_NOTU, KISMI_CANLI_NOTU, KISMI_SOGUK_NOTU, KUNYE_UYUSMADI_NOTU, korpusKimligiCoz, METIN_ARANMADI_NOTU, OKUMA_KOTASI_NOTU, onbellegeUygunKunye, sunumKolu, SUZGEC_SINIRI_NOTU, TUR_ALANLARI, TUR_DUZEYLERI, type ArsivGetirHedefi } from "../../src/arsiv/karar-kolu";
 import { arsivKuyruguIsle } from "../../src/arsiv/kuyruk";
 import { PaketYazici } from "../../src/arsiv/paket";
 import { arsivMetni, belgeKimligi, sicakBelgeGetir } from "../../src/arsiv/sicak-depo";
@@ -1741,7 +1741,7 @@ describe("belge numarasıyla arşiv: canlının numarası arşivdeki corpus_id'n
     const Y = canliKunye("9100", { daire: "9. Hukuk Dairesi", esas_no: "2024/1", karar_no: "2025/2", karar_tarihi: "2025-01-02" });
     const Y_METNI = "Sentetik başka karar metni.";
     const SOGUKTAN = { durum: "bulundu", kimlik: X, metin: SOGUK_METIN, uyarilar: [] };
-    const SUNULMAZ = { durum: "hata", kimlik: undefined, metin: undefined, uyarilar: undefined, notlar: [] };
+    const SUNULMAZ = { durum: "hata", kimlik: undefined, metin: undefined, uyarilar: undefined, notlar: [ARSIV_KAYDI_OKUNAMADI_NOTU] };
     const getir = async (arsiv: typeof ab, h: Partial<ArsivGetirHedefi>, butceMs?: number) => {
       const s = await arsivdenKararGetir(arsiv, { kimlik: X, uri: null, kunye: null, ...h }, { arkaPlan: (soz) => void bekleyenler.push(soz), ...(butceMs === undefined ? {} : { butceMs }) });
       const b = s.durum === "bulundu" ? s : undefined;
@@ -1770,6 +1770,32 @@ describe("belge numarasıyla arşiv: canlının numarası arşivdeki corpus_id'n
     test("soğuk D1 hata verirse de adresteki başka karar sunulmaz", async () => {
       await yazBelge(ab, Y, Y_METNI);
       expect(await getir(sogukla(hataliDb(SOGUK, /FROM kunye/).db), { uri: Y.tr_uri! })).toEqual(SUNULMAZ);
+    });
+
+    test("korpus: + tr_uri arşiv hatasıyla dönünce ne yapılacağı yazar; bozuk künyede yeniden denemek önerilmez", async () => {
+      await yazBelge(ab, Y, Y_METNI);
+      const okunamadi = await getir(sogukla(hataliDb(SOGUK, /FROM kunye/).db), { uri: Y.tr_uri! });
+      expect(okunamadi.notlar).toEqual([ARSIV_KAYDI_OKUNAMADI_NOTU]);
+      const gecikti = uyuyanSoguk();
+      expect((await getir(gecikti.arsiv, { uri: Y.tr_uri! }, 1500)).notlar).toEqual([ARSIV_KAYDI_OKUNAMADI_NOTU]);
+      gecikti.birak();
+      await sogukKur(2, SOGUK_METIN, { corpus_id: "yargitay:9002", ...HGK, source: "bozuk" });
+      const s = await arsivdenKararGetir(ab, { kimlik: "korpus:yargitay:9002", uri: Y.tr_uri!, kunye: null });
+      expect(s).toMatchObject({ durum: "hata", notlar: [ARSIV_KAYDI_BOZUK_NOTU] });
+      // Adres verilmediyse ya da kimlik korpus: değilse not düşmez.
+      expect((await getir(sogukla(hataliDb(SOGUK, /FROM kunye/).db), {})).notlar).toEqual([]);
+    });
+
+    test("arşiv kaydı bozuksa (paket) yeniden deneme önerilmez; adres başka kararınsa tek ve tutarlı not kalır", async () => {
+      await sogukKur(3, SOGUK_METIN, { corpus_id: "yargitay:9003", ...HGK, raw_sha256: "f".repeat(64) });
+      const bozuk = "korpus:yargitay:9003";
+      const kendi = canliKunye("9003").tr_uri!;
+      expect(await getir(ab, { kimlik: bozuk, uri: kendi })).toMatchObject({ durum: "hata", notlar: [ARSIV_KAYDI_BOZUK_NOTU] });
+      expect(await getir(ab, { kimlik: bozuk, uri: Y.tr_uri! })).toMatchObject({ durum: "hata", notlar: [ARSIV_KAYDI_BOZUK_BASKA_ADRES_NOTU] });
+      // Künye okunur (adresin başka kararın olduğu anlaşılır), metin okunurken D1/R2 düşer.
+      const dusen = { ...ab, env: Object.create(ab.env, { ARSIV_PAKET: { value: { get: async () => Promise.reject(new Error("r2")) }, enumerable: true } }) as Env };
+      const s = await getir(dusen, { uri: Y.tr_uri! });
+      expect(s).toMatchObject({ durum: "hata", notlar: [ARSIV_KAYDI_OKUNAMADI_BASKA_ADRES_NOTU] });
     });
 
     test("soğukta kaydı hiç olmayan kimlik, yanıt geç gelse de adresinden sunulur", async () => {
@@ -1819,6 +1845,24 @@ describe("belge numarasıyla arşiv: canlının numarası arşivdeki corpus_id'n
     const { zarf, belge } = await kararGetir(baglam(bekci), { tr_uri: "tr://yargitay/hukuk-genel-kurulu/2017-2122/2020-13" });
     expect({ uyari: zarf.uyari, metin: belge?.metin }).toEqual({ uyari: [], metin: CANLI_METIN });
     await arkaPlanBitti();
+  });
+
+  test("esası dairesiyle yazılı genel kurul kararının adresi düz yazımdır ve aynı kararı açar", async () => {
+    const k = canliKunye("892", { esas_no: "2017/(7)22-2122" });
+    expect(k.tr_uri).toBe("tr://yargitay/hukuk-genel-kurulu/2017-2122/2020-13");
+    await yazBelge(ab, k, CANLI_METIN);
+    await yazBelge(ab, canliKunye("893", { daire: "Ceza Genel Kurulu", esas_no: "2017/2122" }), "Sentetik başka kurul kararı.");
+    const bekci = new SahteBekci();
+    const { zarf, belge } = await kararGetir(baglam(bekci), { tr_uri: k.tr_uri! });
+    expect({ metin: belge?.metin, kimlik: zarf.belgeler[0]?.kunye, cagri: bekci.cagrilar.length }).toMatchObject({ metin: CANLI_METIN, kimlik: { kimlik: k.kimlik, esas_no: "2017/(7)22-2122" }, cagri: 0 });
+  });
+
+  test("karar_ara daireli yazımla verilen esası arşivdeki düz yazımlı kayıtla eşler", async () => {
+    await sogukKur(0, SOGUK_METIN, { corpus_id: "yargitay:894", ...HGK, esas_no: "2017/2122" });
+    for (const daire of ["Hukuk Genel Kurulu", "HGK", undefined]) {
+      const z = await federasyonAra(baglam(new SahteBekci()), { esas_no: "2017/(7)22-2122", nereden: "arsiv", ...(daire === undefined ? {} : { daire }) } as KararAraGirdisi);
+      expect(idler(z), daire).toEqual(["korpus:yargitay:894"]);
+    }
   });
 
   test("künyesinde esası dairesiyle yazılı genel kurul kararı arşivde numarasıyla bulunur", async () => {

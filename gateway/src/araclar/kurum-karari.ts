@@ -1,8 +1,8 @@
 // `kurum_karari_ara` ve `kurum_karari_getir` (Task 11).
 //
 // Bağlı kurumlar: `kvkk` (Kişisel Verileri Koruma Kurulu karar özetleri; aşağıdaki "KVKK"), `reklam`, `rekabet`, `spk` (`kurum-belge.ts`) ve `LISTE_KURUMLARI`nın öbürleri (`kurum-liste.ts`). Araç açıklamaları
-// ikinci dilimden yalnız manifestte `aktif` olanı anar. Kurum `aktif` değilse ya da başka bir kurumsa araçlar yalnız kaynağın durumunu bildirir:
-// - `kurum`, `manifestler.kapali` içinde tam (büyük/küçük harf duyarlı) `kimlik` eşleşmesiyse
+// ikinci dilimden yalnız manifestte `aktif` olanı anar. `kurum` alanında tam ad ve harf farkı da kabul edilir (`kurum-takma-adlari.ts`, kapalı tablo): araç kısa adla çalışır, `sorgu` yazılanı taşır, eşleme notta söylenir. Kurum `aktif` değilse ya da başka bir kurumsa araçlar yalnız kaynağın durumunu bildirir:
+// - `kurum`, `manifestler.kapali` içinde `kimlik` eşleşmesiyse (harf ve Türkçe harf farkı `kurumAdiniCoz`ca giderilmiş adla)
 //   `kaynak_erisilemedi(<kaydın sebebi>)` + `kapsam_notu: "kaynak_kapali"`; kaynağın adı, gerekçesi ve resmî
 //   sayfası şemanın izin verdiği tek serbest metin yerine, `sorgu_yorumu.notlar`a `anahtar: değer` satırı olarak yazılır.
 // - Değilse `kaynak_erisilemedi(kaynak_aktif_degil)`. Uyuşmazlık Mahkemesi kurul değildir: kurum diye sorulursa ve kaynağı etkinse not `karar_ara`ya, etkin bir resmî veri kaynağı (`hcch`) sorulursa `resmi_veri`ye gönderir.
@@ -34,6 +34,7 @@ import { uyusmazlikEtkinMi } from "../karar-sabitleri";
 import { kunyeKaydet } from "../kunye-onbellek";
 import { KVKK_KURUL, kvkkKararKimligiCoz, kvkkKararNoMetni, kvkkKimligi, metindekiKvkkKarari } from "../kurul-kvkk";
 import { ILK_DILIM } from "../kurum-getir";
+import { kurumAdiniCoz } from "../kurum-takma-adlari";
 import { BELGE_SINIFLARI, LISTE_KURUMLARI, listeAyari, type ListeBelgeAyari, type ListeKurumu } from "../kurumlar";
 import type { Manifestler } from "../manifestler";
 import { veriKaynaklari } from "../resmi-veri/kaynaklar";
@@ -165,6 +166,11 @@ export const KVKK_TARIH_NOTU = "kvkk: sitede tarih süzgeci yoktur; tarih_baslan
 export const KVKK_TOPLAM_NOTU = "kvkk: toplam yalnız alt sınırdır (sonraki sayfalar sayılmadı); gerçek karar sayısı daha fazladır";
 export const KVKK_ARAMA_NOTU =
   "kvkk: site sözcükleri bitişik ve yazıldığı sırayla arar (büyük/küçük harf fark etmez, sözcüğün başı yeter); sonuç gelmemesi kararın olmadığını kanıtlamaz";
+
+/** Site ya da aradaki köprü yanıt vermedi (`kaynak/kopru.ts`): ajan bunu «karar yok» okumasın, bekleyip bir kez daha denesin. */
+export const KVKK_YANITSIZ_NOTU =
+  "kvkk: yanıt alınamadı; bu «karar yok» demek değildir. Bağlantı ilk çağrıda uyanır ve kullanılmazsa iki dakikada yeniden uyur: bir dakika içinde bir kez daha deneyin. Kanun'un metni bundan etkilenmez: mevzuat_getir(mevzuat_no: 6698)";
+const yanitsizKaldi = (sebep: Sebep | null | undefined): boolean => sebep === "zaman_asimi" || sebep === "tr_isci_cevrimdisi";
 
 /** `tur` süzgecinin karşılaştırıldığı sınıf ve notta yazan ad (`ListeBelgeAyari`nın iki alanı). */
 const KVKK_TURU = { sinif: "karar", tanim: "Kişisel Verileri Koruma Kurulu" } as const;
@@ -424,6 +430,7 @@ async function kvkkAra(baglam: AracBaglami, g: KurumKarariAraGirdisi): Promise<K
     }
     const ogeler = parca.tamam ? ilgiyeGoreSirala(parca.ogeler, sorgu) : [];
     const aranan = metindekiKvkkKarari(sorgu);
+    if (!parca.tamam && yanitsizKaldi(parca.sebep)) notlar.push(KVKK_YANITSIZ_NOTU);
     // `sonuc_tavani_kesildi`: ortadaki sayfada `toplam` kesin değil alt sınırdır (adaptör son sayfada kesin sayar); not olmadan sayı kesin sanılırdı. Kısa sözlerin sayısını kendi notu söyler.
     if (kisa !== null) notlar.unshift(kisaSozNotu(sorgu, kisa, ogeler.length > 0), ...(kisa.ret === null ? [] : [kisa.ret]));
     else if (parca.tamam && tavanli(parca)) notlar.push(KVKK_TOPLAM_NOTU);
@@ -449,7 +456,10 @@ async function kvkkGetirZarfi(baglam: AracBaglami, g: KurumKarariGetirGirdisi): 
   const derinlikli = [g.depth, g.sorgu, g.max_tokens, g.devam_imleci].some((alan) => alan !== undefined);
   const sorgu: Record<string, unknown> = { ...g, ...(derinlikli ? { depth } : {}) };
   const { zarf, belge } = await kvkkKarariGetir(baglam, hedef, sorgu);
-  if (zarf.durum !== "sonuc_var" || belge === undefined) return Zarf.parse({ ...zarf, sorgu });
+  if (zarf.durum !== "sonuc_var" || belge === undefined) {
+    const yanitsiz = zarf.kaynaklar_durumu.some((d) => d.kaynak === KVKK_KURUL && yanitsizKaldi(d.sebep));
+    return Zarf.parse({ ...zarf, sorgu, ...(yanitsiz ? { sorgu_yorumu: { ...zarf.sorgu_yorumu, notlar: [...zarf.sorgu_yorumu.notlar, KVKK_YANITSIZ_NOTU] } } : {}) });
+  }
   const atif = atifSaglayici(belge);
   const { gorunum, uyarilar, notlar: ozutNotlari, iskelet } = belgeGorunumu(belge, "ana", { depth, sorgu: g.sorgu, max_tokens: g.max_tokens, devam_imleci: g.devam_imleci, atiflar: atif.saglayici });
   const uyari = benzersiz([...zarf.uyari, ...uyarilar]);
@@ -463,17 +473,33 @@ async function kvkkGetirZarfi(baglam: AracBaglami, g: KurumKarariGetirGirdisi): 
   });
 }
 
+// --- kurum adı -------------------------------------------------------------------------------------------------------
+
+/** Girdideki kurum adı kısa adına çevrilir; `zarfaYaz` yanıtta çağıranın yazdığını geri koyar ve eşlemeyi nota yazar. Ad zaten kısa adsa ikisi de dokunmaz. */
+function kurumEsle<T extends { kurum: string }>(girdi: T, m: Manifestler): { g: T; zarfaYaz: (z: Zarf) => Zarf } {
+  const kurum = kurumAdiniCoz(girdi.kurum, m);
+  if (kurum === girdi.kurum) return { g: girdi, zarfaYaz: (z) => z };
+  return {
+    g: { ...girdi, kurum },
+    zarfaYaz: (z) => ({ ...z, sorgu: { ...z.sorgu, kurum: girdi.kurum }, sorgu_yorumu: { ...z.sorgu_yorumu, notlar: [...z.sorgu_yorumu.notlar, `kurum: «${girdi.kurum.trim()}» → ${kurum}`] } }),
+  };
+}
+
 // --- araçlar --------------------------------------------------------------------------------------------------------
 
 const durumSonucu = (z: Zarf | string): CallToolResult => (typeof z === "string" ? aracHatasi(z) : zarfSonucu(z));
 
 /** Arama ya da (yalnız bozuk manifest kaydında) araç hatasının iletisi. Geçersiz girdi `GirdiHatasi` fırlatır. */
 async function kurumAra(baglam: AracBaglami, girdi: unknown): Promise<KurumKarariAraDetayi | string> {
-  const g = girdiDogrula(KurumKarariAraGirdisi, girdi);
-  if (kvkkAktifMi(g.kurum, baglam.manifestler)) return kvkkAra(baglam, g);
-  if (listeKurumuAktifMi(g.kurum, baglam.manifestler)) return kurumBelgeAra(baglam, g, g.kurum);
-  const z = kurumDurumu(g, g, baglam.manifestler);
-  return typeof z === "string" ? z : { zarf: z, sureYetmedi: false };
+  const { g, zarfaYaz } = kurumEsle(girdiDogrula(KurumKarariAraGirdisi, girdi), baglam.manifestler);
+  const ara = async (): Promise<KurumKarariAraDetayi | string> => {
+    if (kvkkAktifMi(g.kurum, baglam.manifestler)) return kvkkAra(baglam, g);
+    if (listeKurumuAktifMi(g.kurum, baglam.manifestler)) return kurumBelgeAra(baglam, g, g.kurum);
+    const z = kurumDurumu(g, g, baglam.manifestler);
+    return typeof z === "string" ? z : { zarf: z, sureYetmedi: false };
+  };
+  const s = await ara();
+  return typeof s === "string" ? s : { ...s, zarf: zarfaYaz(s.zarf) };
 }
 
 /** `kurum_karari_ara`, kapalı ve bağlı olmayan kurum dâhil (`toplu_sorgu` çağırır). Geçersiz girdi `GirdiHatasi`, bozuk manifest kaydı `Error` fırlatır. */
@@ -500,10 +526,11 @@ export const kurumKarariAra = guvenli("kurum_karari_ara", async (girdi: unknown,
 });
 
 export const kurumKarariGetir = guvenli("kurum_karari_getir", async (girdi: unknown, baglam: AracBaglami): Promise<CallToolResult> => {
-  const g = girdiDogrula(KurumKarariGetirGirdisi, girdi);
-  if (kvkkAktifMi(g.kurum, baglam.manifestler)) return zarfSonucu(await kvkkGetirZarfi(baglam, g));
-  if (listeKurumuAktifMi(g.kurum, baglam.manifestler)) return zarfSonucu(await kurumBelgeGetirZarfi(baglam, g, g.kurum));
-  return durumSonucu(kurumDurumu(g, g, baglam.manifestler));
+  const { g, zarfaYaz } = kurumEsle(girdiDogrula(KurumKarariGetirGirdisi, girdi), baglam.manifestler);
+  if (kvkkAktifMi(g.kurum, baglam.manifestler)) return zarfSonucu(zarfaYaz(await kvkkGetirZarfi(baglam, g)));
+  if (listeKurumuAktifMi(g.kurum, baglam.manifestler)) return zarfSonucu(zarfaYaz(await kurumBelgeGetirZarfi(baglam, g, g.kurum)));
+  const z = kurumDurumu(g, g, baglam.manifestler);
+  return durumSonucu(typeof z === "string" ? z : zarfaYaz(z));
 });
 
 // --- açıklamalar -----------------------------------------------------------------------------------------------------
@@ -523,7 +550,7 @@ const ilKaynagiMi = ({ ayar }: EtkinKurum): boolean => SINIF_SOZLERI.some(([sini
 export function kurumAciklamasi(m: Manifestler): string {
   const kurumlar = etkinKurumlar(m);
   const tanimli = kurumlar.filter((k) => !ilKaynagiMi(k)).map(({ kurum, ayar }) => ({ kurum, tanim: ayar.tanim }));
-  return `Kurum: ${["kvkk", ...tanimlaGrupla(tanimli), ...kurumlar.filter(ilKaynagiMi).map(({ kurum }) => kurum)].join(", ")}. Küçük harfle.`;
+  return `Kurum: ${["kvkk", ...tanimlaGrupla(tanimli), ...kurumlar.filter(ilKaynagiMi).map(({ kurum }) => kurum)].join(", ")}. Tam ad da olur.`;
 }
 const sinifSozleri = (m: Manifestler, sira: 1 | 2): string => SINIF_SOZLERI.map((s) => (etkinKurumlar(m).some(({ ayar }) => ayar.sinif === s[0]) ? s[sira] : "")).join("");
 

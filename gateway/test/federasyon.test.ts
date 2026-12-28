@@ -59,7 +59,9 @@ import {
   zarflariBirlestir,
   Zarf,
 } from "../src/zarf";
-import { ayristir } from "../src/tr-uri";
+import { ayristir, kunyedenUri } from "../src/tr-uri";
+import { AymAraGirdisi } from "../src/araclar/v1-takma-adlar";
+import { daireCoz } from "../src/daire-normal";
 import aktifJson from "./manifestler/aktif.json";
 
 // --- yardımcılar -------------------------------------------------------------------------------------------------------
@@ -949,6 +951,65 @@ describe("get zinciri", () => {
     // Ham belge Yargıtay kimliğiyle arşive yazıldı.
     await d.arkaPlanBitti();
     expect([...d.r2.yazilanlar.keys()]).toEqual([`ham/yargitay/yargitay%3AU1/${belge.ham_sha256}`]);
+  });
+
+  test("esası dairesiyle yazılı genel kurul künyesi 404te Yargıtay'da düz numarayla eşleşir", async () => {
+    const d = duzen();
+    const kurul = { daire: "Hukuk Genel Kurulu", tr_uri: null };
+    await onbellegeKoy(d, bedestenKunye("B1", { ...kurul, esas_no: "2017/(7)22-2122" }));
+    const belge = await belgeUret();
+    d.bekci.yanit("bedesten", "getir", hata("http_404", "belge_servisi")).yanit("yargitay", "ara", arama([yargitayKunye("U1", { ...kurul, esas_no: "2017/2122" })])).yanit("yargitay", "getir", belgeYaniti(belge));
+    const { zarf } = await kararGetir(d.ctx, { kimlik: "bedesten:B1" });
+    expect(zarf.belgeler[0]?.metin).toBe(belge.metin);
+    expect(d.bekci.kaynaga("yargitay", "ara")[0]!.govde).toMatchObject({ esas_yil: 2017, esas_sira: 2122 });
+    await d.arkaPlanBitti();
+  });
+
+  test("daireli esaslı canlı kayıt, künyesinden üretilen adresle aynı kararı açar", async () => {
+    const d = duzen();
+    const k = bedestenKunye("B7", { daire: "Hukuk Genel Kurulu", esas_no: "2017/(7)22-2122", tr_uri: null });
+    const uri = kunyedenUri(k)!;
+    expect(uri).toBe("tr://yargitay/hukuk-genel-kurulu/2017-2122/2025-880");
+    const belge = await belgeUret();
+    d.bekci.yanit("yargitay", "ara", arama([])).yanit("bedesten", "ara", arama([k])).yanit("bedesten", "getir", belgeYaniti(belge));
+    const { zarf } = await kararGetir(d.ctx, { tr_uri: uri });
+    expect(zarf.belgeler[0]?.metin).toBe(belge.metin);
+    expect(d.bekci.kaynaga("bedesten", "getir")[0]!.govde).toEqual({ document_id: "B7" });
+    await d.arkaPlanBitti();
+  });
+
+  test("karar_ara genel kurulun daireli esas yazımını kabul eder, kaynağa düz numara gider", async () => {
+    for (const daire of ["Hukuk Genel Kurulu", undefined]) {
+      const d = duzen();
+      d.bekci.yanit("bedesten", "ara", arama([])).yanit("yargitay", "ara", arama([]));
+      const z = await federasyonAra(d.ctx, { esas_no: "2017/(7)22-2122", ...(daire === undefined ? {} : { daire }) });
+      expect(d.bekci.kaynaga("bedesten", "ara")[0]!.govde).toMatchObject({ esas_yil: 2017, esas_sira: 2122 });
+      expect(z.sorgu_yorumu.notlar.join(" ")).toContain("2017/2122 arandı");
+      await d.arkaPlanBitti();
+    }
+    for (const g of [{ esas_no: "2017/(7)22-2122", daire: "9. Hukuk Dairesi" }, { esas_no: "2017/(7)22-0" }, { esas_no: "2017/(7)-2122x" }, { karar_no: "2017/(7)22-2122", metin: "kira" }])
+      await expect(federasyonAra(duzen().ctx, g), JSON.stringify(g)).rejects.toThrow(/esas_no|karar_no/);
+    const uzun = `2017/(7)${" ".repeat(50_000)}x`;
+    const bas = performance.now();
+    await expect(federasyonAra(duzen().ctx, { esas_no: uzun })).rejects.toThrow(/esas_no/);
+    expect(performance.now() - bas).toBeLessThan(500);
+  });
+
+  test("daireli esas yalnız Yargıtay genel kurul aramasıdır: daire yoksa Yargıtay'la sınırlanır, başka düzey reddedilir", async () => {
+    const no = "2017/(7)22-2122";
+    const d = duzen();
+    d.bekci.yanit("bedesten", "ara", arama([])).yanit("yargitay", "ara", arama([]));
+    const z = await federasyonAra(d.ctx, { esas_no: no });
+    expect(d.bekci.kaynaga("bedesten", "ara")[0]!.govde).toMatchObject({ turler: ["YARGITAYKARARI", "KYB"] });
+    expect(z.sorgu_yorumu.notlar.join(" ")).toContain("yalnız Yargıtay");
+    expect(z.sorgu_yorumu.notlar.join(" ")).toContain("daire: \"Hukuk Genel Kurulu\" ya da \"Ceza Genel Kurulu\" ile sorun"); // canlıda aynı numaralı 10 karar geldi, kurulunki aralarında yoktu
+    await d.arkaPlanBitti();
+    for (const g of [{ mahkeme_duzeyi: ["anayasa"] }, { mahkeme_duzeyi: ["yuksek_yargi", "istinaf"] }, { mahkeme_duzeyi: ["ilk_derece"] }, { alan: ["idare"] }, { mahkeme_turu: ["Asliye Ticaret"] }, { bedesten_turler: ["DANISTAYKARAR"] }, { daire: "Danıştay HGK" }] as Partial<KararAraGirdisi>[])
+      await expect(federasyonAra(duzen().ctx, { esas_no: no, ...g }), JSON.stringify(g)).rejects.toThrow(/Genel Kurulu/);
+    expect(AymAraGirdisi.safeParse({ esas_no: no }).success).toBe(false);
+    expect(AymAraGirdisi.safeParse({ esas_no: "2017/2122" }).success).toBe(true);
+    for (const daire of ["Yargıtay HGK", "Yargıtay Hukuk Genel Kurulu", "YCGK", "CGK"]) expect(KararAraGirdisi.safeParse({ esas_no: no, daire }).success, daire).toBe(daireCoz(daire) !== null);
+    expect(KararAraGirdisi.safeParse({ esas_no: no, daire: "Yargıtay HGK" }).success).toBe(true);
   });
 
   test("test_kunye_cozumu_birden_fazla_eslesme_belirsiz", async () => {

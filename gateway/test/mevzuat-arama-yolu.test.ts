@@ -2736,15 +2736,19 @@ describe("aranan numaralı tebliğden yalnız daha küçük numaralılar gelirse
     expect(r.notlar(RG)[0]).toContain("en yeni 593 numaralı; daha yeni numara");
   });
 
-  test("istenen numaradan büyüğü de geliyorsa, numara bulunduysa ya da karşılaştırılacak numara yoksa not yazılmaz", async () => {
+  test("istenen numaradan büyüğü de geliyorsa ya da numara bulunduysa not yazılmaz", async () => {
     for (const [ifade, kaynak] of [
       ["Vergi Usul Kanunu Genel Tebliği Sıra No 592", [T591, T593]],
       ["Vergi Usul Kanunu Genel Tebliği Sıra No 593", [T591, T593]],
-      [IFADE, [belge("213", "VERGİ USUL KANUNU")]],
     ] as const) {
       const r = await ara({ ifade }, { bedesten: sahteBedesten([...kaynak]) });
       expect(r.notlar(RG), ifade).toEqual([]);
     }
+  });
+
+  test("karşılaştırılacak tebliğ yoksa «en yeni» demeden yol gösterilir", async () => {
+    const r = await ara({ ifade: IFADE }, { bedesten: sahteBedesten([belge("213", "VERGİ USUL KANUNU")]) });
+    expect(r.notlar(RG)).toEqual(["resmi_gazete: 599 bu aramada gelenlerde yok; daha yeni bir numaraysa Resmî Gazete'de olabilir, günü biliniyorsa resmi_gazete_ara. «Bulunamadı», 599 yok demek değildir"]);
   });
 
   test("kaynağın gösterdiğinden fazlası varsa «kaynaktaki en yeni» denmez", async () => {
@@ -2752,5 +2756,130 @@ describe("aranan numaralı tebliğden yalnız daha küçük numaralılar gelirse
     const r = await ara({ ifade: IFADE }, { bedesten: sahteBedesten(cok) });
     expect(r.notlar(RG)[0]).toContain("bu aramada gelenlerin en yenisi");
     expect(r.notlar(RG)[0]).not.toContain("kaynaktaki en yeni");
+  });
+
+  describe("tur30: yalnız aynı dizi karşılaştırılır, görülmeyen kayıt varken «yalnız Resmî Gazete» denmez", () => {
+    const tb = (no: string, ad: string, gun: string): Belge => ({ ...belge(no, ad, "", "TEBLIGLER"), rg_tarihi: gun });
+    const DIZISIZ = (no: number): string => `resmi_gazete: ${no} bu aramada gelenlerde yok; daha yeni bir numaraysa Resmî Gazete'de olabilir, günü biliniyorsa resmi_gazete_ara. «Bulunamadı», ${no} yok demek değildir`;
+    const notu = async (ifade: string, kayitlar: Belge[], ek: Record<string, unknown> = {}): Promise<string[]> => (await ara({ ifade, ...ek }, { bedesten: sahteBedesten(kayitlar) })).notlar(RG);
+
+    test.each([
+      ["ayrı alt seriler", "Gümrük Genel Tebliği Seri No 150", [tb("51001", "GÜMRÜK GENEL TEBLİĞİ (TRANSİT REJİMİ) (SERİ NO: 8)", "2026-01-01"), tb("51002", "GÜMRÜK GENEL TEBLİĞİ (GÜMRÜK İŞLEMLERİ) (SERİ NO: 140)", "2015-01-01")]],
+      ["tek alt seri ama ifadede alt konu yok", "Gümrük Genel Tebliği Seri No 150", [tb("51001", "GÜMRÜK GENEL TEBLİĞİ (TRANSİT REJİMİ) (SERİ NO: 8)", "2026-01-01")]],
+      ["sıra istenir, gelen seri", "Katma Değer Vergisi Genel Tebliği Sıra No 200", [tb("51003", "KATMA DEĞER VERGİSİ GENEL TEBLİĞİ (SERİ NO: 123)", "2012-01-01")]],
+      ["numarası büyüğün günü eski", "Vergi Usul Kanunu Genel Tebliği Sıra No 599", [tb("51004", "VERGİ USUL KANUNU GENEL TEBLİĞİ (SIRA NO: 593)", "2015-01-01"), tb("51005", "VERGİ USUL KANUNU GENEL TEBLİĞİ (SIRA NO: 591)", "2026-01-01")]],
+    ])("dizi ayırt edilemiyorsa «en yeni» denmez: %s", async (_, ifade, kayitlar) => {
+      const n = Number(/[0-9]+$/u.exec(ifade)![0]);
+      expect(await notu(ifade, kayitlar)).toEqual([DIZISIZ(n)]);
+    });
+
+    test("ifadenin söylediği dizi öbüründen ayrılır; aynı dizinin değişiklik tebliği de sayılır", async () => {
+      const kayitlar = [
+        tb("51006", "KATMA DEĞER VERGİSİ GENEL TEBLİĞİ (SERİ NO: 123)", "2012-01-01"),
+        tb("51007", "KATMA DEĞER VERGİSİ GENEL TEBLİĞİ (SIRA NO: 40)", "2024-01-01"),
+        tb("51008", "KATMA DEĞER VERGİSİ GENEL TEBLİĞİ (SIRA NO: 40)'DE DEĞİŞİKLİK YAPILMASINA DAİR TEBLİĞ (SIRA NO: 55)", "2025-01-01"),
+      ];
+      expect((await notu("Katma Değer Vergisi Genel Tebliği Sıra No 200", kayitlar))[0]).toContain("kaynaktaki en yeni 55 numaralı ve 2025-01-01 günlü");
+    });
+
+    const KISALTMALI: readonly (readonly [string, string])[] = [
+      ["VUK", "VERGİ USUL KANUNU GENEL TEBLİĞİ (SIRA NO: 200)"],
+      ["KDV", "KATMA DEĞER VERGİSİ GENEL TEBLİĞİ (SERİ NO: 200)"],
+      ["GVK", "GELİR VERGİSİ GENEL TEBLİĞİ (SERİ NO: 200)"],
+      ["KVK", "KURUMLAR VERGİSİ GENEL TEBLİĞİ (SERİ NO: 200)"],
+      ["ÖTV", "ÖZEL TÜKETİM VERGİSİ GENEL TEBLİĞİ (SERİ NO: 200)"],
+      ["SGK", "SOSYAL SİGORTA İŞLEMLERİ GENEL TEBLİĞİ (SIRA NO: 200)"],
+      ["5510", "SOSYAL SİGORTA İŞLEMLERİ GENEL TEBLİĞİ (SIRA NO: 200)"],
+    ];
+    const YAZIMLAR = (k: string): string[] => [`${k} Genel Tebliği 200`, `${k} Genel Tebliği 200 No'lu`, `${k} 200 No'lu Tebliğ`, `${k} Genel Tebliği Sıra No 200`, `${k} Genel Tebliği Seri No 200`];
+    const sabit = (ogeler: Belge[]) => ({ bedesten: (() => ({ tamam: true as const, veri: { ogeler: kunyeler(ogeler), toplam: ogeler.length, uyarilar: [] } })) as Yanit });
+
+    test.each(KISALTMALI)("istenen tebliğ geldiyse «gelenlerde yok» denmez: %s", async (kisa, ad) => {
+      for (const ifade of YAZIMLAR(kisa)) expect((await ara({ ifade }, sabit([tb("53200", ad, "2026-01-01")]))).notlar(RG), ifade).toEqual([]);
+    });
+
+    test.each(["VUK", "KDV", "GVK", "ÖTV", "Gelir Vergisi", "Vergi Usul Kanunu"])("gelmediyse yol gösterilir: %s", async (kisa) => {
+      for (const ifade of [`${kisa} Genel Tebliği 200`, `${kisa} 200 No'lu Tebliğ`, `${kisa} Genel Tebliği Sıra No 200`, `${kisa} Genel Tebliği Seri No 200`]) {
+        expect((await ara({ ifade }, sabit([]))).notlar(RG), ifade).toHaveLength(1);
+      }
+    });
+
+    test("yalın yazımda yalnız anılan kanunun kendi numarası tebliğ sayılmaz", async () => {
+      for (const n of [593, 595, 613]) for (const k of ["Vergi Usul Kanunu", "VUK", "Gelir Vergisi"]) expect(await notu(`${k} Genel Tebliği ${n}`, []), `${k} ${n}`).toHaveLength(1);
+      for (const ifade of ["Gelir Vergisi Genel Tebliği 193", "GVK Genel Tebliği 193", "VUK Genel Tebliği 213", "Damga Vergisi Genel Tebliği 488", "Sentetik Konu Genel Tebliği 193"]) expect(await notu(ifade, []), ifade).toEqual([]);
+    });
+
+    test("uzun adda ve ifadede süre patlamaz", async () => {
+      const uzun = tb("51010", `VERGİ USUL KANUNU GENEL TEBLİĞİ ${"(SERİ: ".repeat(2000)}${"no ".repeat(2000)}1${" )*".repeat(2000)}x`, "2020-01-01");
+      const bas = Date.now();
+      await notu(`${"genel tebliği 1 ".repeat(14)}no`, [uzun]);
+      await notu("Vergi Usul Kanunu Genel Tebliği Sıra No 599", [uzun]);
+      expect(Date.now() - bas).toBeLessThan(2000);
+    });
+
+    const OTUZ = Array.from({ length: 30 }, (_, i) => tb(`${43000 + i}`, `VERGİ USUL KANUNU GENEL TEBLİĞİ (SIRA NO: ${590 - i})`, "2020-01-01"));
+
+    test.each([
+      "4734 sayılı Kamu İhale Genel Tebliği",
+      "7326 sayılı Bazı Alacakların Yeniden Yapılandırılmasına İlişkin Genel Tebliğ",
+      "7440 sayılı Yapılandırma Genel Tebliği",
+      "6306 sayılı Afet Riski Altındaki Alanların Dönüştürülmesi Genel Tebliği",
+      "599 sayılı Kamu İhale Genel Tebliği",
+      "Tahsilat Genel Tebliği 6183",
+      "Kamu İhale Genel Tebliği 4734",
+      "Gelir Vergisi Genel Tebliği 193",
+      "Vergi Usul Kanunu Genel Tebliği 213",
+      "Damga Vergisi Genel Tebliği 488",
+      "213 sayılı Vergi Usul Kanunu Genel Tebliği",
+      "6183 No'lu Tahsilat Tebliğ",
+    ])("kanun numarası tebliğ numarası sanılmaz: %s", async (ifade) => {
+      expect(await notu(ifade, [belge("213", "VERGİ USUL KANUNU")])).toEqual([]);
+    });
+
+    test("«sayılı» ile okunan numarada karşılaştırmalı not kalır, dizisiz not çıkmaz", async () => {
+      expect((await notu("599 sayılı Vergi Usul Kanunu Genel Tebliği", [T591, T593]))[0]).toContain("en yeni 593 numaralı");
+    });
+
+    test("yazılı biçimde de görülmeyen kayıt söylenir", async () => {
+      const kayitlar = [tb("52599", "VERGİ USUL KANUNU GENEL TEBLİĞİ (SIRA NO: 599)", "2026-09-01"), ...OTUZ];
+      const notlar = await notu("Vergi Usul Kanunu Genel Tebliği 599", kayitlar, { sayfa: 2 });
+      for (const n of notlar) expect(n).toContain("görülmeyen kayıtlar");
+      expect((await notu("Vergi Usul Kanunu Genel Tebliği 601", OTUZ, { sayfa: 2 }))[0]).toContain("görülmeyen kayıtlar");
+    });
+
+    test("başka tebliğin aynı numarası yol göstermeyi susturmaz; aynı adınki susturur", async () => {
+      const baska = tb("52600", "KATMA DEĞER VERGİSİ GENEL TEBLİĞİ (SIRA NO: 599)", "2020-01-01");
+      const kendisi = tb("52601", "VERGİ USUL KANUNU GENEL TEBLİĞİ (SIRA NO: 599)", "2026-09-01");
+      const her = (kayit: Belge) => ({ bedesten: (() => ({ tamam: true as const, veri: { ogeler: kunyeler([kayit]), toplam: 1, uyarilar: [] } })) as Yanit });
+      for (const ifade of ["Vergi Usul Kanunu Genel Tebliği 599", "VUK 599 No'lu Tebliğ"]) {
+        expect((await ara({ ifade }, her(baska))).notlar(RG), ifade).toHaveLength(1);
+        expect((await ara({ ifade }, her(kendisi))).notlar(RG), ifade).toEqual([]);
+      }
+    });
+
+    test("liste kesikse ya da sayfa 1'den büyükse «yalnız Resmî Gazete'de» denmez", async () => {
+      for (const sayfa of [1, 2]) {
+        const notlar = await notu("Vergi Usul Kanunu Genel Tebliği Sıra No 599", OTUZ, { sayfa });
+        expect(notlar.join("\n"), String(sayfa)).not.toContain("yalnız Resmî Gazete");
+        expect(notlar[0], String(sayfa)).toContain("görülmeyen kayıtlar");
+        if (sayfa === 2) expect(notlar[0]).not.toContain("en yeni");
+      }
+    });
+
+    test("adının sonunda yıldız olan kayıt okunur", async () => {
+      const yildizli = tb("51009", "VERGİ USUL KANUNU GENEL TEBLİĞİ (SIRA NO: 594)*", "2026-06-01");
+      expect((await notu("Vergi Usul Kanunu Genel Tebliği Sıra No 599", [T593, yildizli]))[0]).toContain("en yeni 594 numaralı");
+    });
+
+    test.each(["Vergi Usul Kanunu Genel Tebliği 599", "VUK Genel Tebliği Sıra No 599", "VUK 599 No'lu Tebliğ", "VUK Genel Tebliği 599"])("aynı yol gösterme: %s", async (ifade) => {
+      const notlar = await notu(ifade, [T591, T593]);
+      expect(notlar).toHaveLength(1);
+      expect(notlar[0]).toContain("599");
+      expect(notlar[0]).toContain("resmi_gazete_ara");
+    });
+
+    test.each(["Vergi Usul Kanunu Genel Tebliği m. 599", "Vergi Usul Kanunu Genel Tebliği madde 599", "Vergi Usul Kanunu Genel Tebliği 2026", "Vergi Usul Kanunu 599", "Vergi Usul Kanunu Genel Tebliği 2025/599", "213 sayılı Vergi Usul Kanunu Genel Tebliği", "213 sayılı Kanun Genel Tebliği"])("tebliğ numarası olmayan sayıda not çıkmaz: %s", async (ifade) => {
+      expect(await notu(ifade, [T591, T593])).toEqual([]);
+    });
   });
 });

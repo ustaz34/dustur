@@ -428,8 +428,15 @@ export async function doktrinDeposunuTazele(o: DoktrinOrtami): Promise<"yazildi"
   toplanan.push(...dusen.flatMap((d) => oncekiler(d))); // sona eklenir: aynı makalede yeni kayıt kalır
 
   const eksikDergiler = new Set(dusen.map((d) => d.ad));
-  // DOAJ düştüğünde Crossref kaydının ondan gelen lisansı kaybolmasın.
-  const eskiLisans = new Map(onceki.kayitlar.filter((k) => k.lisans !== null && eksikDergiler.has(k.dergi)).map((k) => [kimlik(k), k.lisans]));
+  // DOAJ düştüğünde Crossref kaydının ondan gelen lisansı, cildi ve sayısı kaybolmasın.
+  const eskiler = new Map(onceki.kayitlar.filter((k) => eksikDergiler.has(k.dergi)).map((k) => [kimlik(k), k]));
+  /** Cilt ve sayı çift olarak taşınır: yeni kayıt birini bile biliyorsa eskisiyle karıştırılmaz. */
+  const tamamla = (k: DoktrinKunyesi): DoktrinKunyesi => {
+    const eski = eskiler.get(kimlik(k));
+    if (eski === undefined) return k;
+    const yer = k.cilt === null && k.sayi === null ? { cilt: eski.cilt, sayi: eski.sayi } : {};
+    return { ...k, ...yer, lisans: k.lisans ?? eski.lisans };
+  };
 
   const depo: DoktrinDeposu = {
     surum: 1,
@@ -437,7 +444,7 @@ export async function doktrinDeposunuTazele(o: DoktrinOrtami): Promise<"yazildi"
     toplanma_tarihi: bugun,
     kokleyici_surumu: KOKLEYICI_SURUMU,
     eksik_dergiler: [...eksikDergiler],
-    kayitlar: tekillestir(toplanan).map((k) => ({ ...k, lisans: k.lisans ?? eskiLisans.get(kimlik(k)) ?? null, kok: kokMetin(normalMetin(k.baslik)) })),
+    kayitlar: tekillestir(toplanan).map((k) => ({ ...tamamla(k), kok: kokMetin(normalMetin(k.baslik)) })),
   };
   const yazici = new PaketYazici();
   await yazici.ekle(JSON.stringify(depo));

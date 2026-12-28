@@ -153,6 +153,7 @@ const engelNedeni = (sebepler: readonly Sebep[]): false | KovaEngeli => (sebeple
 /** Çağrının paylarını kurar; 45 saniye bu anda başlar. Arşiv bağlamı bir kez kurulur, bütün işler onu kullanır (`okumaPayi` işin kendi hesabına yazar). */
 export function payKur(ctx: FederasyonBaglami): CagriPayi {
   const saat = saatAl(ctx);
+  const kopruluMu = (kaynak: string): boolean => (ctx.manifestler.kaynaklar as Readonly<Record<string, { egress?: string } | undefined>>)[kaynak]?.egress === "kap";
   const sonAn = Math.min(saat.simdi() + ISLER_BITIS_MS, ctx.sonAn ?? Infinity);
   const kalanMs = (): number => sonAn - saat.simdi();
   const arsiv = arsivAl(ctx);
@@ -250,8 +251,8 @@ export function payKur(ctx: FederasyonBaglami): CagriPayi {
               if (bulten) istenenBulten++;
               kayit.gidis = saat.simdi();
               const giden = istek.arsiv_yedekli === true && yanitsizlar.has(servis(kova, !karar)) ? { ...istek, kisa_bekle: true } : istek;
-              // Uyuşmazlık araması uzun süre almaz: belgeler aramalar bitince başlar ve işler 45 sn'de kesilir.
-              const yanit = await ucu.cagir(istek.kaynak === "uyusmazlik" ? { ...giden, kisa_sure: true } : giden).catch((hata: unknown) => {
+              // Uyuşmazlık araması ve köprülü kaynak (`egress: kap`: KVKK) uzun süre almaz: belgeler aramalar bitince başlar ve işler 45 sn'de kesilir.
+              const yanit = await ucu.cagir(istek.kaynak === "uyusmazlik" || kopruluMu(istek.kaynak) ? { ...giden, kisa_sure: true } : giden).catch((hata: unknown) => {
                 dusen.push("baglanti_kesildi");
                 throw hata;
               });

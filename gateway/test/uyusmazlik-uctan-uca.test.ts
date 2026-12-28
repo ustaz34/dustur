@@ -429,6 +429,15 @@ describe("site süresinde yanıt vermezse", () => {
     expect(d.istekler).toHaveLength(1);
   });
 
+  test("numarayla aramada «daha dar bir sözle» denmez; metin kapalıyken aramasız açma önerilmez", async () => {
+    const numarali = notlar(zarfOku(await kararAra({ esas_no: "2026/899", ...UYUSMAZLIK }, duzen({ site: asili }).baglam)));
+    expect(numarali).toContain(`${YAVAS}. Esas numarası belliyse aramadan açın: karar_getir, kimlik: "uyusmazlik:2026-899". Sitenin kendi araması: ${SITE}`);
+    expect(numarali).not.toContain("daha dar");
+    const kapali = notlar(zarfOku(await kararAra({ metin: "görev", ...UYUSMAZLIK }, duzen({ site: asili, ...KAPALI }).baglam)));
+    expect(kapali).toContain(`${YAVAS} (daha dar bir sözle). Sitenin kendi araması: ${SITE}`);
+    expect(kapali).not.toContain("aramadan açın");
+  });
+
   test("iki numara da yazıldıysa saklı künye yaşıyla verilir; canlı istendiyse verilmez", async () => {
     const d = duzen();
     await kararAra({ esas_no: "2026/899", ...UYUSMAZLIK }, d.baglam);

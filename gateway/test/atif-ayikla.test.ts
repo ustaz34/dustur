@@ -4,7 +4,7 @@
 import { describe, expect, test } from "vitest";
 
 import { maddeNoCoz } from "../src/araclar/madde-ayikla";
-import { Atif, atifAnahtari, atiflariAyikla, atiflariAyiklaDetay, atifMetni, daireAnahtari, daireyiNormallestir, KanunAtfi } from "../src/atif-ayikla";
+import { Atif, atifAnahtari, atiflariAyikla, duzenlemeAtiflari, atiflariAyiklaDetay, atifMetni, daireAnahtari, daireyiNormallestir, KanunAtfi } from "../src/atif-ayikla";
 import { KANUN_ADLARI } from "../src/kanun-adlari";
 import { katla } from "../src/tr-uri";
 import kurallarJson from "../src/uretilen/kurallar.json";
@@ -4373,5 +4373,109 @@ describe("önekli madde kendi adıyla bağlanır: ek, geçici, muvakkat, mükerr
       ["Ek madde ihdası KVKK ile yapıldı", [], 0],
       ["6098 sayılı Kanun hakkında 26940 mükerrer sayılı Resmî Gazete", [], 0],
     ]);
+  });
+});
+
+describe("Tur 31 d2: fıkra yalnız farklı numaralı ikinci anışla düşer", () => {
+  const coz = (x: string) => {
+    const r = atiflariAyiklaDetay(x, true);
+    return r.atiflar.map((a) => (a.tur === "kanun" ? `${a.madde}${a.fikra === undefined ? "" : `/${a.fikra}`}${r.gecersizFikra.has(atifAnahtari(a)) ? "!" : ""}` : "")).join(" ");
+  };
+  test.each([
+    ["4857 sayılı İş Kanunu'nun 18. maddesinin 1. fıkrasında feshin sebebi aranmış, anılan fıkrada sayılan haller örnektir.", "18/1"],
+    ["6100 sayılı HMK'nın 107. maddesinin 2. fıkrası uyarınca artırabilir; bu fıkra uyarınca ıslaha gerek yoktur.", "107/2"],
+    ["2004 sayılı İİK'nın 67. maddesinin 2. fıkrasında tazminat düzenlenmiş olup fıkra hükmü açıktır.", "67/2"],
+    ["6502 sayılı Kanun'un 11. maddesinin 1. fıkrası haklar tanır ve fıkranın (ç) bendi onarım hakkını düzenler.", "11/1"],
+    ["6698 sayılı Kanun'un 5. maddesinin 2. fıkrasının (f) bendi uyarınca işlenebilir, ancak aynı fıkra hükmü dar yorumlanmalıdır.", "5/2"],
+    ["7036 sayılı Kanun'un 3. maddesinin 1. fıkrası uyarınca başvuru dava şartıdır; fıkrada istisna yoktur.", "3/1"],
+    ["5510 sayılı Kanun'un 13. maddesinin 2. fıkrası süreyi düzenler ve söz konusu fıkraya aykırılık yaptırıma bağlanır.", "13/2"],
+    ["6563 sayılı Kanun'un 6. maddesinin 1. fıkrası gereğince onay alınır, bu fıkranın uygulanmasında tacirler hariçtir.", "6/1"],
+    ["6563 sayılı Kanunun 12 nci maddesinin ikinci fıkrası uyarınca ceza verilir; fıkrada öngörülen tutar artırılır.", "12/2"],
+    ["6563 sayılı Kanunun 12. maddesinin 9. fıkrası uyarınca istenir; bu fıkra emredicidir.", "12/9"],
+    ["6563 sayılı Kanunun 12. maddesinin ikinci fıkrası; ikinci fıkra açıktır.", "12/2"],
+    ["TBK m. 49/1 uyarınca sorumluluk doğar; ikinci fıkra ise ahlaka aykırı fiilleri düzenler.", "49/1"],
+    ["4857 sayılı Kanun m. 53/1 uyarınca izin hakkı doğar. Aynı hüküm 4. fıkra ile okunur.", "53/1"],
+    ["İş Kanunu m. 18/1 gereğince fesih geçersizdir ve 3. fıkra uyarınca ispat yükü işverendedir.", "18/1"],
+    ["İİK m. 89/3 uyarınca dava açılabileceği gibi, birinci fıkra uyarınca itiraz da mümkündür.", "89/3"],
+    ["TBK m. 117/1 uyarınca ihtar gerekir, ancak ikinci fıkrada sayılan hâllerde gerek yoktur.", "117/1"],
+  ])("fıkra korunur: %s", (metin, beklenen) => {
+    expect(coz(metin)).toBe(beklenen);
+  });
+  test.each([
+    "6563 sayılı Kanunun 12. maddesinin ikinci fıkrası ile dördüncü ve beşinci fıkraları",
+    "6563 sayılı Kanunun 12. maddesinin ikinci fıkrası ile dördüncü ve ikinci fıkraları",
+    "6563 sayılı Kanunun 12. maddesinin ikinci fıkrası uyarınca; III. fıkrası ayrıdır",
+    "6563 sayılı Kanunun 12. maddesinin ikinci fıkrası ile son fıkrası",
+    "6098 sayılı Kanun'un 344/1. maddesi ile 3. fıkrası birlikte uygulanır.",
+    "6563 sayılı Kanunun 12/2. maddesinin (b) bendi ve üçüncü fıkrası",
+    "6563 sayılı Kanun m. 12/2'nin ve aynı maddenin 3. fıkrası",
+  ])("farklı numaralı ikinci fıkra tek fıkra seçtirmez: %s", (metin) => {
+    expect(coz(metin)).toMatch(/^\d+!$/);
+  });
+});
+
+describe("Tur 31 d2: yönetmelik adının başı", () => {
+  const ilk = (x: string) => duzenlemeAtiflari(x).atiflar[0]!;
+  test.each([
+    ["Satıcının yükümlülüğü Mesafeli Sözleşmeler Yönetmeliği m. 9'da düzenlenmiştir.", "Mesafeli Sözleşmeler Yönetmeliği"],
+    ["Somut olayda Abonelik Sözleşmeleri Yönetmeliği m. 22 gözetilmelidir.", "Abonelik Sözleşmeleri Yönetmeliği"],
+    ["Bu nedenle Ticari Reklam Yönetmeliği m. 14 ihlal edilmiştir.", "Ticari Reklam Yönetmeliği"],
+    ["Davacı için Garanti Belgesi Yönetmeliği m. 6 esas alınır.", "Garanti Belgesi Yönetmeliği"],
+    ["Sözleşmenin bütün Satış Sonrası Hizmetler Yönetmeliği m. 6", "Satış Sonrası Hizmetler Yönetmeliği"],
+  ])("düz yazı sözünde durmak doğal sınırdır: %s", (metin, ad) => {
+    expect([ilk(metin).ad, ilk(metin).adBelirsiz, ilk(metin).adGenel]).toEqual([ad, false, false]);
+  });
+  test.each([
+    "Uydurma bankanın Kredi Kartları Yönetmeliği m. 3",
+    "Uydurma üniversitenin Lisans Sınav Yönetmeliği m. 3",
+    "Uydurma Bankası'nın Kredi Kartları Yönetmeliği m. 3",
+    "finansal hizmetlere ilişkin Mesafeli Sözleşmeler Yönetmeliği m. 3",
+    "personele dair Kılık Kıyafet Yönetmeliği m. 3",
+    "satışlar hakkında Kapıdan Satış Yönetmeliği m. 3",
+  ])("adın başı belirsizdir: %s", (metin) => {
+    expect(ilk(metin).adBelirsiz).toBe(true);
+  });
+  test.each(["Disiplin Yönetmeliği m. 3", "uygulanan Sınav Yönetmeliği m. 3", "Uydurma Merkez Bankası'nın Disiplin Yönetmeliği m. 3"])("tek içerik sözü çok geneldir: %s", (metin) => {
+    expect(ilk(metin).adGenel).toBe(true);
+  });
+});
+
+describe("Tur 31 d3: kötü girdi ve nitelik sözü", () => {
+  test.each([
+    ["bent", "bent".repeat(40)],
+    ["madde", "madde".repeat(32)],
+    ["kesme eki", "'a".repeat(60)],
+    ["ek", "ek ".repeat(50)],
+    ["sayı", "1 ".repeat(70)],
+    ["sıra sözcüğü", "bir iki üç ".repeat(20)],
+  ])("fıkra ifadeleri geri izlemeye düşmez: %s", (_ad, dizi) => {
+    const parca = `TBK m. 49/1, ${dizi} `;
+    for (const metin of [parca, parca.repeat(Math.ceil(50_000 / parca.length)).slice(0, 50_000)]) {
+      const t = Date.now();
+      atiflariAyiklaDetay(metin, true);
+      expect(Date.now() - t).toBeLessThan(200);
+    }
+  });
+
+  const ADLAR = ["Mesafeli Sözleşmeler Yönetmeliği m. 5", "Katma Değer Vergisi Genel Tebliği m. 5"];
+  const NITELIKLER = ["eski", "mülga", "önceki", "yeni", "değişik", "yürürlükten kaldırılan"];
+  test.each(ADLAR.flatMap((ad) => NITELIKLER.map((n) => `davada ${n} ${ad}`)))("adın önündeki küçük harfli nitelik adı belirsiz yapar: %s", (metin) => {
+    expect(duzenlemeAtiflari(metin).atiflar[0]!.adBelirsiz).toBe(true);
+  });
+  test.each([
+    ["mülga 27.11.2014 tarihli Mesafeli Sözleşmeler Yönetmeliği m. 5", true],
+    ["mülga 27/11/2014 tarihli ve 29188 sayılı Mesafeli Sözleşmeler Yönetmeliği m. 5", true],
+    ["Danıştayca iptal edilen Fiyat Etiketi Yönetmeliği m. 5", true],
+    ["Yürürlükten kaldırılmış bulunan Fiyat Etiketi Yönetmeliği m. 5", true],
+    ["Eski tarihli Fiyat Etiketi Yönetmeliği m. 5", true],
+    ["mülga 818 sayılı Kanun ile Mesafeli Sözleşmeler Yönetmeliği m. 5", false],
+    ["Davacı eski çalışandır. Olayda Mesafeli Sözleşmeler Yönetmeliği m. 5 uygulanır", false],
+    ["önceki malik, somut olayda Mesafeli Sözleşmeler Yönetmeliği m. 5", false],
+  ])("aynı sözde adın uzağında duran «mülga/iptal edilen» de adı belirsiz yapar: %s", (metin, belirsiz) => {
+    expect(duzenlemeAtiflari(metin).atiflar.at(-1)!.adBelirsiz).toBe(belirsiz);
+  });
+  test.each(ADLAR.flatMap((ad) => ["Eski", "Mülga", "Önceki", "Yeni", "Değişik", "Yürürlükten Kaldırılan", "Ayrıca Mülga"].map((n) => `${n} ${ad}`)))("cümle başındaki nitelik atılıp yeniden aranmaz: %s", (metin) => {
+    const x = duzenlemeAtiflari(metin).atiflar[0]!;
+    expect([x.ad === null, x.kisa]).toEqual([false, undefined]);
   });
 });

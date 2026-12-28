@@ -13,6 +13,7 @@ import type { KararKaydi } from "../../src/arsiv/sayim/karar-kaydi";
 import { maddeDagilimi, sayimBilgisi, sayimOnbelleginiBosalt, type SayimSuzgeci } from "../../src/arsiv/sayim/oku";
 import { kovaAdi, kovaNo } from "../../src/arsiv/sayim/surum";
 import { belgeKimligi } from "../../src/arsiv/sicak-depo";
+import { tekillestirmeAnahtari } from "../../src/zarf";
 import { daireNormal, korpusKunyesi } from "../../src/arsiv/soguk";
 import { D1_OKUMA_TAVANI_AYLIK, type SogukKunye } from "../../src/arsiv/tipler";
 import { vektorle } from "../../src/arsiv/vektor";
@@ -276,7 +277,30 @@ describe("sicakAdaylar", () => {
 
 // --- soğuk eşleme ----------------------------------------------------------------------------------------------
 
+describe("eski anahtarlı daireli genel kurul kaydı", () => {
+  test("adreste bulunamayan sıcak metin kaydın kimliğiyle okunur; yeniden yazım ve arama kararı ikilemez", async () => {
+    // Eski yazma yolunun satırı: daireli esasta adres üretilemezdi, birincil anahtar künye kimliğiydi.
+    const eski = karar({ kimlik: "yargitay:ESKI", daire: "9. Hukuk Dairesi", esas_no: "2017/(7)22-2122", tr_uri: null });
+    await yazBelge(ab, eski, "Sentetik tahliye taahhüdü kurul kararı.");
+    await DB.prepare("UPDATE belge SET kunye_json = json_set(kunye_json, '$.daire', 'Hukuk Genel Kurulu'), dedupe_anahtari = ?1 WHERE kimlik = 'yargitay:ESKI'").bind(tekillestirmeAnahtari({ ...eski, daire: "Hukuk Genel Kurulu" } as Kunye)).run();
+    const k = { ...eski, daire: "Hukuk Genel Kurulu" } as Kunye;
+    expect(belgeKimligi(k)).toMatch(/^tr:/);
+    const [okunan] = await metinleriOku(ab, [{ kunye: k, sicak: k }], 5, 10_000);
+    expect({ metin: okunan!.metin, kol: okunan!.kol }).toEqual({ metin: "Sentetik tahliye taahhüdü kurul kararı.", kol: "sicak" });
+    await yazBelge(ab, k, "Sentetik tahliye taahhüdü kurul kararı.");
+    expect((await sicakSatirlar()).length).toBe(1);
+    expect((await sicakAdaylar(ab, istek({ konu: "taahhüdü" }), 7_000)).kunyeler).toHaveLength(1);
+  });
+});
+
 describe("sogukEsle", () => {
+  test("genel_kurulun_daireli_esas_yazimi_duz_arsiv_kaydiyla_eslesir", async () => {
+    const k = sogukKunye(1, { daire: "Hukuk Genel Kurulu", esas_no: "2017/2122" });
+    await sogukYaz(k);
+    const { eslesen: m, belirsiz } = await sogukEsle(ab, [canliEsi(k, "a", { esas_no: "2017/(7)22-2122" })]);
+    expect({ belirsiz, m: [...m].map(([kimlik, s]) => [kimlik, s.corpus_id]) }).toEqual({ belirsiz: [], m: [["bedesten:a", k.corpus_id]] });
+  });
+
   test("ayni_esas_baska_daire_eslesmez", async () => {
     const k = sogukKunye(1);
     await sogukYaz(k, sogukKunye(2, { daire: "4. Hukuk Dairesi", esas_no: k.esas_no, karar_no: k.karar_no }));

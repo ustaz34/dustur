@@ -131,9 +131,9 @@ export const HESAPLA_TANIMI = {
     "teblig: elektronik ise baslangic iletinin adrese ulaştığı gündür, beş günü araç ekler. Tebliğ edilmiş sayıldığı günü biliyorsanız fiziki yazın. " +
     "İdari para cezasında önce cezanın hangi kanundan verildiğini kullanıcıya sorun: süre kanuna göre değişir. kanun_no ile sure: idari_para_cezasi yazarsanız yolu araç bulur. " +
     "Bilmediğiniz koşulu uydurmayın, bilinmiyor bırakın. durum hesaplanamadi ise tarih yoktur: neden ve ne_yapmali alanlarını izleyin, yerine kendi hesabınızı koymayın. " +
-    "Listede olmayan süre için sure: listede_yok yazın; araç gün sayısı kabul etmez. adimlar günü ve maddeyi, dayanaklar alıntıyı ve bağlantıyı taşır. " +
+    "Listede olmayan süre için sure: listede_yok yazın; araç gün sayısı kabul etmez. " +
     "varsayimlar, belirsizlikler ve kapsamaz alanlarını kullanıcıya aktarın: tebliğin geçerliliği, eski hâle getirme, idari izin ve süreleri durduran kanunlar hesaba katılmaz. " +
-    "Kuralları ajanlar yazıp inceledi, hukukçu onayı yoktur. Para, faiz ve zamanaşımı hesaplamaz. Yanıt hukuki görüş değildir.",
+    "Kuralları ajanlar yazıp inceledi, hukukçu onayı yoktur. Para, faiz ve zamanaşımı hesaplamaz (idari para cezasının bu yılki tutarı: ceza_tutari). Yanıt hukuki görüş değildir.",
   sema: HesaplaGirdisi,
 } as const;
 

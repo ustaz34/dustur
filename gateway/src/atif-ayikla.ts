@@ -51,7 +51,8 @@
 //     Kanun Hükmünde Kararname, Cumhurbaşkanlığı Kararnamesi, yönetmelik, tüzük, tebliğ, genelge ve sözleşme maddesi ayıklanmaz. "2024/512 sayılı"daki 512 kanun numarası değildir; boşluklu `-` dışlanmaz ("12.12.2012 - 6098 sayılı" gerçek atıftır).
 //     Fıkra  : yalnız 1–99 sayısı `fikra` olur. Madde atfının ardında fıkra anılıyor ama bu sayıya çözülemiyorsa (0, > 99, "ikinci fıkrası", "2 nci fıkrası",
 //              "son fıkrası", "43/1-2", çoklu "1. ve 2. fıkraları") atıf FIKRASIZ (şema-geçerli) döner ve `gecersizFikra` kümesinde işaretlenir; çağıran fıkrayı
-//              doğrulanamaz sayar (`kunye_eslesir:"bilinmiyor"`). Yedek kural (`FIKRA_ANISI`) sezgiseldir: aynı cümlede (rakamdan sonraki nokta sıra noktasıdır,
+//              doğrulanamaz sayar (`kunye_eslesir:"bilinmiyor"`). Aracın aldığı metinde (`surenCumle`) yazıyla ya da ekli yazılan TEK fıkra ayrıca okunur ("ikinci", "2 nci", "(2) numaralı", "II." fıkrası; `sozluFikra`).
+//              Yönetmelik ve tebliğ maddesi kanun atfı değildir: `duzenlemeAtiflari` ayrı okur. Yedek kural (`FIKRA_ANISI`) sezgiseldir: aynı cümlede (rakamdan sonraki nokta sıra noktasıdır,
 //              cümleyi bitirmez), ≤ 25 karakter içinde ve araya başka "madde" girmeden "fıkra" sözcüğü aranır; daha uzak yazımlar yakalanmaz.
 // Metin önce biçiminden arındırılır (`metniHazirla`): Markdown vurgusu, köprü, dipnot imi ve basit HTML atılır, tireyle bölünmüş sözcük birleşir, satır başındaki liste
 // numarası ("1. Madde 5", "2. TBK") liste imi olur. Cümle içindeki tek satır sonu (e-posta, PDF kopyası) boşluk sayılır; boş satır, liste imi ve cümle sonundan sonraki satır sonu sınırdır.
@@ -1915,6 +1916,62 @@ function onekSifatOlabilir(m: Metin, ilk: MaddeOgesi, dusen: MaddeOgesi | undefi
 /** Madde ifadesinin hemen ardındaki "2. fıkrası" ve "f. 2" (aynı cümlede). */
 const SONRAKI_FIKRA = new RegExp(`^(?:${B}|[,()]){0,5}(\\d{1,9})\\.?${B}{0,3}fikra`);
 const SONRAKI_F = new RegExp(`^(?:${B}|[,/(]){0,4}(?:fikra|fik|fk|f)(?:\\.|${B})${B}{0,2}(\\d{1,9})(?!\\p{N}|\\.?${B}{0,2}[/.]?\\p{N})`, "u");
+const ROMA_SIRALARI: ReadonlyMap<string, number> = new Map(
+  Array.from({ length: 99 }, (_, i) => {
+    const n = i + 1;
+    const onlar = ["", "x", "xx", "xxx", "xl", "l", "lx", "lxx", "lxxx", "xc"][Math.floor(n / 10)]!;
+    const birler = ["", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix"][n % 10]!;
+    return [`${onlar}${birler}`, n] as const;
+  }),
+);
+/** «N nci», «(2) numaralı», «ikinci», «II.»: sıra sayısının `SONRAKI_FIKRA`nın okumadığı yazımları. */
+const SIRA_YAZIMI = `(?:(?<ekli>\\d{1,2})${B}?${KESME}?${B}?(?:i?nci|u?ncu)|\\(?(?<numarali>\\d{1,2})\\)?${B}{1,3}(?:numarali|nolu|no${KESME}?lu)|(?<sozcuk>${SIRA_ALTERNATIFLERI})|(?<roma>[ivx]{1,7})${B}?\\.)`;
+const SOZLU_FIKRA = new RegExp(`^(?:${B}|[,()]){0,5}?${SIRA_YAZIMI}${B}{1,3}fikra(?!l)`, "u");
+/**
+ * Aynı maddeye ait sözün bittiği yer: başka bir madde, kanun ya da düzenleme anılır ya da cümle biter (rakamdan ve Roma rakamından sonraki nokta sıra noktasıdır). «Aynı maddenin» sınır değildir.
+ */
+const SOZUN_SINIRI = new RegExp(
+  `\\d{1,4}(?:/[a-z\\d]{1,3})?(?:${B}?${KESME}?${B}?(?:i?nci|u?ncu))?\\.?${B}{0,3}madde|(?<!\\p{L})(?:madde|mad|md|m)\\.?${B}{0,3}\\d|(?:${SIRA_ALTERNATIFLERI})${B}{1,3}madde` +
+    `|sayili|(?<!\\p{L})(?:kanun|yasa)(?:u|un|unun|una|unda|undan)?(?!\\p{L})|yonetmeli|teblig(?!at)|(?<!\\d)(?<!(?<!\\p{L})[ivx]{1,4})[.!?]|\\n`,
+  "u",
+);
+/** Numaralı bir fıkra anışının sırası: «3.», «3 üncü», «(3) numaralı», «üçüncü», «III.», «son», «ek». Sayısız «fıkra» («bu fıkra», «anılan fıkrada») anış değildir. */
+const ANILAN_SIRA = `(?<![\\p{L}\\d])(?:\\d{1,2}\\)?(?:${B}?${KESME}?${B}?(?:i?nci|u?ncu)(?!\\p{L})|${B}{1,3}(?:numarali|nolu|no${KESME}?lu))?\\.?|(?:${SIRA_ALTERNATIFLERI}|son|ek)(?!\\p{L})|[ivx]{1,7}\\.)`;
+/** Fıkradan önceki sıralar listesi («dördüncü ve beşinci fıkraları»); 1. grup listedir. */
+const FIKRA_LISTESI = `((?:${ANILAN_SIRA}${B}{0,3}(?:(?:,|-|ve(?!\\p{L})|veya|ile)${B}{0,3}\\(?){0,1}){1,6})${B}{0,3}fikra`;
+const NUMARALI_FIKRA = new RegExp(FIKRA_LISTESI, "gu");
+/** Kısa «N/M» yazımıyla yalnız BİTİŞİK fıkra anışı çelişir: arada ancak ek, noktalama, «maddesi», bent sözü ya da bağlaç bulunabilir. Her sözün sınırı vardır ve yineleme sınırlıdır: geri izleme katlanmaz. */
+const BITISIK_FIKRA = new RegExp(
+  `^(?:${B}|[,;.()&]|${KESME}\\p{L}{1,6}(?!\\p{L})|(?<!\\p{L})(?:ve|veya|ile|ayni|madde\\p{L}{0,8})(?!\\p{L})|(?<!\\p{L})[a-z]\\)|(?<!\\p{L})(?:alt${B}{1,3})?ben[dt]\\p{L}{0,8}(?!\\p{L})){0,24}?${FIKRA_LISTESI}`,
+  "u",
+);
+const SIRA_OGESI = new RegExp(ANILAN_SIRA, "gu");
+
+/** Listedeki sıralardan biri `n`den farklı mı («son» ve «ek» her zaman farklıdır). */
+function farkliSira(liste: string, n: number): boolean {
+  return [...liste.matchAll(SIRA_OGESI)].some(([x]) => {
+    const rakam = /^\d{1,2}/.exec(x)?.[0];
+    const no = rakam !== undefined ? Number(rakam) : (SIRALAR.get(x.replace(/\s+/g, "")) ?? ROMA_SIRALARI.get(x.replace(/\.$/, "")));
+    return no !== n;
+  });
+}
+
+/** Madde sözünün kalanı (`son`dan sınıra kadar). */
+function sozunKalani(t: string, son: number): string {
+  const kalan = t.slice(son, son + 160);
+  const sinir = SOZUN_SINIRI.exec(kalan);
+  return sinir === null ? kalan : kalan.slice(0, sinir.index);
+}
+
+/** Yazıyla ya da ekli yazılmış TEK fıkra: sayısı ve metindeki uzunluğu; çoklu, aralık ya da 1–99 dışı ise `null`. */
+function sozluFikra(pencere: string): { no: number; uzunluk: number } | null {
+  const x = SOZLU_FIKRA.exec(pencere);
+  if (x === null) return null;
+  const g = x.groups as Record<string, string | undefined>;
+  const no = g.roma !== undefined ? ROMA_SIRALARI.get(g.roma) : g.sozcuk !== undefined ? SIRALAR.get(g.sozcuk.replace(/\s+/g, "")) : Number(g.ekli ?? g.numarali);
+  return no !== undefined && fikraGecerli(no) ? { no, uzunluk: x[0].length } : null;
+}
+
 /**
  * Madde atfının hemen ardında (aynı cümlede, ≤ 25 karakter, başka bir "madde" araya girmeden) "fıkra" sözcüğü geçiyor ama geçerli bir fıkra sayısı yakalanamadıysa
  * ("ikinci fıkrası", "2 nci fıkrası", "son fıkrası", "(2) numaralı fıkrası", "1. ve 2. fıkraları", "(1) ve (2). fıkraları", "II. fıkrası", "9999999999. fıkrası"): fıkra anılıyor ama 1–99 sayısına ÇÖZÜLEMİYOR
@@ -2177,11 +2234,23 @@ function fikrayiOku(m: Metin, ogeler: MaddeOgesi[], son: number, cogul: boolean)
     if (x !== null || FIKRA_ANISI.test(pencere)) for (const o of ogeler) if (o.fikra === null) o.gecersizFikra = true;
     return son;
   }
-  if (x !== null) {
-    const n = Number(x[1]);
-    sonOge.gecersizFikra = !fikraGecerli(n); // açık "M. fıkra" yazımı "N/M" kısaltmasından önceliklidir
-    sonOge.fikra = fikraGecerli(n) ? n : null;
-    return son + x[0].length;
+  // Sözle yazılan fıkra ve aşağıdaki çelişki kuralları yalnız aracın aldığı metinde: tam sayımın kaydı değişmesin (`surenCumle`).
+  const sozlu = x === null && m.surenCumle ? sozluFikra(m.t.slice(son, son + 90)) : null;
+  if (x !== null || sozlu !== null) {
+    const n = x !== null ? Number(x[1]) : sozlu!.no;
+    const yeniSon = son + (x !== null ? x[0].length : sozlu!.uzunluk);
+    // Aynı maddeye ikinci bir fıkra da anılıyorsa («N/M» ile çelişen ya da ardından gelen) tek fıkra seçilmez.
+    const coklu = m.surenCumle === true && ((sonOge.fikra !== null && sonOge.fikra !== n) || sonOge.gecersizFikra || [...sozunKalani(m.t, yeniSon).matchAll(NUMARALI_FIKRA)].some((y) => farkliSira(y[1]!, n)));
+    sonOge.gecersizFikra = coklu || !fikraGecerli(n); // açık "M. fıkra" yazımı "N/M" kısaltmasından önceliklidir
+    sonOge.fikra = sonOge.gecersizFikra ? null : n;
+    return yeniSon;
+  }
+  if (m.surenCumle && sonOge.fikra !== null) {
+    const y = BITISIK_FIKRA.exec(sozunKalani(m.t, son));
+    if (y !== null && farkliSira(y[1]!, sonOge.fikra)) {
+      sonOge.fikra = null;
+      sonOge.gecersizFikra = true;
+    }
   }
   if (sonOge.fikra === null && (FIKRA_ANISI.test(pencere) || ROMA_FIKRA.test(pencere))) sonOge.gecersizFikra = true;
   return son;
@@ -3307,4 +3376,143 @@ export function atiflariAyiklaDetay(metin: string, surenCumle = false, ayniKanun
 /** Serbest metindeki karar ve kanun atıflarını metin sırasıyla, tekrarsız ve en çok 100 olarak ayıklar. */
 export function atiflariAyikla(metin: string): Atif[] {
   return atiflariAyiklaDetay(metin).atiflar;
+}
+
+// --- yönetmelik ve tebliğ atfı (Tur 31) ---------------------------------------------------------------------------------
+
+/** «<Ad> Yönetmeliği m. 14/2»: metinde anılan yönetmelik/tebliğ maddesi. `ad` `null`: ad okunamadı («aynı Yönetmeliğin 5. maddesi»). `madde` `""`: madde işareti var ama numarası okunamadı. */
+export type DuzenlemeAtfi = { tur: "yonetmelik" | "teblig"; ad: string | null; adBelirsiz: boolean; adGenel: boolean; kisa?: { ad: string; soz: string }; madde: string; fikra?: number; gecersizFikra: boolean; soz: string };
+
+/** Katlanmış metinde anahtar söz; `Tebligat` değil. */
+const DUZENLEME_SOZU = /(?<!\p{L})(yonetmeli(?:k|g\p{L}{1,6})|teblig(?!at)\p{L}{0,6})(?!\p{L})/gu;
+const DUZENLEME_BAGLACI = /^(?:ve|veya|ile|ya|da|de|dair|hakkında|ilişkin)$/u;
+/** Cümle başındaki söz adın parçası değildir. «Eski», «mülga» atılmaz: güncel metinle doğrulanmasın. */
+const AD_ONU_SOZU = /^(?:ayrica|ancak|bu|nitekim|zira|yine|ote|yandan|ilgili|anilan|ayni|mezkur|soz|konusu|buna|gore|dolayisiyla|bununla|birlikte|yururlukteki|ve|veya|ile|ya|da|de)$/u;
+const AD_GERI_UZAKLIGI = 300;
+/** Adın başında ya da hemen önünde duran nitelik: yürürlükteki metin kastedilmiyor olabilir. Katlanmış sözde sınanır («yürürlükten kaldırılan» iki sözdür). */
+const NITELIK = /^(?:eski|mulga|onceki|yeni|degisik|kaldirilan|kaldirilmis)$/u;
+/** Aynı sözde, adın uzağında duran nitelik: «mülga 27.11.2014 tarihli …», «iptal edilen …». Arada virgül, başka bir düzenleme ya da bağlaç varsa niteleme onundur («ve 29188 sayılı» değil). */
+const UZAK_NITELIK = /(?<!\p{L})(?:mulga|eski|onceki|iptal edil(?:en|mis)|kaldiril(?:an|mis))(?!\p{L})(?:(?!,|(?<!\p{L})(?:kanun|yasa|yonetmeli|teblig|(?:ve|ile|veya) (?!\d)))[^])*$/u;
+const NITELIK_UZAKLIGI = 90;
+/** Küçük harfli tamlayan («bankanın», «üniversitenin»): ardından gelen ad onun olabilir. Katlanmış sözde sınanır. */
+const TAMLAYAN = /(?:in|un)$/u;
+/** Tamlayan eki taşımadığı halde öyle biten sözler. */
+const EKSIZ = /^(?:icin|butun|uygun|yakin|bugun|gun|dun|kesin|tum|on|uzun|yogun|olsun)$/u;
+/** Adda içerik sözü sayılmayanlar. */
+const ICERIK_OLMAYAN = /^(?:ve|veya|ile|ya|da|de|dair|hakkinda|iliskin)$/u;
+/** Noktası cümle bitirmeyen kısaltma: tek büyük harf («T.C.», «A.Ş.»). */
+const KISALTMA_SONU = /(?<!\p{L})\p{Lu}\.$/u;
+const DUZENLEME_AZAMI = 100;
+type AdSozcugu = { s: string; bas: number };
+/** Adın başındaki cümle sözlerini ve bağlaçları atar; atılanlardan biri «dair/hakkında/ilişkin» ise `true` (ad başka bir düzenlemenin adı olabilir: «… hizmetlere ilişkin Mesafeli …»). */
+function bastanAyikla(ad: AdSozcugu[]): boolean {
+  let iliskin = false;
+  while (ad.length > 0) {
+    const ham = ad[0]!.s.replace(/,$/u, "");
+    const ilk = katla(ad[0]!.s).replace(/,$/u, "");
+    if (AD_ONU_SOZU.test(ilk) || DUZENLEME_BAGLACI.test(ham)) {
+      iliskin ||= /^(?:dair|hakkında|ilişkin)$/u.test(ham);
+      ad.shift();
+    } else if (/^(?:kanun|kanunu)$/u.test(ilk) && /^(?:ve|ile)$/u.test(ad[1]?.s ?? "")) ad.splice(0, 2);
+    else break;
+  }
+  return iliskin;
+}
+const tekIcerik = (ad: readonly AdSozcugu[]): boolean => ad.filter((a) => !ICERIK_OLMAYAN.test(katla(a.s).replace(/,$/u, ""))).length < 2;
+
+/**
+ * Geri yürüyerek adın sözcüklerini toplar (`once`: anahtar sözden önceki özgün metin; `kesik`: `once`nin başı metnin başı değil). `bas`: ilk sözcüğün `once`deki yeri. Düz yazı sözünde durmak doğal
+ * sınırdır. `belirsiz`: ad daha uzun olabilir (önünde tamlayan ya da kesme imli ad, kısaltma, «… ilişkin», pencere başı). `ikinci`: ad cümle başından başlıyorsa, ilk sözü atılmış hali
+ * (cümle başı sözü ada yapışmış olabilir).
+ */
+function duzenlemeAdSozcukleri(once: string, kesik: boolean): { sozcukler: string[]; bas: number; belirsiz: boolean; genel: boolean; ikinci?: { sozcukler: string[]; bas: number } } {
+  const kesim = Math.max(0, ...["\n", ".", ";", ":", "!", "?", "|"].map((k) => once.lastIndexOf(k) + 1));
+  const parcalar = [...once.slice(kesim).matchAll(/\S+/gu)];
+  const ad: AdSozcugu[] = [];
+  let belirsiz: boolean | null = null;
+  for (let i = parcalar.length - 1; i >= 0 && belirsiz === null; i--) {
+    const ham = parcalar[i]![0];
+    const acikTirnak = /^["“'‘«]/u.test(ham);
+    const s = ham.replace(/^["“”'‘«(]+|["“”'’»)]+(?=,?$)/gu, "");
+    const yalin = s.replace(/,$/u, "");
+    const kat = katla(yalin);
+    const bagli = ad.length > 0 && /^(?:ve|veya|ile|ya)$/u.test(ad[0]!.s.replace(/,$/u, ""));
+    const buyuk = /^\p{Lu}/u.test(s);
+    if (kat === "sayili") belirsiz = false;
+    else if (buyuk && /['’]\p{L}/u.test(s)) belirsiz = !bagli;
+    else if (!(buyuk || DUZENLEME_BAGLACI.test(yalin))) belirsiz = NITELIK.test(kat) || (!(bagli || s.endsWith(",")) && TAMLAYAN.test(kat) && !EKSIZ.test(kat));
+    else if (ad.length >= 30) belirsiz = true;
+    else {
+      ad.unshift({ s, bas: kesim + parcalar[i]!.index });
+      if (acikTirnak) belirsiz = false;
+    }
+  }
+  // Sözcükler bitti: kesim cümle sınırıdır; kısaltmanın noktası ve pencerenin başı değildir.
+  const cumleBasi = belirsiz === null;
+  belirsiz ??= kesim > 0 ? KISALTMA_SONU.test(once.slice(0, kesim)) : kesik;
+  const iliskin = bastanAyikla(ad);
+  // Tarihin noktası cümle bitirmez: ardında boşluk olan nokta bitirir.
+  const onu = once.slice(Math.max(0, (ad[0]?.bas ?? once.length) - NITELIK_UZAKLIGI), ad[0]?.bas ?? once.length).split(/[.!?;:|]\s|\n/u).at(-1)!;
+  belirsiz ||= iliskin || UZAK_NITELIK.test(katla(onu));
+  const kalan = ad.slice(1);
+  // Baştaki tamlayan («Üniversitenin …») cümle sözü değil adın sahibidir: atılırsa başka kurumun düzenlemesi doğrulanabilir.
+  const ilkKat = katla(ad[0]?.s ?? "").replace(/,$/u, "");
+  const sahipli = TAMLAYAN.test(ilkKat) && !EKSIZ.test(ilkKat);
+  // «Yürürlükten Kaldırılan …» cümle başında: ilk söz niteliğin yarısıdır.
+  const nitelikli = NITELIK.test(ilkKat) || (ilkKat === "yururlukten" && NITELIK.test(katla(ad[1]?.s ?? "")));
+  const ikinci = cumleBasi && !belirsiz && !sahipli && !nitelikli && !bastanAyikla(kalan) && !tekIcerik(kalan) ? { sozcukler: kalan.map((a) => a.s), bas: kalan[0]!.bas } : undefined;
+  return { sozcukler: ad.map((a) => a.s), bas: ad[0]?.bas ?? once.length, belirsiz: ad.length > 0 && belirsiz, genel: ad.length > 0 && tekIcerik(ad), ...(ikinci === undefined ? {} : { ikinci }) };
+}
+
+/**
+ * Metindeki yönetmelik ve tebliğ maddeleri. Madde ve fıkra kanun atfının kurallarıyla okunur: anahtar sözün yerine uydurma bir kanun konup `atiflariAyiklaDetay` çağrılır.
+ * Aynı ad, madde ve fıkra bir kez döner (ilk sözüyle; bir anışın fıkrası geçersizse atıf geçersiz kalır). `tavanAsildi`: `DUZENLEME_AZAMI`dan fazla tekil atıf vardı, fazlası atıldı.
+ */
+export function duzenlemeAtiflari(metin: string): { atiflar: DuzenlemeAtfi[]; tavanAsildi: boolean } {
+  if (typeof metin !== "string" || metin === "") return { atiflar: [], tavanAsildi: false };
+  let tavanAsildi = false;
+  const { t, oz } = metniHazirla(metin.slice(0, ATIF_METIN_AZAMI));
+  const sozler = [...t.matchAll(DUZENLEME_SOZU)];
+  const tekil = new Map<string, DuzenlemeAtfi>();
+  for (const [i, x] of sozler.entries()) {
+    if (tavanAsildi) break;
+    const bas = x.index;
+    const teblig = x[1]!.startsWith("teblig");
+    const buyuk = oz[bas] !== oz[bas]!.toLocaleLowerCase("tr");
+    const kesme = /^['’]\p{L}{1,6}/u.exec(oz.slice(bas + x[0].length, bas + x[0].length + 8))?.[0] ?? "";
+    const sozSonu = bas + x[0].length + kesme.length;
+    const pencereBasi = Math.max(0, bas - AD_GERI_UZAKLIGI);
+    const { sozcukler, bas: adYeri, belirsiz, genel, ikinci } = duzenlemeAdSozcukleri(oz.slice(pencereBasi, bas), pencereBasi > 0);
+    // «tebliğ» çoğu kez tebligattır: yalnız adıyla ya da büyük harfle «Tebliğin» anılan tebliğ atıf sayılır.
+    if (teblig && (!buyuk || (sozcukler.length === 0 && !/^tebligin/u.test(x[1]!)))) continue;
+    const onceki = katla(sozcukler.at(-1) ?? "");
+    const hakkinda = /^(?:hakkinda|dair|iliskin)$/u.test(onceki);
+    const taban = teblig ? (/^teblig$/u.test(x[1]!) || hakkinda ? "Tebliğ" : "Tebliği") : /^yonetmelik$/u.test(x[1]!) || hakkinda ? "Yönetmelik" : "Yönetmeliği";
+    const tamAd = (w: readonly string[]): string => `${w.join(" ")} ${taban}`.slice(0, 250);
+    const ad = sozcukler.length === 0 ? null : tamAd(sozcukler);
+    const tamlayan = /(?:in|nin)$/u.test(x[1]!) || /^['’](?:in|nin)/iu.test(kesme);
+    const sonrakiSoz = sozler[i + 1]?.index ?? oz.length;
+    const ardi = oz
+      .slice(sozSonu, Math.min(sozSonu + 160, Math.max(sozSonu, sonrakiSoz)))
+      .replace(/^["”'’»]+/u, "")
+      .replace(/^\s{0,3}\([^()]{0,120}\)/u, "");
+    const r = atiflariAyiklaDetay(`9999 sayılı Kanun${tamlayan ? "'un" : ""}${ardi}`, true);
+    const bulunan = r.atiflar.filter((a): a is KanunAtfi => a.tur === "kanun" && a.no === "9999");
+    const etiket = ad ?? (teblig ? "Tebliğ" : "Yönetmelik");
+    // Atfın sözü metinden: adın başından maddenin sonuna (`yerler`deki uydurma kanun adı atılır).
+    const adBasi = sozcukler.length === 0 ? bas : pencereBasi + adYeri;
+    const ekle = (madde: string, fikra: number | undefined, gecersizFikra: boolean, yer = ""): void => {
+      const sozu = (basi: number): string => `${oz.slice(basi, sozSonu)}${yer.replace(/^9999 sayılı Kanun(?:'un)?/u, "")}`.replace(/\s+/gu, " ").trim().slice(0, 200);
+      const soz = sozu(adBasi);
+      const kisa = ikinci === undefined ? undefined : { ad: tamAd(ikinci.sozcukler), soz: sozu(pencereBasi + ikinci.bas) };
+      const anahtar = `${teblig}|${katla(etiket)}|${belirsiz}|${madde}|${fikra ?? ""}`;
+      const onceki = tekil.get(anahtar);
+      if (onceki !== undefined) onceki.gecersizFikra ||= gecersizFikra;
+      else if (tekil.size >= DUZENLEME_AZAMI) tavanAsildi = true;
+      else tekil.set(anahtar, { tur: teblig ? "teblig" : "yonetmelik", ad, adBelirsiz: belirsiz, adGenel: genel, ...(kisa === undefined ? {} : { kisa }), madde, ...(fikra === undefined ? {} : { fikra }), gecersizFikra, soz });
+    };
+    for (const a of bulunan) ekle(a.madde, a.fikra, r.gecersizFikra.has(atifAnahtari(a)), r.yerler.get(atifAnahtari(a)));
+    if (bulunan.length === 0 && r.cozulemeyenKanunMaddesi > 0) ekle("", undefined, false);
+  }
+  return { atiflar: [...tekil.values()], tavanAsildi };
 }

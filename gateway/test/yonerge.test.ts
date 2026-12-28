@@ -340,7 +340,7 @@ describe("sunucu yönergesi: örnekler anlattıkları işi ister", () => {
 describe("ürün adı: ajanın gördüğü metinlerde Düstur", () => {
   test("her_aracin_aciklamasi_Dustur_onekiyle_baslar", async () => {
     const { tools } = await istemci.listTools();
-    expect(tools.length).toBe(23);
+    expect(tools.length).toBe(24);
     for (const t of tools) expect(t.description, t.name).toMatch(/^Düstur \(Türk hukuku\): \S/);
   });
 

@@ -155,4 +155,6 @@ Kuralı etkilemediği görülen değişikliğin işaretine «bakıldı» yazmak 
 npx wrangler d1 execute arsiv-sicak --remote -c wrangler.yerel.jsonc --command "UPDATE is_durumu SET deger_json = json_set(deger_json, '$.degisenler.' || json_quote('<kimlik>') || '.maddeler.' || json_quote('<madde>') || '.bakildi', json('true')) WHERE ad = 'nobet:uyum'"
 ```
 
+**İdari para cezası tutarları (`ceza_tutari`, `gateway/src/ceza/veri.ts`).** Kasım'da ilan edilen yeniden değerleme oranını `ORANLAR`a tebliğin adresiyle ekleyin; Aralık'ta çıkan ceza tutarı tebliğlerini `TEBLIGLER`e ertesi yılın altına yazın. Sayı ve adres metinden okunur; oranı eklenmemiş yıl için araç hesap yapmaz ve bunu söyler.
+
 **Nöbetin görmedikleri:** yönetmelik, tebliğ, Kurul kararı, içtihat, ileri tarihli değişiklik; yeri aynı kalan bir dipnotun değişen açıklaması; yazım değişikliği sayılan geceye denk gelen, not bırakmamış değişiklik. Bunlar için §3'teki elle bakış sürer.

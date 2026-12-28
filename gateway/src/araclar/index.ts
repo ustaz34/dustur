@@ -6,6 +6,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import type { AracBaglami } from "./baglam";
+import { cezaTutariAraciniKaydet } from "./ceza-tutari";
 import { hesaplaAraciniKaydet } from "./hesapla";
 import { kararAraclariniKaydet } from "./karar";
 import { karsiTezAraciniKaydet } from "./karsi-tez";
@@ -40,6 +41,7 @@ export function araclariKaydet(server: McpServer, ctx: AracBaglami): void {
   kaynakSaglikAraciniKaydet(server, ctx);
   uyumAraclariniKaydet(server, ctx);
   hesaplaAraciniKaydet(server, ctx);
+  cezaTutariAraciniKaydet(server, ctx);
   topluSorguKaydet(server, ctx);
   karsiTezAraciniKaydet(server, ctx);
   resmiVeriAraciniKaydet(server, ctx);

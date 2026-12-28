@@ -20,6 +20,7 @@
 // `5/A/2` ...) için madde düzeyi YAZILMAZ ve adres kanun düzeyine iner (`tr://kanun/<no>`); `null` dönmez. Kullanıcının yazdığını
 // kanonik yazıma `araclar/madde-ayikla.ts` (`maddeNoCoz`, `maddeNoYaz`) çevirir.
 
+import { genelKurulEsasi } from "./daire-normal";
 import { PYTHON_BOSLUGU, pyKirp } from "./py-bosluk";
 import type { Sonuc } from "./tipler";
 import { trKucuk } from "./turkce";
@@ -376,7 +377,9 @@ export function kunyedenUri(k: Sonuc): string | null {
       if (kural === undefined) return null;
       const birim = kural.birim === "daire" ? k.daire : k.mahkeme === k.tur ? null : k.mahkeme; // mahkeme = tur: Bedesten `birimAdi` yoktu
       // Adaptörler adı kırpılmış verir; baştaki boşluk "(Kapatılan)" önekinin atılmasını engellerdi (slug: dizgi önekle BAŞLAMALI).
-      return kararUri(kural.uri, birim === null ? null : pyKirp(birim), k.esas_no, k.karar_no);
+      // Genel kurul esasının ortasına daireyi de yazan kayıt düz yazımlı kayıtla aynı adresi taşır (dilbilgisi değişmez).
+      const esas = genelKurulEsasi(k.esas_no, k.daire ?? "");
+      return kararUri(kural.uri, birim === null ? null : pyKirp(birim), esas, k.karar_no);
     }
     case "mevzuat": {
       const tur = k.tur.trim();

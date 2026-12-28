@@ -319,7 +319,7 @@ describe("okunamayan kaynak", () => {
         expect(z.sorgu_yorumu.notlar, kurum).toEqual([`${kurum}: kurum değil, resmî veri kaynağıdır; resmi_veri aracıyla isteyin, kaynak: "${kurum}"`]);
       }
     }
-    for (const kurum of ["cellar", "rtük"]) for (const z of await yanitlari(kurum)) expect(notlar(z), kurum).toMatch(/^bağlı kurumlar: (?!.*resmi_veri)/);
+    for (const kurum of ["cellar", "rtük kurumu"]) for (const z of await yanitlari(kurum)) expect(notlar(z), kurum).toMatch(/^bağlı kurumlar: (?!.*resmi_veri)/);
     expect(await d.bitir()).toEqual([]);
   });
 
@@ -811,17 +811,17 @@ describe("araç kaydı ve açıklaması", () => {
     return tools;
   }
 
-  test("etkin veri kaynağı yoksa araç kaydedilmez: 21 araç kalır", async () => {
+  test("etkin veri kaynağı yoksa araç kaydedilmez: 23 araç kalır", async () => {
     const kapali = etkin([]);
     expect(veriKaynaklari(kapali)).toEqual([]);
     const adlar = (await araclar(kapali)).map((t) => t.name);
-    expect(adlar).toHaveLength(22);
+    expect(adlar).toHaveLength(23);
     expect(adlar).not.toContain("resmi_veri");
   });
 
-  test("yayımlanan manifestle 23 araç: açıklama etkin veri kaynaklarının hepsini sayar, kapalıları saymaz ve sınıra sığar", async () => {
+  test("yayımlanan manifestle 24 araç: açıklama etkin veri kaynaklarının hepsini sayar, kapalıları saymaz ve sınıra sığar", async () => {
     const liste = await araclar(gercekManifestler);
-    expect(liste).toHaveLength(23);
+    expect(liste).toHaveLength(24);
     const { description, inputSchema } = liste.find((t) => t.name === "resmi_veri")!;
     const alan = (inputSchema as { properties: Record<string, { description: string }> }).properties["kaynak"]!.description;
     const k = kayitlari(gercekManifestler);
@@ -848,7 +848,7 @@ describe("araç kaydı ve açıklaması", () => {
 
   test("aciklama: kanun ve karar için kullanılmayacağıyla başlar, yalnız etkin kaynağı sayar", async () => {
     const liste = await araclar(etkin(["cte_istatistik", "disisleri_arsiv"]));
-    expect(liste).toHaveLength(23);
+    expect(liste).toHaveLength(24);
     const { description, inputSchema } = liste.find((t) => t.name === "resmi_veri")!;
     expect(description).toMatch(/^Düstur \(Türk hukuku\): Türk kanunu, Türk mahkemesi ve kurul kararı için kullanmayın/);
     expect([...description!].length).toBeLessThanOrEqual(2_048);

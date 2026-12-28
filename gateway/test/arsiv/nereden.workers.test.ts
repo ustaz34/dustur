@@ -229,17 +229,19 @@ describe("karar_ara nereden", () => {
       return { z, not: eklenen[0] };
     };
     const BILINMIYOR = "karar olup olmadığı BİLİNMİYOR; yaklaşık 45 sn sonra aynı çağrıyı yineleyin";
+    // Tur 31: konu aramasının notu koşut ajanlara aramayı sıraya koymayı da söyler; numara aramasınınki söylemez.
+    const SIRAYA = ". Koşut ajanlar konu arıyorsa aramaları sıraya koyun; esas ve karar numarası birlikte yazılan arama, karar arşivde kesin bulunursa bu sınırı harcamaz";
 
     test("konu araması: karar olup olmadığı bilinmez, arşive yollanmaz", async () => {
-      for (const ek of [{}, { nereden: "canli" }, { sayfa: 2 }]) expect((await sor({ metin: "kira alacağı", ...ek })).not, JSON.stringify(ek)).toBe(`canlı karar araması yapılamadı: bu konuda ${BILINMIYOR}`);
-      expect((await sor({ metin: "kira alacağı" }, { arsiv: null })).not).toBe(`canlı karar araması yapılamadı: bu konuda ${BILINMIYOR}`);
+      for (const ek of [{}, { nereden: "canli" }, { sayfa: 2 }]) expect((await sor({ metin: "kira alacağı", ...ek })).not, JSON.stringify(ek)).toBe(`canlı karar araması yapılamadı: bu konuda ${BILINMIYOR}${SIRAYA}`);
+      expect((await sor({ metin: "kira alacağı" }, { arsiv: null })).not).toBe(`canlı karar araması yapılamadı: bu konuda ${BILINMIYOR}${SIRAYA}`);
     });
 
     test("arşiv sonuç verdiyse canlı aramanın yerine geçmediği yazar", async () => {
       await yazBelge(ab, KUNYE, ARSIV_METNI);
       const { z, not } = await sor({ metin: "kira alacağı" });
       expect(z).toMatchObject({ durum: "sonuc_var", sonuclar: [{ kimlik: "yargitay:AAA" }] });
-      expect(not).toBe(`canlı karar araması yapılamadı: bu konuda başka ${BILINMIYOR}; arşivden gelenler yalnız daha önce açılmış kararlardır, canlı aramanın yerine geçmez`);
+      expect(not).toBe(`canlı karar araması yapılamadı: bu konuda başka ${BILINMIYOR}; arşivden gelenler yalnız daha önce açılmış kararlardır, canlı aramanın yerine geçmez${SIRAYA}`);
     });
 
     test("numara araması: arşive bakılmadıysa arşiv önerilir, bakıldıysa (dairesiz de) önerilmez", async () => {
@@ -261,7 +263,7 @@ describe("karar_ara nereden", () => {
       expect(bekci.cagrilar.filter((c) => c.kaynak === "bedesten")).toHaveLength(2);
       expect(z).toMatchObject({ durum: "sonuc_var", sonuclar: [{ kimlik: "yargitay:AAA" }] });
       const sira = notlari(z).indexOf("ayrinti.bedesten: jeton_yok");
-      expect(notlari(z).slice(sira + 1, sira + 3)).toEqual([expect.stringMatching(/^bedesten: .*yeniden deneyin$/), `canlı karar araması yarım kaldı: bu konuda başka ${BILINMIYOR}`]);
+      expect(notlari(z).slice(sira + 1, sira + 3)).toEqual([expect.stringMatching(/^bedesten: .*yeniden deneyin$/), `canlı karar araması yarım kaldı: bu konuda başka ${BILINMIYOR}${SIRAYA}`]);
       expect(sira).toBeLessThan(notlari(z).findIndex((n) => n.startsWith("arama_yolu:")));
       expect(notlari(z).filter((n) => /ile sorun|metin: \+/.test(n))).toEqual([]);
     });
@@ -270,7 +272,7 @@ describe("karar_ara nereden", () => {
       const aymKarari = karar({ kaynak: "aym", kimlik: "aym:NormDenetimi:x1", tur: "AYM_NORM", mahkeme: "Anayasa Mahkemesi", daire: null, tr_uri: null });
       const z = await kararAraZarfi(baglam(new SahteBekci().yanit("bedesten/ara", JETON_YOK).yanit("yargitay/ara", JETON_YOK).yanit("aym/ara", arama([aymKarari])), { arsiv: null }), { metin: "kira alacağı", mahkeme_duzeyi: ["yuksek_yargi", "anayasa"] });
       expect(notlari(z)[0]).toMatch(/^eksik_arama: bedesten \(Yargıtay, Danıştay\).* araması tamamlanamadı \(hiz_siniri\)/);
-      expect(notlari(z)).toContain(`canlı karar araması yarım kaldı: bu konuda başka ${BILINMIYOR}`);
+      expect(notlari(z)).toContain(`canlı karar araması yarım kaldı: bu konuda başka ${BILINMIYOR}${SIRAYA}`);
       expect(notlari(z).join("\n")).not.toMatch(/az_sonuc|canlı karar araması yapılamadı/);
     });
 

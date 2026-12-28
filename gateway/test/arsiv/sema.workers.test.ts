@@ -222,7 +222,7 @@ describe("arsiv_sicak: şema ve FTS5", () => {
 
   test("gocler_tekrar_uygulanirsa_zararsiz", async () => {
     const gocler = (env as unknown as { ARSIV_SICAK_GOCLERI: D1Migration[] }).ARSIV_SICAK_GOCLERI;
-    expect(gocler.map((g) => g.name)).toEqual(["0001_baslangic.sql", "0002_vektor_sayisi.sql", "0003_isleme_surumu.sql", "0004_vektor_bekleyen_dizini.sql"]);
+    expect(gocler.map((g) => g.name)).toEqual(["0001_baslangic.sql", "0002_vektor_sayisi.sql", "0003_isleme_surumu.sql", "0004_vektor_bekleyen_dizini.sql", "0005_rg_dizini.sql"]);
     await applyD1Migrations(SICAK, gocler);
     expect(await adlar(SICAK, "trigger", "parca")).toHaveLength(3);
   });

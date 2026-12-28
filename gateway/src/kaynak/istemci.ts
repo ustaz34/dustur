@@ -113,7 +113,7 @@ export type HataIsaretleri = Readonly<Record<number, Readonly<Record<string, str
 export type IstekSecenekleri = {
   /**
    * @internal Yalnız `iptalGorunumu` doldurur: bu sinyal iptal edilmişse (adaptörün 45 sn işlem süresi aşıldı, çağrı terk edildi) istek ağa HİÇ çıkmaz ve hız sırasında yer
-   * tutmaz; `AdaptorHatasi("zaman_asimi", "islem_suresi")` fırlar. Uçuştaki (zaten gönderilmiş) istek kendi süre sınırında biter; `zamanAsimiMs` veren istek hemen kesilir.
+   * tutmaz; `AdaptorHatasi("zaman_asimi", "islem_suresi")` fırlar. Uçuştaki (zaten gönderilmiş) istek kendi süre sınırında biter; sınırı 20 sn'den uzun olan ya da `zamanAsimiMs` veren istek hemen kesilir.
    */
   iptal?: AbortSignal;
   /** Yalnız günlük içindir. */
@@ -150,7 +150,7 @@ export type IstemciSecenekleri = {
   bekle?: (ms: number) => Promise<void>;
   /** Günlük satırı alıcısı (verilmezse `console.log(JSON.stringify(satir))`). */
   gunluk?: (satir: Readonly<Record<string, unknown>>) => void;
-  /** Yalnız testler içindir; üretimde `ZAMAN_ASIMI_MS` (20 sn). */
+  /** Tek isteğin süre sınırı; verilmezse `ZAMAN_ASIMI_MS` (20 sn). Üretimde yalnız köprülü kaynakta verilir (`cagir.ts`, `kopru.ts`); öbür değerler testler içindir. */
   zamanAsimiMs?: number;
 };
 
@@ -534,8 +534,8 @@ export class KaynakIstemcisi {
   /**
    * Bu istemciye bağlı, ÇAĞRI-ÖZEL görünüm (R3 M-1). Adaptöre bu verilir: adaptörün işlem süresi (45 sn) dolup `iptal` sinyali iptal edilince terk edilen adaptör
    * `istek`/`metinAl`/`jsonAl` ile YENİ istek (ya da yönlendirme sıçraması, hız beklemesi) başlatamaz, `AdaptorHatasi("zaman_asimi", "islem_suresi")` alır.
-   * Çerez kavanozu, hız sırası ve manifest istemciyle ortaktır; yalnız iptal denetimi eklenir. Uçuştaki istek (kendi süre sınırına dek) etkilenmez; `zamanAsimiMs` veren istek kesilir.
-   * `kisaSure`: isteklerin `zamanAsimiMs`i yok sayılır, hepsi istemcinin sınırında biter.
+   * Çerez kavanozu, hız sırası ve manifest istemciyle ortaktır; yalnız iptal denetimi eklenir. Uçuştaki istek (kendi süre sınırına dek) etkilenmez; `zamanAsimiMs` veren ya da sınırı 20 sn'den uzun istek kesilir.
+   * `kisaSure`: isteklerin ve istemcinin uzun süresi yok sayılır, hiçbiri 20 sn'yi aşmaz.
    * (`Proxy`: `#` özel alanlı sınıfta görünümün `this`'i hedefe bağlanmalıdır.)
    */
   iptalGorunumu(iptal: AbortSignal, kisaSure = false): KaynakIstemcisi {
@@ -544,7 +544,7 @@ export class KaynakIstemcisi {
         if (ozellik === ASIL_ISTEMCI) return hedef;
         if (ozellik === "istek" || ozellik === "metinAl" || ozellik === "jsonAl") {
           const islev = Reflect.get(hedef, ozellik, hedef) as (yontem: string, url: string, secenekler: IstekSecenekleri) => unknown;
-          return (yontem: string, url: string, secenekler: IstekSecenekleri = {}) => islev.call(hedef, yontem, url, { ...secenekler, iptal, ...(kisaSure ? { zamanAsimiMs: undefined } : {}) });
+          return (yontem: string, url: string, secenekler: IstekSecenekleri = {}) => islev.call(hedef, yontem, url, { ...secenekler, iptal, ...(kisaSure ? { zamanAsimiMs: hedef.#zamanAsimiMs > ZAMAN_ASIMI_MS ? ZAMAN_ASIMI_MS : undefined } : {}) });
         }
         const deger: unknown = Reflect.get(hedef, ozellik, hedef);
         return typeof deger === "function" ? (deger as (...a: unknown[]) => unknown).bind(hedef) : deger;
@@ -728,7 +728,8 @@ export class KaynakIstemcisi {
   ): Promise<HamYanit> {
     const sure = AbortSignal.timeout(zamanAsimiMs ?? this.#zamanAsimiMs);
     // Uzatılmış istek işlem sınırını aşabilir: bekçi yuvayı bırakınca uçuşta kalmasın (`hiz.eszamanli`).
-    const sinyal = zamanAsimiMs === undefined || islemIptali === undefined ? sure : AbortSignal.any([sure, islemIptali]);
+    const uzatilmis = zamanAsimiMs !== undefined || this.#zamanAsimiMs > ZAMAN_ASIMI_MS;
+    const sinyal = !uzatilmis || islemIptali === undefined ? sure : AbortSignal.any([sure, islemIptali]);
     const iptal = iptalSozu(sinyal);
     const basliklar = new Headers(baslik);
     basliklar.set("user-agent", this.#ua);

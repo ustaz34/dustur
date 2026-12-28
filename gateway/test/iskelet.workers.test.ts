@@ -38,6 +38,7 @@ type Json = any;
 const ARAC_ADLARI = [
   "aym_ara",
   "aym_getir",
+  "ceza_tutari",
   "hesapla",
   "ictihat_ara",
   "ictihat_getir",
@@ -918,10 +919,15 @@ describe("kurum kararı araçları", () => {
 
   test("test_kurum_karari_eslesme_tam_ve_buyuk_kucuk_harf_duyarli", async () => {
     const { oturum } = await oturumAc();
-    for (const kurum of ["GIB", "Gib", "gib ", " gib", "gi", "gib2", "__proto__", "constructor"]) {
+    for (const kurum of ["gi", "gib2", "__proto__", "constructor"]) {
       const zarf = zarfOku(await aracCagir(oturum, "kurum_karari_ara", { kurum }));
       expect(zarf.sebep, kurum).toBe("kaynak_aktif_degil");
       expect(zarf.kapsam_notu, kurum).toBeNull();
+    }
+    // Tur 31: harf farkı ve kenar boşluğu kapalı kaynağı yine bulur.
+    for (const kurum of ["GIB", "Gib", "gib ", " gib"]) {
+      const zarf = zarfOku(await aracCagir(oturum, "kurum_karari_ara", { kurum }));
+      expect([zarf.kaynak, zarf.kapsam_notu, zarf.sorgu.kurum], kurum).toEqual(["gib", "kaynak_kapali", kurum]);
     }
   });
 

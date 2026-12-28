@@ -10,7 +10,7 @@
 //   (`uyarilar`, `es_kimlikler`, `cocuklar`) da atlanabilir. Ayrıştırma çıktısında hepsi vardır.
 // - `validity_signal`, `bayatlik` ve `consensus_signal` Aşama 2 için ayrılmıştır; Aşama 1'de
 //   yalnız `null` olabilir.
-// - `uyum` (`uyum_kontrol`, `sema_tara`), `karsi_tez` (`karsi_tez_tara`), `hesap` (`hesapla`) ve `toplu_is` (`toplu_sorgu`) sonuç tipleri yalnız kapıda üretilir (TR adaptörleri üretmez); sözleşmede (JSON Şema) ve Python aynasında da bulunur.
+// - `uyum` (`uyum_kontrol`, `sema_tara`), `karsi_tez` (`karsi_tez_tara`), `hesap` (`hesapla`), `ceza_tutari` ve `toplu_is` (`toplu_sorgu`) sonuç tipleri yalnız kapıda üretilir (TR adaptörleri üretmez); sözleşmede (JSON Şema) ve Python aynasında da bulunur.
 
 import { z } from "zod";
 
@@ -496,6 +496,8 @@ export const DogrulamaSonucu = z.strictObject({
   resmi_link: z.string().nullable().default(null),
   dogrulama_kaynagi: z.enum(KUNYE_DOGRULAMA_KAYNAKLARI).nullable().optional(),
   alinti: z.string().min(1).max(300).nullable().optional(),
+  /** Bulunan hükmün metni (Tur 31); `kapsam`: fıkranın mı maddenin mi. Yalnız kanun, yönetmelik ve tebliğ atfında. */
+  hukum: z.strictObject({ metin: z.string().min(1).max(700), kapsam: z.enum(["fikra", "madde"]), kesildi: z.boolean() }).nullable().optional(),
   ...Ayrilmis,
 });
 export type DogrulamaSonucu = z.infer<typeof DogrulamaSonucu>;
@@ -1087,6 +1089,34 @@ export const HesapSonucu = z
   });
 export type HesapSonucu = z.infer<typeof HesapSonucu>;
 
+// --- idari para cezası tutarı (`ceza_tutari`) ---------------------------------------------------------------------------------------
+
+/** Ya `tek` ya da `alt` ve `ust` doludur; tam TL. */
+const CezaMiktari = { alt: Sayac.nullable(), ust: Sayac.nullable(), tek: Sayac.nullable() };
+
+/**
+ * `ceza_tutari` sonucu (`tip: "ceza_tutari"`). `resmi_teblig` doluysa tutar oradan okunur, `tutarlar` yalnız karşılaştırmadır. `tutarlar[].tutar_yili`: başlanan tutarın ilk yılı.
+ * Adımdaki tutar, `oran_yili`nın oranı uygulandıktan sonra ertesi yıl geçerli olandır. Boş `tutarlar` «ceza yok» demek değildir: nedeni `uyarilar`dadır.
+ */
+export const CezaTutariSonucu = z.strictObject({
+  tip: z.literal("ceza_tutari"),
+  kanun_no: z.string().nullable(),
+  yil: z.number().int(),
+  resmi_teblig: z.strictObject({ ad: z.string(), tr_uri: TrUri.nullable() }).nullable(),
+  tutarlar: z.array(
+    z.strictObject({
+      ad: z.string(),
+      ...CezaMiktari,
+      tutar_yili: z.number().int(),
+      adimlar: z.array(z.strictObject({ oran_yili: z.number().int(), oran: z.number().min(0), dayanak: TrUri, ...CezaMiktari })),
+    }),
+  ),
+  kural: z.strictObject({ metin: z.string(), tr_uri: TrUri }),
+  uyarilar: z.array(z.string()),
+  ...Ayrilmis,
+});
+export type CezaTutariSonucu = z.infer<typeof CezaTutariSonucu>;
+
 // --- yasa geçmişi ve takip (`mevzuat_tarihce`, `mevzuat_takip`) ----------------------------------------------------------------------
 
 export const DEGISTIREN_TURLERI = ["kanun", "khk", "aym", "diger"] as const;
@@ -1249,6 +1279,7 @@ export const Sonuc = z.discriminatedUnion("tip", [
   UyumSonucu,
   KarsiTezSonucu,
   HesapSonucu,
+  CezaTutariSonucu,
   ResmiVeri,
   TarihceSonucu,
   TakipSonucu,

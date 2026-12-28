@@ -132,6 +132,16 @@
 //     görülemedi, `tanimdanGelen`, `zincirdenGelen`) `"bilinmiyor"` + `eslesme_belirsiz`: madde düzeyindeki «yok» kuralı.
 //   - Kesin ayrılamıyorsa (numarasız madde: 6098; sıra bozuk; yalnız ağaçta ya da kaldırılmış hükümlerin belgesinde bulunan madde; yerinde yalnız not kalan madde) `"bilinmiyor"` + `fikra_duzeyi_desteklenmiyor` + not.
 //
+// --- Hükmün metni (Tur 31) ---------------------------------------------------------------------------------------------------
+// Maddesi bulunan atfın sonucu `hukum` taşır: fıkra kesin ayrıldıysa o fıkranın, yoksa maddenin metni (`HUKUM_AZAMI`; çağrı toplamı `HUKUM_TOPLAM`, dolunca kalanlar yazılmaz ve not adlarını sayar).
+// Metin o çağrıda zaten okunan tam metindendir, ek istek yoktur. Metni kesin olmayan hükümde (ağaçta bulunan, aynı adlı başlıkların hangisi olduğu bilinmeyen, okuması eksik kalan) alan yazılmaz.
+// `toplu_sorgu` satırına girmez (`AcikAtifBilgisi.hukumsuz`): yanıtının yeri sınırlıdır.
+//
+// --- Yönetmelik ve tebliğ atfı (Tur 31) ----------------------------------------------------------------------------------------
+// Açık `{ tur: "mevzuat", tr_uri, fikra? }` atfı ya da metindeki «<Ad> Yönetmeliği m. N» doğrulanır (`duzenlemeleriIsle`). Metindeki ad `mevzuat_ara`nın ad aramasında katlanmış hâliyle TEK kayda birebir
+// uymalıdır; madde `mevzuat_getir`in yolundan (`mevzuatGetirZarfi`: mevzuat.gov.tr seçimi dâhil) okunur. Yönetmelikte "yok" hiç denmez. Doğrulanamayan metin atfı sessiz kalmaz: `ayiklanamayan_atif_olasi` + adıyla not.
+// Çağrı başına en çok `DUZENLEME_SINIRI` ayrı yönetmelik/tebliğ; `BELGE_SINIRI` ve 50 sn bütçe de geçerlidir.
+//
 // --- İşleme sırası ve sınırlar ------------------------------------------------------------------------------------------------
 // Sonuç sırası girdi sırasıdır, İŞLEME sırası değil (`atiflariIsle`): önce önbellek ve arşiv, sonra kanunlar (yürürlükteki kaydı önbellekte olanlar önde: `kaynak-onbellek.ts`), sonra alıntısız kararlar, en son alıntılı kararlar. Neden: Bedesten karar araması ve metni
 // (`ara`, `getir`) aynı dar sınırı harcar (ölçüm 2026-12-22: ≈ 6 istek birikir, dakikada ≈ 3 dolar); mevzuat işlemleri harcamaz. Atıflar tek tek işlenir: bütçe dolunca kovada artık iş kalmaz.
@@ -168,6 +178,7 @@ import { z } from "zod";
 
 import { dipnotlariBul } from "./araclar/dipnot";
 import { fikraBul } from "./araclar/fikra";
+import { mevzuatGetirZarfi } from "./araclar/mevzuat";
 import { duzImleriAyracla, kenarBasligi, sonrakiBasliklariAt } from "./araclar/kenar-basligi";
 import { MADDE_ONEKI, maddeAyiklaDetay, maddeBasliklari, maddeDizini, maddeNoAyni, maddeNoCoz, maddeNoYaz, pyKirp, type BulunanMadde, type MaddeBasligi, type MaddeNo } from "./araclar/madde-ayikla";
 import { mulgaKuskusu, mulgaMaddesi } from "./araclar/mulga-metin";
@@ -175,7 +186,7 @@ import { kanundakiNo, onekliNotlari, onekliYokNotu, yanittakiNo, yazimFarki, yok
 import type { ArsivBaglami } from "./arsiv/baglam";
 import { ESKI_SERI_SON_NO } from "./arsiv/kanun-numarasi";
 import { arsivdenKararKunyesi, arsivdenKararNoylaKunye, KUNYE_ARSIV_BUTCESI_MS, type ArsivEngeli, type ArsivKunyeSonucu, type KararNosununSahibi } from "./arsiv/kunye-kolu";
-import { Atif, atifAnahtari, atiflariAyiklaDetay, daireAnahtari, genelKurulMu, genelKurulNumarasi, numaraAyir, type KanunAtfi, type KararAtfi, type TablodakiKanun } from "./atif-ayikla";
+import { Atif, atifAnahtari, atiflariAyiklaDetay, daireAnahtari, duzenlemeAtiflari, genelKurulMu, genelKurulNumarasi, KanunAtfi, KararAtfi, numaraAyir, type DuzenlemeAtfi, type TablodakiKanun } from "./atif-ayikla";
 import type { BekciDurumu, CagriIstegi } from "./bekci";
 import { BEKCI_RETLERI, bekciReddi, gecici400, kapiHatasiMi, yanitsizlikNotu, type BekciReddi, type CagriDurumu } from "./bekci-reddi";
 import { daireCoz, esasNormal, type CozulenDaire } from "./daire-normal";
@@ -209,9 +220,10 @@ import { adUyusmazligi, yazilanKanunAdi } from "./kanun-adi-uyumu";
 import { arsivinSonGunu } from "./karsi-tez/aday";
 import { alinmaYaz, canlidan, yanitOnbellegi, type YanitOnbellegi } from "./kaynak-onbellek";
 import { KUNYE_TTL_SN, kunyeKaydet } from "./kunye-onbellek";
+import { HEDEF_TUR_KODLARI, hedefTuruMu } from "./mevzuat-turleri";
 import { ilkSozcuk, KAYNAKTA_OLMAYAN_ADAS } from "./ortak-numarali-kanunlar";
 import { AramaSonucu, istanbulZamani, type Belge, type CagriSonucu, type DogrulamaSonucu, type KaynakSonucu, type MevzuatKunye, type Sebep, type Sonuc } from "./tipler";
-import { katla, slug, uret, type TrUri } from "./tr-uri";
+import { ayristir, katla, mevzuatUri, slug, uret, type TrUri } from "./tr-uri";
 import { trKucuk } from "./turkce";
 import { ajanIpucu, ENGEL_PENCERESI_MS, engelYakin, zarflariBirlestir, Zarf, type AjanIpucu } from "./zarf";
 
@@ -262,8 +274,39 @@ const SONUC_ALINTI_AZAMI = 120;
 /** Kanun atfının sonucundaki alıntı en çok bu kadardır; çağrıdaki bütün alıntıların toplamı `MADDE_ALINTISI_TOPLAM`ı aşmasın diye çok atıfta kısalır (100 atıfta 90 karakter). */
 const MADDE_ALINTISI_AZAMI = 300;
 const MADDE_ALINTISI_TOPLAM = 9_000;
+/** Sonuçtaki `hukum.metin` en çok bu kadardır; çağrının toplamı `HUKUM_TOPLAM`ı aşmaz. */
+export const HUKUM_AZAMI = 700;
+export const HUKUM_TOPLAM = 12_000;
+/** Çağrı başına bakılan ayrı yönetmelik ve tebliğ sayısı. */
+export const DUZENLEME_SINIRI = 5;
+/** Doğrulanamayan metin atıflarından adıyla yazılanların sayısı. */
+const DUZENLEME_AD_AZAMI = 5;
+const HUKUM_NOTU = "hukum: bulunan hükmün metnidir; araç iddianın doğru olup olmadığına bakmaz, metni iddiayla karşılaştırın";
 /** Notta aynen yazılan iptal ifadesi (ölçülen en uzunu 129 karakter). */
 const IPTAL_NOTU_AZAMI = 200;
+
+const MEVZUAT_ADRESI = /^tr:\/\/(yonetmelik|teblig)\/[0-9]{1,9}\/(?:(?:ek|gecici|mukerrer)-)?m[0-9]{1,6}(?:-[a-z]{1,2})?(?:\/f[0-9]{1,2})?$/;
+/** Yönetmelik ya da tebliğ maddesi; kanun ve karar atıflarından ayrı tutulur (`Atif` onları tanımlar). */
+export const MevzuatAtfi = z.strictObject({
+  tur: z.literal("mevzuat"),
+  tr_uri: z
+    .string()
+    .max(100)
+    .regex(MEVZUAT_ADRESI, "tr_uri: yönetmelik ya da tebliğ maddesi olmalı (örn. tr://yonetmelik/20435/m14)")
+    .refine((u) => ayristir(u.replace(/\/f[0-9]+$/, "")) !== null, "tr_uri: yönetmelik ya da tebliğ maddesi olmalı (örn. tr://yonetmelik/20435/m14)")
+    .describe("Yönetmelik ya da tebliğ maddesinin adresi: tr://yonetmelik|teblig/<mevzuat_no>/m<madde> (mevzuat_no mevzuat_ara sonucundadır)."),
+  fikra: z.number().int().min(1).max(99).optional().describe("Fıkra numarası."),
+});
+export type MevzuatAtfi = z.infer<typeof MevzuatAtfi>;
+/** Girdideki ve işlenen atıf. */
+type Oge = Atif | MevzuatAtfi;
+const ogeAnahtari = (a: Oge): string => (a.tur === "mevzuat" ? `mevzuat|${a.tr_uri}|${a.fikra ?? ""}` : atifAnahtari(a));
+/** Adresteki `/fN` fıkra alanına alınır. */
+function mevzuatAtfiDuzle(a: MevzuatAtfi): MevzuatAtfi {
+  const f = /\/f([0-9]+)$/.exec(a.tr_uri);
+  return f === null ? a : { tur: "mevzuat", tr_uri: a.tr_uri.slice(0, f.index), fikra: a.fikra ?? Number(f[1]) };
+}
+const OgeSemasi = z.discriminatedUnion("tur", [KararAtfi, KanunAtfi, MevzuatAtfi], { error: 'atıf: tur "karar", "kanun" ya da "mevzuat" olmalı ve alanları şemaya uymalı' });
 
 export const KunyeDogrulaGirdisi = z
   .strictObject({
@@ -271,12 +314,12 @@ export const KunyeDogrulaGirdisi = z
       .string()
       .max(KUNYE_METIN_AZAMI)
       .optional()
-      .describe(`Doğrulanacak atıfları içeren metin (en çok ${KUNYE_METIN_AZAMI} karakter). Karar atıfları (daire + esas ve karar no) ve kanun atıfları (kanun no, adı ya da kısaltması + madde) ayıklanır ve doğrulanır. Öbür yazım örnekleri: "12. CD, E. 2021/6946, K. 2025/8666", "YHGK 2017/11-10 E., 2021/1 K.", "Danıştay 6. D. 2024/1 E., 2025/2 K.", "İDDK 2024/1 E., 2025/2 K.", "6698 sayılı Kanun'un 5. maddesinin 2. fıkrası", "4857 sayılı Kanun'un 53/1. maddesi" (madde 53, fıkra 1), "TBK'nın 17, 18 ve 21. maddeleri" (üç atıf), "5510 sayılı Kanun'un geçici 20. maddesi". '2024/512 sayılı karar' kanun numarası sanılmaz ('/' boşluklu yazılsa da). 'fıkra' sözcüğü madde atfından sonra aynı cümlede en çok 25 karakter içinde aranır; geçersiz fıkra (0, 100+), sözcükle yazılmış fıkra ('ikinci', 'son') ve çoklu fıkra ('1. ve 2.') atfa yazılmaz, kunye_eslesir "bilinmiyor" olur. metin ya da atiflar zorunludur.`),
+      .describe(`Doğrulanacak atıfları içeren metin (en çok ${KUNYE_METIN_AZAMI} karakter). Karar atıfları (daire + esas ve karar no) ve kanun atıfları (kanun no, adı ya da kısaltması + madde) ayıklanır ve doğrulanır. Öbür yazım örnekleri: "12. CD, E. 2021/6946, K. 2025/8666", "YHGK 2017/11-10 E., 2021/1 K.", "Danıştay 6. D. 2024/1 E., 2025/2 K.", "İDDK 2024/1 E., 2025/2 K.", "6698 sayılı Kanun'un 5. maddesinin 2. fıkrası", "4857 sayılı Kanun'un 53/1. maddesi" (madde 53, fıkra 1), "TBK'nın 17, 18 ve 21. maddeleri" (üç atıf), "5510 sayılı Kanun'un geçici 20. maddesi". '2024/512 sayılı karar' kanun numarası sanılmaz ('/' boşluklu yazılsa da). 'fıkra' sözcüğü madde atfından sonra aynı cümlede en çok 25 karakter içinde aranır; sözcükle ya da ekli yazılan tek fıkra da okunur ('ikinci fıkrası', '2 nci', '(2) numaralı', 'II.'); geçersiz fıkra (0, 100+), 'son fıkrası' ve çoklu fıkra ('1. ve 2.') atfa yazılmaz, kunye_eslesir "bilinmiyor" olur. '<Ad> Yönetmeliği m. 14/2' ve tebliğ atfı da sayılır: adı kaynakta tek kayda birebir uyan doğrulanır, öbürleri notta adıyla söylenir. metin ya da atiflar zorunludur.`),
     atiflar: z
-      .array(Atif)
+      .array(OgeSemasi)
       .max(ATIFLAR_AZAMI)
       .optional()
-      .describe(`Doğrulanacak atıflar (en çok ${ATIFLAR_AZAMI}). Daire adı yazım farkına duyarsızdır ('6. Dairesi', 'Altıncı Daire', '9. HD'); tanınmayan adla (BAM, İBK) "yok" denmez. Karar atfına alinti eklenirse karar metninde aranır. Kanun atfının sonucunda alinti, bulunan maddenin ya da fıkranın sözüdür (en çok ${MADDE_ALINTISI_AZAMI} karakter): atfın anlattığıyla karşılaştırın. metin ile birlikte verilirse açık atıflar önce gelir; aynı atıf bir kez doğrulanır.`),
+      .describe(`Doğrulanacak atıflar (en çok ${ATIFLAR_AZAMI}). Daire adı yazım farkına duyarsızdır ('6. Dairesi', 'Altıncı Daire', '9. HD'); tanınmayan adla (BAM, İBK) "yok" denmez. Karar atfına alinti eklenirse karar metninde aranır. Kanun atfının sonucunda alinti, bulunan maddenin ya da fıkranın sözüdür (en çok ${MADDE_ALINTISI_AZAMI} karakter): atfın anlattığıyla karşılaştırın. Yönetmelik/tebliğ maddesi {tur:"mevzuat", tr_uri, fikra} ile verilir. metin ile birlikte verilirse açık atıflar önce gelir; aynı atıf bir kez doğrulanır.`),
   })
   .superRefine((g, ctx) => {
     if ((g.metin === undefined || g.metin.trim() === "") && (g.atiflar === undefined || g.atiflar.length === 0)) {
@@ -398,6 +441,13 @@ type Gorev = Ortak & {
   onbellektenKanunlar: Map<string, number>;
   /** Bakılan ve adı henüz hiçbir notta geçmeyen kanunlar (numara → kaynaktaki adı); sonda tek notta yazılır. */
   adiYazilacak: Map<string, string>;
+  /** `atiflariIsle`nin saydığı ayrı kanun ve karar (`BELGE_SINIRI` yönetmelikleri de sayar). */
+  belgeSayisi: number;
+  /** Bakılan yönetmelik/tebliğlerin kaynaktaki adı (numara → ad). */
+  duzenlemeAdlari: Map<string, string>;
+  duzenlemeSiniriAsildi: boolean;
+  /** Metindeki bir yönetmelik adının aramasına bakılamadı: ilk nedeni. */
+  duzenlemeBakilamadi: Sebep | null;
 };
 
 const benzersiz = <T>(liste: Iterable<T>): T[] => [...new Set(liste)];
@@ -436,7 +486,7 @@ function kirp(s: string, azami: number): string {
 }
 
 /** Yanıtta (sonuçta ve `sorgu` özetinde) alıntı en çok `SONUC_ALINTI_AZAMI` karakterdir: 100 × 2.000 karakterlik alıntı yanıtı şişirmez. */
-function atifOzeti(a: Atif): Atif {
+function atifOzeti(a: Oge): Oge {
   return a.tur === "karar" && a.alinti !== undefined && a.alinti.length > SONUC_ALINTI_AZAMI ? { ...a, alinti: kirp(a.alinti, SONUC_ALINTI_AZAMI) } : { ...a };
 }
 
@@ -457,8 +507,16 @@ function maddeAlintisi(metin: string, azami: number): string {
   return duz.slice(0, sinir + 1).replace(/\s+\S*$/u, "").slice(0, sinir).replace(/[\ud800-\udbff]$/, "") + KIRPILDI;
 }
 
+type Hukum = NonNullable<DogrulamaSonucu["hukum"]>;
+const hukumKur = (metin: string, kapsam: Hukum["kapsam"]): Hukum => ({ metin: maddeAlintisi(metin, HUKUM_AZAMI), kapsam, kesildi: metin.replace(/\s+/gu, " ").trim().length > HUKUM_AZAMI });
+/** Fıkra metinde kesin ayrılıyorsa o, yoksa maddenin tamamı. */
+function hukumSec(madde: string, fikra: number | undefined, kanun: boolean): Hukum {
+  const f = fikra === undefined ? null : fikraBul(madde, fikra, { kanun });
+  return f?.tur === "var" ? hukumKur(f.metin, "fikra") : hukumKur(madde, "madde");
+}
+
 /** `alinti`: atıfta verilen sözün metinde geçip geçmediği. `metin`: doğrulanan maddenin ya da fıkranın sözü (`maddeAlintisi`). */
-function sonucKur(atif: Atif, o: { var: Uclu; kunye?: Uclu; alinti?: Uclu; mulga?: boolean; hata?: HataKodu | null; link?: string | null; kaynak?: "arsiv"; metin?: string }): DogrulamaSonucu {
+function sonucKur(atif: Oge, o: { var: Uclu; kunye?: Uclu; alinti?: Uclu; mulga?: boolean; hata?: HataKodu | null; link?: string | null; kaynak?: "arsiv"; metin?: string; hukum?: Hukum }): DogrulamaSonucu {
   return {
     tip: "dogrulama",
     atif: atifOzeti(atif),
@@ -471,14 +529,15 @@ function sonucKur(atif: Atif, o: { var: Uclu; kunye?: Uclu; alinti?: Uclu; mulga
     // Yalnız ARŞİVDEN gelen bulguda yazılır (canlı sonuçta alan yoktur: mevcut yanıt biçimi değişmez).
     ...(o.kaynak === undefined ? {} : { dogrulama_kaynagi: o.kaynak }),
     ...(o.metin === undefined ? {} : { alinti: o.metin }),
+    ...(o.hukum === undefined ? {} : { hukum: o.hukum }),
     validity_signal: null,
     bayatlik: null,
     consensus_signal: null,
   };
 }
 
-const butceAsildiSonucu = (atif: Atif): DogrulamaSonucu => sonucKur(atif, { var: "bilinmiyor", hata: "butce_asildi" });
-const erisilemediSonucu = (atif: Atif): DogrulamaSonucu => sonucKur(atif, { var: "bilinmiyor", hata: "kaynak_erisilemedi" });
+const butceAsildiSonucu = (atif: Oge): DogrulamaSonucu => sonucKur(atif, { var: "bilinmiyor", hata: "butce_asildi" });
+const erisilemediSonucu = (atif: Oge): DogrulamaSonucu => sonucKur(atif, { var: "bilinmiyor", hata: "kaynak_erisilemedi" });
 
 // --- alıntı eşleme ---------------------------------------------------------------------------------------------------------------
 
@@ -1280,7 +1339,7 @@ function olasiliklariYaz(arsivdeki: KararKunyesi, canli: BaskaKayit, atif: Karar
  * gününden yeni hiçbir karara aday aranmazdı. Atıf `esasDenetlenemedi`ye girer. Son gün arşivden, sorular bitince bir kez okunur (`arsivinSonGunu`); okunamadıysa arşiv hiçbir günü kapsıyor sayılmaz. Danıştay'ın işaretli
  * atfı olmaz (`KAPSAM_YILI`), günü sorulmaz.
  */
-async function kararNosununSahibi(g: Gorev, atiflar: readonly Atif[], sonuclar: Map<number, DogrulamaSonucu>): Promise<void> {
+async function kararNosununSahibi(g: Gorev, atiflar: readonly Oge[], sonuclar: Map<number, DogrulamaSonucu>): Promise<void> {
   if (g.arsiv === null) return;
   const isaretliler = new Set<number>();
   for (const [i, s] of sonuclar) if (atiflar[i]!.tur === "karar" && g.adayAranir.delete(s)) isaretliler.add(i + 1);
@@ -1634,13 +1693,15 @@ function maddeVar(
   mulga = false,
   madde = atif.madde,
   fikraYeri: { metin: string; baskasininOlabilir: boolean } | null = null,
+  hukumMetni: string | undefined = undefined,
 ): DogrulamaSonucu {
   // Metinde geçersiz (1–99 dışı) ya da tanınamayan ("ikinci fıkrası", "son fıkrası") fıkra yazılmışsa (ayıklayıcı fıkrayı şema gereği düşürür ama işaretler) aynı kural uygulanır:
   // saçma fıkra geçerli fıkradan daha temiz sonuç alamaz.
   const gecersizFikra = atif.fikra === undefined && g.gecersizFikra.has(no);
   const yazilan: KanunAtfi = { ...atif, madde };
   g.bakilanlar.get(no)!.bulunan = kunye.ad;
-  const soz = (metin: string | undefined): { metin?: string } => (metin === undefined ? {} : { metin: maddeAlintisi(metin, g.alintiAzami) });
+  const hukum: { hukum?: Hukum } = hukumMetni === undefined ? {} : { hukum: hukumSec(hukumMetni, atif.fikra, true) };
+  const soz = (metin: string | undefined): { metin?: string; hukum?: Hukum } => ({ ...(metin === undefined ? {} : { metin: maddeAlintisi(metin, g.alintiAzami) }), ...hukum });
   if (atif.fikra === undefined && !gecersizFikra) return sonucKur(yazilan, { var: true, kunye: true, mulga, link: kunye.resmi_link, ...soz(fikraYeri?.metin) });
   const fikra = atif.fikra === undefined || fikraYeri === null ? null : fikraBul(fikraYeri.metin, atif.fikra, { kanun: true });
   if (fikra?.tur === "var") {
@@ -1654,10 +1715,10 @@ function maddeVar(
     if (fikraYeri!.baskasininOlabilir) {
       uyariEkle(g, "eslesme_belirsiz");
       hukumNotuYaz(g, no, `maddenin son fıkrası ${fikra.son}, fıkra ${atif.fikra} onda yok; ama atfın başka bir kanunun maddesi olabileceğinden "yok" denmedi`);
-      return sonucKur(yazilan, { var: true, kunye: "bilinmiyor", mulga, link: kunye.resmi_link });
+      return sonucKur(yazilan, { var: true, kunye: "bilinmiyor", mulga, link: kunye.resmi_link, ...hukum });
     }
     hukumNotuYaz(g, no, `madde ${madde} var, fıkra ${atif.fikra} yok: ${yer} maddenin son fıkrası ${fikra.son}; son günlerde eklenen fıkra kaynağa işlenmemiş olabilir`);
-    return sonucKur(yazilan, { var: true, kunye: false, mulga, hata: "kunye_uyusmaz", link: kunye.resmi_link });
+    return sonucKur(yazilan, { var: true, kunye: false, mulga, hata: "kunye_uyusmaz", link: kunye.resmi_link, ...hukum });
   }
   uyariEkle(g, "fikra_duzeyi_desteklenmiyor");
   // Söz ortaktır, numara yazmaz: aynı notlar tek satırda toplanır (`notlariTopla`; ölçüm, 100 fıkralı madde: notlar 12,0 → 1,2 bin karakter). Madde ve fıkra numarası sonucun `atif`ındadır.
@@ -1665,7 +1726,7 @@ function maddeVar(
     g,
     no,
     gecersizFikra
-      ? `fıkra numarası geçersiz ya da tanınamadı (metindeki fıkra 1–99 sayısına çözülemedi: 0, > 99, sözcükle yazılmış, "son" …) ve doğrulanamaz: yalnız madde ${yer} bulundu; künye eşleşmesi bilinmiyor`
+      ? `fıkra numarası geçersiz ya da tanınamadı (metindeki fıkra 1–99 arası tek sayıya çözülemedi: 0, > 99, çoklu, "son" …) ve doğrulanamaz: yalnız madde ${yer} bulundu; künye eşleşmesi bilinmiyor`
       : `fıkra düzeyi doğrulanamaz: yalnız madde ${yer} bulundu, fıkra denetlenmedi${fikra === null ? "" : ` (${fikra.neden})`}; künye eşleşmesi bilinmiyor`,
   );
   return sonucKur(yazilan, { var: true, kunye: "bilinmiyor", mulga, link: kunye.resmi_link, ...soz(fikraYeri?.metin) });
@@ -1813,8 +1874,9 @@ async function kanunHukmu(g: Gorev, atif: KanunAtfi, no: number, dosya: KanunDos
     dipnotlariSoyle(b.dipnotlar);
     // Kaldırılmış hükümlerin belgesi maddenin yalnız değişen parçasını taşıyabilir; aynı adlı başlıkların hangisinin kanunun olduğu bilinmiyorsa fıkra da başkasının olabilir; eksik okunan metinde fıkra düşmüş olabilir.
     const baskasininOlabilir = k.belirsiz || !k.tam || kayitlar.length > 1 || g.tanimdanGelen.has(no) || g.zincirdenGelen.has(no);
-    const fikraYeri = kaldirilmis || b.belirsiz || b.oburYazim !== null || (await kayit.metin()).engel !== null ? null : { metin: b.govde, baskasininOlabilir };
-    return maddeVar(g, atif, no, kayit.kunye, "kanunun tam metninde", mulgaKanun, onekliAdi(b), fikraYeri);
+    const metinKesin = !b.belirsiz && b.oburYazim === null && (await kayit.metin()).engel === null;
+    const fikraYeri = kaldirilmis || !metinKesin ? null : { metin: b.govde, baskasininOlabilir };
+    return maddeVar(g, atif, no, kayit.kunye, "kanunun tam metninde", mulgaKanun, onekliAdi(b), fikraYeri, fikraYeri?.metin);
   }
   if (notlu !== null) {
     const { kayit, iptal, bulunan } = notlu;
@@ -1831,7 +1893,7 @@ async function kanunHukmu(g: Gorev, atif: KanunAtfi, no: number, dosya: KanunDos
     if (notBelirsiz) g.ihtiyat.add(no); // iptal notu da böyledir; kaldırılmış kanunda ipucunu `mulga` temkinli yapar
     onekliyiSoyle(bulunan);
     dipnotlariSoyle(bulunan.dipnotlar);
-    return maddeVar(g, atif, no, kayit.kunye, "kanunun tam metninde", iptal !== null ? mulgaKanun : kesinMulga, ad);
+    return maddeVar(g, atif, no, kayit.kunye, "kanunun tam metninde", iptal !== null ? mulgaKanun : kesinMulga, ad, null, kaldirilmis || notBelirsiz ? undefined : bulunan.govde);
   }
   // Metne eklenmiş başka bir düzenlemenin maddesi (3160 m. 50, 818 geçici m. 1); `mevzuat_getir` de aynı uyarıyı verir. Ağaca sorulmaz: kanunun kendi sırasını yalnız tam metin gösterir.
   if (kuskulu !== null) {
@@ -1981,7 +2043,7 @@ async function kanunHukmu(g: Gorev, atif: KanunAtfi, no: number, dosya: KanunDos
 // --- ana işlev ------------------------------------------------------------------------------------------------------------------------
 
 /** Atfın bir doğrulama adımı; beklenmeyen istisna bu atfı `bilinmiyor` yapar (diğerleri etkilenmez; `false` asla üretilmez) ve günlüğe yalnız sabit satır düşer. */
-async function korumali(g: Gorev, atif: Atif, no: number, adim: () => Promise<DogrulamaSonucu | null>): Promise<DogrulamaSonucu | null> {
+async function korumali(g: Gorev, atif: Oge, no: number, adim: () => Promise<DogrulamaSonucu | null>): Promise<DogrulamaSonucu | null> {
   try {
     return await adim();
   } catch {
@@ -2017,7 +2079,7 @@ async function onbellektekiKanunlar(g: Gorev, nolar: readonly string[]): Promise
  * araması (bir istek), (4) alıntılı kararlar (arama + metin: iki istek). Kanunlarda yürürlükteki kaydı yanıt önbelleğinde olanlar önce gelir: kaynağa gitmezler, çağrının süresi yeni kanunlara kalır. Dönen harita atıf sırasına
  * (0'dan) göredir; haritada olmayan atıf süre ya da belge sınırı yüzünden işlenememiştir.
  */
-async function atiflariIsle(g: Gorev, atiflar: readonly Atif[]): Promise<Map<number, DogrulamaSonucu>> {
+async function atiflariIsle(g: Gorev, atiflar: readonly Oge[]): Promise<Map<number, DogrulamaSonucu>> {
   const sonuclar = new Map<number, DogrulamaSonucu>();
   const yurut = async (i: number, adim: () => Promise<DogrulamaSonucu | null>): Promise<void> => {
     if (butceBitti(g.ctx, g.butce)) return;
@@ -2033,6 +2095,7 @@ async function atiflariIsle(g: Gorev, atiflar: readonly Atif[]): Promise<Map<num
   const belgeler = new Set<string>();
   const isler = atiflar.flatMap((atif, i) => {
     const adres = atif.tur === "karar" ? kararAdresi(atif) : null;
+    if (atif.tur === "mevzuat") return []; // yönetmelik ve tebliğ ayrı adımda (`duzenlemeleriIsle`)
     const belge = atif.tur === "kanun" ? numaraNormal(atif.no) : adres?.uri; // adresi kurulamayan atıf kaynağa gitmez, sınıra girmez
     if (belge !== undefined && belgeler.size < BELGE_SINIRI) belgeler.add(belge);
     return belge === undefined || belgeler.has(belge) ? [{ i, atif, adres }] : [];
@@ -2071,7 +2134,230 @@ async function atiflariIsle(g: Gorev, atiflar: readonly Atif[]): Promise<Map<num
     }
   }
   await kararNosununSahibi(g, atiflar, sonuclar);
+  g.belgeSayisi = belgeler.size;
   return sonuclar;
+}
+
+// --- yönetmelik ve tebliğ ------------------------------------------------------------------------------------------------------------
+
+type DuzenlemeTuru = "yonetmelik" | "teblig";
+const duzenlemeAdi = (s: string): string => katla(s).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/** Bütçeyle yarışır: süre dolduysa `null`. Terk edilen zincir bekçiye yeni istek göndermez. */
+async function butceIcinde<T>(g: Gorev, is: () => Promise<T>): Promise<T | null> {
+  if (butceBitti(g.ctx, g.butce)) return null;
+  const soz = is();
+  soz.catch(() => undefined);
+  const r = await Promise.race([soz, g.butce.doldu]);
+  return typeof r === "symbol" ? null : (r as T);
+}
+
+type AdSonucu = { durum: "tek"; kunye: MevzuatKunye } | { durum: "cok"; adresler: string[] } | { durum: "yok" } | { durum: "bakilamadi"; sebep: Sebep; kesik?: true };
+
+/** Metindeki adı taşıyan TEK yönetmelik/tebliğ kaydı. Kanıt olmayan yanıtla (hata, engel, bozuk kanarya, kesik sayfa) ne «tek» ne «yok» denir. */
+async function adiylaBul(g: Gorev, tur: DuzenlemeTuru, ad: string): Promise<AdSonucu> {
+  const s = await butceIcinde(g, () => parcalariSor(g, [{ kaynak: "bedesten", islem: "mevzuat_ara", parametreler: { ad, turler: [...HEDEF_TUR_KODLARI[tur]], sayfa: 1, boyut: 20 } }]));
+  const parca = s?.parcalar[0];
+  if (s === null || parca === undefined) return { durum: "bakilamadi", sebep: "zaman_asimi" };
+  g.durumlar.parca(parca);
+  if (!parca.tamam) return { durum: "bakilamadi", sebep: parca.sebep };
+  // Görülmeyen sayfada aynı adlı bir kayıt daha olabilir.
+  const kesik = parca.toplam > parca.ogeler.length;
+  const kanit = parcaKesinMi(parca, s, saatAl(g.ctx).simdi());
+  if (kesik || !kanit.kesin) {
+    const sebep = kesik || kanit.kesin ? "indeks_yok" : kanit.sebep;
+    // Kesik sayfa erişim hatası değildir: neden yalnız notta durur.
+    if (!kesik) g.durumlar.ekle("bedesten", "erisilemedi", sebep);
+    return { durum: "bakilamadi", sebep, ...(kesik ? { kesik } : {}) };
+  }
+  const aranan = duzenlemeAdi(ad);
+  const uyanlar = [...new Map(parca.ogeler.filter(mevzuatKunyesiMi).filter((k) => hedefTuruMu(k.tur, tur) && duzenlemeAdi(k.ad) === aranan).map((k) => [numaraNormal(k.mevzuat_no), k])).values()];
+  if (uyanlar.length === 0) return { durum: "yok" };
+  if (uyanlar.length === 1) return { durum: "tek", kunye: uyanlar[0]! };
+  return { durum: "cok", adresler: uyanlar.slice(0, 5).map((k) => `tr://${tur}/${numaraNormal(k.mevzuat_no)}`) };
+}
+
+/** `beklenenAd`: metindeki addan bulunan kayıt; dönen belge onun değilse hüküm verilmez. */
+async function duzenlemeDogrula(g: Gorev, atif: MevzuatAtfi, no: number, beklenenAd: string | null): Promise<DogrulamaSonucu | null> {
+  // Bekçi dikişi gözcününkidir (bütçe bitince istek gönderilmez, hız sınırı kaydedilir); arşiv yedeği `mevzuat_getir`deki gibi kalır.
+  const ctx: FederasyonBaglami = { ...gozcuKur(g).ctx, arsiv: g.ctx.arsiv };
+  const zarf = await butceIcinde(g, () => mevzuatGetirZarfi(ctx, { tr_uri: atif.tr_uri, ...(atif.fikra === undefined ? {} : { fikra: atif.fikra }) }));
+  if (zarf === null) return null;
+  for (const k of zarf.kaynaklar_durumu) g.durumlar.ekle(k.kaynak, k.durum, k.sebep);
+  const notlar = zarf.sorgu_yorumu.notlar;
+  const belge = zarf.belgeler.find((b) => b.rol === "ana");
+  const kunye = belge?.kunye?.tip === "mevzuat" ? belge.kunye : null;
+  if (zarf.durum !== "sonuc_var" || belge === undefined) {
+    const kanitsiz = zarf.durum === "sonuc_yok" || zarf.sebep === "indeks_yok";
+    const neden = notlar.find((n) => !n.startsWith("adim:"));
+    hukumNotuYaz(g, no, `${atif.tr_uri}: ${kanitsiz ? "madde bulunamadı; numaralandırma farklı olabilir ya da kayıt görülmemiş olabilir, \"yok\" denmedi" : `metne bakılamadı (${zarf.sebep ?? "ayristirma"}); atıf \"yok\" sayılmadı`}${neden === undefined ? "" : `. ${kirp(neden, 200)}`}`);
+    return sonucKur(atif, { var: "bilinmiyor", hata: kanitsiz ? "bulunamadi" : "kaynak_erisilemedi" });
+  }
+  const link = kunye?.resmi_link ?? null;
+  const eslesmeBelirsiz = zarf.uyari.includes("eslesme_belirsiz");
+  if (eslesmeBelirsiz || (beklenenAd !== null && kunye !== null && duzenlemeAdi(kunye.ad) !== duzenlemeAdi(beklenenAd))) {
+    atifUyarisi(g, no, "eslesme_belirsiz");
+    hukumNotuYaz(g, no, `${atif.tr_uri}: aynı numarayı başka bir kayıt da taşıyor ya da dönen metin başka bir belgenin; hüküm verilmedi, mevzuat_getir ile okuyun`);
+    return sonucKur(atif, { var: "bilinmiyor", link });
+  }
+  for (const u of ["mulga_mevzuat", "metin_eski_olabilir"]) if (zarf.uyari.includes(u)) atifUyarisi(g, no, u);
+  // `mevzuat_getir`in arşiv yedeği: canlı kaynakça doğrulanmamıştır.
+  const arsivden = zarf.kaynaklar_durumu.some((k) => k.kaynak === "arsiv" && k.durum === "tamam");
+  const listeden = notlar.some((n) => n.includes("madde listesinden"));
+  for (const not of notlar) if (/son değişiklik|güncel|baskı|madde listesinden|arşiv|aynı numarayı/iu.test(not)) g.notlar.push(`atif_${no}: ${not}`);
+  if (arsivden) atifUyarisi(g, no, "bayat_veri");
+  if (arsivden || zarf.uyari.includes("metin_eski_olabilir")) g.ihtiyat.add(no);
+  const kaynak = arsivden ? { kaynak: "arsiv" as const } : {};
+  if (kunye !== null) g.duzenlemeAdlari.set(numaraNormal(kunye.mevzuat_no), kunye.ad);
+  const mulga = zarf.uyari.includes("mulga_mevzuat") || yalnizMulgaNotu(belge.metin);
+  const iptal = iptalNotu(belge.metin);
+  if (iptal !== null) {
+    g.ihtiyat.add(no);
+    ekNotYaz(g, no, `maddenin yerinde yalnız iptal notu var (${kirp(iptal, IPTAL_NOTU_AZAMI)})`);
+  }
+  /** Belge sayfalandıysa metin zaten kısmidir. */
+  const kismi = <T extends Hukum>(h: T): T => (belge.devam_imleci === null ? h : { ...h, kesildi: true });
+  const hukum = kismi(hukumSec(belge.metin, atif.fikra, false));
+  if (atif.fikra !== undefined && zarf.uyari.includes("fikra_yok") && !arsivden && !listeden) {
+    hukumNotuYaz(g, no, notlar.find((n) => n.includes(`fıkra ${atif.fikra} yok`)) ?? `fıkra ${atif.fikra} yok`);
+    return sonucKur(atif, { var: true, kunye: false, mulga, hata: "kunye_uyusmaz", link, ...kaynak, hukum: kismi(hukumKur(belge.metin, "madde")) });
+  }
+  // Madde listesi ve arşiv kopyası tam metinden eski olabilir: olmayan fıkraya «yok» denmez.
+  if (atif.fikra !== undefined && (zarf.uyari.includes("fikra_duzeyi_desteklenmiyor") || zarf.uyari.includes("fikra_yok"))) {
+    uyariEkle(g, "fikra_duzeyi_desteklenmiyor");
+    ekNotYaz(g, no, "fıkra düzeyi doğrulanamaz: yalnız madde bulundu; künye eşleşmesi bilinmiyor");
+    return sonucKur(atif, { var: true, kunye: "bilinmiyor", mulga, link, ...kaynak, hukum: kismi(hukumKur(belge.metin, "madde")) });
+  }
+  return sonucKur(atif, { var: true, kunye: true, mulga, link, ...kaynak, hukum });
+}
+
+/**
+ * Açık `mevzuat` atıflarını ve metindeki yönetmelik/tebliğ anışlarını doğrular. Doğrulanan metin atfı `atiflar`ın SONUNA eklenir (sözü `sozler`e); doğrulanamayanlar tek notta adıyla yazılır.
+ */
+async function duzenlemeleriIsle(g: Gorev, atiflar: Oge[], sonuclar: Map<number, DogrulamaSonucu>, metindekiler: readonly DuzenlemeAtfi[], sozler: Map<number, string>): Promise<void> {
+  const belgeler = new Set<string>();
+  const adlar = new Map<string, AdSonucu>();
+  /** Belge sınırına sığar mı: aynı yönetmeliğin atıfları bir sayılır. */
+  const sigar = (anahtar: string): boolean => {
+    if (belgeler.has(anahtar)) return true;
+    if (belgeler.size >= DUZENLEME_SINIRI || g.belgeSayisi + belgeler.size >= BELGE_SINIRI) return false;
+    belgeler.add(anahtar);
+    return true;
+  };
+  const belgeAnahtari = (uri: string): string => uri.split("/").slice(0, 4).join("/");
+  const yurut = async (i: number, atif: MevzuatAtfi, beklenenAd: string | null): Promise<void> => {
+    const s = await korumali(g, atif, i + 1, () => duzenlemeDogrula(g, atif, i + 1, beklenenAd));
+    if (s !== null) sonuclar.set(i, s);
+  };
+  /** Metindeki atfın fıkrası tek sayıya çözülemedi: sonuç fıkrayı doğrulamış sayılmaz. */
+  const fikrasiCozulemedi = (i: number): void => {
+    atifUyarisi(g, i + 1, "fikra_duzeyi_desteklenmiyor");
+    g.notlar.push(`atif_${i + 1}: metindeki fıkra tek sayıya çözülemedi: yalnız madde denetlenir`);
+    const s = sonuclar.get(i);
+    if (s !== undefined && s.kunye_eslesir === true) sonuclar.set(i, { ...s, kunye_eslesir: "bilinmiyor" });
+  };
+  const aciklar = new Map<string, number>();
+  for (const [i, atif] of atiflar.entries()) {
+    if (atif.tur !== "mevzuat") continue;
+    aciklar.set(ogeAnahtari(atif), i);
+    if (sigar(belgeAnahtari(atif.tr_uri))) await yurut(i, atif, null);
+    else g.duzenlemeSiniriAsildi = true;
+  }
+
+  const dogrulanmayan: string[] = [];
+  for (const d of metindekiler) {
+    const turAdi = d.tur === "teblig" ? "tebliğ" : "yönetmelik";
+    const olmadi = (neden: string): void => void dogrulanmayan.push(`«${d.ad ?? `adı okunamayan ${turAdi}`}»${d.madde === "" ? "" : ` m. ${d.madde}${d.fikra === undefined ? "" : `/${d.fikra}`}`} (${neden})`);
+    if (d.ad === null) {
+      olmadi("adı atıfta yazmıyor");
+      continue;
+    }
+    if (d.adBelirsiz) {
+      olmadi("adın başı belirsiz: adı tam yazın ya da tr_uri verin");
+      continue;
+    }
+    if (d.adGenel) {
+      olmadi("ad çok genel: kurumuyla yazın ya da tr_uri verin");
+      continue;
+    }
+    if (d.madde === "") {
+      olmadi("madde numarası okunamadı");
+      continue;
+    }
+    /** Aynı ad bir kez aranır; ad sınırı dolduysa `undefined`. */
+    const ara = async (ad: string): Promise<AdSonucu | undefined> => {
+      const anahtar = `${d.tur}|${duzenlemeAdi(ad)}`;
+      let s = adlar.get(anahtar);
+      if (s === undefined && adlar.size < DUZENLEME_SINIRI) adlar.set(anahtar, (s = await adiylaBul(g, d.tur, ad)));
+      return s;
+    };
+    let { ad, soz } = d as { ad: string; soz: string };
+    let bulunan = await ara(ad);
+    // Cümle başı sözü ada yapışmış olabilir: tam ad «yok» ise ilk söz atılıp bir kez daha aranır.
+    let atilanSoz: string | null = null;
+    if (bulunan?.durum === "yok" && d.kisa !== undefined) {
+      const ikinci = await ara(d.kisa.ad);
+      if (ikinci !== undefined && ikinci.durum !== "yok") {
+        bulunan = ikinci;
+        if (ikinci.durum === "tek") atilanSoz = ad.slice(0, ad.length - d.kisa.ad.length).trim().replace(/,$/u, "");
+        ({ ad, soz } = d.kisa);
+      }
+    }
+    if (bulunan === undefined) {
+      olmadi(`çağrı başına en çok ${DUZENLEME_SINIRI} yönetmelik/tebliğ`);
+      continue;
+    }
+    if (bulunan.durum === "yok") {
+      olmadi("bu adla tek kayıt bulunamadı");
+      continue;
+    }
+    if (bulunan.durum === "cok") {
+      olmadi(`ad birden çok kayda uyuyor: ${bulunan.adresler.join(", ")}`);
+      continue;
+    }
+    if (bulunan.durum === "bakilamadi") {
+      olmadi(bulunan.kesik ? "arama sayfası kesik: bakılamadı" : "kaynağa bakılamadı");
+      g.duzenlemeBakilamadi ??= bulunan.sebep;
+      continue;
+    }
+    const uri = mevzuatUri(d.tur, numaraNormal(bulunan.kunye.mevzuat_no), d.madde);
+    if (uri === null || !MEVZUAT_ADRESI.test(uri)) {
+      olmadi("adresi kurulamadı");
+      continue;
+    }
+    const atif: MevzuatAtfi = { tur: "mevzuat", tr_uri: uri, ...(d.fikra === undefined ? {} : { fikra: d.fikra }) };
+    const atilanNotu = (no: number): void => void (atilanSoz === null || g.notlar.push(`atif_${no}: ilk söz (“${atilanSoz}”) ada ait sayılmadı`));
+    const acik = aciklar.get(ogeAnahtari(atif));
+    if (acik !== undefined) {
+      atilanNotu(acik + 1);
+      if (d.gecersizFikra && d.fikra === undefined) fikrasiCozulemedi(acik); // açık atıf olarak zaten soruldu
+      continue;
+    }
+    if (atiflar.length >= ATIFLAR_AZAMI) {
+      olmadi("atıf sayısı sınırı");
+      continue;
+    }
+    if (!sigar(belgeAnahtari(uri))) {
+      olmadi(`çağrı başına en çok ${DUZENLEME_SINIRI} yönetmelik/tebliğ`);
+      continue;
+    }
+    const i = atiflar.push(atif) - 1;
+    sozler.set(i, soz);
+    atilanNotu(i + 1);
+    // Ad tek başına kimlik değildir: neyin denetlendiği her zaman söylenir, «otomatik devam» denmez.
+    const k = bulunan.kunye;
+    g.ihtiyat.add(i + 1);
+    g.notlar.push(`atif_${i + 1}: adından bulundu: «${kirp(k.ad, 200)}» (${belgeAnahtari(uri)}${k.rg_tarihi === null ? "" : `, RG ${k.rg_tarihi}${k.rg_sayisi === null ? "" : ` sayı ${k.rg_sayisi}`}`}); başka kurumun ya da eski bir metnin adı da bu olabilir: kastedilen bu değilse tr_uri ile sorun`);
+    await yurut(i, atif, ad);
+    if (d.gecersizFikra && d.fikra === undefined) fikrasiCozulemedi(i);
+  }
+  if (dogrulanmayan.length > 0) {
+    uyariEkle(g, "ayiklanamayan_atif_olasi");
+    const fazla = dogrulanmayan.length - DUZENLEME_AD_AZAMI;
+    g.notlar.push(
+      `metinde doğrulanmayan ${dogrulanmayan.length} yönetmelik/tebliğ atfı: ${dogrulanmayan.slice(0, DUZENLEME_AD_AZAMI).join("; ")}${fazla > 0 ? `; ve ${fazla} tane daha` : ""}. mevzuat_ara ile bulup atiflar'da {tur:"mevzuat", tr_uri:"tr://yonetmelik|teblig/<mevzuat_no>/m<madde>"} olarak sorun`,
+    );
+  }
 }
 
 /** Atıf notunun atıf numarası (`atif_3: …` → 3); genel notta 0. */
@@ -2105,7 +2391,8 @@ function belirsizMi(s: DogrulamaSonucu): boolean {
  * Açık karar atfının daire adını ve Genel Kurul numarasını kaynağın yazımına çevirir (yazım farkı "yok" kanıtı sayılmasın); değiştiyse nota yazar. Önekli madde kanonik adını alır ("Geçici Madde 3" →
  * "geçici 3"); düz madde yazıldığı gibi kalır.
  */
-function acikAtifiNormallestir(a: Atif, no: number, ortak: Ortak): Atif {
+function acikAtifiNormallestir(a: Oge, no: number, ortak: Ortak): Oge {
+  if (a.tur === "mevzuat") return mevzuatAtfiDuzle(a);
   if (a.tur !== "karar") {
     const madde = maddeNoCoz(a.madde);
     return madde === null || madde.onek === "" ? a : { ...a, madde: maddeNoYaz(madde) };
@@ -2221,7 +2508,7 @@ export type KunyeDogrulaDetayi = {
  * Açık atfı kendi ayıklayan çağıranın metinden bildikleri; açık atfın şemasında yerleri yoktur. Hepsi `atiflar`daki numarayladır (0'dan): `atifAnahtari` iki ayrı sözle anılan aynı maddeyi ayırmaz. İlk üçü
  * `atiflariAyiklaDetay`ın aynı adlı alanlarıdır. `sozler`: atfın yazıldığı söz («5327 sayılı Türk Ceza Kanunu m. 3»); kanunun adı ondan okunur.
  */
-export type AcikAtifBilgisi = { gecersizFikra?: ReadonlySet<number>; tanimdanGelen?: ReadonlyMap<number, TablodakiKanun>; zincirdenGelen?: ReadonlySet<number>; sozler?: ReadonlyMap<number, string> };
+export type AcikAtifBilgisi = { gecersizFikra?: ReadonlySet<number>; tanimdanGelen?: ReadonlyMap<number, TablodakiKanun>; zincirdenGelen?: ReadonlySet<number>; sozler?: ReadonlyMap<number, string>; hukumsuz?: boolean };
 
 /**
  * Atıfları doğrular (bkz. dosya başı). Geçersiz girdi `GirdiHatasi` fırlatır (araç hatası); kaynak sorunları atıf başına `bilinmiyor` + hata kodu
@@ -2237,7 +2524,7 @@ export async function kunyeDogrulaDetay(ctx: FederasyonBaglami, ham: unknown, ic
   const ortak: Ortak = { durumlar: new Durumlar(), uyarilar: [], notlar: [], ihtiyat: new Set(), hukumNotlari: new Map(), detayNotlari: new Map(), bakilanlar: new Map() };
   const ayiklanan = girdi.metin === undefined ? null : atiflariAyiklaDetay(girdi.metin, true);
   const metinTarihleri = new Map((ayiklanan?.atiflar ?? []).flatMap((a) => (a.tur === "karar" && a.tarih !== undefined ? [[atifAnahtari(a), a.tarih] as const] : [])));
-  const acik: Atif[] = (girdi.atiflar ?? []).map((ham, i) => {
+  const acik: Oge[] = (girdi.atiflar ?? []).map((ham, i) => {
     const a = acikAtifiNormallestir(ham, i + 1, ortak);
     // Aynı karar açık atıfta tarihsiz verildi diye metnin öne sürdüğü tarih denetimsiz kalmaz (ayıklayıcı metnin iki anışını da böyle birleştirir).
     const tarih = a.tur === "karar" && a.tarih === undefined ? metinTarihleri.get(atifAnahtari(a)) : undefined;
@@ -2245,8 +2532,16 @@ export async function kunyeDogrulaDetay(ctx: FederasyonBaglami, ham: unknown, ic
     ortak.notlar.push(`atif_${i + 1}: karar tarihi (${tarih}) metindeki aynı atıftan alındı`);
     return { ...a, tarih };
   });
-  const acikAnahtarlar = new Set(acik.map(atifAnahtari));
-  const tumu: Atif[] = [...acik, ...(ayiklanan?.atiflar ?? []).filter((a) => !acikAnahtarlar.has(atifAnahtari(a)))];
+  const acikAnahtarlar = new Set(acik.map(ogeAnahtari));
+  const tumu: Oge[] = [...acik, ...(ayiklanan?.atiflar ?? []).filter((a) => !acikAnahtarlar.has(atifAnahtari(a)))];
+  const duzenlemeler = girdi.metin === undefined ? null : duzenlemeAtiflari(girdi.metin);
+  const metindekiDuzenlemeler = duzenlemeler?.atiflar ?? [];
+  if (duzenlemeler?.tavanAsildi === true) {
+    uyariEkle(ortak, "sonuc_tavani_kesildi");
+    ortak.notlar.push("metinde 100'den fazla tekil yönetmelik/tebliğ atfı var: ilk 100'ü alındı");
+  }
+  /** Metinden doğrulanan yönetmelik/tebliğ atfının sözü (`atiflar`daki sırayla). */
+  const duzenlemeSozleri = new Map<number, string>();
   // Açık + ayıklanan toplamı da `ATIFLAR_AZAMI`'yı aşmaz: fazlası sonuçlara eklenmez (yanıtı ve işi sınırlar).
   const atiflar = tumu.slice(0, ATIFLAR_AZAMI);
 
@@ -2270,7 +2565,7 @@ export async function kunyeDogrulaDetay(ctx: FederasyonBaglami, ham: unknown, ic
         `metinde kanunu tanınmayan ya da kanununa bağlanamayan ${ayiklanan.cozulemeyenKanunMaddesi} madde anışı var, doğrulanmadı ("aynı Kanun'un 5. maddesi", "BK m. 41" gibi): "5510 sayılı Kanun m. 53" biçiminde ya da atiflar ile (madde "53", "geçici 20") yeniden sorun`,
       );
     }
-    if (ayiklanan.atiflar.length === 0 && acik.length === 0) ortak.notlar.push("metinde tanınan atıf bulunamadı (atıf biçimi tanınmamış olabilir; tanınan biçimler metin alanının açıklamasındadır)");
+    if (ayiklanan.atiflar.length === 0 && acik.length === 0 && metindekiDuzenlemeler.length === 0) ortak.notlar.push("metinde tanınan atıf bulunamadı (atıf biçimi tanınmamış olabilir; tanınan biçimler metin alanının açıklamasındadır)");
   }
   if (tumu.length > atiflar.length) {
     uyariEkle(ortak, "sonuc_tavani_kesildi");
@@ -2287,14 +2582,15 @@ export async function kunyeDogrulaDetay(ctx: FederasyonBaglami, ham: unknown, ic
   const adNotlari = new Map<number, string>();
   const atifUyarilari = new Map<number, readonly string[]>();
   let engeller: KunyeDogrulaDetayi["engeller"] = new Map();
-  if (atiflar.length > 0) {
+  let duzenlemeBakilamadi: Sebep | null = null;
+  if (atiflar.length > 0 || metindekiDuzenlemeler.length > 0) {
     const butce = yeniButce(ctx);
     // Metindeki geçersiz/tanınamayan fıkra işareti, aynı madde açık atıf olarak da verilmiş (tekilleştirilmiş) olsa bile korunur: temkinli yön (metin fıkra iddia ediyordu). Öbür ikisi açık atfa geçmez.
     const gecersizFikra = new Set<number>();
     const tanimdanGelen = new Map<number, TablodakiKanun>();
     const zincirdenGelen = new Set<number>();
     for (const [i, a] of atiflar.entries()) {
-      const [acikMi, anahtar] = [i < acik.length, atifAnahtari(a)];
+      const [acikMi, anahtar] = [i < acik.length, ogeAnahtari(a)];
       const kanun = acikMi ? ic.tanimdanGelen?.get(i) : ayiklanan?.tanimdanGelen.get(anahtar);
       if (ayiklanan?.gecersizFikra.has(anahtar) || (acikMi && ic.gecersizFikra?.has(i))) gecersizFikra.add(i + 1);
       if (kanun !== undefined) tanimdanGelen.set(i + 1, kanun);
@@ -2336,16 +2632,22 @@ export async function kunyeDogrulaDetay(ctx: FederasyonBaglami, ham: unknown, ic
       onbellek: yanitOnbellegi(),
       onbellektenKanunlar: new Map(),
       adiYazilacak: new Map(),
+      belgeSayisi: 0,
+      duzenlemeAdlari: new Map(),
+      duzenlemeSiniriAsildi: false,
+      duzenlemeBakilamadi: null,
     };
     try {
       const islenen = await atiflariIsle(g, atiflar);
+      await duzenlemeleriIsle(g, atiflar, islenen, metindekiDuzenlemeler, duzenlemeSozleri);
+      duzenlemeBakilamadi = g.duzenlemeBakilamadi;
       sonuclar = atiflar.map((a, i) => islenen.get(i) ?? butceAsildiSonucu(a));
       for (const [i, atif] of atiflar.entries()) {
         const s = islenen.get(i);
         if (s === undefined) continue;
         const bakilan = g.bakilanlar.get(i + 1);
         if (bakilan !== undefined) bakilanKanunlar.set(i, { no: bakilan.no, ad: (bakilan.bulunan === undefined ? bakilan.adlar : [bakilan.bulunan]).map((ad) => kirp(ad, 80)).join("; ") });
-        const adNotu = bakilan === undefined ? null : yanlisAdNotu(i < acik.length ? ic.sozler?.get(i) : ayiklanan?.yerler.get(atifAnahtari(atif)), bakilan);
+        const adNotu = bakilan === undefined ? null : yanlisAdNotu(i < acik.length ? ic.sozler?.get(i) : ayiklanan?.yerler.get(ogeAnahtari(atif)), bakilan);
         if (adNotu !== null) adNotlari.set(i + 1, adNotu);
         // Adı başka bir kanunun olan atıfta yanlış yazılan numaradır (ya da addır): atıf düzeltilecektir, yerine başka madde aranmaz.
         if (g.adayAranir.has(s) && adNotu === null) {
@@ -2362,7 +2664,24 @@ export async function kunyeDogrulaDetay(ctx: FederasyonBaglami, ham: unknown, ic
         if (kuskulu && s.var === true && s.hata_kodu === null) ihtiyat.add(i);
       }
       // Metinden ayıklanan atıf (açıklar öndedir) çıkarıldığı sözü taşır: madde yanlış kanuna bağlandıysa ajan bunu sözden görür. Söz yalnız yanıttadır, günlüğe yazılmaz.
-      sonuclar = sonuclar.map((s, i) => (i < acik.length ? s : { ...s, atif: { ...s.atif, metindeki: ayiklanan!.yerler.get(atifAnahtari(atiflar[i]!)) } }));
+      sonuclar = sonuclar.map((s, i) => (i < acik.length ? s : { ...s, atif: { ...s.atif, metindeki: duzenlemeSozleri.get(i) ?? ayiklanan!.yerler.get(ogeAnahtari(atiflar[i]!)) } }));
+      // Hükmün metni çağrı toplamıyla sınırlıdır.
+      let hukumToplami = 0;
+      const metinsizler: string[] = [];
+      sonuclar = sonuclar.map((s, i) => {
+        if (s.hukum === undefined || s.hukum === null) return s;
+        const { hukum, ...gerisi } = s;
+        if (ic.hukumsuz === true) return gerisi;
+        if (metinsizler.length === 0 && hukumToplami + hukum.metin.length <= HUKUM_TOPLAM) {
+          hukumToplami += hukum.metin.length;
+          return s;
+        }
+        metinsizler.push(`atif_${i + 1}`);
+        return gerisi;
+      });
+      if (hukumToplami > 0) ortak.notlar.push(HUKUM_NOTU);
+      if (metinsizler.length > 0) ortak.notlar.push(`hukum metni verilmeyen atıflar (çağrı başına en çok ${HUKUM_TOPLAM} karakter): ${metinsizler.join(", ")}; mevzuat_getir ile okuyun`);
+      if (g.duzenlemeAdlari.size > 0) ortak.notlar.push(`Bakılan yönetmelik/tebliğ: ${[...g.duzenlemeAdlari].map(([no, ad]) => `${no} ${ad}`).join("; ")}`);
       if (g.adiYazilacak.size > 0) ortak.notlar.push(`Bakılan kanunlar: ${[...g.adiYazilacak].map(([no, ad]) => `${no} ${ad}`).join("; ")}`);
       ortak.notlar.sort((a, b) => notunAtifi(a) - notunAtifi(b)); // işleme sırası girdi sırası değildir: atıf notları numaraya göre okunsun (genel notlar önde kalır)
       const onbellekten = [...g.onbellektenGelen].sort((a, b) => a - b).map((i) => `atif_${i}`);
@@ -2378,7 +2697,7 @@ export async function kunyeDogrulaDetay(ctx: FederasyonBaglami, ham: unknown, ic
         const nedenler = [
           ...(engelli.size > 0 && !yalnizPay ? [devre === null || devre.sebep === "hiz_siniri" ? "kaynağın hız sınırı doldu" : `kaynak engelledi: ${devre.sebep}`] : []),
           ...(engelli.size > 0 && g.istekPayiDoldu ? ["bu toplu çağrının istek payı doldu"] : []),
-          ...(islenen.size < atiflar.length ? [`butce_asildi: çağrı başına en çok ${BELGE_SINIRI} ayrı kanun ya da karar ve 50 sn`] : []),
+          ...(islenen.size < atiflar.length ? [`butce_asildi: çağrı başına en çok ${BELGE_SINIRI} ayrı kanun ya da karar ${g.duzenlemeSiniriAsildi ? `(yönetmelik/tebliğ en çok ${DUZENLEME_SINIRI}) ` : ""}ve 50 sn`] : []),
         ];
         const bekleme = Math.max(g.kaynakEngeli ? ENGEL_PENCERESI_MS : 60_000, (devre?.bitis ?? 0) - saatAl(ctx).simdi());
         const neZaman = yalnizPay && islenen.size === atiflar.length ? "yalnız bunları hemen" : `${sureMetni(bekleme)} sonra yalnız bunları`;
@@ -2396,7 +2715,9 @@ export async function kunyeDogrulaDetay(ctx: FederasyonBaglami, ham: unknown, ic
 
   // Kesin olumsuz bulgu (atıf yok / künye uyuşmuyor / alıntı yok) "otomatik devam" ettirmez: uyarı, `ajanIpucu` kuralı gereği ipucunu `proceed_with_caveat` yapar.
   if (sonuclar.some(olumsuzMu)) uyariEkle(ortak, "olumsuz_bulgu_var");
-  const durum = sonuclar.length === 0 ? ("sonuc_yok" as const) : ("sonuc_var" as const);
+  // Sonuç yoksa ve yönetmelik aramasına bakılamadıysa «baktım, yok» denmez.
+  const sebep = sonuclar.length === 0 ? duzenlemeBakilamadi : null;
+  const durum = sonuclar.length > 0 ? ("sonuc_var" as const) : sebep === null ? ("sonuc_yok" as const) : ("kaynak_erisilemedi" as const);
   const uyari = benzersiz(ortak.uyarilar);
   const kaynaklarDurumu = ortak.durumlar.liste();
   const metinSonucsuz = girdi.metin !== undefined && girdi.metin.trim() !== "" && sonuclar.length === 0;
@@ -2407,7 +2728,7 @@ export async function kunyeDogrulaDetay(ctx: FederasyonBaglami, ham: unknown, ic
   const yerler = new Map(notlar.map((not, i) => [notunSozu(not), i]));
   const zarf = Zarf.parse({
     durum,
-    sebep: null,
+    sebep,
     uyari,
     kaynak: kaynaklarDurumu.map((k) => k.kaynak).join(","),
     kaynaklar_durumu: kaynaklarDurumu,

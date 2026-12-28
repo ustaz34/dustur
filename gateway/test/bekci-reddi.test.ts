@@ -60,9 +60,11 @@ describe("bekciReddiNotu", () => {
 describe("kararReddiNotu: reddedilen canlı karar araması ne demektir", () => {
   const RET = ["ayrinti.bedesten: jeton_yok"];
   const KONU = { numarayla: false, sonucVar: false, canlidan: false, arsivden: false, arsivOner: false };
+  // Tur 31: aynı anda konu arayan ajanlar ortak sınırı birbirine dolduruyor. Numarayla arama yalnız iki numara birlikte ve arşivde kesin bulununca canlıya sormaz (`federasyon.ts: arsivTekBasinaYeter`).
+  const SIRAYA = ". Koşut ajanlar konu arıyorsa aramaları sıraya koyun; esas ve karar numarası birlikte yazılan arama, karar arşivde kesin bulunursa bu sınırı harcamaz";
 
   test("konu aramasında bilinmediğini ve ne yapılacağını söyler, arşive yollamaz", () => {
-    const not = "canlı karar araması yapılamadı: bu konuda karar olup olmadığı BİLİNMİYOR; yaklaşık 45 sn sonra aynı çağrıyı yineleyin";
+    const not = "canlı karar araması yapılamadı: bu konuda karar olup olmadığı BİLİNMİYOR; yaklaşık 45 sn sonra aynı çağrıyı yineleyin" + SIRAYA;
     expect(kararReddiNotu(RET, KONU)).toBe(not);
     expect(kararReddiNotu(["ayrinti.bedesten: kuyruk_dolu"], KONU)).toBe(not);
     expect(kararReddiNotu(RET, { ...KONU, arsivOner: true })).toBe(not);
@@ -70,15 +72,15 @@ describe("kararReddiNotu: reddedilen canlı karar araması ne demektir", () => {
 
   test("arşiv sonuç verdiyse canlı aramanın yerine geçmediğini söyler", () => {
     expect(kararReddiNotu(RET, { ...KONU, sonucVar: true, arsivden: true })).toBe(
-      "canlı karar araması yapılamadı: bu konuda başka karar olup olmadığı BİLİNMİYOR; yaklaşık 45 sn sonra aynı çağrıyı yineleyin; arşivden gelenler yalnız daha önce açılmış kararlardır, canlı aramanın yerine geçmez",
+      "canlı karar araması yapılamadı: bu konuda başka karar olup olmadığı BİLİNMİYOR; yaklaşık 45 sn sonra aynı çağrıyı yineleyin; arşivden gelenler yalnız daha önce açılmış kararlardır, canlı aramanın yerine geçmez" + SIRAYA,
     );
   });
 
   // Konunun ikinci isteği reddedildi ya da öbür kaynak yanıt verdi: canlı karar dönmüşken «yapılamadı» denmez.
   test("canlı aramadan karar geldiyse aramanın yarım kaldığını söyler", () => {
     const not = "canlı karar araması yarım kaldı: bu konuda başka karar olup olmadığı BİLİNMİYOR; yaklaşık 45 sn sonra aynı çağrıyı yineleyin";
-    expect(kararReddiNotu(RET, { ...KONU, sonucVar: true, canlidan: true })).toBe(not);
-    expect(kararReddiNotu(RET, { ...KONU, sonucVar: true, canlidan: true, arsivden: true })).toBe(`${not}; arşivden gelenler yalnız daha önce açılmış kararlardır, canlı aramanın yerine geçmez`);
+    expect(kararReddiNotu(RET, { ...KONU, sonucVar: true, canlidan: true })).toBe(not + SIRAYA);
+    expect(kararReddiNotu(RET, { ...KONU, sonucVar: true, canlidan: true, arsivden: true })).toBe(`${not}; arşivden gelenler yalnız daha önce açılmış kararlardır, canlı aramanın yerine geçmez${SIRAYA}`);
     expect(kararReddiNotu([], { ...KONU, sonucVar: true, canlidan: true })).toBeNull();
   });
 
@@ -88,6 +90,7 @@ describe("kararReddiNotu: reddedilen canlı karar araması ne demektir", () => {
     expect(kararReddiNotu(RET, numara)).toBe(yalin);
     expect(kararReddiNotu(RET, { ...numara, arsivOner: true })).toBe(`${yalin} ya da beklemeden nereden: "arsiv" ile sorun: arşivin son gününden eski karar orada bulunabilir`);
     expect(kararReddiNotu(RET, { ...numara, sonucVar: true, arsivden: true })).not.toContain("açılmış");
+    expect(kararReddiNotu(RET, { ...numara, arsivOner: true })).not.toContain("sıraya");
   });
 
   test("başka kaynağın reddinde, kaynağın kendi sınırında ve toplu çağrının payında yazılmaz", () => {

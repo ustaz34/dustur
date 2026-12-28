@@ -54,13 +54,19 @@ async function hatayiYakala(is: Promise<unknown>): Promise<AdaptorHatasi> {
   throw new Error("hata bekleniyordu");
 }
 
+/** `kopru.ts` `YENIDEN_DENEME_MS`: köprünün ağı gelmediğinde beklenen süreler burada yaşanmaz (süreleri `kopru-suresi.test.ts` sahte saatle sınar). */
+const YENIDEN_DENEME_BEKLEMELERI: readonly unknown[] = [2_000, 4_000, 6_000];
+const gercekZamanlayici = globalThis.setTimeout;
+
 let globalFetch: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
+  vi.stubGlobal("setTimeout", (islev: () => void, ms?: number) => gercekZamanlayici(islev, YENIDEN_DENEME_BEKLEMELERI.includes(ms) ? 0 : ms));
   globalFetch = vi.spyOn(globalThis, "fetch").mockImplementation(() => {
     throw new Error("canlı ağ yasak: global fetch çağrıldı");
   });
 });
 afterEach(async () => {
+  vi.stubGlobal("setTimeout", gercekZamanlayici);
   expect(globalFetch).not.toHaveBeenCalled();
   globalFetch.mockRestore();
   await istemcileriKapat();
@@ -340,7 +346,7 @@ describe("KaynakIstemcisi köprü üzerinden", () => {
     expect([kopuk.sebep, kopuk.retryAfterSn]).toEqual(["baglanti_kesildi", BAGLANTI_KESILDI_DEVRE_SN]);
   });
 
-  test("ag_hatasi_sonrasi_sonraki_istek_kopruye_gider: yerel ağ hatası kalıcı bir kaynak arızası gibi davranılmaz", async () => {
+  test("ag_hatasi_kendiliginden_yinelenir: uyanan köprünün geçici ağ hatası çağırana dönmez", async () => {
     let sira = 0;
     const b = koprulu(async () => {
       sira += 1;
@@ -348,8 +354,6 @@ describe("KaynakIstemcisi köprü üzerinden", () => {
       return kaynakYaniti(200, "tamam");
     });
     const { istemci } = istemciYap(b);
-    const h = await hatayiYakala(istemci.metinAl("GET", KVKK));
-    expect([h.sebep, h.ayrinti, h.retryAfterSn]).toEqual(["tr_isci_cevrimdisi", "kopru_ag_yok", null]);
     expect((await istemci.metinAl("GET", KVKK)).metin).toBe("tamam");
     expect(b.cagrilar).toHaveLength(2);
   });

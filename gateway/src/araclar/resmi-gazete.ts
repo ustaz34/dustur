@@ -5,11 +5,14 @@
 // 1920-01-01'den önceki ve İstanbul'da bugünden sonraki günler girdi hatasıdır (kaynağa gitmeden: adaptör de reddederdi). `mukerrer` yalnız tek günle verilir
 // (fihristin `mukerrer_sayi_var:<n>` uyarısının işaret ettiği mükerrer sayının fihristi).
 //
+// Mükerrer sayılar (Tur 31): `mukerrer` yazılmadıysa günlerin andığı sayıların fihristleri de aynı çağrıda okunur ve kalemleri o günün parçasına katılır (`kaynaklar_durumu` gün başına bir kayıttır). Önce istenen günlerin
+// hepsi, sonra mükerrerler (yeni günden eskiye); aynı bütçe, sıralılık ve art arda hata kuralı. `mukerrer_sayi_var:<n>` yalnız okunamayan ya da sınır yüzünden sorulmayan sayı için kalır, notta günüyle yazar.
+//
 // Gün başına BİR `fihrist` çağrısı yapılır ve çağrılar SIRAYLA gönderilir (bir önceki dönmeden sonrakisi gitmez). Gerekçe: `cumhurbaskanligi` kovası 1 istek / 3 sn
 // hızındadır ve bekçi kuyruğu en çok 10 çağrı bekletir; 14 çağrıyı birden göndermek `hiz_siniri/kuyruk_dolu` üretirdi. Ortak 50 sn bütçesi (`yeniButce`) dolunca
 // kalan günler için bekçiye HİÇ gidilmez: parçaları `zaman_asimi/arac_butcesi` olur (dürüst eksik gün) ve `sorgu_yorumu.notlar`a `eksik_gunler: <gün> (<sebep>) …`
 // yazılır. Art arda iki gün kaynak hatası verirse (404 ve «yalnız mükerrer» günü hariç) kalan günler sorulmaz (`<sebep>/sorulmadi`, `sorulmayan_gunler` notu). Gelen günlerin kalemleri yine döner (`sonuc_var` + `proceed_with_caveat`); hiçbir gün gelmediyse `kaynak_erisilemedi`.
-// Birleştirme `zarflariBirlestir` iledir; `mukerrer_sayi_var:<n>` uyarıları olduğu gibi geçer (caveat).
+// Birleştirme `zarflariBirlestir` iledir.
 // Sayfası bulunamayan günün (404) nedeni bilinmez: not bunu söyler (`gunNotu`). Sayfası açılıp kalemi okunamayan gün ayrı nottadır (`kalemsizNotu`). Fihristinde okunamayan bağlantı olan gün
 // (`okunamayan_satir`) sayısı, en çok beş dosya adı ve resmî sayfanın adresiyle notta yazar; öyle bir günün hiç kalemi yoksa «sonuç yok» denmez (`kalemsizSayfa`), mükerrer uyarıları kalır.
 //
@@ -38,19 +41,24 @@ import { z } from "zod";
 import { arsivRgFihristi, RG_ARSIV_NOTU } from "../arsiv/mevzuat-kolu";
 import { arkaPlanda, arsivAl, girdiDogrula, GirdiHatasi, hamYazilabilir, parcalariCalistir, saatAl, tekCagri, yeniButce, type FederasyonBaglami } from "../federasyon";
 import { hamYazVeKuyrukla } from "../arsiv/kuyruk";
+import { rgSayfasiYaz } from "../arsiv/rg-dizini";
 import { belgeTamligi, GOVDE_RESIM_NOTU, govdeEksikMi } from "../govde-resim";
-import { fihristUrl } from "../kaynak/adaptorler/resmi-gazete";
+import { fihristUrl, MUKERRER_UYARI_ONEKI } from "../kaynak/adaptorler/resmi-gazete";
 import { kunyeKaydet } from "../kunye-onbellek";
 import { vekilCiftiOrtasi } from "../metin-kesimi";
 import { istanbulZamani, Tarih, type KaynakSonucu, type RGKalemi, type Sebep } from "../tipler";
 import { rgUri } from "../tr-uri";
-import { zarflariBirlestir, type ArsivKolu, type BelgeGorunumu, type Zarf } from "../zarf";
+import { engelYakin, zarflariBirlestir, type ArsivKolu, type BelgeGorunumu, type Zarf } from "../zarf";
 import type { AracBaglami } from "./baglam";
 import { aracKaydet, belgeGorunumu, benzersiz, guvenli, parcaKarari, zarfKur, zarfSonucu, type DerinlikIstegi, type KaynakDurumuGirdisi } from "./ortak";
 
 export const GUN_SAYISI_AZAMI = 14;
 /** Art arda bu kadar gün kaynak hatası gelirse kalan günler sorulmaz: engel sayfası ya da arıza sürerken site zorlanmaz. */
 const ARDISIK_HATA_AZAMI = 2;
+/** `mukerrer` yazılmadığında kendiliğinden okunan mükerrer sayı: tek günde ve aralıkta (bütün günler toplamı). */
+const MUKERRER_OKUMA_TEK_GUN = 5;
+const MUKERRER_OKUMA_ARALIK = 6;
+const YALNIZ_MUKERRER = "yalniz_mukerrer_fihristi:";
 const ILK_GUN = "1920-01-01";
 /** `tr://rg/.../<sıra>` ve `.../M<n>/...` sınırları (`resmi_gazete_ara`daki `mukerrer` sınırıyla aynı). */
 export const RG_SIRA_AZAMI = 9999;
@@ -64,7 +72,7 @@ export const ResmiGazeteAraGirdisi = z
     tarih: Tarih.optional().describe("Tek gün, YYYY-AA-GG. tarih ya da (tarih_bas ve tarih_bit) verilmelidir."),
     tarih_bas: Tarih.optional().describe("Aralığın ilk günü (dahil), YYYY-AA-GG. tarih_bit ile birlikte verilmelidir."),
     tarih_bit: Tarih.optional().describe("Aralığın son günü (dahil), YYYY-AA-GG. Aralık en çok 14 gündür."),
-    mukerrer: z.number().int().min(1).max(RG_MUKERRER_AZAMI).optional().describe("Yalnız tarih ile: o günün n. mükerrer sayısının fihristi (mukerrer_sayi_var:<n> uyarısı gelirse)."),
+    mukerrer: z.number().int().min(1).max(RG_MUKERRER_AZAMI).optional().describe("Yalnız tarih ile: o günün yalnız n. mükerrer sayısının fihristi. Yazılmazsa mükerrerler de okunur; mukerrer_sayi_var:<n> uyarısı kalan sayı için verin."),
   })
   .superRefine((g, ctx) => {
     const aralikVar = g.tarih_bas !== undefined || g.tarih_bit !== undefined;
@@ -116,6 +124,38 @@ const kalemsizNotu = (gunListesi: readonly string[], mukerrer: number | null): s
 const kalemsizSayfa = (p: KaynakSonucu): KaynakSonucu =>
   p.tamam && p.ogeler.length === 0 && p.okunamayan_satir !== undefined ? { kaynak: p.kaynak, tamam: false, sebep: "ayristirma_kaymasi", ayrinti: "okunamayan_baglanti" } : p;
 
+/** Günün andığı mükerrer sayıları, artan sırada: fihristin uyarılarından ya da «yalnız mükerrer» hatasının ayrıntısından. */
+function mukerrerSayilari(p: KaynakSonucu): number[] {
+  const yazilan = p.tamam
+    ? p.uyarilar.filter((u) => u.startsWith(MUKERRER_UYARI_ONEKI)).map((u) => u.slice(MUKERRER_UYARI_ONEKI.length))
+    : p.ayrinti?.startsWith(YALNIZ_MUKERRER) === true ? p.ayrinti.slice(YALNIZ_MUKERRER.length).split(",") : [];
+  return benzersiz(yazilan.map(Number)).filter((n) => Number.isInteger(n) && n >= 1 && n <= RG_MUKERRER_AZAMI).sort((a, b) => a - b);
+}
+
+const mukerrersiz = (uyarilar: readonly string[]): string[] => uyarilar.filter((u) => !u.startsWith(MUKERRER_UYARI_ONEKI));
+
+/**
+ * Günün parçasına okunan mükerrerlerini katar. Günün sayfası kalem vermediyse ve hiçbiri okunamadıysa hata olduğu gibi kalır. Gün sayfası mükerrer kalemine doğrudan da bağlanabilir: aynı adres bir kez kalır
+ * (`toplam` o kadar düşer), sıra ana sayı, M1, M2 …
+ */
+function mukerrerleriKat(gun: KaynakSonucu, okunan: readonly Extract<KaynakSonucu, { tamam: true }>[]): KaynakSonucu {
+  if (!gun.tamam && okunan.length === 0) return gun;
+  const parcalar = [...(gun.tamam ? [gun] : []), ...okunan];
+  const hepsi = parcalar.flatMap((p) => p.ogeler);
+  const tekil = new Map<unknown, (typeof hepsi)[number]>();
+  for (const o of hepsi) {
+    const adres = o.tip === "rg" ? (o.tr_uri ?? o.kimlik) : o;
+    if (!tekil.has(adres)) tekil.set(adres, o);
+  }
+  const yer = (o: (typeof hepsi)[number]): [number, number] => (o.tip === "rg" ? [o.mukerrer ?? 0, o.sira] : [0, 0]);
+  return {
+    ...(gun.tamam ? gun : { kaynak: gun.kaynak, tamam: true as const }),
+    ogeler: [...tekil.values()].sort((a, b) => yer(a)[0] - yer(b)[0] || yer(a)[1] - yer(b)[1]),
+    toplam: parcalar.reduce((t, p) => t + p.toplam, 0) - (hepsi.length - tekil.size),
+    uyarilar: mukerrersiz(benzersiz(parcalar.flatMap((p) => p.uyarilar))),
+  };
+}
+
 /** Notta en çok bu kadar dosya adı (bütün günlerin toplamı). */
 const OKUNAMAYAN_AD_AZAMI = 5;
 
@@ -148,38 +188,76 @@ export async function resmiGazeteAraZarfi(ctx: FederasyonBaglami, girdi: unknown
   const sorulmayan: string[] = [];
   const kalemsizUyarilari: string[] = [];
   const okunamayan: { gun: string; sayi: number; adlar: readonly string[] }[] = [];
+  const mukerrerOkunamayan: string[] = [];
+  /** Günlerin andığı mükerrer sayıları (`liste` sırasıyla) ve okunabilen fihristleri. */
+  const anilan: number[][] = [];
+  const mukerrerler = new Map<string, { n: number; parca: Extract<KaynakSonucu, { tamam: true }> }[]>();
+  const okunmayan: { gun: string; n: number; neden: string }[] = [];
   try {
     // Sıralı: bir önceki dönmeden sonrakini gönderme. Bütçe dolunca `parcalariCalistir` bekçiye gitmeden `zaman_asimi/arac_butcesi` döner.
     let ardisikHata = 0;
+    let sonHata: Sebep | null = null;
+    const durduMu = (): boolean => ardisikHata >= ARDISIK_HATA_AZAMI;
+    const oku = async (gun: string, mukerrer: number | undefined): Promise<KaynakSonucu> => {
+      const s = await parcalariCalistir(ctx, [{ kaynak: "resmi_gazete", islem: "fihrist", parametreler: { gun, ...(mukerrer === undefined ? {} : { mukerrer }) } }], butce);
+      const parca = s.parcalar[0]!;
+      // Canlı okunan sayfa yönetmelik/tebliğ dizinine de yazılır (süzülmemiş hâliyle; `mevzuat_getir`in güncellik notu ondan okur). Önbellekten gelen, kanaryası bozukken ya da engelin hemen ardından yapılan okuma yazılmaz.
+      const dizin = arsivAl(ctx);
+      if (dizin !== null && s.onbellekten?.resmi_gazete === undefined && !s.bozukKanaryalar.has("resmi_gazete") && !engelYakin(s.engeller.resmi_gazete, saatAl(ctx).simdi())) {
+        await arkaPlanda(ctx, () => rgSayfasiYaz(dizin.env.ARSIV_SICAK, gun, mukerrer ?? null, parca, new Date(saatAl(ctx).simdi())), "onbellek_hatasi");
+      }
+      // Kaynağın yanıtı hata sayılmaz: 404 (o gün gazete yok) ve yalnız mükerrer sayısı olan gün.
+      const yanitGeldi = parca.tamam || parca.sebep === "http_404" || parca.ayrinti?.startsWith(YALNIZ_MUKERRER) === true;
+      ardisikHata = yanitGeldi ? 0 : ardisikHata + 1;
+      if (!parca.tamam) sonHata = parca.sebep;
+      for (const [kaynak, zaman] of Object.entries(s.engeller)) if (zaman !== undefined) engeller[kaynak] = zaman;
+      for (const k of s.bozukKanaryalar) bozuk.add(k);
+      return parca;
+    };
     for (const gun of liste) {
-      const onceki = parcalar.at(-1);
-      if (ardisikHata >= ARDISIK_HATA_AZAMI && onceki?.tamam === false) {
+      if (durduMu()) {
         sorulmayan.push(gun);
-        parcalar.push({ kaynak: "resmi_gazete", tamam: false, sebep: onceki.sebep, ayrinti: "sorulmadi" });
+        parcalar.push({ kaynak: "resmi_gazete", tamam: false, sebep: sonHata!, ayrinti: "sorulmadi" });
+        anilan.push([]);
         continue;
       }
-      const s = await parcalariCalistir(ctx, [{ kaynak: "resmi_gazete", islem: "fihrist", parametreler: { gun, ...(g.mukerrer === undefined ? {} : { mukerrer: g.mukerrer }) } }], butce);
-      const parca = s.parcalar[0]!;
+      const parca = await oku(gun, g.mukerrer);
       parcalar.push(kalemsizSayfa(parca));
+      anilan.push(g.mukerrer === undefined ? mukerrerSayilari(parca) : []);
       if (parca.tamam && parca.okunamayan_satir !== undefined) {
         okunamayan.push({ gun, sayi: parca.okunamayan_satir, adlar: parca.okunamayan_adlar ?? [] });
         if (parca.ogeler.length === 0) kalemsizUyarilari.push(...parca.uyarilar);
       }
-      // Kaynağın yanıtı hata sayılmaz: 404 (o gün gazete yok) ve yalnız mükerrer sayısı olan gün.
-      const yanitGeldi = parca.tamam || parca.sebep === "http_404" || parca.ayrinti?.startsWith("yalniz_mukerrer_fihristi:") === true;
-      ardisikHata = yanitGeldi ? 0 : ardisikHata + 1;
-      for (const [kaynak, zaman] of Object.entries(s.engeller)) if (zaman !== undefined) engeller[kaynak] = zaman;
-      for (const k of s.bozukKanaryalar) bozuk.add(k);
+    }
+    // Mükerrer sayılar: istenen günlerin hepsinden sonra, yeni günden eskiye.
+    let kalanOkuma = liste.length === 1 ? MUKERRER_OKUMA_TEK_GUN : MUKERRER_OKUMA_ARALIK;
+    for (let i = liste.length - 1; i >= 0; i--) {
+      const gun = liste[i]!;
+      for (const n of anilan[i]!) {
+        if (kalanOkuma === 0 || durduMu()) {
+          okunmayan.push({ gun, n, neden: kalanOkuma === 0 ? "cagri_siniri" : `${sonHata!}/sorulmadi` });
+          continue;
+        }
+        kalanOkuma -= 1;
+        const ham = await oku(gun, n);
+        if (ham.tamam && ham.okunamayan_satir !== undefined) mukerrerOkunamayan.push(...okunamayanNotu([{ gun, sayi: ham.okunamayan_satir, adlar: ham.okunamayan_adlar ?? [] }], n));
+        const parca = kalemsizSayfa(ham);
+        if (parca.tamam) mukerrerler.set(gun, [...(mukerrerler.get(gun) ?? []), { n, parca }]);
+        else okunmayan.push({ gun, n, neden: `${parca.sebep}${parca.ayrinti === undefined ? "" : `/${parca.ayrinti}`}` });
+      }
     }
   } finally {
     butce.birak();
   }
+  const gunParcalari = parcalar.map((p, i) => (anilan[i]!.length === 0 ? p : mukerrerleriKat(p, (mukerrerler.get(liste[i]!) ?? []).map((m) => m.parca))));
+  const anaSayisiz = liste.filter((gun, i) => !parcalar[i]!.tamam && mukerrerler.has(gun));
+  const okunanNotu = liste.flatMap((gun) => (mukerrerler.has(gun) ? [`${gun} ${mukerrerler.get(gun)!.map((m) => `M${m.n}`).join(", ")}`] : []));
 
   // Arşiv fihristi (Görev 12b): canlı DÜŞEN gün (`parcaKarari` hata: kaynak hatası ya da kanıtsız boş) için o günün arşivdeki kalemleri döner. Canlı çalışan güne arşivden HİÇ bakılmaz. Geçmiş gün fihristi
   // değişmez (`bayat_veri` yok); bugünün fihristi gün içinde büyüyebileceğinden `bayat_veri` eklenir. Arşiv hatası canlıyı bozmaz (`arsivRgFihristi` fırlatmaz).
   const simdiMs = saatAl(ctx).simdi();
   const ab = arsivAl(ctx);
-  const dusenGunler = ab === null ? [] : liste.filter((_, i) => parcaKarari(parcalar[i]!, engeller, bozuk, simdiMs).tur === "hata");
+  const dusenGunler = ab === null ? [] : liste.filter((_, i) => parcaKarari(gunParcalari[i]!, engeller, bozuk, simdiMs).tur === "hata");
   const arsivSonuclari = ab === null ? [] : await Promise.all(dusenGunler.map(async (gun) => ({ gun, fihrist: await arsivRgFihristi(ab, gun, g.mukerrer ?? null) })));
   const arsivGunleri = arsivSonuclari.filter((s) => s.fihrist.kalemler.length > 0).map((s) => s.gun);
   const arsivKalemleri = arsivSonuclari.flatMap((s) => s.fihrist.kalemler);
@@ -193,16 +271,16 @@ export async function resmiGazeteAraZarfi(ctx: FederasyonBaglami, girdi: unknown
           basarisiz: arsivKalemleri.length > 0 ? null : (arsivSonuclari.find((s) => s.fihrist.basarisiz !== null)?.fihrist.basarisiz ?? null),
         };
 
-  const eksikler = parcalar.flatMap((p, i) => (p.tamam || arsivGunleri.includes(liste[i]!) ? [] : [{ gun: liste[i]!, sebep: p.sebep, ayrinti: p.ayrinti }]));
+  const eksikler = gunParcalari.flatMap((p, i) => (p.tamam || arsivGunleri.includes(liste[i]!) ? [] : [{ gun: liste[i]!, sebep: p.sebep, ayrinti: p.ayrinti }]));
   const mukerrer = g.mukerrer ?? null;
   const eksik = eksikler.map((e) => `${e.gun} (${e.sebep}${e.ayrinti === undefined ? "" : `/${e.ayrinti}`})`);
   const gunNotlari = benzersiz(eksikler.flatMap((e) => gunNotu(e.gun, mukerrer, e.sebep) ?? []));
-  const kalemsizGunler = liste.filter((gun, i) => kalemsizMi(parcalar[i]) && !arsivGunleri.includes(gun));
+  const kalemsizGunler = liste.filter((gun, i) => kalemsizMi(gunParcalari[i]) && !arsivGunleri.includes(gun));
   const durma = kalemsizMi(parcalar[liste.length - sorulmayan.length - 1])
     ? `art arda ${ARDISIK_HATA_AZAMI} günün kalemleri okunamadı, kalan günler için istek atılmadı; gerekirse tek tek sorun`
     : `kaynak art arda ${ARDISIK_HATA_AZAMI} gün yanıt vermedi, kalan günler için istek atılmadı; daha sonra yeniden deneyin`;
-  const okunacak = [...parcalar.flatMap((p) => (p.tamam ? p.ogeler : [])), ...arsivKalemleri].flatMap((o) => (o.tip === "rg" && o.tr_uri !== null ? [o.tr_uri] : []))[0];
-  const zarf = zarflariBirlestir(parcalar, engeller, bozuk, {
+  const okunacak = [...gunParcalari.flatMap((p) => (p.tamam ? p.ogeler : [])), ...arsivKalemleri].flatMap((o) => (o.tip === "rg" && o.tr_uri !== null ? [o.tr_uri] : []))[0];
+  const zarf = zarflariBirlestir(gunParcalari, engeller, bozuk, {
     simdi: saatAl(ctx).simdi(),
     sorgu: { ...g },
     notlar: [
@@ -211,13 +289,17 @@ export async function resmiGazeteAraZarfi(ctx: FederasyonBaglami, girdi: unknown
       ...gunNotlari,
       ...kalemsizNotu(kalemsizGunler, mukerrer),
       ...okunamayanNotu(okunamayan, mukerrer),
+      ...mukerrerOkunamayan,
+      ...(anaSayisiz.length === 0 ? [] : [`ana_sayi_okunamadi: ${anaSayisiz.join(", ")} (ana sayı yok ya da okunamadı; kalemler yalnız mükerrer sayılardan)`]),
+      ...(okunanNotu.length === 0 ? [] : [`mukerrer_okundu: ${okunanNotu.join("; ")}`]),
+      ...(okunmayan.length === 0 ? [] : [`okunmayan_mukerrer: ${okunmayan.map((o) => `${o.gun} M${o.n} (${o.neden})`).join(", ")}; tarih ve mukerrer=<n> ile tek tek sorun`]),
       ...(sorulmayan.length === 0 ? [] : [`sorulmayan_gunler: ${sorulmayan[0]} – ${sorulmayan.at(-1)}: ${durma}`]),
     ],
-    uyarilar: benzersiz(kalemsizUyarilari),
+    uyarilar: benzersiz([...okunmayan.sort((a, b) => a.n - b.n).map((o) => `${MUKERRER_UYARI_ONEKI}${o.n}`), ...mukerrersiz(kalemsizUyarilari)]),
     kapsamNotu: null,
     ...(arsivKolu === null ? {} : { arsiv: arsivKolu }),
   });
-  const ogeler = parcalar.flatMap((p) => (p.tamam ? p.ogeler : []));
+  const ogeler = gunParcalari.flatMap((p) => (p.tamam ? p.ogeler : []));
   if (ogeler.length > 0) await arkaPlanda(ctx, () => kunyeKaydet(ctx.env, ogeler), "onbellek_hatasi");
   return zarf;
 }
@@ -401,7 +483,8 @@ export const RESMI_GAZETE_ARA_TANIMI = {
   description:
     "Resmî Gazete fihristini (günlük kalem listesi) getirir. tarih (tek gün) ya da tarih_bas ve tarih_bit (uçlar dahil en çok 14 gün) zorunludur; her gün için ayrı istek yapılır " +
     "ve istekler kaynağa nazik olmak için sırayla gönderilir: 50 sn bütçesi dolarsa kalan günler eksik gün olarak bildirilir (kaynaklar_durumu ve notlar). " +
-    "mukerrer_sayi_var:<n> uyarısı gelirse aynı tarih ve mukerrer=<n> ile mükerrer sayının fihristi sorulur. Kalem metni: mevzuat_getir(tr_uri), sonuçtaki tr_uri ile; uzun metin bölüm bölüm gelir, sıradaki bölümün adresini künyedeki sonraki_bolum (tr_uri/b2, tr_uri/b3 …) ve not verir. " +
+    `mukerrer yazılmazsa günün mükerrer sayıları da aynı çağrıda okunur (tek günde en çok ${MUKERRER_OKUMA_TEK_GUN}, aralıkta toplam ${MUKERRER_OKUMA_ARALIK} ek istek); okunamayan sayı için mukerrer_sayi_var:<n> uyarısı ve not kalır, onu tarih ve mukerrer=<n> ile sorun. ` +
+    "Kalem metni: mevzuat_getir(tr_uri), sonuçtaki tr_uri ile; uzun metin bölüm bölüm gelir, sıradaki bölümün adresini künyedeki sonraki_bolum (tr_uri/b2, tr_uri/b3 …) ve not verir. " +
     "Yanıt zarfı durum ve kaynaklar_durumu taşır; boş gün 'gazete yok' demek değildir. " +
     "Arşiv: canlı kaynak bir günü okuyamazsa o günün fihrist kalemleri arşivden gelir (kaynak_kolu, alinma_zamani; kaynaklar_durumu'nda arsiv). Geçmiş günün fihristi değişmez, bu yüzden bayat_veri " +
     "uyarısı taşımaz; bugünün fihristi sonradan genişleyebileceğinden bayat_veri taşır. Arşivde o gün için kayıt yoksa gün eksik gün olarak kalır (arşivde olmamak 'gazete yok' demek değildir).",

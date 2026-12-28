@@ -83,6 +83,7 @@ BEKLENEN_GECERLI_ZARF = {
     "gecerli_uyum_saklama",
     "gecerli_karsi_tez",
     "gecerli_hesap",
+    "gecerli_ceza_tutari",
     "gecerli_kurum_belgesi",
     "gecerli_resmi_veri",
     "gecerli_rg_bolumu",

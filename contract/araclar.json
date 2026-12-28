@@ -98,6 +98,39 @@
       }
     },
     {
+      "name": "ceza_tutari",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "kanun_no": {
+            "description": "Cezayı düzenleyen kanunun numarası, yalnız rakam (ör. 6698). Yazılmazsa tutar ve tutar_yili zorunludur.",
+            "pattern": "^[1-9][0-9]{0,8}$",
+            "type": "string"
+          },
+          "tutar": {
+            "description": "Bilinen maktu tutar, tam TL (kanunda ya da eski tebliğde yazan). tutar_yili ile birlikte verilir. Yüzde ya da ciro oranlı (nispi) ceza yazılmaz.",
+            "maximum": 1000000000000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "tutar_yili": {
+            "description": "tutar'ın geçerli olduğu ilk takvim yılı: tutarı getiren ya da son değiştiren hükmün yürürlüğe girdiği yıl. Kanunun kabul yılı ile karıştırmayın; bilmiyorsanız maddenin değişiklik notuna bakın.",
+            "maximum": 2100,
+            "minimum": 1900,
+            "type": "integer"
+          },
+          "yil": {
+            "description": "Tutarı istenen takvim yılı. Yazılmazsa İstanbul'da bugünün yılı. Hangi yılın tutarının uygulanacağını araç seçmez.",
+            "maximum": 2100,
+            "minimum": 1900,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
       "name": "hesapla",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -198,7 +231,7 @@
           },
           "esas_no": {
             "description": "Esas numarası, \"YYYY/N\" biçiminde (örn. 2026/6327).",
-            "pattern": "^[0-9]{4}\\/[0-9]{1,9}$",
+            "pattern": "^[0-9]{4}\\/[0-9]{1,9}$|^([0-9]{4}) ?\\/ ?(?:\\([0-9]{1,2}\\) ?[0-9]{0,2}|[0-9]{1,2})(?:\\.?(?:MD|HD|CD|H\\.D|C\\.D)\\.?)? ?- ?0*([0-9]{1,9})$",
             "type": "string"
           },
           "karar_no": {
@@ -354,7 +387,7 @@
           },
           "esas_no": {
             "description": "Esas numarası, \"YYYY/N\" biçiminde (örn. 2026/6327).",
-            "pattern": "^[0-9]{4}\\/[0-9]{1,9}$",
+            "pattern": "^[0-9]{4}\\/[0-9]{1,9}$|^([0-9]{4}) ?\\/ ?(?:\\([0-9]{1,2}\\) ?[0-9]{0,2}|[0-9]{1,2})(?:\\.?(?:MD|HD|CD|H\\.D|C\\.D)\\.?)? ?- ?0*([0-9]{1,9})$",
             "type": "string"
           },
           "karar_no": {
@@ -579,7 +612,7 @@
         "additionalProperties": false,
         "properties": {
           "atiflar": {
-            "description": "Doğrulanacak atıflar (en çok 100). Daire adı yazım farkına duyarsızdır ('6. Dairesi', 'Altıncı Daire', '9. HD'); tanınmayan adla (BAM, İBK) \"yok\" denmez. Karar atfına alinti eklenirse karar metninde aranır. Kanun atfının sonucunda alinti, bulunan maddenin ya da fıkranın sözüdür (en çok 300 karakter): atfın anlattığıyla karşılaştırın. metin ile birlikte verilirse açık atıflar önce gelir; aynı atıf bir kez doğrulanır.",
+            "description": "Doğrulanacak atıflar (en çok 100). Daire adı yazım farkına duyarsızdır ('6. Dairesi', 'Altıncı Daire', '9. HD'); tanınmayan adla (BAM, İBK) \"yok\" denmez. Karar atfına alinti eklenirse karar metninde aranır. Kanun atfının sonucunda alinti, bulunan maddenin ya da fıkranın sözüdür (en çok 300 karakter): atfın anlattığıyla karşılaştırın. Yönetmelik/tebliğ maddesi {tur:\"mevzuat\", tr_uri, fikra} ile verilir. metin ile birlikte verilirse açık atıflar önce gelir; aynı atıf bir kez doğrulanır.",
             "items": {
               "oneOf": [
                 {
@@ -664,6 +697,32 @@
                     "madde"
                   ],
                   "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "fikra": {
+                      "description": "Fıkra numarası.",
+                      "maximum": 99,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "tr_uri": {
+                      "description": "Yönetmelik ya da tebliğ maddesinin adresi: tr://yonetmelik|teblig/<mevzuat_no>/m<madde> (mevzuat_no mevzuat_ara sonucundadır).",
+                      "maxLength": 100,
+                      "pattern": "^tr:\\/\\/(yonetmelik|teblig)\\/[0-9]{1,9}\\/(?:(?:ek|gecici|mukerrer)-)?m[0-9]{1,6}(?:-[a-z]{1,2})?(?:\\/f[0-9]{1,2})?$",
+                      "type": "string"
+                    },
+                    "tur": {
+                      "const": "mevzuat",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tur",
+                    "tr_uri"
+                  ],
+                  "type": "object"
                 }
               ]
             },
@@ -671,7 +730,7 @@
             "type": "array"
           },
           "metin": {
-            "description": "Doğrulanacak atıfları içeren metin (en çok 50000 karakter). Karar atıfları (daire + esas ve karar no) ve kanun atıfları (kanun no, adı ya da kısaltması + madde) ayıklanır ve doğrulanır. Öbür yazım örnekleri: \"12. CD, E. 2021/6946, K. 2025/8666\", \"YHGK 2017/11-10 E., 2021/1 K.\", \"Danıştay 6. D. 2024/1 E., 2025/2 K.\", \"İDDK 2024/1 E., 2025/2 K.\", \"6698 sayılı Kanun'un 5. maddesinin 2. fıkrası\", \"4857 sayılı Kanun'un 53/1. maddesi\" (madde 53, fıkra 1), \"TBK'nın 17, 18 ve 21. maddeleri\" (üç atıf), \"5510 sayılı Kanun'un geçici 20. maddesi\". '2024/512 sayılı karar' kanun numarası sanılmaz ('/' boşluklu yazılsa da). 'fıkra' sözcüğü madde atfından sonra aynı cümlede en çok 25 karakter içinde aranır; geçersiz fıkra (0, 100+), sözcükle yazılmış fıkra ('ikinci', 'son') ve çoklu fıkra ('1. ve 2.') atfa yazılmaz, kunye_eslesir \"bilinmiyor\" olur. metin ya da atiflar zorunludur.",
+            "description": "Doğrulanacak atıfları içeren metin (en çok 50000 karakter). Karar atıfları (daire + esas ve karar no) ve kanun atıfları (kanun no, adı ya da kısaltması + madde) ayıklanır ve doğrulanır. Öbür yazım örnekleri: \"12. CD, E. 2021/6946, K. 2025/8666\", \"YHGK 2017/11-10 E., 2021/1 K.\", \"Danıştay 6. D. 2024/1 E., 2025/2 K.\", \"İDDK 2024/1 E., 2025/2 K.\", \"6698 sayılı Kanun'un 5. maddesinin 2. fıkrası\", \"4857 sayılı Kanun'un 53/1. maddesi\" (madde 53, fıkra 1), \"TBK'nın 17, 18 ve 21. maddeleri\" (üç atıf), \"5510 sayılı Kanun'un geçici 20. maddesi\". '2024/512 sayılı karar' kanun numarası sanılmaz ('/' boşluklu yazılsa da). 'fıkra' sözcüğü madde atfından sonra aynı cümlede en çok 25 karakter içinde aranır; sözcükle ya da ekli yazılan tek fıkra da okunur ('ikinci fıkrası', '2 nci', '(2) numaralı', 'II.'); geçersiz fıkra (0, 100+), 'son fıkrası' ve çoklu fıkra ('1. ve 2.') atfa yazılmaz, kunye_eslesir \"bilinmiyor\" olur. '<Ad> Yönetmeliği m. 14/2' ve tebliğ atfı da sayılır: adı kaynakta tek kayda birebir uyan doğrulanır, öbürleri notta adıyla söylenir. metin ya da atiflar zorunludur.",
             "maxLength": 50000,
             "type": "string"
           }
@@ -686,7 +745,7 @@
         "additionalProperties": false,
         "properties": {
           "kurum": {
-            "description": "Kurum: kvkk, reklam (Reklam Kurulu), rekabet (Rekabet Kurulu), spk (Sermaye Piyasası Kurulu), rtuk (RTÜK), tbb (Barolar Birliği disiplin kararları), hsk (HSK ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (Ceza İşleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (duyurular), bedk (karar kitabı), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Küçük harfle.",
+            "description": "Kurum: kvkk, reklam (Reklam Kurulu), rekabet (Rekabet Kurulu), spk (Sermaye Piyasası Kurulu), rtuk (RTÜK), tbb (Barolar Birliği disiplin kararları), hsk (HSK ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (Ceza İşleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (duyurular), bedk (karar kitabı), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Tam ad da olur.",
             "maxLength": 64,
             "minLength": 1,
             "pattern": "\\S",
@@ -767,7 +826,7 @@
             "type": "string"
           },
           "kurum": {
-            "description": "Kurum: kvkk, reklam (Reklam Kurulu), rekabet (Rekabet Kurulu), spk (Sermaye Piyasası Kurulu), rtuk (RTÜK), tbb (Barolar Birliği disiplin kararları), hsk (HSK ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (Ceza İşleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (duyurular), bedk (karar kitabı), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Küçük harfle.",
+            "description": "Kurum: kvkk, reklam (Reklam Kurulu), rekabet (Rekabet Kurulu), spk (Sermaye Piyasası Kurulu), rtuk (RTÜK), tbb (Barolar Birliği disiplin kararları), hsk (HSK ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (Ceza İşleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (duyurular), bedk (karar kitabı), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Tam ad da olur.",
             "maxLength": 64,
             "minLength": 1,
             "pattern": "\\S",
@@ -1157,7 +1216,7 @@
         "additionalProperties": false,
         "properties": {
           "mukerrer": {
-            "description": "Yalnız tarih ile: o günün n. mükerrer sayısının fihristi (mukerrer_sayi_var:<n> uyarısı gelirse).",
+            "description": "Yalnız tarih ile: o günün yalnız n. mükerrer sayısının fihristi. Yazılmazsa mükerrerler de okunur; mukerrer_sayi_var:<n> uyarısı kalan sayı için verin.",
             "maximum": 999999,
             "minimum": 1,
             "type": "integer"

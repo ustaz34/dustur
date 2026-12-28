@@ -490,6 +490,11 @@ describe("kunyedenUri", () => {
     expect(kunyedenUri(k({ tur: "KYB", mahkeme: "Yargıtay", daire: "Hukuk Genel Kurulu" }))).toBe(
       "tr://yargitay/hukuk-genel-kurulu/2024-512/2025-880",
     );
+    // genel kurul esasının ortasındaki daire adrese girmez (`esasNormal`); başka dairede yazım tanınmaz
+    for (const daire of ["Hukuk Genel Kurulu", "Ceza Genel Kurulu"])
+      for (const esas_no of ["2017/(7)22-2122", "2017/22-2122", "2017/16.HD-2122"])
+        expect(kunyedenUri(k({ tur: "YARGITAYKARARI", mahkeme: "Yargıtay", daire, esas_no })), esas_no).toMatch(/kurulu\/2017-2122\/2025-880$/);
+    expect(kunyedenUri(k({ tur: "YARGITAYKARARI", mahkeme: "Yargıtay", daire: "9. Hukuk Dairesi", esas_no: "2017/(7)22-2122" }))).toBeNull();
     expect(kunyedenUri(k({ tur: "YARGITAY", mahkeme: "Yargıtay", daire: "9. Hukuk Dairesi", kaynak: "yargitay" }))).toBe(
       "tr://yargitay/9-hukuk-dairesi/2024-512/2025-880",
     );

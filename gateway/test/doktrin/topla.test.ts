@@ -1022,6 +1022,19 @@ describe("doktrinDeposunuTazele: aynı başlıklı farklı makaleler ve lisans",
     expect(await lisans(true)).toBe("CC BY-NC");
     expect(await lisans(false)).toBeNull(); // DOAJ yanıt verdi ve lisans bildirmedi: eskisi sürdürülmez
   });
+
+  test("doaj_dustugu_ay_cilt_ve_sayi_onceki_depodan_tamamlanir", async () => {
+    const eski = (): Uint8Array => eskiDepo([kayit({ dergi: ortak.ad, doi: `10.1234/${crossrefIssn}`.toUpperCase(), link: "https://doi.org/10.1234/x", cilt: "99", sayi: "7" })]);
+    const yeri = async (doajDuser: boolean) => {
+      const k = derlemle({ [crossrefIssn]: [crossrefMakalesi(`10.1234/${crossrefIssn}`, { volume: undefined, issue: undefined })] }, (a, i) => (doajDuser && !crossrefMi(a) && i === ortak.issn[0] ? hata(403) : undefined));
+      k.nesneler.set(GECEN_AY, eski());
+      expect(await doktrinDeposunuTazele(k.ortam)).toBe("yazildi");
+      const r = k.depo().kayitlar.find((x) => x.doi === `10.1234/${crossrefIssn}`)!;
+      return [r.cilt, r.sayi];
+    };
+    expect(await yeri(true)).toEqual(["99", "7"]);
+    expect(await yeri(false)).toEqual([null, null]); // DOAJ yanıt verdi ve yer bildirmedi: eskisi sürdürülmez
+  });
 });
 
 describe("doktrinDeposunuTazele: depo ve kota", () => {

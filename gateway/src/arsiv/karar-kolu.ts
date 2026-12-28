@@ -698,6 +698,13 @@ export function sogukSicagaAl(ab: ArsivBaglami): (k: SogukKunye, metin: string) 
   };
 }
 
+/** `korpus:` kimliği + `tr_uri` isteği arşiv hatasıyla dönünce (sebep adı aynı kalır; ne yapılacağını not söyler). */
+export const ARSIV_KAYDI_OKUNAMADI_NOTU = "kararın arşiv kaydı okunamadı: biraz sonra yeniden deneyin ya da yalnız tr_uri ile isteyin, künyesini karşılaştırın";
+export const ARSIV_KAYDI_BOZUK_NOTU = "kararın arşiv kaydı bozuk: yeniden denemek değiştirmez; yalnız tr_uri ile isteyin, gelen kararın künyesini karşılaştırın";
+/** Verilen adres başka kararınsa «tr_uri ile isteyin» denmez ve `ADRES_KULLANILMADI_NOTU` bu cümlenin içindedir. */
+export const ARSIV_KAYDI_OKUNAMADI_BASKA_ADRES_NOTU = "kararın arşiv kaydı okunamadı ve verilen tr_uri bu kimliğin kararına ait değil: onunla istemeyin, biraz sonra aynı kimlikle yeniden deneyin";
+export const ARSIV_KAYDI_BOZUK_BASKA_ADRES_NOTU = "kararın arşiv kaydı bozuk ve verilen tr_uri bu kimliğin kararına ait değil: yeniden denemek değiştirmez, onunla da istemeyin";
+
 function hataSonucu(e: unknown, notlar: string[]): ArsivGetirSonucu {
   // Paket hataları (`ArsivPaketHatasi extends AdaptorHatasi`) sabit sebep ve ayrıntı taşır (`ayristirma` = ARŞİV bozulması: çağıran `arsiv` kaynağıyla etiketler, kanaryaya katmaz). Diğer her hata (D1) bağlantı sorunudur.
   if (e instanceof AdaptorHatasi) return { durum: "hata", sebep: e.sebep, ayrinti: e.ayrinti ?? "arsiv", notlar };
@@ -710,10 +717,18 @@ function hataSonucu(e: unknown, notlar: string[]): ArsivGetirSonucu {
  */
 export async function arsivdenKararGetir(ab: ArsivBaglami, h: ArsivGetirHedefi, secenek: ArsivGetirSecenegi = {}): Promise<ArsivGetirSonucu> {
   const notlar: string[] = [];
-  return butceyle(ab, () => arsivdenKararGetirIc(ab, h, secenek, notlar), secenek.butceMs ?? ARSIV_GETIR_BUTCESI_MS, (): ArsivGetirSonucu => ({ durum: "hata", sebep: "zaman_asimi", ayrinti: "arsiv_butcesi", notlar }));
+  const kayit = { bozuk: false };
+  const s = await butceyle(ab, () => arsivdenKararGetirIc(ab, h, secenek, notlar, kayit), secenek.butceMs ?? ARSIV_GETIR_BUTCESI_MS, (): ArsivGetirSonucu => ({ durum: "hata", sebep: "zaman_asimi", ayrinti: "arsiv_butcesi", notlar }));
+  if (s.durum === "hata" && h.uri !== null && h.kimlik !== null && korpusKimligiCoz(h.kimlik) !== null) {
+    const bozuk = kayit.bozuk || s.sebep === "ayristirma"; // `ayristirma`: paket bozulması, kalıcı
+    const i = notlar.indexOf(ADRES_KULLANILMADI_NOTU);
+    if (i >= 0) notlar.splice(i, 1);
+    notlar.push(i >= 0 ? (bozuk ? ARSIV_KAYDI_BOZUK_BASKA_ADRES_NOTU : ARSIV_KAYDI_OKUNAMADI_BASKA_ADRES_NOTU) : bozuk ? ARSIV_KAYDI_BOZUK_NOTU : ARSIV_KAYDI_OKUNAMADI_NOTU);
+  }
+  return s;
 }
 
-async function arsivdenKararGetirIc(ab: ArsivBaglami, h: ArsivGetirHedefi, secenek: ArsivGetirSecenegi, notlar: string[]): Promise<ArsivGetirSonucu> {
+async function arsivdenKararGetirIc(ab: ArsivBaglami, h: ArsivGetirHedefi, secenek: ArsivGetirSecenegi, notlar: string[], sogukKayit: { bozuk: boolean }): Promise<ArsivGetirSonucu> {
   const imlecSha = secenek.imlecSha ?? null;
   const imlecli = imlecSha !== null;
   let kismi = false;
@@ -757,7 +772,13 @@ async function arsivdenKararGetirIc(ab: ArsivBaglami, h: ArsivGetirHedefi, secen
       const adaylar = korpus !== null ? [korpus.corpusId] : h.kimlik === null ? [] : belgeNoAdaylari(h.kimlik, h.mahkeme ?? onbellekteki?.mahkeme);
       const kayitlar = (await Promise.all(adaylar.map((id) => sogukKunyeGetir(ab, id)))).filter((k) => k !== null);
       belgeNoBelirsiz = kayitlar.length > 1;
-      return kayitlar.length === 1 ? { corpusId: kayitlar[0]!.corpus_id, kunye: korpusKunyesi(kayitlar[0]!) } : null;
+      if (kayitlar.length !== 1) return null;
+      try {
+        return { corpusId: kayitlar[0]!.corpus_id, kunye: korpusKunyesi(kayitlar[0]!) };
+      } catch (e) {
+        sogukKayit.bozuk = true; // D1 yanıtladı, kayıt okunamıyor: geçici arıza değil
+        throw e;
+      }
     };
     /** Sıcakta bu kimliğin kendi satırı var ya da verilen adresteki kayıt bu kimliği taşıyor. */
     const sicaktaKesin = async (kimlik: string, adres: string): Promise<boolean> => {

@@ -4272,11 +4272,10 @@ describe("kanun atfı", () => {
     expect([sonuc(temiz, 0).kunye_eslesir, temiz.agent_action_hint]).toEqual([true, "auto_proceed"]);
   });
 
-  test("Ö2: tanınmayan fıkra ifadesi (1000. / ikinci / 2 nci / son fıkrası) auto_proceed ve kunye_eslesir:true ALMAZ", async () => {
+  test("Ö2: tanınmayan fıkra ifadesi (1000. / birinci ve ikinci / son fıkrası) auto_proceed ve kunye_eslesir:true ALMAZ", async () => {
     for (const metin of [
       "6698 sayılı Kanun'un 5. maddesinin 1000. fıkrası",
-      "6698 sayılı Kanun'un 5. maddesinin ikinci fıkrası",
-      "6698 sayılı Kanun'un 5. maddesinin 2 nci fıkrası",
+      "6698 sayılı Kanun'un 5. maddesinin birinci ve ikinci fıkraları",
       "6698 sayılı Kanun'un 5. maddesinin son fıkrası",
     ]) {
       const d = yeniDuzen();
@@ -4407,8 +4406,10 @@ describe("kanun atfı", () => {
     kanunDunyasi(t);
     const temiz = gecerli(await kunyeDogrula(t.ctx, { metin: "6698 sayılı Kanun'un 5. ve 6. maddeleri; sözleşmenin 5. maddesi, Yönetmelik m. 7, Teknik Şartname'nin 3. maddesi ve 5. madde" }));
     expect(temiz.sonuclar).toHaveLength(2);
-    expect(temiz.uyari).toEqual([]);
-    expect(temiz.agent_action_hint).toBe("auto_proceed");
+    // Tur 31: adsız «Yönetmelik m. 7» artık sessiz atlanmaz.
+    expect(temiz.uyari).toEqual(["ayiklanamayan_atif_olasi"]);
+    expect(temiz.sorgu_yorumu.notlar.join("\n")).toContain("«adı okunamayan yönetmelik» m. 7");
+    expect(temiz.agent_action_hint).toBe("proceed_with_caveat");
   });
 
   test("E6 eki: «5. maddesi. Ayrıca … 5. ve 99. maddeleri» iki atıftır; listenin devamındaki 99. maddeye «yok» denmez, kanunuyla anılınca denir", async () => {
@@ -4739,7 +4740,7 @@ describe("araç kaydı", () => {
     expect(js["properties"]["atiflar"]).toMatchObject({ type: "array", maxItems: 100 });
     expect(js["required"] ?? []).toEqual([]); // ikisi de isteğe bağlı (en az biri doğrulamada aranır)
     const alternatifler = (js["properties"]["atiflar"]["items"]["oneOf"] ?? js["properties"]["atiflar"]["items"]["anyOf"]) as Record<string, any>[];
-    expect(alternatifler.map((a) => a["properties"]["tur"]["const"]).sort()).toEqual(["kanun", "karar"]);
+    expect(alternatifler.map((a) => a["properties"]["tur"]["const"]).sort()).toEqual(["kanun", "karar", "mevzuat"]);
     delete js["$schema"]; // Ajv2020 draft-07 üst şemasını tanımaz; istemciler tanır
     const ajvSema = ajv.compile(js);
     expect(ajvSema({ metin: "x" })).toBe(true);
@@ -5121,5 +5122,476 @@ describe("toplu çağrının istek payı: yeniden sorma sözü", () => {
       const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: [atifOf(kayit(1))] }));
       expect(yanitsizNotu(z)).toEqual([`yanıt alınamayan atıflar: atif_1 (kaynağın hız sınırı doldu); ${sure} sonra yalnız bunları yeniden sorun`]);
     }
+  });
+});
+
+// ===========================================================================================================================
+// Tur 31: fıkra yazımları, hüküm metni, yönetmelik ve tebliğ atfı (metinler uydurmadır)
+// ===========================================================================================================================
+
+describe("Tur 31: yazıyla ve ekli yazılan tek fıkra çözülür", () => {
+  const METIN = "Madde 12 – (1) Uydurma birinci fıkra.\n(2) Uydurma ikinci fıkra.\n(3) Uydurma üçüncü fıkra.\nMadde 13 – Son hüküm.";
+  const sor = async (metin: string): Promise<{ z: Zarf; fikra: unknown; kunye: unknown }> => {
+    const d = yeniDuzen();
+    d.bekci.yanit("bedesten", "mevzuat_ara", arama([bedestenMevzuat("9999", "9999", "SENTETİK KANUN")])).yanit("bedesten", "mevzuat_metni", async () => belgeYaniti(await belgeUret(METIN)));
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin }));
+    return { z, fikra: (sonuc(z, 0).atif as { fikra?: number }).fikra, kunye: sonuc(z, 0).kunye_eslesir };
+  };
+
+  test.each([
+    ["ikinci fıkrası", 2],
+    ["2 nci fıkrası", 2],
+    ["2'nci fıkrası", 2],
+    ["2. fıkrası", 2],
+    ["(2) numaralı fıkrası", 2],
+    ["II. fıkrası", 2],
+    ["üçüncü fıkrasının (a) bendi", 3],
+  ])("«%s» fıkra olarak sorulur", async (yazim, n) => {
+    const r = await sor(`9999 sayılı Kanunun 12 nci maddesinin ${yazim} uyarınca`);
+    expect([r.fikra, r.kunye]).toEqual([n, true]);
+    expect(r.z.uyari).not.toContain("fikra_duzeyi_desteklenmiyor");
+  });
+
+  test.each(["son fıkrası", "birinci ve ikinci fıkraları", "1. ve 2. fıkraları", "birinci ila üçüncü fıkraları", "ikinci fıkrası ile üçüncü fıkrası", "sondan ikinci fıkrası", "yüzüncü fıkrası"])("«%s» bugünkü gibi çözülmez ve söylenir", async (yazim) => {
+    const r = await sor(`9999 sayılı Kanunun 12 nci maddesinin ${yazim} uyarınca`);
+    expect([r.fikra, r.kunye]).toEqual([undefined, "bilinmiyor"]);
+    expect(r.z.uyari).toContain("fikra_duzeyi_desteklenmiyor");
+  });
+
+  test("yazıyla olmayan fıkra yine uyuşmaz: «dokuzuncu fıkrası» künyeyi tutmaz", async () => {
+    const r = await sor("9999 sayılı Kanunun 12 nci maddesinin dokuzuncu fıkrası");
+    expect([r.fikra, r.kunye]).toEqual([9, false]);
+  });
+});
+
+describe("Tur 31: hükmün metni yanıtta", () => {
+  const UZUN = "Kurum başvuruyu inceler ve sonucunu ilgilisine yazıyla bildirir. ".repeat(30).trim();
+  const METIN = `Madde 1 – (1) Bir.\n(2) İki.\nMadde 2 – ${UZUN}\nMadde 3 – (1) Üç.`;
+  const hukumOf = (z: Zarf, i: number) => sonuc(z, i).hukum;
+  const sor = async (girdi: object, metin = METIN): Promise<Zarf> => {
+    const d = yeniDuzen();
+    d.bekci.yanit("bedesten", "mevzuat_ara", arama([bedestenMevzuat("9999", "9999", "SENTETİK KANUN")])).yanit("bedesten", "mevzuat_metni", async () => belgeYaniti(await belgeUret(metin)));
+    const z = gecerli(await kunyeDogrula(d.ctx, girdi));
+    expect(d.bekci.sayi("bedesten", "mevzuat_metni")).toBe(1); // ek istek yok
+    return z;
+  };
+  const atif = (madde: string, fikra?: number) => ({ tur: "kanun" as const, no: "9999", madde, ...(fikra === undefined ? {} : { fikra }) });
+  const genel = (z: Zarf): string[] => z.sorgu_yorumu.notlar.filter((n) => n.startsWith("hukum"));
+
+  test("fıkra ayrıldıysa fıkranın, ayrılamıyorsa ya da sorulmadıysa maddenin metni; tek genel not", async () => {
+    const z = await sor({ atiflar: [atif("1", 2), atif("1"), atif("1", 7)] });
+    expect([hukumOf(z, 0), hukumOf(z, 1), hukumOf(z, 2)]).toEqual([
+      { metin: "(2) İki.", kapsam: "fikra", kesildi: false },
+      { metin: "Madde 1 – (1) Bir. (2) İki.", kapsam: "madde", kesildi: false },
+      { metin: "Madde 1 – (1) Bir. (2) İki.", kapsam: "madde", kesildi: false },
+    ]);
+    expect(genel(z)).toEqual(["hukum: bulunan hükmün metnidir; araç iddianın doğru olup olmadığına bakmaz, metni iddiayla karşılaştırın"]);
+  });
+
+  test("atıf başına en çok 700 karakter; çağrı toplamı 12.000'i geçmez, kalanlar adıyla söylenir", async () => {
+    const [tek] = [await sor({ atiflar: [atif("2")] })];
+    expect([hukumOf(tek, 0)!.kesildi, hukumOf(tek, 0)!.metin.length <= 700, hukumOf(tek, 0)!.metin.length > 650]).toEqual([true, true, true]);
+    const z = await sor({ atiflar: Array.from({ length: 30 }, () => atif("2")) });
+    const verilen = z.sonuclar.flatMap((_, i) => (hukumOf(z, i) === undefined ? [] : [hukumOf(z, i)!.metin.length]));
+    expect(verilen.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(12_000);
+    expect(verilen.length).toBeGreaterThanOrEqual(17);
+    expect(verilen.length).toBeLessThan(30);
+    const n = genel(z).find((x) => x.startsWith("hukum metni verilmeyen"))!;
+    expect(n).toContain(`atif_${verilen.length + 1}`);
+    expect(n).toContain("atif_30");
+  });
+
+  test("madde bulunmadıysa alan yazılmaz, genel not da yoktur", async () => {
+    const z = await sor({ atiflar: [atif("9")] });
+    expect(hukumOf(z, 0)).toBeUndefined();
+    expect(genel(z)).toEqual([]);
+  });
+
+  test("karar atfında hukum yoktur", async () => {
+    const d = yeniDuzen();
+    const k = kayit(1);
+    dunya(d, { yargitay: [k] });
+    const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: [atifOf(k)] }));
+    expect(sonuc(z, 0).hukum).toBeUndefined();
+  });
+});
+
+describe("Tur 31: yönetmelik ve tebliğ atfı", () => {
+  const AD = "UYDURMA TİCARİ REKLAM VE HAKSIZ TİCARİ UYGULAMALAR YÖNETMELİĞİ";
+  const METNI = "Uydurma Ticari Reklam ve Haksız Ticari Uygulamalar Yönetmeliği m.14/2";
+  const yon = (no: string, ad: string, o: Partial<MevzuatKunye> = {}) => bedestenMevzuat(`9${no}`, no, ad, { tur: "KKY", tertip: "5", tr_uri: null, ...o });
+  const YMETIN = "MADDE 14 – (1) Uydurma birinci fıkra.\n(2) Uydurma ikinci fıkra reklamı düzenler.\nMADDE 15 – (1) Son hüküm (Değişik:RG-24/5/2025-32909).";
+  function dunyaY(d: Duzen, kayitlar: MevzuatKunye[] = [yon("20435", AD)], kanunlar: MevzuatKunye[] = []): void {
+    d.bekci
+      .yanit("bedesten", "mevzuat_ara", (istek) => {
+        const g = istek.govde as { ad?: string; mevzuat_no?: string };
+        const tum = [...kayitlar, ...kanunlar];
+        const uyan = g.ad !== undefined ? tum.filter((k) => k.ad.toLocaleLowerCase("tr").includes(g.ad!.toLocaleLowerCase("tr"))) : tum.filter((k) => k.mevzuat_no === g.mevzuat_no);
+        return arama(uyan);
+      })
+      .yanit("bedesten", "mevzuat_metni", async () => belgeYaniti(await belgeUret(YMETIN)))
+      .yanit("bedesten", "madde_agaci", arama([maddeDugumu("m14", "14", "Madde No: 14"), maddeDugumu("m15", "15", "Madde No: 15")]))
+      .yanit("bedesten", "madde_getir", async () => belgeYaniti(await belgeUret("MADDE 14 – (1) Uydurma birinci fıkra.\n(2) Uydurma ikinci fıkra reklamı düzenler.")));
+  }
+  const yNot = (z: Zarf): string => z.sorgu_yorumu.notlar.filter((n) => n.includes("yönetmelik/tebliğ atfı")).join("\n");
+
+  test("adı tek kayda uyan atıf doğrulanır: madde, fıkra, metin ve bağlantı", async () => {
+    const d = yeniDuzen();
+    dunyaY(d);
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin: `${METNI} uyarınca` }));
+    expect(z.sonuclar).toHaveLength(1);
+    const s = sonuc(z, 0);
+    expect([s.var, s.kunye_eslesir, s.hata_kodu]).toEqual([true, true, null]);
+    expect(s.atif).toMatchObject({ tur: "mevzuat", tr_uri: "tr://yonetmelik/20435/m14", fikra: 2 });
+    expect((s.atif as { metindeki?: string }).metindeki).toBe(METNI);
+    expect(s.hukum).toEqual({ metin: "(2) Uydurma ikinci fıkra reklamı düzenler.", kapsam: "fikra", kesildi: false });
+    expect(z.sorgu_yorumu.notlar.join("\n")).toContain("son değişiklik");
+    expect(z.uyari).not.toContain("ayiklanamayan_atif_olasi");
+    expect(z.sorgu_yorumu.notlar.join("\n")).not.toContain("tanınan atıf bulunamadı");
+    // kendi çıktısı yeniden sorulabilir
+    const z2 = gecerli(await kunyeDogrula(d.ctx, { atiflar: [s.atif] }));
+    expect([sonuc(z2, 0).var, sonuc(z2, 0).kunye_eslesir]).toEqual([true, true]);
+  });
+
+  test("olmayan fıkra uyuşmaz; kanun atfıyla aynı metinde ikisi de sonuçtadır", async () => {
+    const d = yeniDuzen();
+    dunyaY(d, [yon("20435", AD)], [bedestenMevzuat("9999", "9999", "SENTETİK KANUN")]);
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin: `9999 sayılı Kanunun 14. maddesi ile Uydurma Ticari Reklam ve Haksız Ticari Uygulamalar Yönetmeliği'nin 14 üncü maddesinin dokuzuncu fıkrası` }));
+    expect(z.sonuclar).toHaveLength(2);
+    expect((sonuc(z, 0).atif as { tur: string }).tur).toBe("kanun");
+    expect([sonuc(z, 1).var, sonuc(z, 1).kunye_eslesir, sonuc(z, 1).hata_kodu]).toEqual([true, false, "kunye_uyusmaz"]);
+    expect(z.uyari).toContain("olumsuz_bulgu_var");
+  });
+
+  test("ad hiçbir kayda ya da birden çok kayda uyuyorsa hüküm yok, adıyla ve yoluyla söylenir", async () => {
+    const d = yeniDuzen();
+    dunyaY(d, []);
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin: METNI }));
+    expect(z.sonuclar).toHaveLength(0);
+    expect(z.uyari).toContain("ayiklanamayan_atif_olasi");
+    expect(yNot(z)).toContain("Haksız Ticari Uygulamalar Yönetmeliği");
+    expect(yNot(z)).toContain("m. 14/2");
+    expect(yNot(z)).toContain("tr_uri");
+
+    const e = yeniDuzen();
+    dunyaY(e, [yon("111", AD), yon("222", AD)]);
+    const z2 = gecerli(await kunyeDogrula(e.ctx, { metin: METNI }));
+    expect(z2.sonuclar).toHaveLength(0);
+    expect(yNot(z2)).toContain("tr://yonetmelik/111");
+    expect(yNot(z2)).toContain("tr://yonetmelik/222");
+  });
+
+  test("adsız ve «aynı Yönetmelik» anışı sessiz atlanmaz; en çok beş ad yazılır, gerisi sayıyla", async () => {
+    const d = yeniDuzen();
+    dunyaY(d, []);
+    const adlar = ["Alfa", "Beta", "Gama", "Delta", "Epsilon", "Zeta", "Eta"];
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin: `${adlar.map((a) => `Uydurma ${a} Yönetmeliği m. 3.`).join(" ")} Anılan Yönetmeliğin 4. maddesi.` }));
+    const n = yNot(z);
+    expect(n).toContain("Uydurma Epsilon Yönetmeliği");
+    expect(n).not.toContain("Uydurma Zeta Yönetmeliği");
+    expect(n).toContain("3 tane daha");
+  });
+
+  test("atiflar ile tr_uri verilen madde doğrulanır; yönetmelik olmayan adres girdi hatasıdır", async () => {
+    const d = yeniDuzen();
+    dunyaY(d);
+    const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: [{ tur: "mevzuat", tr_uri: "tr://yonetmelik/20435/m14", fikra: 2 }, { tur: "mevzuat", tr_uri: "tr://yonetmelik/20435/m99" }] }));
+    expect([sonuc(z, 0).var, sonuc(z, 0).kunye_eslesir]).toEqual([true, true]);
+    // mevzuat.gov.tr metni okunamadığından yokluk doğrulanamadı: «bakamadım».
+    expect([sonuc(z, 1).var, sonuc(z, 1).hata_kodu]).toEqual(["bilinmiyor", "kaynak_erisilemedi"]);
+    for (const tr_uri of ["tr://kanun/6698/m5", "tr://yonetmelik/20435", "tr://yonetmelik/x"]) {
+      await expect(kunyeDogrula(d.ctx, { atiflar: [{ tur: "mevzuat", tr_uri }] })).rejects.toThrow(GirdiHatasi);
+    }
+  });
+
+  test("çağrı başına en çok 5 ayrı yönetmelik/tebliğ; sonrası butce_asildi", async () => {
+    const d = yeniDuzen();
+    const nolar = ["101", "102", "103", "104", "105", "106"];
+    dunyaY(d, nolar.map((no) => yon(no, `UYDURMA ${no} YÖNETMELİĞİ`)));
+    const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: nolar.map((no) => ({ tur: "mevzuat", tr_uri: `tr://yonetmelik/${no}/m14` })) }));
+    expect(z.sonuclar.map((_, i) => sonuc(z, i).hata_kodu)).toEqual([null, null, null, null, null, "butce_asildi"]);
+  });
+
+  test("tebliğ de aynı yoldan; «tebliğ tarihinden itibaren» tebligat sözü atıf sayılmaz", async () => {
+    const d = yeniDuzen();
+    dunyaY(d, [yon("30", "UYDURMA DOĞRULAMA TEBLİĞİ", { tur: "TEBLIGLER" })]);
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin: "Uydurma Doğrulama Tebliği'nin 14. maddesi" }));
+    expect((sonuc(z, 0).atif as { tr_uri: string }).tr_uri).toBe("tr://teblig/30/m14");
+    const e = yeniDuzen();
+    const z2 = gecerli(await kunyeDogrula(e.ctx, { metin: "Ödeme emrinin tebliğ tarihinden itibaren yedi gün içinde m. 5 uyarınca" }));
+    expect(z2.sorgu_yorumu.notlar.join("\n")).not.toContain("yönetmelik/tebliğ");
+  });
+
+  test("uzun girdide süre: binlerce yönetmelik anışı", async () => {
+    const d = yeniDuzen();
+    dunyaY(d, []);
+    const t = Date.now();
+    await kunyeDogrula(d.ctx, { metin: "Uydurma Yönetmeliği m. 3, ".repeat(1_900) });
+    expect(Date.now() - t).toBeLessThan(5_000);
+  });
+});
+
+// ===========================================================================================================================
+// Tur 31 düzeltme turu 1 (metinler uydurmadır)
+// ===========================================================================================================================
+
+describe("Tur 31 d1: ikinci bir fıkra anılıyorsa tek fıkra okunmaz (C1)", () => {
+  const METIN = "Madde 12 – (1) Bir.\n(2) İki.\n(3) Üç.\nMadde 13 – (1) Bir.\n(2) İki.\n(3) Üç.";
+  const sor = async (metin: string): Promise<Zarf> => {
+    const d = yeniDuzen();
+    d.bekci.yanit("bedesten", "mevzuat_ara", arama([bedestenMevzuat("9999", "9999", "SENTETİK KANUN")])).yanit("bedesten", "mevzuat_metni", async () => belgeYaniti(await belgeUret(METIN)));
+    return gecerli(await kunyeDogrula(d.ctx, { metin }));
+  };
+  const fikralar = (z: Zarf): unknown[] => z.sonuclar.map((s, i) => [(sonuc(z, i).atif as { madde: string }).madde, (sonuc(z, i).atif as { fikra?: number }).fikra, sonuc(z, i).kunye_eslesir]);
+
+  test.each([
+    "ikinci fıkrasının (a) bendi ve dokuzuncu fıkrası",
+    "ikinci fıkrası ile (3) numaralı fıkrası",
+    "2 nci fıkrası ile (3) numaralı fıkrası",
+    "ikinci fıkrası ile dördüncü ve beşinci fıkraları",
+    "ikinci fıkrası ile aynı maddenin üçüncü fıkrası",
+    "ikinci fıkrası; üçüncü fıkrası",
+    "2. fıkrası ile 3. fıkrası",
+  ])("«%s»", async (yazim) => {
+    const z = await sor(`9999 sayılı Kanunun 12. maddesinin ${yazim}`);
+    expect(fikralar(z)).toEqual([["12", undefined, "bilinmiyor"]]);
+    expect(z.uyari).toContain("fikra_duzeyi_desteklenmiyor");
+    expect(z.agent_action_hint).toBe("proceed_with_caveat");
+  });
+
+  test("«12/2. maddesi, üçüncü fıkrası» çelişir: çözülmez", async () => {
+    const z = await sor("9999 sayılı Kanunun 12/2. maddesi, üçüncü fıkrası");
+    expect(fikralar(z)).toEqual([["12", undefined, "bilinmiyor"]]);
+  });
+
+  test("ayrı maddelerin fıkraları ayrı atıf olarak çözülmeye devam eder", async () => {
+    const z = await sor("9999 sayılı Kanunun 12. maddesinin ikinci fıkrası ile 13. maddesinin üçüncü fıkrası");
+    expect(fikralar(z)).toEqual([["12", 2, true], ["13", 3, true]]);
+    const z2 = await sor("9999 sayılı Kanunun 12. maddesinin ikinci fıkrası uygulanır. Üçüncü fıkra ise ayrıdır.");
+    expect(fikralar(z2)).toEqual([["12", 2, true]]);
+  });
+
+  test.each(["l fıkrası", "i fıkrası", "ı fıkrası", "V fıkrası"])("noktasız tek harf Roma rakamı sayılmaz: «%s» (I1)", async (yazim) => {
+    const z = await sor(`9999 sayılı Kanunun 12. maddesinin ${yazim}`);
+    expect(fikralar(z)).toEqual([["12", undefined, "bilinmiyor"]]);
+    expect(z.uyari).not.toContain("olumsuz_bulgu_var");
+  });
+});
+
+test("Tur 31 d1: kaldırılmış kanunda alinti gibi hukum da yazılmaz (I2)", async () => {
+  const d = yeniDuzen();
+  d.bekci
+    .yanit("bedesten", "mevzuat_ara", arama([bedestenMevzuat("335335", "818", "BORÇLAR KANUNUNUN YÜRÜRLÜKTEN KALDIRILMIŞ HÜKÜMLERİ", { tur: "MULGA", tr_uri: null })]))
+    .yanit("bedesten", "mevzuat_metni", async () => belgeYaniti(await belgeUret("Madde 41 – (Değişik fıkra) Eski parça metni.\nMadde 42 – Sentetik hüküm.")));
+  const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: [{ tur: "kanun", no: "818", madde: "41" }] }));
+  expect([sonuc(z, 0).var, sonuc(z, 0).yururlukte, sonuc(z, 0).alinti, sonuc(z, 0).hukum]).toEqual([true, "mulga", undefined, undefined]);
+});
+
+describe("Tur 31 d1: yönetmelik atfında kuşkuda hüküm verilmez", () => {
+  const yon = (no: string, ad: string, o: Partial<MevzuatKunye> = {}) => bedestenMevzuat(`9${no}`, no, ad, { tur: "KKY", tertip: "5", tr_uri: null, ...o });
+  const DISIPLIN = yon("111", "PERSONEL DİSİPLİN YÖNETMELİĞİ");
+  const YMETIN = "MADDE 14 – (1) Birinci fıkra.\n(2) İkinci fıkra (Değişik:RG-24/5/2025-32909).\nMADDE 15 – (1) Son hüküm.";
+  function dunyaD(d: Duzen, kayitlar: MevzuatKunye[], o: { toplam?: number } = {}): void {
+    d.bekci
+      .yanit("bedesten", "mevzuat_ara", (istek) => {
+        const g = istek.govde as { ad?: string; mevzuat_no?: string };
+        const uyan = g.ad !== undefined ? kayitlar.filter((k) => k.ad.toLocaleLowerCase("tr").includes(g.ad!.toLocaleLowerCase("tr"))) : kayitlar.filter((k) => k.mevzuat_no === g.mevzuat_no);
+        return arama(uyan, g.ad !== undefined ? (o.toplam ?? uyan.length) : uyan.length);
+      })
+      .yanit("bedesten", "mevzuat_metni", async () => belgeYaniti(await belgeUret(YMETIN)));
+  }
+  const notlar = (z: Zarf): string => z.sorgu_yorumu.notlar.join("\n");
+
+  test.each([
+    "Uydurma Merkez Bankası'nın Disiplin Yönetmeliği m. 14",
+    "Uydurma merkez bankanın Personel Disiplin Yönetmeliği m. 14",
+    "Kurumda uygulanan T.C. Personel Disiplin Yönetmeliği m. 14",
+  ])("adın başı belirsizse doğrulanmaz (C2a): %s", async (metin) => {
+    const d = yeniDuzen();
+    dunyaD(d, [DISIPLIN]);
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin }));
+    expect(z.sonuclar).toHaveLength(0);
+    expect(notlar(z)).toContain("adın başı belirsiz");
+    expect(z.uyari).toContain("ayiklanamayan_atif_olasi");
+  });
+
+  test.each([
+    "Personel Disiplin Yönetmeliği m. 14",
+    "Borçlu hakkında uyarınca Personel Disiplin Yönetmeliği m. 14",
+    "9999 sayılı Personel Disiplin Yönetmeliği m. 14",
+    "İşlem yapıldı. Personel Disiplin Yönetmeliği m. 14",
+  ])("doğal sınırda adın başı bellidir: %s", async (metin) => {
+    const d = yeniDuzen();
+    dunyaD(d, [DISIPLIN]);
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin }));
+    expect(z.sonuclar).toHaveLength(1);
+    expect(sonuc(z, 0).var).toBe(true);
+  });
+
+  test.each([
+    ["tek eşleşmeli", [DISIPLIN]],
+    ["eşleşmesiz", []],
+  ])("arama sayfası kesikse «tek» de «bulunamadı» da denmez (C2b): %s", async (_ad, kayitlar) => {
+    const d = yeniDuzen();
+    dunyaD(d, kayitlar, { toplam: 640 });
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin: "Personel Disiplin Yönetmeliği m. 14" }));
+    expect([z.durum, z.sonuclar.length]).toEqual(["kaynak_erisilemedi", 0]);
+    expect(notlar(z)).toContain("bakılamadı");
+    expect(notlar(z)).not.toContain("tek kayıt bulunamadı");
+  });
+
+  test("ad araması hata verirse zarf sonuc_yok demez (Minor 1)", async () => {
+    const d = yeniDuzen();
+    d.bekci.yanit("bedesten", "mevzuat_ara", hata("http_503"));
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin: "Personel Disiplin Yönetmeliği m. 14" }));
+    expect([z.durum, z.sebep]).toEqual(["kaynak_erisilemedi", "http_503"]);
+    expect(notlar(z)).toContain("kaynağa bakılamadı");
+  });
+
+  test("madde listesinden gelen metinde olmayan fıkraya «yok» denmez (I3)", async () => {
+    const d = yeniDuzen();
+    d.bekci
+      .yanit("bedesten", "mevzuat_ara", arama([DISIPLIN]))
+      .yanit("bedesten", "mevzuat_metni", hata("http_503"))
+      .yanit("bedesten", "madde_agaci", arama([maddeDugumu("m14", "14", "Madde No: 14")]))
+      .yanit("bedesten", "madde_getir", async () => belgeYaniti(await belgeUret("MADDE 14 – (1) Birinci fıkra.\n(2) İkinci fıkra.")));
+    const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: [{ tur: "mevzuat", tr_uri: "tr://yonetmelik/111/m14", fikra: 3 }] }));
+    expect([sonuc(z, 0).var, sonuc(z, 0).kunye_eslesir, sonuc(z, 0).hata_kodu]).toEqual([true, "bilinmiyor", null]);
+    expect(z.uyari).not.toContain("olumsuz_bulgu_var");
+    expect(notlar(z)).toContain("madde listesinden");
+  });
+
+  test("geçersiz fıkra işareti aynı maddenin geçerli anışıyla ezilmez (güvenlik 2)", async () => {
+    const d = yeniDuzen();
+    dunyaD(d, [DISIPLIN]);
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin: "Personel Disiplin Yönetmeliği'nin 14. maddesinin son fıkrası. Personel Disiplin Yönetmeliği m. 14." }));
+    expect(z.sonuclar).toHaveLength(1);
+    expect([sonuc(z, 0).kunye_eslesir, z.uyari.includes("fikra_duzeyi_desteklenmiyor")]).toEqual(["bilinmiyor", true]);
+  });
+
+  test("açık atıfla çakışan metin atfının geçersiz fıkrası açık atfa da işlenir (güvenlik 2)", async () => {
+    const d = yeniDuzen();
+    dunyaD(d, [DISIPLIN]);
+    const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: [{ tur: "mevzuat", tr_uri: "tr://yonetmelik/111/m14" }], metin: "Personel Disiplin Yönetmeliği'nin 14. maddesinin son fıkrası" }));
+    expect(z.sonuclar).toHaveLength(1);
+    expect([sonuc(z, 0).kunye_eslesir, z.uyari.includes("fikra_duzeyi_desteklenmiyor")]).toEqual(["bilinmiyor", true]);
+    expect(notlar(z)).toContain("atif_1: metindeki fıkra");
+  });
+
+  test("100'den fazla tekil yönetmelik atfı sessizce kesilmez (güvenlik 3)", async () => {
+    const d = yeniDuzen();
+    dunyaD(d, []);
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin: Array.from({ length: 105 }, (_, i) => `Personel Disiplin Yönetmeliği m. ${i + 1}.`).join(" ") }));
+    expect(z.uyari).toContain("sonuc_tavani_kesildi");
+    expect(notlar(z)).toContain("100'den fazla tekil yönetmelik/tebliğ atfı");
+  });
+
+  test("metindeki sözü adın gerçek başından alır (Minor 3)", async () => {
+    const d = yeniDuzen();
+    dunyaD(d, [yon("222", "TİCARİ İLETİŞİM VE TİCARİ ELEKTRONİK İLETİLER HAKKINDA YÖNETMELİK")]);
+    const metin = "Ticari İletişim ve Ticari Elektronik İletiler Hakkında Yönetmelik m. 14/2";
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin }));
+    expect((sonuc(z, 0).atif as { metindeki?: string }).metindeki).toBe(metin);
+  });
+});
+
+describe("Tur 31 d2: aşırı temkin daraltıldı", () => {
+  const yon = (no: string, ad: string) => bedestenMevzuat(`9${no}`, no, ad, { tur: "KKY", tertip: "5", tr_uri: null });
+  const METIN = "MADDE 14 – (1) Birinci fıkra.\n(2) İkinci fıkra.\n(3) Üçüncü fıkra.";
+  function dunya2(d: Duzen, kayitlar: MevzuatKunye[], aranan: string[] = []): void {
+    d.bekci
+      .yanit("bedesten", "mevzuat_ara", (istek) => {
+        const g = istek.govde as { ad?: string; mevzuat_no?: string };
+        if (g.ad !== undefined) aranan.push(g.ad);
+        const uyan = g.ad !== undefined ? kayitlar.filter((k) => k.ad.toLocaleLowerCase("tr").includes(g.ad!.toLocaleLowerCase("tr"))) : kayitlar.filter((k) => k.mevzuat_no === g.mevzuat_no);
+        return arama(uyan);
+      })
+      .yanit("bedesten", "mevzuat_metni", async () => belgeYaniti(await belgeUret(METIN)));
+  }
+  const notlar = (z: Zarf): string => z.sorgu_yorumu.notlar.join("\n");
+  const YETIKET = yon("222", "FİYAT ETİKETİ YÖNETMELİĞİ");
+
+  test("cümle başı sözü ada yapışınca bir kez daha ilk sözsüz aranır", async () => {
+    const d = yeniDuzen();
+    const aranan: string[] = [];
+    dunya2(d, [YETIKET], aranan);
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin: "Mahkemece Fiyat Etiketi Yönetmeliği m. 14 hükmü" }));
+    expect(z.sonuclar).toHaveLength(1);
+    expect((sonuc(z, 0).atif as { metindeki?: string }).metindeki).toBe("Fiyat Etiketi Yönetmeliği m. 14");
+    expect(aranan).toEqual(["Mahkemece Fiyat Etiketi Yönetmeliği", "Fiyat Etiketi Yönetmeliği"]);
+    expect(notlar(z)).toContain("ilk söz (“Mahkemece”) ada ait sayılmadı");
+  });
+
+  test("adından bulunan yönetmelik resmî adı, adresi ve gazetesiyle söylenir: adaşı kastedilmiş olabilir", async () => {
+    const d = yeniDuzen();
+    dunya2(d, [YETIKET]);
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin: "Somut olayda Fiyat Etiketi Yönetmeliği m. 14" }));
+    expect(notlar(z)).toMatch(/atif_1: adından bulundu: «FİYAT ETİKETİ YÖNETMELİĞİ» \(tr:\/\/yonetmelik\/222, RG [^)]+\); başka kurumun ya da eski bir metnin adı da bu olabilir: kastedilen bu değilse tr_uri ile sorun/u);
+    expect(z.agent_action_hint).not.toBe("auto_proceed");
+    // Adresiyle sorulan atıfta kuşku yoktur
+    const acik = gecerli(await kunyeDogrula(d.ctx, { atiflar: [{ tur: "mevzuat", tr_uri: "tr://yonetmelik/222/m14" }] }));
+    expect(notlar(acik)).not.toContain("adından bulundu");
+  });
+
+  test("ikinci arama da bulamazsa «bulunamadı» notu kalır; üçüncü arama yapılmaz", async () => {
+    const d = yeniDuzen();
+    const aranan: string[] = [];
+    dunya2(d, [], aranan);
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin: "Mahkemece Konut Finansmanı Yönetmeliği m. 14" }));
+    expect(z.sonuclar).toHaveLength(0);
+    expect(aranan).toHaveLength(2);
+    expect(notlar(z)).toContain("bu adla tek kayıt bulunamadı");
+  });
+
+  test.each([
+    "Disiplin Yönetmeliği m. 14",
+    "Uydurma kurum personeli için Disiplin Yönetmeliği m. 14",
+    "Uydurma okulda uygulanan Disiplin Yönetmeliği m. 14",
+  ])("tek içerik sözlü ad hüküm almaz: %s", async (metin) => {
+    const d = yeniDuzen();
+    dunya2(d, [yon("111", "DİSİPLİN YÖNETMELİĞİ")]);
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin }));
+    expect(z.sonuclar).toHaveLength(0);
+    expect(notlar(z)).toContain("ad çok genel: kurumuyla yazın ya da tr_uri verin");
+  });
+
+  test("ilk söz atılınca ad tek içerik sözlü kalıyorsa ikinci arama yapılmaz, hüküm verilmez", async () => {
+    const d = yeniDuzen();
+    const aranan: string[] = [];
+    dunya2(d, [yon("111", "DİSİPLİN YÖNETMELİĞİ")], aranan);
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin: "Bakanlığın Disiplin Yönetmeliği m. 14" }));
+    expect([z.sonuclar.length, aranan]).toEqual([0, ["Bakanlığın Disiplin Yönetmeliği"]]);
+  });
+
+  test.each([
+    ["Üniversitenin Lisans Sınav Yönetmeliği m. 14", "Üniversitenin Lisans Sınav Yönetmeliği"],
+    ["Bakanlığın Fiyat Etiketi Yönetmeliği m. 14", "Bakanlığın Fiyat Etiketi Yönetmeliği"],
+    ["Ayrıca Üniversitenin Lisans Sınav Yönetmeliği m. 14", "Üniversitenin Lisans Sınav Yönetmeliği"],
+  ])("cümle başındaki tamlayan atılıp yeniden aranmaz: %s", async (metin, ad) => {
+    const d = yeniDuzen();
+    const aranan: string[] = [];
+    dunya2(d, [YETIKET, yon("333", "LİSANS SINAV YÖNETMELİĞİ")], aranan);
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin }));
+    expect([z.sonuclar.length, aranan]).toEqual([0, [ad]]);
+    expect(notlar(z)).toContain("bu adla tek kayıt bulunamadı");
+  });
+
+  test("ad içindeki tamlayan ikinci aramayı engellemez", async () => {
+    const d = yeniDuzen();
+    const aranan: string[] = [];
+    dunya2(d, [], aranan);
+    gecerli(await kunyeDogrula(d.ctx, { metin: "Mahkemece Kurumun Teşkilat Yönetmeliği m. 14" }));
+    expect(aranan).toEqual(["Mahkemece Kurumun Teşkilat Yönetmeliği", "Kurumun Teşkilat Yönetmeliği"]);
+  });
+
+  test("kesik arama sayfası bedesten'i «erisilemedi» göstermez (M1)", async () => {
+    const d = yeniDuzen();
+    d.bekci
+      .yanit("bedesten", "mevzuat_ara", (istek) => ((istek.govde as { ad?: string }).ad !== undefined ? arama([YETIKET], 640) : arama([bedestenMevzuat("1", "9999", "SENTETİK KANUN")])))
+      .yanit("bedesten", "mevzuat_metni", async () => belgeYaniti(await belgeUret(METIN.replace("MADDE 14", "Madde 14"))));
+    const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: [{ tur: "kanun", no: "9999", madde: "14" }], metin: "Fiyat Etiketi Yönetmeliği m. 14" }));
+    expect(z.sonuclar).toHaveLength(1);
+    expect(z.kaynaklar_durumu.filter((k) => k.durum !== "tamam")).toEqual([]);
+    expect(notlar(z)).toContain("arama sayfası kesik");
   });
 });

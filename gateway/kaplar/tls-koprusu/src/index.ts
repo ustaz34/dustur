@@ -7,7 +7,7 @@
 //   GET  /saglik  → Worker ayakta (Container'ı BAŞLATMAZ)
 //
 // İstek önce burada doğrulanır (ana makine izin listesi, UA, başlıklar): geçersiz istek Container'ı uyandırıp faturalandırmaz. Asıl doğrulama Container içinde yinelenir.
-// Tek Durable Object örneği ("tekil") tek Container örneğini yönetir (Worker yalnız bu adlı örneğe gider; wrangler DO-yönetimli Container'da `max_instances` kabul etmez); boşta 2 dakika sonra durur (soğuk başlatma ~9 sn: kapının 20 sn sınırı içinde kalır).
+// Tek Durable Object örneği ("tekil") tek Container örneğini yönetir (Worker yalnız bu adlı örneğe gider; wrangler DO-yönetimli Container'da `max_instances` kabul etmez); boşta 2 dakika sonra durur (soğuk başlatma ~9 sn: kapının köprülü kaynağa tanıdığı 30 sn içinde kalır).
 // Soğuk başlangıç penceresindeki (30 sn) `baglanti` hatası `isinma` (503) olur: kapıda kaynak devresi açmaz (ortak/dogrulama.mjs `isinmaHatasiMi`).
 
 import { DurableObject } from "cloudflare:workers";
@@ -16,7 +16,7 @@ import { HATA_DURUMLARI, ISTEK_GOVDE_AZAMI_BAYT, hataGovdesi, isinmaHatasiMi, is
 
 const PORT = 8080;
 const BOSTA_MS = 2 * 60 * 1000;
-/** Container'ın `/health` yanıtını verene kadar en çok bekleme (kapı 20 sn'de vazgeçer; bu süre ondan kısa tutulur). */
+/** Container'ın `/health` yanıtını verene kadar en çok bekleme (kapı 30 sn'de vazgeçer, `toplu_sorgu` içinde 20 sn'de; bu süre ikisinden de kısa tutulur). */
 const HAZIR_BEKLEME_MS = 14_000;
 const DENEME_ARASI_MS = 250;
 const TEK_ORNEK = "tekil";

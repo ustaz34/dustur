@@ -1057,7 +1057,9 @@ test("tekli_yanit_degismez: yalnız ayrıntıda dönen söz ipucunu değiştirme
   // Ayrıntı bu maddeyi ihtiyata alır; araç yanıtı bugünkü gibi temizdir.
   const zarf = await kunyeDogrula(kanunlar(duzen(), YALNIZ_AGACTA).ctx, { atiflar: [madde("5")] });
   const temiz = await kunyeDogrula(kanunlar(duzen(), KANUN).ctx, { atiflar: [madde("5")] });
-  expect([zarf.agent_action_hint, zarf.uyari, zarf.sorgu_yorumu]).toEqual(["auto_proceed", [], temiz.sorgu_yorumu]);
+  // Tur 31: metni okunan maddede ayrıca tek `hukum` notu düşer; yalnız ağaçta bulunanda metin de not da yoktur.
+  const notlar = temiz.sorgu_yorumu.notlar.filter((n) => !n.startsWith("hukum: "));
+  expect([zarf.agent_action_hint, zarf.uyari, zarf.sorgu_yorumu]).toEqual(["auto_proceed", [], { ...temiz.sorgu_yorumu, notlar }]);
 });
 
 test("tekli_yanit_degismez", async () => {

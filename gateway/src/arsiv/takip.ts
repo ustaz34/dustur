@@ -139,11 +139,12 @@ import { atifYerleri, ATIF_AZAMI, atiflariCikar, baslikAnahtari, degisiklikMi, k
 import { manifestler as paketliManifestler } from "../manifestler";
 import { HEDEF_TUR_KODLARI, hedefTuruMu, type MevzuatHedefTuru } from "../mevzuat-turleri";
 import { sha256Hex } from "../ozet";
-import { AramaSonucu, Belge, istanbulZamani, MevzuatKunye, RGKalemi, type CagriSonucu } from "../tipler";
+import { AramaSonucu, Belge, istanbulZamani, MevzuatKunye, RGKalemi, type CagriSonucu, type KaynakSonucu, type Sebep } from "../tipler";
 import { trKucuk } from "../turkce";
 import { arsivBaglami, type ArsivBaglami } from "./baglam";
 import { arsivdekiKalir, arsivKaydi, type ArsivKaydi } from "./eski-metin";
 import { butceyle } from "./karar-kolu";
+import { rgSayfasiYaz } from "./rg-dizini";
 import { eskiSeriKanunuMu, GUNCEL_KANUN_TERTIPLERI, guncelKanunTertibiMi, kanunKimligiYazilabilir } from "./kanun-seri";
 import { kotaEkle } from "./kota";
 import { hamYazVeKuyrukla } from "./kuyruk";
@@ -845,6 +846,7 @@ async function fihristOku(c: Calisma, gun: string, mukerrer: number | null): Pro
   const r = await cagir(c, "resmi_gazete", "fihrist", mukerrer === null ? { gun } : { gun, mukerrer });
   if (r.tamam || ICERIK_SEBEPLERI.has(r.sebep)) sayaciSil(c, sayfaAnahtari(gun, mukerrer)); // sayfa yanıt veriyor
   if (!r.tamam) {
+    await rgDizinine(c, gun, mukerrer, { kaynak: "resmi_gazete", tamam: false, sebep: r.sebep as Sebep, ...(r.ayrinti === null ? {} : { ayrinti: r.ayrinti }) });
     if (mukerrer === null && r.sebep === "ayristirma" && r.ayrinti?.startsWith(YALNIZ_MUKERRER_ONEKI) === true) {
       return { durum: "yalniz_mukerrer", mukerrerler: sayiListesi(r.ayrinti.slice(YALNIZ_MUKERRER_ONEKI.length)) };
     }
@@ -858,10 +860,21 @@ async function fihristOku(c: Calisma, gun: string, mukerrer: number | null): Pro
     c.rgDurdu = true;
     return { durum: "okunamadi" };
   }
+  const { toplam, uyarilar, okunamayan_satir } = arama.data;
+  await rgDizinine(c, gun, mukerrer, { kaynak: "resmi_gazete", tamam: true, ogeler: arama.data.ogeler, toplam, uyarilar, ...(okunamayan_satir === undefined ? {} : { okunamayan_satir }) });
   const ogeler = arama.data.ogeler.filter((o): o is RGKalemi => o.tip === "rg");
   if (arama.data.uyarilar.includes("sonuc_tavani_kesildi")) uyar(c, "takip_sonuc_tavani_kesildi");
   const mukerrerler = arama.data.uyarilar.filter((u) => u.startsWith(MUKERRER_UYARI_ONEKI)).flatMap((u) => sayiListesi(u.slice(MUKERRER_UYARI_ONEKI.length)));
   return { durum: "tamam", ogeler, mukerrerler, eksik: arama.data.okunamayan_satir ?? 0 };
+}
+
+/** Okunan sayfa yönetmelik ve tebliğ dizinine de yazılır (`rg-dizini.ts`). Dizinin hatası takibi bozmaz: gün orada bakılmamış kalır. */
+async function rgDizinine(c: Calisma, gun: string, mukerrer: number | null, parca: KaynakSonucu): Promise<void> {
+  try {
+    await rgSayfasiYaz(c.ab.env.ARSIV_SICAK, gun, mukerrer, parca, c.simdi);
+  } catch {
+    uyar(c, "takip_rg_dizini_yazilamadi");
+  }
 }
 
 /** `sira = 0` günün bütün PDF'idir, kalem değildir. */

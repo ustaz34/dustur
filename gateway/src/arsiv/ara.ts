@@ -595,7 +595,7 @@ const SICAK_ESAS_SQL = `WITH RECURSIVE a(alt, ust) AS (SELECT json_extract(value
 const SICAK_KARAR_SQL = `SELECT b.kimlik AS kimlik FROM json_each(?1) a CROSS JOIN belge b ON b.kimlik >= json_extract(a.value, '$[0]') AND b.kimlik < json_extract(a.value, '$[1]') WHERE b.kimlik GLOB '*/' || ?2`;
 
 /**
- * Esas (yoksa karar) numarasını adresinde taşıyan sıcak kararların kimlikleri; öbür süzgeçler çağıranındır. Adresi üretilemeyen karar (dairesi ya da karar numarası yazılmamış, genel kurulun daireli esası) bulunamaz.
+ * Esas (yoksa karar) numarasını adresinde taşıyan sıcak kararların kimlikleri; öbür süzgeçler çağıranındır. Adresi üretilemeyen karar (dairesi ya da karar numarası yazılmamış, eskiden kimliğiyle yazılmış daireli genel kurul kaydı) bulunamaz.
  * @throws OkumaKotasiDolu okuma hakkı dolu; D1 hataları olduğu gibi yayılır.
  * @internal
  */

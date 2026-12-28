@@ -33,7 +33,7 @@
 //   doğrulanır ve `YYYY-AA-GG` metni olarak kalır (adaptör `ortak.ts` `tarihCoz` ile kendi tipine çevirir).
 //
 // PDF.js ayrıştırması (`pdf.ts`) iptal EDİLEMEZ: 45 sn yarışı kaybolan çağrının arka plandaki işi sürer (sonucu atılır, reddi yutulur). Aynısı
-// `AbortSignal` yok sayan her adaptör için geçerlidir; istemcinin kendi istek sınırı (20 sn; Uyuşmazlık aramasında 35 sn) ve hız aralığı bu işi yine sınırlar.
+// `AbortSignal` yok sayan her adaptör için geçerlidir; istemcinin kendi istek sınırı (20 sn; Uyuşmazlık aramasında 35, köprülü kaynakta 30 sn) ve hız aralığı bu işi yine sınırlar.
 //
 // Günlük (Python `servis.py` `_Koruma._yaz` alanları): çağrı başına tek satır `{zaman, kova, kaynak, islem, olay: "cevap", durum: "ok" | "hata", sebep?,
 // istisna?, sure_ms}`. Sorgu, gövde, `ayrinti` ve istisna iletisi hiçbir koşulda yazılmaz; `istisna` yalnız sınıf adıdır.
@@ -47,11 +47,11 @@ import { AdaptorHatasi } from "./hata";
 import { KaynakIstemcisi, uaOlustur, type IstemciManifesti } from "./istemci";
 import { adaptorBul, type Adaptor, type AdaptorIslemi } from "./kayit";
 import { kanaryaGovdeleri, oGunYokMu, yinelemeSirasi } from "./kanarya-govdesi";
-import { kopruBaglamasi, kopruFetch } from "./kopru";
+import { KOPRU_ISTEK_SINIRI_MS, kopruBaglamasi, kopruFetch } from "./kopru";
 
 /**
  * Bir adaptör çağrısının (kova beklemesi, tüm kaynak istekleri ve yerel işleme dahil) toplam süre sınırı (`servis.py` `ISLEM_ZAMAN_ASIMI_SN`).
- * `KaynakIstemcisi`'nin tek istek sınırı 20 sn'dir (adaptör tek istekte başkasını verebilir); çok istekli işlemler bunu aşabilir.
+ * `KaynakIstemcisi`'nin tek istek sınırı 20 sn'dir (köprülü kaynakta `KOPRU_ISTEK_SINIRI_MS`; adaptör tek istekte başkasını verebilir); çok istekli işlemler bunu aşabilir.
  */
 export const ISLEM_ZAMAN_ASIMI_MS = 45_000;
 
@@ -78,7 +78,7 @@ export type CagirManifestleri = { readonly kaynaklar: Readonly<Record<string, Ca
 export type CagirSecenekleri = {
   /** Yalnız testler içindir; üretimde 45 sn (`ISLEM_ZAMAN_ASIMI_MS`). */
   zamanAsimiMs?: number;
-  /** Adaptörün tek isteğe verdiği uzun süre yok sayılır (toplu çağrı: `toplu/pay.ts`). */
+  /** Adaptörün tek isteğe verdiği ve köprülü kaynağın uzun süresi yok sayılır: hiçbir istek 20 sn'yi aşmaz (toplu çağrı: `toplu/pay.ts`). */
   kisaSure?: boolean;
   /**
    * Kaynak istekleri için `fetch` (testler sahte verir; verilmezse Workers `fetch`'i, `egress: kap` kaynaklarda köprü bağlaması). Her `fetchFn` kendi istemci
@@ -131,6 +131,7 @@ function istemciAl(env: Env, kaynak: string, manifest: CagirManifesti, fetchFn: 
   const ua = uaOlustur(env.UA_ILETISIM);
   let harita = istemciler;
   let kullanilacak = fetchFn;
+  let zamanAsimiMs: number | undefined;
   if (fetchFn !== undefined) {
     let ozel = ozelIstemciler.get(fetchFn);
     if (ozel === undefined) ozelIstemciler.set(fetchFn, (ozel = new Map()));
@@ -143,11 +144,12 @@ function istemciAl(env: Env, kaynak: string, manifest: CagirManifesti, fetchFn: 
     if (ozel === undefined) kopruIstemcileri.set(baglama, (ozel = new Map()));
     harita = ozel;
     kullanilacak = kopruFetch(baglama, { devreKesiciSn: manifest.devre_kesici_sn });
+    zamanAsimiMs = KOPRU_ISTEK_SINIRI_MS;
   }
   const mevcut = harita.get(kaynak);
   if (mevcut !== undefined && mevcut.ua === ua && mevcut.manifest === manifest) return mevcut;
   void mevcut?.kapat();
-  const yeni = new KaynakIstemcisi(manifest, ua, kullanilacak === undefined ? {} : { fetchFn: kullanilacak });
+  const yeni = new KaynakIstemcisi(manifest, ua, { ...(kullanilacak === undefined ? {} : { fetchFn: kullanilacak }), ...(zamanAsimiMs === undefined ? {} : { zamanAsimiMs }) });
   harita.set(kaynak, yeni);
   return yeni;
 }

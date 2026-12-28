@@ -1,0 +1,39 @@
+{
+  "durum": "sonuc_var",
+  "sebep": null,
+  "uyari": ["hukuki_gorus_degildir"],
+  "kaynak": "hesap",
+  "kaynaklar_durumu": [
+    { "kaynak": "hesap", "durum": "tamam" }
+  ],
+  "sorgu": { "tutar": 50000, "tutar_yili": 2024, "yil": 2025 },
+  "sorgu_yorumu": { "terimler": null, "maddeler": null, "notlar": ["Örnek not (SENTETİK TEST KAYDI)."] },
+  "toplam": 1,
+  "kapsam_notu": null,
+  "sonuclar": [
+    {
+      "tip": "ceza_tutari",
+      "kanun_no": null,
+      "yil": 2025,
+      "resmi_teblig": null,
+      "tutarlar": [
+        {
+          "ad": "verilen tutar",
+          "alt": null,
+          "ust": null,
+          "tek": 71965,
+          "tutar_yili": 2024,
+          "adimlar": [{ "oran_yili": 2024, "oran": 43.93, "dayanak": "tr://teblig/41075", "alt": null, "ust": null, "tek": 71965 }]
+        }
+      ],
+      "kural": { "metin": "Örnek alıntı metni (sentetik).", "tr_uri": "tr://kanun/5326/m17" },
+      "uyarilar": ["Örnek uyarı."],
+      "validity_signal": null,
+      "bayatlik": null,
+      "consensus_signal": null
+    }
+  ],
+  "belgeler": [],
+  "agent_action_hint": "proceed_with_caveat",
+  "olcum_zamani": "2026-12-29T10:00:00+03:00"
+}

@@ -20,6 +20,7 @@ import {
   KVKK_SIRA_NOTU,
   KVKK_TARIH_NOTU,
   KVKK_TOPLAM_NOTU,
+  KVKK_YANITSIZ_NOTU,
   kisaSozler,
   kurumKarariAra,
   kurumKarariAraDetay,
@@ -305,14 +306,43 @@ describe("kurum_karari_ara (kvkk)", () => {
     }
   });
 
-  test("kurum_adi_buyuk_kucuk_harf_duyarli_kvkk_baglanmasi_digerlerini_etkilemez", async () => {
+  // Tur 31: tam ad, harf büyüklüğü ve Türkçe harf farkı kabul edilir; eşleme kapalı tablodur.
+  test("kurum_adinin_tam_ve_buyuk_harfli_yazimi_kvkk_ye_baglanir_ve_notta_soylenir", async () => {
+    for (const kurum of ["KVKK", "Kvkk", " kvkk", "Kişisel Verileri Koruma Kurulu"]) {
+      const d = duzen();
+      d.bekci.yanit("kvkk", "ara", arama([kunyeOgesi(2024, 2196, "2024-12-26")]));
+      const z = zarfOku(await kurumKarariAra({ kurum }, d.baglam));
+      expect([z.durum, z.kaynak, z.sorgu], kurum).toEqual(["sonuc_var", "kvkk", { kurum }]);
+      expect(z.sorgu_yorumu.notlar, kurum).toContain(`kurum: «${kurum.trim()}» → kvkk`);
+    }
+  });
+
+  test("kvkk_kisa_adiyla_yazilinca_esleme_notu_yoktur", async () => {
     const d = duzen();
-    for (const kurum of ["KVKK", "Kvkk", "kvkk ", " kvkk", "kvk"]) {
+    d.bekci.yanit("kvkk", "ara", arama([kunyeOgesi(2024, 2196, "2024-12-26")]));
+    const z = zarfOku(await kurumKarariAra({ kurum: "kvkk" }, d.baglam));
+    expect(z.sorgu_yorumu.notlar.join("\n")).not.toContain("→");
+  });
+
+  test("kvkk_getir_tam_adla_da_acar", async () => {
+    const d = duzen();
+    d.bekci.yanit("kvkk", "getir", { tamam: true, veri: await belge("Örnek karar metni.") });
+    const z = zarfOku(await kurumKarariGetir({ kurum: "KVKK", karar_id: "2024/2196" }, d.baglam));
+    expect([z.durum, z.sorgu["kurum"]]).toEqual(["sonuc_var", "KVKK"]);
+    expect(z.sorgu_yorumu.notlar).toContain("kurum: «KVKK» → kvkk");
+  });
+
+  test("taninmayan_ad_bagli_kurumlari_gorur_kapali_kaynak_tam_adla_da_bulunur", async () => {
+    const d = duzen();
+    for (const kurum of ["kvk", "BDDK"]) {
       const z = zarfOku(await kurumKarariAra({ kurum }, d.baglam));
       expect([z.durum, z.sebep, z.kapsam_notu], kurum).toEqual(["kaynak_erisilemedi", "kaynak_aktif_degil", null]);
+      expect(z.sorgu_yorumu.notlar).toEqual([expect.stringMatching(/^bağlı kurumlar: /)]);
     }
-    const gib = zarfOku(await kurumKarariAra({ kurum: "gib" }, d.baglam));
-    expect([gib.sebep, gib.kapsam_notu]).toEqual(["izin_bekliyor", "kaynak_kapali"]);
+    for (const kurum of ["gib", "GİB"]) {
+      const gib = zarfOku(await kurumKarariAra({ kurum }, d.baglam));
+      expect([gib.sebep, gib.kapsam_notu, gib.kaynak], kurum).toEqual(["izin_bekliyor", "kaynak_kapali", "gib"]);
+    }
     expect(d.bekci.cagrilar).toEqual([]);
   });
 });
@@ -1348,4 +1378,38 @@ test("kvkk_yanitlari_bayt_bayt_ayni", async () => {
     const sonuc = await (arac === "kurum_karari_ara" ? kurumKarariAra : kurumKarariGetir)(girdi, d.baglam);
     expect(JSON.stringify(zarfOku(sonuc)), ad).toBe(zarf);
   }
+});
+
+// Köprü uyurken ilk çağrı düşebilir: ajan bunu «karar yok» ya da kendi sorgusunun hatası sanmasın.
+describe("kvkk yanit vermeyince ne yapilacagi", () => {
+  const notlari = (z: Zarf): string[] => z.sorgu_yorumu.notlar.filter((n) => n === KVKK_YANITSIZ_NOTU);
+  const zarfi = (s: Awaited<ReturnType<typeof kurumKarariGetir>>): Zarf => Zarf.parse(s.structuredContent);
+
+  test("not_ne_yapilacagini_soyler", () => {
+    for (const soz of ["«karar yok» demek değildir", "bir dakika içinde", "bir kez daha", "mevzuat_getir(mevzuat_no: 6698)"]) expect(KVKK_YANITSIZ_NOTU).toContain(soz);
+  });
+
+  test.each([
+    ["zaman_asimi", "TimeoutError"],
+    ["zaman_asimi", "kopru_zaman_asimi"],
+    ["tr_isci_cevrimdisi", "kopru_hazir_degil"],
+  ] as const)("%s (%s): arama_ve_getirme_notu_bir_kez_tasir", async (sebep, ayrinti) => {
+    const d = duzen();
+    d.bekci.yanit("kvkk", "ara", hata(sebep, ayrinti)).yanit("kvkk", "getir", hata(sebep, ayrinti));
+    const ara = await kurumKarariAraZarfi(d.baglam, { kurum: "kvkk", sorgu: "açık rıza" });
+    expect(ara.durum).toBe("kaynak_erisilemedi");
+    expect(notlari(ara)).toHaveLength(1);
+    const getir = zarfi(await kurumKarariGetir({ kurum: "kvkk", karar_id: "2024/2196" }, d.baglam));
+    expect(getir.durum).toBe("kaynak_erisilemedi");
+    expect(notlari(getir)).toHaveLength(1);
+  });
+
+  test("baska_hatada_ve_bos_sonucta_not_yok", async () => {
+    for (const yanit of [hata("http_500"), hata("ayristirma", "kopru_yok"), hata("hiz_siniri", "kuyruk_dolu"), arama([])]) {
+      const d = duzen();
+      d.bekci.yanit("kvkk", "ara", yanit).yanit("kvkk", "getir", yanit.tamam ? hata("http_404") : yanit);
+      expect(notlari(await kurumKarariAraZarfi(d.baglam, { kurum: "kvkk", sorgu: "kamera" }))).toEqual([]);
+      expect(notlari(zarfi(await kurumKarariGetir({ kurum: "kvkk", karar_id: "2024/2196" }, d.baglam)))).toEqual([]);
+    }
+  });
 });

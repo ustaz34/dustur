@@ -633,6 +633,22 @@
           "maxLength": 300,
           "description": "Kanun atfında bulunan maddenin, fıkra sorulduysa fıkranın sözü; fıkra kesin ayrılamadıysa (kunye_eslesir \"bilinmiyor\") maddenin başı. Sığmazsa «… (kırpıldı)» ile biter. Atıfta verilen sözü (atif.alinti) doğrulamaz."
         },
+        "hukum": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["metin", "kapsam", "kesildi"],
+              "properties": {
+                "metin": { "type": "string", "minLength": 1, "maxLength": 700 },
+                "kapsam": { "enum": ["fikra", "madde"] },
+                "kesildi": { "type": "boolean" }
+              }
+            },
+            { "type": "null" }
+          ],
+          "description": "Kanun, yönetmelik ve tebliğ atfında bulunan hükmün metni: fıkra kesin ayrıldıysa fıkranın, yoksa maddenin. İddianın doğru olup olmadığını söylemez."
+        },
         "validity_signal": { "type": "null" },
         "bayatlik": { "type": "null" },
         "consensus_signal": { "type": "null" }
@@ -1578,6 +1594,60 @@
         "consensus_signal": { "type": "null" }
       }
     },
+    "CezaTutariSonucu": {
+      "description": "ceza_tutari sonucu: idari para cezasının istenen yıldaki tutarı. resmi_teblig doluysa tutar oradan okunur, tutarlar yalnız karşılaştırmadır. Boş tutarlar ceza yok demek değildir: nedeni uyarilar'dadır. Her satırda ya tek ya da alt ve ust doludur.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "kanun_no", "yil", "resmi_teblig", "tutarlar", "kural", "uyarilar"],
+      "properties": {
+        "tip": { "const": "ceza_tutari" },
+        "kanun_no": { "type": ["string", "null"] },
+        "yil": { "type": "integer" },
+        "resmi_teblig": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["ad", "tr_uri"],
+              "properties": { "ad": { "type": "string" }, "tr_uri": { "anyOf": [{ "$ref": "#/$defs/TrUri" }, { "type": "null" }] } }
+            },
+            { "type": "null" }
+          ]
+        },
+        "tutarlar": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ad", "alt", "ust", "tek", "tutar_yili", "adimlar"],
+            "properties": {
+              "ad": { "type": "string" },
+              "alt": { "type": ["integer", "null"], "minimum": 0 }, "ust": { "type": ["integer", "null"], "minimum": 0 }, "tek": { "type": ["integer", "null"], "minimum": 0 },
+              "tutar_yili": { "type": "integer" },
+              "adimlar": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["oran_yili", "oran", "dayanak", "alt", "ust", "tek"],
+                  "properties": { "oran_yili": { "type": "integer" }, "oran": { "type": "number", "minimum": 0 }, "dayanak": { "$ref": "#/$defs/TrUri" }, "alt": { "type": ["integer", "null"], "minimum": 0 }, "ust": { "type": ["integer", "null"], "minimum": 0 }, "tek": { "type": ["integer", "null"], "minimum": 0 } }
+                }
+              }
+            }
+          }
+        },
+        "kural": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["metin", "tr_uri"],
+          "properties": { "metin": { "type": "string" }, "tr_uri": { "$ref": "#/$defs/TrUri" } }
+        },
+        "uyarilar": { "type": "array", "items": { "type": "string" } },
+        "validity_signal": { "type": "null" },
+        "bayatlik": { "type": "null" },
+        "consensus_signal": { "type": "null" }
+      }
+    },
     "HesapGunu": {
       "type": "object",
       "additionalProperties": false,
@@ -1990,6 +2060,7 @@
         { "$ref": "#/$defs/UyumSonucu" },
         { "$ref": "#/$defs/KarsiTezSonucu" },
         { "$ref": "#/$defs/HesapSonucu" },
+        { "$ref": "#/$defs/CezaTutariSonucu" },
         { "$ref": "#/$defs/ResmiVeri" },
         { "$ref": "#/$defs/TarihceSonucu" },
         { "$ref": "#/$defs/TakipSonucu" },

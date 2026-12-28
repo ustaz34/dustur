@@ -1563,10 +1563,14 @@ describe("resmi_gazete_ara: art arda iki kaynak hatasında durur (Tur 7 O, I-2)"
 
   test("«yalnız mükerrer» günü kaynağın yanıtıdır: kalan günler sorulur (düzeltme 2, Y-2)", async () => {
     const d = yeniDuzen();
-    d.bekci.yanit("resmi_gazete", "fihrist", hata("ayristirma", "yalniz_mukerrer_fihristi:1"));
+    d.bekci.yanit("resmi_gazete", "fihrist", (i: CagriIstegi) => {
+      const { gun, mukerrer } = i.govde as { gun: string; mukerrer?: number };
+      return mukerrer === undefined ? hata("ayristirma", "yalniz_mukerrer_fihristi:1") : arama([rgKalemi(gun, 1, { mukerrer })]);
+    });
     const z = zarfOku(await resmiGazeteAra(ARALIK, d.ctx));
-    expect(gunleri(d)).toHaveLength(10);
-    expect(z.sorgu_yorumu.notlar.join("\n")).toContain("2026-12-10 (ayristirma/yalniz_mukerrer_fihristi:1)");
+    expect(gunleri(d)).toHaveLength(16); // 10 gün + aralığın mükerrer sınırı (Tur 31)
+    expect(z.sorgu_yorumu.notlar.join("\n")).toContain("2026-12-04 (ayristirma/yalniz_mukerrer_fihristi:1)"); // sınır yüzünden okunmadı
+    expect(z.sorgu_yorumu.notlar.join("\n")).not.toContain("2026-12-05 (ayristirma");
     expect(z.sorgu_yorumu.notlar.join("\n")).not.toContain("sorulmayan_gunler");
   });
 
@@ -1736,7 +1740,7 @@ describe("resmi_gazete_ara", () => {
     d.bekci.yanit("resmi_gazete", "fihrist", bos);
     const z = zarfOku(await resmiGazeteAra({ tarih_bas: "2026-12-08", tarih_bit: "2026-12-11" }, d.ctx));
     expect([z.durum, z.sebep, z.toplam, z.uyari]).toEqual(["kaynak_erisilemedi", "ayristirma_kaymasi", null, ["mukerrer_sayi_var:1", "mukerrer_sayi_var:2", "ayristirma_kaymasi_olasi"]]);
-    expect(d.bekci.kaynaga("resmi_gazete")).toHaveLength(4); // sayfa yanıt verdi: art arda hata sayılmaz
+    expect(d.bekci.kaynaga("resmi_gazete")).toHaveLength(10); // 4 gün + 6 mükerrer (Tur 31): sayfa yanıt verdi, art arda hata sayılmaz
     const notlar = z.sorgu_yorumu.notlar.join("\n");
     expect(notlar).toContain("okunamayan bağlantı var: 2026-12-08 (1: 20261208M2-1-1.pdf)");
     expect(notlar).toContain("eksik_gunler: 2026-12-08 (ayristirma_kaymasi/okunamayan_baglanti)");
@@ -1748,10 +1752,11 @@ describe("resmi_gazete_ara", () => {
     expect(karisik.kaynaklar_durumu.map((k) => k.durum)).toEqual(["erisilemedi", "tamam"]);
   });
 
-  test("mükerrer uyarısı olduğu gibi geçer (caveat); mukerrer parametresi yalnız tek günle", async () => {
+  test("okunamayan mükerrerin uyarısı kalır (caveat); mukerrer yazılınca yalnız o sayı okunur, yalnız tek günle", async () => {
     const d = yeniDuzen();
     d.bekci.yanit("resmi_gazete", "fihrist", (istek) => {
       const g = istek.govde as { gun: string; mukerrer?: number };
+      if (g.mukerrer !== undefined && d.bekci.cagrilar.length <= 2) return hata("http_404"); // kendiliğinden okuma düşer
       return g.mukerrer === undefined ? arama([rgKalemi(g.gun, 1)], 1, ["mukerrer_sayi_var:2"]) : arama([rgKalemi(g.gun, 1, { mukerrer: g.mukerrer, kimlik: `rg:20261210M${g.mukerrer}-1`, tr_uri: `tr://rg/${g.gun}/M${g.mukerrer}/1` })]);
     });
     const z = zarfOku(await resmiGazeteAra({ tarih: "2026-12-10" }, d.ctx));
@@ -1785,6 +1790,155 @@ describe("resmi_gazete_ara", () => {
     // bugün (İstanbul) geçerlidir
     d.bekci.yanit("resmi_gazete", "fihrist", arama([rgKalemi(BUGUN, 1)]));
     expect(zarfOku(await resmiGazeteAra({ tarih: BUGUN }, d.ctx)).durum).toBe("sonuc_var");
+  });
+});
+
+// Tur 31: yıl sonu rakamları çoğunlukla mükerrer sayılarda yayımlanır; `mukerrer` yazılmadıysa fihristin andığı sayılar aynı çağrıda okunur.
+describe("resmi_gazete_ara: mükerrer sayılar kendiliğinden okunur", () => {
+  type Govde = { gun: string; mukerrer?: number };
+  const mk = (gun: string, n: number, sira = 1): RGKalemi => rgKalemi(gun, sira, { mukerrer: n, kimlik: `rg:${gun.replaceAll("-", "")}M${n}-${sira}`, tr_uri: `tr://rg/${gun}/M${n}/${sira}` });
+  const sayilar = (...n: number[]): string[] => n.map((i) => `mukerrer_sayi_var:${i}`);
+  /** `gunler`: günün andığı mükerrer sayıları; `bozuk`: `<gün>M<n>` → o mükerrerin yanıtı. */
+  const duzen = (gunlerin: Record<string, number[]>, bozuk: Record<string, CagriSonucu> = {}) => {
+    const d = yeniDuzen();
+    d.bekci.yanit("resmi_gazete", "fihrist", (istek) => {
+      const { gun, mukerrer } = istek.govde as Govde;
+      if (mukerrer !== undefined) return bozuk[`${gun}M${mukerrer}`] ?? arama([mk(gun, mukerrer)]);
+      return arama([rgKalemi(gun, 1)], 1, sayilar(...(gunlerin[gun] ?? [])));
+    });
+    return d;
+  };
+  const istekler = (d: ReturnType<typeof yeniDuzen>): string[] => d.bekci.kaynaga("resmi_gazete", "fihrist").map((i) => {
+    const { gun, mukerrer } = i.govde as Govde;
+    return `${gun.slice(-2)}${mukerrer === undefined ? "" : `M${mukerrer}`}`;
+  });
+  const okunanlar = (z: Zarf): string[] => z.sonuclar.map((s) => `${(s as RGKalemi).tarih.slice(-2)}${(s as RGKalemi).mukerrer === null ? "" : `M${(s as RGKalemi).mukerrer}`}`);
+
+  test("tek gün: andığı sayılar okunur, kalemleri sonuca girer, uyarı düşer", async () => {
+    const d = duzen({ "2026-12-10": [1, 2] });
+    const z = zarfOku(await resmiGazeteAra({ tarih: "2026-12-10" }, d.ctx));
+    expect(istekler(d)).toEqual(["10", "10M1", "10M2"]);
+    expect(okunanlar(z)).toEqual(["10", "10M1", "10M2"]);
+    expect([z.durum, z.toplam, z.uyari, z.agent_action_hint]).toEqual(["sonuc_var", 3, [], "auto_proceed"]);
+    expect(z.kaynaklar_durumu).toEqual([{ kaynak: "resmi_gazete", durum: "tamam", sebep: null, toplam: 3 }]);
+    expect(z.sorgu_yorumu.notlar).toContain("mukerrer_okundu: 2026-12-10 M1, M2");
+    expect(z.sorgu_yorumu.notlar.join("\n")).not.toContain("okunmayan_mukerrer");
+  });
+
+  test("«yalnız mükerrer» günü eksik sayılmaz: mükerrerleri okunur", async () => {
+    const d = yeniDuzen();
+    d.bekci.yanit("resmi_gazete", "fihrist", (istek) => {
+      const { gun, mukerrer } = istek.govde as Govde;
+      return mukerrer === undefined ? hata("ayristirma", "yalniz_mukerrer_fihristi:1,2") : arama([mk(gun, mukerrer)]);
+    });
+    const z = zarfOku(await resmiGazeteAra({ tarih: "2026-12-10" }, d.ctx));
+    expect(okunanlar(z)).toEqual(["10M1", "10M2"]);
+    expect([z.durum, z.sebep, z.uyari]).toEqual(["sonuc_var", null, []]);
+    expect(z.kaynaklar_durumu).toEqual([{ kaynak: "resmi_gazete", durum: "tamam", sebep: null, toplam: 2 }]);
+    expect(z.sorgu_yorumu.notlar.join("\n")).not.toMatch(/eksik_gunler|yalniz_mukerrer/);
+  });
+
+  test("tek günde en çok 5 ek okuma; kalanlar notta ve uyarıda", async () => {
+    const d = duzen({ "2026-12-10": [1, 2, 3, 4, 5, 6, 7] });
+    const z = zarfOku(await resmiGazeteAra({ tarih: "2026-12-10" }, d.ctx));
+    expect(istekler(d)).toEqual(["10", "10M1", "10M2", "10M3", "10M4", "10M5"]);
+    expect(z.uyari).toEqual(sayilar(6, 7));
+    expect(z.sorgu_yorumu.notlar).toContain("okunmayan_mukerrer: 2026-12-10 M6 (cagri_siniri), 2026-12-10 M7 (cagri_siniri); tarih ve mukerrer=<n> ile tek tek sorun");
+  });
+
+  test("aralık: önce bütün günler, sonra yeni günden eskiye en çok 6 ek okuma", async () => {
+    const d = duzen({ "2026-12-08": [1, 2, 3], "2026-12-09": [1, 2], "2026-12-10": [1, 2, 3] });
+    const z = zarfOku(await resmiGazeteAra({ tarih_bas: "2026-12-08", tarih_bit: "2026-12-10" }, d.ctx));
+    expect(istekler(d)).toEqual(["08", "09", "10", "10M1", "10M2", "10M3", "09M1", "09M2", "08M1"]);
+    expect(okunanlar(z)).toEqual(["08", "08M1", "09", "09M1", "09M2", "10", "10M1", "10M2", "10M3"]);
+    expect(z.uyari).toEqual(sayilar(2, 3));
+    expect(z.sorgu_yorumu.notlar).toContain("okunmayan_mukerrer: 2026-12-08 M2 (cagri_siniri), 2026-12-08 M3 (cagri_siniri); tarih ve mukerrer=<n> ile tek tek sorun");
+    expect(d.bekci.enFazlaEszamanli.get("cumhurbaskanligi")).toBe(1);
+  });
+
+  test("okunamayan mükerrer günü ve sayısıyla yazılır; uyarı yalnız onun için kalır", async () => {
+    const d = duzen({ "2026-12-10": [1, 2, 3] }, { "2026-12-10M2": hata("http_503") });
+    const z = zarfOku(await resmiGazeteAra({ tarih: "2026-12-10" }, d.ctx));
+    expect(okunanlar(z)).toEqual(["10", "10M1", "10M3"]);
+    expect(z.uyari).toEqual(sayilar(2));
+    expect(z.agent_action_hint).toBe("proceed_with_caveat");
+    expect(z.sorgu_yorumu.notlar).toContain("okunmayan_mukerrer: 2026-12-10 M2 (http_503); tarih ve mukerrer=<n> ile tek tek sorun");
+  });
+
+  test("art arda iki kaynak hatasında kalan mükerrerler sorulmaz", async () => {
+    const d = duzen({ "2026-12-10": [1, 2, 3, 4] }, { "2026-12-10M1": hata("http_503"), "2026-12-10M2": hata("http_503") });
+    const z = zarfOku(await resmiGazeteAra({ tarih: "2026-12-10" }, d.ctx));
+    expect(istekler(d)).toEqual(["10", "10M1", "10M2"]);
+    expect(z.uyari).toEqual(sayilar(1, 2, 3, 4));
+    expect(z.sorgu_yorumu.notlar.join("\n")).toContain("2026-12-10 M3 (http_503/sorulmadi), 2026-12-10 M4 (http_503/sorulmadi)");
+  });
+
+  test("günler art arda hata verip durduysa mükerrer de sorulmaz", async () => {
+    const d = yeniDuzen();
+    d.bekci.yanit("resmi_gazete", "fihrist", (istek) => ((istek.govde as Govde).gun === "2026-12-08" ? arama([rgKalemi("2026-12-08", 1)], 1, sayilar(1)) : hata("http_503")));
+    const z = zarfOku(await resmiGazeteAra({ tarih_bas: "2026-12-08", tarih_bit: "2026-12-11" }, d.ctx));
+    expect(istekler(d)).toEqual(["08", "09", "10"]);
+    expect(z.uyari).toContain("mukerrer_sayi_var:1");
+    expect(z.sorgu_yorumu.notlar.join("\n")).toContain("2026-12-08 M1 (http_503/sorulmadi)");
+  });
+
+  test("50 sn bütçe dolunca okunamayan mükerrer sayılır", async () => {
+    const d = duzen({ "2026-12-10": [1, 2, 3, 4, 5] });
+    d.bekci.kovaSuresi["cumhurbaskanligi"] = 20_000;
+    const z = zarfOku(await resmiGazeteAra({ tarih: "2026-12-10" }, d.ctx));
+    expect(z.durum).toBe("sonuc_var");
+    expect(z.uyari).toContain("mukerrer_sayi_var:5");
+    expect(z.sorgu_yorumu.notlar.join("\n")).toContain("2026-12-10 M5 (zaman_asimi/");
+  });
+
+  test("«yalnız mükerrer» gününde hiçbiri okunamazsa gün eksik kalır ve uyarı taşır", async () => {
+    const d = yeniDuzen();
+    d.bekci.yanit("resmi_gazete", "fihrist", (istek) => ((istek.govde as Govde).mukerrer === undefined ? hata("ayristirma", "yalniz_mukerrer_fihristi:1") : hata("http_503")));
+    const z = zarfOku(await resmiGazeteAra({ tarih: "2026-12-10" }, d.ctx));
+    expect([z.durum, z.sebep, z.uyari]).toEqual(["kaynak_erisilemedi", "ayristirma", sayilar(1)]);
+    const notlar = z.sorgu_yorumu.notlar.join("\n");
+    expect(notlar).toContain("eksik_gunler: 2026-12-10 (ayristirma/yalniz_mukerrer_fihristi:1)");
+    expect(notlar).toContain("okunmayan_mukerrer: 2026-12-10 M1 (http_503)");
+  });
+
+  // Adaptör ana sayfadaki mükerrer kalem bağlantısını da kalem sayar: aynı kalem iki sayfadan gelir.
+  test("ana sayfanın da listelediği mükerrer kalemi bir kez döner; sıra ana sayı, M1, M2", async () => {
+    const d = yeniDuzen();
+    d.bekci.yanit("resmi_gazete", "fihrist", (istek) => {
+      const { gun, mukerrer } = istek.govde as Govde;
+      if (mukerrer === undefined) return arama([rgKalemi(gun, 1), mk(gun, 1), mk(gun, 2)], 3, sayilar(1, 2));
+      return mukerrer === 1 ? arama([mk(gun, 1), mk(gun, 1, 2)]) : arama([mk(gun, 2)]);
+    });
+    const z = zarfOku(await resmiGazeteAra({ tarih: "2026-12-10" }, d.ctx));
+    expect(z.sonuclar.map((s) => (s as RGKalemi).tr_uri)).toEqual(["tr://rg/2026-12-10/1", "tr://rg/2026-12-10/M1/1", "tr://rg/2026-12-10/M1/2", "tr://rg/2026-12-10/M2/1"]);
+    expect([z.toplam, z.kaynaklar_durumu[0]!.toplam]).toEqual([4, 4]);
+  });
+
+  test("ana sayfası «yalnız mükerrer» diyen ya da okunamayan günde ana sayının okunamadığı yazılır", async () => {
+    const NOT = "ana_sayi_okunamadi: 2026-12-10 (ana sayı yok ya da okunamadı; kalemler yalnız mükerrer sayılardan)";
+    const gunSayfalari: CagriSonucu[] = [
+      hata("ayristirma", "yalniz_mukerrer_fihristi:1"),
+      { tamam: true, veri: { ogeler: [], toplam: 0, uyarilar: [...sayilar(1), "ayristirma_kaymasi_olasi"], okunamayan_satir: 1 } },
+    ];
+    for (const gunSayfasi of gunSayfalari) {
+      const d = yeniDuzen();
+      d.bekci.yanit("resmi_gazete", "fihrist", (istek) => {
+        const { gun, mukerrer } = istek.govde as Govde;
+        return mukerrer === undefined ? gunSayfasi : arama([mk(gun, mukerrer)]);
+      });
+      const z = zarfOku(await resmiGazeteAra({ tarih: "2026-12-10" }, d.ctx));
+      expect(z.sorgu_yorumu.notlar).toContain(NOT);
+      expect(z.sorgu_yorumu.notlar.join("\n")).not.toContain("eksik_gunler");
+    }
+    const saglam = duzen({ "2026-12-10": [1] });
+    expect(zarfOku(await resmiGazeteAra({ tarih: "2026-12-10" }, saglam.ctx)).sorgu_yorumu.notlar.join("\n")).not.toContain("ana_sayi_okunamadi");
+  });
+
+  test("mükerrer fihristindeki okunamayan bağlantı kendi adresiyle yazılır", async () => {
+    const d = duzen({ "2026-12-10": [2] }, { "2026-12-10M2": { tamam: true, veri: { ogeler: [mk("2026-12-10", 2)], toplam: 1, uyarilar: ["ayristirma_kaymasi_olasi"], okunamayan_satir: 1, okunamayan_adlar: ["a.htm"] } } });
+    const z = zarfOku(await resmiGazeteAra({ tarih: "2026-12-10" }, d.ctx));
+    expect(z.uyari).toEqual(["ayristirma_kaymasi_olasi"]);
+    expect(z.sorgu_yorumu.notlar).toContain("listede eksik kalem olabilir, okunamayan bağlantı var: 2026-12-10 (1: a.htm); resmî fihriste bakın: https://www.resmigazete.gov.tr/eskiler/2026/12/20261210M2.htm");
   });
 });
 
@@ -2949,6 +3103,11 @@ describe("mevzuat_getir: yönetmelik, tebliğ, CBK, KHK (Task 6)", () => {
         expect(() => hedefCoz({ tr_uri: `tr://${adres}` } as never)).toThrow("geçerli bir tr:// adresi değil");
       },
     );
+
+    test("tur30: bozuk rg adresinde hata rg biçimini de gösterir; rg adresi metni açan araca gönderilir", () => {
+      for (const adres of ["tr://rg/2026-12-19", "tr://rg/2026-12-19/2/", "tr://rg/2026-12-19/m1/2"]) expect(() => hedefCoz({ tr_uri: adres } as never), adres).toThrow("tr://rg/<gün>/<sıra> (mükerrerde tr://rg/<gün>/M1/<sıra>)");
+      expect(() => hedefCoz({ tr_uri: "tr://rg/2026-12-19/2" } as never)).toThrow("metnini mevzuat_getir(tr_uri) açar");
+    });
 
     test("ek yalnız mevzuat_getir girdisindedir: dilbilgisi tanımaz, mevzuat_tarihce yine reddeder", () => {
       expect(ayristir("tr://yonetmelik/20480/m6/f2")).toBeNull();

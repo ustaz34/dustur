@@ -590,6 +590,14 @@ class MaddeDugumu(_Ayrilmis):
     cocuklar: list["MaddeDugumu"] = Field(default_factory=list)
 
 
+class HukumMetni(_Taban):
+    """`DogrulamaSonucu.hukum` (Tur 31): bulunan hükmün metni; `kapsam` fıkranın mı maddenin mi olduğunu söyler."""
+
+    metin: Annotated[str, Field(min_length=1, max_length=700)]
+    kapsam: Literal["fikra", "madde"]
+    kesildi: bool
+
+
 class DogrulamaSonucu(_Ayrilmis):
     """`kunye_dogrula` sonucu (`tip: "dogrulama"`, Task 16). `resmi_link` isteğe bağlıdır."""
 
@@ -605,11 +613,13 @@ class DogrulamaSonucu(_Ayrilmis):
     """`arsiv`: bulgu arşivdeki künyeden geldi (canlı kaynak kanıt vermedi); `canli` ya da yok: canlı kaynak (Görev 12b). Boşsa çıktıya yazılmaz."""
     alinti: Annotated[str, Field(min_length=1, max_length=300)] | None = None
     """Kanun atfında bulunan maddenin ya da fıkranın sözü. Boşsa çıktıya yazılmaz."""
+    hukum: HukumMetni | None = None
+    """Kanun, yönetmelik ve tebliğ atfında bulunan hükmün metni (Tur 31). Boşsa çıktıya yazılmaz."""
 
     @model_serializer(mode="wrap")
     def _bos_istege_baglilari_yazma(self, isleyici: Any) -> dict[str, Any]:
         veri = isleyici(self)
-        for ad in ("dogrulama_kaynagi", "alinti"):
+        for ad in ("dogrulama_kaynagi", "alinti", "hukum"):
             if veri.get(ad, 0) is None:
                 del veri[ad]
         return veri
@@ -1282,6 +1292,53 @@ class HesapSonucu(_Ayrilmis):
         return self
 
 
+# --- idari para cezası tutarı (`ceza_tutari`) ----------------------------------------
+# Yalnız kapıda üretilir; burada sözleşmenin aynası olarak durur.
+
+
+class CezaAdimi(_Taban):
+    oran_yili: int
+    oran: Annotated[float, Field(ge=0)]
+    dayanak: TrUri
+    alt: Sayac | None
+    ust: Sayac | None
+    tek: Sayac | None
+
+
+class CezaTutari(_Taban):
+    ad: str
+    alt: Sayac | None
+    ust: Sayac | None
+    tek: Sayac | None
+    tutar_yili: int
+    adimlar: list[CezaAdimi]
+
+
+class CezaTebligi(_Taban):
+    ad: str
+    tr_uri: TrUri | None
+
+
+class CezaKurali(_Taban):
+    metin: str
+    tr_uri: TrUri
+
+
+class CezaTutariSonucu(_Ayrilmis):
+    """`ceza_tutari` sonucu (`tip: "ceza_tutari"`): idari para cezasının istenen yıldaki tutarı.
+
+    `resmi_teblig` doluysa tutar oradan okunur. Boş `tutarlar` «ceza yok» demek değildir: nedeni `uyarilar`dadır.
+    """
+
+    tip: Literal["ceza_tutari"]
+    kanun_no: str | None
+    yil: int
+    resmi_teblig: CezaTebligi | None
+    tutarlar: list[CezaTutari]
+    kural: CezaKurali
+    uyarilar: list[str]
+
+
 # --- yasa geçmişi ve takip (`mevzuat_tarihce`, `mevzuat_takip`) ----------------------
 # Yalnız kapıda üretilir; burada sözleşmenin aynası olarak durur.
 
@@ -1493,7 +1550,7 @@ class TopluDokum(_Taban):
 
 
 Sonuc = Annotated[
-    Union[Kunye, MevzuatKunye, RGKalemi, KurumBelgesi, MaddeDugumu, DogrulamaSonucu, SaglikSonucu, UyumSonucu, KarsiTezSonucu, HesapSonucu, ResmiVeri, TarihceSonucu, TakipSonucu, ProjeTakipSonucu, TopluIs],
+    Union[Kunye, MevzuatKunye, RGKalemi, KurumBelgesi, MaddeDugumu, DogrulamaSonucu, SaglikSonucu, UyumSonucu, KarsiTezSonucu, HesapSonucu, CezaTutariSonucu, ResmiVeri, TarihceSonucu, TakipSonucu, ProjeTakipSonucu, TopluIs],
     Field(discriminator="tip"),
 ]
 """`tip` alanına göre ayrılan birleşim. `resmi_link` karar, mevzuat, rg, kurum_belgesi ve resmi_veri tiplerinde zorunludur."""
