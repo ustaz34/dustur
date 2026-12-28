@@ -592,7 +592,7 @@ BEKLENEN_KIMLIKLER = {
     "yargitay_ara", "yargitay_karar", "yargitay_daireler", "yargitay_mahkeme_turleri",
     "aym_ara", "aym_detay",
     "rg_fihrist", "rg_kalem_htm", "rg_kalem_pdf",
-    "mevzuat_gov_ara", "mevzuat_gov_metin",
+    "mevzuat_gov_ara", "mevzuat_gov_metin", "mevzuat_gov_metin_yonetmelik",
     "kaysis_ana", "seddk_ana",
     "kurul_reklam", "kurul_rekabet", "kurul_spk", "diyanet_robots", "diyanet_gunler", "diyanet_yil", "diyanet_aralik",
     # Kaynak politikası (Task 12): robots.txt ve koşullar/gizlilik sayfaları
@@ -683,7 +683,7 @@ def test_varsayilan_kosuda_yalniz_cumhurbaskanligi_disindakiler_calisir():
     kosu = probe.kos(hedefler, saat=saat, uyku=saat.uyku, olc_fn=olc_fn)
     atlanacak = {h.kimlik for h in hedefler if h.kova == "cumhurbaskanligi"}
     assert atlanacak == {
-        "rg_fihrist", "rg_kalem_htm", "rg_kalem_pdf", "mevzuat_gov_ara", "mevzuat_gov_metin", "kaysis_ana",
+        "rg_fihrist", "rg_kalem_htm", "rg_kalem_pdf", "mevzuat_gov_ara", "mevzuat_gov_metin", "mevzuat_gov_metin_yonetmelik", "kaysis_ana",
         "politika_mevzuat_gov_robots", "politika_mevzuat_gov_gizlilik", "politika_mevzuat_gov_gizlilik_www",
         "politika_resmi_gazete_robots", "politika_resmi_gazete_gizlilik", "politika_resmi_gazete_gizlilik_www",
     }  # fmt: skip
