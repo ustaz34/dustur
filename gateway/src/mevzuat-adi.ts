@@ -370,7 +370,9 @@ function kendiNumarasi(metin: string, bas: RegExpExecArray | null, a: Ad, { mevz
     const kanunAnilir = turler.slice(0, -1).some((i) => numaraliTur(sozcukler, i) !== null) && !NUMARALI.test(kalan) && anilanKanunlar(ad).length === 0;
     const adinBasinda = yilliMi(no) || (!kanunAnilir && !KANUN_ADLARI.some((g) => tablodakiNolar(g).includes(no)));
     const sayiliyla = oburTur !== "belge" && (adiVar ? adinBasinda : turler.length === 1); // adsız: `6833 sayılı Cumhurbaşkanı Kararı`
-    if ((!/^say/iu.test(bas[2]!) || sayiliyla) && !verilmis(no)) {
+    // `4458 sayılı Gümrük Genel Tebliği 200`: tebliğin numarası sonda yazıyor, baştaki dayanak kanunundur.
+    const sondaNo = oburTur === "tebliğ" && /(?:^| )tebliği? [0-9]{1,3}$/u.test(sozcukler.join(" "));
+    if ((!/^say/iu.test(bas[2]!) || (sayiliyla && !sondaNo)) && !verilmis(no)) {
       const kendi = { no, ad, adli: adiVar, yerinde: false };
       if (!adiVar) return { kendi, bastaki: true, ad: resmiYazim(adYazimi(metin)), metin, yedekAd: null };
       // Kararın numarası adında da yazabilir. Adda başka tür ya da addan sonra konu varsa yeri belirsizdir: ad numarasız aranır.

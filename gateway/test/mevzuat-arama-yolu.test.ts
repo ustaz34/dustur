@@ -2857,6 +2857,25 @@ describe("aranan numaralı tebliğden yalnız daha küçük numaralılar gelirse
       }
     });
 
+    // Tur 42: sonda tebliğ numarası yazıyorsa öndeki «N sayılı» dayanak kanunundur.
+    test.each(["4458 sayılı Gümrük Genel Tebliği 200", "4458 sayılı Gümrük Tebliğ 200"])("dayanak kanunun numarası tebliğ numarası sanılmaz: %s", async (ifade) => {
+      const gumruk = tb("52700", "GÜMRÜK GENEL TEBLİĞİ (SERİ NO: 200)", "2026-01-01");
+      const r = await ara({ ifade }, { bedesten: sahteBedesten([gumruk]) });
+      expect(r.zarf.sonuclar).toHaveLength(1);
+      expect(r.zarf.sorgu_yorumu.notlar.join("\n")).not.toContain("4458 yok");
+      expect(r.zarf.sorgu_yorumu.notlar.join("\n")).not.toContain("4458 numaralı");
+      expect(r.notlar(RG)).toEqual([]);
+      for (const g of r.govdeler) expect(String(g["phrase"] ?? "")).not.toContain("4458 no");
+    });
+
+    test.each(["AATUHK Genel Tebliği 200", "Amme Alacaklarının Tahsil Usulü Hakkında Kanun Genel Tebliği 200"])("6183'ün genel tebliği «Tahsilat» adıyladır: %s", async (ifade) => {
+      const tahsilat = tb("52701", "TAHSİLAT GENEL TEBLİĞİ (SIRA NO: 200)", "2026-01-01");
+      const her = { bedesten: (() => ({ tamam: true as const, veri: { ogeler: kunyeler([tahsilat]), toplam: 1, uyarilar: [] } })) as Yanit };
+      expect((await ara({ ifade }, her)).notlar(RG), "gelen").toEqual([]);
+      const bos = await ara({ ifade }, { bedesten: sahteBedesten([]) });
+      expect(bos.zarf.sorgu_yorumu.notlar.join("\n")).toContain("«Tahsilat Genel Tebliği 200» yazın");
+    });
+
     test("liste kesikse ya da sayfa 1'den büyükse «yalnız Resmî Gazete'de» denmez", async () => {
       for (const sayfa of [1, 2]) {
         const notlar = await notu("Vergi Usul Kanunu Genel Tebliği Sıra No 599", OTUZ, { sayfa });

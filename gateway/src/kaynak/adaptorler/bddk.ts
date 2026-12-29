@@ -66,7 +66,9 @@ export function bddkSatirlari(html: string, bolum: BddkBolumu): { ogeler: KurumB
       okunamayan += 1;
       continue;
     }
-    const tur = durum?.[1] ?? TURLER.find(([kalip]) => kalip.test(ad))?.[1] ?? (bolum === "karar" || bolum === "karar_rg_disi" ? "KURUL_KARARI" : "BELGE");
+    // Karar listesinin günlü ve numaralı satırı Kurul kararıdır: adındaki «Rehber», «Tebliğ» şirketin adı ya da kararın konusu olabilir.
+    const kararListesi = bolum === "karar" || bolum === "karar_rg_disi";
+    const tur = durum?.[1] ?? (kararListesi && e2 !== null ? "KURUL_KARARI" : (TURLER.find(([kalip]) => kalip.test(ad))?.[1] ?? (kararListesi ? "KURUL_KARARI" : "BELGE")));
     const kimlik = `bddk:${no}`;
     if (ogeler.has(kimlik)) continue;
     ogeler.set(

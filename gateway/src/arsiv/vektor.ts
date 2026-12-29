@@ -43,7 +43,7 @@ import { Sonuc } from "../tipler";
 import { ayristir, kunyedenUri } from "../tr-uri";
 import { gemmaBelgeMetni, gemmaSorguMetni, type ArsivBaglami } from "./baglam";
 import { kotaAyir, kotaIade } from "./kota";
-import { maskele } from "./normal";
+import { maskeleSorgu } from "./normal";
 import { BELGE_PARCA_AZAMI, type ParcaTuru } from "./parcala";
 import { ALINTI_AZAMI_KARAKTER, alintiYap, gunluk } from "./sicak-depo";
 import { KORPUS_EMSAL_ONEKI } from "./soguk";
@@ -350,7 +350,7 @@ type MetadataDegeri = { belge_kimlik?: unknown; sira?: unknown };
  * `mahkemeler` (karar aramasında; `tr://<mahkeme>/…` adresindeki ad ya da `emsal`): Vectorize `mahkeme_duzeyi` metadata'sıyla (`vektorMetadata`) topK'dan ÖNCE süzer. Mahkemesi bilinmeyen karar (`adressiz`) her zaman gelir,
  * çağıran onu künyesinden süzer.
  * Skoru `ANLAM_ALT_ESIK`ten düşük eşleşme atılır (günlükte `elenen`).
- * `topK` 1..`ANLAM_TOPK_AZAMI` arasına kırpılır. Boş sorgu `[]` verir (kota harcanmaz). Sorgu, gömülmeden önce belge metniyle aynı kurallarla MASKELENİR (`maskele`): ham kimlik/IBAN/kart numarası Workers AI'a gitmez.
+ * `topK` 1..`ANLAM_TOPK_AZAMI` arasına kırpılır. Boş sorgu `[]` verir (kota harcanmaz). Sorgu, gömülmeden önce belge metninin kurallarına ek olarak öbekli kimlik ve ön eksiz cep yazımları da MASKELENİR (`maskeleSorgu`): ham kimlik/IBAN/kart numarası Workers AI'a gitmez.
  * @throws AnlamAramaHatasi `kota` | `embed` | `vektor` | `d1` (bkz. sınıf). Geçersiz `tur` için `RangeError`.
  */
 export async function anlamAra(ab: ArsivBaglami, sorgu: string, filtre: { tur?: "mevzuat" | "karar" | "rg"; mahkemeler?: readonly string[] }, topK: number): Promise<ArsivIsabeti[]> {
@@ -373,7 +373,7 @@ export async function anlamAra(ab: ArsivBaglami, sorgu: string, filtre: { tur?: 
   // 2) Gömme (sorgu öneki çağıranda: `embed` metni olduğu gibi gönderir). Sorgu Workers AI'a gitmeden MASKELENİR (TCKN/IBAN/kart/telefon...): belge metni de maskeli gömüldüğünden eşleşme bozulmaz.
   let vektor: number[];
   try {
-    const v = (await ab.embed([gemmaSorguMetni(maskele(kirpilmis).metin)]))[0];
+    const v = (await ab.embed([gemmaSorguMetni(maskeleSorgu(kirpilmis))]))[0];
     if (v === undefined) throw new Error("embed_bos");
     vektor = v;
   } catch {

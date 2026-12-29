@@ -19,6 +19,10 @@ const BAKILAN_KANUN_AZAMI = 3;
 const OKUNAN_KANUN_AZAMI = 6;
 /** Yayım kabulden en çok bu kadar gün sonradır (Cumhurbaşkanı 15 gün içinde yayımlar); daha uzak gün ileri tarihli yürürlüktür. */
 const YAYIM_AZAMI_GUN = 20;
+/** Birden çok aday gün varsa (geriye ya da ileri yürürlük) en çok bu kadarının fihristi okunur. */
+const ADAY_GUN_AZAMI = 2;
+/** «Fihristlere bakıldı, bulunmadı» sonucu bu kadar saklanır: aynı soru her çağrıda Resmî Gazete'ye gitmesin. */
+const YOK_SAKLAMA_SN = 6 * 3600;
 /** `sorgu`yla seçilen maddelerin toplam boyu. */
 const SECIM_AZAMI = 24_000;
 const NOT_AY = 36;
@@ -47,6 +51,17 @@ function saklananKalem(metin: string, no: string): RGKalemi | null {
 
 /** Eşleme değişmez bilgidir: süresiz saklanır. */
 const anahtar = (no: string): string => `d:v1:${no}`;
+/** Olumsuz sonuç ayrı anahtardadır: bulunan kalemin kaydı önce okunur. Aday günler değiştiyse kayıt yok sayılır. */
+const yokAnahtari = (no: string): string => `yokd:v1:${no}`;
+
+async function saklananYok(kv: KVNamespace, no: string, gunler: readonly string[]): Promise<string | null> {
+  try {
+    const k = JSON.parse((await kv.get(yokAnahtari(no))) ?? "null") as { gunler?: unknown; neden?: unknown } | null;
+    return String(k?.gunler) === String(gunler) && typeof k?.neden === "string" ? k.neden : null;
+  } catch {
+    return null;
+  }
+}
 
 const bulundu = (no: string, kalem: RGKalemi): Bulgu => ({
   tur: "bulundu",
@@ -68,12 +83,13 @@ export async function degisiklikKanunu({ ab, kv, no, fihrist }: { ab: ArsivBagla
   if (ab === null) return null;
 
   let kabul: string | null = null;
-  const adaylar = new Set<string>();
+  const adaylar = new Map<string, number>(); // gün → o gün yürürlüğe giren hüküm sayısı
   const arsivde = (sebep: Sebep): Engel => ({ kaynak: "arsiv", islem: "yayim_gunu", sebep });
   try {
     // Tek sorgu, FTS dizininden: metninde numarayı anan arşiv kanunları (değişiklik notu «16/7/2026-7589/18» ayrı sözcüklere bölünür).
     const { results } = await ab.env.ARSIV_SICAK.prepare(
-      "SELECT DISTINCT json_extract(b.kunye_json, '$.mevzuat_no') AS no FROM parca_fts JOIN parca p ON p.rowid = parca_fts.rowid JOIN belge b ON b.kimlik = p.belge_kimlik WHERE parca_fts MATCH ?1 AND b.tur = 'mevzuat' LIMIT 20",
+      // Büyük numara yenidir (arşiv tohumunda `rg_tarihi` boştur); kanun olamayacak numaralar sınırı doldurmaz.
+      `SELECT json_extract(b.kunye_json, '$.mevzuat_no') AS no FROM parca_fts JOIN parca p ON p.rowid = parca_fts.rowid JOIN belge b ON b.kimlik = p.belge_kimlik WHERE parca_fts MATCH ?1 AND b.tur = 'mevzuat' AND CAST(json_extract(b.kunye_json, '$.mevzuat_no') AS INTEGER) < ${KANUN_NO_SINIRI} GROUP BY 1 ORDER BY CAST(no AS INTEGER) DESC LIMIT 20`,
     )
       .bind(`"${no}"`)
       .all<{ no: string | null }>();
@@ -87,45 +103,66 @@ export async function degisiklikKanunu({ ab, kv, no, fihrist }: { ab: ArsivBagla
       if (kayitlar.length === 0) continue; // numara metinde başka anlamda geçiyor
       bakilan++;
       kabul ??= kayitlar.find((k) => k.gunTuru === "kabul")?.tarih ?? null;
-      for (const k of kayitlar) for (const y of k.yururluk) if (y.gun !== null) adaylar.add(y.gun);
+      for (const k of kayitlar) for (const y of k.yururluk) if (y.gun !== null) adaylar.set(y.gun, (adaylar.get(y.gun) ?? 0) + 1);
     }
     if (bakilan === 0) return null;
   } catch {
     return acilamadi(no, "yayım günü için arşive bakılamadı", kabul, arsivde("ayristirma"));
   }
-  // Yayım günü, bakılan kanunların hepsindeki EN KÜÇÜK yürürlük günüdür; yalnız o günün fihristi okunur.
+  // Yayım günü yürürlük günlerinden biridir ve çoğu hüküm o gün yürürlüğe girer; geriye yürüyen hükmün günü daha küçüktür. Kalabalık günden başlanır, kalem bulunana dek okunur.
   const alt = kabul;
-  const [gun, ...obur] = [...adaylar].filter((g) => alt === null || (g > alt && g <= gunEkle(alt, YAYIM_AZAMI_GUN))).sort();
-  if (gun === undefined) return acilamadi(no, "yayım günü arşivdeki yürürlük çizelgelerinden bulunamadı", kabul, arsivde("indeks_yok"));
+  const gunler = [...adaylar.keys()].filter((g) => alt === null || (g > alt && g <= gunEkle(alt, YAYIM_AZAMI_GUN))).sort((a, b) => adaylar.get(b)! - adaylar.get(a)! || (a < b ? -1 : 1));
+  if (gunler.length === 0) return acilamadi(no, "yayım günü arşivdeki yürürlük çizelgelerinden bulunamadı", kabul, arsivde("indeks_yok"));
 
-  const yayim = gunKisa(gun);
-  const okunan: Extract<KaynakSonucu, { tamam: true }>[] = [];
-  const bul = async (mukerrer?: number): Promise<RGKalemi | Sebep | undefined> => {
-    const p = await fihrist(mukerrer === undefined ? { gun } : { gun, mukerrer });
-    if (!p.tamam) return p.sebep;
-    okunan.push(p);
-    return p.ogeler.find((o): o is RGKalemi => o.tip === "rg" && o.sira > 0 && kanunBasligiMi(o.baslik, no));
-  };
-  let sonuc = await bul();
-  const sayilar = (okunan[0]?.uyarilar ?? []).flatMap((u) => (u.startsWith("mukerrer_sayi_var:") ? [Number(u.slice("mukerrer_sayi_var:".length))] : []));
-  if (sonuc === undefined) for (const n of sayilar.slice(0, MUKERRER_FIHRIST_AZAMI)) sonuc = await bul(n);
-  if (typeof sonuc === "object") {
-    await kv.put(anahtar(no), JSON.stringify(sonuc)).catch(() => undefined);
-    return bulundu(no, sonuc);
+  const bildir = (neden: string, sebep: Sebep): Bulgu => acilamadi(no, neden, kabul, { kaynak: "resmi_gazete", islem: "fihrist", sebep });
+  const sakliYok = await saklananYok(kv, no, gunler);
+  if (sakliYok !== null) return bildir(`${sakliYok} (son 6 saatteki bakışın saklanan sonucu; Resmî Gazete'ye yeniden sorulmadı)`, "indeks_yok");
+
+  let eksik = false;
+  const bakilan: string[] = [];
+  const fihristsiz: string[] = []; // 404: o günün fihristi yok
+  for (const gun of gunler.slice(0, ADAY_GUN_AZAMI)) {
+    const okunan: Extract<KaynakSonucu, { tamam: true }>[] = [];
+    const bul = async (mukerrer?: number): Promise<RGKalemi | Sebep | undefined> => {
+      const p = await fihrist(mukerrer === undefined ? { gun } : { gun, mukerrer });
+      if (!p.tamam) return p.sebep;
+      okunan.push(p);
+      return p.ogeler.find((o): o is RGKalemi => o.tip === "rg" && o.sira > 0 && kanunBasligiMi(o.baslik, no));
+    };
+    let sonuc = await bul();
+    const sayilar = (okunan[0]?.uyarilar ?? []).flatMap((u) => (u.startsWith("mukerrer_sayi_var:") ? [Number(u.slice("mukerrer_sayi_var:".length))] : []));
+    if (sonuc === undefined) for (const n of sayilar.slice(0, MUKERRER_FIHRIST_AZAMI)) sonuc = await bul(n);
+    if (typeof sonuc === "object") {
+      await kv.put(anahtar(no), JSON.stringify(sonuc)).catch(() => undefined);
+      return bulundu(no, sonuc);
+    }
+    if (sonuc === "http_404") {
+      fihristsiz.push(gun);
+      continue;
+    }
+    // Kaynak yanıt vermiyorsa (kota, engel, süre) öbür günler sorulmaz.
+    if (sonuc !== undefined) return bildir(`${gunKisa(gun)} Resmî Gazete fihristine bakılamadı (${sonuc})${oburGunler([...bakilan, ...fihristsiz, gun])}`, sonuc);
+    bakilan.push(gun);
+    eksik ||= sayilar.length > MUKERRER_FIHRIST_AZAMI || okunan.some((p) => p.okunamayan_satir !== undefined || p.toplam > p.ogeler.length);
   }
-  const eksik = sayilar.length > MUKERRER_FIHRIST_AZAMI || okunan.some((p) => p.okunamayan_satir !== undefined || p.toplam > p.ogeler.length);
-  const neden =
-    sonuc === undefined
-      ? `${yayim} Resmî Gazete fihristinde «${no} …» başlıklı kanun ${eksik ? "görülemedi (bazı sayı ya da satırlar okunmadı)" : "yok"}`
-      : `${yayim} Resmî Gazete fihristine bakılamadı (${sonuc})`;
-  const obursoz = obur.length === 0 ? "" : `; öbür aday günler: ${obur.map(gunKisa).join(", ")}`;
-  return acilamadi(no, `${neden}${obursoz}`, kabul, { kaynak: "resmi_gazete", islem: "fihrist", sebep: sonuc ?? "indeks_yok" });
+  const bulunamadi = bakilan.length === 0 ? [] : [`${bakilan.map(gunKisa).join(", ")} Resmî Gazete ${bakilan.length === 1 ? "fihristinde" : "fihristlerinde"} «${no} …» başlıklı kanun ${eksik ? "görülemedi (bazı sayı ya da satırlar okunmadı)" : "yok"}`];
+  const acilmayan = fihristsiz.length === 0 ? [] : [`${fihristsiz.map(gunKisa).join(", ")} Resmî Gazete fihristine bakılamadı (http_404)`];
+  const neden = `${[...bulunamadi, ...acilmayan].join("; ")}${oburGunler([...bakilan, ...fihristsiz])}`;
+  if (fihristsiz.length > 0) return bildir(neden, bakilan.length === 0 ? "http_404" : "indeks_yok");
+  await kv.put(yokAnahtari(no), JSON.stringify({ gunler, neden }), { expirationTtl: YOK_SAKLAMA_SN }).catch(() => undefined);
+  return bildir(neden, "indeks_yok");
+
+  function oburGunler(sorulan: readonly string[]): string {
+    const obur = gunler.filter((g) => !sorulan.includes(g));
+    return obur.length === 0 ? "" : `; öbür aday günler: ${obur.map(gunKisa).join(", ")}`;
+  }
 }
 
 // --- kanunun kendi maddeleri ------------------------------------------------------------------------------------------------
 
-/** Tırnaklar ve madde başlıkları, metin sırasıyla. 1: önek, 2: «Madde» sözü, 3: numara; 4: numarası okunmayan ya da öneki tanınmayan geçici madde sözü. Küçük harfli «geçici madde» cümle içidir, başlık sayılmaz. */
-const SOZ = /[“„«”»"]|’’|(?:(GEÇİCİ|Geçici|EK|Ek)[ \t\u00a0]+)?(MADDE|Madde)[ \t\u00a0]*(\d{1,3})[ \t\u00a0]*[-–—‒‐‑−\u00ad]|(GEÇİCİ|GEÇICI|Geçici|MUVAKKAT|Muvakkat)[ \t\u00a0]+(?:MADDE|Madde)/g;
+/** Tırnaklar ve madde başlıkları, metin sırasıyla. 1: önek, 2: «Madde» sözü, 3: numara; 4: numarası okunmayan ya da öneki tanınmayan geçici madde sözü. Küçük harfli «geçici madde» cümle içidir, başlık sayılmaz;
+ * küçük «m» yalnız satır başında, büyük harfli önekten sonra başlıktır (`Geçici madde 1-`). Önek bitişik de yazılır. */
+const SOZ = /[“„«”»"]|’’|(?:(GEÇİCİ|Geçici|EK|Ek)[\t\p{Zs}]*)?(MADDE|Madde|madde)[\t\p{Zs}]*(\d{1,3})[\t\p{Zs}]*[-–—‒‐‑−\u00ad\u2015\u2e3a\u2e3b﹘﹣－]|(GEÇİCİ|GEÇICI|Geçici|MUVAKKAT|Muvakkat)[\t\p{Zs}]+(?:MADDE|Madde)/gu;
 /** Satır ortasındaki başlık yalnız cümle ya da alıntı bittikten sonra ve büyük harflidir. */
 const ONCESI = /[.;:”»’)]\s+$/;
 /** Başlığın öncesine en çok bu kadar karakter bakılır: süre metnin boyuyla doğrusal kalır. */
@@ -163,6 +200,7 @@ export function kendiMaddeleri(metin: string): { maddeler: { ad: string; metin: 
     const satirSonu = onceki.lastIndexOf("\n");
     const basta = onceki.slice(satirSonu + 1).trim() === ""; // bakılan yerin tamamı boşluksa uzun girintidir
     const onek = m[1] === undefined ? "" : trKucuk(m[1]);
+    if (m[2] === "madde" && (onek === "" || !basta)) continue;
     if (!basta && !(m[2] === "MADDE" && ONCESI.test(onceki))) {
       if (onek === "geçici") geciciKusku = true;
       continue;

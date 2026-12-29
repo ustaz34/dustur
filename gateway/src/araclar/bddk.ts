@@ -3,15 +3,14 @@
 
 import { BDDK_KODLARI, bddkBolumleri, bddkListeAdresi, KARAR_BOLUMLERI, KUCUK_LISTELER, type BddkBolumu } from "../bddk";
 import { normalMetin } from "../arsiv/normal";
-import { onbellektekiYanit, saatAl } from "../federasyon";
+import { onbellektekiYanit } from "../federasyon";
 import { kurumKimligiCoz, sinifAdi } from "../kurumlar";
 import { trKucuk } from "../turkce";
 import { mulgaMi } from "../tcmb";
-import type { KaynakSonucu } from "../tipler";
-import { baslikAnlami } from "./baslik-anlami";
-import { enYakinlar } from "./baslik-uyumu";
+import { anlamKat, anlamNotu, sayfaOkuyucu, type AnlamDurumu } from "./baslik-listesi";
+import { AZ_TAM, enYakinlar, sozAgirligi } from "./baslik-uyumu";
 import { durakMi } from "./konu-terimleri";
-import { basligaUyanlar, dusen, eksikSatir, hatali, listeOku, SAYFA_ISTEGI_PAYI_MS, sureVar, tarihli, tariheGore, yokSayildi, type Arama, type Satir, type Sonuclanan, tariheUyanlar } from "./kurum-liste";
+import { basligaUyanlar, dusen, hatali, tarihli, tariheGore, yokSayildi, type Arama, type Satir, type Sonuclanan, tariheUyanlar } from "./kurum-liste";
 
 const SAYFA_BOYU = 20;
 /** `tur` süzgecinin karşılığı olan sınıflar: belgenin türü `BDDK_<tür>`dür. */
@@ -48,11 +47,41 @@ function numarasiYazili(konu: string, satirlar: readonly Satir[]): Satir[] {
   const no = [...konu.matchAll(/(?<![\p{N}])(?:19|20)[0-9]{2}\/[0-9]+/gu)].map((m) => new RegExp(`(?<![\\p{N}])${m[0]}(?![\\p{N}])`, "u"));
   return no.length === 0 ? [] : satirlar.filter((s) => no.some((r) => r.test(baslik(s))));
 }
+/** Sorgu Kurul kararını istiyor. */
+const KARAR_ISTEYEN = /(?<!\p{L})(?:karar|izin|izni|yetki|onay|lisans|iptal)/iu;
+const kurulKarariMi = (s: Satir): boolean => s.tip === "kurum_belgesi" && s.tur === "BDDK_KURUL_KARARI";
+const duzenlemeMi = (s: Satir): boolean => s.tip === "kurum_belgesi" && /^BDDK_(?:YONETMELIK|TEBLIG|GENELGE|REHBER)$/u.test(s.tur) && !mulga(s);
+const yonetmelikMi = (s: Satir): boolean => s.tip === "kurum_belgesi" && s.tur === "BDDK_YONETMELIK";
+/** Eklenen en çok yakın düzenleme. */
+const DUZENLEME_AZAMI = 3;
+/**
+ * Sözlerin hepsini yalnız Kurul kararları taşıyorsa ve bunlar yakın belgeleri dışarıda bırakacak kadar çoksa (`AZ_TAM`; konu sorusunda aranan çoğunlukla düzenlemedir) en çok bir sözü eksik, en az iki sözü tutan yürürlükteki düzenlemeler. Sözlerden biri yalnız birkaç
+ * kararda geçiyorsa şirket adıdır: aranan karardır.
+ */
+function yakinDuzenlemeler(adaylar: readonly Satir[], sozler: readonly string[]): { tam: number; yakin: Satir[] } | null {
+  const bulunan = sozler.map((soz) => new Set(basligaUyanlar(adaylar, soz, baslik)));
+  const sayi = (s: Satir): number => bulunan.filter((b) => b.has(s)).length;
+  const tam = adaylar.filter((s) => sayi(s) === sozler.length);
+  if (tam.length <= AZ_TAM || !tam.every(kurulKarariMi)) return null;
+  if (bulunan.some((b) => b.size <= Math.max(3, adaylar.length / 20) && [...b].every(kurulKarariMi))) return null;
+  const puan = (s: Satir): number => bulunan.reduce((t, b) => t + (b.has(s) ? sozAgirligi(b.size, adaylar.length) : 0), 0);
+  const enAz = Math.max(Math.min(2, sozler.length), sozler.length - 1);
+  const yakin = adaylar.filter((s) => duzenlemeMi(s) && sayi(s) >= enAz).sort((x, y) => sayi(y) - sayi(x) || puan(y) - puan(x) || Number(yonetmelikMi(y)) - Number(yonetmelikMi(x))).slice(0, DUZENLEME_AZAMI);
+  return yakin.length === 0 ? null : { tam: tam.length, yakin };
+}
 const gunu = (s: Satir): string => (s.tip === "kurum_belgesi" ? (s.tarih ?? "") : "");
 
-/** «2007 yılı 2 numaralı genelge» başlıkta `2007/2 sayılı Genelge`dir. */
-const GENELGE_NUMARASI = /(?<![\p{N}./-])((?:19|20)[0-9]{2})\s*(?:yıl(?:ı(?:nın)?)?)?\s+([0-9]{1,3})\s*(?:numaralı|sayılı|no(?:['’]?lu)?)\s+(?=genelge)/giu;
-const genelgeNumarasi = (metin: string): string => metin.replace(GENELGE_NUMARASI, "$1/$2 sayılı ");
+/** «2007 yılı 2 numaralı genelge», «2007-2», «2007 / 02» başlıkta `2007/2`dir. */
+const GENELGE_NUMARASI = /(?<![\p{N}./-])((?:19|20)[0-9]{2})\s*(?:tarihli|yıl(?:ı(?:nın)?)?)?\s+([0-9]{1,3})\s*(?:numaralı|sayılı|no\.?\s?(?:['’]?lu)?)\s+(?=genelge)/giu;
+/** `2007 / 02`. Tarih aralığı, gün, tutar, dönem ve madde numara değildir. */
+const BOLULU_NUMARA = /(?<![\p{N}./-])((?:19|20)[0-9]{2})\s?\/\s?0?([1-9][0-9]{0,2})(?![0-9]|\s?[./-]\s?[0-9]|,[0-9]|\.?\s*(?:%|₺|(?:tl|lira|bin|milyon|milyar)(?!\p{L})|madde|yılları|dönem|sezon|arası))/giu;
+/** `2007-2`. Tire yıl aralığı da yazar (`2023-24 kredi`, `2024-30 gün`): yalnız sorgunun tamamıysa ya da yanında «genelge», «sayılı» varsa numaradır. */
+const TIRELI_NUMARA = /(?<![\p{N}./-])((?:19|20)[0-9]{2})-([1-9][0-9]{0,2})(?![0-9]|\s?[./-]\s?[0-9]|,[0-9])/gu;
+const NUMARA_ARDI = /^\s*(?:sayılı|numaralı|no\.?\s?(?:['’]?lu)?(?!\p{L})|genelge)/iu;
+const NUMARA_ONU = /genelge\p{L}{0,4}[\s:]{1,3}$/iu;
+const tireli = (e: string, yil: string, no: string, yer: number, metin: string): string =>
+  metin.trim() === e || NUMARA_ARDI.test(metin.slice(yer + e.length, yer + e.length + 16)) || NUMARA_ONU.test(metin.slice(Math.max(0, yer - 16), yer)) ? `${yil}/${no}` : e;
+export const genelgeNumarasi = (metin: string): string => metin.replace(GENELGE_NUMARASI, "$1/$2 sayılı ").replace(BOLULU_NUMARA, "$1/$2").replace(TIRELI_NUMARA, tireli);
 
 export async function bddkAra(a: Arama): Promise<Sonuclanan> {
   const { g } = a;
@@ -71,36 +100,19 @@ export async function bddkAra(a: Arama): Promise<Sonuclanan> {
   let yil = no === null && !tarihli(a) ? (YIL.exec(secim.konu)?.[1] ?? null) : null;
   let konu = yil === null ? secim.konu : secim.konu.replace(YIL, " ");
 
-  const satirlar = new Map<string, Satir>();
-  const okunan: string[] = [];
-  const bakilan = new Set<BddkBolumu>();
-  const eksikler: NonNullable<Arama["eksik"]>[] = [];
-  let dusenParca: Extract<KaynakSonucu, { tamam: false }> | null = null;
-  let sureBitti = false;
-  const listeyiEkle = async (bolum: BddkBolumu): Promise<void> => {
-    if (bakilan.size > 0 && !sureVar(a, SAYFA_ISTEGI_PAYI_MS)) {
-      sureBitti = true;
-      a.notlar.push(`bddk: süre yetmedi, ${bolum} listesine bakılmadı`);
-      return;
-    }
-    let l = await listeOku(a, { bolum });
+  const okuyucu = sayfaOkuyucu<BddkBolumu>(a, {
+    adi: { yalin: "listesi", yonelme: "listesine" },
+    govde: (bolum) => ({ bolum }),
+    adres: bddkListeAdresi,
+    yazim: (bolum, belge) => `${bolum} (${belge})`,
     // Önbellekteki liste yalnız içinde duran şeye kanıttır: numara orada yoksa canlı sayfa sorulur.
-    if (no !== null && l.onbellekten && !l.satirlar.some((s) => sayisi(s) === no)) l = await listeOku(a, { bolum }, true);
-    if (!l.parca.tamam) {
-      dusenParca = l.parca;
-      a.notlar.push(`bddk: ${bolum} listesi okunamadı (${l.parca.sebep}); resmî sayfa: ${bddkListeAdresi(bolum)}`);
-      return;
-    }
-    bakilan.add(bolum);
-    okunan.push(`${bolum} (${l.satirlar.length})`);
-    const eksik = eksikSatir({ kurum: a.kurum, ayar: a.ayar, adres: bddkListeAdresi(bolum), bilgi: a.bilgi }, l.parca);
-    if (eksik !== null) eksikler.push(eksik);
-    for (const s of l.satirlar) satirlar.set(s.kimlik, s);
-  };
+    canli: (l) => no !== null && !l.satirlar.some((s) => sayisi(s) === no),
+  });
+  const { satirlar, okunan, bakilan, ekle: listeyiEkle } = okuyucu;
   for (const bolum of bolumler) await listeyiEkle(bolum);
-  a.eksik = eksikler[0] ?? null;
+  a.eksik = okuyucu.eksikler[0] ?? null;
   a.ihtiyat = true;
-  if (bakilan.size === 0) return dusen(dusenParca!);
+  if (bakilan.size === 0) return dusen(okuyucu.dusen!);
   // Yıl gibi görünen numara hiçbir satırda yoksa yıl sorulmuştur.
   let numara = no;
   if (no !== null && !tarihli(a) && /^(?:19|20)[0-9]{2}$/.test(no) && ![...satirlar.values()].some((s) => sayisi(s) === no)) {
@@ -131,7 +143,7 @@ export async function bddkAra(a: Arama): Promise<Sonuclanan> {
       }
     }
   }
-  const sureYetmedi = sureBitti || bolumler.some((b) => !bakilan.has(b));
+  const sureYetmedi = okuyucu.sureBitti || bolumler.some((b) => !bakilan.has(b));
   if (sureYetmedi) a.uyarilar.push("sonuc_tavani_kesildi");
   if (topluKaldi) a.notlar.push('bddk: tam eşleşme yok; toplu sorguda kalan listelere gidilmez, kurum_karari_ara(kurum: "bddk") ile tek başına sorun');
   a.notlar.unshift(
@@ -160,14 +172,11 @@ export async function bddkAra(a: Arama): Promise<Sonuclanan> {
     }
   }
   // Anlam kolu yalnız konu aranırken ve tam eşleşen azken çalışır; numara ve liste sorusunda konu yoktur.
-  let anlamDurumu: "katildi" | "hazir_degil" | "calismadi" | null = null;
+  let anlamDurumu: AnlamDurumu = null;
   if (aranan.length > 0 && eslesen.dar === true && adaylar.length > 0) {
-    const anlam = await baslikAnlami(a.ctx, adaylar.map(yalinBaslik), ham, a.butce.bitis - saatAl(a.ctx).simdi());
-    if (typeof anlam === "string") anlamDurumu = anlam;
-    else {
-      anlamDurumu = "katildi";
-      eslesen = esle(adaylar, (s) => anlam.skor(yalinBaslik(s)));
-    }
+    const k = await anlamKat(a, adaylar, yalinBaslik, ham, (anlam: (s: Satir) => number) => esle(adaylar, anlam));
+    anlamDurumu = k.durum;
+    eslesen = k.sonuc ?? eslesen;
   }
   const { uyan, tam, ek, yalnizMulga, yok, belirsiz, sozIlk } = eslesen;
   const enYeni = EN_YENI.test(ham);
@@ -185,12 +194,15 @@ export async function bddkAra(a: Arama): Promise<Sonuclanan> {
   // Uyarı söz koluna göredir: anlamca yakın başlık sözü taşımayabilir.
   const supheli = yalnizMulga !== undefined || (uyan.length > 0 && aranan.length > 0 && (sozIlk === null || belirsiz(sozIlk ?? uyan[0]!)));
   if (supheli) a.uyarilar.push("eslesme_belirsiz");
-  if (anlamDurumu === "katildi" && sozIlk === null) a.notlar.push(`bddk: sorgunun hiçbir sözü hiçbir başlıkta geçmiyor; anlamca en yakın ${uyan.length} belge verildi, ilgisiz olabilir`);
-  else if (anlamDurumu === "katildi") a.notlar.push("bddk: sıralamaya anlam yakınlığı da katıldı; sözleri taşımayan başlık gelebilir");
-  else if (anlamDurumu === "calismadi") a.notlar.push("bddk: anlam sıralaması çalışmadı, yalnız başlık sözüyle sıralandı");
-  else if (anlamDurumu === "hazir_degil" && (supheli || uyan.length === 0)) a.notlar.push("bddk: anlam sıralaması henüz hazır değil, yalnız başlık sözüyle sıralandı; vektörler hazırlanabilirse sonraki aramada katılır");
+  // Uyarıdan sonra eklenir: uyarı söz koluna göredir.
+  const konuSorusu = secim.genisler === true && aranan.length > 0 && numara === null && g.tur === undefined && yil === null && !tarihli(a) && !BELGE_NUMARASI.test(konu) && !KARAR_ISTEYEN.test(ham);
+  const duzenleme = konuSorusu ? yakinDuzenlemeler(adaylar, aranan) : null;
+  if (duzenleme !== null) uyan.splice(0, uyan.length, ...duzenleme.yakin, ...uyan.filter((s) => !duzenleme.yakin.includes(s)));
+  anlamNotu(a, anlamDurumu, supheli || uyan.length === 0, sozIlk === null ? uyan.length : undefined);
   if (yok.length > 0) a.notlar.push(`bddk: hiçbir başlıkta geçmeyen: ${yok.map((s) => `«${s}»`).join(", ")}; başka sözle de sorabilirsiniz`);
-  if (ek !== undefined) {
+  if (duzenleme !== null) {
+    a.notlar.push(`bddk: sözlerin hepsini yalnız Kurul kararı taşıyor (${duzenleme.tam}); konuya en yakın yürürlükteki ${duzenleme.yakin.length} düzenleme de başta verildi`);
+  } else if (ek !== undefined) {
     a.notlar.push(`bddk: ${ek.tam} belge sözlerin hepsini taşıyor; en yakın ${ek.yakin} belge de verildi`);
   } else if (yalnizMulga !== undefined) {
     a.notlar.push(`bddk: sözlerin hepsi yalnız mülga belgede geçiyor${yalnizMulga}`);

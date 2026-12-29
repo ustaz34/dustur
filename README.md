@@ -197,7 +197,7 @@ Aracı siz seçmezsiniz; ajan soruya göre çağırır. Girdi sözleşmesi: [`co
 - `karar_ara`: Yargıtay, Danıştay, istinaf, ilk derece ve Anayasa Mahkemesi kararları
 - `kurum_karari_ara`: KVKK, Rekabet, SPK, Reklam Kurulu ve öbür kurumların karar, bülten ve genelgeleri
 - `resmi_gazete_ara`: Resmî Gazete'nin bir günde ya da en çok 14 günde yayımladıkları
-- `resmi_veri`: hukuki dayanak sayılmayan resmî belgeler (AB mevzuatı, sözleşmelerin tarafları, istatistikler)
+- `resmi_veri`: hukuki dayanak sayılmayan resmî belgeler (TÜFE ve kira artış oranı, AB mevzuatı, sözleşmelerin tarafları, istatistikler)
 
 ### Oku
 
@@ -256,7 +256,7 @@ Bunun için ayrı bir bildirim Worker'ı kurulur (`docs/kurulum.md` A.14); kurul
 
 <!-- sayilar: araç, kaynak, kural, süre ve iş planı sayıları yalnız bu bölümde geçer; araç listesi «Araçlar» bölümündedir -->
 
-29 Aralık 2026: 24 araç, 47 etkin kaynak, 73 uyum kuralı (65'i ajan incelemeli, 8'i taslak), 19 yasal süre, 14 iş planı.
+29 Aralık 2026: 24 araç, 48 etkin kaynak, 73 uyum kuralı (65'i ajan incelemeli, 8'i taslak), 19 yasal süre, 14 iş planı.
 
 Mevzuat, Resmî Gazete, mahkeme kararları, kurul ve kurum kararları, üç ilin genel emirleri, dört büyükşehir belediyesinin yönetmelikleri; ayrıca hukuki dayanak sayılmayan resmî veriler. Tam liste aşağıda.
 
@@ -303,6 +303,7 @@ Mahkeme düzeyi verilmeyen karar araması yalnız Yargıtay ve Danıştay'ı tar
 
 | Kaynak | Ne verir |
 |---|---|
+| `tufe` | TÜFE'nin yıllık ve aylık değişimi (2005'ten bugüne); kira artışında kullanılan on iki aylık ortalama, tablodan hesaplanarak |
 | `ab_baskanligi` | AB ortaklık belgeleri, metniyle |
 | `cellar` | AB mevzuatının künyesi ve İngilizce metni; ABAD kararlarının yalnız künyesi ve bağlantısı |
 | `hcch` | Lahey sözleşmelerinin tarafları |
@@ -317,7 +318,7 @@ Mahkeme düzeyi verilmeyen karar araması yalnız Yargıtay ve Danıştay'ı tar
 
 Birleşmiş Milletler'in iki kaynağı (`untc`, `clout`) yalnız kişisel ve ticari olmayan kullanım içindir; satış, yeniden dağıtım ve derleme yasaktır.
 
-`arabuluculuk`, `bilirkisilik`, `cigm`, `csgb`, `higm`, `hsk`, `rtuk`, `tbb`, `uyusmazlik` ve `yuksekogretim` 25 Aralık 2026'da eklendi. `kgk`, `tihek`, `bedk`, valilikler, belediyeler ve `resmi_veri` kaynakları 26 Aralık 2026'da canlıya alındı. `hudoc`, `btk`, `tcmb`, `sayistay` ve `bddk` 29 Aralık 2026'da eklendi; beşi de yalnız kendi kullanımınız içindir.
+`arabuluculuk`, `bilirkisilik`, `cigm`, `csgb`, `higm`, `hsk`, `rtuk`, `tbb`, `uyusmazlik` ve `yuksekogretim` 25 Aralık 2026'da eklendi. `kgk`, `tihek`, `bedk`, valilikler, belediyeler ve `resmi_veri` kaynakları 26 Aralık 2026'da canlıya alındı. `hudoc`, `btk`, `tcmb`, `sayistay`, `bddk` ve `tufe` 29 Aralık 2026'da eklendi; altısı da yalnız kendi kullanımınız içindir.
 
 </details>
 

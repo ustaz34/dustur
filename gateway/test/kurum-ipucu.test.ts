@@ -332,3 +332,82 @@ describe("biçim", () => {
     expect(performance.now() - bas).toBeLessThan(200);
   });
 });
+
+describe("tur 42: kaçırılan kurul konuları", () => {
+  test.each([
+    ["hamile olduğu için işe alınmadı", "tihek"],
+    ["gebe olduğu gerekçesiyle işe alınmama", "tihek"],
+    ["dizide sigara görüntüsü yayın cezası", "rtuk"],
+    ["içeriden öğrenenlerin ticareti", "spk"],
+    ["IMEI kaydı kapatma", "btk"],
+    ["aldatcı reklam", "reklam"],
+  ])("%s", (metin, kurum) => expect(kurumlar(metin), metin).toEqual([kurum]));
+
+  // Her yeni sözün karşı sorguları: olağan yargı konusunda susulur.
+  test.each([
+    "hamile işçinin iş sözleşmesinin feshi işe iade",
+    "gebelik nedeniyle fazla çalışma ücreti",
+    "hamile işçi işe alınmış deneme süresinde fesih",
+    "işe alınmayan adayın sözleşme öncesi kusur tazminatı",
+    "Gebze işe alınmama",
+    "bir dizi uyarı yayınlandı",
+    "dizi oyuncusunun yayın sözleşmesi feshi cezai şart",
+    "dizin yayını uyarı",
+    "dizideki karakter hakaret yayın cezası",
+    "içeriden yardım alarak hırsızlık",
+    "içeriden öğrendiği müşteri listesiyle rakip şirkete geçen işçi",
+    "içeriden öğrenilen kasa şifresiyle hırsızlık",
+    "çalınan telefonun imei tespiti hırsızlık",
+    "imei numarası değiştirme suçundan kayıt",
+    "imei kaydı olmayan ayıplı telefon iadesi",
+    "imei takibi ile yakalanan sanık",
+    "eşini aldatan davalının boşanma davası",
+    "aldatma nedeniyle manevi tazminat",
+    "reklam ajansı hizmet bedeli aldatma",
+    "kişisel veri suçundaki zincirleme hükümler",
+  ])("%s: önerilmez", (metin) => expect(kurumlar(metin), metin).toEqual([]));
+});
+
+describe("tur 42 inceleme m2: yersiz ipucu", () => {
+  test.each([
+    "kocasının aldattığını içeriden öğrenen eş boşanma",
+    "içeriden öğrenen işçinin haklı feshi",
+    "gizli bilgiyi içeriden öğrenen rakip firma haksız rekabet",
+    "hamile eş boşanma işe alınma nafaka",
+    "gümrükte imei kaydı vergi",
+    "imei kaydı silinen telefon satışı alacak",
+    "dizide kanal tesisatı yayın ceza",
+    // olağan davalar: yeni sözlerin yakınından geçenler
+    "hamile işçinin feshi geçersizliği işe iade",
+    "gebelik süresinde yıllık izin ücreti alacağı",
+    "hamile kalan işçinin işe alınma tarihi kıdem hesabı",
+    "doğum sonrası işe alınma taahhüdü tazminat",
+    "gebe eşin terk edilmesi boşanma manevi tazminat",
+    "velayet davasında gebelik iddiası",
+    "içeriden kilitlenen kapıyı kırarak hırsızlık",
+    "içeriden öğrenen komşunun tanıklığı boşanma",
+    "içeriden öğrenen ortağın şirketten çıkarılması",
+    "içeriden öğrenen çalışan müşteri çevresi haksız rekabet tazminatı",
+    "içeriden öğrenen sanık nitelikli yağma",
+    "ikinci el telefon imei uyuşmazlığı bedel iadesi",
+    "telefonun imei kaydı ve KDV matrahı tarhiyat",
+    "yurt dışından getirilen telefon imei harcı vergi iadesi",
+    "imei numarasından sanığın tespiti beraat",
+    "dizide rol alan oyuncunun ücret alacağı",
+    "dizi film yapım sözleşmesi feshi tazminat",
+    "apartmanda kanal tesisatı tazminat",
+    "eşinin aldatıcı davranışı boşanma",
+    "vergi ziyaı cezası iptali",
+    "trafik kazası maluliyet tazminatı",
+    "kira tespit davası yeni dönem",
+  ])("%s", (metin) => expect(kurumlar(metin), metin).toEqual([]));
+
+  test.each([
+    ["hamile olduğu için işe alınmadı", "tihek"],
+    ["dizide sigara görüntüsü yayın cezası", "rtuk"],
+    ["içeriden öğrenenlerin ticareti", "spk"],
+    ["içeriden öğrenen kişinin hisse alımı", "spk"],
+    ["IMEI kaydı kapatma", "btk"],
+    ["aldatcı reklam", "reklam"],
+  ])("kaçırma kapalı kalır: %s", (metin, kurum) => expect(kurumlar(metin), metin).toEqual([kurum]));
+});

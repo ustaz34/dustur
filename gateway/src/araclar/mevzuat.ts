@@ -110,6 +110,7 @@
 // birbirine karışırdı, düğümünki kullanılsaydı dipnotları eksik gelen sayfa sessizce kayardı, ham baytlarınki kullanılsaydı metni aynı kalan sayfanın baytı oynayınca (sayfadaki saat, oturum anahtarı) imleç reddedilirdi.
 // Arşive giden ham belge kendi baytlarının özetini taşır.
 
+import { veriKaynaklari } from "../resmi-veri/kaynaklar";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
@@ -1160,10 +1161,13 @@ function tebligGeldiMi(adimlar: readonly Adim[], no: string, ifadeler: readonly 
   const kanunlar = ifadeler.flatMap((i) => tebliginKanunu(i) ?? []);
   if (kanunlar.length === 0) return gelen.length > 0;
   return kanunlar.some((kanun) => {
-    const ad = adIfadesi(trKucuk(kanun.ad).replace(/ kanunu$/u, ""));
-    return gelen.some((k) => kendiNosuTutuyor(k.ad, no, ad));
+    const adlar = [adIfadesi(trKucuk(kanun.ad).replace(/ kanunu$/u, "")), ...(kanun.no === TAHSIL_KANUNU ? ["tahsilat"] : [])];
+    return gelen.some((k) => adlar.some((ad) => kendiNosuTutuyor(k.ad, no, ad)));
   });
 }
+
+/** Bu kanunun genel tebliği kanunun adıyla değil «Tahsilat Genel Tebliği» adıyla yayımlanır. */
+const TAHSIL_KANUNU = "6183";
 
 /** Numarası ayırt edilemeyen ya da karşılaştırılacak kaydı olmayan tebliğin notu: «en yeni» demez. */
 const dizisizNot = (no: string, gorulmeyen: boolean): string =>
@@ -1322,7 +1326,10 @@ async function yoluylaAra(a: CanliArama, g: MevzuatAraGirdisi, ifade: string): P
     if (yeni !== null && !tebligGeldiMi(adimlar, kendi.no, [yazilanIfade, ...(acik === null ? [] : [acik.ifade])])) a.notlar.push(yeni);
   }
   const yaziliNo = kendi === null && o.oburTur === "tebliğ" && !a.yanitsiz ? yaziliTebligNosu(yazilanIfade) : null;
-  if (yaziliNo !== null && !tebligGeldiMi(adimlar, yaziliNo, [yazilanIfade, ...(acik === null ? [] : [acik.ifade])])) a.notlar.push(dizisizNot(yaziliNo, a.sayfalama.sayfa > 1 || adimlar.some(kesikMi)));
+  if (yaziliNo !== null && !tebligGeldiMi(adimlar, yaziliNo, [yazilanIfade, ...(acik === null ? [] : [acik.ifade])])) {
+    a.notlar.push(dizisizNot(yaziliNo, a.sayfalama.sayfa > 1 || adimlar.some(kesikMi)));
+    if (tebliginKanunu(yazilanIfade)?.no === TAHSIL_KANUNU) a.notlar.push(`arama_yolu: ${TAHSIL_KANUNU} sayılı Kanunun genel tebliği «Tahsilat Genel Tebliği» adıyla yayımlanır: «Tahsilat Genel Tebliği ${yaziliNo}» yazın`);
+  }
   if (o.atlanan !== null && adAdimi !== null) {
     const oneri = kendi !== null || o.oburTur === null || o.oburTur === "belge" ? "" : `; ${KENDISININ[o.oburTur]} kendi numarasıysa «${o.atlanan} no'lu …» yazın`;
     a.notlar.push(`arama_yolu: ifadedeki ${o.atlanan} numarası aranmadı, adı geçen ya da dayanak kanunun sayıldı${oneri}`);
@@ -3604,6 +3611,13 @@ export async function mevzuatGetirZarfi(ctx: FederasyonBaglami, girdi: unknown, 
   return notluZarf({ ...zarf, sorgu: { ...zarf.sorgu, mevzuat_no: g.mevzuat_no } }, [not]);
 }
 
+const TUFE_NOTU = 'TÜFE oranı: resmi_veri(kaynak:"tufe", sorgu:"<yenileme ayı ve yılı> kira")';
+/** TBK m.344 kira artışının tavanını TÜFE'ye bağlar, oranı yazmaz: oranın nerede olduğu söylenir (kaynak etkinse). */
+function tufeNotuEkle(ctx: FederasyonBaglami, hedef: MevzuatHedefi, zarf: Zarf): Zarf {
+  const no = hedef.tur === "kanun" && hedef.no === "6098" && hedef.madde !== undefined ? maddeNoCoz(hedef.madde) : null;
+  return no !== null && maddeNoYaz(no) === "344" && zarf.durum === "sonuc_var" && veriKaynaklari(ctx.manifestler).includes("tufe") ? notluZarf(zarf, [TUFE_NOTU]) : zarf;
+}
+
 /** `mevzuat_no` rakamdır: kısaltması çözülmüştür. `nereden` burada uygulanır: hangi kanunun açıldığını söyleyen not canlı kolun notu sayılmasın. */
 const numaraylaGetir = neredenli(async (ctx, girdi) => {
   const g = girdi as MevzuatGetirGirdisi;
@@ -3641,7 +3655,7 @@ const numaraylaGetir = neredenli(async (ctx, girdi) => {
   const zarf = await arsivYedegi(ctx, gidis, g, hedef, canli);
   for (const { ana, kunye, yalnizHam } of gidis.bekleyenler) await hamArsivle(ctx, ana.kaynak, ana.kimlik, ana.belge, gidis.arsivKorunur || yalnizHam ? null : { kunye, tamlik: belgeTamligi(ana.belge) });
   const dar = hedef.madde === undefined;
-  return metniSigdir(await gecisNotuEkle(ctx, g, hedef, await dagilimEkle(ctx, gidis, g, hedef, zarf)), gidis.ciktilar, ctx.gorunumAzami, { madde: dar, sorgu: dar && derinlikSec(g) !== "extract" });
+  return metniSigdir(tufeNotuEkle(ctx, hedef, await gecisNotuEkle(ctx, g, hedef, await dagilimEkle(ctx, gidis, g, hedef, zarf))), gidis.ciktilar, ctx.gorunumAzami, { madde: dar, sorgu: dar && derinlikSec(g) !== "extract" });
 });
 
 export const mevzuatAra = guvenli("mevzuat_ara", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> =>

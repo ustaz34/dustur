@@ -368,3 +368,169 @@ describe("düzeltme turu 2", () => {
     expect(Date.now() - bas).toBeLessThan(1500);
   });
 });
+
+describe("tur 42", () => {
+  const govde = (satir: string): string => `MADDE 1- A.\nMADDE 2- B.\n${satir}\nMADDE 3- Bu Kanun yayımı tarihinde yürürlüğe girer.`;
+
+  test.each([
+    "Geçici madde 1- Kurgu geçiş.",
+    "GEÇİCİ madde 1- Kurgu geçiş.",
+    "GEÇİCİMADDE 1- Kurgu geçiş.",
+    "GEÇİCİ\u2003MADDE\u20091 ― Kurgu geçiş.",
+    "GEÇİCİ MADDE 1 ⸺ Kurgu geçiş.",
+  ])("geçici başlık okunur: %s", (satir) => {
+    const s = kendiMaddeleri(govde(satir));
+    expect([s.dengeli, s.geciciKusku, s.maddeler.map((m) => m.ad)]).toEqual([true, false, ["1", "2", "geçici 1", "3"]]);
+  });
+
+  test("küçük harfli «madde» yalnız satır başındaki «Geçici» ile başlıktır", () => {
+    const s = kendiMaddeleri("MADDE 1- A, bkz. Geçici madde 1- diye anılan.\nmadde 2- süren cümle.\nMADDE 2- B.");
+    expect([s.geciciKusku, s.maddeler.map((m) => m.ad)]).toEqual([false, ["1", "2"]]);
+  });
+
+  /** Numarayı `7589 liradır` diye anan kanunlar ile gerçekten değiştiren bir kanun; arşive yazılış sırası sonucu değiştirmez. */
+  const liste = (gunler: readonly string[]): string => ["KANUNA EK VE DEĞİŞİKLİK GETİREN MEVZUATIN YÜRÜRLÜĞE GİRİŞ TARİHİNİ GÖSTERİR LİSTE", ...gunler.flatMap((g) => ["7589", "55", g])].join("\n");
+
+  test("aday kanunlar sırasız değil, en yeniden okunur", async () => {
+    await temizle();
+    for (let i = 0; i < 7; i++) await yazBelge(ab, kanun(String(1001 + i), { rg_tarihi: "1970-01-01" }), "MADDE 1 – Kurgu ceza 7589 liradır.", { vektorle: false });
+    await yazBelge(ab, kanun("6098", { ad: "TÜRK BORÇLAR KANUNU", rg_tarihi: "2011-02-04" }), [TBK_METNI, liste(["31/7/2026"])].join("\n"), { vektorle: false });
+    expect((await getir({ tr_uri: "tr://kanun/7589" })).durum).toBe("sonuc_var");
+  });
+
+  test("geriye yürürlük günü yayım günü sanılmaz: öbür aday günün fihristi de okunur", async () => {
+    await temizle();
+    await yazBelge(ab, kanun("6098", { ad: "TÜRK BORÇLAR KANUNU" }), [TBK_METNI, liste(["23/7/2026", "31/7/2026"])].join("\n"), { vektorle: false });
+    const gunler: unknown[] = [];
+    const ctx = baglam();
+    const asil = ctx.bekci!;
+    ctx.bekci = ((ad: never) => {
+      const b = asil(ad);
+      return {
+        ...b,
+        cagir: async (istek: CagriIstegi) => {
+          const g = istek.govde as Record<string, unknown>;
+          if (istek.islem !== "fihrist") return b.cagir(istek);
+          gunler.push(g["gun"]);
+          return g["gun"] === "2026-07-23" ? { tamam: true, veri: { ogeler: [], toplam: 0, uyarilar: [] } } : b.cagir(istek);
+        },
+      };
+    }) as FederasyonBaglami["bekci"];
+    const z = await getir({ tr_uri: "tr://kanun/7589" }, ctx);
+    expect([z.durum, gunler]).toEqual(["sonuc_var", ["2026-07-23", "2026-07-31"]]);
+    expect(notlar(z)).toContain("Resmî Gazete'den (31/7/2026)");
+  });
+
+  test("hiçbir aday günde yoksa bakılan günlerin hepsi yazılır", async () => {
+    await temizle();
+    await yazBelge(ab, kanun("6098", { ad: "TÜRK BORÇLAR KANUNU" }), [TBK_METNI, liste(["23/7/2026", "31/7/2026"])].join("\n"), { vektorle: false });
+    fihrist = TUZAK;
+    const z = await getir({ tr_uri: "tr://kanun/7589" });
+    expect([z.durum, z.sebep]).toEqual(["kaynak_erisilemedi", "indeks_yok"]);
+    expect(notlar(z)).toContain("23/7/2026, 31/7/2026 Resmî Gazete");
+  });
+});
+
+describe("tur 42 inceleme m3", () => {
+  const liste = (gunler: readonly string[]): string => ["KANUNA EK VE DEĞİŞİKLİK GETİREN MEVZUATIN YÜRÜRLÜĞE GİRİŞ TARİHİNİ GÖSTERİR LİSTE", ...gunler.flatMap((g) => ["7589", "55", g])].join("\n");
+  const ADRES = "tr://kanun/7589";
+  const yaz = async (gunler: readonly string[]) => {
+    await temizle();
+    await yazBelge(ab, kanun("6098", { ad: "TÜRK BORÇLAR KANUNU" }), [TBK_METNI, liste(gunler)].join("\n"), { vektorle: false });
+  };
+  /** `gun`e göre fihrist yanıtı; `undefined` ise olağan sahte kaynak. */
+  const gunlu = (yanit: (gun: string) => CagriSonucu | undefined): FederasyonBaglami => {
+    const ctx = baglam();
+    const asil = ctx.bekci!;
+    ctx.bekci = ((ad: never) => {
+      const b = asil(ad);
+      return {
+        ...b,
+        cagir: async (istek: CagriIstegi) => {
+          const y = istek.islem === "fihrist" ? yanit((istek.govde as { gun: string }).gun) : undefined;
+          if (y === undefined) return b.cagir(istek);
+          cagrilar.push(istek);
+          return y;
+        },
+      };
+    }) as FederasyonBaglami["bekci"];
+    return ctx;
+  };
+  const gunler = (): unknown[] => cagrilar.filter((c) => c.islem === "fihrist").map((c) => (c.govde as { gun: string }).gun);
+
+  test("en çok iki aday günün fihristi okunur", async () => {
+    await yaz(["21/7/2026", "23/7/2026", "31/7/2026"]);
+    fihrist = TUZAK;
+    const z = await getir({ tr_uri: ADRES });
+    expect(gunler()).toEqual(["2026-07-21", "2026-07-23"]);
+    expect(notlar(z)).toContain("öbür aday günler: 31/7/2026");
+  });
+
+  test("en çok hükmün yürürlüğe girdiği gün önce sorulur", async () => {
+    await temizle();
+    const satirlar = [["54", "21/7/2026"], ["55", "23/7/2026"], ["56", "31/7/2026"], ["57", "31/7/2026"]].flatMap(([madde, gun]) => ["7589", madde!, gun!]);
+    await yazBelge(ab, kanun("6098", { ad: "TÜRK BORÇLAR KANUNU" }), [TBK_METNI, liste([]), ...satirlar].join("\n"), { vektorle: false });
+    const z = await getir({ tr_uri: ADRES });
+    expect([z.durum, gunler()]).toEqual(["sonuc_var", ["2026-07-31"]]);
+  });
+
+  test("404 veren gün varken «yok» saklanmaz", async () => {
+    await yaz(["23/7/2026", "31/7/2026"]);
+    fihrist = TUZAK;
+    const z = await getir({ tr_uri: ADRES }, gunlu((g) => (g === "2026-07-23" ? { tamam: false, sebep: "http_404" } : undefined)));
+    expect([z.durum, gunler()]).toEqual(["kaynak_erisilemedi", ["2026-07-23", "2026-07-31"]]);
+    expect((await env.KUNYE_KV.list({ prefix: "yokd:" })).keys).toEqual([]);
+  });
+
+  test("bulunamadı sonucu saklanır ve söylenir; yeni fihrist isteği gitmez", async () => {
+    await yaz(["23/7/2026", "31/7/2026"]);
+    fihrist = TUZAK;
+    await getir({ tr_uri: ADRES });
+    cagrilar = [];
+    const z = await getir({ tr_uri: ADRES });
+    expect(rgCagrilari()).toEqual([]);
+    expect([z.durum, z.sebep]).toEqual(["kaynak_erisilemedi", "indeks_yok"]);
+    expect(notlar(z)).toContain("saklanan sonucu");
+    const [anahtar] = (await env.KUNYE_KV.list({ prefix: "yokd:" })).keys;
+    expect(anahtar!.expiration! - Date.now() / 1000).toBeLessThanOrEqual(6 * 3600 + 5);
+  });
+
+  test("saklanan olumsuz sonuç bulunanı ve yeni aday günü gölgelemez", async () => {
+    await yaz(["23/7/2026"]);
+    fihrist = TUZAK;
+    await getir({ tr_uri: ADRES });
+    await yaz(["31/7/2026"]);
+    fihrist = [KALEM];
+    cagrilar = [];
+    expect((await getir({ tr_uri: ADRES })).durum).toBe("sonuc_var");
+    expect((await getir({ tr_uri: ADRES })).durum).toBe("sonuc_var");
+  });
+
+  test("kaynak hatası saklanmaz", async () => {
+    await yaz(["31/7/2026"]);
+    fihrist = null;
+    await getir({ tr_uri: ADRES });
+    expect((await env.KUNYE_KV.list({ prefix: "yokd:" })).keys).toEqual([]);
+  });
+
+  test("404 veren günde sıradakine geçilir", async () => {
+    await yaz(["23/7/2026", "31/7/2026"]);
+    const z = await getir({ tr_uri: ADRES }, gunlu((g) => (g === "2026-07-23" ? { tamam: false, sebep: "http_404" } : undefined)));
+    expect([z.durum, gunler()]).toEqual(["sonuc_var", ["2026-07-23", "2026-07-31"]]);
+  });
+
+  test.each(["http_429", "zaman_asimi", "engellendi"])("%s gelince öbür gün sorulmaz", async (sebep) => {
+    await yaz(["23/7/2026", "31/7/2026"]);
+    await getir({ tr_uri: ADRES }, gunlu(() => ({ tamam: false, sebep }) as CagriSonucu));
+    expect(gunler()).toEqual(["2026-07-23"]);
+    expect((await env.KUNYE_KV.list({ prefix: "yokd:" })).keys).toEqual([]);
+  });
+
+  test("tarihsiz arşiv kaydı geriye düşmez; kanun olmayan numaralar aday sırasını doldurmaz", async () => {
+    await temizle();
+    for (let i = 0; i < 7; i++) await yazBelge(ab, kanun(String(1001 + i), { rg_tarihi: "2020-01-01" }), "MADDE 1 – Kurgu ceza 7589 liradır.", { vektorle: false });
+    for (let i = 0; i < 21; i++) await yazBelge(ab, kanun(String(40_000 + i), { rg_tarihi: "2026-01-01" }), "MADDE 1 – Kurgu ücret 7589 liradır.", { vektorle: false });
+    await yazBelge(ab, kanun("6098", { ad: "TÜRK BORÇLAR KANUNU", rg_tarihi: null }), [TBK_METNI, liste(["31/7/2026"])].join("\n"), { vektorle: false });
+    expect((await getir({ tr_uri: ADRES })).durum).toBe("sonuc_var");
+  });
+});

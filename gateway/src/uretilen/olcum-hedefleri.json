@@ -2178,6 +2178,18 @@
       "kova": "tuik",
       "method": "GET",
       "url": "https://www.tuik.gov.tr/Kurumsal/Yasal_Uyari"
+    },
+    "kurul_tuik_betik_liste": {
+      "kimlik": "kurul_tuik_betik_liste",
+      "kova": "tuik",
+      "method": "GET",
+      "url": "https://veriportali.tuik.gov.tr/assets/index-SETwwOjD.js"
+    },
+    "kurul_tuik_betik_adres_liste": {
+      "kimlik": "kurul_tuik_betik_adres_liste",
+      "kova": "tuik",
+      "method": "GET",
+      "url": "https://veriportali.tuik.gov.tr/assets/toFullyQualifiedUrl-BPmCG_8O.js"
     }
   }
 }

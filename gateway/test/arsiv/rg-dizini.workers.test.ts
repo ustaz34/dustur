@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { mevzuatGetirZarfi } from "../../src/araclar/mevzuat";
 import { resmiGazeteAraZarfi } from "../../src/araclar/resmi-gazete";
-import { RG_GERI_DOLDURMA_GECELIK, RG_GERI_DOLDURMA_ILK_GUN, RG_GERI_DOLDURMA_PARTI, rgAdiAniyorMu, rgBaslikSaklanirMi, rgDoldurmaSaatiMi, rgDurumu, rgDuz, rgSinifla, rgGeriDoldur, rgGeriDoldurmaUyanisi, rgSayfasiYaz } from "../../src/arsiv/rg-dizini";
+import { rgGeceligi, RG_GERI_DOLDURMA_ILK_GUN, RG_GERI_DOLDURMA_PARTI, rgAdiAniyorMu, rgBaslikSaklanirMi, rgDoldurmaSaatiMi, rgDurumu, rgDuz, rgSinifla, rgGeriDoldur, rgGeriDoldurmaUyanisi, rgSayfasiYaz } from "../../src/arsiv/rg-dizini";
 import { DOLDURMA_CRONU, GECE_CRONU, zamanlanmisKur } from "../../src/zamanlanmis";
 import { gunlukTakip, TAKIP_SON_GUN_ADI, type TakipDikisi } from "../../src/arsiv/takip";
 import type { BekciDurumu, CagriIstegi } from "../../src/bekci";
@@ -428,8 +428,11 @@ test("gece takibinin okuduğu fihrist dizine yazılır (mükerreriyle)", async (
 describe("geriye doldurma", () => {
   const ortak = (bekci: Bekci, o: Partial<Parameters<typeof rgGeriDoldur>[1]> = {}) => ({ manifestler: AKTIF, bekci: bekci.ucu, simdi: () => SIMDI.getTime(), ...o });
 
-  test("sabit 0: iş kapalıdır, hiç istek gitmez", async () => {
-    expect(RG_GERI_DOLDURMA_GECELIK).toBe(0);
+  test.each([[undefined, 0], ["", 0], ["0", 0], ["250", 250], ["40", 40], ["9999", 250], ["-5", 0], ["2.5", 0], ["1e3", 0], ["hepsi", 0]])("RG_GERI_DOLDURMA_GECELIK %j → %d", (deger, sayfa) => {
+    expect(rgGeceligi(deger)).toBe(sayfa);
+  });
+
+  test("değişken yoksa iş kapalıdır, hiç istek gitmez", async () => {
     expect(RG_GERI_DOLDURMA_ILK_GUN).toBe("2019-01-01");
     const bekci = new Bekci(() => fihrist([]));
     await rgGeriDoldur(env, ortak(bekci));
@@ -575,7 +578,15 @@ describe("geriye doldurma geceye yayılır (on dakikalık cron)", () => {
     expect((await kayit())?.durdu).toBe("kota");
   });
 
-  test("sabit 0 iken siteye istek yok ve D1'e hiç dokunulmaz", async () => {
+  test("üretimde sayı ortam değişkeninden okunur", async () => {
+    const bekci = bos();
+    const ortam = Object.create(env, { RG_GERI_DOLDURMA_GECELIK: { value: "7" } }) as typeof env;
+    await rgGeriDoldurmaUyanisi(ortam, { manifestler: AKTIF, bekci: bekci.ucu, simdi: () => AKSAM });
+    await rgGeriDoldurmaUyanisi(ortam, { manifestler: AKTIF, bekci: bekci.ucu, simdi: () => AKSAM + 600_000 });
+    expect(bekci.cagrilar.filter((c) => c.islem === "fihrist").length).toBe(7);
+  });
+
+  test("değişken yokken siteye istek yok ve D1'e hiç dokunulmaz", async () => {
     const dokunma = vi.fn(() => {
       throw new Error("dokunulmamalıydı");
     });

@@ -25,8 +25,9 @@ import { KAYMA_UYARISI, okunamadiNotu, VERILMIYOR_NOTU } from "../kurum-getir";
 import { listeAyari, type ListeBelgeAyari } from "../kurumlar";
 import type { Manifestler } from "../manifestler";
 import { abGerekceIsterMi, abIcindekiler } from "../resmi-veri/ab-bolumleri";
-import { AB_HUKUKU, abUyarilari, belgeKuskulari, GENEL_VERI_NOTU, HARF_UYARISI, METIN_NOTU, NUMARA_UYARISI, numarasiCeliskili, OZET_GIZLI, OZET_KAPALI, sabitNotlar, veriAyari, veriKaynaklari, veriKimligiCoz, type VeriAyari } from "../resmi-veri/kaynaklar";
-import { sebepGecerliMi, type Belge, type KaynakSonucu, type ResmiVeri, type Sebep, type Sonuc, type VeriTuru } from "../tipler";
+import { aydaYaz, tufeSecimi } from "../resmi-veri/tufe-sorgu";
+import { AB_HUKUKU, abUyarilari, belgeKuskulari, BUTUN_LISTE, GENEL_VERI_NOTU, HARF_UYARISI, METIN_NOTU, NUMARA_UYARISI, numarasiCeliskili, OZET_GIZLI, OZET_KAPALI, sabitNotlar, veriAyari, veriKaynaklari, veriKimligiCoz, type VeriAyari } from "../resmi-veri/kaynaklar";
+import { istanbulZamani, sebepGecerliMi, type Belge, type KaynakSonucu, type ResmiVeri, type Sebep, type Sonuc, type VeriTuru } from "../tipler";
 import { zarflariBirlestir, type Sayfalama, type Zarf } from "../zarf";
 import type { AracBaglami } from "./baglam";
 import { aranacakSozVar, tekHarfNotu } from "./konu-terimleri";
@@ -320,6 +321,42 @@ async function kaynakta(a: Is): Promise<Zarf> {
 
 // --- belge -------------------------------------------------------------------------------------------------------------------
 
+/** Bugünün ay sırası (İstanbul). */
+const buAy = (simdi: number): number => Number(istanbulZamani(simdi).slice(0, 4)) * 12 + Number(istanbulZamani(simdi).slice(5, 7)) - 1;
+/** Ayın 10'undan sonra bir önceki ayın, öncesinde iki önceki ayın satırı beklenir: yoksa tablo eskimiş görünür. */
+function eskimeNotu(son: number, simdi: number): string | null {
+  const beklenen = buAy(simdi) - (Number(istanbulZamani(simdi).slice(8, 10)) > 10 ? 1 : 2);
+  return son < beklenen ? `tablo ${aydaYaz(`${Math.floor(son / 12)}-${String((son % 12) + 1).padStart(2, "0")}`)} bitiyor, daha yeni ay eksik görünüyor` : null;
+}
+/** `bilgi.ay` (`2026-11`) → ayın sıra numarası. */
+const aySirasi = (o: ResmiVeri): number => Number(o.bilgi["ay"]!.slice(0, 4)) * 12 + Number(o.bilgi["ay"]!.slice(5)) - 1;
+
+/** Her satırı tek sayfada duran kaynak (`BUTUN_LISTE`): liste sorgusuz okunur (tek kayıt olarak saklanır), ay seçmek ve yirmişer vermek burada yapılır. Metni yoktur, değerleri künyesindedir. */
+async function butunListede(a: Is, kimlik: string | undefined): Promise<Zarf> {
+  let l = await listeOku(a, {});
+  // Bir ayın verisi izleyen ay açıklanır: ay değiştiyse saklanan listenin yenisi çıkmış olabilir. Canlıdan okunamazsa saklanan kalır.
+  if (l.onbellekten !== undefined && l.ogeler.length > 0 && buAy(saatAl(a.ctx).simdi()) >= aySirasi(l.ogeler[0]!) + 2) {
+    const [saklanan, son] = [l, a.son];
+    l = await listeOku(a, {}, true);
+    if (!l.parca.tamam) {
+      [l, a.son] = [saklanan, son];
+      a.notlar.push("yeni ay çıkmış olabilir, kaynak şu an okunamadı: saklanan liste verildi");
+    }
+  }
+  if (!l.parca.tamam) {
+    a.notlar.push(`resmî sayfa: ${BUTUN_LISTE[a.kaynak]}`);
+    return bitir(a, l.parca);
+  }
+  const { sayfa = 1 } = a.g;
+  const { secilen, notlar, uyarilar } = tufeSecimi(l.ogeler.map(aySirasi), a.sorgu, kimlik ?? null);
+  const uyan = l.ogeler.filter((o) => secilen.includes(aySirasi(o)));
+  const eskime = eskimeNotu(aySirasi(l.ogeler[0]!), saatAl(a.ctx).simdi());
+  a.notlar.push(...notlar, ...(eskime === null ? [] : [eskime]), ...(uyan.length === 0 ? [`resmî sayfa: ${BUTUN_LISTE[a.kaynak]}`] : []), ...kapsamNotu(a));
+  aralikNotu(a, uyan.length);
+  alinmaNotu(a, "liste", l.onbellekten);
+  return bitir(a, { ...l.parca, ogeler: uyan.slice((sayfa - 1) * SAYFA_BOYU, sayfa * SAYFA_BOYU), toplam: uyan.length, uyarilar: [...l.parca.uyarilar, ...uyarilar] }, { sayfa, boyut: SAYFA_BOYU });
+}
+
 /** Belgenin metni okunamıyorsa nedeni: künye yine verilir. Geçici olabilecek hatada (süre, hız, engel) `null`. */
 function okunamamaNotu({ sebep, ayrinti }: { sebep: Sebep; ayrinti?: string }): string | null {
   if (ayrinti === "govde_cok_buyuk") return "belge çok büyük, metni alınamadı; resmî bağlantıdan açın";
@@ -443,6 +480,7 @@ export async function resmiVeriZarfi(ctx: AracBaglami, girdi: unknown): Promise<
     a.notlar.push("max_tokens yok sayıldı: yalnız kimlik ile istenen metni sınırlar");
   }
   try {
+    if (Object.hasOwn(BUTUN_LISTE, kaynak)) return await butunListede(a, kimlik ?? undefined);
     if (kimlik != null) return await kimlikle(a, kimlik);
     return await (a.liste === null ? kaynakta(a) : sayfaliMi(a.liste) ? sayfada(a, a.liste) : listede(a, a.liste));
   } finally {

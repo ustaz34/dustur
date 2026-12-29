@@ -4,6 +4,7 @@
 import { describe, expect, test } from "vitest";
 
 import { desteklenmeyenAtiflar, desteklenmeyenNotu } from "../../../src/desteklenmeyen-atif";
+import { genelgeNumarasi } from "../../../src/araclar/bddk";
 import { bddkBolumleri, BOLUM_AZAMI } from "../../../src/bddk";
 import { listeKurumuIstegi } from "../../../src/araclar/kurum-liste";
 import { bddkSatirlari } from "../../../src/kaynak/adaptorler/bddk";
@@ -578,5 +579,92 @@ describe("bddk açık kaynak", () => {
     kurumKimligiCoz("bddk", "1.2 karar 11601 sayılı ".repeat(20_000));
     bddkBolumleri("kredi kartı faktoring ".repeat(5_000));
     expect(performance.now() - once).toBeLessThan(1_000);
+  });
+});
+
+describe("bddk: konu sorusunda yalnız Kurul kararları eşleşirse düzenleme de verilir", () => {
+  const karar = (n: number): string => belgeSatiri(`(0${n}.02.2010 - 90${n}) Uydurma Denetim ${n === 3 ? "Zümrüt" : n} A.Ş.&#39;nin bankanın bilgi sistemleri denetimi yapmasına izin verilmesi`, 2000 + n);
+  const listeler = {
+    ...LISTELER,
+    "55": [1, 2, 3, 4, 5, 6].map(karar),
+    "56": RG_DISI,
+    "50": [
+      belgeSatiri("Bilgi Alışverişi Örnek Yönetmeliği", 2101),
+      belgeSatiri("Bilgi Sistemleri Denetimine İlişkin Örnek Tebliğ", 2103),
+      belgeSatiri("Bilgi Sistemleri ve İş Süreçleri Bağımsız Denetimi Hakkında Örnek Yönetmelik", 2102),
+    ],
+  };
+  const ara = (g: Record<string, unknown>) => duzen({ listeler }).ara(g);
+
+  test("yakın yürürlükteki düzenlemeler ilk sıralardadır, zayıf ilgili olan gelmez ve not sayıyı söyler", async () => {
+    const z = await ara({ sorgu: "bankanın bilgi sistemleri denetimi" });
+    expect(kimlikler(z).slice(0, 2)).toEqual(["bddk:d2102", "bddk:d2103"]); // eşit puanda yönetmelik tebliğden önde
+    expect(kimlikler(z)).toHaveLength(8);
+    expect(kimlikler(z)).not.toContain("bddk:d2101");
+    expect(notlar(z)).toContain("sözlerin hepsini yalnız Kurul kararı taşıyor (6); konuya en yakın yürürlükteki 2 düzenleme de başta verildi");
+  });
+
+  test.each([
+    ["karar istendiğinde (tur)", { sorgu: "bankanın bilgi sistemleri denetimi", tur: "karar" }],
+    ["«izin» yazıldığında", { sorgu: "bankanın bilgi sistemleri denetimi izni" }],
+    ["şirket adı yazıldığında", { sorgu: "Zümrüt bankanın bilgi sistemleri denetimi" }],
+    ["gün aralığı yazıldığında", { sorgu: "bankanın bilgi sistemleri denetimi", tarih_baslangic: "2009-01-01" }],
+    ["yıl yazıldığında", { sorgu: "bankanın bilgi sistemleri denetimi 2010" }],
+    ["liste seçildiğinde", { sorgu: "karar: bankanın bilgi sistemleri denetimi" }],
+  ])("%s düzenleme eklenmez", async (_ad, g) => {
+    expect(kimlikler(await ara(g))).not.toContain("bddk:d2102");
+  });
+
+  // Korumalar: aşağıdaki sorgularda düzenleme sözlerin biri eksik hepsini tutuyor, eklenmemesi yalnız korumadandır.
+  const coklu = (ek: string, dolgu = 0) => ({ ...listeler, "55": [1, 2, 3, 4, 5, 6, 7].map((n) => belgeSatiri(`(0${n}.02.2010 - 90${n}) ${ek} ${n} A.Ş.&#39;nin bilgi sistemleri denetimi hakkında`, 2200 + n)), "56": [...RG_DISI, ...Array.from({ length: dolgu }, (_, i) => belgeSatiri(`(01.03.2011 - ${3000 + i}) Uydurma Karar ${i}`, 4000 + i))] });
+  test.each([
+    ["yetki", "bilgi sistemleri denetimi yetki", "Uydurma yetki", 0],
+    ["iptal", "bilgi sistemleri denetimi iptali", "Uydurma iptali", 0],
+    ["çok kararı olan şirketin adı", "bilgi sistemleri denetimi Zümrüt", "Zümrüt", 160],
+  ])("%s yazıldığında aranan karardır", async (_ad, sorgu, ekSoz, dolgu) => {
+    expect(kimlikler(await duzen({ listeler: coklu(ekSoz, dolgu) }).ara({ sorgu }))[0]).toMatch(/^bddk:d220/);
+  });
+
+  test("tam eşleşen azsa sıra değişmez: karar ilk sırada kalır, düzenleme ardındadır", async () => {
+    const z = await duzen({ listeler: { ...listeler, "55": [karar(1)], "50": [...listeler["50"], belgeSatiri("Bankanın Uydurma İşlemleri Hakkında Yönetmelik", 2104)] } }).ara({ sorgu: "bankanın bilgi sistemleri denetimi" });
+    expect(kimlikler(z)[0]).toBe("bddk:d2001");
+    expect(kimlikler(z)).toContain("bddk:d2102");
+    expect(notlar(z)).not.toContain("sözlerin hepsini yalnız Kurul kararı taşıyor");
+  });
+});
+
+test("Kurul kararı listesindeki günlü ve numaralı satır, adındaki «Rehber» yüzünden rehber sayılmaz", () => {
+  const satirlar = [belgeSatiri("(23.11.2006 - 2037) Rehber Uydurma Denetim A.Ş.&#39;nin denetim yapmasına izin verilmesi", 455), belgeSatiri("Örnek Rehberi", 456)];
+  expect(bddkSatirlari(sayfa(...satirlar), "karar_rg_disi").ogeler.map((o) => (o as { tur: string }).tur)).toEqual(["BDDK_KURUL_KARARI", "BDDK_REHBER"]);
+});
+
+describe("bddk: genelge numarasının öbür yazımları", () => {
+  const d = () => duzen({ listeler: { "50": [belgeSatiri("2019/2 sayılı Genelge", 1)], "55": [], "56": [], "63": [belgeSatiri("2007/2 sayılı Genelge", 7)], "51": [], "52": [], "54": [], "58": [] } });
+  test.each(["2007 / 2 sayılı genelge", "2007-2 sayılı genelge", "2007/02 sayılı genelge", "2007 tarihli 2 sayılı genelge", "2007 yılı 2 no.lu genelge", "2007 yılı 2 no’lu genelge"])("«%s» 2007/2 diye aranır", async (sorgu) => {
+    expect(kimlikler(await d().ara({ sorgu }))[0]).toBe("bddk:m7");
+  });
+  test.each(["2007-2010", "2007 - 2010 arası genelge", "2007-02-15", "2007-02", "2007/2 milyon", "2007 / 2 TL", "2007-2,5", "2007-2 yılları", "2019-20 dönemi", "01.02.2007 / 2", "2007 / 2. madde", "2007 tarihli 2 madde", "12007-2", "2007-2/3", "2007 - 2 milyar lira"])("«%s» numara sayılmaz", (s) => {
+    expect(genelgeNumarasi(s)).toBe(s);
+  });
+  test("uzun girdide hızlı", () => {
+    const once = performance.now();
+    genelgeNumarasi("2007 - ".repeat(20_000) + "2007 tarihli ".repeat(10_000));
+    expect(performance.now() - once).toBeLessThan(1_000);
+  });
+});
+
+describe("bddk: tireli yazım yalnız tek başına ya da «genelge», «sayılı» yanında numaradır", () => {
+  test.each(["2023-24 kredi kartı", "2020-21 salgın tedbirleri", "2023-36 ay", "2023-25 baz puan", "2024-30 gün", "2023-3. çeyrek", "2019-20 kredi genelgesi"])("«%s» dokunulmaz", (s) => {
+    expect(genelgeNumarasi(s)).toBe(s);
+  });
+  test.each([
+    ["2007-2", "2007/2"],
+    [" 2007-2 ", " 2007/2 "],
+    ["2007-2 sayılı karar", "2007/2 sayılı karar"],
+    ["2007-2 no.lu yazı", "2007/2 no.lu yazı"],
+    ["2007-2 genelgesi", "2007/2 genelgesi"],
+    ["genelge 2007-2 rating", "genelge 2007/2 rating"],
+  ])("«%s» → «%s»", (girdi, cikti) => {
+    expect(genelgeNumarasi(girdi)).toBe(cikti);
   });
 });

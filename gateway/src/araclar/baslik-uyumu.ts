@@ -7,7 +7,7 @@
 import { basligaUyanlar } from "./kurum-liste";
 
 const GEVSEK_AZAMI = 20;
-const AZ_TAM = 5;
+export const AZ_TAM = 5;
 /** RRF sabiti: 29 Aralık 2026'da bilinen beş kümede 20 ve 60 kıyaslandı. */
 const RRF_K = 20;
 /** Hiçbir söz başlıkta geçmiyorsa sıra yalnız anlamdandır: benzerlik eşiği olmadığı için az belge verilir. */

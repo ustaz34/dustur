@@ -1033,6 +1033,27 @@ describe("deneme betiği: site site kümeler", { timeout: SURE_MS }, () => {
     });
   });
 
+  describe("yeni-kaynaklar-16", () => {
+    const kume16 = (simdi: string, ...siteler: string[]) => calistir("--kume", "yeni-kaynaklar-16", "--simdi", simdi, ...siteler);
+    const SIMDI = "2026-12-29T08:46:00Z";
+
+    test("iki_betik_11_46_dan_once_gitmez_javascript_beklenen_turdur", async () => {
+      const { cikti } = await kume16(SIMDI, "--kuru");
+      const plan = [...cikti.matchAll(/^ {2}(kurul_[a-z0-9_]+): (https:\S+)$/gm)].map((m) => ({ kimlik: m[1]!, url: new URL(m[2]!) }));
+      expect(plan.map((p) => p.url.host + p.url.pathname)).toEqual(["veriportali.tuik.gov.tr/robots.txt", "veriportali.tuik.gov.tr/assets/index-SETwwOjD.js", "veriportali.tuik.gov.tr/assets/toFullyQualifiedUrl-BPmCG_8O.js"]);
+      for (const { kimlik } of plan) expect(hedefler[kimlik], kimlik).not.toHaveProperty("basliklar");
+      expect((await kume16("2026-12-29T08:45:59Z", "hepsi")).cikti).toContain("0 site temiz, 0 site durdu, 2 site bekliyor");
+      expect(gelen).toEqual([]);
+      yanitlar = {
+        kurul_tuik_robots: robots("User-agent: *\nAllow: /\n"),
+        kurul_tuik_betik_liste: { tur: "text/javascript", govde: "export{}" },
+        kurul_tuik_betik_adres_liste: { tur: "application/javascript", govde: "export{}" },
+      };
+      expect((await kume16(SIMDI, "hepsi")).cikti).toContain("2 site temiz, 0 site durdu");
+      expect(gelen).toHaveLength(3);
+    });
+  });
+
   test("daha_once_gonderilen_robots_yanitsizsa_liste_gitmez", async () => {
     writeFileSync(join(dizin, "rtuk_robots.gonderildi"), "x"); // betik yanıtı yazamadan kesilmiş
     expect((await kume2("rtuk")).cikti).toMatch(/rtuk: DURDU.*robots yanıtı kaydedilmemiş/);

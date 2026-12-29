@@ -62,12 +62,19 @@ const TUR_NOTU: Readonly<Record<VeriTuru, string>> = {
 /** AB mevzuatının ve ABAD kararlarının kaynağı: kanun ve karar okuyan araçlarda yoktur, açıklama burada olduğunu yazar. */
 export const AB_HUKUKU = "cellar";
 
+/** Her satırı tek sayfada duran kaynaklar → resmî sayfaları: uyarlayıcı satırların hepsini verir (liste tek kayıt olarak saklanır), süzmek ve yirmişer vermek aracındır. */
+export const BUTUN_LISTE: Readonly<Record<string, string>> = { tufe: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Enflasyon+Verileri/Tuketici+Fiyatlari" };
+/** `bilgi` alanı: on iki aylık ortalamanın neden hesaplanmadığı; yanıtın notlarında da yazar. */
+export const ORTALAMA_NOTU = "on_iki_aylik_ortalama_notu";
+
 /** Türünün notu yanlış ya da eksik kalan kaynağın kendi notu. AB işlemi ile yabancı mahkeme kararı Türkiye'nin onayladığı bir antlaşma değildir: Resmî Gazete'de onayı aranmaz. AB arşivinde antlaşmanın yanında Ortaklık Konseyi kararı ve ilerleme raporu da vardır. */
 const KAYNAK_NOTU: Readonly<Record<string, string>> = {
   ab_baskanligi:
     `${TUR_NOTU.uluslararasi_belge} Ortaklık Konseyi kararının yürürlüğünü ayrıca araştırın; ilerleme raporu bağlayıcı değildir.`,
   [AB_HUKUKU]:
     "Hukuki dayanak değildir: Türkiye AB üyesi değildir, AB mevzuatı ve ABAD kararı Türkiye'de kendiliğinden bağlayıcı değildir. Türkiye'nin taraf olduğu antlaşmayı Resmî Gazete'den doğrulayın, ortaklık kararının yürürlüğünü ayrıca araştırın. Aslı EUR-Lex'tedir.",
+  tufe:
+    "Hukuki dayanak oran değil TBK m.344'tür (mevzuat_getir, tr://kanun/6098/m344): konut ve çatılı işyeri kirasında yenilenen dönemin anlaşması on iki aylık ortalamalara göre değişimi aşamaz, yıllık oran tavan değildir; beş yıldan uzun ya da beş yıldan sonra yenilenen sözleşme ile yabancı parayla kira aynı maddede ayrı kurala bağlıdır. Satırdaki ay verinin ayıdır, bilgi.kira_ayi basında anıldığı ayı yazar. Ortalama hesaplanmıştır: son hanesi 0,01 oynayabilir, bağlayıcı oran TÜİK bültenindedir.",
   clout:
     "Hukuki dayanak değildir: yabancı mahkeme ve hakem kararlarının listesidir, Türkiye'de bağlayıcı değildir. Türkiye'nin taraf olduğu Viyana Satım Sözleşmesi'nin (CISG) metni ayrıdır, onu Resmî Gazete'den doğrulayın.",
 };
@@ -99,9 +106,12 @@ export const abUyarilari = ({ bilgi }: ResmiVeri, metinli: boolean): string[] =>
 export function sabitNotlar(kaynak: string, ayar: VeriAyari, ogeler: readonly Sonuc[]): string[] {
   const gunsuz = ogeler.flatMap((o) => (o.tip === "resmi_veri" && o.tarih === null ? [o.bilgi] : []));
   const yilli = gunsuz.filter((b) => b[YAYIN_YILI] !== undefined).length;
-  const tarihsiz = gunsuz.filter((b) => b[YAYIN_YILI] === undefined && b[KAYITTAKI_TARIH] === undefined).length;
+  // Aylık veride ayın günü yoktur: «tarihi yazmıyor» notu yersizdir (`bilgi.ay`).
+  const tarihsiz = gunsuz.filter((b) => b[YAYIN_YILI] === undefined && b[KAYITTAKI_TARIH] === undefined && b["ay"] === undefined).length;
+  const hesapsiz = gunsuz.filter((b) => b[ORTALAMA_NOTU] !== undefined);
+  const hesapNotu = hesapsiz.length === 0 ? [] : [`${hesapsiz.length} ayın on iki aylık ortalaması hesaplanmadı: ${hesapsiz[0]!["ay"]}: ${hesapsiz[0]![ORTALAMA_NOTU]}${hesapsiz.length === 1 ? "" : `; öbürlerininki bilgi.${ORTALAMA_NOTU} alanında`}`];
   const celiskili = numarasiCeliskili(ogeler).map((o) => `${o.kimlik}: başlık ${numaralar(o.baslik, SAYILI)[0]!.yazilan}, dosya adı ${o.bilgi[DOSYA_NUMARASI]} numarasını yazıyor; hangisi olduğunu belgeden doğrulayın`);
-  return [KAYNAK_NOTU[kaynak] ?? TUR_NOTU[ayar.tur], ...(ayar.atif === null ? [] : [`Atıf: ${ayar.atif}`]), ...(tarihsiz === 0 ? [] : [`${tarihsiz} ögenin tarihi kaynağın listesinde yazmıyor; belgeye bakın`]), ...(yilli === 0 ? [] : [`${yilli} ögenin yayın günü bilinmiyor, yılı bilgi.${YAYIN_YILI} alanında`]), ...celiskili];
+  return [KAYNAK_NOTU[kaynak] ?? TUR_NOTU[ayar.tur], ...(ayar.atif === null ? [] : [`Atıf: ${ayar.atif}`]), ...(tarihsiz === 0 ? [] : [`${tarihsiz} ögenin tarihi kaynağın listesinde yazmıyor; belgeye bakın`]), ...(yilli === 0 ? [] : [`${yilli} ögenin yayın günü bilinmiyor, yılı bilgi.${YAYIN_YILI} alanında`]), ...hesapNotu, ...celiskili];
 }
 
 /** Belgenin kendi numarasının arandığı yer: ilerideki numara anılan başka bir belgenindir. */

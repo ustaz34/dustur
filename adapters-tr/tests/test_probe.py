@@ -648,7 +648,7 @@ def test_hedef_kovalari_manifestlerle_uyumlu():
         manifest_kovasi[m["kimlik"]] = m["kova"]
     # `kvkk` probe hedefi DEĞİLDİR: probe aracı yerel makineden/ortamdan doğrudan istek atar; kvkk.gov.tr'ye yalnız TLS köprüsü (gateway/kaplar/tls-koprusu) üzerinden gidilir.
     # Tur 13, 17 ve 18'in kurumlarına ve resmî veri kaynaklarına da yalnız Cloudflare'den gidilir.
-    yalniz_cloudflare = {"kvkk", "reklam", "rekabet", "spk", "arabuluculuk", "bilirkisilik", "cigm", "csgb", "higm", "hsk", "rtuk", "tbb", "uyusmazlik", "yuksekogretim", "sanliurfavalilik", "mersinvalilik", "giresunvalilik", "tihek", "kgk", "bedk", "btk", "bursabelediye", "kayseribelediye", "gaziantepbelediye", "denizlibelediye", "ab_baskanligi", "cte_istatistik", "disisleri_arsiv", "cellar", "clout", "hcch", "tbmm", "untc", "hudoc", "izmir_acik_veri", "adana_bam", "ankara_bam", "ankara_bim", "ankara_meclis", "erzurum_bam", "sayistay", "tcmb", "bddk"}
+    yalniz_cloudflare = {"kvkk", "reklam", "rekabet", "spk", "arabuluculuk", "bilirkisilik", "cigm", "csgb", "higm", "hsk", "rtuk", "tbb", "uyusmazlik", "yuksekogretim", "sanliurfavalilik", "mersinvalilik", "giresunvalilik", "tihek", "kgk", "bedk", "btk", "bursabelediye", "kayseribelediye", "gaziantepbelediye", "denizlibelediye", "ab_baskanligi", "cte_istatistik", "disisleri_arsiv", "cellar", "clout", "hcch", "tbmm", "untc", "hudoc", "izmir_acik_veri", "adana_bam", "ankara_bam", "ankara_bim", "ankara_meclis", "erzurum_bam", "sayistay", "tcmb", "bddk", "tufe"}
     assert set(manifest_kovasi) - yalniz_cloudflare == set(HOST_KAYNAK.values())
 
     for h in probe.hedefleri_yukle(HEDEFLER_YOLU):

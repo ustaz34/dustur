@@ -258,3 +258,31 @@ describe("btk: inceleme bulguları", () => {
     expect(sayiKimligi("btk", "2020/DK-ŞD/05")!.tr_uri).toBeNull();
   });
 });
+
+describe("btk: ek dosya ve seyrek atıf yazımları", () => {
+  const NO = "2026/DK-YED/289";
+  const ekli = (s: Satir, ek: string): string => sayfa([s], { toplam: 1 }).replace(">İndir</a>", `>İndir</a>${ek}`);
+  const ekPdf = `<a href="${pdfAdresi(99)}">Ek</a>`;
+
+  test("kararın ekindeki ikinci PDF «okunamadı» sayılmaz", async () => {
+    const d = aracDuzeni("btk", () => html(ekli(S1, ekPdf).replace("<body>", `<head><link href="${pdfAdresi(98)}"></head><body>`)));
+    const z = await d.ara();
+    expect(kimlikler(z)).toEqual(["btk:2026-dk-yed-289"]);
+    expect(z.uyari).toEqual([]);
+    expect(notlar(z)).not.toContain("okunamadı");
+  });
+
+  test("etiketi ve başlık öğesi değişen satır yine sayılır", async () => {
+    const bozuk = satirHtml(S2).replace("<h3", "<h4").replace("</h3>", "</h4>").replace("Karar tarihi ve no", "Tarih");
+    const d = aracDuzeni("btk", () => html(sayfa([S1], { toplam: 2 }).replace("<nav", `${bozuk}<nav`)));
+    expect(notlar(await d.ara())).toContain("1'i okunamadı");
+  });
+
+  test.each([`Karar numarası ${NO}`, `${NO} sayılı kararıyla`, `${NO}'un kararı`, `${NO}’nun kararı`, `${NO} sayılı Kurul kararına`])("btk_seyrek_atif: %s", (girdi) => {
+    expect(kurumKimligiCoz("btk", girdi)).toMatchObject({ sayi: NO });
+  });
+
+  test.each([`${NO}'un tadili`, `numara taşıma ${NO}'un kararı`])("btk_seyrek_atif_konu_numara_sayilmaz: %s", (girdi) => {
+    expect(kurumKimligiCoz("btk", girdi)).toBeNull();
+  });
+});

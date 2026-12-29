@@ -3486,6 +3486,59 @@
       "robots": "yok_404",
       "tur_esleme": null
     },
+    "tufe": {
+      "ad": "TÜFE oranları (TÜİK, TCMB tablosundan)",
+      "devre_kesici_sn": 120,
+      "durum": "aktif",
+      "egress": "worker",
+      "erisim": "html",
+      "genel_adaptor": null,
+      "ham_saklama": false,
+      "hiz": {
+        "eszamanli": 1,
+        "istek": 1,
+        "saniye": 5
+      },
+      "islemler": [
+        "ara"
+      ],
+      "izinli_hostlar": [
+        "www.tcmb.gov.tr"
+      ],
+      "kanarya": {
+        "beklenen_en_az": 200,
+        "elle_dogrulandi": "2026-12-29",
+        "govde": {},
+        "islem": "ara"
+      },
+      "kapsam": [
+        {
+          "alan": "mevzuat",
+          "mahkeme_duzeyi": null
+        }
+      ],
+      "katman": "canli",
+      "kimlik": "tufe",
+      "kisisel_veri": "dusuk",
+      "kosullar": "kisitli",
+      "kova": "tcmb",
+      "olcum": {
+        "rapor": "docs/olcum/2026-12-29-tufe-denemesi.md",
+        "tarih": "2026-12-29"
+      },
+      "payda_notu": "TCMB'nin tüketici fiyatları tablosu: her ay için yıllık ve aylık % değişim, Ocak 2005'ten beri. On iki aylık ortalama tabloda yoktur, hesaplanır. Sorguya ay ya da yıl yazılır (2026-11, 11/2026, kasım 2026, 2026).",
+      "resmi_link_kalibi": null,
+      "robots": "izinli",
+      "tur_esleme": null,
+      "veri": {
+        "atif": "Kaynak: TÜİK, Tüketici Fiyat Endeksi (TCMB tablosundan)",
+        "kimlik": "^tufe:20[0-9]{2}-(0[1-9]|1[0-2])$",
+        "ornek": "tufe:2026-11",
+        "sorgu": "istege_bagli",
+        "tanim": "TÜFE yıllık, aylık ve on iki aylık ortalama değişim (kira artış oranı)",
+        "tur": "istatistik"
+      }
+    },
     "untc": {
       "ad": "İnsan hakları sözleşmelerinin taraf durumu (UNTC)",
       "devre_kesici_sn": 120,

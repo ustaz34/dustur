@@ -5,7 +5,7 @@ import "../../../src/kaynak/adaptorler/index";
 import { adaptorBul } from "../../../src/kaynak/kayit";
 import { manifestler } from "../../../src/manifestler";
 
-const KAYITLI = ["bedesten", "aym", "mevzuat_gov", "resmi_gazete", "kvkk", "reklam", "rekabet", "spk", "rtuk", "tbb", "hsk", "csgb", "cigm", "higm", "arabuluculuk", "bilirkisilik", "yuksekogretim", "uyusmazlik", "tihek", "kgk", "bedk", "bursabelediye", "kayseribelediye", "gaziantepbelediye", "denizlibelediye", "sanliurfavalilik", "mersinvalilik", "giresunvalilik", "ab_baskanligi", "disisleri_arsiv", "cte_istatistik", "cellar", "clout", "hcch", "tbmm", "untc", "btk", "sayistay"] as const;
+const KAYITLI = ["bedesten", "aym", "mevzuat_gov", "resmi_gazete", "kvkk", "reklam", "rekabet", "spk", "rtuk", "tbb", "hsk", "csgb", "cigm", "higm", "arabuluculuk", "bilirkisilik", "yuksekogretim", "uyusmazlik", "tihek", "kgk", "bedk", "bursabelediye", "kayseribelediye", "gaziantepbelediye", "denizlibelediye", "sanliurfavalilik", "mersinvalilik", "giresunvalilik", "ab_baskanligi", "disisleri_arsiv", "cte_istatistik", "cellar", "clout", "hcch", "tbmm", "untc", "btk", "sayistay", "tufe"] as const;
 
 describe("adaptör kaydı bütünlüğü", () => {
   test.each(KAYITLI)("%s_kayitli_ve_islemleri_manifestle_ayni", (kimlik) => {

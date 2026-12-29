@@ -82,7 +82,7 @@ VALILIKLER = ("giresunvalilik", "mersinvalilik", "sanliurfavalilik")
 BELEDIYELER = ("bursabelediye", "denizlibelediye", "gaziantepbelediye", "kayseribelediye")
 """Tur 18: yönetmelik listeleri. Metin Kayseri ile Gaziantep'te verilir; değerleri `test_belediyeler.py`dedir."""
 VERI_LISTELERI = ("ab_baskanligi", "adana_bam", "ankara_bam", "ankara_bim", "ankara_meclis", "cte_istatistik", "disisleri_arsiv", "erzurum_bam")
-VERI_OZEL = ("cellar", "clout", "hcch", "tbmm", "untc")
+VERI_OZEL = ("cellar", "clout", "hcch", "tbmm", "tufe", "untc")
 VERI_KAYNAKLARI = (*VERI_LISTELERI, *VERI_OZEL)
 """Tur 18: kanun ve karar olmayan resmî veri (`veri` bloğu, `resmi_veri` aracı). Değerleri `test_veri_listeleri_*` testlerindedir. `VERI_OZEL` liste okumaz, kendi
 uyarlayıcısı vardır (`genel_adaptor: null`): yabancı resmî kaynaklar ve TBMM'nin açık arşivi."""
@@ -2102,6 +2102,21 @@ def test_veri_listeleri_manifest_degerleri(kimlik, kova, host, robots, beklenen_
     assert (m.olcum.tarih, m.olcum.rapor) == (date(2026, 12, 25), UCUNCU_DILIM_RAPORU)
     assert m.veri is not None and (m.veri.tur, m.veri.sorgu, m.veri.atif, m.veri.sozlesmeler) == (tur, "istege_bagli", None, None)
     assert m.genel_adaptor is not None and (m.genel_adaptor.tip, m.genel_adaptor.belge_turu, m.genel_adaptor.metin) == ("resmi_veri", None, metin)
+
+
+def test_tufe_manifest_degerleri():
+    """TÜFE tablosu (Tur 43): TCMB'nin sayfası, TCMB kovası; atıf TÜİK'edir, kanarya bütün tabloyu görür."""
+    ham = _gercek("tufe")
+    assert _sema_kabul(ham), list(_dogrulayici().iter_errors(ham))[:3]
+    m = manifest_yukle(GERCEK / "tufe.yaml")
+    assert politika_hatalari(m, IZINLER) == [] and mf._rapor_hatalari(KOK, m) == []
+    assert (m.katman, m.erisim, m.egress, m.durum, m.robots, m.kosullar, m.kisisel_veri) == ("canli", "html", "worker", _durum("tufe"), "izinli", "kisitli", "dusuk")
+    assert (m.kova, m.hiz.istek, m.hiz.saniye, m.hiz.eszamanli, m.devre_kesici_sn) == ("tcmb", 1, 5.0, 1, 120)
+    assert m.izinli_hostlar == ["www.tcmb.gov.tr"] and m.ham_saklama is False and m.islemler == ["ara"] and m.genel_adaptor is None
+    assert (m.kanarya.islem, m.kanarya.govde, m.kanarya.beklenen_en_az, m.kanarya.elle_dogrulandi) == ("ara", {}, 200, date(2026, 12, 29))
+    assert m.veri is not None and (m.veri.tur, m.veri.sorgu, m.veri.atif) == ("istatistik", "istege_bagli", "Kaynak: TÜİK, Tüketici Fiyat Endeksi (TCMB tablosundan)")
+    for kimlik, uyar in {"2026-11": True, "2005-01": True, "2026-13": False, "2026-1": False, "11-2026": False}.items():
+        assert (re.fullmatch(m.veri.kimlik, f"tufe:{kimlik}") is not None) is uyar, kimlik
 
 
 def test_cellar_manifest_degerleri():

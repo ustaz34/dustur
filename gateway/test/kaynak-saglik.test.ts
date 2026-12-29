@@ -410,11 +410,12 @@ describe("kaynak_saglik: görünümler", () => {
 });
 
 describe("kaynak_saglik: kanaryanın kapsamı ve nedeni", () => {
-  test("genel_not_her_etkin_kaynakta_dogrudur: kanarya tek işlem sınar, manifestte sınanmayan işlem vardır", async () => {
+  test("genel_not_her_etkin_kaynakta_dogrudur: kanarya tek işlem sınar, manifestte sınanmayan işlem vardır (metni olmayan `tufe` dışında)", async () => {
     const etkin = Object.entries(gercekManifestler.kaynaklar).filter(([, m]) => m.durum === "aktif");
     for (const [kaynak, m] of etkin) {
       expect(["ara", "fihrist"], kaynak).toContain(m.kanarya.islem);
-      expect(m.islemler.length, kaynak).toBeGreaterThan(1);
+      if (kaynak === "tufe") expect(m.islemler).toEqual([m.kanarya.islem]);
+      else expect(m.islemler.length, kaynak).toBeGreaterThan(1);
     }
     expect(KANARYA_KAPSAM_NOTU).toBe("Kanarya yalnız arama ya da listeyi sınar: «saglikli», belge metninin de okunduğunu göstermez.");
     const { ctx } = kur(gercekManifestler as unknown as SaglikManifestleri);

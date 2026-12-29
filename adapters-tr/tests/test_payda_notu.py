@@ -86,6 +86,7 @@ PAYDA_NOTLARI = {
     "btk": "Kurulun yayımladığı kararlar (29 Aralık 2026'da 1.912); sayfa başına 10. Liste karar tarihine göre sıralı değildir.",
     "sayistay": "Sitenin daire kararları araması 29 Aralık 2026'da 22.298 satır bildiriyordu; her madde ayrı satırdır, sayfa başına 10. Yalnız künye verilir, metin verilmez.",
     "tcmb": "Bölüm sayfalarındaki belgeler; arama yalnız okunan bölümlerin başlıklarındadır.",
+    "tufe": "TCMB'nin tüketici fiyatları tablosu: her ay için yıllık ve aylık % değişim, Ocak 2005'ten beri. On iki aylık ortalama tabloda yoktur, hesaplanır. Sorguya ay ya da yıl yazılır (2026-11, 11/2026, kasım 2026, 2026).",
     "bddk": "Sitenin mevzuat listelerindeki belgeler; arama yalnız okunan listelerin başlıklarındadır.",
     "bedk": (
         "Tek künye: kurumun karar kitabı (25 Aralık 2026). "

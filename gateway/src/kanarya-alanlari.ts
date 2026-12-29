@@ -42,6 +42,7 @@ import { tbbAdaptoru } from "./kaynak/adaptorler/tbb";
 import { tbmmAdaptoru } from "./kaynak/adaptorler/tbmm";
 import { tcmbAdaptoru } from "./kaynak/adaptorler/tcmb";
 import { tihekAdaptoru } from "./kaynak/adaptorler/tihek";
+import { tufeAdaptoru } from "./kaynak/adaptorler/tufe";
 import { hudocAdaptoru } from "./kaynak/adaptorler/hudoc";
 import { uyusmazlikAdaptoru } from "./kaynak/adaptorler/uyusmazlik";
 import { giresunValilikAdaptoru, mersinValilikAdaptoru, sanliurfaValilikAdaptoru } from "./kaynak/adaptorler/valilikler";
@@ -93,6 +94,7 @@ const ADAPTORLER: Readonly<Record<string, Adaptor>> = {
   tbb: tbbAdaptoru,
   tbmm: tbmmAdaptoru,
   tihek: tihekAdaptoru,
+  tufe: tufeAdaptoru,
   uyusmazlik: uyusmazlikAdaptoru,
   hudoc: hudocAdaptoru,
   yuksekogretim: yuksekogretimAdaptoru,

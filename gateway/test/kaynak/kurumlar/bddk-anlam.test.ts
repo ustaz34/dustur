@@ -2,6 +2,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import { baslikAnlami } from "../../../src/araclar/baslik-anlami";
 import { html } from "../yardimci";
 import { aracDuzeni, kimlikler, notlar } from "./arac-duzeni";
 
@@ -75,6 +76,8 @@ describe("bddk anlam kolu", () => {
     await d.bekle();
     await d.ara({ sorgu });
     expect(d.sorgular()).toEqual(["task: search result | query: rating şirketi [TCKN] [IBAN]"]);
+    await d.ara({ sorgu: "rating şirketi 5321234567" });
+    expect(d.sorgular().at(-1)).toBe("task: search result | query: rating şirketi [TELEFON]");
     expect(d.gomulen.join("\n")).not.toMatch(/10000000146|TR330006100519786457841326/);
   });
 
@@ -191,7 +194,7 @@ describe("bddk anlam kolu", () => {
   });
 
   test.each([
-    ["sorgu gömmesi", 3_000],
+    ["sorgu gömmesi", 8_000],
     ["KV okuması", 1_000],
   ] as const)("asılı kalan %s aramayı bekletmez", async (ne, ms) => {
     const d = duzen();
@@ -249,5 +252,22 @@ describe("bddk anlam kolu", () => {
     const z = await d.ara({ sorgu: SORGU });
     expect(kimlikler(z)[0]).toBe("bddk:d7");
     expect(notlar(z)).toContain("anlamca en yakın");
+  });
+});
+
+describe("sorgunun gömülmesine tanınan süre", () => {
+  test.each([
+    ["5 sn süren gömme anlamı katar", 5_000, 30_000, false],
+    ["8 sn'yi aşan katmaz", 9_000, 30_000, true],
+    ["kalan süreyi aşan katmaz", 5_000, 3_000, true],
+  ])("%s", async (_ad, gomme, kalan, duser) => {
+    const d = duzen();
+    await d.ara({ sorgu: SORGU });
+    await d.bekle();
+    // Ölçekli saat: her sanal saniye 20 ms.
+    d.baglam.saat!.bekle = (ms) => new Promise<void>((bitti) => void setTimeout(bitti, ms / 50));
+    (d.baglam as unknown as { arsiv: unknown }).arsiv = { embed: async (m: string[]) => new Promise((bitti) => setTimeout(() => bitti(m.map(vektor)), gomme / 50)) };
+    const sonuc = await baslikAnlami(d.baglam as never, ["Örnek Derecelendirme Kuruluşları Yönetmeliği"], "rating", kalan);
+    expect(sonuc === "calismadi").toBe(duser);
   });
 });

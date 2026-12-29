@@ -84,6 +84,8 @@ export interface Env {
   ORTAM: "uretim" | "gelistirme";
   /** Sır. Yalnız ORTAM="gelistirme" iken geçerlidir; en az 32 karakter (kısası sessizce reddedilir: `GELISTIRME_ANAHTARI_ASGARI_UZUNLUK`). */
   GELISTIRME_API_ANAHTARI?: string;
+  /** İsteğe bağlı: Resmî Gazete'nin eski günlük listelerinden gecede okunacak sayfa (`arsiv/rg-dizini.ts` `rgGeceligi`). Yoksa iş kapalıdır. Git dışı `wrangler.yerel.jsonc` `vars`'ına yazılır (docs/kurulum.md §A.3). */
+  RG_GERI_DOLDURMA_GECELIK?: string;
   /** Yalnız ölçüm Worker'ında anlamlıdır (wrangler.olcum.jsonc). */
   OLCUM_ACIK?: string;
 }

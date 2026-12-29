@@ -9,7 +9,7 @@ const soz = (kalip: string): RegExp => new RegExp(`(?<![\\p{L}\\p{N}])(?:${kalip
 
 /** Ceza davası konusu: kurul kararı aranmaz. */
 const CEZA_YARGISI = "san[ıi]k|beraat|mahkumiyet|ceza yarg[ıi]la|hts(?![\\p{L}])";
-const CEZA_DAVASI = `su[cç](?:u(?:n(?:un|da|dan|a)?)?|ta|tan|a|lar\\p{L}*)?(?![\\p{L}])|${CEZA_YARGISI}|tck(?![\\p{L}])|kanun_5237|g[öo]revi k[öo]t[üu]ye|zimmet|irtikap`;
+const CEZA_DAVASI = `su[cç](?:u(?:n(?:un|daki|da|dan|a)?)?|ta|tan|a|lar\\p{L}*)?(?![\\p{L}])|${CEZA_YARGISI}|tck(?![\\p{L}])|kanun_5237|g[öo]revi k[öo]t[üu]ye|zimmet|irtikap`;
 const AVUKAT = "avukat(?!l[ıi]k [üu]cret)|baro(?:su|ya|nun|lar\\p{L}*)?(?![\\p{L}])";
 /** Sözün metinde hiç geçmemesi koşulu. */
 const gecmesin = (kalip: string): RegExp => new RegExp(`^(?!.*(?<![\\p{L}])(?:${kalip}))`, "u");
@@ -48,13 +48,13 @@ const KURALLAR: readonly Kural[] = [
     kurum: "reklam",
     ad: "Reklam Kurulu kararları",
     adi: soz("reklam kurul"),
-    kosullar: [[soz("(?:aldat[ıi]c[ıi]|yan[ıi]lt(?:[ıi]c[ıi]|an)) (?:\\p{L}+ )?(?:reklam|tan[ıi]t[ıi]m|indirim|ticari uygulama)|reklam\\p{L}* (?:\\p{L}+ )?(?:aldat[ıi]c[ıi]|yan[ıi]lt[ıi]c[ıi])|reklam (?:ceza|yasa[ğg])|reklam\\p{L}* (?:\\p{L}+ )?idari para ceza|(?:haks[ıi]z|[öo]rt[üu]l[üu]|gizli|kar[şs][ıi]la[şs]t[ıi]rmal[ıi]) reklam|haks[ıi]z ticari uygulama")]],
+    kosullar: [[soz("(?:aldat[ıi]?c[ıi]|yan[ıi]lt(?:[ıi]c[ıi]|an)) (?:\\p{L}+ )?(?:reklam|tan[ıi]t[ıi]m|indirim|ticari uygulama)|reklam\\p{L}* (?:\\p{L}+ )?(?:aldat[ıi]?c[ıi]|yan[ıi]lt[ıi]c[ıi])|reklam (?:ceza|yasa[ğg])|reklam\\p{L}* (?:\\p{L}+ )?idari para ceza|(?:haks[ıi]z|[öo]rt[üu]l[üu]|gizli|kar[şs][ıi]la[şs]t[ıi]rmal[ıi]) reklam|haks[ıi]z ticari uygulama")]],
     haric: soz(AVUKAT),
     konular: [
       [soz("[öo]rt[üu]l[üu] reklam"), "örtülü reklam"],
       [soz("gizli reklam"), "gizli reklam"],
       [soz("kar[şs][ıi]la[şs]t[ıi]rmal[ıi] reklam"), "karşılaştırmalı reklam"],
-      [soz("aldat[ıi]c[ıi] reklam"), "aldatıcı reklam"],
+      [soz("aldat[ıi]?c[ıi] reklam"), "aldatıcı reklam"],
       [soz("yan[ıi]lt[ıi]c[ıi] reklam"), "yanıltıcı reklam"],
       [soz("haks[ıi]z ticari uygulama"), "haksız ticari uygulama"],
       [soz("indirim"), "indirim"],
@@ -83,9 +83,9 @@ const KURALLAR: readonly Kural[] = [
     adi: soz("rt[üu]k(?![\\p{L}])"),
     kosullar: [
       [soz("program durdurma")],
-      [soz("televizyon|tv(?![\\p{L}])|radyo(?!lo|akt|ter|graf)|medya hizmet sa[ğg]lay"), soz("yay[ıi]n|kanal"), soz("ceza|mozaik|buzla|durdur|uyar[ıi](?!nca)|m[üu]stehcen|yay[ıi]n (?:ihlal|ilke)|lisans iptal")],
+      [soz("televizyon|tv(?![\\p{L}])|radyo(?!lo|akt|ter|graf)|medya hizmet sa[ğg]lay|dizi(?:de|deki|lerde|lerdeki|sinde|sindeki| sahne\\p{L}*| film\\p{L}*)(?![\\p{L}])"), soz("yay[ıi]n|kanal"), soz("ceza|mozaik|buzla|durdur|uyar[ıi](?!nca)|m[üu]stehcen|yay[ıi]n (?:ihlal|ilke)|lisans iptal")],
     ],
-    haric: soz(`${CEZA_DAVASI}|k[ıi]dem|tazminat|s[öo]zle[şs]me|telif|i[şs][çc]i|hakaret`),
+    haric: soz(`${CEZA_DAVASI}|k[ıi]dem|tazminat|s[öo]zle[şs]me|telif|i[şs][çc]i|hakaret|tesisat`),
     konular: [
       [soz("[cç]ocu[kğg]"), "çocuk"],
       [soz("mozaik"), "mozaik"],
@@ -97,7 +97,7 @@ const KURALLAR: readonly Kural[] = [
     ad: "TİHEK ayrımcılık kararları",
     adi: soz("tihek|insan haklar[ıi] ve e[şs]itlik kurum"),
     kosullar: [
-      [soz("ayr[ıi]mc[ıi](?!\\p{L}* tazminat)|insan haklar[ıi] ve e[şs]itlik|engelli[\\p{L} ]{0,30}?(?:i[şs]e al[ıi]n?m|personel al[ıi]m)")],
+      [soz("ayr[ıi]mc[ıi](?!\\p{L}* tazminat)|insan haklar[ıi] ve e[şs]itlik|engelli[\\p{L} ]{0,30}?(?:i[şs]e al[ıi]n?m|personel al[ıi]m)|(?:hamile|gebe(?!t|ş))[\\p{L} ]{0,40}?i[şs]e al[ıi]n(?:mad|mam|may)")],
       [soz("insan onur"), gecmesin("bo[şs]an|aym(?![\\p{L}])|anayasa|i[şs]kence|nafaka")],
     ],
     konular: [
@@ -141,6 +141,8 @@ const KURALLAR: readonly Kural[] = [
     adi: soz("spk(?![\\p{L}])|sermaye piyasas[ıi] kurul"),
     kosullar: [
       [soz("sermaye piyasas|halka arz|piyasa doland[ıi]r|bilgi suistimal")],
+      // «içeriden öğrenen» boşanmada, işte ve rekabette de geçer: piyasa sözüyle aranır.
+      [soz("i[çc]eriden [öo][ğg]renen"), soz("ticareti(?![\\p{L}])|ticaretin|hisse|borsa|pay(?![\\p{L}])|pay sened|paylar[ıi]")],
       [soz("manip[üu]lasyon"), soz("piyasa|borsa|hisse|pay senedi|fiyat")],
     ],
     konular: null,
@@ -160,11 +162,13 @@ const KURALLAR: readonly Kural[] = [
     kosullar: [
       [soz("elektronik haberle[şs]me|telsiz|numara ta[şs][ıi]")],
       [soz("operat[öo]r|gsm(?![\\p{L}])|telekom|internet servis|abonelik"), soz("ceza(?!i)|ihlal|[şs]ikayet")],
+      [soz("[ıi]me[ıi](?![\\p{L}])"), soz("kapat|kapan|klon|engel(?!li)"), gecmesin("ay[ıi]pl|h[ıi]rs[ıi]z")],
     ],
     haric: soz(`${CEZA_DAVASI}|elektrik|su abone|do[ğg]al ?gaz|vin[cç]|i[şs] kazas|spor|trafik kaza|hakaret`),
     konular: [
       [soz("numara ta[şs][ıi]"), "numara taşıma"],
       [soz("telsiz"), "telsiz"],
+      [soz("[ıi]me[ıi](?![\\p{L}])"), "IMEI"],
     ],
   },
   {

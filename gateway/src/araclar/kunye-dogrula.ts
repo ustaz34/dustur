@@ -25,22 +25,24 @@ const dusenAtfinNotu = (not: string, verilen: number): boolean => {
   return bas !== undefined && [...bas.matchAll(/\d+/g)].every(([no]) => Number(no) > verilen);
 };
 
-/** Düşen atıfların notta sayıldığı en çok karakter; gerisi sayıyla söylenir. */
+/** Düşen atıfların sözüyle sayıldığı en çok karakter; gerisi kısa künyesiyle sayılır: hangisinin denetlenmediği her atıf için yazar. */
 const DUSEN_LISTESI_AZAMI = 1_500;
 
-/** Atfın kısa kimliği: metinden ayıklandıysa sözü, değilse numaraları. */
-function atifAdi(atif: Readonly<Record<string, unknown>>): string {
-  const { metindeki, tur, tr_uri, esas_no, karar_no, daire, no, madde } = atif as Partial<Record<string, string>>;
-  return metindeki ?? (tur === "karar" ? `${daire ?? ""} E. ${esas_no ?? "?"} K. ${karar_no ?? "?"}`.trim() : tur === "kanun" ? `${no} m.${madde}` : (tr_uri ?? "?"));
+/** Atfın numaraları. */
+function kisaKunye(atif: Readonly<Record<string, unknown>>): string {
+  const { tur, tr_uri, esas_no, karar_no, daire, no, madde } = atif as Partial<Record<string, string>>;
+  return tur === "karar" ? `${daire ?? ""} E. ${esas_no ?? "?"} K. ${karar_no ?? "?"}`.trim() : tur === "kanun" ? `${no} m.${madde}` : (tr_uri ?? "?");
 }
 
 /** Hangi atıfların sonucu düştü: `metin`le çağıran ajan bunu yanıttan başka yerden bilemez. */
 function dusenlerNotu(zarf: Zarf, verilen: number): string {
-  const dusen = zarf.sonuclar.slice(verilen).flatMap((s) => (s.tip === "dogrulama" ? [`«${kirp(atifAdi(s.atif), 120)}»`] : []));
+  const dusen = zarf.sonuclar.slice(verilen).flatMap((s) => (s.tip === "dogrulama" ? [s.atif as Readonly<Record<string, unknown>>] : []));
+  // Metinden ayıklanan atfın kısa kimliği sözüdür.
+  const sozlu = dusen.map((a) => `«${kirp(typeof a["metindeki"] === "string" ? a["metindeki"] : kisaKunye(a), 120)}»`);
   let [boy, n] = [0, 0];
-  while (n < dusen.length && (boy += dusen[n]!.length + 2) <= DUSEN_LISTESI_AZAMI) n++;
-  const kalan = dusen.length - n;
-  return `atif_${verilen + 1} ve sonrasının sonucu yazılmadı, doğrulanmış SAYMAYIN: ${dusen.slice(0, n).join(", ")}${kalan === 0 ? "" : ` ve ${kalan} atıf daha`}. Bunları ayrı bir çağrıda atiflar ile ya da metnin kalan bölümünü ayrı bir çağrıda gönderin`;
+  while (n < sozlu.length && (boy += sozlu[n]!.length + 2) <= DUSEN_LISTESI_AZAMI) n++;
+  const kalan = dusen.slice(n).map(kisaKunye);
+  return `atif_${verilen + 1} ve sonrasının sonucu yazılmadı, doğrulanmış SAYMAYIN: ${sozlu.slice(0, n).join(", ")}${kalan.length === 0 ? "" : `; ayrıca: ${kalan.join(", ")}`}. Bunları ayrı bir çağrıda atiflar ile ya da metnin kalan bölümünü ayrı bir çağrıda gönderin`;
 }
 
 export const kunyeDogrulaAraci = guvenli("kunye_dogrula", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => {

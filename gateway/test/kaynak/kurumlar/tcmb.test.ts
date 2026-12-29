@@ -177,7 +177,9 @@ describe("kurum_karari_ara tcmb", () => {
     const z = await d.ara({ sorgu: "döviz pozisyonu ödeme zeplin" });
     expect(okunanBolumler(d)).toEqual(["Odeme Sistemleri", "Kambiyo"]);
     expect(kimlikler(z)[0]).toBe(`tcmb:b${uuid(11)}`);
-    expect(z.uyari).toContain("eslesme_belirsiz");
+    // İlk belge ayırt edici sözü ve sözlerin yarısını taşır: uyarı yoktur, geçmeyen söz notla söylenir.
+    expect(z.uyari).not.toContain("eslesme_belirsiz");
+    expect(notlar(z)).toContain("hiçbir başlıkta geçmeyen: «zeplin»");
   });
 
   test("(Mülga) söylenir ve sona düşer", async () => {
@@ -313,7 +315,7 @@ describe("inceleme: başlık eşleşmesi", () => {
   test("sözlerin hepsi tek başlıkta yoksa bir eksik tutanlar da sırayla gelir", async () => {
     const z = await aracDuzeni("tcmb", () => html(EK)).ara({ sorgu: "ödeme: özkaynak yükümlülüğü zeplin" });
     expect(kimlikler(z)).toEqual([`tcmb:b${uuid(22)}`, `tcmb:b${uuid(23)}`]);
-    expect(z.uyari).toContain("eslesme_belirsiz");
+    expect(notlar(z)).toContain("hiçbir başlıkta geçmeyen: «zeplin»");
   });
 
   test("tur süzgeci boşaltınca süzgecin kaldırılması söylenir", async () => {
@@ -448,7 +450,7 @@ describe("yeniden inceleme: sorgu ve bölüm", () => {
     const z = await aracDuzeni("tcmb", () => html(s)).ara({ sorgu: "ödeme kuruluşu lisans" });
     expect(z.sonuclar.length).toBeLessThanOrEqual(2);
     expect(kimlikler(z)[0]).toBe(`tcmb:b${uuid(40)}`);
-    expect(z.uyari).toContain("eslesme_belirsiz");
+    expect(notlar(z)).toContain("hiçbir başlıkta geçmeyen: «lisans»");
     expect(notlar(z)).toMatch(/bölüm: konu|<bölüm>: konu/);
   });
 
@@ -470,15 +472,15 @@ describe("yeniden inceleme: sorgu ve bölüm", () => {
     expect(z.sonuclar.length).toBe(6);
   });
 
-  test("seçilen bölümde bulunmazsa sıradaki bölüme de bakılır; en çok üç istek", async () => {
+  test("seçilen bölümde bulunmazsa sıradaki bölümlere de bakılır; toplam en çok sekiz istek", async () => {
     const d = aracDuzeni("tcmb", (i) => html(bolumu(i.url) === "Kambiyo" ? sayfa(satir(70, "z.pdf", "Örnek Zeplin Karekod Genelgesi")) : BANKACILIK));
     const z = await d.ara({ sorgu: "karekod" });
     expect(kimlikler(z)).toEqual([`tcmb:b${uuid(70)}`]);
-    expect(okunanBolumler(d).length).toBeLessThanOrEqual(3);
+    expect(okunanBolumler(d).length).toBeLessThanOrEqual(8);
     expect(okunanBolumler(d)).toContain("Kambiyo");
     const bos = aracDuzeni("tcmb", () => html(BANKACILIK));
     await bos.ara({ sorgu: "karekod" });
-    expect(okunanBolumler(bos)).toHaveLength(3);
+    expect(okunanBolumler(bos)).toHaveLength(8);
   });
 });
 

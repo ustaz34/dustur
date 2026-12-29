@@ -6,7 +6,7 @@
 //                 (3) kaynak nöbeti: uyum kurallarının dayandığı kanunlar (`uyum/nobet.ts` `kaynakNobeti`);
 //                 (4) soğuk arşivin iki mahkemedeki sınır günü KV'de tazelenir (`karsi-tez/aday.ts` `sonTarihiTazele`). Biri düşerse sonrakiler yine çalışır.
 //   "3,13,23,33,43,53 * * * *"  On dakikada bir: vektörü bekleyen belge varken arşiv kuyruğunu doldurur (`arsiv/kuyruk.ts` `vektorKuyrugunuDoldur`). Dakikaları gece işinin 30'una denk gelmez:
-//                 ikisi aynı anda koşup aynı belgeleri atmasın. En sonda, UTC 19.00–23.59 ve 02.00–04.59 arasında, Resmî Gazete dizininin geriye doldurması (`arsiv/rg-dizini.ts` `rgGeriDoldurmaUyanisi`; `RG_GERI_DOLDURMA_GECELIK` 0 iken kapalıdır).
+//                 ikisi aynı anda koşup aynı belgeleri atmasın. En sonda, UTC 19.00–23.59 ve 02.00–04.59 arasında, Resmî Gazete dizininin geriye doldurması (`arsiv/rg-dizini.ts` `rgGeriDoldurmaUyanisi`; `RG_GERI_DOLDURMA_GECELIK` yokken kapalıdır).
 //   "50 2 * * *"  02:50 UTC = 05:50 İstanbul. Doktrin künyeleri (`doktrin/topla.ts` `doktrinDeposunuTazele`): her gece uyanır, bu ayın deposu varsa hemen döner; toplama ayda bir gecedir.
 //                 Deponun hazır olduğu gecelerde OpenAIRE'nin bir yıl dilimi toplanır (`doktrin/openaire-topla.ts` `openaireDiliminiTazele`; `OPENAIRE_DILIMLERI` boşsa kapalıdır).
 //
@@ -158,7 +158,7 @@ async function doktrinAdimi(env: Env, dikis: ZamanlanmisDikisi): Promise<void> {
 }
 
 /**
- * On dakikalık adım: vektör kuyruğunu doldurur (düşen tur on dakika sonra yeniden denenir), EN SONDA Resmî Gazete dizinini geriye doldurur (`RG_GERI_DOLDURMA_GECELIK` 0 iken hiçbir şey yapmaz).
+ * On dakikalık adım: vektör kuyruğunu doldurur (düşen tur on dakika sonra yeniden denenir), EN SONDA Resmî Gazete dizinini geriye doldurur (`RG_GERI_DOLDURMA_GECELIK` yokken hiçbir şey yapmaz).
  * İkincisinin hatası ayrı yakalanır: öbür işi ve onun izini bozmaz.
  */
 async function doldurmaAdimi(env: Env, dikis: ZamanlanmisDikisi): Promise<void> {

@@ -227,12 +227,14 @@ function emirNumarasi(girdi: string, soz: RegExp): string {
 const BTK_NUMARASI = /(?<![\p{L}\p{N}/])(?:19|20)[0-9]{2} ?[/-] ?[DİIY]K ?- ?(?:[A-ZÇĞİÖŞÜ]{2,5}|[0-9]{1,3}) ?[/-] ?[0-9]{1,5}(?![\p{L}\p{N}/-])/gu;
 const BTK_GUNU = /(?<![0-9])[0-9]{1,2}(?:[./][0-9]{1,2}[./]| \p{L}{3,7} )(?:19|20)[0-9]{2}(?![0-9])/gu;
 /** Atfın ayırt etmeyen sözleri (`normalMetin` biçiminde). */
-const BTK_SOZU = /^(?:btk|bilgi|teknolojiler\p{L}*|[ıi]let[ıi]ş[ıi]m|kurum\p{L}{0,4}|kurul\p{L}{0,4}|karar(?:[ıi]n?[ıi]?n?)?|tar[ıi]h(?:l[ıi]|[ıi])?|sayıl[ıi]|say[ıi]s[ıi]|numaral[ıi]|no|ve|n[ıi]n)$/u;
+const BTK_SOZU = /^(?:btk|bilgi|teknolojiler\p{L}*|[ıi]let[ıi]ş[ıi]m|kurum\p{L}{0,4}|kurul\p{L}{0,4}|karar(?:[ıi]n?[ıi]?n?|[ıi]yla|[ıi]n[ae]|[ıi]nda[n]?)?|tar[ıi]h(?:l[ıi]|[ıi])?|sayıl[ıi]|say[ıi]s[ıi]|numaras[ıi]|numaral[ıi]|no|ve|n[ıi]n)$/u;
 function btkNumarasi(girdi: string): string {
   const duz = trBuyuk(girdi.replace(/\s+/g, " "));
   const [no, ikinci] = duz.match(BTK_NUMARASI) ?? [];
   if (no === undefined || ikinci !== undefined) return girdi;
-  const kalan = normalMetin(duz.replace(no, " ").replace(BTK_GUNU, " ")).split(" ");
+  // `N'un`, `N’nun`: numaraya eklenen iyelik eki numarayla birlikte gider.
+  const [once, sonra = ""] = duz.split(no);
+  const kalan = normalMetin(`${once} ${sonra.replace(/^['’]N?[IİUÜ]N(?!\p{L})/u, "")}`.replace(BTK_GUNU, " ")).split(" ");
   return kalan.every((s) => s === "" || s === "-" || BTK_SOZU.test(s)) ? no : girdi;
 }
 /** BDDK karar numarası yalın sayıdır («5411 sayılı Kanun» da öyle): girdi ancak tek sayı ile atfın ayırt etmeyen sözlerinden oluşuyorsa numaradır. */
@@ -285,9 +287,15 @@ const SAYISTAY_KARARI = /^(?:sayistay:k|tr:\/\/kurul\/sayistay\/k|https:\/\/www\
 /** Künye kimliği, `tr://` adresi ya da resmî belge adresi. Harf listedir: `t` taslak, `m` mülga, `d` öbürleri. */
 const BDDK_BELGESI = /^(?:(?:bddk:|tr:\/\/kurul\/bddk\/)([dtm])|https:\/\/www\.bddk\.org\.tr\/Mevzuat\/DokumanGetir\/)([0-9]{1,7})$/i;
 
+/** `Sayıştay 35815`, `2. Daire 35815`: getirde baştaki kurum ve daire adı numaranın parçası değildir. */
+export function sayistayAdsiz(girdi: string): string {
+  const bas = /^\s*(?:sayıştay(?:['’]?[ıi]n)?\s+(?:[1-8]\.\s?daire(?:si(?:nin)?)?\s+)?|[1-8]\.\s?daire(?:si(?:nin)?)?\s+)/u.exec(trKucuk(girdi));
+  return bas === null ? girdi : girdi.slice(bas[0].length);
+}
+
 /** Sorgunun bütünü ilam numarasıysa numara (`İlam No: 409`, `409 sayılı ilam`); formun `ILAMNO` alanına gider. */
 export function sayistayIlamNosu(sorgu: string): string | null {
-  const e = /^(?:ilam (?:no|numarası|sayısı) ?[.:]? ?([0-9]{1,6})|([0-9]{1,6}) (?:sayılı|numaralı|no['’]?lu) ilamı?)$/u.exec(trKucuk(sorgu).replace(/\s+/g, " ").trim());
+  const e = /^(?:sayıştay(?:['’]?[ıi]n)? )?(?:ilam (?:no|numarası|sayısı) ?[.:]? ?([0-9]{1,6})|([0-9]{1,6}) (?:sayılı|numaralı|no['’]?lu) ilamı?)$/u.exec(trKucuk(sorgu).replace(/\s+/g, " ").trim());
   return e === null ? null : (e[1] ?? e[2])!;
 }
 

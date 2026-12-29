@@ -185,6 +185,7 @@ VERI_KAYNAKLARI = {
     "ab_baskanligi": "www.ab.gov.tr", "disisleri_arsiv": "dagm.mfa.gov.tr", "cte_istatistik": "cte.adalet.gov.tr", "izmir_acik_veri": "acikveri.bizizmir.com", "adana_bam": "adanabam.adalet.gov.tr",
     "ankara_bam": "rayp.adalet.gov.tr", "ankara_bim": "rayp.adalet.gov.tr", "erzurum_bam": "rayp.adalet.gov.tr", "ankara_meclis": "s.ankara.bel.tr", "hcch": "www.hcch.net", "untc": "treaties.un.org",
     "tbmm": "acikerisim.tbmm.gov.tr", "cellar": "eur-lex.europa.eu", "clout": "docs.un.org",
+    "tufe": "www.tcmb.gov.tr",
 }
 """`resmi_veri` kaynakları (Tur 18) ve resmî adreslerinin ana makinesi."""
 TUR_34 = ["btk", "sayistay", "tcmb", "bddk"]

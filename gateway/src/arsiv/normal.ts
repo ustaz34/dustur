@@ -735,10 +735,26 @@ const TELEFON_CANLI_RE =
 /** Kimlik numarası olduğu yanında yazan sayı: sağlaması tutmasa da (yazım hatası), öbeklenmiş olsa da. */
 const TCKN_CANLI_RE = /((?:TCKN|[Kk]imlik|K[Iİ]ML[Iİ]K|T\.?C\.? ?[Nn]o)\D{0,20})[1-9](?:\d{10}|\d{2}(?:[ -]\d{3}){2}[ -]\d{2}|(?: \d){10})(?!\d)/g;
 
+/** Üçlü yazılmış kimlik numarası (`123 456 789 01`), sözsüz de: yalnız sağlaması tutuyorsa; yanında başka sayı (tablo satırı) ya da para birimi yoksa. */
+const TCKN_OBEKLI_RE = /(?<![\p{L}\d]|\d[ .,/-])[1-9]\d{2} \d{3} \d{3} \d{2}(?![\p{L}\d]|[ .,/-]\d|\s?(?:TL|₺|€|\$|(?:EUR|Euro|USD|Dolar|Türk Lirası|lira|adet)(?!\p{L})))/gu;
+/** Dışarıya giden sorguda nokta, tire, bölünmez ya da çift boşlukla öbeklenmiş kimlik numarası (sağlaması tutan). */
+const TCKN_SORGU_RE = /(?<![\p{L}\d]|\d[ .,/-])[1-9]\d{2}[ \u00a0.-]{1,2}\d{3}[ \u00a0.-]{1,2}\d{3}[ \u00a0.-]{1,2}\d{2}(?![\p{L}\d]|[ .,/-]\d|\s?(?:TL|₺|€|\$|(?:EUR|Euro|USD|Dolar|Türk Lirası|lira|adet)(?!\p{L})))/gu;
+/** `trKalir`: belgede «TR» ile başlayan öbekli numara (marka, tescil) kimlik sayılmaz. */
+const tcknObekli = (t: string, trKalir: boolean): string =>
+  t.replace(TCKN_OBEKLI_RE, (m, yer: number) => ((trKalir && /(?<!\p{L})TR $/u.test(t.slice(Math.max(0, yer - 4), yer))) || !tcknGecerli(m.replaceAll(" ", "")) ? m : "[TCKN]"));
+/** Başında 0 olmayan cep numarası (50x, 53x–55x): bitişik ya da 3-3-4 / 3-3-2-2 öbekli (`5510 81 2026` ve `506 507 508 5` kanun ve madde numarasıdır). Vergi ve dosya numarası da on hanedir: yalnız dışarıya giden sorguda kullanılır. */
+const CEP_SORGU_RE = /(?<![\p{L}\d]|\d[.,/-])5(?:0\d|[345]\d)[ \u00a0.-]{0,2}\d{3}[ \u00a0.-]{0,2}\d{2}[ \u00a0.-]{0,2}\d{2}(?![\p{L}\d]|[.,/-]\d|\s?(?:TL|₺))/gu;
+
 /** Canlı okunan belgenin maskesi: `maskele` ve onun tanımadığı yazımlar. `maskele`ye eklenmez: onun çıktısı arşive yazılan metindir, değişirse `ISLEME_SURUMU` artar. */
 export const maskeleCanli = (s: string): string => canliYazimlar(maskele(s).metin);
 /** Yalnız ek yazımlar: ortak maskeden geçmiş metne uygulanır (kaynak/gizlilik.ts). */
-export const canliYazimlar = (t: string): string => t.replace(TCKN_CANLI_RE, "$1[TCKN]").replace(TELEFON_CANLI_RE, "[TELEFON]");
+export const canliYazimlar = (t: string): string =>
+  tcknObekli(t.replace(TCKN_CANLI_RE, "$1[TCKN]"), true).replace(TELEFON_CANLI_RE, "[TELEFON]");
+/** Gömülmek üzere dışarıya giden sorgunun maskesi: fazla maskelemek zararsızdır, kaçırmak değildir. */
+export const maskeleSorgu = (s: string): string =>
+  tcknObekli(maskeleCanli(s), false)
+    .replace(TCKN_SORGU_RE, (m) => (tcknGecerli(m.replace(/[^0-9]/g, "")) ? "[TCKN]" : m))
+    .replace(CEP_SORGU_RE, "[TELEFON]");
 
 // ====================================================================================================================
 // 5. Normalleştirme

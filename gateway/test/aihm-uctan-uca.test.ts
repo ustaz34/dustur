@@ -711,3 +711,25 @@ describe("basin_bulteni", () => {
     expect(d.istekler[0]!.sorgu).toBe('contentsitename:ECHR AND itemid="001-100001"');
   });
 });
+
+describe("ters_yazilan_basvuru_numarasi", () => {
+  test.each([
+    ["2008/1950", "«2008/1950» yerine 1950/08 yazın"],
+    ["1950/2008", "«1950/2008» yerine 1950/08 yazın"],
+    ["B. No: 2010/2015", "«2010/2015» yerine 2010/15 ya da 2015/10 yazın"],
+  ])("ret iletisi doğru yazımı söyler: %s", async (esas_no, ipucu) => {
+    const d = duzen();
+    expect(hataMetni(await kararAra({ ...AIHM, esas_no } as never, d.baglam))).toContain(ipucu);
+    expect(d.istekler).toHaveLength(0);
+  });
+
+  test("metinle birlikte yazılırsa arama yapılır ve doğru yazım notta söylenir", async () => {
+    const z = await ara({ esas_no: "1950/2008", metin: "tutuklama" });
+    expect(notlar(z)).toContain("«1950/2008» yerine 1950/08 yazın");
+  });
+
+  test.each(["2026/6327", "abc 1950/2008 def"])("başvuru numarası olmayana yazım önerilmez: %s", async (esas_no) => {
+    const d = duzen();
+    expect(hataMetni(await kararAra({ ...AIHM, esas_no } as never, d.baglam))).not.toContain(" yerine ");
+  });
+});

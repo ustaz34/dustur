@@ -1,0 +1,45 @@
+# TÜFE oranları (TCMB'nin tüketici fiyatları tablosu; veri TÜİK'indir). Şema: contract/schemas/kaynak-manifest.schema.json.
+# `resmi_veri` aracı okur; uyarlayıcısı gateway/src/kaynak/adaptorler/tufe.ts. Ölçüm: docs/olcum/2026-12-29-tufe-denemesi.md.
+# İzin: docs/izinler/tufe-2026-12-29.md (kullanıcı onayı, 29 Aralık 2026; yalnız kendi kullanımı). Toplu yükleme, ham kopya ve ürün olarak sunma bu onayın dışındadır.
+# Kapatmak için: `durum: olculecek`, `npm run manifest`, `npm run araclar-sozlesme`, yeniden yayın.
+#
+# Aynı site olduğu için `tcmb` kovasını ve hızını kullanır. robots.txt yalnız `*/search+results` yolunu yasaklar. TÜİK veri portalı kullanılmaz (JavaScript uygulaması, belgelenmemiş uç).
+kimlik: tufe
+ad: TÜFE oranları (TÜİK, TCMB tablosundan)
+katman: canli
+erisim: html
+egress: worker
+kova: tcmb
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [www.tcmb.gov.tr]
+robots: izinli
+kosullar: kisitli
+kisisel_veri: dusuk
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+kapsam:
+  - { mahkeme_duzeyi: null, alan: mevzuat }
+kanarya:
+  islem: ara
+  govde: {}
+  # Liste bütün verilir (sayfalamayı araç yapar). 29 Aralık 2026'da kaydedilen gerçek sayfada ağsız okunan: 263 ay.
+  beklenen_en_az: 200
+  # Doğrulama ağsızdır: kaydedilen o sayfada, kapının kendi koduyla. Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-29"
+payda_notu: "TCMB'nin tüketici fiyatları tablosu: her ay için yıllık ve aylık % değişim, Ocak 2005'ten beri. On iki aylık ortalama tabloda yoktur, hesaplanır. Sorguya ay ya da yıl yazılır (2026-11, 11/2026, kasım 2026, 2026)."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-29"
+  rapor: docs/olcum/2026-12-29-tufe-denemesi.md
+genel_adaptor: null
+veri:
+  tur: istatistik
+  tanim: "TÜFE yıllık, aylık ve on iki aylık ortalama değişim (kira artış oranı)"
+  kimlik: '^tufe:20[0-9]{2}-(0[1-9]|1[0-2])$'
+  ornek: "tufe:2026-11"
+  sorgu: istege_bagli
+  atif: "Kaynak: TÜİK, Tüketici Fiyat Endeksi (TCMB tablosundan)"

@@ -16,6 +16,7 @@
 //   --kume yeni-kaynaklar-13 (2.12): HUDOC aramalarına basın bülteni dışlaması eklenmiş üç sorgu
 //   --kume yeni-kaynaklar-14 (Tur 43): TÜFE oranı: TÜİK veri portalı (bülten ve ana sayfa), eski portal, kurum sayfası ve TCMB tüketici fiyatları
 //   --kume yeni-kaynaklar-15 (Tur 43): TÜİK veri portalının bülten JSON'u ve son bültenler listesi, kurum sitesinin yasal uyarı sayfası
+//   --kume yeni-kaynaklar-16 (Tur 43): TÜİK veri portalının iki betiği (bülten sayfasının veriyi hangi adresten aldığı)
 //   --kume ad-denetimi-tbb  (Tur 17): on disiplin kararında açık kişi adı ADAYI sayılır; ekrana yalnız sayı yazılır, adaylar çıktı dizinindeki `tbb_ad_adaylari.json`dadır
 //
 //   node tools/olcum/deneme-kaynak-acma.mjs --kuru   --cikti <git dışı dizin>            hiçbir ağ isteği yok; planı yazar
@@ -272,6 +273,11 @@ const KUMELER = {
         tuik_yasal: { robots: "tuik_kurum" },
       }).map(([ad, alanlar]) => [ad, { ...alanlar, acilis: Date.parse("2026-12-29T10:44:00+03:00") }]),
     ),
+  },
+  // `sonTemas`: 15'in koşusu (10.45); oradaki iki uç 404 verdi. Betikler bülten sayfasının (14) kendi yüklediği dosyalardır.
+  "yeni-kaynaklar-16": {
+    sonTemas: Date.parse("2026-12-29T10:45:30+03:00"),
+    siteler: Object.fromEntries(["tuik_betik", "tuik_betik_adres"].map((ad) => [ad, { robots: "tuik", tur: ["text/javascript", "application/javascript", "application/x-javascript"], acilis: Date.parse("2026-12-29T11:46:00+03:00") }])),
   },
   // `tbb_belge` (2148) 25 Aralık'ta okundu: kaydı çıktı dizinindeyse yeniden istenmez, denetime girer.
   "ad-denetimi-tbb": {

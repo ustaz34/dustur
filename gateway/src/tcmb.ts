@@ -35,6 +35,9 @@ const duz = (metin: string): string => trKucuk(metin).replace(/[-_’']/g, " ").
 /** Notta yazılan bölüm kodu (`dis_ticaret`) ya da Türkçe adı. */
 const adiyla = (yazi: string): Bolum | undefined => BOLUM_KODLARI.find((k) => duz(yazi) !== "" && (duz(k) === duz(yazi) || BOLUMLER[k][1].split("|").includes(duz(yazi))));
 
+/** Konu sözleri; `k` ile biten söz ekte yumuşayabilir (`istatistiği`, `karşılığı`). */
+const KONU_KALIPLARI = BOLUM_KODLARI.map((k) => ({ k, kalip: new RegExp(`(?<![\\p{L}\\p{N}])(?:${BOLUMLER[k][2].replace(/k(?=$|[ |()])/gu, "[kğ]")})`, "gu") }));
+
 /** Okunacak bölümler (en çok üç) ve başlıklarda aranacak konu. `kambiyo: ihracat` bölümü seçer; yalnız bölüm adı yazıldıysa o bölüm listelenir (`konu: ""`). */
 export function bolumSec(sorgu: string): { bolumler: Bolum[]; konu: string } {
   const iki = sorgu.indexOf(":");
@@ -44,7 +47,7 @@ export function bolumSec(sorgu: string): { bolumler: Bolum[]; konu: string } {
   if (yazilan !== undefined) return { bolumler: [yazilan], konu: "" };
   const metin = duz(sorgu);
   if (metin === "") return { bolumler: ["odeme"], konu: "" };
-  const puanlar = BOLUM_KODLARI.map((k) => ({ k, puan: new Set(Array.from(metin.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])(?:${BOLUMLER[k][2]})`, "gu")), (e) => e[0])).size }));
+  const puanlar = KONU_KALIPLARI.map(({ k, kalip }) => ({ k, puan: new Set(Array.from(metin.matchAll(kalip), (e) => e[0].replace(/ğ$/u, "k"))).size }));
   const secilen = puanlar.filter((p) => p.puan > 0).sort((a, b) => b.puan - a.puan).slice(0, BOLUM_AZAMI).map((p) => p.k);
   return { bolumler: secilen.length > 0 ? secilen : [...VARSAYILAN], konu: sorgu.trim() };
 }

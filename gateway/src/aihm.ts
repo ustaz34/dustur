@@ -14,6 +14,20 @@ const YIL_BASTA = /(?<![0-9])(?:19|20)[0-9]{2}\/(?:19|20)[0-9]{2}/;
 /** Yazılan numaralar; AİHM biçimi değilse `null`. */
 export const basvuruNumaralari = (yazi: string): string[] | null => (BASVURU_KALIBI.test(yazi.trim()) && !YIL_BASTA.test(yazi) ? [...new Set(yazi.match(new RegExp(NUMARA, "g"))!.map((n) => n.replace(/\/(?:19|20)(?=[0-9]{2}$)/, "/")))] : null);
 
+/** Başvuru numarasının yıl olabilecek parçası: ilk başvurular 1955'tedir. */
+const yilMi = (parca: string): boolean => Number(parca) >= 1955 && Number(parca) <= 2099;
+/** Başvuru numarası yazımında iki yanı da dört haneli olan numaranın doğru yazımı; yazı başvuru numarası biçiminde değilse ya da öyle numara yoksa `null`. */
+export function tersYazimIpucu(yazi: string): string | null {
+  if (!BASVURU_KALIBI.test(yazi.trim())) return null;
+  const onerilen = (yazi.match(new RegExp(NUMARA, "g")) ?? []).flatMap((n) => {
+    if (!YIL_BASTA.test(n)) return [];
+    const [a, b] = n.split("/") as [string, string];
+    const yazimlar = [...(yilMi(b) ? [`${a}/${b.slice(2)}`] : []), ...(yilMi(a) ? [`${b}/${a.slice(2)}`] : [])];
+    return yazimlar.length === 0 ? [] : [`«${n}» yerine ${[...new Set(yazimlar)].join(" ya da ")} yazın`];
+  });
+  return onerilen.length === 0 ? null : `AİHM başvuru numarası sıra/yıl biçimindedir, yıl iki hanelidir: ${onerilen.join("; ")}`;
+}
+
 const ITEMID = "00[0-9]-[0-9]{3,9}";
 const KIMLIK = new RegExp(`^(?:hudoc:)?(${ITEMID})$`);
 const ADRES = /^https?:\/\/hudoc\.echr\.coe\.int\//i;

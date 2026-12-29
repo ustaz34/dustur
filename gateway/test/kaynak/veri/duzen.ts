@@ -8,12 +8,13 @@ import type { CagriIstegi } from "../../../src/bekci";
 import "../../../src/kaynak/adaptorler/index";
 import { kaynakCagirAyrintili, type CagirManifestleri } from "../../../src/kaynak/cagir";
 import { adaptorBul } from "../../../src/kaynak/kayit";
+import { GERCEK_SAAT } from "../../../src/saat";
 import { manifestler as gercekManifestler, type Manifestler } from "../../../src/manifestler";
 import type { AramaSonucu, Belge, ResmiVeri } from "../../../src/tipler";
 import { Zarf } from "../../../src/zarf";
 import { istemciYap, sahteAg, type SahteIsleyici } from "../yardimci";
 
-export type VeriKaynagi = "ab_baskanligi" | "cte_istatistik" | "disisleri_arsiv" | "izmir_acik_veri" | "tbmm";
+export type VeriKaynagi = "ab_baskanligi" | "tufe" | "cte_istatistik" | "disisleri_arsiv" | "izmir_acik_veri" | "tbmm";
 export type Liste = Omit<AramaSonucu, "ogeler"> & { ogeler: ResmiVeri[] };
 
 /** Kayıtlı uyarlayıcının işlemi, gerçek manifestle. */
@@ -24,7 +25,7 @@ export function cagir(kaynak: VeriKaynagi, yanit: Response): { ara: () => Promis
 }
 
 /** Aracı çağıran işlev ve giden istekler. */
-export function aracDuzeni(kaynak: VeriKaynagi, isleyici: SahteIsleyici): { sor: (girdi?: Record<string, unknown>) => Promise<Zarf>; adresler: () => string[] } {
+export function aracDuzeni(kaynak: VeriKaynagi, isleyici: SahteIsleyici, simdi?: string): { sor: (girdi?: Record<string, unknown>) => Promise<Zarf>; adresler: () => string[] } {
   const manifestler = structuredClone(gercekManifestler) as Manifestler;
   Object.assign((manifestler.kaynaklar as unknown as Record<string, object>)[kaynak]!, { durum: "aktif", hiz: { istek: 1000, saniye: 1, eszamanli: 1 } });
   const ag = sahteAg(isleyici);
@@ -38,6 +39,7 @@ export function aracDuzeni(kaynak: VeriKaynagi, isleyici: SahteIsleyici): { sor:
     }),
     arkaPlan: () => undefined,
     arsiv: null,
+    ...(simdi === undefined ? {} : { saat: { ...GERCEK_SAAT, simdi: () => Date.parse(simdi) } }),
   } as unknown as AracBaglami;
   return {
     sor: async (girdi = {}) => {

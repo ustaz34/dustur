@@ -657,6 +657,7 @@ K2_VAKALARI: tuple[K2Vaka, ...] = (
     K2Vaka("tbmm", "resmi_veri", {"kaynak": "tbmm", "sorgu": "anayasa"}, "tbmm", manifeste_bak=True),
     K2Vaka("cellar", "resmi_veri", {"kaynak": "cellar", "kimlik": "cellar:32016R0679"}, "cellar", manifeste_bak=True),
     K2Vaka("clout", "resmi_veri", {"kaynak": "clout"}, "clout", manifeste_bak=True),
+    K2Vaka("tufe", "resmi_veri", {"kaynak": "tufe"}, "tufe", manifeste_bak=True),
     K2Vaka("btk", "kurum_karari_ara", {"kurum": "btk"}, "btk", manifeste_bak=True),
     K2Vaka("sayistay", "kurum_karari_ara", {"kurum": "sayistay"}, "sayistay", bos_olabilen=("esas_no",), manifeste_bak=True),  # daire kararında esas numarası yoktur
     K2Vaka("tcmb", "kurum_karari_ara", {"kurum": "tcmb"}, "tcmb", bos_olabilen=("sayi",), manifeste_bak=True),

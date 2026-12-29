@@ -6193,7 +6193,7 @@ describe("hiçbir liste yanıtı 48.000 karakteri aşmaz; sığmayan sayılır",
     expect(z.uyari).not.toContain("yanit_hedefi_asildi");
   });
 
-  test("kunye_dogrula: metinden ayıklanıp düşen atıflar notta sözüyle; sığmayanı sayıyla", async () => {
+  test("kunye_dogrula: metinden ayıklanıp düşen atıfların hepsi notta adıyla; uzayınca kısa künyeyle", async () => {
     const d = yeniDuzen();
     const kanun = Array.from({ length: 100 }, (_, i) => `MADDE ${i + 1}- (1) ${"Sentetik hüküm sözü uzun uzun sürer. ".repeat(40)}`).join("\n");
     d.bekci.yanit("bedesten", "mevzuat_ara", arama([bedestenMevzuat("B1", "6098", "SENTETİK KANUN")])).yanit("bedesten", "mevzuat_metni", belgeYaniti(await belgeUret(kanun)));
@@ -6208,8 +6208,11 @@ describe("hiçbir liste yanıtı 48.000 karakteri aşmaz; sığmayan sayılır",
     const sayilan = [...not.matchAll(/«([^»]*)»/g)].map((m) => m[1]!);
     expect(sayilan[0]).toContain(`${verilen + 1}`);
     expect(sayilan.length).toBeGreaterThan(5);
-    const kalan = Number(/ve (\d+) atıf daha/.exec(not)![1]);
-    expect(sayilan.length + kalan).toBe(100 - verilen);
+    // Düşen hiçbir atıf adsız kalmaz (tur 42): sözü sığmayan kısa künyesiyle sayılır.
+    const kisa = [...not.matchAll(/6098 m\.(\d+)/g)].map((m) => Number(m[1]));
+    expect(sayilan.length + kisa.length).toBe(100 - verilen);
+    expect(kisa.at(-1)).toBe(100);
+    expect(not).not.toContain("atıf daha");
     expect(not).toContain("metnin kalan bölümünü ayrı bir çağrıda gönderin");
   });
 });

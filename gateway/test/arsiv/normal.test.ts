@@ -19,6 +19,7 @@ import {
   kokMetin,
   maskele,
   maskeleCanli,
+  maskeleSorgu,
   normalMetin,
   snowballKok,
 } from "../../src/arsiv/normal";
@@ -782,5 +783,69 @@ describe("maskele", () => {
       normalMetin(g);
       expect(performance.now() - t0, g.slice(0, 20)).toBeLessThan(5_000);
     }
+  });
+});
+
+describe("öbekli TCKN ve sorgu maskesi", () => {
+  // 10000000146 sağlaması tutan uydurma numaradır.
+  test("canlı maske: sağlaması tutan üçlü yazım maskelenir", () => {
+    expect(maskeleCanli("numarası 100 000 001 46 olan")).toBe("numarası [TCKN] olan");
+    expect(maskeleCanli("(100 000 001 46).")).toBe("([TCKN]).");
+  });
+
+  test("sorgu maskesi: başında 0 olmayan cep, öbekli ve bitişik", () => {
+    for (const t of ["532 123 45 67", "5321234567", "100 000 001 46"]) expect(maskeleSorgu(`ara ${t} son`), t).toMatch(/^ara \[(TELEFON|TCKN)\] son$/);
+    expect(maskeleSorgu("5321234567.")).toBe("[TELEFON].");
+  });
+
+  test("«TR» ile başlayan öbekli numara belgede durur, dışarıya giden sorguda maskelenir", () => {
+    expect(maskeleCanli("TR 100 000 001 46")).toBe("TR 100 000 001 46");
+    expect(maskeleSorgu("TR 100 000 001 46")).toBe("TR [TCKN]");
+  });
+
+  test.each([
+    "E. 2016/57111 K. 2017/5321",
+    "karar 2023/5321234567",
+    "5321234567 TL alacak",
+    "5.321.234.567 lira",
+    "tutar 100 000 001 46 TL",
+    "6098 sayılı Kanun 532. madde",
+    "123456789012 barkod",
+    "15321234567 sıra",
+    "sicil 5761234567",
+    "5111234567 dosya",
+    "111 222 333 44 sıra",
+    "sütunlar 100 000 001 46 200",
+    "7 100 000 001 46",
+    "TR12 5321234567X",
+    "no A5321234567",
+  ])("yanlış maskelenmez: %s", (t) => {
+    expect(maskeleSorgu(t)).toBe(t);
+  });
+
+  test("arşiv maskesi değişmez", () => {
+    const g = "100 000 001 46 ve 5321234567";
+    expect(maskele(g)).toEqual({ metin: g, sayi: 0 });
+  });
+});
+
+describe("sorgu maskesinin ayraçlı yazımları", () => {
+  test.each(["532.123.45.67", "532 1234567", "532-123-45-67", "532\u00a0123\u00a045\u00a067"])("cep: %j", (t) => {
+    expect(maskeleSorgu(`ara ${t} son`)).toBe("ara [TELEFON] son");
+  });
+  test.each(["100.000.001.46", "100-000-001-46", "100\u00a0000\u00a0001\u00a046", "100  000  001  46"])("kimlik: %j", (t) => {
+    expect(maskeleSorgu(`ara ${t} son`)).toBe("ara [TCKN] son");
+  });
+  test.each(["100 000 001 46 Euro", "100 000 001 46 USD", "100 000 001 46 Türk Lirası", "100 000 001 46 adet", "100 000 001 46 €"])("tutar ya da adet maskelenmez: %s", (t) => {
+    expect(maskeleCanli(t)).toBe(t);
+    expect(maskeleSorgu(t)).toBe(t);
+  });
+  test.each(["532.123.456,78 TL", "532 1234567 TL", "111.222.333.44", "E. 2023/532.1234567", "01.02.2007 532", "5510 81 2026 prim", "5411 2026-12 değişiklik", "5018 12 2024", "TBK 506 507 508 5 maddeleri", "532 2019 145 sayılı karar", "540-541-542-1"])("yanlış maskelenmez: %s", (t) => {
+    expect(maskeleSorgu(t)).toBe(t);
+  });
+  test("uzun girdide hızlı", () => {
+    const once = performance.now();
+    maskeleSorgu("532 ".repeat(50_000) + "100.000.".repeat(20_000) + "5".repeat(100_000));
+    expect(performance.now() - once).toBeLessThan(5_000);
   });
 });

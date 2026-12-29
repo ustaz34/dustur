@@ -790,3 +790,8 @@ hedefler:
   - { kimlik: kurul_tuik_bulten_api_liste, kova: tuik, method: GET, url: "https://veriportali.tuik.gov.tr/api/tr/press/58299" }
   - { kimlik: kurul_tuik_son_api_liste, kova: tuik, method: GET, url: "https://veriportali.tuik.gov.tr/api/tr/press/latest" }
   - { kimlik: kurul_tuik_yasal_liste, kova: tuik, method: GET, url: "https://www.tuik.gov.tr/Kurumsal/Yasal_Uyari" }
+
+  # --- TÜİK veri portalının betikleri (--kume yeni-kaynaklar-16) -------------------------------------
+  # Adlar 14'te okunan bülten sayfasındandır; site yenilenince değişir.
+  - { kimlik: kurul_tuik_betik_liste, kova: tuik, method: GET, url: "https://veriportali.tuik.gov.tr/assets/index-SETwwOjD.js" }
+  - { kimlik: kurul_tuik_betik_adres_liste, kova: tuik, method: GET, url: "https://veriportali.tuik.gov.tr/assets/toFullyQualifiedUrl-BPmCG_8O.js" }

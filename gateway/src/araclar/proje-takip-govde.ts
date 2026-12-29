@@ -3,6 +3,7 @@
 // ÜÇ AYRI HÂL KARIŞMAZ: Worker kurulu değil (bağ yok), Worker'a bakılamadı (yanıt yok, tanınmadı ya da Worker'ın kendi hatası), Worker işlemi yapmadı (`tamam: false`). Üçü de olağan yanıttır, araç hatası değildir.
 // «Yeni haber yok» yalnız gazete okunabiliyorsa ve okunmayı bekleyen kalem yoksa yazılır; yoksa haber olup olmadığı bilinmiyordur. Eksik kalan her şey (tamamlanmamış gün, sessiz kanal, gidemeyen haber) notların başındadır.
 
+import type { AbonelikHatasi } from "../../kaplar/bildirim/src/esles";
 import type { Durum, HaberSayfasi, RED, RpcIslemi, RpcIslemleri, Yanit } from "../../kaplar/bildirim/src/yuz";
 import { numaraninKayitlari } from "../arsiv/kanun-numarasi";
 import { arsivAl, saatAl } from "../federasyon";
@@ -15,6 +16,7 @@ import { ayristir, uret } from "../tr-uri";
 import { gomuluKurallar } from "../uyum/gomulu-kurallar";
 import { DONEN_DURUMLAR, type Katalog } from "../uyum/tipler";
 import type { Zarf } from "../zarf";
+import { ARAC_YANITI_AZAMI, ARAC_YANITI_HEDEFI } from "../yanit-boyu";
 import type { AracBaglami } from "./baglam";
 import { jsonBayt, YANIT_BAYT_HEDEFI, zarfKur } from "./ortak";
 import type { ProjeTakipGirdisi } from "./proje-takip";
@@ -251,6 +253,52 @@ async function onerZarfi(ctx: AracBaglami, kurallar: readonly string[], sorgu: R
   return zarfKur({ durum: "sonuc_var", kaynaklarDurumu: [{ kaynak: "uyum", durum: "tamam", toplam: veri.takip.length }], sorgu, notlar, toplam: veri.takip.length, sonuclar: [sonucKur("oner", { veri })], ihtiyat: true, simdi });
 }
 
+// --- yanıt boyu ---------------------------------------------------------------------------------------------------------------
+// Bu yanıtın listeleri `sonuclar`da değil tek sonucun içindedir; `listeyiSigdir` onlara ulaşmaz. Sınırı aşan yanıtta satır sessizce düşmez: kaçının verilmediği ve nasıl isteneceği yazılır.
+
+const boyu = (z: Zarf): number => JSON.stringify(z).length;
+const kirpildi = (z: Zarf, not: string): Zarf => ({ ...z, uyari: [...new Set([...z.uyari, "yanit_kirpildi" as const])], sorgu_yorumu: { ...z.sorgu_yorumu, notlar: [...z.sorgu_yorumu.notlar, `yanit_kirpildi: yanıt boyu sınırı yüzünden ${not}`] } });
+
+/** `durum`: sondaki projeler notlarıyla birlikte çıkar, adları yazılır. */
+function projeleriSigdir(projeler: readonly Durum[], kur: (verilen: Durum[]) => Zarf): Zarf {
+  const tam = kur([...projeler]);
+  if (boyu(tam) <= ARAC_YANITI_AZAMI) return tam;
+  const kisa = (n: number): Zarf =>
+    kirpildi(kur(projeler.slice(0, n)), `${projeler.length} projenin ilk ${n} tanesi verildi; verilmeyenler (${projeler.slice(n).map((d) => d.proje).join(", ")}) ve uyarıları için her birini islem: durum ve proje adıyla isteyin`);
+  let n = projeler.length - 1;
+  while (n > 1 && boyu(kisa(n)) > ARAC_YANITI_HEDEFI) n--;
+  return n < 1 ? tam : kisa(n);
+}
+
+type Kirpilan = { ad: string; satirlar: readonly unknown[]; nasil: string };
+/** Her adımda karakterce en büyük liste, aşan boy kadar (en çok yarısı) kısalır. `sonKisalan` ancak öbürleri tek satıra inince kısalır. */
+function satirlariSigdir(listeler: readonly Kirpilan[], kur: (verilen: unknown[][]) => Zarf, sonKisalan?: string): Zarf {
+  const adet = listeler.map((l) => l.satirlar.length);
+  const kes = (): unknown[][] => listeler.map((l, i) => l.satirlar.slice(0, adet[i]));
+  let z = kur(kes());
+  if (boyu(z) <= ARAC_YANITI_AZAMI) return z;
+  while (boyu(z) > ARAC_YANITI_HEDEFI) {
+    const boylar = kes().map((l) => JSON.stringify(l).length);
+    const adaylar = adet.flatMap((n, i) => (n > 1 ? [i] : []));
+    const once = adaylar.filter((i) => listeler[i]!.ad !== sonKisalan);
+    const i = (once.length > 0 ? once : adaylar).sort((a, b) => boylar[b]! - boylar[a]!)[0];
+    if (i === undefined) break;
+    const cikacak = Math.ceil((boyu(z) - ARAC_YANITI_HEDEFI) / (boylar[i]! / adet[i]!));
+    adet[i] = Math.max(1, adet[i]! - Math.min(cikacak, Math.floor(adet[i]! / 2)));
+    z = kur(kes());
+  }
+  return listeler.reduce((y, l, i) => (adet[i]! < l.satirlar.length ? kirpildi(y, `${l.ad}: ${l.satirlar.length} satırın ilk ${adet[i]} tanesi verildi, ${l.satirlar.length - adet[i]!} satır verilmedi; ${l.nasil}`) : y), z);
+}
+
+const DUZELT = "görünenleri düzeltip listeyi yeniden yollayın; düzeltilenler çıkınca sıradakiler yazılır";
+/** `esitle`nin listeleri ve nasıl isteneceği. `cikan` yeniden istenemez, en son kısalır. */
+const ESITLE_LISTELERI = [
+  ["eklenen", "bunlar yolladığınız listenin satırlarıdır"],
+  ["uyarilar", DUZELT],
+  ["adi_bulunamayan", DUZELT],
+  ["cikan", "tam liste yeniden istenemez: önceki abonelik listenizle karşılaştırın"],
+] as const;
+
 // --- zarf -------------------------------------------------------------------------------------------------------------------------
 
 const sonucKur = (islem: ProjeTakipSonucu["islem"], s: { veri: unknown } | { neden: string; hatalar: ProjeTakipSonucu["hatalar"] }): ProjeTakipSonucu => ({
@@ -279,15 +327,32 @@ export async function projeTakipZarfi(ctx: AracBaglami, g: ProjeTakipGirdisi): P
   if (!yanit.tamam) {
     const { neden, hatalar = [] } = yanit;
     // Geçersiz girdide asıl neden `hatalar`dadır; adresin reddi orada kullanıcıya yazılmış cümledir (`adres.ts`, `teslimat.ts`).
-    const soz =
-      neden === ("girdi_gecersiz" satisfies (typeof RED)["girdi"]) && hatalar.length > 0
-        ? hatalar.map((h) => `${h.satir}: ${h.neden}`).join("; ")
-        : ((RED_SOZLERI as Readonly<Record<string, string>>)[neden] ?? `bildirim Worker'ı bu nedenle reddetti: ${neden}`);
-    return zarf(sonucKur(islem, { neden, hatalar }), { notlar: [`işlem yapılmadı: ${soz}`], toplam: 0, ihtiyat: true });
+    const red = (verilen: AbonelikHatasi[]): Zarf => {
+      const soz =
+        neden === ("girdi_gecersiz" satisfies (typeof RED)["girdi"]) && verilen.length > 0
+          ? verilen.map((h) => `${h.satir}: ${h.neden}`).join("; ")
+          : ((RED_SOZLERI as Readonly<Record<string, string>>)[neden] ?? `bildirim Worker'ı bu nedenle reddetti: ${neden}`);
+      return zarf(sonucKur(islem, { neden, hatalar: verilen }), { notlar: [`işlem yapılmadı: ${soz}`], toplam: 0, ihtiyat: true });
+    };
+    return satirlariSigdir([{ ad: "hatalar", satirlar: hatalar, nasil: DUZELT }], ([h]) => red(h as AbonelikHatasi[]));
   }
   try {
-    const okunan = (OKU[islem] as (v: unknown, g: ProjeTakipGirdisi) => Okunan)(yanit.veri, g);
-    return zarf(sonucKur(islem, { veri: yanit.veri }), okunan);
+    const oku = OKU[islem] as (v: unknown, g: ProjeTakipGirdisi) => Okunan;
+    const kur = (veri: unknown): Zarf => {
+      const okunan = oku(veri, g);
+      return zarf(sonucKur(islem, { veri }), okunan);
+    };
+    if (islem === "durum") return projeleriSigdir((yanit.veri as Veri<"durum">).projeler, (projeler) => kur({ projeler }));
+    const tam = kur(yanit.veri);
+    if (islem !== "esitle") return tam;
+    // Notlar bütün satırlardan sayılır; kısalan yalnız yanıttaki listelerdir.
+    const veri = yanit.veri as Veri<"esitle">;
+    const okunan = oku(veri, g);
+    return satirlariSigdir(
+      ESITLE_LISTELERI.map(([ad, nasil]) => ({ ad, nasil, satirlar: veri[ad] })),
+      (verilen) => zarf(sonucKur(islem, { veri: { ...veri, ...Object.fromEntries(ESITLE_LISTELERI.map(([ad], i) => [ad, verilen[i]])) } }), okunan),
+      "cikan",
+    );
   } catch {
     return ulasilamadi(TANINMADI);
   }

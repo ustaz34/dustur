@@ -3,6 +3,7 @@
 import { describe, expect, test } from "vitest";
 
 import { desteklenmeyenAtiflar, desteklenmeyenNotu } from "../../../src/desteklenmeyen-atif";
+import { kurumKarariGetir } from "../../../src/araclar/kurum-karari";
 import { KaynakIstemcisi } from "../../../src/kaynak/istemci";
 import { sayistayAdaptoru } from "../../../src/kaynak/adaptorler/sayistay";
 import { kurumKimligiCoz } from "../../../src/kurumlar";
@@ -322,4 +323,54 @@ describe("yeniden inceleme (tur 34)", () => {
 
 test("sayistay açıklaması karar numarasıyla aranmadığını söyler", async () => {
   expect(manifestler.kaynaklar.sayistay.genel_adaptor.sabit_not).toContain("Karar numarasıyla aranmaz");
+});
+
+describe("sayistay: kurum adıyla yazılan numara ve ilam", () => {
+  test.each(["Sayıştay 99815", "SAYIŞTAY 99815", "Sayıştayın 99815 sayılı kararı"])("getir(%s): karar numarası sayılır, siteye gidilmez", async (karar_id) => {
+    const d = site();
+    const z = await d.getir(karar_id);
+    expect(d.istekler()).toEqual([]);
+    expect(notlar(z)).toContain("karar numarasıyla aranmaz");
+  });
+
+  test("numarayla getir: hiçbir şey süzülmediğinden süzme uyarısı yazılmaz", async () => {
+    const z = await site().getir("99815");
+    expect(z.uyari).not.toContain("istemci_tarafi_suzme");
+    expect([z.durum, z.sebep]).toEqual(["kaynak_erisilemedi", "indeks_yok"]);
+  });
+
+  test("tanınmayan kimlikte ilam ve konu yolu söylenir", async () => {
+    const d = site();
+    const r = await kurumKarariGetir({ kurum: "sayistay", karar_id: "İlam No: 409" }, d.baglam);
+    const ileti = JSON.stringify(r.content);
+    expect(r.isError).toBe(true);
+    expect(ileti).toContain("«İlam No: 409»");
+    expect(ileti).not.toContain("aranmaz olmalı");
+  });
+
+  test.each(["Sayıştay ilam no 409", "İlam No : 409", "409 sayılı ilamı"])("«%s» formun ilam alanına gider", async (sorgu) => {
+    const d = site();
+    await d.ara({ sorgu });
+    expect(form(d)).toMatchObject([{ "KararlarDaireAra.ILAMNO": "409" }]);
+  });
+});
+
+describe("sayistay: daireyle yazılan numara açılmaz", () => {
+  test.each(["2. daire 409", "2. Daire 409", "Sayıştay 2. Dairesinin 409 sayılı kararı"])("getir(%s): ilam numarası olabileceği söylenir", async (karar_id) => {
+    const d = site();
+    const r = await kurumKarariGetir({ kurum: "sayistay", karar_id }, d.baglam);
+    expect(r.isError).toBe(true);
+    expect(JSON.stringify(r.content)).toContain("ilam numarası olabilir");
+    expect(JSON.stringify(r.content)).toContain("«İlam No: 409»");
+    expect(d.istekler()).toEqual([]);
+  });
+
+  test.each(["2. Daire 2023/45", "2. daire k39835", "2. daire 410 ve 411"])("getir(%s): yanlış ilam numarası önerilmez, künye kimliği istenir", async (karar_id) => {
+    const d = site();
+    const r = await kurumKarariGetir({ kurum: "sayistay", karar_id }, d.baglam);
+    expect(r.isError).toBe(true);
+    expect(JSON.stringify(r.content)).not.toMatch(/İlam No: (?!409»)/);
+    expect(JSON.stringify(r.content)).toContain("sayistay:k");
+    expect(d.istekler()).toEqual([]);
+  });
 });

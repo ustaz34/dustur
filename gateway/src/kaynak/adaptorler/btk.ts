@@ -56,11 +56,17 @@ async function ara(ayar: ListeBelgeAyari, istemci: KaynakIstemcisi, govde: Recor
   }
   // Bir satırın etiketi ya da başlık öğesi değişse de sayılsın: satır, etiket ve PDF bağlantısı sayılarının en büyüğü.
   const say = (kalibi: RegExp): number => [...gorunen.matchAll(kalibi)].length;
-  const okunamayan = Math.max(parcalar.length, say(/>Karar tarihi ve no</g), say(/href="[^"]*\/s3\/[^"]*"/g)) - ogeler.length;
+  const okunamayan = Math.max(parcalar.length, say(/>Karar tarihi ve no</g), dosyaliSatir(gorunen)) - ogeler.length;
   const uyarilar = okunamayan > 0 ? ["ayristirma_kaymasi_olasi"] : [];
   const toplam = yazan !== null && yazan >= ogeler.length ? yazan : null;
   if (toplam === null && ogeler.length >= ayar.sayfa_satiri!) uyarilar.push("sonuc_tavani_kesildi"); // toplam alt sınırdır
   return AramaSonucu.parse({ ogeler, toplam: toplam ?? (sayfa - 1) * ayar.sayfa_satiri! + ogeler.length, uyarilar, ...(okunamayan > 0 ? { okunamayan_satir: okunamayan } : {}) });
+}
+
+/** PDF bağlantısından sayılan satır. Bir satırın ek dosyası yeni satır değildir: öncekiyle arasında yeni bir başlık ya da «gün - numara» yazısı yoksa sayılmaz. Gövdeden önceki bağlantılar da sayılmaz. */
+function dosyaliSatir(sayfa: string): number {
+  const aralar = sayfa.slice(Math.max(0, sayfa.indexOf("<main"))).split(/href="[^"]*\/s3\/[^"]*"/g).slice(0, -1);
+  return aralar.filter((ara, i) => i === 0 || /<h3|[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{4} - /.test(ara)).length;
 }
 
 /** PDF'in başında kendi numarası yazar. Başka numara yazıyorsa metin verilmez; hiç okunamıyorsa adres listenin satırınındır, metin verilir. */

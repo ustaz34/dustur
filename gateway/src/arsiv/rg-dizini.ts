@@ -2,7 +2,7 @@
 // bakılmadığını ve adını anan kalem olup olmadığını buradan söyler. EN AĞIR HATA, metin değişmişken «değişiklik yok» demektir: her kuşkuda uyarı kalır.
 //
 // BAKILMIŞ GÜN: ana sayfanın satırı var, günün hiçbir satırı `eksik` değil ve hepsi gün BİTTİKTEN sonra okunmuş. Bilinen ama okunmamış mükerrer, `eksik` yer tutucu satırdır (ayrı alan gerekmez; o sayı okununca dolar).
-// DOLDURMA: gece takibinin her fihrist okuması, `resmi_gazete_ara`nın canlı okuması (`rgSayfasiYaz`) ve on dakikalık cron'un geriye doldurması (`rgGeriDoldurmaUyanisi`; `RG_GERI_DOLDURMA_GECELIK` 0 iken KAPALI).
+// DOLDURMA: gece takibinin her fihrist okuması, `resmi_gazete_ara`nın canlı okuması (`rgSayfasiYaz`) ve on dakikalık cron'un geriye doldurması (`rgGeriDoldurmaUyanisi`; `RG_GERI_DOLDURMA_GECELIK` yokken KAPALI).
 // Sıcaktaki eski `rg` kayıtlarından doldurulmaz: onlar sayfanın tam ve mükerreriyle okunduğunu kanıtlamaz.
 // BAŞLIKTAN GÖRÜLMEYEN: başka adlı bir düzenlemenin maddesiyle (toplu olduğu başlıkta yazmadan) ya da eski adıyla yapılan değişiklik. Temiz yanıtın sözü bunu söyler.
 
@@ -17,8 +17,9 @@ import { trKucuk } from "../turkce";
 import { butceyle } from "./karar-kolu";
 import { kotaAyir, kotaEkle } from "./kota";
 
-/** Geriye doldurmada bir gecede okunacak sayfa. 0: İŞ KAPALI (site isteğini artırmak kullanıcı onayı ister). */
-export const RG_GERI_DOLDURMA_GECELIK: number = 0;
+const RG_GERI_DOLDURMA_AZAMI = 250;
+/** Geriye doldurmada bir gecede okunacak sayfa: `RG_GERI_DOLDURMA_GECELIK` ortam değişkeni, en çok 250. Yoksa ya da sayı değilse 0, İŞ KAPALI: siteye giden isteği artırmak kurulumun sahibinin kararıdır. */
+export const rgGeceligi = (deger: string | undefined): number => (/^\d{1,6}$/.test(deger ?? "") ? Math.min(Number(deger), RG_GERI_DOLDURMA_AZAMI) : 0);
 /** On dakikalık cron'un bir uyanışında okunacak en çok sayfa. */
 export const RG_GERI_DOLDURMA_PARTI = 10;
 export const RG_GERI_DOLDURMA_ILK_GUN = "2019-01-01";
@@ -358,7 +359,7 @@ type Hedef = { gun: string; mukerrer: number | null };
  */
 export async function rgGeriDoldur(env: Env, o: RgDoldurmaSecenekleri): Promise<RgDoldurmaSonucu> {
   const sonuc: RgDoldurmaSonucu = { istek: 0, durdu: null, ardisik: o.ardisik ?? 0, atlanan: [] };
-  const gecelik = o.gecelik ?? RG_GERI_DOLDURMA_GECELIK;
+  const gecelik = o.gecelik ?? rgGeceligi(env.RG_GERI_DOLDURMA_GECELIK);
   const kaynak = Object.hasOwn(o.manifestler.kaynaklar, "resmi_gazete") ? o.manifestler.kaynaklar["resmi_gazete"]! : undefined;
   if (gecelik <= 0 || kaynak?.durum !== "aktif") return sonuc;
   const saat = o.simdi ?? Date.now;
@@ -456,7 +457,7 @@ function geceDurumuCoz(json: string | undefined, gece: string): GeceDurumu {
  * İstekler atılmadan ÖNCE sayaca yazılır: yarıda kesilen uyanış gecelik sınırı aştırmaz. `gecelik` 0 ise D1'e ve siteye dokunmaz. D1 hatası fırlar: çağıran yutar.
  */
 export async function rgGeriDoldurmaUyanisi(env: Env, o: Omit<RgDoldurmaSecenekleri, "ardisik" | "atla" | "bitis">): Promise<void> {
-  const gecelik = o.gecelik ?? RG_GERI_DOLDURMA_GECELIK;
+  const gecelik = o.gecelik ?? rgGeceligi(env.RG_GERI_DOLDURMA_GECELIK);
   if (gecelik <= 0) return;
   const saat = o.simdi ?? Date.now;
   const an = saat();

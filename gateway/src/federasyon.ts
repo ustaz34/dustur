@@ -73,7 +73,7 @@
 
 import { z } from "zod";
 
-import { AIHM_BOS_NOTU, AIHM_DUZEY_NOTU, AIHM_DUZEYI, AIHM_TAVAN_NOTU, AIHM_TEKRAR_NOTU, AIHM_YEDEK_NOTU, aihmAdsiz, aihmAtlananNotu, aihmKimligi, aihmNotu, aihmOkunamadiNotu, aihmOzetNotu, BASVURU_KALIBI, basvuruNumaralari } from "./aihm";
+import { AIHM_BOS_NOTU, AIHM_DUZEY_NOTU, AIHM_DUZEYI, AIHM_TAVAN_NOTU, AIHM_TEKRAR_NOTU, AIHM_YEDEK_NOTU, aihmAdsiz, aihmAtlananNotu, aihmKimligi, aihmNotu, aihmOkunamadiNotu, aihmOzetNotu, BASVURU_KALIBI, basvuruNumaralari, tersYazimIpucu } from "./aihm";
 import { aramaIfadesi, dislananlarsiz, hukumetNotu, ifadeNotu, ifadeTerimleri, konuIfadeleri, okunusNotu, TIRNAK } from "./arama-ifadesi";
 import { arsivBaglami, type ArsivBaglami } from "./arsiv/baglam";
 import { arsivdenKararGetir, arsivKararAra, DAIRESIZ_NOTU, korpusKimligiCoz, METIN_SICAKTA_NOTU, onbellegeUygunKunye, TUR_DUZEYLERI } from "./arsiv/karar-kolu";
@@ -701,12 +701,14 @@ const HUDOC: Esleyici = {
     const basvuru = yalniz && g.esas_no !== undefined ? basvuruNumaralari(g.esas_no) : null;
     const yazilan = g.metin === undefined ? undefined : dislananlarsiz(g.metin);
     const metin = yazilan === undefined ? undefined : aihmAdsiz(yazilan);
+    const ters = yalniz && basvuru === null && g.esas_no !== undefined ? tersYazimIpucu(g.esas_no) : null;
     if (basvuru === null && metin === undefined) {
-      if (yalniz) throw new GirdiHatasi(["esas_no: AİHM aramasında başvuru numarası yazın (örn. 61496/08) ya da metin verin"]);
+      if (yalniz) throw new GirdiHatasi([`esas_no: AİHM aramasında başvuru numarası yazın (örn. 61496/08) ya da metin verin${ters === null ? "" : `. ${ters}`}`]);
       return [];
     }
     const yokSayilan = [...(g.esas_no !== undefined && basvuru === null ? ["esas_no"] : []), ...(g.karar_no === undefined ? [] : ["karar_no"]), ...(g.daire === undefined ? [] : ["daire"])];
-    return [{ yokSayilan, ...(metin === yazilan ? {} : { notlar: ["aihm: AİHM'in adı yalnız HUDOC'a giden sözde aranmadı"] }), darIfade: true, parametreler: doldur({}, { basvuru: basvuru ?? undefined, metin, tarih_bas: g.tarih_bas, tarih_bit: g.tarih_bit, ...sayfaBoyut(g, 1) }) }];
+    const notlar = [...(metin === yazilan ? [] : ["aihm: AİHM'in adı yalnız HUDOC'a giden sözde aranmadı"]), ...(ters === null ? [] : [`aihm: ${ters}`])];
+    return [{ yokSayilan, ...(notlar.length === 0 ? {} : { notlar }), darIfade: true, parametreler: doldur({}, { basvuru: basvuru ?? undefined, metin, tarih_bas: g.tarih_bas, tarih_bit: g.tarih_bit, ...sayfaBoyut(g, 1) }) }];
   },
 };
 
@@ -2586,7 +2588,8 @@ async function kurumMetniGetir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidi
   }
   if (s.tur === "yok") return bulunamadi("http_404", s.not);
   if (s.tur === "bakilmadi") {
-    uyariEkle(gidis, "istemci_tarafi_suzme"); // yalnız okunan sayfalar süzüldü: boş çıkması yokluk değildir
+    // Yalnız okunan sayfalar süzüldü: boş çıkması yokluk değildir. Sayıştay'da numarayla hiçbir şey okunmaz, süzülen de yoktur.
+    if (kurum !== "sayistay") uyariEkle(gidis, "istemci_tarafi_suzme");
     return bulunamadi("indeks_yok", s.not);
   }
   if (!gidis.durumlar.has(kurum)) kaydet(gidis, kurum, { tamam: true }); // künye depodan geldi, belge istenmedi

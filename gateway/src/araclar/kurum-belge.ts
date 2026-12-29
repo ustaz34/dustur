@@ -28,7 +28,7 @@ import { alinmaYaz } from "../kaynak-onbellek";
 import { bultenBolumleri } from "../kaynak/bulten";
 import { NUMARA_DOGRULANMADI } from "../kaynak/reklam-bulteni";
 import { LISTE_ISTEGI_AZAMI } from "../kurum-getir";
-import { bultenKurumuMu, kurumKimligiCoz, listeAyari, listeKurumuMu, type ListeBelgeAyari, type ListeKurumu } from "../kurumlar";
+import { bultenKurumuMu, kurumKimligiCoz, sayistayAdsiz, listeAyari, listeKurumuMu, type ListeBelgeAyari, type ListeKurumu } from "../kurumlar";
 import type { Manifestler } from "../manifestler";
 import { istanbulZamani, type KaynakSonucu, type KurumBelgesi, type Sebep } from "../tipler";
 import { katla } from "../tr-uri";
@@ -512,7 +512,7 @@ const KIMLIK_BICIMLERI: Readonly<Record<ListeKurumu, string>> = {
   hsk: "listedeki kimlik: hsk:b… ya da tr://kurul/hsk/b…",
   csgb: "2026-2027, csgb:2026-2027 ya da tr://kurul/csgb/2026-2027",
   btk: "karar numarası 2026/DK-YED/289, btk:2026-dk-yed-289 ya da tr://kurul/btk/2026-dk-yed-289",
-  sayistay: "sayistay:k39835 (künye kimliği) ya da resmî karar adresi; karar numarasıyla aranmaz",
+  sayistay: "sayistay:k39835 (künye kimliği) ya da resmî karar adresi (karar numarasıyla aranmaz; ilam numarasını «İlam No: 409» diye ya da konu sözünü kurum_karari_ara'ya yazın)",
   cigm: "166, 5/2, cigm:5-2 ya da tr://kurul/cigm/5-2",
   higm: "2025/1, higm:2025-1, tr://kurul/higm/2025-1; numarasız genelgede listedeki kimlik: higm:b…",
   arabuluculuk: "tarifenin yılı 2026, arabuluculuk:2026 ya da tr://kurul/arabuluculuk/2026",
@@ -533,7 +533,15 @@ const KIMLIK_BICIMLERI: Readonly<Record<ListeKurumu, string>> = {
 /** `kurum_karari_getir`. Rekabet kararı tek karardır, `karar_getir` gibi açılır; bültenin görünümü `bulten-getir.ts`te, öbür kurumlarınki `kurum-liste.ts`tedir. */
 export async function kurumBelgeGetirZarfi(baglam: AracBaglami, g: KurumKarariGetirGirdisi, kurum: ListeKurumu): Promise<Zarf> {
   if (g.karar_id === undefined) throw new GirdiHatasi([`karar_id: ${kurum} için zorunlu (${KIMLIK_BICIMLERI[kurum]})`]);
-  const hedef = kurumKimligiCoz(kurum, g.karar_id);
+  const yazilan = kurum === "sayistay" ? sayistayAdsiz(g.karar_id) : g.karar_id;
+  // `2. daire 409` ilam numarası da olabilir: karar olarak açılmaz. Künye kimliği ya da adres yazılmışsa o açılır.
+  const daireli = yazilan !== g.karar_id && /daire/.test(trKucuk(g.karar_id.slice(0, g.karar_id.length - yazilan.length))) && !/^\s*(?:sayistay:|tr:|https?:|k[0-9])/i.test(yazilan);
+  const sayilar = daireli ? (yazilan.match(/[0-9]+/g) ?? []) : [];
+  if (sayilar.length > 0) {
+    const yol = sayilar.length === 1 ? `kurum_karari_ara'da sorguya «İlam No: ${sayilar[0]}» yazın` : `künye kimliğini yazın (${KIMLIK_BICIMLERI[kurum]})`;
+    throw new GirdiHatasi([`karar_id: daireyle yazılan numara ilam numarası olabilir; karar olarak açılmadı. ${yol}`]);
+  }
+  const hedef = kurumKimligiCoz(kurum, yazilan);
   if (hedef === null) throw new GirdiHatasi([`karar_id: biçim tanınmadı; ${KIMLIK_BICIMLERI[kurum]} olmalı`]);
   if (bultenKurumuMu(kurum)) return bultenGetirZarfi(baglam, hedef, g);
   if (kurum !== "rekabet") return listeKurumuGetir(baglam, g, hedef);
