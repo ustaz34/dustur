@@ -14,6 +14,8 @@
 //   --kume yeni-kaynaklar-11 (Tur 34): yalnız BDDK, köprüden: kalan altı mevzuat listesi, üç belge (karar, en eski karar, taslak) ve sitenin arama formu
 //   --kume yeni-kaynaklar-12 (2.12): canlıda `json_bicimi` veren HUDOC İngilizce araması ve `bolumler_okunamadi` veren iki TBB kararı
 //   --kume yeni-kaynaklar-13 (2.12): HUDOC aramalarına basın bülteni dışlaması eklenmiş üç sorgu
+//   --kume yeni-kaynaklar-14 (Tur 43): TÜFE oranı: TÜİK veri portalı (bülten ve ana sayfa), eski portal, kurum sayfası ve TCMB tüketici fiyatları
+//   --kume yeni-kaynaklar-15 (Tur 43): TÜİK veri portalının bülten JSON'u ve son bültenler listesi, kurum sitesinin yasal uyarı sayfası
 //   --kume ad-denetimi-tbb  (Tur 17): on disiplin kararında açık kişi adı ADAYI sayılır; ekrana yalnız sayı yazılır, adaylar çıktı dizinindeki `tbb_ad_adaylari.json`dadır
 //
 //   node tools/olcum/deneme-kaynak-acma.mjs --kuru   --cikti <git dışı dizin>            hiçbir ağ isteği yok; planı yazar
@@ -247,6 +249,28 @@ const KUMELER = {
     sonTemas: Date.parse("2026-12-29T07:51:00+03:00"),
     siteler: Object.fromEntries(
       ["ing", "konu", "appno"].map((ad) => [`hudoc_haric_${ad}`, { robots: "hudoc", tur: JSON_TURU, liste: /"itemid"\s*:\s*"[^"]+/g, acilis: Date.parse("2026-12-29T08:51:00+03:00") }]),
+    ),
+  },
+  // TÜFE oranı (kira artışı, TBK m.344). TÜİK siteleri için saat koşulu yok; TCMB'ye son temas 2.12 sonrası canlı denemeler (en geç 09.36): bir saat sonra. `/api/` hedefi yoktur.
+  "yeni-kaynaklar-14": {
+    sonTemas: Date.parse("2026-12-29T09:36:00+03:00"),
+    siteler: {
+      tuik_bulten: { robots: "tuik", acilis: 0 },
+      tuik_ana: { robots: "tuik", liste: /\/press\/\d+/g, acilis: 0 },
+      tuik_eski: { acilis: 0 },
+      tuik_kurum: { acilis: 0 },
+      tcmb_tufe: { robots: "tcmb", acilis: Date.parse("2026-12-29T10:36:00+03:00") },
+    },
+  },
+  // `sonTemas`: 14'ün koşusu (09.43). Aynı gün bir saat sonra (`acilis`). Robots kayıtları 14'ünkilerdir (`tuik`: `Allow: /`; `tuik_kurum`: 404). İstekler ek üst bilgisizdir; 403 dönerse sonuç odur.
+  "yeni-kaynaklar-15": {
+    sonTemas: Date.parse("2026-12-29T09:43:00+03:00"),
+    siteler: Object.fromEntries(
+      Object.entries({
+        tuik_bulten_api: { robots: "tuik", tur: JSON_TURU },
+        tuik_son_api: { robots: "tuik", tur: JSON_TURU },
+        tuik_yasal: { robots: "tuik_kurum" },
+      }).map(([ad, alanlar]) => [ad, { ...alanlar, acilis: Date.parse("2026-12-29T10:44:00+03:00") }]),
     ),
   },
   // `tbb_belge` (2148) 25 Aralık'ta okundu: kaydı çıktı dizinindeyse yeniden istenmez, denetime girer.

@@ -746,7 +746,7 @@
         "additionalProperties": false,
         "properties": {
           "kurum": {
-            "description": "Kurum: kvkk (kişisel veri, veri ihlali), reklam (aldatıcı ve haksız reklam), rekabet (kartel, birleşme ve devralma), spk (borsa, halka arz), rtuk (radyo ve televizyon yayın cezası), tbb (avukat disiplin kararları), hsk (hâkim ve savcı ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (savcılık ve ceza işleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (üniversite: YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (bağımsız denetim ve muhasebe standardı duyuruları), bedk (Bilgi Edinme Kurulu karar kitabı), btk (telekom, internet sağlayıcı, numara taşıma, posta, siber), sayistay (kamu zararı, ihale, harcırah, kamu personeli ödemeleri), tcmb (ödeme, e-para, TR karekod, açık bankacılık, kambiyo), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Tam ad da olur.",
+            "description": "Kurum: kvkk (kişisel veri, veri ihlali), reklam (aldatıcı ve haksız reklam), rekabet (kartel, birleşme ve devralma), spk (borsa, halka arz), rtuk (radyo ve televizyon yayın cezası), tbb (avukat disiplin kararları), hsk (hâkim ve savcı ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (savcılık ve ceza işleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (üniversite: YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (bağımsız denetim ve muhasebe standardı duyuruları), bedk (Bilgi Edinme Kurulu karar kitabı), btk (telekom, internet sağlayıcı, numara taşıma, posta, siber), sayistay (kamu zararı, ihale, harcırah, kamu personeli ödemeleri), tcmb (ödeme, e-para, TR karekod, açık bankacılık, kambiyo), bddk (banka izni, faktoring, tasarruf finansman, kredi kartı), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Tam ad da olur.",
             "maxLength": 64,
             "minLength": 1,
             "pattern": "\\S",
@@ -780,7 +780,7 @@
             "type": "string"
           },
           "tur": {
-            "description": "Belgenin türü; tcmb dışında her kurum tek tür taşır, başkası istenirse süzgeç uygulanmaz ve notlar kurumun ne taşıdığını yazar. teblig ve rehber yalnız tcmb'dedir.",
+            "description": "Belgenin türü; tcmb ve bddk dışında her kurum tek tür taşır, başkası istenirse süzgeç uygulanmaz ve notlar kurumun ne taşıdığını yazar. teblig ve rehber yalnız tcmb ve bddk'dedir.",
             "enum": [
               "karar",
               "genelge",
@@ -828,7 +828,7 @@
             "type": "string"
           },
           "kurum": {
-            "description": "Kurum: kvkk (kişisel veri, veri ihlali), reklam (aldatıcı ve haksız reklam), rekabet (kartel, birleşme ve devralma), spk (borsa, halka arz), rtuk (radyo ve televizyon yayın cezası), tbb (avukat disiplin kararları), hsk (hâkim ve savcı ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (savcılık ve ceza işleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (üniversite: YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (bağımsız denetim ve muhasebe standardı duyuruları), bedk (Bilgi Edinme Kurulu karar kitabı), btk (telekom, internet sağlayıcı, numara taşıma, posta, siber), sayistay (kamu zararı, ihale, harcırah, kamu personeli ödemeleri), tcmb (ödeme, e-para, TR karekod, açık bankacılık, kambiyo), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Tam ad da olur.",
+            "description": "Kurum: kvkk (kişisel veri, veri ihlali), reklam (aldatıcı ve haksız reklam), rekabet (kartel, birleşme ve devralma), spk (borsa, halka arz), rtuk (radyo ve televizyon yayın cezası), tbb (avukat disiplin kararları), hsk (hâkim ve savcı ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (savcılık ve ceza işleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (üniversite: YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (bağımsız denetim ve muhasebe standardı duyuruları), bedk (Bilgi Edinme Kurulu karar kitabı), btk (telekom, internet sağlayıcı, numara taşıma, posta, siber), sayistay (kamu zararı, ihale, harcırah, kamu personeli ödemeleri), tcmb (ödeme, e-para, TR karekod, açık bankacılık, kambiyo), bddk (banka izni, faktoring, tasarruf finansman, kredi kartı), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Tam ad da olur.",
             "maxLength": 64,
             "minLength": 1,
             "pattern": "\\S",

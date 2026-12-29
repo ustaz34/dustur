@@ -774,3 +774,19 @@ hedefler:
   - { kimlik: kurul_hudoc_haric_ing_liste, kova: hudoc, method: GET, url: "https://hudoc.echr.coe.int/app/query/results?query=contentsitename%3AECHR%20AND%20%28NOT%20%28doctype%3DPR%20OR%20doctype%3DHFCOMOLD%20OR%20doctype%3DHECOMOLD%29%29%20AND%20%22journalist%22%20AND%20%22Twitter%22%20AND%20%22Turkey%22%20AND%20%28languageisocode%3D%22ENG%22%20OR%20languageisocode%3D%22FRE%22%29&select=itemid%2Cdocname%2Cappno%2Ckpdate%2Cdoctype%2Cdoctypebranch%2Carticle%2Cconclusion%2Cimportance%2Clanguageisocode%2Cecli&sort=kpdate%20Descending&start=0&length=20&rankingModelId=11111111-0000-0000-0000-000000000000" }
   - { kimlik: kurul_hudoc_haric_konu_liste, kova: hudoc, method: GET, url: "https://hudoc.echr.coe.int/app/query/results?query=contentsitename%3AECHR%20AND%20%28NOT%20%28doctype%3DPR%20OR%20doctype%3DHFCOMOLD%20OR%20doctype%3DHECOMOLD%29%29%20AND%20%22ki%C5%9Fisel%22%20AND%20%22veri%22%20AND%20%28kpdate%3E%3D%222020-01-01T00%3A00%3A00.0Z%22%20AND%20kpdate%3C%3D%222026-12-28T23%3A59%3A59.0Z%22%29%20AND%20languageisocode%3D%22TUR%22&select=itemid%2Cdocname%2Cappno%2Ckpdate%2Cdoctype%2Cdoctypebranch%2Carticle%2Cconclusion%2Cimportance%2Clanguageisocode%2Cecli&sort=kpdate%20Descending&start=0&length=5&rankingModelId=11111111-0000-0000-0000-000000000000" }
   - { kimlik: kurul_hudoc_haric_appno_liste, kova: hudoc, method: GET, url: "https://hudoc.echr.coe.int/app/query/results?query=contentsitename%3AECHR%20AND%20%28NOT%20%28doctype%3DPR%20OR%20doctype%3DHFCOMOLD%20OR%20doctype%3DHECOMOLD%29%29%20AND%20appno%3D%2261496%2F08%22&select=itemid%2Cdocname%2Cappno%2Ckpdate%2Cdoctype%2Cdoctypebranch%2Carticle%2Cconclusion%2Cimportance%2Clanguageisocode%2Cecli&sort=kpdate%20Descending&start=0&length=50&rankingModelId=11111111-0000-0000-0000-000000000000" }
+
+  # --- TÜFE oranı: TÜİK ve TCMB (Tur 43, --kume yeni-kaynaklar-14) ----------------------------------
+  # veriportali.tuik.gov.tr ve TCMB robots hedefleri yukarıdakilerdir. `/api/` hedefi yoktur (robots ve koşul bilinmiyor).
+  - { kimlik: kurul_tuik_bulten_liste, kova: tuik, method: GET, url: "https://veriportali.tuik.gov.tr/tr/press/58299" }
+  - { kimlik: kurul_tuik_ana_liste, kova: tuik, method: GET, url: "https://veriportali.tuik.gov.tr/tr" }
+  - { kimlik: kurul_tuik_eski_robots, kova: tuik, method: GET, url: "https://data.tuik.gov.tr/robots.txt" }
+  - { kimlik: kurul_tuik_eski_liste, kova: tuik, method: GET, url: "https://data.tuik.gov.tr/" }
+  - { kimlik: kurul_tuik_kurum_robots, kova: tuik, method: GET, url: "https://www.tuik.gov.tr/robots.txt" }
+  - { kimlik: kurul_tuik_kurum_liste, kova: tuik, method: GET, url: "https://www.tuik.gov.tr/" }
+  - { kimlik: kurul_tcmb_tufe_liste, kova: tcmb, method: GET, url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Enflasyon+Verileri/Tuketici+Fiyatlari" }
+
+  # --- TÜİK bülten uçları ve yasal uyarı (--kume yeni-kaynaklar-15) ---------------------------------
+  # 14'te veriportali robots'u `Allow: /` okundu; `/api/` hedefleri bunun üzerine yazıldı. Ek üst bilgi yoktur.
+  - { kimlik: kurul_tuik_bulten_api_liste, kova: tuik, method: GET, url: "https://veriportali.tuik.gov.tr/api/tr/press/58299" }
+  - { kimlik: kurul_tuik_son_api_liste, kova: tuik, method: GET, url: "https://veriportali.tuik.gov.tr/api/tr/press/latest" }
+  - { kimlik: kurul_tuik_yasal_liste, kova: tuik, method: GET, url: "https://www.tuik.gov.tr/Kurumsal/Yasal_Uyari" }

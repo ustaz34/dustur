@@ -815,9 +815,9 @@ describe("resimli belge", () => {
 
 // --- ikinci dilim (Tur 17) -----------------------------------------------------------------------------------------------------
 
-/** `tcmb` (bölümlü sayfa, kendi araması) ve `sayistay` (liste iki istekle okunur, kimliği satır numarasıdır) burada yoktur: `kaynak/kurumlar/{tcmb,sayistay}.test.ts`. */
-type YeniKurum = Exclude<ListeKurumu, (typeof ILK_DILIM)[number] | "tcmb" | "sayistay">;
-const YENILER = LISTE_KURUMLARI.filter((k): k is YeniKurum => !(ILK_DILIM as readonly string[]).includes(k) && k !== "tcmb" && k !== "sayistay");
+/** `tcmb` ve `bddk` (bölümlü liste, kendi araması) ile `sayistay` (liste iki istekle okunur, kimliği satır numarasıdır) burada yoktur: `kaynak/kurumlar/{tcmb,bddk,sayistay}.test.ts`. */
+type YeniKurum = Exclude<ListeKurumu, (typeof ILK_DILIM)[number] | "tcmb" | "bddk" | "sayistay">;
+const YENILER = LISTE_KURUMLARI.filter((k): k is YeniKurum => !(ILK_DILIM as readonly string[]).includes(k) && k !== "tcmb" && k !== "bddk" && k !== "sayistay");
 
 describe("ikinci dilim: bütün kurumlar etkin sayılınca", () => {
   const satir = (href: string, onceki: string, metin: string): string => `<li>${onceki} <a href="${href}">${metin}</a></li>`;

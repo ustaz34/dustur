@@ -504,6 +504,7 @@ export async function kurumBelgeAra(baglam: AracBaglami, g: KurumKarariAraGirdis
 const KIMLIK_BICIMLERI: Readonly<Record<ListeKurumu, string>> = {
   reklam: "374, reklam:374 ya da tr://kurul/reklam/374",
   tcmb: "listedeki kimlik: tcmb:b… ya da tr://kurul/tcmb/b…",
+  bddk: "karar numarası (11601) ya da listedeki kimlik: bddk:d1351",
   rekabet: "26-32/939-397, rekabet:26-32-939-397, tr://kurul/rekabet/26-32-939-397 ya da https://www.rekabet.gov.tr/Karar?kararId=<kimlik>",
   spk: "2026/92, spk:2026-92 ya da tr://kurul/spk/2026-92",
   rtuk: "2026/45-5 (toplantı ve karar numarası), rtuk:2026-45-5 ya da tr://kurul/rtuk/2026-45-5",

@@ -96,10 +96,11 @@ import { emirNotlari } from "./kaynak/genel-emir";
 import { DAMGA_CEKINCESI } from "./kaynak/gizlilik";
 import { tcmbDamgaNotu } from "./kaynak/adaptorler/tcmb";
 import { mulgaMi } from "./tcmb";
+import { bddkDogrulanamadiNotu, bddkDurumNotu } from "./bddk";
 import { KOPYA_NOTU, KOPYA_YASAGI } from "./kaynak/kopya-uyarisi";
 import { ayriKararlarMi, KUNYE_TTL_SN, kunyeBul, kunyeKaydet, type KimlikliSonuc } from "./kunye-onbellek";
 import { bolumDisiKarar, KVKK_HOST, KVKK_KURUL, kvkkKararKimligiCoz, kvkkKararNoMetni, kvkkKimligi, kvkkSlugKarari, kvkkYolCoz, type KvkkKarar, type KvkkKararKimligi } from "./kurul-kvkk";
-import { istenenSatirlar, kurumMetni, listeAdresi, yilSayfasiNotu, type Cagir } from "./kurum-getir";
+import { istenenSatirlar, kurumMetni, listeAdresi, okunamadiNotu, yilSayfasiNotu, type Cagir } from "./kurum-getir";
 import { ikiAdliMi, kurumKimligiCoz, LISTE_KURUMLARI, listeAyari, listeKurumuMu, merkeziKopyaNotu, type KurumKimligi, type ListeKurumu } from "./kurumlar";
 import { listeBilgisiMi } from "./liste-bilgisi";
 import { Nereden } from "./nereden";
@@ -391,7 +392,7 @@ function gunluk(satir: Record<string, unknown>): void {
 }
 
 /** Yanıtı düşürmeyen hatada (arka plan işi, yanıtın isteğe bağlı eki) yalnız sabit bir satır: ileti, yığın ve veri yazılmaz. */
-export function sabitHataGunlugu(olay: "onbellek_hatasi" | "ham_yazma_hatasi" | "yakin_madde_hatasi"): void {
+export function sabitHataGunlugu(olay: "onbellek_hatasi" | "ham_yazma_hatasi" | "yakin_madde_hatasi" | "anlam_hatasi"): void {
   try {
     console.error(JSON.stringify({ olay }));
   } catch {
@@ -400,7 +401,7 @@ export function sabitHataGunlugu(olay: "onbellek_hatasi" | "ham_yazma_hatasi" | 
 }
 
 /** `is`i arka planda çalıştırır; hatası yakalanır ve yanıtı etkilemez. `arkaPlan` dikişi yoksa söz beklenir. */
-export async function arkaPlanda(ctx: Pick<FederasyonBaglami, "arkaPlan">, is: () => Promise<unknown>, olay: "onbellek_hatasi" | "ham_yazma_hatasi"): Promise<void> {
+export async function arkaPlanda(ctx: Pick<FederasyonBaglami, "arkaPlan">, is: () => Promise<unknown>, olay: "onbellek_hatasi" | "ham_yazma_hatasi" | "anlam_hatasi"): Promise<void> {
   let soz: Promise<void>;
   try {
     soz = is().then(
@@ -2473,6 +2474,7 @@ export async function kvkkKarariGetir(ctx: FederasyonBaglami, hedef: KvkkKararKi
 const KURUM_ORNEKLERI: Readonly<Record<ListeKurumu, string>> = {
   reklam: "374",
   tcmb: "b0123abcd-1111-4222-8333-444444444444",
+  bddk: "d1351",
   rekabet: "26-32-939-397",
   spk: "2026-92",
   rtuk: "2026-45-5",
@@ -2541,7 +2543,8 @@ async function kurumMetniGetir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidi
       if (resimdenMi(r)) uyariEkle(gidis, GOVDE_RESIM_UYARISI);
       return r;
     }
-    onbellektenNotu = r.alinma === undefined ? null : `${kimlik}: ${r.islem === "ara" ? "liste" : "metin"} önbellekten, ${alinmaYaz(r.alinma)}`;
+    // `bddk`de taslak ve mülga listeleri belgeden sonra okunur: notu belgeninkinin yerini almaz.
+    if (!(kurum === "bddk" && islem === "ara" && belgeAdresi !== null)) onbellektenNotu = r.alinma === undefined ? null : `${kimlik}: ${r.islem === "ara" ? "liste" : "metin"} önbellekten, ${alinmaYaz(r.alinma)}`;
     if (r.islem === "ara") {
       listeOkundu = true;
       for (const u of r.veri.uyarilar) if (u !== "sonuc_tavani_kesildi" && u !== "eslesme_belirsiz" && !listeBilgisiMi(u)) listeUyarilari.add(u);
@@ -2552,7 +2555,7 @@ async function kurumMetniGetir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidi
     return r;
   };
 
-  const s = await kurumMetni(hedef, ayar, { sor: cagirici(onbellek), canliSor: cagirici(canlidan(onbellek)), kunyeBul: (k) => tekBasinaKunye(ctx, k) });
+  const s = await kurumMetni(hedef, ayar, { sor: cagirici(onbellek), canliSor: cagirici(canlidan(onbellek)), kunyeBul: (k) => tekBasinaKunye(ctx, k), kalanMs: () => butce.bitis - saatAl(ctx).simdi() });
   // Aynı numaralı belgelerden biri depoya yazılsaydı sonraki çağrı listeye bakmaz, öbürleri 30 gün görünmezdi (`kunyeAra` da belirsizlikte yazmaz).
   if (kunyeler.length > 0 && adresler.length < 2) await arkaPlanda(ctx, () => kunyeKaydet(ctx.env, kunyeler), "onbellek_hatasi");
   const cokluNotu: string[] = [];
@@ -2576,6 +2579,7 @@ async function kurumMetniGetir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidi
     kaydet(gidis, kurum, s.sonuc); // belgenin 404'ünden sonra okunan liste kaynağı sağlıklı göstermesin
     if (ayrinti !== undefined) notEkle(gidis, ayrintiNotu(kurum, ayrinti));
     if (ayrinti === "bolumler_okunamadi") notEkle(gidis, `${kurum}: metin alındı, ${kurum === "tihek" ? "bölümleri" : "sonucu"} ayrılamadığı için verilmedi; kararı resmî bağlantıdan açın`);
+    if (kurum === "bddk" && sebep === "pdf_donusturulemedi") notEkle(gidis, `${kimlik}: ${okunamadiNotu(ayrinti)}`); // kimlikle açılan belgenin künyesi olmayabilir
     const yilSayfasiYok = s.islem === "ara" && yil !== null && (sebep === "http_404" || ayrinti === "gecersiz_govde");
     notEkle(gidis, yilSayfasiYok ? yilSayfasiNotu(Number(yil), saatAl(ctx).simdi()) : `resmî adres: ${s.islem === "ara" || sebep === "http_404" ? listeAdresi(hedef, ayar) : belgeAdresi}`, ...cokluNotu);
     return { tamam: false, sebep };
@@ -2595,6 +2599,9 @@ async function kurumMetniGetir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidi
   const damga = kurum === "tcmb" && s.tur === "metin" ? tcmbDamgaNotu(s.belge.metin) : null;
   if (damga !== null) notEkle(gidis, `${kimlik}: ${damga}`);
   if (kurum === "tcmb" && s.tur === "metin") notEkle(gidis, DAMGA_CEKINCESI);
+  const durumNotu = kurum === "bddk" && s.kunye?.tip === "kurum_belgesi" ? bddkDurumNotu(s.kunye.kimlik) : null;
+  if (durumNotu !== null) notEkle(gidis, durumNotu);
+  if (s.tur === "metin" && s.durumBelirsiz === true) notEkle(gidis, bddkDogrulanamadiNotu(kimlik));
   if (ikiAdliMi(s.kunye)) {
     uyariEkle(gidis, "eslesme_belirsiz");
     notEkle(gidis, `${kimlik}: listede bu bağlantıyı iki ayrı ad taşıyor; hangisinin olduğuna belgeden bakın`);

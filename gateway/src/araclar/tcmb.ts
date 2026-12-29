@@ -7,6 +7,7 @@ import { sinifAdi, type BelgeSinifi } from "../kurumlar";
 import { trKucuk } from "../turkce";
 import { BOLUM_AZAMI, BOLUM_KODLARI, bolumSec, mulgaMi, SONRAKI, type Bolum } from "../tcmb";
 import type { KaynakSonucu } from "../tipler";
+import { sozAgirligi } from "./baslik-uyumu";
 import { durakMi } from "./konu-terimleri";
 import { basligaUyanlar, dusen, eksikSatir, hatali, listeOku, SAYFA_ISTEGI_PAYI_MS, sureVar, yokSayildi, type Arama, type Satir, type Sonuclanan } from "./kurum-liste";
 
@@ -97,7 +98,7 @@ function uyanlar(satirlar: readonly Satir[], konu: string): Uyanlar {
     const eder = ayirtEder(bulunan.length, satirlar.length);
     gecen.push({ soz, ayirt: eder });
     for (const s of bulunan) {
-      puan.set(s, (puan.get(s) ?? 0) + Math.log(1 + satirlar.length / bulunan.length));
+      puan.set(s, (puan.get(s) ?? 0) + sozAgirligi(bulunan.length, satirlar.length));
       tutan.set(s, (tutan.get(s) ?? 0) + 1);
       if (eder) ayirt.add(s);
     }

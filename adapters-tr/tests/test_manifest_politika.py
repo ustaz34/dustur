@@ -89,8 +89,8 @@ uyarlayıcısı vardır (`genel_adaptor: null`): yabancı resmî kaynaklar ve TB
 ACIK_VERI = ("izmir_acik_veri",)
 """Tur 18: belediyelerin açık veri portalları; `veri` bloğu var, liste sayfası okunmaz (`genel_adaptor` yok). Değerleri `test_acik_veri_*` testlerindedir."""
 AIHM = "hudoc"
-TUR_34 = (AIHM, "btk", "sayistay", "tcmb")
-"""Tur 34: AİHM kararları (`.gov.tr` dışı, `EK_IZINLI_HOSTLAR`da), BTK Kurul Sayıştay daire kararları ve TCMB mevzuatı; kendi uyarlayıcıları vardır. 29 Aralık 2026 onayıyla `aktif`, ham kopya tutulmaz."""
+TUR_34 = (AIHM, "btk", "sayistay", "tcmb", "bddk")
+"""Tur 34: AİHM kararları (`.gov.tr` dışı, `EK_IZINLI_HOSTLAR`da), BTK Kurul ve Sayıştay daire kararları, TCMB mevzuatı, BDDK mevzuatı (TLS köprüsünden); kendi uyarlayıcıları vardır. 29 Aralık 2026 onayıyla `aktif`, ham kopya tutulmaz."""
 IKI_B = ("tihek", "kgk", "bedk")
 """Tur 18, 2(b): `kurum_karari_ara`nın üç kurumu. Metin yalnız KGK'de verilir; değerleri `test_iki_b_*` testlerindedir."""
 TUMU = tuple(sorted((*BES, KVKK, *LISTE_KURULLARI, *IKINCI_DILIM, UYUSMAZLIK, *VALILIKLER, *BELEDIYELER, *IKI_B, *VERI_KAYNAKLARI, *ACIK_VERI, *TUR_34)))
@@ -635,6 +635,7 @@ def test_izinli_host_kamu_alan_adi_olmali(tmp_path, host):
 EK_HOSTLAR = {
     "dosya.gaziantep.bel.tr": ("gaziantep.bel.tr", "x.gaziantep.bel.tr", "dosya.gaziantep.bel.tr.example.com", "x.dosya.gaziantep.bel.tr", "dosya-gaziantep.bel.tr"),
     "kayseri.bel.tr": ("bel.tr", "www.kayseri.bel.tr", "kayseri.bel.tr.example.com", "x-kayseri.bel.tr"),
+    "www.bddk.org.tr": ("bddk.org.tr", "ebys.bddk.org.tr", "www.bddk.org.tr.example.com", "x.www.bddk.org.tr", "www-bddk.org.tr"),
     "www.bursa.bel.tr": ("bursa.bel.tr", "x.bursa.bel.tr", "www.bursa.bel.tr.example.com", "x.www.bursa.bel.tr", "www-bursa.bel.tr"),
     "www.denizli.bel.tr": ("denizli.bel.tr", "www3.denizli.bel.tr", "www.denizli.bel.tr.example.com", "x.www.denizli.bel.tr", "www-denizli.bel.tr"),
     "www.gaziantep.bel.tr": ("gaziantep.bel.tr", "www.gaziantep.bel.tr.example.com", "x.www.gaziantep.bel.tr", "www-gaziantep.bel.tr"),

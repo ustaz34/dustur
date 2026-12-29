@@ -864,8 +864,8 @@ describe("tur_suzgeci", () => {
 
   test("rehber: yalnız tcmb taşır (belge belge); alan açıklaması ve not bunu söyler", async () => {
     const z = await ara(yanitli(), { kurum: "cigm", tur: "rehber" });
-    expect(z.sorgu_yorumu.notlar.join("\n")).toContain("rehber yalnız tcmb'de vardır");
-    expect(KurumKarariAraGirdisi.shape.tur.description).toContain("teblig ve rehber yalnız tcmb'dedir");
+    expect(z.sorgu_yorumu.notlar.join("\n")).toContain("rehber yalnız tcmb ve bddk'de vardır");
+    expect(KurumKarariAraGirdisi.shape.tur.description).toContain("teblig ve rehber yalnız tcmb ve bddk'dedir");
     // Söz manifestle birlikte doğru kalmalı: rehber taşıyan kaynak eklenirse açıklama ve not değişir.
     for (const kurum of LISTE_KURUMLARI) expect(listeAyari(kurum, gercekManifestler)?.sinif, kurum).not.toBe("rehber");
   });
@@ -1415,6 +1415,7 @@ describe("incelemenin küçük bulguları", () => {
         btk: "2026/DK-YED/289",
         sayistay: "99815",
         tcmb: "tcmb:b0123abcd-1111-4222-8333-444444444444",
+        bddk: "11601",
       }[kurum];
       const d = duzen();
       d.yanit(`${kurum}.ara`, hata("http_503"));

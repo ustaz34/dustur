@@ -20,6 +20,7 @@
 //
 // ÖNBELLEK. Liste 12 saat önbellekten gelebilir, yalnız içinde DURAN satıra kanıttır (`kaynak-onbellek.ts` KURAL): süzülünce boş kalan liste canlıdan bir kez daha okunur. Sitenin arama yanıtları saklanmaz.
 
+import { BOLUM_AZAMI } from "../bddk";
 import { normalMetin } from "../arsiv/normal";
 import { arkaPlanda, GirdiHatasi, onbellektekiYanit, parcalariCalistir, saatAl, yeniButce, type Butce, type FederasyonBaglami, type ParcaSonuclari } from "../federasyon";
 import { alinmaYaz, canlidan, yanitOnbellegi, type YanitOnbellegi } from "../kaynak-onbellek";
@@ -34,6 +35,7 @@ import type { AracBaglami } from "./baglam";
 import { gizlilikUyarisi } from "./bulten-getir";
 import { kararGetirZarfi } from "./karar";
 import { aranacakSozVar, bolumSuz, durakMi, ekFarkiylaUyanlar, EK_ISTEK_PAYI_MS, tekHarfNotu } from "./konu-terimleri";
+import { bddkAra } from "./bddk";
 import type { KonuKapsami } from "./kurum-belge";
 import { tcmbAra } from "./tcmb";
 import type { KurumKarariAraGirdisi, KurumKarariGetirGirdisi } from "./kurum-karari";
@@ -219,7 +221,7 @@ export function sayfadaSuzme(a: Arama): string[] {
 /** `tur` süzgecinin uygulanmadığını söyleyen not; süzgeç yoksa ya da kurumun taşıdığı sınıfsa `null`. */
 export function turNotu(kurum: string, { sinif, tanim }: Pick<ListeBelgeAyari, "sinif" | "tanim">, tur: BelgeSinifi | undefined): string | null {
   if (tur === undefined || tur === sinif) return null;
-  const rehber = tur === "rehber" ? "; rehber yalnız tcmb'de vardır" : "";
+  const rehber = tur === "rehber" ? "; rehber yalnız tcmb ve bddk'de vardır" : "";
   return `tur süzgeci uygulanmadı: ${kurum} ${sinif === null ? "bu türlerden hiçbirini taşımaz" : `yalnız ${sinifAdi(sinif)} taşır`} (${tanim})${rehber}`;
 }
 
@@ -693,7 +695,7 @@ export function kurumAdsiz(kurum: ListeKurumu, ayar: ListeBelgeAyari, sorgu: str
 }
 
 /** Sorgu bir belge numarası, künye kimliği ya da adres mi? */
-export const numarasi = (kurum: ListeKurumu, sorgu: string): KurumKimligi | null => (sorgu === "" ? null : kurumKimligiCoz(kurum, sorgu));
+export const numarasi = (kurum: ListeKurumu, sorgu: string): KurumKimligi | null => (sorgu === "" || kurum === "bddk" ? null : kurumKimligiCoz(kurum, sorgu)); // bddk numarayı kendi süzer (`bddk.ts`)
 
 /** `E. 2026/115`, `2026/115 E.`, `Esas No: 2026/115`. */
 const ESAS_YAZIMI = /^(?:e(?:sas)?[.:]?\s{0,3}(?:(?:no|numaras[ıiİ]|say[ıiİ]s[ıiİ])[.:]?\s{0,3})?([0-9][0-9 /-]{0,20})|([0-9][0-9 /-]{0,20}?)\s{0,3}e(?:sas)?\.?(?:\s{1,3}(?:say[ıiİ]l[ıiİ]|numaral[ıiİ]|no['’. ]{0,2}lu))?(?:\s{1,3}karar[ıiİ]?)?)$/i;
@@ -870,7 +872,7 @@ export async function aramaZarfi(
     const alinma = a.son?.onbellekten?.[kurum];
     if (alinma !== undefined) a.notlar.push(`${kurum}: liste önbellekten, ${alinmaYaz(alinma)}`);
     if (sorgu !== yazilan) a.notlar.push(`${kurum}: kurumun adı sorgudan çıkarıldı, «${sorgu}» arandı`);
-    const uygulanmayan = kurum === "tcmb" ? null : turNotu(kurum, ayar, g.tur); // tcmb belge belge süzer ve kendisi söyler
+    const uygulanmayan = kurum === "tcmb" || kurum === "bddk" ? null : turNotu(kurum, ayar, g.tur); // ikisi belge belge süzer ve kendisi söyler
     if (uygulanmayan !== null) yokSayildi(a, uygulanmayan);
     const yonergeler = yonergeNotu(a, ogeler);
     if (yonergeler !== null) yokSayildi(a, yonergeler);
@@ -898,6 +900,7 @@ export async function listeKurumuAra(baglam: AracBaglami, g: KurumKarariAraGirdi
   if (sorunlar.length > 0) throw new GirdiHatasi(sorunlar);
   return aramaZarfi(baglam, g, kurum, ayar, async (a) => {
     if (kurum === "tcmb") return tcmbAra(a);
+    if (kurum === "bddk") return bddkAra(a);
     sayfaBoyuNotu(a);
     if (tarihli(a) && ayar.alanlar.tarih === null && !TARIHLE_ARANAN.has(kurum)) {
       yokSayildi(a, `tarih süzgeci uygulanmadı: ${kurum} listesinde tarih yazmaz`);
@@ -909,7 +912,7 @@ export async function listeKurumuAra(baglam: AracBaglami, g: KurumKarariAraGirdi
 }
 
 /** `toplu_sorgu`nun ayıracağı istek, en çoğudur: az harcayan iş kalanını geri verir. */
-export const listeKurumuIstegi = (ayar: ListeBelgeAyari, konu: boolean, numara: boolean): number => (konu && ayar.belge_turu === "TCMB_MEVZUATI" ? 3 : numara || (konu && ayar.arama !== null && ayar.arama.baslik !== null) ? 2 : 1);
+export const listeKurumuIstegi = (ayar: ListeBelgeAyari, konu: boolean, numara: boolean): number => (konu && ayar.belge_turu === "BDDK_MEVZUATI" ? BOLUM_AZAMI : konu && ayar.belge_turu === "TCMB_MEVZUATI" ? 3 : numara || (konu && ayar.arama !== null && ayar.arama.baslik !== null) ? 2 : 1);
 
 /**
  * Açılan kararın numarası başka bir kararın esas numarası mı? Karar listeden bulunduysa o arama eldedir; künyesi depodan geldiyse site bir kez aranır. Açılan kararı bile göstermeyen arama (bakım sayfası, 0 sonuç)

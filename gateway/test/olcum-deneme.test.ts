@@ -946,28 +946,6 @@ describe("deneme betiği: site site kümeler", { timeout: SURE_MS }, () => {
     });
   });
 
-  describe("yeni-kaynaklar-12", () => {
-    const kume12 = (simdi: string, ...siteler: string[]) => calistir("--kume", "yeni-kaynaklar-12", "--simdi", simdi, ...siteler);
-
-    test("hudoc_ingilizce_yedek_sorgu_ve_iki_tbb_karari_07_50_den_once_gitmez", async () => {
-      const { cikti } = await kume12("2026-12-29T04:50:00Z", "--kuru");
-      expect(cikti).toContain("3 site, en çok 5 istek");
-      const plan = [...cikti.matchAll(/^ {2}(kurul_[a-z0-9_]+): (https:\S+)$/gm)].map((m) => ({ kimlik: m[1]!, url: new URL(m[2]!) }));
-      expect(plan.map((p) => p.url.host + (p.url.pathname.startsWith("/app/") ? "/app" : p.url.pathname))).toEqual([
-        "hudoc.echr.coe.int/robots.txt",
-        "hudoc.echr.coe.int/app",
-        "www.barobirlik.org.tr/robots.txt",
-        "www.barobirlik.org.tr/disiplin-kararlari/169",
-        "www.barobirlik.org.tr/disiplin-kararlari/233",
-      ]);
-      const sorgu = plan[1]!.url.searchParams;
-      expect(sorgu.get("query")).toBe('contentsitename:ECHR AND "journalist" AND "Twitter" AND "Turkey" AND (languageisocode="ENG" OR languageisocode="FRE")');
-      expect(sorgu.get("length")).toBe("20");
-      expect((await kume12("2026-12-29T04:49:59Z", "hepsi")).cikti).toContain("0 site temiz, 0 site durdu, 3 site bekliyor");
-      expect(gelen).toEqual([]);
-    });
-  });
-
   describe("yeni-kaynaklar-13", () => {
     const kume13 = (simdi: string, ...siteler: string[]) => calistir("--kume", "yeni-kaynaklar-13", "--simdi", simdi, ...siteler);
 
@@ -980,6 +958,78 @@ describe("deneme betiği: site site kümeler", { timeout: SURE_MS }, () => {
       for (const { url } of plan.slice(1)) expect(url.searchParams.get("query")).toMatch(/^contentsitename:ECHR AND \(NOT \(doctype=PR OR doctype=HFCOMOLD OR doctype=HECOMOLD\)\) AND /);
       expect((await kume13("2026-12-29T05:50:59Z", "hepsi")).cikti).toContain("0 site temiz, 0 site durdu, 3 site bekliyor");
       expect(gelen).toEqual([]);
+    });
+  });
+
+  describe("yeni-kaynaklar-14", () => {
+    const kume14 = (simdi: string, ...siteler: string[]) => calistir("--kume", "yeni-kaynaklar-14", "--simdi", simdi, ...siteler);
+
+    test("tufe_kumesi_once_robots_api_yok_tcmb_bir_saat_bekler", async () => {
+      const { cikti } = await kume14("2026-12-29T07:35:59Z", "--kuru");
+      expect(cikti).toContain("5 site, en çok 9 istek");
+      const plan = [...cikti.matchAll(/^ {2}(kurul_[a-z0-9_]+): (https:\S+)$/gm)].map((m) => ({ kimlik: m[1]!, url: new URL(m[2]!) }));
+      expect(plan.map((p) => p.url.host + (p.url.pathname.startsWith("/wps/") ? "/wps" : p.url.pathname))).toEqual([
+        "veriportali.tuik.gov.tr/robots.txt",
+        "veriportali.tuik.gov.tr/tr/press/58299",
+        "veriportali.tuik.gov.tr/tr",
+        "data.tuik.gov.tr/robots.txt",
+        "data.tuik.gov.tr/",
+        "www.tuik.gov.tr/robots.txt",
+        "www.tuik.gov.tr/",
+        "www.tcmb.gov.tr/robots.txt",
+        "www.tcmb.gov.tr/wps",
+      ]);
+      for (const { kimlik, url } of plan) {
+        expect(hedefler[kimlik], kimlik).toMatchObject({ method: "GET", url: url.href });
+        expect(url.pathname).not.toContain("/api/");
+      }
+      expect(cikti).toContain("tcmb_tufe (zamanı gelmedi: 2026-12-29T07:36:00.000Z sonrası)");
+      expect(cikti).not.toMatch(/^tuik_[a-z]+ \(zamanı/m);
+      expect(gelen).toEqual([]);
+    });
+
+    test("robots_yasaklarsa_tuik_sayfalari_istenmez", async () => {
+      yanitlar = { kurul_tuik_robots: robots("User-agent: *\nDisallow: /\n") };
+      const { cikti } = await kume14("2026-12-29T07:00:00Z", "tuik_bulten", "tuik_ana");
+      expect(cikti).toContain("0 site temiz, 2 site durdu");
+      expect(gelen).toEqual(["kurul_tuik_robots"]);
+    });
+  });
+
+  describe("yeni-kaynaklar-15", () => {
+    const kume15 = (simdi: string, ...siteler: string[]) => calistir("--kume", "yeni-kaynaklar-15", "--simdi", simdi, ...siteler);
+    const SIMDI = "2026-12-29T07:44:00Z";
+
+    test("tuik_bulten_uclari_ve_yasal_uyari_10_44_ten_once_ve_ek_ust_bilgiyle_gitmez", async () => {
+      const { cikti } = await kume15(SIMDI, "--kuru");
+      expect(cikti).toContain("3 site, en çok 5 istek");
+      const plan = [...cikti.matchAll(/^ {2}(kurul_[a-z0-9_]+): (https:\S+)$/gm)].map((m) => ({ kimlik: m[1]!, url: new URL(m[2]!) }));
+      expect(plan.map((p) => p.url.host + p.url.pathname)).toEqual([
+        "veriportali.tuik.gov.tr/robots.txt",
+        "veriportali.tuik.gov.tr/api/tr/press/58299",
+        "veriportali.tuik.gov.tr/api/tr/press/latest",
+        "www.tuik.gov.tr/robots.txt",
+        "www.tuik.gov.tr/Kurumsal/Yasal_Uyari",
+      ]);
+      for (const { kimlik, url } of plan) {
+        expect(hedefler[kimlik], kimlik).toMatchObject({ method: "GET", url: url.href });
+        expect(hedefler[kimlik], kimlik).not.toHaveProperty("basliklar");
+      }
+      expect((await kume15("2026-12-29T07:43:59Z", "hepsi")).cikti).toContain("0 site temiz, 0 site durdu, 3 site bekliyor");
+      expect(gelen).toEqual([]);
+    });
+
+    test("json_beklenen_turdur_kurum_robots_404_kural_degildir", async () => {
+      yanitlar = {
+        kurul_tuik_robots: robots("User-agent: *\nAllow: /\n"),
+        kurul_tuik_bulten_api_liste: { tur: "application/json", govde: '{"id":58299}' },
+        kurul_tuik_son_api_liste: { tur: "application/json", govde: "[]" },
+        kurul_tuik_kurum_robots: ROBOTS_YOK,
+        kurul_tuik_yasal_liste: { govde: "<p>uyarı</p>" },
+      };
+      const { cikti } = await kume15(SIMDI, "hepsi");
+      expect(cikti).toContain("3 site temiz, 0 site durdu");
+      expect(gelen).toHaveLength(5);
     });
   });
 

@@ -69,10 +69,36 @@ const OLUMLU: readonly (readonly [string, ...string[]])[] = [
   ["e-para kuruluşunun sorumluluğu", "tcmb"],
   ["6493 sayılı kanun", "tcmb"],
   ["açık bankacılık veri paylaşımı", "tcmb"],
+  ["bankanın faaliyet izninin kaldırılması", "bddk"],
+  ["banka kuruluş izni şartları", "bddk"],
+  ["bankacılık bilgi sistemleri için bankaların yükümlülükleri ve bilgi sistemleri", "bddk"],
+  ["faktoring şirketi faaliyet izni", "bddk"],
+  ["tasarruf finansman şirketi tasfiyesi", "bddk"],
+  ["kredi kartı taksit sayısı düzenlemesi", "bddk"],
+  ["faktoring şirketleri düzenlemesi", "bddk"],
+  ["tasarruf finansman şirketlerine verilen faaliyet izinleri", "bddk"],
+  ["kredi kartı asgari ödeme tutarı yönetmeliği", "bddk"],
 ];
 
 const OLUMSUZ: readonly string[] = [
   "avukatlık ücreti",
+  "tüketici kredisi erken ödeme indirimi",
+  "tüketici kredisi sözleşmesinde dosya masrafı",
+  "kredi kartı borcuna itirazın iptali",
+  "kredi kartı alacağı icra takibi",
+  "kredi kartı dolandırıcılığı bankanın sorumluluğu",
+  "banka kredi sözleşmesi kefalet",
+  "faktoring alacağının tahsili itirazın iptali",
+  "finansal kiralama sözleşmesinin feshi",
+  "tasarruf finansman sözleşmesinden dönme",
+  "kredi kartı asgari ödeme oranı temerrüt faizi",
+  "kredi kartı taksit sınırı aşımı ayıplı mal",
+  "faktoring sözleşmesi kurulu düzenleme şekli",
+  "finansman şirketi taşıt kredisi düzenleme ücreti",
+  "kredi kartı sözleşmesi limit artırımı kefilin sorumluluğu",
+  "kredi kartı hesap kesim yönetmelik ticari dava zamanaşımı",
+  "bankadan çekilen paranın iadesi",
+  "banka hesabındaki paranın güveni kötüye kullanma suçu",
   "avukatlık ücret sözleşmesi feshi",
   "avukatlık ücretinin ödenmemesi özen",
   "vekâlet ücreti",
@@ -213,6 +239,8 @@ const ADLA: readonly (readonly [string, string])[] = [
   ["telsiz kullanımı", "btk"],
   ["kamu zararı sorumluluğu", "sayistay"],
   ["sayıştay daire kararı", "sayistay"],
+  ["BDDK kurul kararı", "bddk"],
+  ["Bankacılık Düzenleme ve Denetleme Kurumu kararı", "bddk"],
 ];
 
 /** `sayistay` ayrı daldadır: satır sahte manifestle sınanır. */
@@ -255,6 +283,7 @@ describe("hazır çağrının sorgusu eşleşen konu sözünden çıkar", () => 
     ["avukat dosyamı takip etmemiş", 'sorgu:"takip etmeme"'],
     ["avukatın takipsiz bıraktığı icra dosyası", 'sorgu:"takipsiz bırakma"'],
     ["hâkim durumun kötüye kullanılması", 'sorgu:"hâkim durum"'],
+    ["banka faaliyet izni iptali", 'sorgu:"faaliyet izni"'],
   ])("%s", (metin, beklenen) => expect(kurumIpucu(metin, manifestler), metin).toContain(beklenen));
 
   test.each(["kişisel verilerin paylaşılması", "avukat disiplin", "Rekabet Kurumu soruşturması"])("konu sözü çıkmıyorsa sorgu yazılmaz: %s", (metin) => {

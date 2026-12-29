@@ -1,7 +1,7 @@
 // `kurum_karari_ara` / `kurum_karari_getir`de `kurum` alanının öbür yazımları (Tur 31): kısa ad, tam ad, harf büyüklüğü ve Türkçe harf farkı. Tablo KAPALIDIR, tahmin yoktur: tanınmayan ad olduğu gibi
 // kalır ve araç bağlı kurumların listesini gösterir. Katlama `slug` iledir. Saf modül.
 //
-// `BDDK` yazılmaz: kaynağı yoktur ve `bedk` başka kurumdur (Bilgi Edinme Değerlendirme Kurulu).
+// `BDDK` ile `bedk` (Bilgi Edinme Değerlendirme Kurulu) başka kurumlardır.
 
 import { LISTE_KURUMLARI, type ListeKurumu } from "./kurumlar";
 import type { Manifestler } from "./manifestler";
@@ -36,6 +36,7 @@ const ADLAR: Readonly<Record<ListeKurumu | "kvkk" | "kik" | "seddk" | "gib", rea
   giresunvalilik: ["Giresun Valiliği"],
   btk: ["Bilgi Teknolojileri ve İletişim Kurumu", "Bilgi Teknolojileri ve İletişim Kurulu"],
   sayistay: ["Sayıştay Başkanlığı"],
+  bddk: ["Bankacılık Düzenleme ve Denetleme Kurumu", "Bankacılık Düzenleme ve Denetleme Kurulu"],
   // Kapalı kaynaklar: tam adla sorulunca da kapalılığın gerekçesi görünsün.
   kik: ["Kamu İhale Kurumu", "Kamu İhale Kurulu"],
   seddk: ["Sigortacılık ve Özel Emeklilik Düzenleme ve Denetleme Kurumu", "Sigortacılık ve Özel Emeklilik Düzenleme ve Denetleme Kurulu"],

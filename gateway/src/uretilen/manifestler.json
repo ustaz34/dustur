@@ -718,6 +718,83 @@
       "robots": "yok_404",
       "tur_esleme": null
     },
+    "bddk": {
+      "ad": "BDDK düzenlemeleri ve Kurul kararları",
+      "devre_kesici_sn": 120,
+      "durum": "aktif",
+      "egress": "kap",
+      "erisim": "html",
+      "genel_adaptor": {
+        "adres": "https://www.bddk.org.tr/Mevzuat/Liste/55",
+        "alanlar": {
+          "esas": null,
+          "konu": null,
+          "sayi": null,
+          "tarih": null
+        },
+        "alinan": null,
+        "arama": null,
+        "baglanti": "^https://www\\.bddk\\.org\\.tr/Mevzuat/DokumanGetir/[0-9]{1,7}$",
+        "baslik": "{metin}",
+        "belge": null,
+        "belge_turu": "BDDK_MEVZUATI",
+        "izinli_basliklar": [],
+        "kimlik_dosya_adindan": true,
+        "kimlik_kalibi": null,
+        "kurum": "Bankacılık Düzenleme ve Denetleme Kurumu",
+        "metin": "tam",
+        "numara_uzakligi": 120,
+        "sabit_not": "bddk: kaynak BDDK. Kanun ve Resmî Gazete'de yayımlanan yönetmeliğin güncel metni mevzuat_getir'dedir. BDDK sitesinin dışına (mevzuat.gov.tr, Resmî Gazete) bağlanan satırın yalnız künyesi ve bağlantısı verilir. Metinde gerçek kişi adı geçebilir",
+        "sayfa_parametresi": null,
+        "sayfa_satiri": null,
+        "sinif": null,
+        "tanim": "banka izni, faktoring, tasarruf finansman, kredi kartı",
+        "tip": "kurum_belgesi",
+        "tur": "liste_belge"
+      },
+      "ham_saklama": false,
+      "hiz": {
+        "eszamanli": 1,
+        "istek": 1,
+        "saniye": 5
+      },
+      "islemler": [
+        "ara",
+        "getir"
+      ],
+      "izinli_hostlar": [
+        "www.bddk.org.tr"
+      ],
+      "kanarya": {
+        "beklenen_en_az": 400,
+        "elle_dogrulandi": "2026-12-29",
+        "govde": {},
+        "islem": "ara"
+      },
+      "kapsam": [
+        {
+          "alan": "mevzuat",
+          "mahkeme_duzeyi": null
+        },
+        {
+          "alan": "idare",
+          "mahkeme_duzeyi": null
+        }
+      ],
+      "katman": "canli",
+      "kimlik": "bddk",
+      "kisisel_veri": "dusuk",
+      "kosullar": "kisitli",
+      "kova": "bddk",
+      "olcum": {
+        "rapor": "docs/olcum/2026-12-29-bddk-denemesi.md",
+        "tarih": "2026-12-29"
+      },
+      "payda_notu": "Sitenin mevzuat listelerindeki belgeler; arama yalnız okunan listelerin başlıklarındadır.",
+      "resmi_link_kalibi": null,
+      "robots": "bilinmiyor",
+      "tur_esleme": null
+    },
     "bedesten": {
       "ad": "Adalet Bakanlığı Bedesten",
       "devre_kesici_sn": 120,

@@ -506,6 +506,7 @@ EK_RESMI_HOSTLAR = frozenset(
         "www.denizli.bel.tr",
         "www2.denizli.bel.tr",
         "hudoc.echr.coe.int",
+        "www.bddk.org.tr",
     }
 )
 
@@ -659,6 +660,7 @@ K2_VAKALARI: tuple[K2Vaka, ...] = (
     K2Vaka("btk", "kurum_karari_ara", {"kurum": "btk"}, "btk", manifeste_bak=True),
     K2Vaka("sayistay", "kurum_karari_ara", {"kurum": "sayistay"}, "sayistay", bos_olabilen=("esas_no",), manifeste_bak=True),  # daire kararında esas numarası yoktur
     K2Vaka("tcmb", "kurum_karari_ara", {"kurum": "tcmb"}, "tcmb", bos_olabilen=("sayi",), manifeste_bak=True),
+    K2Vaka("bddk", "kurum_karari_ara", {"kurum": "bddk"}, "bddk", bos_olabilen=("sayi",), manifeste_bak=True),
     K2Vaka("hudoc", "karar_ara", {"metin": "ifade özgürlüğü", "mahkeme_duzeyi": ["aihm"], "boyut": 3}, "hudoc", manifeste_bak=True),
 )
 

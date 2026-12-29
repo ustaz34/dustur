@@ -2118,6 +2118,66 @@
       "kova": "hudoc",
       "method": "GET",
       "url": "https://hudoc.echr.coe.int/app/query/results?query=contentsitename%3AECHR%20AND%20%28NOT%20%28doctype%3DPR%20OR%20doctype%3DHFCOMOLD%20OR%20doctype%3DHECOMOLD%29%29%20AND%20appno%3D%2261496%2F08%22&select=itemid%2Cdocname%2Cappno%2Ckpdate%2Cdoctype%2Cdoctypebranch%2Carticle%2Cconclusion%2Cimportance%2Clanguageisocode%2Cecli&sort=kpdate%20Descending&start=0&length=50&rankingModelId=11111111-0000-0000-0000-000000000000"
+    },
+    "kurul_tuik_bulten_liste": {
+      "kimlik": "kurul_tuik_bulten_liste",
+      "kova": "tuik",
+      "method": "GET",
+      "url": "https://veriportali.tuik.gov.tr/tr/press/58299"
+    },
+    "kurul_tuik_ana_liste": {
+      "kimlik": "kurul_tuik_ana_liste",
+      "kova": "tuik",
+      "method": "GET",
+      "url": "https://veriportali.tuik.gov.tr/tr"
+    },
+    "kurul_tuik_eski_robots": {
+      "kimlik": "kurul_tuik_eski_robots",
+      "kova": "tuik",
+      "method": "GET",
+      "url": "https://data.tuik.gov.tr/robots.txt"
+    },
+    "kurul_tuik_eski_liste": {
+      "kimlik": "kurul_tuik_eski_liste",
+      "kova": "tuik",
+      "method": "GET",
+      "url": "https://data.tuik.gov.tr/"
+    },
+    "kurul_tuik_kurum_robots": {
+      "kimlik": "kurul_tuik_kurum_robots",
+      "kova": "tuik",
+      "method": "GET",
+      "url": "https://www.tuik.gov.tr/robots.txt"
+    },
+    "kurul_tuik_kurum_liste": {
+      "kimlik": "kurul_tuik_kurum_liste",
+      "kova": "tuik",
+      "method": "GET",
+      "url": "https://www.tuik.gov.tr/"
+    },
+    "kurul_tcmb_tufe_liste": {
+      "kimlik": "kurul_tcmb_tufe_liste",
+      "kova": "tcmb",
+      "method": "GET",
+      "url": "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Enflasyon+Verileri/Tuketici+Fiyatlari"
+    },
+    "kurul_tuik_bulten_api_liste": {
+      "kimlik": "kurul_tuik_bulten_api_liste",
+      "kova": "tuik",
+      "method": "GET",
+      "url": "https://veriportali.tuik.gov.tr/api/tr/press/58299"
+    },
+    "kurul_tuik_son_api_liste": {
+      "kimlik": "kurul_tuik_son_api_liste",
+      "kova": "tuik",
+      "method": "GET",
+      "url": "https://veriportali.tuik.gov.tr/api/tr/press/latest"
+    },
+    "kurul_tuik_yasal_liste": {
+      "kimlik": "kurul_tuik_yasal_liste",
+      "kova": "tuik",
+      "method": "GET",
+      "url": "https://www.tuik.gov.tr/Kurumsal/Yasal_Uyari"
     }
   }
 }

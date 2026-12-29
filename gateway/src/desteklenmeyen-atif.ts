@@ -283,7 +283,7 @@ const TUR_ADLARI: Readonly<Record<DesteklenmeyenTur, string>> = {
 };
 
 /**
- * Hangi araçla bakılır. `kapali`: manifestin kapalı kaynakları; kurum açılınca listeden çıkar ve araç kendiliğinden önerilir. BDDK, EPDK ve Kamu Denetçiliği için kaynak hiç yoktur; AİHM kaynağı açıksa `karar_ara` önerilir.
+ * Hangi araçla bakılır. `kapali`: manifestin kapalı kaynakları; kurum açılınca listeden çıkar ve araç kendiliğinden önerilir. EPDK ve Kamu Denetçiliği için kaynak hiç yoktur; AİHM kaynağı açıksa `karar_ara` önerilir.
  */
 function araci(tur: DesteklenmeyenTur, uyusmazlikAcik: boolean, kapali: ReadonlySet<string>, aihmAcik: boolean): string {
   const YOK = "bu araçlarda yok, kurumun kendi sitesinden denetleyin";
@@ -297,7 +297,6 @@ function araci(tur: DesteklenmeyenTur, uyusmazlikAcik: boolean, kapali: Readonly
       return uyusmazlikAcik ? 'karar_ara, mahkeme_duzeyi: ["uyusmazlik"]' : "bu araçlarda aranmaz";
     case "aihm":
       return aihmAcik ? 'karar_ara, mahkeme_duzeyi: ["aihm"]' : "bu araçlarda yok, HUDOC'tan denetleyin";
-    case "bddk":
     case "epdk":
     case "kdk":
     case "sayistay_kurul":

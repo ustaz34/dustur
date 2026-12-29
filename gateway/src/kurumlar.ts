@@ -27,6 +27,7 @@ export const LISTE_KURUMLARI = ["reklam", "rekabet", "spk", "rtuk", "tbb", "hsk"
   "btk",
   "sayistay",
   "tcmb",
+  "bddk",
 ] as const;
 export type ListeKurumu = (typeof LISTE_KURUMLARI)[number];
 
@@ -160,6 +161,8 @@ const SAYI_KALIPLARI: Record<ListeKurumu, RegExp | null> = {
   // `2026/DK-YED/289`: yıl, karar türü, daire kısaltması (eski kararlarda sayı), sıra
   btk: /^((?:19|20)[0-9]{2})\s*[/-]\s*([DİIY]K)\s*-\s*([A-ZÇĞİÖŞÜ]{2,5}|[0-9]{1,3})\s*[/-]\s*0*([1-9][0-9]{0,4})$/,
   tcmb: null,
+  // Kurul kararı numarası; belge kimliği numara değil belge numarasıdır (`BDDK_BELGESI`): numara her belgede yazmaz ve yinelenebilir
+  bddk: /^([1-9][0-9]{0,4})$/,
 };
 /** Numarasız belgesi de olan kurumlar (manifestlerinde `kimlik_kalibi` ya da `kimlik_dosya_adindan` dolu olanlar; eşitliği test denetler). Kimlik `b` ve adresten okunan parçadır: `b` numarayla karışmasın diyedir. */
 const NUMARASIZ_BELGELI: ReadonlySet<ListeKurumu> = new Set<ListeKurumu>(["hsk", "higm", "yuksekogretim", "kgk", "bedk",
@@ -170,6 +173,7 @@ const NUMARASIZ_BELGELI: ReadonlySet<ListeKurumu> = new Set<ListeKurumu>(["hsk",
   "mersinvalilik",
   "giresunvalilik",
   "tcmb",
+  "bddk", // mevzuat.gov.tr'ye bağlanan satır
 ]);
 /** Liste sayfası yalnız en yeni belgeleri gösteren kurumlar: orada çıkmayan belgeye «yok» denmez. */
 export const LISTESI_KISMI: ReadonlySet<ListeKurumu> = new Set<ListeKurumu>(["kgk", "sanliurfavalilik"]);
@@ -231,9 +235,21 @@ function btkNumarasi(girdi: string): string {
   const kalan = normalMetin(duz.replace(no, " ").replace(BTK_GUNU, " ")).split(" ");
   return kalan.every((s) => s === "" || s === "-" || BTK_SOZU.test(s)) ? no : girdi;
 }
+/** BDDK karar numarası yalın sayıdır («5411 sayılı Kanun» da öyle): girdi ancak tek sayı ile atfın ayırt etmeyen sözlerinden oluşuyorsa numaradır. */
+const BDDK_SOZU = /^(?:bddk|n[ıi]n|bankac[ıi]l[ıi]k|d[üu]zenleme|ve|denetleme|kurum\p{L}{0,4}|kurul\p{L}{0,4}|karar(?:[ıi]n?[ıi]?n?)?|tar[ıi]h(?:l[ıi]|[ıi])?|say[ıi]l[ıi]|say[ıi]s[ıi]|numaral[ıi]|numaras[ıi]|no|nolu)$/u;
+const BDDK_NUMARASI = /(?<![\p{L}\p{N}./-])[1-9][0-9]{0,4}(?![\p{L}\p{N}]|[./-][0-9])/gu;
+function bddkNumarasi(girdi: string): string {
+  // `2026/11601`: yıl ve karar numarası
+  const tarihsiz = trKucuk(girdi.replace(/\s+/g, " ")).replace(BTK_GUNU, " ").replace(/(?<![\p{N}./-])(?:19|20)[0-9]{2} ?\/ ?(?=[0-9]{2,5}(?![\p{N}./-]))/gu, "");
+  const [no, ikinci] = tarihsiz.match(BDDK_NUMARASI) ?? [];
+  if (no === undefined || ikinci !== undefined) return girdi;
+  const kalan = normalMetin(tarihsiz.replace(no, " ")).split(" ");
+  return kalan.every((s) => s === "" || s === "-" || BDDK_SOZU.test(s)) ? no : girdi;
+}
 /** Girdideki numara, yanındaki sözlerden ayrılmış; biçimini `sayiOku` denetler. */
 function yalinSayi(kurum: ListeKurumu, girdi: string): string {
   if (kurum === "btk") return btkNumarasi(girdi);
+  if (kurum === "bddk") return bddkNumarasi(girdi);
   const emirSozu = EMIR_SOZLERI.get(kurum);
   return emirSozu !== undefined ? emirNumarasi(girdi, emirSozu) : adliSayi(kurum, girdi);
 }
@@ -265,6 +281,9 @@ const REKABET_KARARI = /^(?:rekabet:k|https:\/\/www\.rekabet\.gov\.tr\/Karar\?ka
 
 /** Künye kimliği, `tr://` adresi ya da resmî karar sayfası (arama sözü adresin sonuna eklenebilir). */
 const SAYISTAY_KARARI = /^(?:sayistay:k|tr:\/\/kurul\/sayistay\/k|https:\/\/www\.sayistay\.gov\.tr\/KararlarDaire\/Detay\/)([0-9]{1,9})(?:\/[^?#]*)?$/i;
+
+/** Künye kimliği, `tr://` adresi ya da resmî belge adresi. Harf listedir: `t` taslak, `m` mülga, `d` öbürleri. */
+const BDDK_BELGESI = /^(?:(?:bddk:|tr:\/\/kurul\/bddk\/)([dtm])|https:\/\/www\.bddk\.org\.tr\/Mevzuat\/DokumanGetir\/)([0-9]{1,7})$/i;
 
 /** Sorgunun bütünü ilam numarasıysa numara (`İlam No: 409`, `409 sayılı ilam`); formun `ILAMNO` alanına gider. */
 export function sayistayIlamNosu(sorgu: string): string | null {
@@ -391,6 +410,9 @@ export function kurumKimligiCoz(kurum: ListeKurumu, girdi: unknown): KurumKimlig
 
   const satirNo = kurum === "sayistay" ? SAYISTAY_KARARI.exec(g)?.[1] : undefined;
   if (satirNo !== undefined) return { kurum, kimlik: `sayistay:k${satirNo}`, sayi: null, adres: `https://www.sayistay.gov.tr/KararlarDaire/Detay/${satirNo}` };
+
+  const bddk = kurum === "bddk" ? BDDK_BELGESI.exec(g) : null;
+  if (bddk !== null) return { kurum, kimlik: `bddk:${(bddk[1] ?? "d").toLowerCase()}${bddk[2]}`, sayi: null, adres: `https://www.bddk.org.tr/Mevzuat/DokumanGetir/${bddk[2]}` };
 
   let metin: string;
   const adli = g.startsWith("tr://") || g.startsWith(`${kurum}:`);

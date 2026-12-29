@@ -256,7 +256,7 @@ Bunun için ayrı bir bildirim Worker'ı kurulur (`docs/kurulum.md` A.14); kurul
 
 <!-- sayilar: araç, kaynak, kural, süre ve iş planı sayıları yalnız bu bölümde geçer; araç listesi «Araçlar» bölümündedir -->
 
-29 Aralık 2026: 24 araç, 46 etkin kaynak, 73 uyum kuralı (65'i ajan incelemeli, 8'i taslak), 19 yasal süre, 14 iş planı.
+29 Aralık 2026: 24 araç, 47 etkin kaynak, 73 uyum kuralı (65'i ajan incelemeli, 8'i taslak), 19 yasal süre, 14 iş planı.
 
 Mevzuat, Resmî Gazete, mahkeme kararları, kurul ve kurum kararları, üç ilin genel emirleri, dört büyükşehir belediyesinin yönetmelikleri; ayrıca hukuki dayanak sayılmayan resmî veriler. Tam liste aşağıda.
 
@@ -286,6 +286,7 @@ Mahkeme düzeyi verilmeyen karar araması yalnız Yargıtay ve Danıştay'ı tar
 | `kgk` | KGK duyuruları |
 | `btk` | BTK Kurul kararları |
 | `tcmb` | Merkez Bankası mevzuatı; Word, Excel ve zip dosyalarının yalnız künyesi ve bağlantısı |
+| `bddk` | BDDK düzenlemeleri ve Kurul kararları; BDDK sitesinin dışına bağlanan satırın yalnız künyesi ve bağlantısı |
 | `sayistay` | Sayıştay daire kararları; yalnız künye ve bağlantı |
 | `hsk` | HSK ilke kararları |
 | `yuksekogretim` | YÖK usul ve esasları |
@@ -316,7 +317,7 @@ Mahkeme düzeyi verilmeyen karar araması yalnız Yargıtay ve Danıştay'ı tar
 
 Birleşmiş Milletler'in iki kaynağı (`untc`, `clout`) yalnız kişisel ve ticari olmayan kullanım içindir; satış, yeniden dağıtım ve derleme yasaktır.
 
-`arabuluculuk`, `bilirkisilik`, `cigm`, `csgb`, `higm`, `hsk`, `rtuk`, `tbb`, `uyusmazlik` ve `yuksekogretim` 25 Aralık 2026'da eklendi. `kgk`, `tihek`, `bedk`, valilikler, belediyeler ve `resmi_veri` kaynakları 26 Aralık 2026'da canlıya alındı. `hudoc`, `btk`, `tcmb` ve `sayistay` 29 Aralık 2026'da eklendi; dördü de yalnız kendi kullanımınız içindir.
+`arabuluculuk`, `bilirkisilik`, `cigm`, `csgb`, `higm`, `hsk`, `rtuk`, `tbb`, `uyusmazlik` ve `yuksekogretim` 25 Aralık 2026'da eklendi. `kgk`, `tihek`, `bedk`, valilikler, belediyeler ve `resmi_veri` kaynakları 26 Aralık 2026'da canlıya alındı. `hudoc`, `btk`, `tcmb`, `sayistay` ve `bddk` 29 Aralık 2026'da eklendi; beşi de yalnız kendi kullanımınız içindir.
 
 </details>
 

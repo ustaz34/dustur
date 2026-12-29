@@ -36,6 +36,7 @@ import { rekabetAdaptoru } from "./kaynak/adaptorler/rekabet";
 import { reklamAdaptoru } from "./kaynak/adaptorler/reklam";
 import { resmiGazeteAdaptoru } from "./kaynak/adaptorler/resmi-gazete";
 import { rtukAdaptoru } from "./kaynak/adaptorler/rtuk";
+import { bddkAdaptoru } from "./kaynak/adaptorler/bddk";
 import { spkAdaptoru } from "./kaynak/adaptorler/spk";
 import { tbbAdaptoru } from "./kaynak/adaptorler/tbb";
 import { tbmmAdaptoru } from "./kaynak/adaptorler/tbmm";
@@ -68,6 +69,7 @@ const ADAPTORLER: Readonly<Record<string, Adaptor>> = {
   cigm: cigmAdaptoru,
   csgb: csgbAdaptoru,
   tcmb: tcmbAdaptoru,
+  bddk: bddkAdaptoru,
   cte_istatistik: cteIstatistikAdaptoru,
   denizlibelediye: denizliBelediyeAdaptoru,
   disisleri_arsiv: disisleriArsivAdaptoru,

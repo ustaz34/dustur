@@ -37,8 +37,8 @@ describe("kurumAdiniCoz", () => {
     expect(coz(ad)).toBe(kimlik);
   });
 
-  // BDDK manifestte yoktur; `bedk` Bilgi Edinme Değerlendirme Kurulu'dur.
-  test.each(["BDDK", "Bankacılık Düzenleme ve Denetleme Kurulu", "kvk", "Bursa", "Kurul", "Rekabet Kurulu Başkanlığı", "x".repeat(64)])("tanınmayan ad olduğu gibi kalır: %s", (ad) => {
+  // EPDK manifestte yoktur; `bedk` Bilgi Edinme Değerlendirme Kurulu'dur, BDDK değil.
+  test.each(["EPDK", "Enerji Piyasası Düzenleme Kurulu", "kvk", "Bursa", "Kurul", "Rekabet Kurulu Başkanlığı", "x".repeat(64)])("tanınmayan ad olduğu gibi kalır: %s", (ad) => {
     expect(coz(ad)).toBe(ad);
   });
 

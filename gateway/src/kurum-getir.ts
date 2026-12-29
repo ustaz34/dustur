@@ -13,6 +13,7 @@
 // Liste önbellekten (12 saat) gelmişse yalnız içinde DURAN satıra kanıttır (`kaynak-onbellek.ts` KURAL): numara orada yoksa «yok»u canlı sayfa söyler, bülten arada yayımlanmış olabilir.
 
 import type { TekSonuc } from "./federasyon";
+import { BDDK_DISARIDA_NOTU, KARAR_BOLUMLERI } from "./bddk";
 import { METIN_RESIMDE, NUMARA_RESIMDE, NUMARA_RESIMDE_SOZU } from "./govde-resim";
 import { KOPYA_NOTU, KOPYA_YASAGI } from "./kaynak/kopya-uyarisi";
 import { depoKunyesi } from "./kunye-onbellek";
@@ -20,7 +21,7 @@ import { DAMGA_GORULEMEZ, HIZMETE_OZEL, LISTESI_KISMI, oburYazim, sayiAnahtari, 
 import { istanbulZamani, type AramaSonucu, type Belge, type KurumBelgesi, type Kunye, type Sonuc } from "./tipler";
 
 export type KurumGetirSonucu =
-  | { tur: "metin"; kunye: Sonuc | null; belge: Belge }
+  | { tur: "metin"; kunye: Sonuc | null; belge: Belge; /** `bddk`: taslak ve mülga listelerine bakılamadı. */ durumBelirsiz?: true }
   /** Metni verilmiyor ya da okunamadı. */
   | { tur: "kunye"; kunye: Sonuc; not: string }
   /** `http_404`. */
@@ -33,7 +34,10 @@ type Bulunamadi = Extract<KurumGetirSonucu, { tur: "yok" | "bakilmadi" | "hata" 
 
 export type Cagir = (islem: "ara" | "getir", govde: Record<string, unknown>) => Promise<TekSonuc>;
 /** `canliSor` önbelleği okumaz. */
-type Bagimliliklar = { sor: Cagir; canliSor: Cagir; kunyeBul: (kimlik: string) => Promise<Sonuc | null> };
+/** Belgeden sonra liste okumak için araç bütçesinde kalması gereken süre. */
+const LISTE_PAYI_MS = 10_000;
+/** `kalanMs`: araç bütçesinden kalan. */
+type Bagimliliklar = { sor: Cagir; canliSor: Cagir; kunyeBul: (kimlik: string) => Promise<Sonuc | null>; kalanMs?: () => number };
 
 /** Yanıtları Tur 13'te sabitlenen kurumlar (`kurum-yanitlari-sabit.test.ts`); sonraki dilimlerin genel kuralları onlara uygulanmaz. */
 export const ILK_DILIM: ReadonlySet<ListeKurumu> = new Set<ListeKurumu>(["reklam", "rekabet", "spk"]);
@@ -94,8 +98,9 @@ export async function kurumMetni(hedef: KurumKimligi, ayar: ListeBelgeAyari, d: 
   const obur = oburYazim(hedef);
   const kayit = (await d.kunyeBul(hedef.kimlik)) ?? (obur === null ? null : await d.kunyeBul(sayiKimligi(hedef.kurum, obur)!.kimlik));
   let kunye = belgeKunyesiMi(kayit) ? depoKunyesi(kayit) : null;
-  if (hedef.adres !== null) return belgeyiAc(hedef, ayar, d, kunye);
+  if (hedef.adres !== null) return kunye === null && hedef.kurum === "bddk" ? bddkAdresle(hedef, ayar, d) : belgeyiAc(hedef, ayar, d, kunye);
 
+  if (kunye === null && hedef.kurum === "bddk") return bddkNumarayla(hedef, ayar, d);
   if (kunye === null && hedef.kurum === "sayistay") return { tur: "bakilmadi", not: sayistayNoNotu(hedef.kimlik, ayar.adres) };
 
   const tarama = yeniTarama();
@@ -116,6 +121,51 @@ export async function kurumMetni(hedef: KurumKimligi, ayar: ListeBelgeAyari, d: 
   return satir.tur === "yok" || satir.kunye.resmi_link === kunye.resmi_link ? sonuc : belgeyiAc(hedef, ayar, d, satir.kunye);
 }
 
+/**
+ * Belge numarası bilinen ama istenen kimlikle künyesi olmayan BDDK belgesi (resmî adres, `bddk:d…`). Taslak ve mülga olduğu yalnız LİSTEDEN bilinir: depodaki künyeler, yoksa 58 ve 63 listeleri
+ * (önbellek, yoksa canlı). Listeler belgeden SONRA okunur, yavaş liste belgeyi düşürmez; süre kalmadıysa ya da liste alınamadıysa `durumBelirsiz` döner.
+ */
+async function bddkAdresle(hedef: KurumKimligi, ayar: ListeBelgeAyari, d: Bagimliliklar): Promise<KurumGetirSonucu> {
+  const no = hedef.kimlik.replace(/^bddk:[dtm]/, "");
+  for (const harf of ["t", "m", "d"]) {
+    const kayit = await d.kunyeBul(`bddk:${harf}${no}`);
+    if (belgeKunyesiMi(kayit)) return belgeyiAc(hedef, ayar, d, depoKunyesi(kayit));
+  }
+  const sonuc = await belgeyiAc(hedef, ayar, d, null);
+  const okunamadi = sonuc.tur === "hata" && sonuc.sonuc.sebep === "pdf_donusturulemedi";
+  if (sonuc.tur !== "metin" && !okunamadi) return sonuc;
+  let bakilamadi = false;
+  for (const bolum of ["taslak", "mulga"]) {
+    const r = (d.kalanMs?.() ?? Infinity) < LISTE_PAYI_MS ? null : await d.sor("ara", { bolum });
+    if (r === null || !r.tamam || r.islem !== "ara") {
+      bakilamadi = true;
+      continue;
+    }
+    const satir = r.veri.ogeler.find((o): o is KurumBelgesi => o.tip === "kurum_belgesi" && o.resmi_link === hedef.adres);
+    if (satir === undefined) bakilamadi ||= r.veri.uyarilar.includes(KAYMA_UYARISI);
+    else if (sonuc.tur === "metin") return { ...sonuc, kunye: satir };
+    else return { tur: "kunye", kunye: durumuyla(satir, "okunamadi"), not: okunamadiNotu(sonuc.tur === "hata" ? sonuc.sonuc.ayrinti : undefined) };
+  }
+  return bakilamadi && sonuc.tur === "metin" ? { ...sonuc, durumBelirsiz: true } : sonuc;
+}
+
+/** BDDK'nın karar numarası iki listede aranır; kimliği belge numarası olduğundan kimlikle istenen belge buraya gelmez (adresi bellidir). Önbellekteki listede numara yoksa canlısı sorulur. */
+async function bddkNumarayla(hedef: KurumKimligi, ayar: ListeBelgeAyari, d: Bagimliliklar): Promise<KurumGetirSonucu> {
+  if (hedef.sayi === null) return { tur: "bakilmadi", not: `${hedef.kimlik}: bu kimlik yalnız aramadan sonra açılır; önce kurum_karari_ara(kurum: "bddk") ile bulun` };
+  const bulunan: KurumBelgesi[] = [];
+  for (const bolum of KARAR_BOLUMLERI) {
+    let r = await d.sor("ara", { bolum });
+    const uyanlar = (): KurumBelgesi[] => (r.tamam && r.islem === "ara" ? r.veri.ogeler.filter((o): o is KurumBelgesi => o.tip === "kurum_belgesi" && o.sayi === hedef.sayi) : []);
+    if (r.tamam && r.alinma !== undefined && uyanlar().length === 0) r = await d.canliSor("ara", { bolum });
+    if (!r.tamam) return { tur: "hata", islem: "ara", sonuc: r };
+    bulunan.push(...uyanlar());
+  }
+  const [ilk, ikinci] = bulunan;
+  if (ilk === undefined) return { tur: "bakilmadi", not: `${hedef.kimlik}: karar listelerinde bu numarayla satır görülmedi; bu, kararın olmadığını göstermez. Resmî liste: ${ayar.adres}` };
+  if (ikinci !== undefined) return { tur: "bakilmadi", adaylar: bulunan, not: `${hedef.kimlik}: bu numarayı ${bulunan.length} belge taşıyor, kimliğiyle isteyin: ${bulunan.map((o) => o.kimlik).join(", ")}` };
+  return belgeyiAc(hedef, ayar, d, ilk);
+}
+
 /** TİHEK'in metninin başında (`kaynak/tihek-karari.ts`; önünde yalnız «konusu ayrılamadı» satırı durabilir): kararın son cümlesinde yazan gün. */
 const METINDEKI_TARIH = /^(?:Başvurunun konusu ayrılamadı[^\n]*\n\n)?Karar tarihi: ([0-9]{2})\.([0-9]{2})\.([0-9]{4})\n/;
 /** Listesi gün yazmayan kurumda karar tarihi belgeden okunur. Yalnız yanıtın künyesine girer: liste ve künye deposu onu taşımaz. */
@@ -131,6 +181,8 @@ async function belgeyiAc(hedef: KurumKimligi, ayar: ListeBelgeAyari, d: Bagimlil
   const kunye = eldeki === null || (okunamaz && ayar.metin !== "yok") ? eldeki : durumuyla(eldeki, METIN_DURUMU[ayar.metin]);
   if (ayar.metin === "yok") return kunye === null ? { tur: "yok", not: `${hedef.kimlik}: ${hedef.kurum === "sayistay" ? "varlığı doğrulanmadı; " : ""}${VERILMIYOR_NOTU} (${hedef.adres})` } : { tur: "kunye", kunye, not: VERILMIYOR_NOTU };
   if (okunamaz) return { tur: "kunye", kunye: eldeki, not: OKUNAMADI_NOTU };
+  // BDDK listesinin dışarıya bağlanan satırı: istenecek belge yoktur, okunamamış da değildir.
+  if (hedef.kurum === "bddk" && eldeki?.tip === "kurum_belgesi" && eldeki.metin_durumu === "verilmiyor") return { tur: "kunye", kunye: eldeki, not: BDDK_DISARIDA_NOTU };
 
   const adres = hedef.adres ?? kunye!.resmi_link;
   const sayi = hedef.sayi !== null && kunye?.tip === "karar" ? (kunye.karar_no ?? hedef.sayi) : (hedef.sayi ?? (kunye?.tip === "kurum_belgesi" ? kunye.sayi : null)); // sitenin yazdığı: numaranın iki yazımı da, `tr://` adresiyle sorulan belge de önbellekte tek metindir

@@ -27,7 +27,7 @@ const ALT_SUREC_ZAMAN_ASIMI_MS = 50_000;
 /** Etkin kaynakların tek listesi; Python politika testi de onu okur. Kaynak açılırken ya da kapatılırken manifestin `durum` satırıyla birlikte orada bir satır değişir. */
 const ETKIN: string[] = JSON.parse(readFileSync(join(GATEWAY, "test", "etkin-kaynaklar.json"), "utf-8"));
 const KAYNAK_KIMLIKLERI = [
-  ...["ab_baskanligi", "arabuluculuk", "aym", "bedesten", "bilirkisilik", "cellar", "cigm", "csgb", "cte_istatistik", "disisleri_arsiv", "hcch", "higm", "hsk", "izmir_acik_veri", "kvkk", "mevzuat_gov", "tbmm", "tcmb"],
+  ...["ab_baskanligi", "arabuluculuk", "aym", "bedesten", "bilirkisilik", "cellar", "cigm", "csgb", "cte_istatistik", "disisleri_arsiv", "hcch", "higm", "hsk", "izmir_acik_veri", "kvkk", "mevzuat_gov", "tbmm", "tcmb", "bddk"],
   ...["rekabet", "reklam", "resmi_gazete", "rtuk", "spk", "tbb", "untc", "uyusmazlik", "yargitay", "yuksekogretim"],
   ...["giresunvalilik", "mersinvalilik", "sanliurfavalilik"],
   "clout",
@@ -47,7 +47,7 @@ const BELEDIYELER = ["bursabelediye", "denizlibelediye", "gaziantepbelediye", "k
 /** Tur 18, 2(b): kurumlar ve kovaları. */
 const IKI_B: Record<string, string> = { tihek: "tihek", kgk: "kgk", bedk: "adalet_gm" };
 /** Liste sayfası okunan kurumlar (Tur 13, 17 ve 18): `genel_adaptor` ayarı taşır, ham kopya tutulmaz. */
-const LISTE_KURULLARI = ["rekabet", "reklam", "spk", ...IKINCI_DILIM, ...VALILIKLER, ...BELEDIYELER, ...Object.keys(IKI_B), "btk", "sayistay", "tcmb"];
+const LISTE_KURULLARI = ["rekabet", "reklam", "spk", ...IKINCI_DILIM, ...VALILIKLER, ...BELEDIYELER, ...Object.keys(IKI_B), "btk", "sayistay", "tcmb", "bddk"];
 /** Tur 18: kanun ve karar olmayan resmî veri (`veri` bloğu), liste okuyanlar. */
 const MAHKEME_RAPORLARI = ["adana_bam", "ankara_bam", "ankara_bim", "erzurum_bam"];
 const VERI_LISTELERI = ["ab_baskanligi", "ankara_meclis", "cte_istatistik", "disisleri_arsiv", ...MAHKEME_RAPORLARI];
@@ -193,7 +193,7 @@ describe("manifest üretimi", { timeout: ALT_SUREC_TEST_ZAMAN_ASIMI_MS }, () => 
       tbmm: ["tbmm", 1, 5, 1],
       izmir_acik_veri: ["izmir_acik_veri", 1, 10, 1],
       untc: ["untc", 1, 10, 1], // robots.txt: Crawl-delay 2; sayfa 3,4 MB
-      ...Object.fromEntries(["btk", "csgb", "hsk", "hudoc", "rtuk", "tbb", "uyusmazlik", "yuksekogretim", "sayistay", "tcmb", ...VALILIKLER, ...BELEDIYELER].map((k) => [k, [k, 1, 5, 1]])),
+      ...Object.fromEntries(["btk", "csgb", "hsk", "hudoc", "rtuk", "tbb", "uyusmazlik", "yuksekogretim", "sayistay", "tcmb", "bddk", ...VALILIKLER, ...BELEDIYELER].map((k) => [k, [k, 1, 5, 1]])),
       ...Object.fromEntries(Object.entries(IKI_B).map(([k, kova]) => [k, [kova, 1, 5, 1]])),
     };
     expect(Object.keys(beklenen).sort()).toEqual(KAYNAK_KIMLIKLERI);
@@ -205,7 +205,7 @@ describe("manifest üretimi", { timeout: ALT_SUREC_TEST_ZAMAN_ASIMI_MS }, () => 
       const m = kaynaklar[kimlik];
       expect([m.kova, m.hiz.istek, m.hiz.saniye, m.hiz.eszamanli], kimlik).toEqual([kova, istek, saniye, eszamanli]);
       expect(m.durum, kimlik).toBe(ETKIN.includes(kimlik) ? "aktif" : kimlik === "yargitay" ? "kapali" : "olculecek");
-      expect(m.egress, kimlik).toBe(kimlik === "kvkk" ? "kap" : "worker");
+      expect(m.egress, kimlik).toBe(["kvkk", "bddk"].includes(kimlik) ? "kap" : "worker");
     }
   });
 

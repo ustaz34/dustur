@@ -86,6 +86,7 @@ PAYDA_NOTLARI = {
     "btk": "Kurulun yayımladığı kararlar (29 Aralık 2026'da 1.912); sayfa başına 10. Liste karar tarihine göre sıralı değildir.",
     "sayistay": "Sitenin daire kararları araması 29 Aralık 2026'da 22.298 satır bildiriyordu; her madde ayrı satırdır, sayfa başına 10. Yalnız künye verilir, metin verilmez.",
     "tcmb": "Bölüm sayfalarındaki belgeler; arama yalnız okunan bölümlerin başlıklarındadır.",
+    "bddk": "Sitenin mevzuat listelerindeki belgeler; arama yalnız okunan listelerin başlıklarındadır.",
     "bedk": (
         "Tek künye: kurumun karar kitabı (25 Aralık 2026). "
         "Kararlar tek tek yayımlanmaz; kitabın yalnız adı ve resmî bağlantısı verilir."

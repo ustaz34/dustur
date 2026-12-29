@@ -56,7 +56,7 @@ const Kurum = z.string().min(1).max(64).regex(/\S/, "kurum boş olamaz");
 
 const GIRDI_ALANLARI = {
   sorgu: z.string().max(500).optional().describe("Aranacak söz: kararda bitişik geçen 1–3 sözcük (örn. kamera kaydı, açık rıza); birkaç konuyu yan yana yazmayın. kvkk dışında belge numarası da olur (örn. 374, 26-32/939-397, 2026/92). En çok 500 karakter."),
-  tur: z.enum(BELGE_SINIFLARI).optional().describe("Belgenin türü; tcmb dışında her kurum tek tür taşır, başkası istenirse süzgeç uygulanmaz ve notlar kurumun ne taşıdığını yazar. teblig ve rehber yalnız tcmb'dedir."),
+  tur: z.enum(BELGE_SINIFLARI).optional().describe("Belgenin türü; tcmb ve bddk dışında her kurum tek tür taşır, başkası istenirse süzgeç uygulanmaz ve notlar kurumun ne taşıdığını yazar. teblig ve rehber yalnız tcmb ve bddk'dedir."),
   tarih_baslangic: Tarih.optional().describe("Karar tarihi alt sınırı, YYYY-AA-GG."),
   tarih_bitis: Tarih.optional().describe("Karar tarihi üst sınırı, YYYY-AA-GG."),
   sayfa: z.number().int().min(1).max(1000).optional().describe("Sayfa numarası (1'den başlar)."),

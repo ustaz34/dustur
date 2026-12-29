@@ -334,7 +334,7 @@ describe("kurum_karari_ara (kvkk)", () => {
 
   test("taninmayan_ad_bagli_kurumlari_gorur_kapali_kaynak_tam_adla_da_bulunur", async () => {
     const d = duzen();
-    for (const kurum of ["kvk", "BDDK"]) {
+    for (const kurum of ["kvk", "EPDK"]) {
       const z = zarfOku(await kurumKarariAra({ kurum }, d.baglam));
       expect([z.durum, z.sebep, z.kapsam_notu], kurum).toEqual(["kaynak_erisilemedi", "kaynak_aktif_degil", null]);
       expect(z.sorgu_yorumu.notlar).toEqual([expect.stringMatching(/^bağlı kurumlar: /)]);

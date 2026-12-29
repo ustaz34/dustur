@@ -1,0 +1,65 @@
+# BDDK düzenlemeleri ve Kurul kararları (www.bddk.org.tr). Şema: contract/schemas/kaynak-manifest.schema.json.
+# İzin: docs/izinler/bddk-2026-12-29.md (kullanıcı onayı, 29 Aralık 2026; yalnız kendi kullanımı). Toplu yükleme, ham kopya ve ürün olarak sunma bu onayın dışındadır.
+# Kapatmak için: `durum: olculecek`, `npm run manifest`, `npm run araclar-sozlesme`, yeniden yayın.
+#
+# Çıkış `kap`: site TLS'te ara sertifikayı göndermiyor; istekler TLS köprüsünden geçer (gateway/kaplar/tls-koprusu). TLS doğrulaması hiçbir yerde kapatılmaz. robots.txt yok (404).
+kimlik: bddk
+ad: BDDK düzenlemeleri ve Kurul kararları
+katman: canli
+erisim: html
+egress: kap
+kova: bddk
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [www.bddk.org.tr]
+robots: bilinmiyor
+kosullar: kisitli
+# Kararlar banka ve şirketlere ilişkindir; ortak ve yönetici adı geçebilir. T.C. kimlik no, telefon ve e-posta maskelenir; ad maskelenmez. Ham kopya tutulmaz.
+kisisel_veri: dusuk
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: mevzuat }
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  # 29 Aralık 2026'da kaydedilen 55 numaralı listede ağsız okunan: 508 belge.
+  beklenen_en_az: 400
+  elle_dogrulandi: "2026-12-29"
+payda_notu: "Sitenin mevzuat listelerindeki belgeler; arama yalnız okunan listelerin başlıklarındadır."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-29"
+  rapor: docs/olcum/2026-12-29-bddk-denemesi.md
+# Satırları uyarlayıcı gateway/src/kaynak/adaptorler/bddk.ts okur; `adres` yayımlanan Kurul kararları listesidir, öbür listeler gateway/src/bddk.ts'ten kurulur.
+genel_adaptor:
+  tur: liste_belge
+  kurum: Bankacılık Düzenleme ve Denetleme Kurumu
+  tanim: "banka izni, faktoring, tasarruf finansman, kredi kartı"
+  belge_turu: BDDK_MEVZUATI
+  tip: kurum_belgesi
+  sinif: null
+  baslik: "{metin}"
+  adres: https://www.bddk.org.tr/Mevzuat/Liste/55
+  sayfa_parametresi: null
+  sayfa_satiri: null
+  baglanti: '^https://www\.bddk\.org\.tr/Mevzuat/DokumanGetir/[0-9]{1,7}$'
+  alinan: null
+  kimlik_kalibi: null
+  kimlik_dosya_adindan: true
+  numara_uzakligi: 120
+  alanlar:
+    sayi: null
+    esas: null
+    tarih: null
+    konu: null
+  arama: null
+  metin: tam
+  izinli_basliklar: []
+  belge: null
+  sabit_not: "bddk: kaynak BDDK. Kanun ve Resmî Gazete'de yayımlanan yönetmeliğin güncel metni mevzuat_getir'dedir. BDDK sitesinin dışına (mevzuat.gov.tr, Resmî Gazete) bağlanan satırın yalnız künyesi ve bağlantısı verilir. Metinde gerçek kişi adı geçebilir"

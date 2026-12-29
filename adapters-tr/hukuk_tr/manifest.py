@@ -92,6 +92,7 @@ EK_IZINLI_HOSTLAR = frozenset(
         "uncitral.un.org",
         "www.ankara.bel.tr",
         "www.barobirlik.org.tr",
+        "www.bddk.org.tr",
         "www.bursa.bel.tr",
         "www.denizli.bel.tr",
         "www.gaziantep.bel.tr",
@@ -102,6 +103,7 @@ EK_IZINLI_HOSTLAR = frozenset(
 """`IZINLI_HOST_SONEKI` altında olmayan, tam adıyla izinli ana makineler (alt alan adı ve benzer ad geçmez); hepsi kullanıcı onayıyla (2026-12-25).
 
 - `www.barobirlik.org.tr`: Türkiye Barolar Birliği, Avukatlık Kanunu ile kurulan kamu kurumu niteliğinde meslek kuruluşudur; alan adı `.org.tr` altındadır.
+- `www.bddk.org.tr`: Bankacılık Düzenleme ve Denetleme Kurumu'nun resmî sitesi (kullanıcı onayı 2026-12-29, yalnız kendi kullanımı).
 - `publications.europa.eu`: AB Yayın Ofisi (CELLAR), `resmi_veri` aracının kaynağı.
 - `hudoc.echr.coe.int`: Avrupa İnsan Hakları Mahkemesi'nin karar veri tabanı (kullanıcı onayı 2026-12-29, yalnız kendi kullanımı).
 - `www.hcch.net`: Lahey Devletler Özel Hukuku Konferansı'nın taraf tabloları, `resmi_veri` aracının kaynağı.

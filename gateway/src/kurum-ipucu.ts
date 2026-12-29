@@ -197,6 +197,25 @@ const KURALLAR: readonly Kural[] = [
       [soz("kambiyo"), "kambiyo"],
     ],
   },
+  {
+    kurum: "bddk",
+    ad: "BDDK düzenleme ve Kurul kararları",
+    adi: soz("bddk(?![\\p{L}])|bankac[ıi]l[ıi]k d[üu]zenleme ve denetleme"),
+    // Kredi ve kart alacağı, tüketici kredisi, icra olağan yargı konusudur: düzenleme ya da izin sözü aranır.
+    kosullar: [
+      [soz("banka(?!c[ıi]l[ıi]k)\\p{L}*"), soz("faaliyet iz(?:in|n)|kurulu[şs] iz(?:in|n)|bilgi sistem")],
+      [soz("faktoring|finansal kiralama [şs]irket|finansman [şs]irket|tasarruf finansman"), soz("faaliyet iz(?:in|n)|kurulu[şs] iz(?:in|n)|y[öo]netmelik|d[üu]zenleme(?:si|ler)|kurul karar|tasfiye")],
+      [soz("kredi kart"), soz("y[öo]netmelik|d[üu]zenleme(?:si|ler)|taksit (?:say[ıi]s|s[ıi]n[ıi]r)|limit (?:art[ıi]r|s[ıi]n[ıi]r)|asgari [öo]deme (?:tutar|oran)")],
+    ],
+    haric: soz(`${CEZA_DAVASI}|doland[ıi]r|itiraz[ıi]n iptali|icra|menfi tespit|t[üu]ketici kredi|temerr[üu]t|ay[ıi]pl[ıi]|kefil|zaman ?a[şs][ıi]m`),
+    konular: [
+      [soz("faktoring"), "faktoring"],
+      [soz("tasarruf finansman"), "tasarruf finansman"],
+      [soz("kredi kart"), "kredi kartı"],
+      [soz("bilgi sistem"), "bilgi sistemleri"],
+      [soz("faaliyet iz(?:in|n)"), "faaliyet izni"],
+    ],
+  },
 ];
 
 const EN_COK_KURUM = 2;

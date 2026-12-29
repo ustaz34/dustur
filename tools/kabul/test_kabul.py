@@ -187,7 +187,7 @@ VERI_KAYNAKLARI = {
     "tbmm": "acikerisim.tbmm.gov.tr", "cellar": "eur-lex.europa.eu", "clout": "docs.un.org",
 }
 """`resmi_veri` kaynakları (Tur 18) ve resmî adreslerinin ana makinesi."""
-TUR_34 = ["btk", "sayistay", "tcmb"]
+TUR_34 = ["btk", "sayistay", "tcmb", "bddk"]
 """Tur 34'ün `kurum_karari_ara` kurumları; aynı turun AİHM'i (`hudoc`) `karar_ara`dadır."""
 KAPALI_OLABILEN = ("uyusmazlik", "hcch")
 """Depodaki manifestte kapalı olabilen kaynaklar: vakalarını açıkken de sınayabilmek için testler onları etkin sayar (`kapali_olabilen_acik`)."""
@@ -205,6 +205,7 @@ _IKINCI_BELGELER = {
     "bursabelediye": ("A002.Y.001", "www.bursa.bel.tr"), "kayseribelediye": (None, "kayseri.bel.tr"), "gaziantepbelediye": (None, "dosya.gaziantep.bel.tr"), "denizlibelediye": (None, "www2.denizli.bel.tr"),
     "tcmb": (None, "www.tcmb.gov.tr"),
     "btk": ("2026/DK-YED/289", "www.btk.gov.tr"),
+    "bddk": ("11601", "www.bddk.org.tr"),
 }
 
 
