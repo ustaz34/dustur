@@ -924,6 +924,65 @@ describe("deneme betiği: site site kümeler", { timeout: SURE_MS }, () => {
     });
   });
 
+  describe("yeni-kaynaklar-12", () => {
+    const kume12 = (simdi: string, ...siteler: string[]) => calistir("--kume", "yeni-kaynaklar-12", "--simdi", simdi, ...siteler);
+
+    test("hudoc_ingilizce_yedek_sorgu_ve_iki_tbb_karari_07_50_den_once_gitmez", async () => {
+      const { cikti } = await kume12("2026-12-29T04:50:00Z", "--kuru");
+      expect(cikti).toContain("3 site, en çok 5 istek");
+      const plan = [...cikti.matchAll(/^ {2}(kurul_[a-z0-9_]+): (https:\S+)$/gm)].map((m) => ({ kimlik: m[1]!, url: new URL(m[2]!) }));
+      expect(plan.map((p) => p.url.host + (p.url.pathname.startsWith("/app/") ? "/app" : p.url.pathname))).toEqual([
+        "hudoc.echr.coe.int/robots.txt",
+        "hudoc.echr.coe.int/app",
+        "www.barobirlik.org.tr/robots.txt",
+        "www.barobirlik.org.tr/disiplin-kararlari/169",
+        "www.barobirlik.org.tr/disiplin-kararlari/233",
+      ]);
+      const sorgu = plan[1]!.url.searchParams;
+      expect(sorgu.get("query")).toBe('contentsitename:ECHR AND "journalist" AND "Twitter" AND "Turkey" AND (languageisocode="ENG" OR languageisocode="FRE")');
+      expect(sorgu.get("length")).toBe("20");
+      expect((await kume12("2026-12-29T04:49:59Z", "hepsi")).cikti).toContain("0 site temiz, 0 site durdu, 3 site bekliyor");
+      expect(gelen).toEqual([]);
+    });
+  });
+
+  describe("yeni-kaynaklar-12", () => {
+    const kume12 = (simdi: string, ...siteler: string[]) => calistir("--kume", "yeni-kaynaklar-12", "--simdi", simdi, ...siteler);
+
+    test("hudoc_ingilizce_yedek_sorgu_ve_iki_tbb_karari_07_50_den_once_gitmez", async () => {
+      const { cikti } = await kume12("2026-12-29T04:50:00Z", "--kuru");
+      expect(cikti).toContain("3 site, en çok 5 istek");
+      const plan = [...cikti.matchAll(/^ {2}(kurul_[a-z0-9_]+): (https:\S+)$/gm)].map((m) => ({ kimlik: m[1]!, url: new URL(m[2]!) }));
+      expect(plan.map((p) => p.url.host + (p.url.pathname.startsWith("/app/") ? "/app" : p.url.pathname))).toEqual([
+        "hudoc.echr.coe.int/robots.txt",
+        "hudoc.echr.coe.int/app",
+        "www.barobirlik.org.tr/robots.txt",
+        "www.barobirlik.org.tr/disiplin-kararlari/169",
+        "www.barobirlik.org.tr/disiplin-kararlari/233",
+      ]);
+      const sorgu = plan[1]!.url.searchParams;
+      expect(sorgu.get("query")).toBe('contentsitename:ECHR AND "journalist" AND "Twitter" AND "Turkey" AND (languageisocode="ENG" OR languageisocode="FRE")');
+      expect(sorgu.get("length")).toBe("20");
+      expect((await kume12("2026-12-29T04:49:59Z", "hepsi")).cikti).toContain("0 site temiz, 0 site durdu, 3 site bekliyor");
+      expect(gelen).toEqual([]);
+    });
+  });
+
+  describe("yeni-kaynaklar-13", () => {
+    const kume13 = (simdi: string, ...siteler: string[]) => calistir("--kume", "yeni-kaynaklar-13", "--simdi", simdi, ...siteler);
+
+    test("uc_hudoc_sorgusu_basin_bulteni_dislanmis_08_51_den_once_gitmez", async () => {
+      const { cikti } = await kume13("2026-12-29T05:51:00Z", "--kuru");
+      expect(cikti).toContain("3 site, en çok 4 istek");
+      const plan = [...cikti.matchAll(/^ {2}(kurul_[a-z0-9_]+): (https:\S+)$/gm)].map((m) => ({ kimlik: m[1]!, url: new URL(m[2]!) }));
+      expect(plan.map((p) => p.url.pathname)).toEqual(["/robots.txt", "/app/query/results", "/app/query/results", "/app/query/results"]);
+      for (const { url } of plan) expect(url.host).toBe("hudoc.echr.coe.int");
+      for (const { url } of plan.slice(1)) expect(url.searchParams.get("query")).toMatch(/^contentsitename:ECHR AND \(NOT \(doctype=PR OR doctype=HFCOMOLD OR doctype=HECOMOLD\)\) AND /);
+      expect((await kume13("2026-12-29T05:50:59Z", "hepsi")).cikti).toContain("0 site temiz, 0 site durdu, 3 site bekliyor");
+      expect(gelen).toEqual([]);
+    });
+  });
+
   test("daha_once_gonderilen_robots_yanitsizsa_liste_gitmez", async () => {
     writeFileSync(join(dizin, "rtuk_robots.gonderildi"), "x"); // betik yanıtı yazamadan kesilmiş
     expect((await kume2("rtuk")).cikti).toMatch(/rtuk: DURDU.*robots yanıtı kaydedilmemiş/);

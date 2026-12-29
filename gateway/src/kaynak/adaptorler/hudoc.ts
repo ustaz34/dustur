@@ -34,12 +34,14 @@ function sozler(metin: string): string[] {
     .filter((s) => /[\p{L}\p{N}]/u.test(s));
 }
 
-function sorguKur(kosullar: readonly string[]): string {
-  return ["contentsitename:ECHR", ...kosullar].join(" AND ");
+/** Basın bülteni (`PR`) ve eski bildirim kayıtları karar değildir; aramada kaynakta elenir, yoksa sayfayı ve `resultcount`u doldururlar. Kimlikle getirmede eklenmez. */
+const KARAR_DISI = "(NOT (doctype=PR OR doctype=HFCOMOLD OR doctype=HECOMOLD))";
+function sorguKur(kosullar: readonly string[], disla = true): string {
+  return ["contentsitename:ECHR", ...(disla ? [KARAR_DISI] : []), ...kosullar].join(" AND ");
 }
 
 type Sutunlar = Record<string, unknown>;
-type Liste = { toplam: number; satirlar: Sutunlar[] };
+type Liste = { toplam: number; satirlar: Sutunlar[]; atlanan: string[] };
 
 async function sorgula(istemci: KaynakIstemcisi, sorgu: string, bas: number, boyut: number, islem: string): Promise<Liste> {
   const adres = `${TABAN}query/results?${new URLSearchParams({ query: sorgu, select: SUTUNLAR, sort: "kpdate Descending", start: String(bas), length: String(boyut), rankingModelId: SIRALAMA_MODELI }).toString().replaceAll("+", "%20")}`;
@@ -49,12 +51,16 @@ async function sorgula(istemci: KaynakIstemcisi, sorgu: string, bas: number, boy
   };
   if (!nesneMi(json) || !Number.isSafeInteger(json["resultcount"]) || !Array.isArray(json["results"])) return bozuk();
   const toplam = json["resultcount"] as number;
-  const satirlar = (json["results"] as unknown[]).map((r) => {
+  // Karar biçiminde olmayan kayıt (başka kimlikli yayın, adsız satır) aramayı düşürmez: atlanır, sayılır. Hiçbiri tanınmıyorsa biçim değişmiştir.
+  const satirlar: Sutunlar[] = [];
+  const atlanan: string[] = [];
+  for (const r of json["results"] as unknown[]) {
     const s = nesneMi(r) ? r["columns"] : null;
-    return nesneMi(s) && typeof s["itemid"] === "string" && /^00[0-9]-[0-9]{3,9}$/.test(s["itemid"]) && typeof s["docname"] === "string" ? s : bozuk();
-  });
+    if (nesneMi(s) && typeof s["itemid"] === "string" && /^00[0-9]-[0-9]{3,9}$/.test(s["itemid"]) && typeof s["docname"] === "string") satirlar.push(s);
+    else atlanan.push(nesneMi(s) && typeof s["itemid"] === "string" ? s["itemid"].slice(0, 20) : "");
+  }
   if (satirlar.length === 0 && toplam > bas) return bozuk();
-  return { toplam, satirlar };
+  return { toplam, satirlar, atlanan };
 }
 
 const metinAlani = (deger: unknown): string | null => (typeof deger === "string" ? temizMetin(deger) || null : null);
@@ -158,13 +164,13 @@ async function ara(istemci: KaynakIstemcisi, govde: Record<string, unknown>): Pr
     const hepsi = dilleriTopla(l.satirlar.map(kunyeKur));
     const ogeler = hepsi.slice(bas, bas + boyut);
     // Grupların ötesindeki sayfa dürüst boştur: tavan uyarısıyla boş sayfa hata sayılır.
-    if (l.toplam > l.satirlar.length && ogeler.length > 0) uyarilar.push("sonuc_tavani_kesildi");
-    return AramaSonucu.parse({ ogeler, toplam: hepsi.length, uyarilar });
+    if (l.toplam > l.satirlar.length + l.atlanan.length && ogeler.length > 0) uyarilar.push("sonuc_tavani_kesildi");
+    return AramaSonucu.parse({ ogeler, toplam: hepsi.length, uyarilar, ...atlananlar(l) });
   }
   let l = await sorgula(istemci, sorguKur([...kosullar, TURKCE]), bas, boyut, "ara");
   if (davali !== undefined && l.satirlar.length === 0) throw new AdaptorHatasi("ayristirma_kaymasi", "liste_bos");
   if (davali === undefined && l.toplam === 0) l = await sorgula(istemci, sorguKur([...kosullar, YEDEK_DILLER]), bas, boyut, "ara");
-  return AramaSonucu.parse({ ogeler: dilleriTopla(l.satirlar.map(kunyeKur)), toplam: l.toplam, uyarilar });
+  return AramaSonucu.parse({ ogeler: dilleriTopla(l.satirlar.map(kunyeKur)), toplam: l.toplam, uyarilar, ...atlananlar(l) });
 }
 
 const LISTE_ETIKETI = /<(\/?)(ol|ul|li|table|tr|td|th|p|div|br)(?=[\s/>])[^<>]*>/gi;
@@ -206,6 +212,12 @@ function yapiyiYaziyaDok(html: string): string {
   });
 }
 
+/** Atlanan kayıtların sayısı ve (biçimi düzgün olan) ilk beş kimliği; yoksa alan yazılmaz. */
+function atlananlar({ atlanan }: Liste): { okunamayan_satir?: number; okunamayan_adlar?: string[] } {
+  const adlar = atlanan.filter((a) => /^[0-9-]+$/.test(a)).slice(0, 5);
+  return atlanan.length === 0 ? {} : { okunamayan_satir: atlanan.length, ...(adlar.length === 0 ? {} : { okunamayan_adlar: adlar }) };
+}
+
 /** Belge gövdesinin metni. Boş ya da beklenmedik biçim (paragrafsız parça, bütün bir sayfa) metin sayılmaz. */
 export function hudocGovdesi(bayt: Uint8Array): string {
   const html = new TextDecoder().decode(bayt);
@@ -216,7 +228,7 @@ export function hudocGovdesi(bayt: Uint8Array): string {
 
 async function getir(istemci: KaynakIstemcisi, govde: Record<string, unknown>): Promise<Belge> {
   const itemid = govde["itemid"] as string; // biçimi şema denetledi
-  const l = await sorgula(istemci, sorguKur([`itemid=${tirnakli(itemid)}`]), 0, 1, "getir");
+  const l = await sorgula(istemci, sorguKur([`itemid=${tirnakli(itemid)}`], false), 0, 1, "getir");
   const satir = l.satirlar.find((s) => s["itemid"] === itemid);
   if (satir === undefined) throw new AdaptorHatasi("http_404", "belge_yok");
   // Künye bulunduktan sonraki 404 «belge yok» değil, metnin okunamamasıdır.

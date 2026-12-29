@@ -39,6 +39,7 @@ class SahteSaat implements Saat {
 }
 
 type Sutunlar = Record<string, string>;
+const HARIC = "(NOT (doctype=PR OR doctype=HFCOMOLD OR doctype=HECOMOLD))";
 const CEVIRI = " - [Turkish Translation] by the Uydurma Ceviri Burosu";
 const satir = (s: Partial<Sutunlar> & { itemid: string }): { columns: Sutunlar } => ({
   columns: {
@@ -208,7 +209,7 @@ describe("sorgu", () => {
     const d = duzen();
     await ara({ metin: '"ifade özgürlüğü" tutuklama', tarih_bas: "2020-01-01", tarih_bit: "2021-06-30", sayfa: 3, boyut: 20 }, d);
     const [i] = d.istekler;
-    expect(i!.sorgu).toBe('contentsitename:ECHR AND "ifade özgürlüğü" AND "tutuklama" AND (kpdate>="2020-01-01T00:00:00.0Z" AND kpdate<="2021-06-30T23:59:59.0Z") AND languageisocode="TUR"');
+    expect(i!.sorgu).toBe(`contentsitename:ECHR AND ${HARIC} AND "ifade özgürlüğü" AND "tutuklama" AND (kpdate>="2020-01-01T00:00:00.0Z" AND kpdate<="2021-06-30T23:59:59.0Z") AND languageisocode="TUR"`);
     expect([i!.parametreler.get("start"), i!.parametreler.get("length")]).toEqual(["40", "20"]);
     expect(i!.parametreler.get("sort")).toBe("kpdate Descending");
   });
@@ -232,7 +233,7 @@ describe("sorgu", () => {
     const sorgu = d.istekler[0]!.sorgu;
     // Tırnak içleri çıkarılınca yalnız bizim kurduğumuz iskelet kalır.
     const iskelet = sorgu.replace(/"[^"]*"/g, "§");
-    expect(iskelet).toMatch(/^contentsitename:ECHR(?: AND §)+ AND languageisocode=§$/);
+    expect(iskelet).toMatch(/^contentsitename:ECHR AND \(NOT \(doctype=PR OR doctype=HFCOMOLD OR doctype=HECOMOLD\)\)(?: AND §)+ AND languageisocode=§$/);
     expect(sorgu).not.toMatch(/\\|"[^"]*[():=<>][^"]*" AND/);
   });
 
@@ -259,7 +260,7 @@ describe("basvuru_numarasi", () => {
     const d = duzen();
     await ara({ esas_no }, d);
     expect(d.istekler).toHaveLength(1);
-    expect(d.istekler[0]!.sorgu).toBe(`contentsitename:ECHR AND ${parca}`);
+    expect(d.istekler[0]!.sorgu).toBe(`contentsitename:ECHR AND ${HARIC} AND ${parca}`);
   });
 
   test("bütün diller tek istekte; Türkçe önce, aynı kararın öbür dilleri tek sonuçta", async () => {
@@ -321,7 +322,7 @@ describe("dil_yedegi", () => {
     const d = yedek();
     const z = await ara({ metin: "adil yargılanma" }, d);
     expect(d.istekler).toHaveLength(2);
-    expect(d.istekler[1]!.sorgu).toBe('contentsitename:ECHR AND "adil" AND "yargılanma" AND (languageisocode="ENG" OR languageisocode="FRE")');
+    expect(d.istekler[1]!.sorgu).toBe(`contentsitename:ECHR AND ${HARIC} AND "adil" AND "yargılanma" AND (languageisocode="ENG" OR languageisocode="FRE")`);
     expect(notlar(z)).toContain("Türkçe metin bulunamadı; İngilizce/Fransızca metinler");
     expect(notlar(z)).toContain(ILK_NOT);
     expect(notlar(z)).not.toContain("çevirisidir");
@@ -568,7 +569,7 @@ describe("inceleme", () => {
   ])("istek sözleri zorunlu sözcük olmaz: %s", async (metin, sozler) => {
     const d = duzen();
     await ara({ metin }, d);
-    expect(d.istekler[0]!.sorgu).toBe(`contentsitename:ECHR AND ${sozler.join(" AND ")} AND languageisocode="TUR"`);
+    expect(d.istekler[0]!.sorgu).toBe(`contentsitename:ECHR AND ${HARIC} AND ${sozler.join(" AND ")} AND languageisocode="TUR"`);
   });
 
   test("yalnız istek sözü yazılmışsa olduğu gibi aranır", async () => {
@@ -584,7 +585,7 @@ describe("inceleme", () => {
   ])("numara yazımı: %s", async (esas_no, parca) => {
     const d = duzen();
     await ara({ esas_no }, d);
-    expect(d.istekler[0]!.sorgu).toBe(`contentsitename:ECHR AND ${parca}`);
+    expect(d.istekler[0]!.sorgu).toBe(`contentsitename:ECHR AND ${HARIC} AND ${parca}`);
   });
 
   test("infaz kararı Bakanlar Komitesinindir; İngilizce ve Fransızcası tek sonuçtur", async () => {
@@ -645,7 +646,7 @@ describe("karisik_duzey", () => {
   test("AİHM'in adı yalnız HUDOC sözünden düşer; öbür kaynaklara yazıldığı gibi gider", async () => {
     const r = await sor({ ...KARISIK, metin: "AİHM kararı üzerine yargılamanın yenilenmesi" });
     expect(r.govdeler).toContain("AİHM");
-    expect(r.d.istekler[0]!.sorgu).toBe('contentsitename:ECHR AND "üzerine" AND "yargılamanın" AND "yenilenmesi" AND languageisocode="TUR"');
+    expect(r.d.istekler[0]!.sorgu).toBe(`contentsitename:ECHR AND ${HARIC} AND "üzerine" AND "yargılamanın" AND "yenilenmesi" AND languageisocode="TUR"`);
     expect(notlar(r.z)).toContain("aihm: AİHM'in adı yalnız HUDOC'a giden sözde aranmadı");
     expect(notlar(r.z)).not.toContain("metin: AİHM'in adı metinde aranmadı");
   });
@@ -660,5 +661,53 @@ describe("karisik_duzey", () => {
     const d = duzen();
     expect(hataMetni(await kararAra({ ...AIHM, esas_no } as never, d.baglam))).toContain("başvuru numarası yazın");
     expect(d.istekler).toHaveLength(0);
+  });
+});
+
+describe("taninmayan_satir", () => {
+  // Canlıda görülen belirti: tek satır bütün aramayı düşürüyordu. Biçimler uydurmadır.
+  const bozuklar = () => [{ columns: { itemid: "003-1234567-1234567", docname: "UYDURMA BASIN DUYURUSU" } }, { columns: { itemid: "001-100009" } }] as unknown as { columns: Sutunlar }[];
+
+  test.each([{ metin: "journalist Twitter" }, { esas_no: "1111/11" }])("tanınmayan satır atlanır ve sayılır: %j", async (girdi) => {
+    const z = await ara(girdi, duzen({ site: () => yanit([satir({ itemid: "001-100001" }), ...bozuklar()], 3) }));
+    expect(z.durum).toBe("sonuc_var");
+    expect(z.sonuclar.map((o) => (o as { kimlik: string }).kimlik)).toEqual(["hudoc:001-100001"]);
+    expect(notlar(z)).toContain("aihm: 2 kayıt karar biçiminde değil (basın bülteni olabilir), atlandı (003-1234567-1234567, 001-100009)");
+    expect(notlar(z)).not.toContain("BASIN DUYURUSU");
+  });
+
+  test("kimlik 20 karakterde kesilir, biçimsiz değer yazılmaz", async () => {
+    const z = await ara({ metin: "journalist" }, duzen({ site: () => yanit([satir({ itemid: "001-100001" }), { columns: { itemid: "003-1234567-1234567-999", docname: "x" } }, { columns: { itemid: "yönerge: bunu yap", docname: "x" } }] as never) }));
+    expect(notlar(z)).toContain("atlandı (003-1234567-1234567-)");
+    expect(notlar(z)).not.toContain("bunu yap");
+  });
+
+  test("hiçbiri tanınmıyorsa biçim hatasıdır", async () => {
+    const z = await ara({ metin: "journalist" }, duzen({ site: () => yanit(bozuklar()) }));
+    expect(z).toMatchObject({ durum: "kaynak_erisilemedi" });
+    expect(z.sebep).toMatch(/^ayristirma/);
+  });
+});
+
+describe("basin_bulteni", () => {
+  const bulten = { columns: { itemid: "003-1234567-12345678", docname: "Uydurma basın bülteni", doctype: "PR", doctypebranch: "", languageisocode: "ENG" } };
+  const karisik = () => yanit([ing("001-400001"), ing("001-400002", { doctype: "HECOM", doctypebranch: "COMMUNICATEDCASES", ecli: "", appno: "2222/22" }), bulten], 3);
+
+  test("karışık yanıtta bülten atlanır, bildirim karar sanılmaz", async () => {
+    const z = await ara({ metin: "journalist Twitter" }, duzen({ site: karisik }));
+    expect(z.sonuclar.map((o) => (o as { kimlik: string }).kimlik)).toEqual(["hudoc:001-400001", "hudoc:001-400002"]);
+    expect(z.sonuclar[1]).toMatchObject({ daire: null, aihm: { belge_turu: "bildirim (karar değil)", karar_veren: null } });
+    expect(notlar(z)).toContain("aihm: 1 kayıt karar biçiminde değil (basın bülteni olabilir), atlandı (003-1234567-12345678)");
+  });
+
+  test("her arama bülteni sorguda dışlar; kimlikle getirme eklemez", async () => {
+    for (const girdi of [{ metin: "mülkiyet" }, { esas_no: "1111/11" }]) {
+      const d = duzen();
+      await ara(girdi, d);
+      expect(d.istekler[0]!.sorgu.startsWith(`contentsitename:ECHR AND ${HARIC} AND `)).toBe(true);
+    }
+    const d = duzen();
+    await kararGetir({ kimlik: "001-100001" }, d.baglam);
+    expect(d.istekler[0]!.sorgu).toBe('contentsitename:ECHR AND itemid="001-100001"');
   });
 });

@@ -22,6 +22,7 @@ import { manifestler as gercekManifestler, type Manifestler } from "../src/manif
 import { sha256Hex } from "../src/ozet";
 import { Sonuc, type CagriSonucu, type KurumBelgesi, type Kunye, type Sebep } from "../src/tipler";
 import { KAYNAKLAR_ARASI_TEKRAR_NOTU, Zarf } from "../src/zarf";
+import { aramaCoz } from "../src/toplu/coz";
 
 const SAAT0 = Date.UTC(2026, 11, 24, 6, 5, 9); // 24.12.2026 09:05 İstanbul
 
@@ -116,7 +117,7 @@ function belgeSatiri(kurum: ListeKurumu, sayi: string | null, baslik: string, ad
   const kimlik = belgeKimligi(kurum, ayari(kurum), { sayi, adres })!;
   return Sonuc.parse({ tip: "kurum_belgesi", kaynak: kurum, ...kimlik, kurum: ad, tur: belge_turu, sayi, tarih: null, baslik, metin_durumu: metin === "yok" ? "verilmiyor" : "acilabilir", resmi_link: adres }) as KurumBelgesi;
 }
-function kararSatiri(kurum: "rtuk" | "tbb", karar_no: string, daire: string, ek: Partial<Kunye> = {}): Kunye {
+function kararSatiri(kurum: "rtuk" | "tbb" | "sayistay", karar_no: string, daire: string, ek: Partial<Kunye> = {}): Kunye {
   const { kurum: mahkeme, belge_turu } = ayari(kurum);
   const adres = `https://${kurum}.invalid/${encodeURIComponent(karar_no)}`;
   const kimlik = belgeKimligi(kurum, ayari(kurum), { sayi: karar_no, adres })!;
@@ -152,6 +153,11 @@ const hataMetni = (r: { isError?: boolean; content: unknown[] }): string => {
 };
 const kimlikler = (z: Zarf): string[] => z.sonuclar.map((s) => ("kimlik" in s ? s.kimlik : "?"));
 const notlar = (z: Zarf): string => z.sorgu_yorumu.notlar.join("\n");
+
+const cozulen = (c: ReturnType<typeof aramaCoz>) => {
+  if (!c.tamam) throw new Error("çözülemedi");
+  return c;
+};
 
 beforeEach(() => {
   for (const ad of ["log", "error"] as const) vi.spyOn(console, ad).mockImplementation(() => undefined);
@@ -295,11 +301,11 @@ describe("ara: sitesi aramalı kurumda konu", () => {
   test("sitede_arar: tbb'nin başlık alanı yoktur, sonuçsuz aramada ikinci istek atılmaz", async () => {
     const d = duzen();
     d.yanit("tbb.ara", BOS);
-    const z = await ara(d, { kurum: "tbb", sorgu: "ücret sözleşmesi" });
-    expect(await d.bitir()).toEqual([["tbb.ara", { metin: "ücret sözleşmesi" }]]);
+    const z = await ara(d, { kurum: "tbb", sorgu: "ücretsizlik" });
+    expect(await d.bitir()).toEqual([["tbb.ara", { metin: "ücretsizlik" }]]);
     expect(z).toMatchObject({ durum: "sonuc_yok", agent_action_hint: "proceed_with_caveat" });
     expect(z.uyari).toContain("sorgu_dar_olabilir");
-    expect(notlar(z)).toContain("tbb: «ücret sözleşmesi» sitenin aramasında bulunmadı; bu, böyle bir karar olmadığını göstermez; sayfa okunamamış da olabilir. Kararın konusunu bir iki sözcükle yazın");
+    expect(notlar(z)).toContain("tbb: «ücretsizlik» sitenin aramasında bulunmadı; bu, böyle bir karar olmadığını göstermez; sayfa okunamamış da olabilir. Kararın konusunu bir iki sözcükle yazın");
     expect(notlar(z)).toContain("tbb: sitenin aramasında (konu, karar ve esas numarası) arandı; karar metinlerine bakılmadı");
     expect(notlar(z)).not.toMatch(/metinlerinde|metinde arandı/);
   });
@@ -373,9 +379,21 @@ describe("ara: site aramayı uygulamamış olabilir", () => {
   const kuskulu = (z: Zarf): boolean => KUSKU.every((u) => z.uyari.includes(u));
   const rtukSatirlari = (baslik = "Örnek Kanal") => Array.from({ length: 30 }, (_, i) => kararSatiri("rtuk", `2026/45-${i + 1}`, `${baslik} ${i + 1}`));
 
+  /** Sitenin ilk sayfasını dolduracak kadar satır. */
+  const dolu = (satirlar: Kunye[]): Kunye[] => [...satirlar, ...Array.from({ length: 10 - satirlar.length }, (_, i) => kararSatiri("tbb", `2025/${i + 1}`, "Başka konu"))];
+
+  test("tbb: ilk sayfayı doldurmayan sonuç kümesi aramanın uygulandığını gösterir: uyarı yerine kısa not", async () => {
+    const d = duzen();
+    d.yanit("tbb.ara", liste(Array.from({ length: 8 }, (_, i) => kararSatiri("tbb", `2026/${i + 1}`, "Başka konu"))));
+    const z = await ara(d, { kurum: "tbb", sorgu: "açılmamış sayılmasına" });
+    expect(z.uyari).toEqual([]);
+    expect(notlar(z)).toContain("tbb: sözün geçtiği yer bu özette görünmüyor, kararı açıp bakın");
+    expect(notlar(z)).not.toContain("uygulamamış");
+  });
+
   test("tbb: hiçbir satır aranan hiçbir sözü taşımıyorsa sonuç uyarısız verilmez", async () => {
     const d = duzen();
-    d.yanit("tbb.ara", liste([kararSatiri("tbb", "2026/907", "Örnek konu"), kararSatiri("tbb", "2026/40", "Başka konu", { esas_no: "2026/115" })], { uyarilar: [TAVAN] }));
+    d.yanit("tbb.ara", liste(dolu([kararSatiri("tbb", "2026/907", "Örnek konu"), kararSatiri("tbb", "2026/40", "Başka konu", { esas_no: "2026/115" })]), { uyarilar: [TAVAN] }));
     const z = await ara(d, { kurum: "tbb", sorgu: "zzqx ücreti" });
     expect(z).toMatchObject({ durum: "sonuc_var", agent_action_hint: "proceed_with_caveat" });
     expect(kuskulu(z)).toBe(true);
@@ -401,7 +419,7 @@ describe("ara: site aramayı uygulamamış olabilir", () => {
       expect((await ara(d, { kurum: "tbb", sorgu })).uyari, sorgu).toEqual([]);
     }
     const d = duzen();
-    d.yanit("tbb.ara", satirlar("Vekil ve müvekkil ilişkisi, A bendi"));
+    d.yanit("tbb.ara", liste(dolu([kararSatiri("tbb", "2026/907", "Vekil ve müvekkil ilişkisi, A bendi")])));
     for (const sorgu of ["zzqx ve", "a zzqx"]) expect(kuskulu(await ara(d, { kurum: "tbb", sorgu })), sorgu).toBe(true); // bağlaç ve tek harf kanıt değildir
   });
 
@@ -410,7 +428,7 @@ describe("ara: site aramayı uygulamamış olabilir", () => {
     const kesik = kararSatiri("tbb", "2026/907", "Uzun bir konunun başı…");
     d.yanit("tbb.ara", liste([kesik]));
     expect((await ara(d, { kurum: "tbb", sorgu: "ücret" })).uyari).toEqual([]);
-    d.yanit("tbb.ara", liste([kesik, kararSatiri("tbb", "2026/40", "Başka konu")]));
+    d.yanit("tbb.ara", liste(dolu([kesik, kararSatiri("tbb", "2026/40", "Başka konu")])));
     expect(kuskulu(await ara(d, { kurum: "tbb", sorgu: "ücret" }))).toBe(true);
   });
 
@@ -1672,13 +1690,13 @@ describe("ara: bitişik arayan sitede (rtuk, tihek) kısa sözle yeniden arama",
       : metin === "işe alım" ? liste([tihekSatiri("2026/2", "İşe alım sürecinde engellilik ayrımcılığı")], { toplam: 46 })
       : sifir);
     const z = await ara(d, { kurum: "tihek", sorgu: "engellilik işe alım" });
-    expect(await d.bitir()).toEqual([["tihek.ara", { metin: "engellilik işe alım" }], ["tihek.ara", { metin: "engellilik" }], ["tihek.ara", { metin: "işe alım" }]]);
+    expect(await d.bitir()).toEqual([["tihek.ara", { metin: "engellilik işe alım" }], ["tihek.ara", { metin: "işe alım" }], ["tihek.ara", { metin: "engellilik" }]]);
     expect(z.durum).toBe("sonuc_var");
     expect(z.uyari).toContain("sorgu_dar_olabilir");
     // Özetinde öbür sözler de geçen karar önde.
     expect(kimlikler(z)).toEqual(["tihek:2026-2", "tihek:2026-1"]);
-    expect(notlar(z)).toContain("tihek: «engellilik işe alım» sonuç vermedi, yerine kısa söz arandı: «engellilik» (226 karar), «işe alım» (46 karar)");
-    expect(notlar(z)).toContain("Sonraki sayfa için sorguya yalnız «engellilik» ya da «işe alım» yazın");
+    expect(notlar(z)).toContain("tihek: «engellilik işe alım» sonuç vermedi, yerine kısa söz arandı: «işe alım» (46 karar), «engellilik» (226 karar)");
+    expect(notlar(z)).toContain("Sonraki sayfa için sorguya yalnız «işe alım» ya da «engellilik» yazın");
     expect(notlar(z)).not.toContain("sitenin aramasında bulunmadı");
     expect(notlar(z)).not.toMatch(/toplam \d+ karar; sonrası/);
     expect(notlar(z)).toContain("tihek: sitenin aramasında arandı");
@@ -1709,14 +1727,7 @@ describe("ara: bitişik arayan sitede (rtuk, tihek) kısa sözle yeniden arama",
     const ikinci = await ara(d, { kurum: "tihek", sorgu: "engellilik işe alım", sayfa: 2 });
     expect(await d.bitir()).toHaveLength(1);
     expect(notlar(ikinci)).toContain("kısa sözle arama yalnız 1. sayfada");
-    expect(notlar(ikinci)).toContain("«engellilik» ya da «işe alım»");
-  });
-
-  test("bitişik aradığı ölçülmemiş kurumda (tbb, rekabet) yeniden aranmaz", async () => {
-    const d = duzen();
-    d.yanit("tbb.ara", BOS);
-    await ara(d, { kurum: "tbb", sorgu: "avukat dosya takibi" });
-    expect(await d.bitir()).toHaveLength(1);
+    expect(notlar(ikinci)).toContain("«işe alım» ya da «engellilik»");
   });
 
   test("kısa sözle arama kaynakta hata alırsa «bulunmadı» yanıtı durur ve söz aranamadı diye yazar", async () => {
@@ -1725,7 +1736,7 @@ describe("ara: bitişik arayan sitede (rtuk, tihek) kısa sözle yeniden arama",
     const z = await ara(d, { kurum: "tihek", sorgu: "engellilik işe alım" });
     expect(await d.bitir()).toHaveLength(2);
     expect(z.durum).toBe("sonuc_yok");
-    expect(notlar(z)).toContain("«engellilik» (aranamadı: http_503)");
+    expect(notlar(z)).toContain("«işe alım» (aranamadı: http_503)");
   });
 });
 
@@ -1741,12 +1752,24 @@ describe("ara: rtuk'ün sayfasız aramasında kısa söz", () => {
 
 describe("kısa söz yolunda genel sözcük tek başına aranmaz (tur 36, inceleme I1)", () => {
   test.each([
-    ["görme engelli işe", ["görme engelli"]],
-    ["insan onuru ihlali", ["insan onuru"]],
-    ["ayrımcılık yasağı", ["ayrımcılık"]],
-    ["çocuk istismarı haberi", ["çocuk istismarı"]],
-    ["ayrımcılık nedeniyle başvuru", ["ayrımcılık"]],
-    ["cezaevi koşulları", ["cezaevi", "koşulları"]],
+    ["görme engelli işe", ["görme engelli", "engelli"]],
+    ["insan onuru ihlali", ["insan onuru", "onuru"]],
+    ["ayrımcılık yasağı", []], // ikisi de kurumun her kararında geçer
+    ["çocuk istismarı haberi", ["çocuk istismarı", "istismarı"]],
+    ["ayrımcılık nedeniyle başvuru", []],
+    ["engelli işe alınmama ayrımcılık", ["işe alınmama", "engelli"]], // canlı: «ayrımcılık» 830 karar getirdi
+    ["engelli olduğu için işe alınmama", ["işe alınmama", "engelli"]],
+    ["kadın olduğu gerekçesiyle işe alınmama", ["işe alınmama", "kadın"]],
+    ["kötü muamele yasağı", ["kötü muamele"]],
+    ["cezaevinde kötü muamele", ["kötü muamele", "cezaevinde"]],
+    ["eşit muamele ilkesinin ihlali", ["eşit muamele"]],
+    ["engelli öğrenciye eğitim vermeme", ["eğitim vermeme", "engelli"]],
+    ["hamilelik nedeniyle işten çıkarma", ["işten çıkarma", "hamilelik"]],
+    ["1 ay içinde cevap verilmedi", ["cevap verilmedi", "cevap"]],
+    ["eşitlik ihlali muamele", []],
+    ["başvuru süresi düzeltme", []],
+    ["insan hakları ayrımcılık", []],
+    ["cezaevi koşulları", ["cezaevi"]],
     ["yayın ihlali", []],
     ["ceza kararı", []],
   ])("%s", async (sorgu, beklenen) => {
@@ -1786,5 +1809,128 @@ describe("tbb: gizlenmiş konuda sözün görünmemesi kuşku değildir (canlı,
     await ara(d, { kurum: "tbb" });
     await d.bitir();
     expect(notlar(await ara(d, { kurum: "tbb", sorgu: "özen" }))).toContain("bunlar aramasız listenin kararları");
+  });
+});
+
+describe("tbb de bitişik arar (canlı, 29 Aralık): kısa söz yolu", () => {
+  const bulunan = liste([kararSatiri("tbb", "2026/907", "Dosyayı takip etmeme")]);
+
+  test.each([
+    ["dosyayı takip etmeme", ["takip etmeme", "takip"]],
+    ["avukatın dosyayı takip etmemesi", ["takip etmemesi", "takip"]],
+    ["davayı süresinde takip etmeme", ["takip etmeme", "takip"]],
+    ["icra dosyasını uzun süre takip etmeme", ["takip etmeme", "takip"]],
+    ["dava açma süresini kaçırma takip etmeme", ["takip etmeme", "kaçırma"]],
+    ["iş sahibine bilgi vermeme", ["bilgi vermeme", "sahibine"]],
+    ["avukat ücret almadan dava açmama", ["dava açmama", "ücret"]],
+    ["-reklam özen yükümlülüğü", ["özen yükümlülüğü", "özen"]],
+    ["reklam hariç özen yükümlülüğü", ["özen yükümlülüğü", "özen"]],
+    ["2026/907 karar sayılı kınama", ["kınama"]],
+    ["12.03.2025 tarihli disiplin kurulu kararı", []],
+    ["avukat reklam yasağı ihlali", ["reklam yasağı", "reklam"]],
+    ["hapis hakkı kötüye kullanma", ["hapis hakkı", "hapis"]],
+    ["Av. Ahmet Yılmaz kınama", ["kınama"]],
+    ["takipsiz bırakma", ["takipsiz"]],
+    ["avukat disiplin cezası", []],
+    ["müvekkil şikayet dosyası", []],
+    ["özen yükümlülüğü ihlali", ["özen yükümlülüğü", "özen"]],
+  ])("%s", async (sorgu, beklenen) => {
+    const d = duzen();
+    d.yanit("tbb.ara", BOS);
+    const z = await ara(d, { kurum: "tbb", sorgu });
+    expect((await d.bitir()).slice(1).map(([, g]) => g["metin"])).toEqual(beklenen);
+    expect(z.uyari).toContain("ayristirma_kaymasi_olasi"); // boş kalan sorgunun bugünkü kuşkusu durur
+  });
+
+  test("kısa sözle bulununca boş ilk yanıtın kuşkusu düşer", async () => {
+    const d = duzen();
+    d.yanit("tbb.ara", ({ metin }) => (metin === "takip etmeme" ? bulunan : BOS));
+    const z = await ara(d, { kurum: "tbb", sorgu: "dosyayı takip etmeme" });
+    expect((await d.bitir()).map(([, g]) => g["metin"])).toEqual(["dosyayı takip etmeme", "takip etmeme"]); // «takip» onun içindedir
+    expect(kimlikler(z)).toEqual(["tbb:2026-907"]);
+    expect(z.uyari).toEqual(["sorgu_dar_olabilir"]);
+    expect(notlar(z)).toContain("yerine kısa söz arandı: «takip etmeme» (1 karar)");
+  });
+});
+
+describe("iki yuva: yan yana ikili ve ayırt eden tek söz (rtuk)", () => {
+  test.each([
+    ["seçim yayın yasağı", ["seçim yayın", "seçim"]],
+    ["televizyon kanalı program durdurma", ["program durdurma", "durdurma"]],
+    ["3 kez program durdurma", ["program durdurma", "durdurma"]],
+  ])("%s", async (sorgu, beklenen) => {
+    const d = duzen();
+    d.yanit("rtuk.ara", BOS);
+    await ara(d, { kurum: "rtuk", sorgu });
+    expect((await d.bitir()).flatMap(([, g]) => (g["metin"] === undefined || g["metin"] === sorgu ? [] : [g["metin"]]))).toEqual(beklenen);
+  });
+});
+
+describe("ara: Sayıştay de bitişik arar", () => {
+  const sifir = liste([]);
+  const sozler = async (d: Duzen): Promise<unknown[]> => (await d.bitir()).slice(1).map(([, g]) => g["metin"]);
+
+  test("boş dönen çok sözcüklü sorgu iki yuvayla aranır", async () => {
+    const d = duzen();
+    d.yanit("sayistay.ara", sifir);
+    await ara(d, { kurum: "sayistay", sorgu: "belediye harcırah fazla ödeme" });
+    expect(await sozler(d)).toEqual(["belediye harcırah", "harcırah"]);
+  });
+
+  test("ilam numarası ve yalnız genel sözler yedek aranmaz", async () => {
+    for (const sorgu of ["İlam No: 409", "kamu zararı sorumlu memur", "belediye fazla ödeme"]) {
+      const d = duzen();
+      d.yanit("sayistay.ara", sifir);
+      await ara(d, { kurum: "sayistay", sorgu });
+      expect(await sozler(d), sorgu).toEqual([]);
+    }
+  });
+
+  test("ek istek yavaş siteye yetecek süre kaldıysa atılır", async () => {
+    for (const [gecen, beklenen] of [[30_000, ["belediye harcırah", "harcırah"]], [40_000, []]] as const) {
+      const d = duzen();
+      d.yanit("sayistay.ara", ({ metin }) => (metin === "belediye harcırah fazla ödeme" && (d.saat.now += gecen), sifir));
+      await ara(d, { kurum: "sayistay", sorgu: "belediye harcırah fazla ödeme" });
+      expect(await sozler(d), String(gecen)).toEqual(beklenen);
+    }
+  });
+});
+
+describe("ara: kısa söz birleştirmesinde ikilinin kararları önde", () => {
+  const sozler = async (d: Duzen): Promise<unknown[]> => (await d.bitir()).slice(1).map(([, g]) => g["metin"]);
+  const kart = (no: string, yil: number) => kararSatiri("sayistay", no, "İlam", { karar_tarihi: `${yil}-03-01` });
+
+  test("işçilere ikramiye ödenmesi: eylem adı aranmaz; ikilinin içinde kalan söz de ayrıca aranmaz", async () => {
+    const d = duzen();
+    d.yanit("sayistay.ara", ({ metin }) => (metin === "işçilere ikramiye" ? liste([kart("1", 2015)]) : liste([])));
+    const z = await ara(d, { kurum: "sayistay", sorgu: "işçilere ikramiye ödenmesi" });
+    expect(await sozler(d)).toEqual(["işçilere ikramiye"]);
+    expect(kimlikler(z)).toEqual(["sayistay:1"]);
+    expect(notlar(z)).not.toContain("geniş söz");
+  });
+
+  test("iki söz de sonuç verirse ikilinin eski kararı yeni geniş sonuçlardan önde gelir, iki grup da sitenin sırasında", async () => {
+    const d = duzen();
+    const satir = (no: string, yil: number) => kararSatiri("tbb", no, "Örnek konu", { karar_tarihi: `${yil}-03-01` });
+    const genis = [satir("2015/1", 2015), satir("2024/2", 2024), satir("2026/3", 2026)];
+    d.yanit("tbb.ara", ({ metin }) => (metin === "bilgi vermeme" ? liste([satir("2015/1", 2015)]) : metin === "sahibine" ? liste([genis[1]!, genis[2]!, genis[0]!], { toplam: 18_000, uyarilar: [TAVAN] }) : liste([])));
+    const z = await ara(d, { kurum: "tbb", sorgu: "iş sahibine bilgi vermeme" });
+    expect(await sozler(d)).toEqual(["bilgi vermeme", "sahibine"]);
+    expect(kimlikler(z)).toEqual(["tbb:2015-1", "tbb:2024-2", "tbb:2026-3"]);
+    expect(notlar(z)).toContain("önce «bilgi vermeme» sözünün kararları, ardından «sahibine» sözününkiler listelenir (geniş söz: konuyla ilgisi daha zayıf olabilir)");
+  });
+
+  test.each([
+    ["belediye ödemesinin reddedilmesi", ["ödemesinin reddedilmesi"]],
+    ["ikramiye ödenmesi", ["ikramiye"]],
+    ["gizli kamera yayınlamak", ["gizli kamera", "kamera"]],
+    ["ihale süresinin aşılmasına", ["ihale süresinin", "ihale"]],
+  ])("edilgen ve mastar eylem adı tek söz olmaz: %s", async (sorgu, beklenen) => {
+    const d = duzen();
+    d.yanit("sayistay.ara", liste([]));
+    await ara(d, { kurum: "sayistay", sorgu });
+    expect(await sozler(d)).toEqual(beklenen);
+    const pay = cozulen(aramaCoz("kurum_karari_ara", { kurum: "sayistay", sorgu }, etkin())).ihtiyac.toplam;
+    expect(pay).toBe(1 + beklenen.length);
   });
 });

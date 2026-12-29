@@ -73,7 +73,7 @@
 
 import { z } from "zod";
 
-import { AIHM_BOS_NOTU, AIHM_DUZEY_NOTU, AIHM_DUZEYI, AIHM_TAVAN_NOTU, AIHM_TEKRAR_NOTU, AIHM_YEDEK_NOTU, aihmAdsiz, aihmKimligi, aihmNotu, aihmOkunamadiNotu, aihmOzetNotu, BASVURU_KALIBI, basvuruNumaralari } from "./aihm";
+import { AIHM_BOS_NOTU, AIHM_DUZEY_NOTU, AIHM_DUZEYI, AIHM_TAVAN_NOTU, AIHM_TEKRAR_NOTU, AIHM_YEDEK_NOTU, aihmAdsiz, aihmAtlananNotu, aihmKimligi, aihmNotu, aihmOkunamadiNotu, aihmOzetNotu, BASVURU_KALIBI, basvuruNumaralari } from "./aihm";
 import { aramaIfadesi, dislananlarsiz, hukumetNotu, ifadeNotu, ifadeTerimleri, konuIfadeleri, okunusNotu, TIRNAK } from "./arama-ifadesi";
 import { arsivBaglami, type ArsivBaglami } from "./arsiv/baglam";
 import { arsivdenKararGetir, arsivKararAra, DAIRESIZ_NOTU, korpusKimligiCoz, METIN_SICAKTA_NOTU, onbellegeUygunKunye, TUR_DUZEYLERI } from "./arsiv/karar-kolu";
@@ -1608,7 +1608,9 @@ function aihmAramaNotlari(zarf: Zarf, parcalar: readonly Awaited<ReturnType<type
   const bos = !basvuru && (girdi.sayfa ?? 1) === 1 && parcalar.some((p) => p.kaynak === "hudoc" && p.tamam && p.toplam === 0);
   const tekrar = !basvuru && kunyeler.some((k) => (k.es_kimlikler?.length ?? 0) > 0);
   const tavan = basvuru && zarf.uyari.includes("sonuc_tavani_kesildi");
-  return [...(yedek ? [AIHM_YEDEK_NOTU] : []), ...(bos ? [AIHM_BOS_NOTU] : []), ...(tekrar ? [AIHM_TEKRAR_NOTU] : []), ...(tavan ? [AIHM_TAVAN_NOTU] : []), aihmNotu(kunyeler)];
+  const site = parcalar.find((p) => p.kaynak === "hudoc");
+  const atlanan = site?.tamam === true && site.okunamayan_satir !== undefined ? [aihmAtlananNotu(site.okunamayan_satir, site.okunamayan_adlar)] : [];
+  return [...atlanan, ...(yedek ? [AIHM_YEDEK_NOTU] : []), ...(bos ? [AIHM_BOS_NOTU] : []), ...(tekrar ? [AIHM_TEKRAR_NOTU] : []), ...(tavan ? [AIHM_TAVAN_NOTU] : []), aihmNotu(kunyeler)];
 }
 
 /** Avrupa Birliği Adalet Divanı'nın adları ve dava numarası (`C-311/18`), küçük harfle. */

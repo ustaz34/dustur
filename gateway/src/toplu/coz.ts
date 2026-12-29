@@ -120,13 +120,7 @@ export function aramaCoz(arac: AramaAraci, ham: unknown, m: Manifestler): Cozulm
   }
   const { kurum: yazilan, sorgu = "", sayfa = 1 } = girdi as KurumKarariAraGirdisi;
   const kurum = kurumAdiniCoz(yazilan, m); // tam adla yazılan kurumun payı ve kovası da sayılsın
-  if (listeKurumuAktifMi(kurum, m)) {
-    const ayar = listeAyari(kurum, m)!;
-    const ek = siteKisaSozIstegi(kurum, girdi as KurumKarariAraGirdisi);
-    // Başlık alanı olmayan sitede (tihek) ikinci başlık araması yoktur: en çok bir istek ve kısa sözler.
-    const asil = kurumAraIstegi(kurum, ayar, girdi as KurumKarariAraGirdisi) - (ek > 0 && ayar.arama?.baslik == null ? 1 : 0);
-    return is({ toplam: asil + ek, karar: 0, okuma: 0 }, [kovasi(kurum, m)]);
-  }
+  if (listeKurumuAktifMi(kurum, m)) return is({ toplam: kurumAraIstegi(kurum, listeAyari(kurum, m)!, girdi as KurumKarariAraGirdisi) + siteKisaSozIstegi(kurum, girdi as KurumKarariAraGirdisi), karar: 0, okuma: 0 }, [kovasi(kurum, m)]);
   if (!kvkkAktifMi(kurum, m)) return is({ toplam: 0, karar: 0, okuma: 0 }, []);
   return is({ toplam: 1 + (sayfa === 1 ? Math.min(EK_ISTEK_AZAMI, kisaSozler(sorgu).length) : 0), karar: 0, okuma: 0 }, [kovasi(KVKK_KURUL, m)]);
 }

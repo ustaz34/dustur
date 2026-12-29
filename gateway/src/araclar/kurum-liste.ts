@@ -280,6 +280,9 @@ export async function metindeSonraBaslikta(a: Arama, ek: Record<string, unknown>
 /** Boş arama sayfası, düzeni değişmiş ve okunamamış bir sayfa da olabilir: uyarlayıcı ayırt edemez, uyarısı düşer. */
 const okunamamisSozu = ({ kurum }: Arama, parca: KaynakSonucu): string => (!ILK_DILIM.has(kurum) && parca.tamam && parca.uyarilar.includes(KAYMA_UYARISI) ? "; sayfa okunamamış da olabilir" : "");
 
+/** Kısa söz için kalması gereken süre: Sayıştay'ın her araması (jeton + form) 5–8 sn sürer. */
+const kisaSozPayi = (kurum: ListeKurumu): number => (kurum === "sayistay" ? 15_000 : SAYFA_ISTEGI_PAYI_MS);
+
 /** Sorguda `2026/40` gibi bir numara yazıyor. */
 const NUMARA_IZI = /[0-9]{4}\s?[/-]\s?(?:[0-9]|[İIY]K|DK)/i;
 
@@ -317,9 +320,9 @@ const NUMARA_SOZU = /^(?:madde|say[ıi]l)/;
 
 /**
  * Site aramayı uygulamadan listesini vermiş olabilirse bunu söyleyen not, değilse `null` (`uyusmazlik.ts: aramaUygulanmadiMi` ile aynı kuşku). Aranan alan satırda yazıyorsa (`satirdan`) hiçbir satır hiçbir ayırt edici
- * sözü (`NUMARA_SOZU` değildir) taşımıyordur; hepsinin konusu künyede kesildiyse (`…`) söz kesilen yerde olabilir, bir şey denmez. Her sitede: dönen kararlar aramasız listenin aynısıdır; her satır bütün sözleri taşıyorsa sonuç yine doğrudur.
+ * sözü (`NUMARA_SOZU` değildir) taşımıyordur (`suzdu`: ilk sayfa dolmadıysa site süzmüştür, kuşku yerine kısa not düşer); hepsinin konusu künyede kesildiyse (`…`) söz kesilen yerde olabilir, bir şey denmez. Her sitede: dönen kararlar aramasız listenin aynısıdır; her satır bütün sözleri taşıyorsa sonuç yine doğrudur.
  */
-function aramaKuskusu({ kurum, sorgu }: Arama, satirlar: readonly Satir[], aramasiz: readonly Satir[], satirdan: boolean): string | null {
+function aramaKuskusu({ kurum, sorgu }: Arama, satirlar: readonly Satir[], aramasiz: readonly Satir[], satirdan: boolean, suzdu: boolean): { kusku: boolean; not: string } | null {
   const sozler = sorgu.split(/\s+/).map((yazim) => ({ yazim, normal: normalMetin(yazim) })).filter((s) => s.normal.length > 1 && !durakMi(s));
   if (satirlar.length === 0 || sozler.length === 0) return null;
   const tasiyanlar = sozler.map((s) => tasiyanSayisi(satirlar, s.yazim));
@@ -328,8 +331,9 @@ function aramaKuskusu({ kurum, sorgu }: Arama, satirlar: readonly Satir[], arama
     satirlar.some((s) => !basligi(s).endsWith("…") && !basligi(s).includes("[…]")); // kesik ya da gizli konu sözü saklıyor olabilir
   const ayni = satirlar.length === aramasiz.length && satirlar.every((s, i) => s.kimlik === aramasiz[i]!.kimlik) && tasiyanlar.some((n) => n < satirlar.length);
   if (!yazmiyor && !ayni) return null;
+  if (!ayni && suzdu) return { kusku: false, not: `${kurum}: sözün geçtiği yer bu özette görünmüyor, kararı açıp bakın` };
   const neden = yazmiyor ? "dönen kararların konusunda ve numaralarında sorgunun ayırt edici sözü yazmıyor" : "bunlar aramasız listenin kararları. Ya da sözünüz hemen her kararda geçiyor";
-  return `yok_sayilan_filtre: ${kurum}: sorgu (site aramayı uygulamamış olabilir; ${neden}). Kararın kendisine bakmadan dayanmayın; ayırt edici söz ekleyin ya da karar numarasıyla arayın`;
+  return { kusku: true, not: `yok_sayilan_filtre: ${kurum}: sorgu (site aramayı uygulamamış olabilir; ${neden}). Kararın kendisine bakmadan dayanmayın; ayırt edici söz ekleyin ya da karar numarasıyla arayın` };
 }
 
 /** Sayıştay ilam numarasını satırın künyesinde yazar (`adaptorler/sayistay.ts`); dönen satır onunla karşılaştırılır: site süzgeci bırakırsa başka ilam «bulundu» denmesin. */
@@ -375,11 +379,11 @@ async function sitedeAra(a: Arama): Promise<Sonuclanan> {
         parca = { ...parca, toplam: satirlar.length, uyarilar: benzersiz([...parca.uyarilar, TAVAN_UYARISI]) };
       }
     }
-    const kusku = YILLA_ARANAN.has(kurum) ? null : aramaKuskusu(a, satirlar, aramasiz, baslikta || SATIRDAN_DENETLENEN.has(kurum));
-    if (kusku !== null) {
-      a.uyarilar.push(KAYMA_UYARISI, "filtre_yok_sayildi");
-      a.notlar.unshift(kusku);
-    }
+    // Bu sitede (TBB) anlamsız söz 0 döndürür: tek sayfaya sığan küme süzülmüş kümedir.
+    const suzdu = SATIRDAN_DENETLENEN.has(kurum) && sayfa === 1 && hepsi.length < (ayar.sayfa_satiri ?? 0) && gelen.toplam <= hepsi.length && !gelen.uyarilar.includes(TAVAN_UYARISI);
+    const kusku = YILLA_ARANAN.has(kurum) ? null : aramaKuskusu(a, satirlar, aramasiz, baslikta || SATIRDAN_DENETLENEN.has(kurum), suzdu);
+    if (kusku?.kusku === true) a.uyarilar.push(KAYMA_UYARISI, "filtre_yok_sayildi");
+    if (kusku !== null) a.notlar.unshift(kusku.not);
     const uyan = YILLA_ARANAN.has(kurum) ? satirlar : tariheGore(a, satirlar); // satırında gün yazmaz
     // Siteye giden aralığın uygulandığı satırdan denetlenir. Çıkarılan satır varsa sitenin toplamı süzülmemiştir, aralığı daraltmak da işe yaramaz.
     const cikarildi = siteTarihli && uyan.length < satirlar.length;
@@ -414,7 +418,7 @@ async function sitedeAra(a: Arama): Promise<Sonuclanan> {
       const { parca } = await listeOku(a, { metin: soz, ...ek });
       return { parcalar: [parca], son: a.son, eksik: a.eksik, bilgi: a.bilgi, adres: a.adres };
     },
-    sureVar: () => sureVar(a, SAYFA_ISTEGI_PAYI_MS),
+    sureVar: () => sureVar(a, kisaSozPayi(kurum)),
   });
   if (kisa === null) return sonuc;
   const { secilen, notlar, sureYetmedi } = kisa;
@@ -905,7 +909,7 @@ export async function listeKurumuAra(baglam: AracBaglami, g: KurumKarariAraGirdi
 }
 
 /** `toplu_sorgu`nun ayıracağı istek, en çoğudur: az harcayan iş kalanını geri verir. */
-export const listeKurumuIstegi = (ayar: ListeBelgeAyari, konu: boolean, numara: boolean): number => (konu && ayar.belge_turu === "TCMB_MEVZUATI" ? 3 : numara || (konu && ayar.arama !== null) ? 2 : 1);
+export const listeKurumuIstegi = (ayar: ListeBelgeAyari, konu: boolean, numara: boolean): number => (konu && ayar.belge_turu === "TCMB_MEVZUATI" ? 3 : numara || (konu && ayar.arama !== null && ayar.arama.baslik !== null) ? 2 : 1);
 
 /**
  * Açılan kararın numarası başka bir kararın esas numarası mı? Karar listeden bulunduysa o arama eldedir; künyesi depodan geldiyse site bir kez aranır. Açılan kararı bile göstermeyen arama (bakım sayfası, 0 sonuç)

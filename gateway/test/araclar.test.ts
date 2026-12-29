@@ -5745,7 +5745,7 @@ describe("mevzuat_getir: önce kaynağın tam metni, madde listesi (ağaç) yaln
     expect(z.belgeler[0]!.metin).toBe("Madde 157 – (Mülga:4/6/2025-7550/5 md.)");
     expect(d.bekci.sira).toEqual(TAM_YOLU);
     expect([z.uyari, z.agent_action_hint]).toEqual([[], "auto_proceed"]);
-    expect(z.sorgu_yorumu.notlar).toEqual(["adim: bedesten.mevzuat_ara tamam", "adim: bedesten.mevzuat_metni tamam", AYIKLAMA_NOTU, "madde_tr_uri: tr://kanun/1512/m157", "kanunun tam metnine işlenmiş son değişiklik 4/6/2025", "karar_dagilimi yok: arşiv kapalı; karar yok demek değildir"]);
+    expect(z.sorgu_yorumu.notlar).toEqual(["adim: bedesten.mevzuat_ara tamam", "adim: bedesten.mevzuat_metni tamam", AYIKLAMA_NOTU, "madde_tr_uri: tr://kanun/1512/m157", "kanunun tam metnine işlenmiş son değişiklik 4/6/2025", "karar_dagilimi yok: arşiv kapalı; karar yok demek değildir", expect.stringContaining("tr://kanun/7550, sorgu: ")]);
   });
 
   test.each([

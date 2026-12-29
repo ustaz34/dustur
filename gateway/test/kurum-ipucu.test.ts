@@ -252,7 +252,8 @@ describe("hazır çağrının sorgusu eşleşen konu sözünden çıkar", () => 
     ["örtülü reklam influencer", 'sorgu:"örtülü reklam"'],
     ["karşılaştırmalı reklam", 'sorgu:"karşılaştırmalı reklam"'],
     ["avukatın özen yükümlülüğünün ihlali", 'sorgu:"özen yükümlülüğü"'],
-    ["avukat dosyamı takip etmemiş", 'sorgu:"takip"'],
+    ["avukat dosyamı takip etmemiş", 'sorgu:"takip etmeme"'],
+    ["avukatın takipsiz bıraktığı icra dosyası", 'sorgu:"takipsiz bırakma"'],
     ["hâkim durumun kötüye kullanılması", 'sorgu:"hâkim durum"'],
   ])("%s", (metin, beklenen) => expect(kurumIpucu(metin, manifestler), metin).toContain(beklenen));
 

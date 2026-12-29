@@ -1856,7 +1856,7 @@ async function araZarfi(ctx: FederasyonBaglami, g: MevzuatAraGirdisi, temiz: Ara
     return takipDurumu;
   };
   const arsivBaslat = (azami = boyut, kanun?: AnilanKanun): Promise<MevzuatKolu> => {
-    void takibiOku();
+    if (saatAl(ctx).simdi() < butce.bitis) void takibiOku(); // ön okuma: süre bittiyse arşive gidilmez
     return arsivMevzuatAra(ab!, {
       ifade: kanun === undefined ? arsivIfadesi! : soz, // maddenin numarası ayrıca bildirilir: her maddenin metninde kendi numarası yazar, sorguya girerse konuyla ilgisiz madde de eşleşir
       mevzuat_no: g.mevzuat_no,
@@ -3081,6 +3081,52 @@ function ozutNotlari({ madde, ekte, ayniAdli }: MaddeSecimi, kunye: MevzuatKunye
   };
 }
 
+/**
+ * Bedesten'de olmayan kanun yalnız başka kanunları değiştiriyor olabilir: metni Resmî Gazete'dedir (`dayanak/degisiklik-kanunu.ts`). Açılamadıysa nedeni ve sıradaki adım; arşiv numarayı anmıyorsa boş.
+ */
+async function rgdenKanun(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, g: MevzuatGetirGirdisi, hedef: MevzuatHedefi): Promise<Zarf | string | null> {
+  const m = await gecmisModulu();
+  const alt = { ...ctx, sonAn: butce.bitis };
+  const b = await m.degisiklikKanunu({
+    // `nereden: canli` ve `gerekce` arşiv içeriğini kapatır; yayım gününü bulan dizin okuması yine yapılır.
+    ab: arsivAl({ ...ctx, arsiv: ctx.arsiv ?? undefined }),
+    kv: ctx.env.KUNYE_KV,
+    no: hedef.no,
+    fihrist: async (parametreler) => (await parcalariCalistir(alt, [{ kaynak: "resmi_gazete", islem: "fihrist", parametreler }], butce)).parcalar[0]!,
+  });
+  if (b === null) return null;
+  if (b.tur === "acilamadi") {
+    gidis.adim(b.kaynak, b.islem, { tamam: false, sebep: b.sebep });
+    return b.not;
+  }
+  const { kalem } = b;
+  const { madde } = hedef;
+  const { sorgu } = g;
+  const secilir = madde !== undefined || sorgu !== undefined;
+  const istek = {
+    depth: secilir ? "full" : (g.depth ?? "full"),
+    max_tokens: Math.min(g.max_tokens ?? RG_MAX_TOKEN, secilir ? RG_MAX_TOKEN : Infinity),
+    ...(ctx.gorunumAzami === undefined ? {} : { json_azami: ctx.gorunumAzami }),
+    ...(g.devam_imleci === undefined ? {} : { devam_imleci: g.devam_imleci }),
+  } as const;
+  const zarf = await rgKalemZarfi(alt, { tarih: kalem.tarih, mukerrer: kalem.mukerrer ?? null, sira: kalem.sira }, istek, { ...g, depth: istek.depth }, undefined, {
+    kalem,
+    ...(secilir ? { sec: (metin: string) => m.degisiklikMetni(metin, { madde, sorgu }) } : {}),
+  });
+  const okunamadi = zarf.sorgu_yorumu.notlar.some((n) => n.startsWith("adim: resmi_gazete.kalem_getir"));
+  const birlikte = gidis.durumlar.reduce((z, durum) => arsivBilgisiEkle(z, { durum: { ...durum, sebep: durum.sebep ?? null, toplam: durum.toplam ?? null } }), zarf);
+  if (okunamadi) return notluZarf(birlikte, [`${hedef.no} sayılı Kanun Resmî Gazete'de bulundu (${kalem.tr_uri}) ama metni okunamadı; biraz sonra yeniden deneyin`]);
+  return notluZarf(birlikte, [b.not, ...(g.gerekce === true ? ["gerekçe Resmî Gazete metninde ayrı belge değildir"] : [])]);
+}
+
+/** Tek maddede, o madde yakın zamanda değiştiyse geçiş hükmünün yerini söyleyen satır; ek istek yapmaz. */
+async function gecisNotuEkle(ctx: FederasyonBaglami, g: MevzuatGetirGirdisi, hedef: MevzuatHedefi, zarf: Zarf): Promise<Zarf> {
+  const ana = zarf.belgeler[0];
+  if (hedef.tur !== "kanun" || hedef.madde === undefined || g.devam_imleci !== undefined || ana?.kunye?.tip !== "mevzuat" || zarf.uyari.includes("mulga_mevzuat")) return zarf;
+  const not = (await gecmisModulu()).gecisNotu(ana.metin, bugunAl(ctx));
+  return not === null ? zarf : notluZarf(zarf, [not]);
+}
+
 /** Zincirin bütün sonucu. */
 async function zincir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, g: MevzuatGetirGirdisi, hedef: MevzuatHedefi): Promise<Zarf> {
   const gerekceDevam = g.gerekce === true && g.devam_imleci !== undefined;
@@ -3184,8 +3230,14 @@ async function zincir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, g: Mev
     adaylar = mulgalar;
     if (adaylar.length === 0) {
       if (kanunMuHedef) {
+        const rg = await rgdenKanun(ctx, butce, gidis, g, hedef);
+        if (rg !== null && typeof rg !== "string") return rg;
         gidis.uyar("eslesme_belirsiz"); // yalnız ipucuna bakan ajan da gerçek bir kanunu yok saymasın
-        gidis.notlar.push(`Bedesten'de ${hedef.no} numaralı kanun bulunamadı; mevzuat.gov.tr numarayla aranamaz`, ...oburTurNotlari(hedef.no, numaraEslesenler), kanunYokNotu(hedef.no));
+        const obur = oburTurNotlari(hedef.no, numaraEslesenler);
+        // Değişiklik kanunuysa aynı numaralı yönetmelik yanlış yere götürür: en sona iner.
+        gidis.notlar.push(`Bedesten'de ${hedef.no} numaralı kanun bulunamadı; mevzuat.gov.tr numarayla aranamaz`, ...(rg === null ? [...obur, kanunYokNotu(hedef.no)] : [rg, ...obur]));
+        // Arşiv kanunu anıyor ama metni alınamadı: yokluk kanıtı değildir.
+        if (rg !== null) return bitir({ durum: "kaynak_erisilemedi", toplam: null });
       } else {
         gidis.notlar.push(`Bedesten'de ${hedef.no} numaralı ${turAdi} bulunamadı (${turKodlari.join(", ")} türlerinde arandı); mevzuat.gov.tr numarayla aranamaz`);
       }
@@ -3515,7 +3567,7 @@ function dagilimGunlugu(ab: ArsivBaglami, neden: string): void {
  */
 async function dagilimEkle(ctx: FederasyonBaglami, gidis: Gidis, g: MevzuatGetirGirdisi, hedef: MevzuatHedefi, zarf: Zarf): Promise<Zarf> {
   const [ana, ...oburleri] = zarf.belgeler;
-  if (zarf.durum !== "sonuc_var" || ana === undefined || hedef.madde === undefined || g.devam_imleci !== undefined || ctx.gorunumAzami !== undefined) return zarf;
+  if (zarf.durum !== "sonuc_var" || ana === undefined || ana.kunye?.tip === "rg" || hedef.madde === undefined || g.devam_imleci !== undefined || ctx.gorunumAzami !== undefined) return zarf;
   const d = await maddeninDagilimi(ctx, ana.kunye, hedef.no, maddeNoCoz(zarf.sorgu_yorumu.maddeler?.[0] ?? hedef.madde)!, gidis.kanundaki);
   const ekli = (karar_dagilimi: KararDagilimi | null): Zarf => ({ ...zarf, belgeler: [{ ...ana, karar_dagilimi }, ...oburleri] });
   return "neden" in d ? notluZarf(ekli(null), [`karar_dagilimi yok: ${d.neden}; karar yok demek değildir`]) : ekli(d);
@@ -3589,7 +3641,7 @@ const numaraylaGetir = neredenli(async (ctx, girdi) => {
   const zarf = await arsivYedegi(ctx, gidis, g, hedef, canli);
   for (const { ana, kunye, yalnizHam } of gidis.bekleyenler) await hamArsivle(ctx, ana.kaynak, ana.kimlik, ana.belge, gidis.arsivKorunur || yalnizHam ? null : { kunye, tamlik: belgeTamligi(ana.belge) });
   const dar = hedef.madde === undefined;
-  return metniSigdir(await dagilimEkle(ctx, gidis, g, hedef, zarf), gidis.ciktilar, ctx.gorunumAzami, { madde: dar, sorgu: dar && derinlikSec(g) !== "extract" });
+  return metniSigdir(await gecisNotuEkle(ctx, g, hedef, await dagilimEkle(ctx, gidis, g, hedef, zarf)), gidis.ciktilar, ctx.gorunumAzami, { madde: dar, sorgu: dar && derinlikSec(g) !== "extract" });
 });
 
 export const mevzuatAra = guvenli("mevzuat_ara", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> =>

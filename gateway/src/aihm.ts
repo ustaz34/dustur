@@ -62,6 +62,7 @@ export function aihmAdsiz(metin: string): string {
   return kalan === "" ? metin : kalan;
 }
 
+export const aihmAtlananNotu = (n: number, adlar: readonly string[] | undefined): string => `aihm: ${n} kayıt karar biçiminde değil (basın bülteni olabilir), atlandı${adlar === undefined ? "" : ` (${adlar.join(", ")})`}`;
 /** Metin alınamadığında: yokluk değildir. */
 export const aihmOkunamadiNotu = (itemid: string, yok: boolean): string =>
   `aihm: ${yok ? "bu kimlikle HUDOC'ta belge bulunamadı" : "metin okunamadı"}; bu, karar yok demek değildir. Resmî bağlantı: ${aihmBaglantisi(itemid)}`;

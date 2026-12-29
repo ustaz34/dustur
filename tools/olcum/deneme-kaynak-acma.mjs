@@ -12,6 +12,8 @@
 //   --kume yeni-kaynaklar-9 (Tur 34): yalnız BDDK, TLS köprüsünden: robots.txt ve üç mevzuat listesi
 //   --kume yeni-kaynaklar-10 (Tur 34): uyarlayıcıların ölçülmeyen yanları: Sayıştay'ın süzgeçleri ve 2. sayfası, TCMB'nin bir PDF'i ve kalan bölümleri, BTK'da numarayla ve sayfalı arama
 //   --kume yeni-kaynaklar-11 (Tur 34): yalnız BDDK, köprüden: kalan altı mevzuat listesi, üç belge (karar, en eski karar, taslak) ve sitenin arama formu
+//   --kume yeni-kaynaklar-12 (2.12): canlıda `json_bicimi` veren HUDOC İngilizce araması ve `bolumler_okunamadi` veren iki TBB kararı
+//   --kume yeni-kaynaklar-13 (2.12): HUDOC aramalarına basın bülteni dışlaması eklenmiş üç sorgu
 //   --kume ad-denetimi-tbb  (Tur 17): on disiplin kararında açık kişi adı ADAYI sayılır; ekrana yalnız sayı yazılır, adaylar çıktı dizinindeki `tbb_ad_adaylari.json`dadır
 //
 //   node tools/olcum/deneme-kaynak-acma.mjs --kuru   --cikti <git dışı dizin>            hiçbir ağ isteği yok; planı yazar
@@ -227,6 +229,24 @@ const KUMELER = {
         ...["karar", "eski", "taslak"].map((ad) => [ad, { tur: [...PDF, ...DOCX, "application/msword", "text/html"] }]),
         ["arama", { liste: /\/Mevzuat\/(?:DokumanGetir|Detay)\/\d+/g }], // formun adresi ham sayfadan: `GET /Home/Ara?metin=`
       ].map(([ad, alanlar]) => [`bddk_${ad}`, { robots: "bddk_kopru", ...alanlar, acilis: Date.parse("2026-12-29T06:45:00+03:00") }]),
+    ),
+  },
+  // `sonTemas`: 2.11'in canlı denemesi (06.4x). Aynı gün bir saat sonra (`acilis`).
+  "yeni-kaynaklar-12": {
+    sonTemas: Date.parse("2026-12-29T06:50:00+03:00"),
+    siteler: Object.fromEntries(
+      Object.entries({
+        hudoc_ing: { robots: "hudoc", tur: JSON_TURU, liste: /"itemid"\s*:\s*"[^"]+/g },
+        tbb_169: { robots: "tbb" },
+        tbb_233: { robots: "tbb" },
+      }).map(([ad, alanlar]) => [ad, { ...alanlar, acilis: Date.parse("2026-12-29T07:50:00+03:00") }]),
+    ),
+  },
+  // `sonTemas`: 12'nin koşusu (07.50). Aynı gün bir saat sonra (`acilis`).
+  "yeni-kaynaklar-13": {
+    sonTemas: Date.parse("2026-12-29T07:51:00+03:00"),
+    siteler: Object.fromEntries(
+      ["ing", "konu", "appno"].map((ad) => [`hudoc_haric_${ad}`, { robots: "hudoc", tur: JSON_TURU, liste: /"itemid"\s*:\s*"[^"]+/g, acilis: Date.parse("2026-12-29T08:51:00+03:00") }]),
     ),
   },
   // `tbb_belge` (2148) 25 Aralık'ta okundu: kaydı çıktı dizinindeyse yeniden istenmez, denetime girer.

@@ -52,7 +52,7 @@ import { istanbulZamani, Tarih, type Belge, type KaynakSonucu, type RGKalemi, ty
 import { rgUri } from "../tr-uri";
 import { engelYakin, zarflariBirlestir, type ArsivKolu, type BelgeGorunumu, type Zarf } from "../zarf";
 import type { AracBaglami } from "./baglam";
-import { listeSayfasi } from "../yanit-boyu";
+import { listeSayfasi, metniSigdir } from "../yanit-boyu";
 import { aracKaydet, belgeGorunumu, benzersiz, guvenli, parcaKarari, zarfKur, zarfSonucu, type DerinlikIstegi, type KaynakDurumuGirdisi } from "./ortak";
 
 export const GUN_SAYISI_AZAMI = 14;
@@ -417,15 +417,19 @@ async function govdeResimEkle(ham: Belge, istek: ResimIstegi, kalanMs: number): 
   }
 }
 
+/** Fihristi okunmuş değişiklik kanunu (`tr://kanun/<no>`): `sec` verilirse metnin bütününden seçilen kısım döner, bölümlenmez. */
+export type RgKanunu = { kalem: RGKalemi; sec?: (metin: string) => import("../dayanak/degisiklik-kanunu").Secim };
+
 /** `tr://rg/<tarih>[/M<n>]/<sıra>[/b<k>]`: fihrist → kalem → `kalem_getir` → derinlik (bkz. dosya başı). Kaynak sorunları zarf, girdi sorunları istisnadır. */
-export async function rgKalemZarfi(ctx: FederasyonBaglami, adres: RgKalemiAdresi, istek: DerinlikIstegi, sorgu: Record<string, unknown>, resimler?: ResimIstegi): Promise<Zarf> {
+export async function rgKalemZarfi(ctx: FederasyonBaglami, adres: RgKalemiAdresi, istek: DerinlikIstegi, sorgu: Record<string, unknown>, resimler?: ResimIstegi, kanun?: RgKanunu): Promise<Zarf> {
   const durumlar: KaynakDurumuGirdisi[] = [];
   const notlar: string[] = [];
   const uyarilar: string[] = [];
-  const bitir = (durum: Zarf["durum"], o: { sebep?: Sebep; belgeler?: BelgeGorunumu[]; toplam: number | null }): Zarf =>
+  const bitir = (durum: Zarf["durum"], o: { sebep?: Sebep; belgeler?: BelgeGorunumu[]; toplam: number | null; maddeler?: string[] }): Zarf =>
     zarfKur({
       durum,
       sebep: o.sebep ?? null,
+      maddeler: o.maddeler ?? null,
       uyari: uyarilar,
       kaynaklarDurumu: durumlar,
       sorgu,
@@ -501,7 +505,8 @@ export async function rgKalemZarfi(ctx: FederasyonBaglami, adres: RgKalemiAdresi
 
   try {
     let kalem: RGKalemi;
-    if (onbellekteki?.tip === "rg") kalem = onbellekteki;
+    if (kanun !== undefined) kalem = kanun.kalem;
+    else if (onbellekteki?.tip === "rg") kalem = onbellekteki;
     else {
       const bulunan = await fihristten();
       if (!("tip" in bulunan)) return bulunan;
@@ -525,6 +530,21 @@ export async function rgKalemZarfi(ctx: FederasyonBaglami, adres: RgKalemiAdresi
     if (r.islem !== "getir") return hataDurumu("resmi_gazete.kalem_getir", "ayristirma", "islem_getir_degil");
     durumlar.push({ kaynak: "resmi_gazete", durum: "tamam", sebep: null, toplam: null });
     const ham = r.veri;
+
+    if (kanun?.sec !== undefined) {
+      const s = kanun.sec(ham.metin);
+      if (s.tur === "metin") {
+        const g = belgeGorunumu({ ...ham, metin: s.metin, kunye: kalem }, "ana", istek);
+        uyarilar.push(...g.uyarilar, ...ham.uyarilar, ...(s.belirsiz ? ["eslesme_belirsiz"] : []));
+        notlar.push(...s.notlar, ...g.notlar);
+        return metniSigdir(bitir("sonuc_var", { belgeler: [g.gorunum], toplam: 1, ...(s.maddeler === null ? {} : { maddeler: s.maddeler }) }), [g], ctx.gorunumAzami, {});
+      }
+      notlar.push(s.not);
+      if (s.kanitli) return bitir("sonuc_yok", { toplam: 0 });
+      durumlar[durumlar.length - 1] = { kaynak: "resmi_gazete", durum: "erisilemedi", sebep: "indeks_yok", toplam: null };
+      uyarilar.push("eslesme_belirsiz");
+      return bitir("kaynak_erisilemedi", { sebep: "indeks_yok", toplam: null });
+    }
 
     // Bölüm, yanıt sınırına da sığar: `max_tokens` büyükse ya da metin JSON'da çok uzuyorsa (tırnak, satır sonu) bölüm kısalır. Yalnız metne ve `max_tokens`a bağlıdır: bölüm adresleri çağrılar arasında kaymaz.
     let butceKarakteri = Math.min(RG_BOLUM_AZAMI, istek.max_tokens === undefined ? RG_BOLUM_AZAMI : Math.floor(istek.max_tokens * KARAKTER_BASINA_TOKEN));
@@ -555,11 +575,12 @@ export async function rgKalemZarfi(ctx: FederasyonBaglami, adres: RgKalemiAdresi
     }
 
     const sonraki = bolum < baslar.length ? bolumAdresi(bolum + 1) : null;
-    const { gorunum, uyarilar: derinlikUyarilari, notlar: derinlikNotlari } = belgeGorunumu(
+    const cikti = belgeGorunumu(
       { ...ham, metin: ham.metin.slice(baslar[bolum - 1], baslar[bolum] ?? baslar[bolum - 1]! + butceKarakteri), kunye: sonraki === null ? kunye : { ...kunye, sonraki_bolum: sonraki } },
       "ana",
       istek,
     );
+    const { gorunum, uyarilar: derinlikUyarilari, notlar: derinlikNotlari } = cikti;
     uyarilar.push(...derinlikUyarilari, ...ham.uyarilar);
     notlar.push(...derinlikNotlari);
     const ekler = ek === null ? rgEkleri(ham, kalem.url) : [];
@@ -572,7 +593,8 @@ export async function rgKalemZarfi(ctx: FederasyonBaglami, adres: RgKalemiAdresi
       const dar = istek.depth === "full" ? "; yalnız bir konu gerekiyorsa mevzuat_getir aracına bu tr_uri ile sorgu yazın" : "";
       notlar.push(`metin ${baslar.length} bölüm, bu ${bolum}. bölüm ${aralik}; devamı: ${sonraki}${dar}`);
     } else if (bolum > 1) notlar.push(`metin ${baslar.length} bölüm, bu son bölüm ${aralik}; başı: ${bolumAdresi(1)}`);
-    return bitir("sonuc_var", { belgeler: [gorunum], toplam: 1 });
+    const zarf = bitir("sonuc_var", { belgeler: [gorunum], toplam: 1 });
+    return kanun === undefined ? zarf : metniSigdir(zarf, [cikti], ctx.gorunumAzami, {});
   } finally {
     butce.birak();
   }

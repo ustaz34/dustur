@@ -24,6 +24,16 @@ Sorgu `contentsitename:ECHR AND respondent="TUR" AND languageisocode="TUR"` idi:
 - `doctypebranch` karar veren oluşum dışında `ADMISSIBILITY`, `CLIN`, `EXECUTION`, `COMMUNICATEDCASES` de olur.
 - Aynı kararın çevirileri ECLI'yi paylaşır; bir dilde iki çeviri olabilir. Hukuki özet, bildirim ve infaz kayıtlarında ECLI yoktur.
 
-**Ölçülmeyenler.** Yedek aramanın İngilizce/Fransızca sözle sonuç verdiği, tablo dışı dipnot biçimi (örnek gövdede dipnot yoktu), Türkçe dışındaki gövdeler ve taranmış (metinsiz) belge.
+## Üçüncü ölçüm (07.50 ve 08.51; hepsi 200)
+
+Canlıda `json_bicimi` veren İngilizce/Fransızca yedek arama («journalist» «Twitter» «Turkey») ve basın bültenini dışlayan koşul: `(NOT (doctype=PR OR doctype=HFCOMOLD OR doctype=HECOMOLD))`.
+
+| İstek | Dışlamasız | Dışlamayla |
+| --- | --- | --- |
+| İngilizce/Fransızca söz araması | `resultcount` 203; ilk 20 satırın 13'ü basın bülteni (`PR`, `itemid` iki tireli, `appno` boş) | `resultcount` 20; bülten yok (14 karar, 1 kabul edilebilirlik kararı, 1 bildirim, 4 hukuki özet) |
+| konu araması (Türkçe) | 46 | 46 |
+| başvuru numarasıyla arama | 35 | 35 (türler aynı) |
+
+**Ölçülmeyenler.** Tablo dışı dipnot biçimi (örnek gövdede dipnot yoktu), Türkçe dışındaki gövdeler ve taranmış (metinsiz) belge.
 
 Ham yanıtlar depoda tutulmaz (kişi adı taşır).

@@ -287,7 +287,15 @@ test("bitişik arayan liste kurumunda kısa sözlerin isteği de ayrılır (yaln
   const pay = (girdi: Record<string, unknown>): number => cozulen(aramaCoz("kurum_karari_ara", girdi, manifestler)).ihtiyac.toplam;
   expect(pay({ kurum: "tihek", sorgu: "engellilik işe alım" })).toBe(3); // başlık araması yok
   expect(pay({ kurum: "rtuk", sorgu: "mozaiklenmeden çocuk" })).toBe(4);
-  expect(pay({ kurum: "tihek", sorgu: "engellilik işe alım", sayfa: 2 })).toBe(2);
-  expect(pay({ kurum: "tihek", sorgu: "engellilik" })).toBe(2);
-  expect(pay({ kurum: "tbb", sorgu: "avukat dosya takibi" })).toBe(2);
+  expect(pay({ kurum: "tihek", sorgu: "engellilik işe alım", sayfa: 2 })).toBe(1);
+  expect(pay({ kurum: "tihek", sorgu: "engellilik" })).toBe(1);
+  expect(pay({ kurum: "tbb", sorgu: "avukat dosyayı takip etmeme" })).toBe(3); // asıl arama ve iki kısa söz
+});
+
+test("yedek söz yoksa başlık araması olmayan sitede tek istek ayrılır", () => {
+  const pay = (kurum: string, sorgu: string): number => cozulen(aramaCoz("kurum_karari_ara", { kurum, sorgu }, manifestler)).ihtiyac.toplam;
+  expect(pay("tihek", "ayrımcılık yasağı")).toBe(1);
+  expect(pay("tbb", "a b c")).toBe(1);
+  expect(pay("sayistay", "belediye harcırah fazla ödeme")).toBe(3);
+  expect(pay("tbb", "2026/907")).toBe(2);
 });

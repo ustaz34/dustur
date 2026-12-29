@@ -543,7 +543,7 @@ describe("toplu_pay: ikinci dilim", () => {
       ["rtuk", "2026/45-5", 2],
       ["cigm", "169", 2],
       ["hsk", "hsk:b202610081201ornek-ilke-karari", 2],
-      ["tbb", "ücret sözleşmesi", 2],
+      ["tbb", "ücret sözleşmesi", 3], // tbb bitişik arar: asıl arama ve iki kısa söz
       ["rtuk", "şiddet", 2],
       ["cigm", "adli kontrol", 1],
       ["yuksekogretim", "yatay geçiş", 1],

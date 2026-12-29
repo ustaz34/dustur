@@ -27,6 +27,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
 import { abonelikNotu } from "../abonelik-notu";
+import { dislananlarsiz } from "../arama-ifadesi";
 import { normalMetin } from "../arsiv/normal";
 import { bekciReddiNotu } from "../bekci-reddi";
 import { arkaPlanda, girdiDogrula, GirdiHatasi, kvkkKarariGetir, parcalariCalistir, saatAl, yeniButce, type ParcaSonuclari } from "../federasyon";
@@ -35,7 +36,7 @@ import { kunyeKaydet } from "../kunye-onbellek";
 import { KVKK_KURUL, kvkkKararKimligiCoz, kvkkKararNoMetni, kvkkKimligi, metindekiKvkkKarari } from "../kurul-kvkk";
 import { ILK_DILIM } from "../kurum-getir";
 import { kurumAdiniCoz } from "../kurum-takma-adlari";
-import { BELGE_SINIFLARI, LISTE_KURUMLARI, listeAyari, type ListeBelgeAyari, type ListeKurumu } from "../kurumlar";
+import { BELGE_SINIFLARI, LISTE_KURUMLARI, listeAyari, sayistayIlamNosu, type ListeBelgeAyari, type ListeKurumu } from "../kurumlar";
 import type { Manifestler } from "../manifestler";
 import { veriKaynaklari } from "../resmi-veri/kaynaklar";
 import { istanbulZamani, sebepGecerliMi, Tarih, type KaynakSonucu, type Sebep, type Sonuc } from "../tipler";
@@ -384,20 +385,96 @@ function ilgiyeGoreSirala(ogeler: readonly Sonuc[], sorgu: string): Sonuc[] {
 
 // --- bitişik arayan liste kurumları ------------------------------------------------------------------------------------
 
-/** Sitesi sözü bitişik aradığı ölçülen liste kurumları (canlı, 29 Aralık 2026). Ölçülmeyen (tbb, rekabet) eklenmez. */
-const BITISIK_ARAYAN: ReadonlySet<string> = new Set(["rtuk", "tihek"]);
+/** Sitesi sözü bitişik aradığı ölçülen liste kurumları (canlı, 29 Aralık 2026). Ölçülmeyen (rekabet) eklenmez. */
+const BITISIK_ARAYAN: ReadonlySet<string> = new Set(["rtuk", "tihek", "tbb", "sayistay"]);
 const SAYFASIZ: ReadonlySet<string> = new Set(["rtuk"]);
-/** Tek başına konu olmayan, hemen her kararda geçen sözcük (`normalMetin` biçiminde). `cezaevi` ve «işe alım» böyle değildir. */
-const GENEL_SOZCUK_RE = new RegExp(`^(?:işe|nedeniyle|yasak|yasağ[ıi]${CEKIM}|(?:ihlal|haber|yay[ıi]n|karar|ceza|başvuru)${CEKIM}|cezas[ıi]${CEKIM})$`, "u");
-/** Bütünü genel olan söz («yayın ihlali») aranmaz; hiç konu sözü kalmazsa ilk aramanın yanıtı durur. */
-const genelSozMu = (soz: string): boolean => {
-  const normal = normalMetin(soz);
-  return normal !== "işe alım" && normal.split(" ").every((s) => GENEL_SOZCUK_RE.test(s));
+// Aşağıdakiler `normalMetin` biçimindeki tek sözcüğe bakar. `cezaevi` ve «işe alım» genel değildir.
+/** Her kurumda tek başına konu olmayan sözcük. */
+const GENEL_SOZCUK_RE = new RegExp(`^(?:işe|nedeniyle|yasak|yasağ[ıi]${CEKIM}|(?:ihlal|haber|yay[ıi]n|karar|ceza|başvuru|şikayet|süre|düzeltme|koşul|ilke|yükümlülü[kğ])${CEKIM}|cezas[ıi]${CEKIM})$`, "u");
+/** Yardımcı eylem (`etmemesi`, `bırakma`): sözün içinde kalır (`takip etmeme`), tek başına aranmaz. */
+const YARDIMCI_EYLEM_RE = /^(?:etme|bırakma|yapma|olma|verme|kullanma)\p{L}*$/u;
+/** Kurumun kendi konusunu anlatan, hemen her kararında geçen sözcükler. */
+const KURUM_GENEL_RE: Readonly<Record<string, RegExp>> = {
+  sayistay: new RegExp(`^(?:(?:sayıştay|belediye|ödeme|fazla|kamu|zarar|mevzuat|sorumlu|sorumlulu[kğ]|memur|ilam)${CEKIM})$`, "u"),
+  tihek: new RegExp(`^(?:(?:ayr[ıi]mc[ıi]l[ıi][kğ]|eşitli[kğ]|muamele|insan|hak|hakk|tihek)${CEKIM})$`, "u"),
+  rtuk: new RegExp(`^(?:(?:kanal|program|televizyon|radyo|rtük)${CEKIM})$`, "u"),
+  tbb: new RegExp(`^(?:(?:avukat|avukatl[ıi][kğ]|disiplin|baro|dosya|müvekkil|dava|icra|tbb)${CEKIM})$`, "u"),
 };
-const siteSozleri = (kurum: string, sorgu: string): string[] => (BITISIK_ARAYAN.has(kurum) ? kisaSozler(sorgu, SITE_SOZCUK_RE).filter((s) => !genelSozMu(s)) : []);
+const kurumGeneliMi = (kurum: string, sozcuk: string): boolean => KURUM_GENEL_RE[kurum]?.test(sozcuk) === true;
+const genelMi = (kurum: string, sozcuk: string): boolean => GENEL_SOZCUK_RE.test(sozcuk) || YARDIMCI_EYLEM_RE.test(sozcuk) || kurumGeneliMi(kurum, sozcuk);
+/** Bütünü genel olan söz («yayın ihlali») aranmaz; hiç konu sözü kalmazsa ilk aramanın yanıtı durur. */
+const genelSozMu = (kurum: string, soz: string): boolean => {
+  const normal = normalMetin(soz);
+  return normal !== "işe alım" && normal.split(" ").every((s) => genelMi(kurum, s));
+};
+
+/** İkiliye de tek söze de girmeyen bağlayıcı, tarih sözü ve ortaç (`olduğu`, `edilen`, `yapılmadığına`). */
+const BAGLAYICI_RE = /^(?:olan|olarak|için|nedeniyle|nedenleri|sebebiyle|gerekçesiyle|temelinde|gibi|ile|üzere|dair|ilişkin|göre|dolayı|kadar|yönelik|içeren|içinde|edilen|yapılan|verilen|tarihli|sayılı|yılında|hariç|almadan|\p{L}+[dt][ıiuü][ğg][ıiuü]\p{L}*)$/u;
+const ZAMAN_RE = /^(?:süre\p{L}*|zaman\p{L}*|uzun|sonra|önce|gün\p{L}{0,3}|ay|yıl\p{L}{0,3}|kez)$/u;
+/** Olumsuz eylem adı (`etmeme`, `vermemesi`, `açmama`): TBB'nin konusu çoğu kez ad ve bu eylemdir. */
+const OLUMSUZ_EYLEM_RE = /(?:mama|meme)(?:s[ıi]\p{L}{0,3}|y[ae]|l[ıi]k)?$/u;
+const OLUMLU_EYLEM_RE = /^(?:etme|verme)\p{L}*$/u;
+/** Tek başına konu göstermeyen sıfat (ikili de onunla bitmez: `cezaevinde kötü`) ve çekimli eylem. */
+const SIFAT_RE = new RegExp(`^(?:${ONAD}|kötü|kötüye|karşı|eşit|genel|fazla)$`, "u");
+const CEKIMLI_EYLEM_RE = /(?:m[ae]d[ıi]|m[ıi]yor|m[ıi]ş)$/u;
+/** Yalın olmayan (yönelme, bulunma, ayrılma, tamlayan) ad: yalın olan önce denenir. */
+const CEKIMLI_RE = /^(?!.*m[ae]d[ae]n$).*(?:[ae]|[dt][ae]n?|n[ıiuü]n)$/u;
+
+/** Edilgen ya da mastar eylem adı (`ödenmesi`, `aşılmasına`, `yayınlamak`) tek başına konu göstermez, pek çok kararı getirir. */
+const EYLEM_ADI_RE = /(?:[ıiuü]l|n)m[ae]s[ıi](?:n[ae]|n[ıi]n|n[dt][ae]n?|yl[ae])?$|\p{L}{2}m[ae]k$/u;
+
+type SiteSozcugu = Sozcuk & { dislandi: boolean };
+const aranamaz = (s: SiteSozcugu): boolean => s.atilir || s.dislandi || /\p{N}/u.test(s.normal) || BAGLAYICI_RE.test(s.normal);
+
+/** İkilinin sırası: olumsuz eylem, sonra «etme/verme», sonra ötekiler; süre sözlü ikili sondadır. */
+function ikiliSirasi(normal: string): number {
+  const sozcukler = normal.split(" ");
+  if (sozcukler.some((s) => ZAMAN_RE.test(s))) return 3;
+  const son = sozcukler.at(-1)!;
+  return OLUMSUZ_EYLEM_RE.test(son) ? 0 : OLUMLU_EYLEM_RE.test(son) ? 1 : 2;
+}
+
+/**
+ * İki yuva, sırayla denenir: (1) sorguda yan yana duran en iyi iki sözcük (kurumun genel sözcüğü içinde kalabilir: `kötü muamele`), (2) her zaman ayırt eden tek sözcük, varsa (`engelli`); yoksa yuva boş kalır. Tek başına genel,
+ * sayı, dışlanan söz ve bağlayıcı yedek olmaz. İkili yoksa iki yuvayı tek sözler doldurur. Kişi adı ayırt edilemez; yalnız `Av. Ad Soyad` atılır.
+ */
+function siteSozleri(kurum: string, sorgu: string): string[] {
+  if (!BITISIK_ARAYAN.has(kurum) || (kurum === "sayistay" && sayistayIlamNosu(sorgu) !== null)) return [];
+  const duz = sorgu.replace(/(?<![\p{L}])Av\.\s*(?:\p{Lu}[\p{L}]*\s*){1,2}/gu, ", ").replace(/[\p{L}]+\s+hariç(?![\p{L}])/giu, ", ");
+  const kalan = new Set(sozcuklereAyir(dislananlarsiz(duz), SITE_SOZCUK_RE).map((s) => s.normal));
+  const sozcukler = sozcuklereAyir(duz, SITE_SOZCUK_RE).map((s): SiteSozcugu => ({ ...s, dislandi: !kalan.has(s.normal) }));
+  if (sozcuklereAyir(sorgu, SITE_SOZCUK_RE).length < 2) return [];
+  const sorguNormal = normalMetin(sorgu);
+  const uygun = (soz: string): boolean => normalMetin(soz) !== sorguNormal && !genelSozMu(kurum, soz);
+
+  // «işe alınmama» gibi bağlı söz kendi başına ikilidir.
+  const bagli = sozcukler.filter((s) => s.normal.includes(" ") && !aranamaz(s)); // «2026/907» de böyle görünür: `aranamaz` eler
+  const yanYana = sozcukler
+    .slice(1)
+    .map((b, i) => [sozcukler[i]!, b] as const)
+    .filter(([a, b]) => !aranamaz(a) && !aranamaz(b) && !b.ayrik && !a.normal.includes(" ") && !b.normal.includes(" ") && !SIFAT_RE.test(b.normal));
+  const genelSayisi = (normal: string): number => normal.split(" ").filter((s) => genelMi(kurum, s)).length;
+  // TBB'de «avukat reklam» yerine «reklam yasağı».
+  const baslayan = (normal: string): number => Number(kurum === "tbb" && kurumGeneliMi(kurum, normal.split(" ")[0]!));
+  const ikili = [...bagli.map((s) => s.yazim), ...yanYana.map(([a, b]) => `${a.yazim} ${b.yazim}`)]
+    .filter(uygun)
+    .map((soz) => ({ soz, normal: normalMetin(soz) }))
+    .sort((x, y) => ikiliSirasi(x.normal) - ikiliSirasi(y.normal) || genelSayisi(x.normal) - genelSayisi(y.normal) || baslayan(x.normal) - baslayan(y.normal))[0];
+
+  const birincide = new Set(ikili?.normal.split(" "));
+  const tekler = sozcukler
+    .filter((s) => !aranamaz(s) && ayirtEder(s) && !s.normal.includes(" ") && s.normal.length > 2 && !ZAMAN_RE.test(s.normal) && !SIFAT_RE.test(s.normal) && !CEKIMLI_EYLEM_RE.test(s.normal) && !EYLEM_ADI_RE.test(s.normal) && uygun(s.yazim))
+    .sort((a, b) => Number(birincide.has(a.normal)) - Number(birincide.has(b.normal)) || Number(CEKIMLI_RE.test(a.normal)) - Number(CEKIMLI_RE.test(b.normal)) || b.normal.length - a.normal.length);
+
+  return [...(ikili === undefined ? [] : [ikili.soz]), ...tekler.map((s) => s.yazim)].slice(0, EK_ISTEK_AZAMI);
+}
 /** `toplu_sorgu`nun ayıracağı ek istek (yalnız 1. sayfa). */
 export const siteKisaSozIstegi = (kurum: string, { sorgu = "", sayfa = 1 }: { sorgu?: string | undefined; sayfa?: number | undefined }): number =>
   sayfa === 1 ? Math.min(EK_ISTEK_AZAMI, siteSozleri(kurum, sorgu.trim()).length) : 0;
+
+/** İki söz de sonuç verdiyse ajan ikinci grubun geniş sözün olduğunu bilsin. */
+const siraNotu = (kurum: string, bulunan: readonly BulunanSoz[]): string[] =>
+  bulunan.length < 2 ? [] : [`${kurum}: önce «${bulunan[0]!.soz}» sözünün kararları, ardından «${bulunan[1]!.soz}» sözününkiler listelenir (geniş söz: konuyla ilgisi daha zayıf olabilir)`];
 
 function siteKisaSozYolu(kurum: string, sayfaSatiri: number): KisaSozYolu | undefined {
   if (!BITISIK_ARAYAN.has(kurum)) return undefined;
@@ -413,11 +490,12 @@ function siteKisaSozYolu(kurum: string, sayfaSatiri: number): KisaSozYolu | unde
     const sayfaliDevam = (p: TamamParca): boolean => !sayfasiz && (tavanli(p) || p.toplam > sayfaSatiri);
     const kesik = sayfasiz && kisa.bulunan.some((b) => tavanli(b.parca));
     return {
-      secilen: { parca: { ...parca, ogeler: ilgiyeGoreSirala(parca.ogeler, sorgu) }, sorgu: kisa.bulunan.map((b) => b.soz).join(" "), son: kisa.son },
+      // Yuva sırası korunur (ilk sözün kararları önde, her grup sitenin sırasında): geniş sözün yenileri isabetli kararı gömmesin.
+      secilen: { parca, sorgu: kisa.bulunan.map((b) => b.soz).join(" "), son: kisa.son },
       sureYetmedi: kisa.sureYetmedi,
       notlar: [],
       // `toplamVar` ancak süzgeçten sonra bilinir.
-      bulunanNotlari: (toplamVar) => [kisaSozNotu(kurum, sorgu, kisa, toplamVar, sayfaliDevam), ...(kesik ? [`${kurum}: her sözün yalnız ilk ${sayfaSatiri} sonucu verilir`] : []), ...ret],
+      bulunanNotlari: (toplamVar) => [kisaSozNotu(kurum, sorgu, kisa, toplamVar, sayfaliDevam), ...siraNotu(kurum, kisa.bulunan), ...(kesik ? [`${kurum}: her sözün yalnız ilk ${sayfaSatiri} sonucu verilir`] : []), ...ret],
     };
   };
 }
@@ -644,7 +722,7 @@ const araTanimi = (m: Manifestler): AracTanimi => ({
   description:
     `Kurul kararlarında, bakanlık genelgelerinde${sinifSozleri(m, 1)} ve tarifelerde arar; ` +
     `kurumlar kurum alanında yazar. ${bitisikSiteler(m)} sözcükleri bitişik ve yazıldığı sırayla arar: ` +
-    "sorgu'ya bitişik geçen 1–3 sözcük yazın. Kararın konusu daire alanındadır; sorguya en çok uyan önce gelir. Çok sözcüklü sorgu boş dönerse 1. sayfada en çok iki kısa sözle " +
+    "sorgu'ya bitişik geçen 1–3 sözcük yazın. Karar konusu daire alanındadır; en uygunu önce gelir. Çok sözcüklü sorgu boş dönerse 1. sayfada en çok iki kısa sözle " +
     "yeniden aranır (sorgu_dar_olabilir). Boş sonuç karar olmadığını kanıtlamaz. " +
     (reklamMetniKapali(m)
       ? `${metinsizBultenler(m)} metni verilmez: konu aranmaz, bülten listesi ve resmî bağlantı döner. `

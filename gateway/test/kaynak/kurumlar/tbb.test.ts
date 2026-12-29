@@ -205,6 +205,38 @@ describe("tbbBolumleri", () => {
     expect(bol(kur(BARO, GEREKCE, ...son))["Sonuç"]).toBe(beklenen);
   });
 
+  describe("«Gereği düşünüldü» yazmayan eski karar", () => {
+    const ANLATIM = "Şikâyetli avukat hakkında, örnek iddiayla kovuşturma açılmıştır.";
+    const ESKI_BARO = "Baro Disiplin Kurulu, eylemin disiplin suçu olduğuna karar vermiştir.";
+    const ESKI_SONUC = "Sonuç olarak, itirazın kabulü ile kararın kaldırılmasına oybirliği ile karar verildi.";
+
+    const ESKI_ITIRAZ = "Baro Disiplin Kurulu kararına karşı şikâyetli, örnek savunmayla itiraz etmiştir.";
+    const INCELEME = "Dosyanın incelenmesinden örnek gerekçe.";
+
+    test("gerekçe kurulun incelemesinden başlar, sonuç son «Sonuç olarak» satırıdır; taraf anlatımı verilmez", () => {
+      const b = bol(kur(ANLATIM, ESKI_BARO, ESKI_ITIRAZ, INCELEME, "Sonuç olarak eylem sabittir.", ESKI_SONUC));
+      expect(b).toEqual({ Konu: "Örnek konu", Gerekçe: `${INCELEME}\nSonuç olarak eylem sabittir.`, Sonuç: ESKI_SONUC });
+    });
+
+    test("«Gereği düşünüldü» varsa «Sonuç olarak» gerekçede kalır", () => {
+      const b = bol(kur(ESKI_BARO, "Gereği düşünüldü:", ESKI_SONUC));
+      expect([b["Gerekçe"], b["Sonuç"]]).toEqual([ESKI_BARO, ESKI_SONUC]);
+    });
+
+    test.each([
+      ["kurulun incelemesi bulunamazsa metin verilmez", [ESKI_SONUC]],
+      ["karar sözü olmayan satır sonuç sayılmaz", [INCELEME, "Sonuç olarak dosya incelendi."]],
+      ["satır ortasındaki söz sonuç değildir", [INCELEME, "Kurul sonuç olarak itirazın reddine oybirliği ile karar verdi."]],
+      ["ardından gerekçe süren satır sonuç değildir", [INCELEME, ESKI_SONUC, ...Array.from({ length: 4 }, () => "Örnek gerekçe sürüyor.")]],
+      ["tarafın istemi sonuç değildir", [INCELEME, "Sonuç olarak kararın kaldırılmasını talep etmiştir."]],
+      ["karşı oyun cümlesi sonuç değildir", [INCELEME, "Sonuç olarak itirazın reddi gerektiğinden oyçokluğu ile verilen karara katılmıyorum."]],
+      ["«karşıyım» da karşı oydur", [INCELEME, "Sonuç olarak oyçokluğu ile verilen ret kararına karşıyım."]],
+      ["«Dosya incelenmeden» kurulun incelemesi değildir", ["Dosya incelenmeden karar verildiğini ileri sürmüştür.", ESKI_SONUC]],
+    ])("%s", (_ad, son) => {
+      expect(() => bol(kur(ESKI_BARO, ESKI_ITIRAZ, ...son))).toThrow(expect.objectContaining({ ayrinti: "bolumler_okunamadi" }));
+    });
+  });
+
   test("baro kararını anan satır yoksa gerekçe konudan sonra başlar", () => {
     expect(bol(kur(GEREKCE, GEREGI, SONUC))["Gerekçe"]).toBe(GEREKCE);
   });
