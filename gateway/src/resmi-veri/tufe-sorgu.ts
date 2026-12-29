@@ -181,8 +181,8 @@ export function tufeSorgusu(sorgu: string, ilk: number, son: number): TufeSorgus
 /** Seçilen aylar ve yanıta yazılacaklar. */
 export type TufeSecimi = { secilen: number[]; notlar: string[]; uyarilar: string[] };
 
-/** `aylar`: tablonun ayları, en yenisi başta. Verilen satır istenen aydan BAŞKA ise ya da istenen ayın satırı yoksa bunu söyleyen söz de döner. */
-export function tufeSecimi(aylar: readonly number[], sorgu: string, kimlik: string | null): TufeSecimi {
+/** `aylar`: tablonun ayları, en yenisi başta; `buAy`: bugünün ay sırası. Verilen satır istenen aydan BAŞKA ise ya da istenen ayın satırı yoksa bunu söyleyen söz de döner. */
+export function tufeSecimi(aylar: readonly number[], sorgu: string, kimlik: string | null, buAy: number): TufeSecimi {
   const [ilk, son] = [aylar.at(-1)!, aylar[0]!];
   const tumu: TufeSecimi = { secilen: [...aylar], notlar: [], uyarilar: [] };
   let uyar: (n: number) => boolean;
@@ -206,13 +206,20 @@ export function tufeSecimi(aylar: readonly number[], sorgu: string, kimlik: stri
   const atlanan: number[] = [];
   for (let n = ilk; n <= son && atlanan.length < 6; n++) if (uyar(n) && !aylar.includes(n)) atlanan.push(n);
   if (atlanan.length > 0) notlar.push(`${atlanan.map(ayYazimi).join(", ")} tabloda atlanmış`);
-  const ileride = Array.from({ length: 24 }, (_, i) => son + 1 + i).some(uyar);
+  const sonraki = Array.from({ length: 600 }, (_, i) => son + 1 + i).filter(uyar);
   if (secilen.length > 0) {
-    if (ileride) notlar.push(`tablo ${aydaYaz(ayYazimi(son))} bitiyor; sorulan daha sonraki aylar henüz yok`);
+    if (sonraki.length > 0) notlar.push(`tablo ${aydaYaz(ayYazimi(son))} bitiyor; sorulan daha sonraki aylar henüz yok`);
     return { secilen, notlar, uyarilar: [] };
   }
-  if (kira && tek !== null && tek > son) notlar.push(`${ayAdi(tek + 1)} kira artış oranı ${ayAdi(tek)} verisidir, ${ayAdi(tek + 1)} başında açıklanır; tablo ${aydaYaz(ayYazimi(son))} bitiyor`);
+  // Bir ayın verisi izleyen ay açıklanır: istenenlerin hepsi bu ay ve sonrasıysa veri kesin yoktur ve tablo bütünüyle okunmuştur.
+  const aciklanmadi = sonraki.length > 0 && sonraki[0]! >= buAy && atlanan.length === 0 && !Array.from({ length: 600 }, (_, i) => ilk - 1 - i).some(uyar);
+  const tekKiraAyi = kira && tek !== null && tek > son ? tek : null;
+  if (aciklanmadi && tekKiraAyi === null) {
+    const [ilki, gunu] = [ayYazimi(sonraki[0]!), `${ayAdi(sonraki[0]! + 1)} başında açıklanır`];
+    notlar.push(sonraki.length === 1 ? `${ilki} verisi daha açıklanmadı (${gunu})` : `istenen ayların verisi daha açıklanmadı; ilki ${ilki}, ${gunu}`);
+  }
+  if (tekKiraAyi !== null) notlar.push(`${ayAdi(tekKiraAyi + 1)} kira artış oranı ${ayAdi(tekKiraAyi)} verisidir, ${ayAdi(tekKiraAyi + 1)} başında açıklanır; tablo ${aydaYaz(ayYazimi(son))} bitiyor`);
   else notlar.push(`tufe: tablo ${ayYazimi(ilk)} ile ${ayYazimi(son)} arasını kapsar; tablo ${aydaYaz(ayYazimi(son))} bitiyor`);
-  // Aranan ay tabloda yoksa bu «böyle bir oran yok» demek değildir: henüz yayımlanmamış, atlanmış ya da tablonun öncesinde olabilir.
-  return { secilen, notlar, uyarilar: ["istemci_tarafi_suzme"] };
+  // Kalanında «böyle bir oran yok» denmez: ay atlanmış, tablonun öncesinde ya da açıklanmış ama tabloya daha girmemiş olabilir.
+  return { secilen, notlar, uyarilar: aciklanmadi ? [] : ["istemci_tarafi_suzme"] };
 }

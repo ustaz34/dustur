@@ -727,6 +727,12 @@ Sürüm 2.14.
 - Yalnız başka kanunları değiştiren kanunda birden çok yürürlük günü varsa Resmî Gazete'de en çok ikisine sırayla bakılır; bulunamadığı altı saat hatırlanır, aynı soru Resmî Gazete'ye yeniden gitmez. «Geçici madde 1-» gibi yazımlar da tanınır.
 - Aramada yazılan T.C. kimlik numarası (boşlukla, noktayla ya da tireyle öbeklenmiş) ve başında 0 olmayan cep numarası, sorgu yapay zekâ modeline gitmeden gizlenir.
 
+### 2.16 Daha açıklanmamış ay (29 Aralık 2026)
+
+Sürüm 2.14.1.
+
+- `resmi_veri(kaynak: "tufe")` daha açıklanmamış bir ay sorulunca «kaynağa erişilemedi» yerine «sonuç yok» döner ve verinin ne zaman açıklanacağını yazar («Ocak 2027 kira» → Aralık 2026 verisidir, Ocak 2027 başında açıklanır). Bu yalnız istenen ayların hepsi içinde bulunulan ay ve sonrasıysa böyledir; açıklanmış olup tabloya daha girmemiş olabilecek ayda «yok» denmez.
+
 ## 3. Arşiv
 
 - **Arşivde 8.869.002 karar yüklüdür** (22 Aralık 2026, 17:25): Yargıtay 8.459.764 (1997 – 2 Kasım 2021), Danıştay 386.608 ve Anayasa Mahkemesi 22.630. Danıştay ve Anayasa Mahkemesi'nde veri setinin tamamı yüklendi. Aylık D1 yazma payı dolduğu için yükleme durdu:
@@ -824,7 +830,7 @@ K2'nin etkin olmayan iki kaynağı, K3'ün arıza vakaları ve K6 kanıtlanmadan
 
 ## 7. Lisans
 
-Bu deponun kodu ve belgeleri **MIT Lisansı** ile sunulur (`LICENSE`; kullanıcı kararı 2026-12-21). Lisans kaynak sitelerden okunan belgeleri ve veri setlerini kapsamaz. Üçüncü taraf bileşenler ve veri setleri için `THIRD-PARTY.md`'ye bakın.
+Bu deponun kodu ve belgeleri **PolyForm Noncommercial 1.0.0** lisansıyla sunulur (`LICENSE`; kullanıcı kararı 29 Aralık 2026): ücretsizdir, ticari kullanımı yasaktır. Önceki sürümler MIT Lisansı ile yayımlanmıştı; o kopyalar için verilmiş izin geri alınmaz, yeni lisans bu değişiklikten sonraki sürümler içindir. Lisans kaynak sitelerden okunan belgeleri ve veri setlerini kapsamaz. Üçüncü taraf bileşenler ve veri setleri için `THIRD-PARTY.md`'ye bakın.
 
 ## 8. Depo koruması ve ilk CI koşusu
 

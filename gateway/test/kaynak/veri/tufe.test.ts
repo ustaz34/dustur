@@ -152,11 +152,35 @@ describe("liste, sorgu ve kimlik", () => {
     expect(z.uyari).not.toContain("filtre_yok_sayildi");
   });
 
-  test.each(["2027-01", "Ocak 2004", "2027"])("tabloda olmayan ay «%s»: yok denmez, tablonun nerede bittiği yazar", async (sorgu) => {
+  test.each(["Ocak 2004", "2004 ve 2027"])("tabloda olmayan ay «%s»: yok denmez, tablonun nerede bittiği yazar", async (sorgu) => {
     const z = await duzen(duzenli(36)).sor({ sorgu });
     expect([z.durum, z.sebep]).toEqual(["kaynak_erisilemedi", "indeks_yok"]);
     expect(notlar(z)).toContain("tufe: tablo 2023-12 ile 2026-11 arasını kapsar; tablo 2026-11'de bitiyor");
     expect(z.uyari.join(" ")).not.toContain("tablo_araligi");
+  });
+
+  test.each([
+    [{ sorgu: "2027-01" }, "2027-01 verisi daha açıklanmadı"],
+    [{ sorgu: "2027" }, "istenen ayların verisi daha açıklanmadı; ilki 2027-01, Şubat 2027 başında açıklanır"],
+    [{ sorgu: "2030" }, "istenen ayların verisi daha açıklanmadı; ilki 2030-01, Şubat 2030 başında açıklanır"],
+    [{ sorgu: "Ocak 2027 ve Şubat 2027 kira" }, "istenen ayların verisi daha açıklanmadı; ilki 2026-12, Ocak 2027 başında açıklanır"],
+    [{ sorgu: "Ocak 2027 - Mart 2027 kira" }, "istenen ayların verisi daha açıklanmadı; ilki 2026-12, Ocak 2027 başında açıklanır"],
+    [{ sorgu: "2027 kira" }, "istenen ayların verisi daha açıklanmadı; ilki 2027-01, Şubat 2027 başında açıklanır"],
+    [{ sorgu: "Ocak 2027 kira" }, "Aralık 2026 verisidir, Ocak 2027 başında açıklanır"],
+    [{ kimlik: "tufe:2026-12" }, "2026-12 verisi daha açıklanmadı (Ocak 2027 başında açıklanır)"],
+  ])("daha açıklanmamış ay %j: kaynak okundu, sonuç yok ve nedeni yazar", async (girdi, soz) => {
+    const z = await duzen(duzenli(36)).sor(girdi);
+    expect([z.durum, z.toplam, z.sonuclar]).toEqual(["sonuc_yok", 0, []]);
+    expect(notlar(z)).toContain(soz);
+    expect(notlar(z)).toContain("2026-11'de bitiyor");
+    expect(notlar(z)).not.toContain("kaynakta olmadığı anlamına gelmez");
+    expect(notlar(z).split("başında açıklanır").length - 1, "bir kez yazar").toBe(1);
+  });
+
+  test.each([{ sorgu: "2026-12" }, { sorgu: "Ocak 2027 kira" }, { kimlik: "tufe:2026-12" }])("açıklanmış olabilecek ay %j: «daha açıklanmadı» ve «yok» denmez", async (girdi) => {
+    const z = await duzen(duzenli(36), undefined, undefined, "2027-01-04T12:00:00+03:00").sor(girdi);
+    expect(z.durum).not.toBe("sonuc_yok");
+    expect(notlar(z)).not.toContain("daha açıklanmadı");
   });
 
   test.each(["kira artış oranı", "2026-13"])("anlaşılamayan sorgu «%s» süzmez ve bunu söyler", async (sorgu) => {
@@ -187,12 +211,12 @@ describe("liste, sorgu ve kimlik", () => {
     expect(z.uyari).toContain("eslesme_belirsiz");
     // Kimlik veri ayıdır: başka ayın satırı verilmez.
     const kimlik = await duzen(duzenli(36)).sor({ kimlik: "tufe:2026-12" });
-    expect([kimlik.durum, kimlik.sonuclar]).toEqual(["kaynak_erisilemedi", []]);
+    expect([kimlik.durum, kimlik.sonuclar]).toEqual(["sonuc_yok", []]);
   });
 
   test("henüz olmayan kira ayında satır verilmez", async () => {
     const z = await duzen(duzenli(36)).sor({ sorgu: "Ocak 2027 kira" });
-    expect([z.durum, z.sebep, z.sonuclar]).toEqual(["kaynak_erisilemedi", "indeks_yok", []]);
+    expect([z.durum, z.sebep, z.sonuclar]).toEqual(["sonuc_yok", null, []]);
     expect(notlar(z)).toContain("Ocak 2027 kira artış oranı Aralık 2026 verisidir, Ocak 2027 başında açıklanır; tablo 2026-11'de bitiyor");
   });
 
@@ -207,6 +231,8 @@ describe("liste, sorgu ve kimlik", () => {
     const z = await duzen(satirlar).sor({ sorgu: "2025-01" });
     expect([z.durum, z.sebep]).toEqual(["kaynak_erisilemedi", "indeks_yok"]);
     expect(notlar(z)).toContain("2025-01 tabloda atlanmış");
+    // Atlanan ay gelecekle birlikte sorulursa da «yok» denmez.
+    expect((await duzen(satirlar).sor({ sorgu: "2025-01 ve 2027-03" })).durum).toBe("kaynak_erisilemedi");
     expect((await duzen(satirlar).sor()).uyari).toContain("ayristirma_kaymasi_olasi");
   });
 
@@ -234,7 +260,7 @@ describe("liste, sorgu ve kimlik", () => {
       expect([z.durum, aylar(z), z.toplam], kimlik).toEqual(["sonuc_var", ["2026-10"], 1]);
     }
     const yok = await duzen(duzenli(36)).sor({ kimlik: "tufe:2026-12" });
-    expect([yok.durum, yok.sebep]).toEqual(["kaynak_erisilemedi", "indeks_yok"]);
+    expect([yok.durum, yok.sebep]).toEqual(["sonuc_yok", null]);
     expect(notlar(yok)).toContain("tablo 2026-11'de bitiyor");
   });
 

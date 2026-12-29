@@ -46,4 +46,4 @@ Kural `kurallar/` altında bir YAML dosyasıdır; biçimi [`kurallar/README.md`]
 
 Kod yorumlarında ve manifestlerde `superpowers` dizinine giden yollar görürsünüz: projenin yayımlanmayan iç tasarım notlarıdır, bu depoda yoktur ve gerekmez.
 
-Katkınız [MIT Lisansı](LICENSE) ile yayımlanır.
+Katkınız deponun lisansıyla ([PolyForm Noncommercial 1.0.0](LICENSE)) yayımlanır.

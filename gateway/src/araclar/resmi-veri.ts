@@ -348,7 +348,7 @@ async function butunListede(a: Is, kimlik: string | undefined): Promise<Zarf> {
     return bitir(a, l.parca);
   }
   const { sayfa = 1 } = a.g;
-  const { secilen, notlar, uyarilar } = tufeSecimi(l.ogeler.map(aySirasi), a.sorgu, kimlik ?? null);
+  const { secilen, notlar, uyarilar } = tufeSecimi(l.ogeler.map(aySirasi), a.sorgu, kimlik ?? null, buAy(saatAl(a.ctx).simdi()));
   const uyan = l.ogeler.filter((o) => secilen.includes(aySirasi(o)));
   const eskime = eskimeNotu(aySirasi(l.ogeler[0]!), saatAl(a.ctx).simdi());
   a.notlar.push(...notlar, ...(eskime === null ? [] : [eskime]), ...(uyan.length === 0 ? [`resmî sayfa: ${BUTUN_LISTE[a.kaynak]}`] : []), ...kapsamNotu(a));
