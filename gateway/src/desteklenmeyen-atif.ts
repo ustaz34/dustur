@@ -7,12 +7,15 @@
 // İki kademe: bağlanan atıf SAYILIR (kesin). Dilbilgisinin tanımadığı yazım sessiz kalmasın diye, kurumun adıyla aynı cümlede «karar»/«içtihat» geçip o tür sayılmamışsa yalnız «anılıyor olabilir» denir (hafif):
 // sayı ve uyarı kodu yoktur.
 
-export type DesteklenmeyenTur = "rekabet" | "reklam" | "kvkk" | "spk" | "rtuk" | "tihek" | "tbb" | "hsk" | "bedk" | "kik" | "btk" | "seddk" | "bddk" | "epdk" | "kdk" | "aihm" | "aym" | "uyusmazlik" | "istinaf" | "sayistay" | "genelge";
+export type DesteklenmeyenTur = "rekabet" | "reklam" | "kvkk" | "spk" | "rtuk" | "tihek" | "tbb" | "hsk" | "bedk" | "kik" | "btk" | "seddk" | "bddk" | "epdk" | "kdk" | "aihm" | "aym" | "uyusmazlik" | "istinaf" | "sayistay" | "sayistay_kurul" | "genelge";
 
 type Imleyen = { tur: DesteklenmeyenTur; bas: number; son: number };
 
 /** «BAM» ve «BİM» yalnız daire ya da mahkeme sözüyle istinaftır («BİM A.Ş.» şirkettir). */
 const BAM_BIM = "(?<!\\p{L})(?:bam|bim)(?!\\p{L})(?=[’']?\\p{L}{0,4}[ ,]{0,2}(?:\\d{1,2}\\. ?)?(?:(?:hukuk|ceza|idari|vergi|dava) ){0,3}(?:daire|hd|cd|mahkeme))";
+/** «Sayıştay’ın», «Sayıştay Başkanlığı» ve ardındaki kurul adı. */
+const SAYISTAY_ARASI = "(?:[’']?[ıi]n)?(?: başkanlığı(?:[’']?n?[ıi]n)?)?";
+const SAYISTAY_KURULU = " (?:temyiz|genel|daireler) kurul";
 const KURUM_IMLERI: readonly (readonly [DesteklenmeyenTur, RegExp])[] = [
   ["rekabet", /rekabet (?:kurulu|kurumu)/gu],
   ["reklam", /reklam kurulu/gu],
@@ -33,7 +36,10 @@ const KURUM_IMLERI: readonly (readonly [DesteklenmeyenTur, RegExp])[] = [
   ["aym", /(?<!\p{L})aym(?!\p{L})|anayasa mahkemesi/gu],
   ["uyusmazlik", /uyuşmazlık mahkemesi/gu],
   ["istinaf", new RegExp(`bölge (?:adliye|idare) mahkemesi|${BAM_BIM}`, "gu")],
-  ["sayistay", /sayıştay/gu],
+  // Temyiz, Genel ve Daireler Kurulu kararları daire kararı aramasında yoktur.
+  ["sayistay", new RegExp(`sayıştay(?!${SAYISTAY_ARASI}${SAYISTAY_KURULU})`, "gu")],
+  // «5. Daire ve Temyiz Kurulu»: daire atfı yukarıdaki kalıpta da sayılır.
+  ["sayistay_kurul", new RegExp(`sayıştay${SAYISTAY_ARASI}(?: \\d{1,2}\\. ?daire(?:si)? ve)?${SAYISTAY_KURULU}(?:u(?:nun)?)?`, "gu")],
 ];
 const REKABET_NO = /(?<![\d/-])\d{2}-\d{1,3}\/\d{1,5}-\d{1,5}(?![\d/])/gu;
 const BASVURU_NO = /(?<!\p{L})(?:b\. ?no|başvuru (?:no|numarası))[ .:]{0,4}((?:19|20)\d{2}\/\d{1,7})(?![\d/])/gu;
@@ -91,7 +97,7 @@ const ORTAK_SOZ = /^(?:say(?:ı|ılı|ısı)|no|nolu|lu|numara(?:lı|sı)?|tarih
 const SONRA_SOZ = /^(?:karar(?!name)\p{L}{0,10}|başvuru\p{L}{0,6}|bülten\p{L}{0,4}|tarih\p{L}{0,6}|toplantı\p{L}{0,6}|b|kurul(?:u|unun)?|kurum(?:u|unun)?|üst|büyük|[,:-])$/u;
 /** Daire, bölüm ve genel kurul sözleri: yalnız mahkemelerin ve Sayıştayın numarasında. */
 const DAIRE_SOZU = /^(?:genel|bölüm(?:ü|ünün)?|birinci|ikinci|daire(?:si|sinin|leri)?|hukuk|ceza|idari|vergi|dava|temyiz|hd|cd|mahkemesi(?:nin)?|bireysel)$/u;
-const DAIRELILER: ReadonlySet<DesteklenmeyenTur> = new Set(["istinaf", "sayistay", "aym", "uyusmazlik", "aihm"]);
+const DAIRELILER: ReadonlySet<DesteklenmeyenTur> = new Set(["istinaf", "sayistay", "sayistay_kurul", "aym", "uyusmazlik", "aihm"]);
 
 const NUMARA_SIFATI = /^(?:sayılı|nolu|lu|numaralı|tarihli|günlü)$/u;
 
@@ -273,13 +279,13 @@ export function desteklenmeyenAtiflar(metin: string, atifNumaralari: ReadonlySet
 const TUR_ADLARI: Readonly<Record<DesteklenmeyenTur, string>> = {
   rekabet: "Rekabet Kurulu kararı", reklam: "Reklam Kurulu kararı", kvkk: "KVKK Kurulu kararı", spk: "SPK kararı", rtuk: "RTÜK kararı", tihek: "TİHEK kararı", tbb: "Barolar Birliği kararı", hsk: "HSK kararı",
   bedk: "Bilgi Edinme Kurulu kararı", kik: "Kamu İhale Kurulu kararı", btk: "BTK kararı", seddk: "SEDDK kararı", bddk: "BDDK kararı", epdk: "EPDK kararı", kdk: "Kamu Denetçiliği kararı", aihm: "AİHM kararı",
-  aym: "Anayasa Mahkemesi kararı", uyusmazlik: "Uyuşmazlık Mahkemesi kararı", istinaf: "istinaf kararı", sayistay: "Sayıştay kararı", genelge: "genelge",
+  aym: "Anayasa Mahkemesi kararı", uyusmazlik: "Uyuşmazlık Mahkemesi kararı", istinaf: "istinaf kararı", sayistay: "Sayıştay kararı", sayistay_kurul: "Sayıştay kurul kararı", genelge: "genelge",
 };
 
 /**
- * Hangi araçla bakılır. `kapali`: manifestin kapalı kaynakları; kurum açılınca listeden çıkar ve araç kendiliğinden önerilir. BDDK, EPDK, AİHM, Sayıştay ve Kamu Denetçiliği için kaynak hiç yoktur.
+ * Hangi araçla bakılır. `kapali`: manifestin kapalı kaynakları; kurum açılınca listeden çıkar ve araç kendiliğinden önerilir. BDDK, EPDK ve Kamu Denetçiliği için kaynak hiç yoktur; AİHM kaynağı açıksa `karar_ara` önerilir.
  */
-function araci(tur: DesteklenmeyenTur, uyusmazlikAcik: boolean, kapali: ReadonlySet<string>): string {
+function araci(tur: DesteklenmeyenTur, uyusmazlikAcik: boolean, kapali: ReadonlySet<string>, aihmAcik: boolean): string {
   const YOK = "bu araçlarda yok, kurumun kendi sitesinden denetleyin";
   if (kapali.has(tur)) return YOK;
   switch (tur) {
@@ -290,12 +296,14 @@ function araci(tur: DesteklenmeyenTur, uyusmazlikAcik: boolean, kapali: Readonly
     case "uyusmazlik":
       return uyusmazlikAcik ? 'karar_ara, mahkeme_duzeyi: ["uyusmazlik"]' : "bu araçlarda aranmaz";
     case "aihm":
-      return "bu araçlarda yok, HUDOC'tan denetleyin";
-    case "sayistay":
+      return aihmAcik ? 'karar_ara, mahkeme_duzeyi: ["aihm"]' : "bu araçlarda yok, HUDOC'tan denetleyin";
     case "bddk":
     case "epdk":
     case "kdk":
+    case "sayistay_kurul":
       return YOK;
+    case "sayistay":
+      return "kurum_karari_ara, kurum: sayistay; karar numarasıyla aranmaz: ilam numarasıyla («İlam No: 409») ya da konu sözüyle arayın";
     case "genelge":
       return 'Adalet Bakanlığı genelgesi kurum_karari_ara (kurum: cigm, higm); Cumhurbaşkanlığı genelgesi mevzuat_ara (tur: "genelge"); öbür kurumların genelgesi kurumun kendi sitesinde';
     default:
@@ -304,11 +312,11 @@ function araci(tur: DesteklenmeyenTur, uyusmazlikAcik: boolean, kapali: Readonly
 }
 
 /** Yanıtın notu; söylenecek bir şey yoksa `null`. Kesin kademenin sayısı alt sınırdır (tanınmayan yazım sayılmaz); hafif kademede sayı yazılmaz. */
-export function desteklenmeyenNotu({ turler, anilan }: Desteklenmeyen, uyusmazlikAcik: boolean, kapali: ReadonlySet<string>): string | null {
+export function desteklenmeyenNotu({ turler, anilan }: Desteklenmeyen, uyusmazlikAcik: boolean, kapali: ReadonlySet<string>, aihmAcik = false): string | null {
   const adlar = anilan.map((tur) => TUR_ADLARI[tur].replace(/ kararı$/u, ""));
-  const hafif = anilan.length === 0 ? null : `${adlar.join(", ")} kararı anılıyor olabilir; kunye_dogrula bunları denetlemez: ${anilan.map((tur, i) => `${adlar[i]}: ${araci(tur, uyusmazlikAcik, kapali)}`).join("; ")}`;
+  const hafif = anilan.length === 0 ? null : `${adlar.join(", ")} kararı anılıyor olabilir; kunye_dogrula bunları denetlemez: ${anilan.map((tur, i) => `${adlar[i]}: ${araci(tur, uyusmazlikAcik, kapali, aihmAcik)}`).join("; ")}`;
   if (turler.size === 0) return hafif === null ? null : `metinde ${hafif}`;
   const toplam = [...turler.values()].reduce((a, b) => a + b, 0);
-  const liste = [...turler].map(([tur, n]) => `${n} ${TUR_ADLARI[tur]} (${araci(tur, uyusmazlikAcik, kapali)})`).join("; ");
+  const liste = [...turler].map(([tur, n]) => `${n} ${TUR_ADLARI[tur]} (${araci(tur, uyusmazlikAcik, kapali, aihmAcik)})`).join("; ");
   return `metinde kunye_dogrula'nın doğrulamadığı en az ${toplam} atıf var, sonuçlarda yoklar: ${liste}. Doğrulanmamış sayın; bu, «yok» demek değildir${hafif === null ? "" : `. Ayrıca ${hafif}`}`;
 }

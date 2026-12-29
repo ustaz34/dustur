@@ -67,7 +67,7 @@ const KIMLIKLE_OKUNANLAR: ReadonlySet<string> = new Set(["mevzuat_metni", "madde
 /** `mevzuat_ara` yalnız bu alanlarla (numarayla) istenmişse saklanır; ad ya da içerik araması saklanmaz. */
 const NUMARA_ARAMASI: ReadonlySet<string> = new Set(["mevzuat_no", "turler", "sayfa", "boyut"]);
 /** Üç kurumda `ara` yalnız bu alanlarla (listenin bir sayfası) istenmişse saklanır; metin, başlık ya da numara araması saklanmaz. */
-const LISTE_SAYFASI: ReadonlySet<string> = new Set(["yil", "sayfa"]);
+const LISTE_SAYFASI: ReadonlySet<string> = new Set(["yil", "sayfa", "bolum"]);
 /** Üç kurumun listesini eksik göstermeyen uyarılar: sayfa listenin bir parçasıdır; aynı numarayı taşıyan satırların hepsi listededir. */
 const LISTE_UYARILARI: ReadonlySet<string> = new Set(["sonuc_tavani_kesildi", "eslesme_belirsiz"]);
 

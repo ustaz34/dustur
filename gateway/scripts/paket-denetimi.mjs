@@ -21,8 +21,9 @@ import { jsoncCoz } from "./yapilandirma-esitligi.mjs";
 const GATEWAY = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const KIB = 1024;
 
-/** Bayt. Aşılırsa önce büyüyen parçaya bakılır (`npm run paket-denetimi` listeler); sınır, büyüme gerekliyse ve Cloudflare'in bildirdiği açılış süresi rahatsa yükseltilir. */
-export const SINIRLAR = { toplam: 6_500 * KIB, betik: 3_200 * KIB, acilis: 1_900 * KIB };
+/** `toplam` 6.800 KiB: gövde resmi modülü (JBIG2/CCITT çözücüsü ≈130 KiB) ayrı yüklenir, açılışta derlenmez. */
+/** Bayt. Aşılırsa önce büyüyen parçaya bakılır (`npm run paket-denetimi` listeler); sınır, büyüme gerekliyse ve Cloudflare'in bildirdiği açılış süresi rahatsa yükseltilir. Betik 29 Aralık 2026'da 3.200 → 3.300 KiB (tur 34–36 kaynakları; Cloudflare'in bildirdiği açılış 228 ms, sınır 1 sn). */
+export const SINIRLAR = { toplam: 6_800 * KIB, betik: 3_300 * KIB, acilis: 1_900 * KIB };
 
 /** Pakete betik olarak girmemesi gerekenler ve onları dışarıda tutan ayar. */
 const GIRMEZ = [
@@ -30,7 +31,7 @@ const GIRMEZ = [
   [/(?:^|\/)node_modules\/((?:mimetext|mime-db)\/.*)$/, "wrangler.jsonc `alias`"],
   [/(?:^|\/)node_modules\/(zod\/v4\/locales\/(?!en\.js$).*)$/, "wrangler.jsonc `alias`"],
   [/^(src\/(?:uretilen\/(?:html-varliklari|kenar-basliklari(?:\.sikisik)?|konu-sozlugu|kurallar|manifestler|sapka-sozlugu|sureler)|doktrin\/dergiler|i-kokleri|kaynak\/(?:karar|reklam|spk|tihek)-sozluk|kucuk-kanun-nolari)\.json(?:\?raw)?)$/, "wrangler.jsonc `rules` ve `?raw`"],
-  [/((?:unpdf\/dist|^src\/uretilen)\/pdfjs\.mjs|^src\/(?:karsi-tez\/bolum\.ts|kaynak\/sema\.ts|(?:yeni-protokol|yetenekler)\.ts|araclar\/(?:tarihce|mevzuat-takip)-govde\.ts|uretilen\/(?:govde-semasi|isci-dogrulayici|konu-yeri|tarihce|yeni-protokol|yetenekler)\.mjs)|^yetenekler\/.*\.md(?:\?raw)?)$/, "wrangler.jsonc `build`, `find_additional_modules` ve `alias`"],
+  [/((?:unpdf\/dist|^src\/uretilen)\/pdfjs\.mjs|^src\/(?:karsi-tez\/bolum\.ts|kaynak\/sema\.ts|(?:yeni-protokol|yetenekler)\.ts|araclar\/(?:tarihce|mevzuat-takip)-govde\.ts|uretilen\/(?:govde-semasi|isci-dogrulayici|konu-yeri|resim|tarihce|yeni-protokol|yetenekler)\.mjs|kaynak\/govde-resmi\.ts)|^yetenekler\/.*\.md(?:\?raw)?)$/, "wrangler.jsonc `build`, `find_additional_modules` ve `alias`"],
 ];
 
 /**
@@ -97,6 +98,7 @@ const sirala = (d) => (Array.isArray(d) ? d.map(sirala) : d !== null && typeof d
 
 /** Her çağrı betikten ayrılmış bir modülü yükletir: `sureler` + `kurallar`, `kurallar`, `konu-sozlugu` + `kenar-basliklari` + `sapka-sozlugu`, PDF.js, `html-varliklari`, `konu-yeri`; kaynağa giden her çağrı `govde-semasi`ni. `beklenen` yanıt metninde geçmelidir. */
 const CAGRILAR = [
+  ["mevzuat_getir", { tr_uri: "tr://rg/2025-12-26/1" }, '"mimeType":"image/png"'], // JBIG2 çözücüsü (ayrı modül) workerd'de
   ["hesapla", { sure: "cayma", baslangic: "2026-12-01" }, '"durum":"sonuc_var"'],
   ["uyum_kontrol", { profil: {} }, '"durum":"'],
   ["mevzuat_ara", { ifade: "kira tespit" }, "Kira bedeli / "],
@@ -190,6 +192,7 @@ async function calistir(moduller) {
   const ayar = jsoncCoz(readFileSync(join(GATEWAY, "wrangler.jsonc"), "utf-8"));
   const { PDF_ORNEKLERI } = await import("../test/kaynak/altin/pdf-ornek.ts");
   const pdf = PDF_ORNEKLERI.find((o) => o.sonuc.tur === "metin").base64;
+  const { JBIG2_RESMI, resimliKarar } = await import("../test/kaynak/pdf-kur.ts");
   const adres = "https://paket.test/mcp";
   const anahtar = "yalniz-paket-denetiminde-gecerli-sahte-anahtar";
   const icerikler = { "paket-denetimi-giris.js": girisModulu(ayar.durable_objects.bindings.map((b) => b.class_name)), "paket-denetimi-iz.js": IZ_MODULU, ...Object.fromEntries(moduller.map((m) => [m.ad, m.icerik.toString("utf-8")])), "index.js": betik };
@@ -206,6 +209,11 @@ async function calistir(moduller) {
       r2Buckets: ayar.r2_buckets.map((b) => b.binding),
       d1Databases: ayar.d1_databases.map((b) => b.binding),
       outboundService: async (istek) => {
+        if (istek.url.startsWith("https://www.resmigazete.gov.tr/")) {
+          return istek.url.endsWith(".pdf")
+            ? new Response(resimliKarar([JBIG2_RESMI]), { headers: { "content-type": "application/pdf" } })
+            : new Response('<html><body><p><a href="20251226-1.pdf">Karar</a></p></body></html>', { headers: { "content-type": "text/html" } });
+        }
         const belge = async () => ((await istek.json()).data?.documentId === "3" ? { content: HTML_KARARI, mimeType: "text/html" } : { content: pdf, mimeType: "application/pdf" });
         const data = istek.url.endsWith("/getDocumentContent") ? await belge() : istek.url.endsWith("/emsal-karar/searchDocuments") ? KARAR_ARAMASI : { mevzuatList: [], total: 0 };
         return Response.json({ data, metadata: { FMTY: "SUCCESS" } });
@@ -229,7 +237,7 @@ async function calistir(moduller) {
     }
     for (const [ad, girdi, beklenen] of CAGRILAR) {
       const yanit = await istemci.callTool({ name: ad, arguments: girdi });
-      if (yanit.isError === true || !JSON.stringify(yanit.structuredContent ?? JSON.parse(yanit.content[0].text)).includes(beklenen)) sorunlar.push(`paketlenmiş kapıda ${ad} beklenen yanıtı vermedi: ${JSON.stringify(yanit.content).slice(0, 400)}`);
+      if (yanit.isError === true || !JSON.stringify([yanit.structuredContent ?? JSON.parse(yanit.content[0].text), yanit.content.slice(1)]).includes(beklenen)) sorunlar.push(`paketlenmiş kapıda ${ad} beklenen yanıtı vermedi: ${JSON.stringify(yanit.content).slice(0, 400)}`);
     }
     if (!(await katmanCalisti())) sorunlar.push(`kaynak katmanının izi (${KATMAN_IZI}) çağrılardan sonra da yok: açılış denetimi boşa düştü, güncellenmeli`);
     return [...sorunlar, ...(await yeniProtokolSorunlari((govde) => mf.dispatchFetch(adres, { method: "POST", headers: { ...YENI_BASLIKLAR, authorization: `Bearer ${anahtar}`, "mcp-method": govde.method }, body: JSON.stringify(govde) }), tools))];

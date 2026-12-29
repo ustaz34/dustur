@@ -249,7 +249,9 @@ describe("sunucu yönergesi: şemaların sınayamadığı sözler", () => {
     const duzeyler = (diziler.match(/\[[^\]]*\]/gu) ?? []).map((dizi) => JSON.parse(dizi) as string[]);
     for (const mahkeme_duzeyi of duzeyler) expect(KararAraGirdisi.safeParse({ metin: "kira", mahkeme_duzeyi }).success, JSON.stringify(mahkeme_duzeyi)).toBe(true);
     expect(VARSAYILAN_DUZEYLER).toEqual(["yuksek_yargi"]);
-    expect([...VARSAYILAN_DUZEYLER, ...duzeyler.flat()].sort()).toEqual(MAHKEME_DUZEYLERI.filter((d) => durum === "aktif" || d !== "uyusmazlik").sort());
+    // AİHM mahkeme cümlesinin dışında, kendi sözüyle yazılır (`AIHM_SOZU.yonerge`).
+    expect(sunucuYonergesi(m)).toContain('AİHM (insan hakları): ["aihm"].');
+    expect([...VARSAYILAN_DUZEYLER, ...duzeyler.flat(), "aihm"].sort()).toEqual(MAHKEME_DUZEYLERI.filter((d) => durum === "aktif" || d !== "uyusmazlik").sort());
   });
 });
 

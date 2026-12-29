@@ -14,7 +14,7 @@ Adres, bir kaydı kaynaktan bağımsız tanımlar. `kimlik` kaynağa özgüdür 
 | Tür | Biçim |
 |---|---|
 | Kanun | `tr://kanun/<no>[/[<önek>-]m<madde>[/f<fıkra>[/b-<bent>]]]` |
-| Resmî Gazete | `tr://rg/<YYYY-AA-GG>[/M<n>]/<sira>[/b<k>]` |
+| Resmî Gazete | `tr://rg/<YYYY-AA-GG>[/M<n>]/<sira>[/ek<e>][/b<k>]` |
 | Yargıtay | `tr://yargitay/<daire-slug>/<esasYil>-<esasNo>/<kararYil>-<kararNo>` |
 | Danıştay | `tr://danistay/<daire-slug>/<esasYil>-<esasNo>/<kararYil>-<kararNo>` |
 | Anayasa Mahkemesi | `tr://aym/<norm\|bireysel>/<yil>-<no>` |
@@ -30,6 +30,7 @@ Alanlar:
 - `<YYYY-AA-GG>`: takvimde var olan bir gündür; ay ve gün iki hanelidir. Yıl `0001`–`9999` aralığındadır: `0000` bilerek reddedilir (ABNF'teki `yil` buna izin verse de; Python `date` aralığı).
 - `/M<n>`: mükerrer sayı numarası (`n ≥ 1`). Büyük `M` kullanılır. Mükerrer değilse bu parça yazılmaz. `M0` bilerek reddedilir (ABNF'teki `sayi` `0`'a izin verse de).
 - `<sira>`: Resmî Gazete'deki kalem sırası. PDF kaleminde `sira = 0` olur.
+- `/ek<e>`: kalemin ek dosyası (`e` 1–999, başında sıfır yoktur). Kaynakta kalemin adresine `-<e>` eklenmiş dosyadır (`…/20251226-3-1.pdf`, o yoksa `.htm`). Kalem metninin notu eklerin adreslerini söyler. Arşivde ayrı belge değildir.
 - `/b<k>`: tek okumaya sığmayan uzun kalemin `k`. bölümüdür (`k ≥ 2`, başında sıfır yoktur). Kaydın adresi değil OKUMA adresidir: kalemin kanonik adresi hep bölümsüzdür, ilk bölüm de o adresten okunur (`b1` bilerek reddedilir). Künyenin `tr_uri`si ve arşivdeki belge kimliği bölüm taşımaz. Sıradaki bölümün adresini yanıt verir: künyenin `sonraki_bolum` alanı ve not; son bölümde alan yoktur. Bölüm, çok uzun paragraf dışında, paragraf başında başlar; kaynaktaki metin değişmedikçe sınırlar da değişmez.
 - `<bent>`: bent harfi ya da numarasıdır; `b-` önekinden sonra yazılır ve slug kuralıyla üretilir (küçük harf, Türkçe karakterler ASCII'ye katlanır). Slug kuralı gereği `-` içerebilir (`b-a-1`); kenarlarında ve art arda `-` bulunmaz.
 - `<daire-slug>`, `<mahkeme-slug>`: aşağıdaki slug kuralıyla üretilir. Boş olamaz.
@@ -46,7 +47,8 @@ tr-uri   = "tr://" ( kanun / mevzuat / rg / yuksek / aym / alt-derece / kurul )
 kanun    = "kanun/" sayi [ "/" [ onek "-" ] "m" madde [ "/f" sayi [ "/b-" bent ] ] ]
 mevzuat  = ( "yonetmelik" / "teblig" / "cbk" / "khk" / "mulga" ) "/" sayi [ "/" [ onek "-" ] "m" madde ]    ; Aşama 3 (Task 6; mulga: F5)
 kurul    = "kurul/" slug "/" slug                                              ; Aşama 2 (ayrılmış)
-rg       = "rg/" tarih [ "/M" sayi ] "/" sayi [ "/b" bolum ]
+rg       = "rg/" tarih [ "/M" sayi ] "/" sayi [ "/ek" ek ] [ "/b" bolum ]
+ek       = %x31-39 0*2DIGIT               ; 1–999
 yuksek   = ( "yargitay" / "danistay" ) "/" slug "/" numara "/" numara
 alt-derece = ( "yerel" / "istinaf" ) "/" slug "/" numara "/" numara
 aym      = "aym/" ( "norm" / "bireysel" ) "/" numara
@@ -76,6 +78,7 @@ tr://kanun/193/mukerrer-m20-b
 tr://rg/2023-05-08/M1/1
 tr://rg/2026-12-18/0
 tr://rg/2026-12-10/1/b2
+tr://rg/2025-12-26/3/ek1
 tr://yargitay/9-hukuk-dairesi/2026-6327/2026-10989
 tr://danistay/10-daire/2024-1500/2025-300
 tr://aym/bireysel/2019-12345

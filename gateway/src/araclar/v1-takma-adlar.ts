@@ -21,7 +21,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
-import { girdiDogrula, KararAraGirdisi, LISTE_AZAMI, saatAl, type FederasyonBaglami, numaraSemasi } from "../federasyon";
+import { esasSemasi, girdiDogrula, KararAraGirdisi, LISTE_AZAMI, saatAl, type FederasyonBaglami, numaraSemasi } from "../federasyon";
 import { Nereden } from "../nereden";
 import { Zarf } from "../zarf";
 import type { AracBaglami } from "./baglam";
@@ -36,7 +36,7 @@ const AMA = KararAraGirdisi.shape;
 /** Ortak sınırlar `karar_ara` şemasından alınır (tek doğruluk kaynağı). */
 const IctihatAlanlari = {
   metin: AMA.metin.describe(KARAR_ARA_ACIKLAMALARI["metin"]!),
-  esas_no: AMA.esas_no.describe(KARAR_ARA_ACIKLAMALARI["esas_no"]!),
+  esas_no: esasSemasi(false).optional().describe(KARAR_ARA_ACIKLAMALARI["esas_no"]!),
   karar_no: AMA.karar_no.describe(KARAR_ARA_ACIKLAMALARI["karar_no"]!),
   daire: AMA.daire.describe(KARAR_ARA_ACIKLAMALARI["daire"]!),
   tarih_bas: AMA.tarih_bas.describe(KARAR_ARA_ACIKLAMALARI["tarih_bas"]!),

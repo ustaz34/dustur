@@ -83,6 +83,7 @@ export class TlsKoprusu extends DurableObject<Env> {
     try {
       await this.hazirla();
     } catch {
+      this.hataGunlugu("hazir_degil", "container_hazir_degil", null);
       return koprUHatasi("hazir_degil", "container_hazir_degil");
     }
     const url = new URL(istek.url);
@@ -90,7 +91,20 @@ export class TlsKoprusu extends DurableObject<Env> {
     url.host = "container";
     const iletilen = new Request(url, istek);
     iletilen.headers.delete("host");
-    return this.isinmaYaniti(await this.ctx.container!.getTcpPort(PORT).fetch(iletilen));
+    const yanit = await this.isinmaYaniti(await this.ctx.container!.getTcpPort(PORT).fetch(iletilen));
+    if (yanit.status !== 200) {
+      const govde = (await yanit.clone().json().catch(() => null)) as { hata?: unknown; ayrinti?: unknown } | null;
+      // Isınma kendi satırını yazdı (`kopru_isinma`).
+      if (govde?.hata !== "isinma") this.hataGunlugu(govde?.hata, govde?.ayrinti, yanit.headers.get("x-kopru-konum"));
+    }
+    return yanit;
+  }
+
+  /** Başarısız istek başına tek satır (`wrangler tail`). Yalnız kısa kodlar yazılır: adres, IP, sorgu giremez. */
+  private hataGunlugu(kod: unknown, ayrinti: unknown, konum: string | null): void {
+    const kisa = (d: unknown): string | null => (typeof d === "string" && /^[A-Za-z0-9_/-]{1,64}$/.test(d) ? d : null);
+    const ayaktaMs = this.baslatildiMs === undefined ? null : Date.now() - this.baslatildiMs;
+    console.log(JSON.stringify({ olay: "kopru_hata", kod: kisa(kod), ayrinti: kisa(ayrinti), ayakta_ms: ayaktaMs, konum: kisa(konum) }));
   }
 
   /**

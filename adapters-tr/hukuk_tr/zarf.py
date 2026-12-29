@@ -404,7 +404,7 @@ class _ArsivAlanlari(_Taban):
         """Boş (None) arşiv alanları çıktıya YAZILMAZ: bu alanlar şemada isteğe bağlıdır ve Python adaptörleri onları hiç doldurmaz.
         Yazılsaydı her künye çıktısı altı `null` taşırdı (mevcut sabit çıktılar ve `additionalProperties: false` olan gömülü künyeler bozulurdu). Dolu alan yazılır."""
         veri = isleyici(self)
-        for ad in ("kaynak_kolu", "alinma_zamani", "arsiv_skoru", "tamlik", "resmi_link_turu", "dogrulama_kaynagi", "eslesen_maddeler", "eslesen_bolumler", "sonraki_bolum"):
+        for ad in ("kaynak_kolu", "alinma_zamani", "arsiv_skoru", "tamlik", "resmi_link_turu", "dogrulama_kaynagi", "eslesen_maddeler", "eslesen_bolumler", "sonraki_bolum", "aihm"):
             if veri.get(ad, 0) is None:
                 del veri[ad]
         return veri
@@ -428,6 +428,21 @@ class AltMahkeme(_Taban):
     karar_no: str | None = None
 
 
+class AihmBilgisi(_Taban):
+    """AİHM (HUDOC) kararının ek künyesi; yazmayan alan None."""
+
+    dava_adi: str
+    basvuru_nolari: list[str]
+    belge_turu: str | None
+    karar_veren: str | None
+    maddeler: list[str] | None
+    sonuc: list[str] | None
+    onem: Annotated[int, Field(ge=1)] | None
+    dil: str | None
+    ceviren: str | None
+    ecli: str | None
+
+
 class Kunye(_ArsivAlanlari, _Ayrilmis):
     """Karar künyesi (`tip: "karar"`)."""
 
@@ -445,6 +460,7 @@ class Kunye(_ArsivAlanlari, _Ayrilmis):
     ilk_derece_kaynagi: Literal[*ILK_DERECE_KAYNAKLARI] | None = None
     alt_mahkeme: AltMahkeme | None = None
     es_kimlikler: list[str] = Field(default_factory=list)
+    aihm: AihmBilgisi | None = None
 
 
 class EslesenMadde(_Taban):

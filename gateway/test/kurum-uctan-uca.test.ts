@@ -815,8 +815,9 @@ describe("resimli belge", () => {
 
 // --- ikinci dilim (Tur 17) -----------------------------------------------------------------------------------------------------
 
-type YeniKurum = Exclude<ListeKurumu, (typeof ILK_DILIM)[number]>;
-const YENILER = LISTE_KURUMLARI.filter((k): k is YeniKurum => !(ILK_DILIM as readonly string[]).includes(k));
+/** `tcmb` (bölümlü sayfa, kendi araması) ve `sayistay` (liste iki istekle okunur, kimliği satır numarasıdır) burada yoktur: `kaynak/kurumlar/{tcmb,sayistay}.test.ts`. */
+type YeniKurum = Exclude<ListeKurumu, (typeof ILK_DILIM)[number] | "tcmb" | "sayistay">;
+const YENILER = LISTE_KURUMLARI.filter((k): k is YeniKurum => !(ILK_DILIM as readonly string[]).includes(k) && k !== "tcmb" && k !== "sayistay");
 
 describe("ikinci dilim: bütün kurumlar etkin sayılınca", () => {
   const satir = (href: string, onceki: string, metin: string): string => `<li>${onceki} <a href="${href}">${metin}</a></li>`;
@@ -842,6 +843,7 @@ describe("ikinci dilim: bütün kurumlar etkin sayılınca", () => {
   const emirSatiri = (no: string, konu: string): string => `<tr><td>${no}</td> <td>15.05.2026 - 123</td> <td><a href="/kurumlar/ornek/${no.replace("/", "_")}.pdf">${konu}</a></td></tr>`;
   const emirKutusu = (dosya: string, ad: string): string => `<a href="/kurumlar/ornek/${dosya}.pdf"><div class="title">${ad}</div></a>`;
   const LISTELER: Record<YeniKurum, readonly string[]> = {
+    btk: [],
     rtuk: [rtukSatiri(5, "Örnek Kanal hakkında şiddet içeriği kararı"), rtukSatiri(6, "Deneme TV hakkında reklam süresi kararı")],
     tbb: [tbbSatiri("2026/11", "2026/907", "Örnek ücret uyuşmazlığı"), tbbSatiri("2026/115", "2026/40", "Örnek özen yükümlülüğü")],
     hsk: [satir("/Eklentiler/202610081201ornek-ilke-karari.pdf", "", "Hâkim Adaylarının Stajı Hakkında İlke Kararı"), satir("/Eklentiler/202610081201deneme-ilke-karari.pdf", "", "Nakil Esasları Hakkında İlke Kararı"), satir("/Eklentiler/202610081202duyuru.pdf", "", "Örnek Kararname")].map((s) => `<div class=icicerik>${s}<div class=temizle></div></div>`),
@@ -863,6 +865,10 @@ describe("ikinci dilim: bütün kurumlar etkin sayılınca", () => {
     mersinvalilik: [emirSatiri("2026/2", "Örnek Alanlara Giriş Yasağı"), emirSatiri("2025/4", "Örnek Yerlerde Satış")],
     giresunvalilik: [emirKutusu("emir4", "Genel Emir (Örnek Yerlerde Satış) - 2026/04"), emirKutusu("emir3", "Genel Emir (Örnek Avlanma) - 2026/03")],
   };
+  LISTELER.btk = ["2026/DK-YED/289|Örnek numara taşıma kararı|1", "2026/İK-THD/04|Örnek tüketici hakları kararı|2"].map((s) => {
+    const [no, konu, n] = s.split("|");
+    return `<h3>${konu}</h3><span>Karar tarihi ve no</span><span>08.10.2026 - ${no}</span><a href="https://www.btk.gov.tr/s3/web-btk-site/00000000-0000-4000-8000-000000000000/2026/10/00000000-0000-4000-8000-00000000000${n}.pdf">İndir</a>`;
+  });
   const KGK_KIMLIGI = `kgk:b${dosyaKimligi("https://www.kgk.gov.tr/Portalv2Uploads/files/Duyurular/v2/ornek.pdf")}`;
   /** TBB'nin metni bölümlerinden süzülür: bölümsüz sayfanın metni verilmez, sözlükte olmayan söz gizlenir. */
   const TBB_BOLUMLERI = ["Konu : Ücret uyuşmazlığı", "Gereği düşünüldü:"];
@@ -880,6 +886,7 @@ describe("ikinci dilim: bütün kurumlar etkin sayılınca", () => {
     yuksekogretim: { kimlik: "yuksekogretim:b0123456789abc", no: "yuksekogretim:b0123456789abc", konu: "yatay geçiş", metin: ["USUL VE ESASLAR"] },
     tihek: { kimlik: "tihek:2026-95", no: "2026/95", konu: "engellilik temelinde", metin: ["Karar Numarası : 2026/95", "I. BAŞVURU KONUSU", "1. Başvuru, ayrımcılık yasağına ilişkindir.", "II. DEĞERLENDİRME VE GEREKÇE", "2. Başvuru incelenmiştir.", "III. KARAR"] },
     kgk: { kimlik: KGK_KIMLIGI, no: KGK_KIMLIGI, konu: "şeffaflık raporu", metin: ["DUYURU"] },
+    btk: { kimlik: "btk:2026-dk-yed-289", no: "2026/DK-YED/289", konu: "numara taşıma", metin: ["KURUL KARARI", "Karar Sayısı : 2026/DK-YED/289"] },
     bedk: { kimlik: "bedk:b20260101101112999", no: "bedk:b20260101101112999", konu: "örnek kanun", toplam: 1 },
     bursabelediye: { kimlik: "bursabelediye:İ00.Y.001", no: "i00.y.001", konu: "Bursa itfaiye yönetmeliği", metin: ["YÖNETMELİK"] },
     kayseribelediye: adli("kayseribelediye", "https://kayseri.bel.tr/uploads/yonetmelikler/itfaiye_2023.pdf", "Kayseri itfaiye yönetmeliği"),
@@ -901,6 +908,7 @@ describe("ikinci dilim: bütün kurumlar etkin sayılınca", () => {
     const form = new URLSearchParams(yontem === "POST" ? new TextDecoder().decode(govde!) : url.search);
     const gecen = (soz: string): readonly string[] => LISTELER[kurum].filter((s) => s.toLocaleLowerCase("tr").includes(soz.toLocaleLowerCase("tr")));
     if (kurum === "tbb") return gecen(form.get("arama") ?? "");
+    if (kurum === "btk") return gecen(form.get("search") ?? "");
     if (kurum === "tihek") return gecen(form.get("kelime") ?? "");
     if (yontem !== "POST") return LISTELER[kurum];
     const [toplanti = "", karar = form.get("KararNo") ?? ""] = (form.get("ToplantiNo") ?? "").split("-");

@@ -1,10 +1,10 @@
 // `karar_ara` süzgeç sabitleri: federasyon (`federasyon.ts`: girdi şeması, yönlendirme) ve arşiv kolu (`arsiv/karar-kolu.ts`: sonuç süzgeci) AYNI kümeleri kullanır.
 // Tek kaynak burasıdır (Görev 12a düzeltme turu 1, M4); iki modülde kopya tutulmaz.
 
-export const MAHKEME_DUZEYLERI = ["ilk_derece", "istinaf", "yuksek_yargi", "anayasa", "uyusmazlik"] as const;
+export const MAHKEME_DUZEYLERI = ["ilk_derece", "istinaf", "yuksek_yargi", "anayasa", "uyusmazlik", "aihm"] as const;
 export type MahkemeDuzeyi = (typeof MAHKEME_DUZEYLERI)[number];
 /** Tek mahkemenin düzeyleri: kararları hukuk, ceza, idare diye ayrılmaz. `alan` süzgeci bunlara uygulanmaz, yazılsa da sorgulanırlar. */
-export const ALANSIZ_DUZEYLER: readonly MahkemeDuzeyi[] = ["anayasa", "uyusmazlik"];
+export const ALANSIZ_DUZEYLER: readonly MahkemeDuzeyi[] = ["anayasa", "uyusmazlik", "aihm"];
 export const ALANLAR = ["hukuk", "ceza", "idare"] as const;
 /**
  * `mahkeme_duzeyi` verilmezse yalnız yüksek yargı (Yargıtay ve Danıştay) aranır (22 Aralık 2026): Bedesten sonuçları yalnız karar tarihine göre sıralar, ilk derece ve istinaf kararları ilk sayfaları doldurup içtihadı gizliyordu.
@@ -35,7 +35,16 @@ const UYUSMAZLIK_SOZLERI: readonly Readonly<Record<UyusmazlikHali, string>>[] = 
   // Yönergede yer kalmadı (2.048 karakter): metnin verilmediğini alanın açıklaması ve yanıtın notu söyler.
   { acik: ', ["anayasa"] ya da ["uyusmazlik"]', yalniz_kunye: ', ["anayasa"] ya da ["uyusmazlik"]', kapali: ' ya da ["anayasa"]' },
 ];
+/** AİHM'i (`sources/hudoc.yaml`) anan sözler; kaynak etkin değilken metinlerden çıkarılır. */
+export const AIHM_SOZU = {
+  yonerge: ' AİHM (insan hakları): ["aihm"].',
+  ara: "AİHM (insan hakları, ifade özgürlüğü, adil yargılanma, mülkiyet) mahkeme_duzeyi aihm ile istenir. ",
+  duzey: " aihm: AİHM (insan hakları, ifade özgürlüğü, adil yargılanma, mülkiyet); yalnız bu düzeyle esas_no başvuru numarasıdır (61496/08), Türkçe metin yoksa İngilizce/Fransızca gelir.",
+  getir: "AİHM kararı da okunur (canlı). ",
+  kimlik: " AİHM: hudoc:<itemid>, itemid ya da HUDOC adresi.",
+} as const;
+export const aihmEtkinMi = (m: DurumluManifestler): boolean => (m.kaynaklar as Record<string, { durum: string } | undefined>)["hudoc"]?.durum === "aktif";
 export function duzeyMetni(m: DurumluManifestler, metin: string): string {
   const hal = uyusmazlikHali(m);
-  return UYUSMAZLIK_SOZLERI.reduce((s, soz) => s.replace(soz.acik, soz[hal]), metin);
+  return UYUSMAZLIK_SOZLERI.reduce((s, soz) => s.replace(soz.acik, soz[hal]), aihmEtkinMi(m) ? metin : Object.values(AIHM_SOZU).reduce((s, soz) => s.replace(soz, ""), metin));
 }

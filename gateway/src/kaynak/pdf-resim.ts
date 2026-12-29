@@ -28,7 +28,7 @@ export type IslemKodlari = Readonly<Record<string, number>>;
 /** Belge açılırken PDF.js'e verilir (`maxImageSize`): bu kadar pikselden küçük resim (zemin boyayan tek piksel, küçük simge) yazı taşıyamaz, sayılmaz. */
 export const RESIM_ALT_SINIRI_PIKSEL = 64 * 64;
 /** Sayfada boşluk dışında bundan az harf varsa «az metin». Dolu bir Resmî Gazete sayfası ≈ 2.900, A4 ≈ 3.800 harf taşır. */
-const AZ_METIN_HARF = 1_000;
+export const AZ_METIN_HARF = 1_000;
 /** Resimlerin sayfada kapladığı pay (tarama). */
 const KAPLAMA_PAYI = 0.25;
 /** Sütun enindeki resim: sayfa enine oranı, en az yüksekliği (sayfa yüksekliğine oranı) ve sayılmayan üst/alt şerit. */
@@ -75,16 +75,16 @@ export function dosemeleriKapat(b: Uint8Array): void {
   }
 }
 
-type Matris = readonly number[];
+export type Matris = readonly number[];
 /** PDF `cm`: önce `ic`, sonra `dis`. */
-function carp([a, b, c, d, e, f]: Matris, ic: ArrayLike<number>): Matris {
+export function carp([a, b, c, d, e, f]: Matris, ic: ArrayLike<number>): Matris {
   const [a2, b2, c2, d2, e2, f2] = Array.from(ic) as [number, number, number, number, number, number];
   return [a! * a2 + c! * b2, b! * a2 + d! * b2, a! * c2 + c! * d2, b! * c2 + d! * d2, a! * e2 + c! * f2 + e!, b! * e2 + d! * f2 + f!];
 }
 
 type Kutu = { sol: number; ust: number; sag: number; alt: number };
 /** Birim karenin (resmin çizildiği yer) sayfadaki kutusu; sayfanın dışına taşan yanı kesilir. */
-function kareninKutusu([a, b, c, d, e, f]: Matris, en: number, boy: number): Kutu {
+export function kareninKutusu([a, b, c, d, e, f]: Matris, en: number, boy: number): Kutu {
   const x = [e!, a! + e!, c! + e!, a! + c! + e!];
   const y = [f!, b! + f!, d! + f!, b! + d! + f!];
   return { sol: Math.max(0, Math.min(...x)), ust: Math.max(0, Math.min(...y)), sag: Math.min(en, Math.max(...x)), alt: Math.min(boy, Math.max(...y)) };
@@ -105,10 +105,10 @@ const CIZEN_ISLEMLER = [
   "paintSolidColorImageMask",
 ] as const;
 
-type IslemParcasi = { fnArray: ArrayLike<number>; argsArray: ArrayLike<unknown> };
+export type IslemParcasi = { fnArray: ArrayLike<number>; argsArray: ArrayLike<unknown> };
 
 /** Atlanan resimlerin yerleri: `cm`den (ya da formun `Matrix`inden) sonra, etkisi bitene kadar hiçbir şey çizilmemiştir. Liste parça parça verilir (`isle`). `ilk`: sayfanın görünen hâline (kırpılmış, döndürülmüş) götüren dönüşüm. */
-function atlananResimler(ops: IslemKodlari, ilk: Matris): { isle: (parca: IslemParcasi) => void; yerler: () => Matris[] } {
+export function atlananResimler(ops: IslemKodlari, ilk: Matris): { isle: (parca: IslemParcasi) => void; yerler: () => Matris[] } {
   const cizen = new Set(CIZEN_ISLEMLER.map((ad) => ops[ad]));
   const yerler: Matris[] = [];
   const yigin: Matris[] = [];
@@ -210,7 +210,7 @@ export type IsciKapisi = { postMessage(ileti: unknown, aktarilan?: unknown): voi
  * Alıcının boş yeri (`desiredSize`) sınırsız bildirilir: boş parçalara geri basınç gerekmez. Bildirilmeseydi işçi her parçada «yer açıldı» sözü kurardı; kesilen döngü o sözü beklemez, belge kapanınca söz sahipsiz
  * reddedilirdi (`AbortException`).
  */
-function parcalariDinle(kapi: IsciKapisi, gor: (parca: IslemParcasi) => void): void {
+export function parcalariDinle(kapi: IsciKapisi, gor: (parca: IslemParcasi) => void): void {
   const gonder = kapi.postMessage;
   kapi.postMessage = (ileti, aktarilan) => {
     const { chunk, desiredSize } = ileti as { chunk?: Partial<IslemParcasi>; desiredSize?: number };

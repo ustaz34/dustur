@@ -1546,3 +1546,31 @@ describe("kalanlar", () => {
     expect([...tamlar].sort()).toEqual([...YEDI.map((_, i) => `a${i + 1}`), ..."123456".split("").map((n) => `k${n}`)].sort()); // her iş bir kez
   });
 });
+
+describe("açılamayan belge yalnız kendi satırında (tur 36)", () => {
+  const rg = [{ ad: "g1", tr_uri: "tr://rg/2026-12-28/0" }, { ad: "g2", tr_uri: "tr://rg/2026-12-28/3" }];
+  const SOZ = "GEÇERSİZ (Resmî Gazete toplu açılmaz; mevzuat_getir ile tek tek okuyun)";
+
+  test("yanındaki geçerli iş koşar", async () => {
+    const z = await kos(kur(), { belgeler: [...rg, { ad: "m", tr_uri: "tr://kanun/6098/m344" }] });
+    expect(dokumu(z)).toContain(`g1, g2: ${SOZ}`);
+    expect(z.belgeler).toHaveLength(1);
+  });
+
+  test("yalnız Resmî Gazete belgeleri yazılsa da çağrı düşmez", async () => {
+    const d = kur();
+    const z = await kos(d, { belgeler: rg });
+    expect(z.dokum).toMatchObject({ istenen: 2, gecersiz: 2 });
+    expect(dokumu(z)).toContain(SOZ);
+    expect(d.bekci.giden).toHaveLength(0);
+    expect(z.durum).not.toBe("sonuc_yok");
+  });
+});
+
+describe("yalnız Resmî Gazete belgesinin durumu (inceleme M2)", () => {
+  test("kaynak bozuk demez, yapılacak işi söyler", async () => {
+    const z = await kos(kur(), { belgeler: [{ ad: "g1", tr_uri: "tr://rg/2026-12-28/0" }] });
+    expect(z).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "kaynak_aktif_degil" });
+    expect(z.sorgu_yorumu.notlar.join(" ")).toContain("mevzuat_getir(tr_uri) ile tek tek okuyun");
+  });
+});

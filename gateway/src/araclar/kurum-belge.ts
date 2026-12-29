@@ -39,6 +39,7 @@ import { bultenGetirZarfi, metniVerilmediMi, numaraNotlari } from "./bulten-geti
 import { kararGetirZarfi } from "./karar";
 import { bolumSuz, durakMi, tekHarfNotu } from "./konu-terimleri";
 import type { KurumKarariAraGirdisi, KurumKarariGetirGirdisi } from "./kurum-karari";
+import type { KisaSozYolu } from "./kurum-liste";
 import {
   aramaZarfi,
   bos,
@@ -485,9 +486,9 @@ function spkSorunlari(g: KurumKarariAraGirdisi): string[] {
 }
 
 /** `kurum_karari_ara`; kurumun bağlı olduğunu çağıran bilir (`listeKurumuAktifMi`). `sureYetmedi`: süre kalmadığı için bakılmayan yer var. `kapsam`: bültenlerde konu aramasında ve eşleşme olmadan verilen kısa listede. Geçersiz girdi `GirdiHatasi` fırlatır. */
-export async function kurumBelgeAra(baglam: AracBaglami, g: KurumKarariAraGirdisi, kurum: ListeKurumu): Promise<{ zarf: Zarf; sureYetmedi: boolean; kapsam?: KonuKapsami }> {
+export async function kurumBelgeAra(baglam: AracBaglami, g: KurumKarariAraGirdisi, kurum: ListeKurumu, kisaSoz?: KisaSozYolu): Promise<{ zarf: Zarf; sureYetmedi: boolean; kapsam?: KonuKapsami }> {
   const ayar = listeAyari(kurum, baglam.manifestler)!;
-  if (kurum !== "rekabet" && !bultenKurumuMu(kurum)) return listeKurumuAra(baglam, g, kurum, ayar);
+  if (kurum !== "rekabet" && !bultenKurumuMu(kurum)) return listeKurumuAra(baglam, g, kurum, ayar, kisaSoz);
   const sorunlar = [...girdiSorunlari(kurum, ayar, g), ...(kurum === "spk" ? spkSorunlari(g) : [])];
   if (sorunlar.length > 0) throw new GirdiHatasi(sorunlar);
   return aramaZarfi(baglam, g, kurum, ayar, async (a) => {
@@ -502,12 +503,15 @@ export async function kurumBelgeAra(baglam: AracBaglami, g: KurumKarariAraGirdis
 
 const KIMLIK_BICIMLERI: Readonly<Record<ListeKurumu, string>> = {
   reklam: "374, reklam:374 ya da tr://kurul/reklam/374",
+  tcmb: "listedeki kimlik: tcmb:b… ya da tr://kurul/tcmb/b…",
   rekabet: "26-32/939-397, rekabet:26-32-939-397, tr://kurul/rekabet/26-32-939-397 ya da https://www.rekabet.gov.tr/Karar?kararId=<kimlik>",
   spk: "2026/92, spk:2026-92 ya da tr://kurul/spk/2026-92",
   rtuk: "2026/45-5 (toplantı ve karar numarası), rtuk:2026-45-5 ya da tr://kurul/rtuk/2026-45-5",
   tbb: "karar numarası 2026/907, tbb:2026-907 ya da tr://kurul/tbb/2026-907",
   hsk: "listedeki kimlik: hsk:b… ya da tr://kurul/hsk/b…",
   csgb: "2026-2027, csgb:2026-2027 ya da tr://kurul/csgb/2026-2027",
+  btk: "karar numarası 2026/DK-YED/289, btk:2026-dk-yed-289 ya da tr://kurul/btk/2026-dk-yed-289",
+  sayistay: "sayistay:k39835 (künye kimliği) ya da resmî karar adresi; karar numarasıyla aranmaz",
   cigm: "166, 5/2, cigm:5-2 ya da tr://kurul/cigm/5-2",
   higm: "2025/1, higm:2025-1, tr://kurul/higm/2025-1; numarasız genelgede listedeki kimlik: higm:b…",
   arabuluculuk: "tarifenin yılı 2026, arabuluculuk:2026 ya da tr://kurul/arabuluculuk/2026",

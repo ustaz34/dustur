@@ -30,10 +30,10 @@ function tamYerel(): string {
   // yerel kopya (sahte)
   "name": "ustaz-hukuk",
   "account_id": "GIZLI-hesap-9999",
-  "rules": [{ "type": "Text", "globs": ["**/*.json?raw"], "fallthrough": true }, { "type": "ESModule", "globs": ["**/uretilen/pdfjs.mjs", "**/uretilen/konu-yeri.mjs", "**/uretilen/govde-semasi.mjs", "**/uretilen/tarihce.mjs", "**/uretilen/yeni-protokol.mjs", "**/uretilen/yetenekler.mjs"], "fallthrough": true }],
+  "rules": [{ "type": "Text", "globs": ["**/*.json?raw"], "fallthrough": true }, { "type": "ESModule", "globs": ["**/uretilen/pdfjs.mjs", "**/uretilen/konu-yeri.mjs", "**/uretilen/govde-semasi.mjs", "**/uretilen/tarihce.mjs", "**/uretilen/yeni-protokol.mjs", "**/uretilen/yetenekler.mjs", "**/uretilen/resim.mjs"], "fallthrough": true }],
   "build": { "command": "node x.mjs" },
   "find_additional_modules": true,
-  "alias": { "@modelcontextprotocol/client": "./a.ts", "@modelcontextprotocol/client/validators/cf-worker": "./a.ts", "@modelcontextprotocol/server": "./b.ts", "mimetext": "./d.ts", "unpdf/pdfjs": "./c.mjs", "./konu-yeri": "./e.mjs", "./govde-semasi": "./f.mjs", "../locales/index.js": "./g.ts", "./tarihce-yukle": "./j.mjs", "./yeni-protokol": "./h.mjs", "../yetenekler": "./i.mjs" },
+  "alias": { "@modelcontextprotocol/client": "./a.ts", "@modelcontextprotocol/client/validators/cf-worker": "./a.ts", "@modelcontextprotocol/server": "./b.ts", "mimetext": "./d.ts", "unpdf/pdfjs": "./c.mjs", "./konu-yeri": "./e.mjs", "./govde-semasi": "./f.mjs", "../locales/index.js": "./g.ts", "./tarihce-yukle": "./j.mjs", "./yeni-protokol": "./h.mjs", "../yetenekler": "./i.mjs", "../resim-yukle": "./k.mjs" },
   "minify": true,
   "keep_names": true,
   "triggers": { "crons": ["17 6 * * *", "30 0 * * *", "3,13,23,33,43,53 * * * *", "50 2 * * *"] },

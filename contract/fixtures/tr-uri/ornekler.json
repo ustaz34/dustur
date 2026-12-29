@@ -129,6 +129,10 @@
   ],
 
   "rg": [
+    { "tarih": "2025-12-26", "mukerrer": null, "sira": 3, "ek": 1, "uri": "tr://rg/2025-12-26/3/ek1", "not": "kalemin eki" },
+    { "tarih": "2023-05-08", "mukerrer": 1, "sira": 1, "ek": 12, "bolum": 2, "uri": "tr://rg/2023-05-08/M1/1/ek12/b2" },
+    { "tarih": "2025-12-26", "mukerrer": null, "sira": 3, "ek": 0, "uri": null, "hata": true },
+    { "tarih": "2025-12-26", "mukerrer": null, "sira": 3, "ek": 1000, "uri": null, "hata": true },
     { "tarih": "2023-05-08", "mukerrer": 1, "sira": 1, "uri": "tr://rg/2023-05-08/M1/1" },
     { "tarih": "2023-05-08", "mukerrer": 2, "sira": 17, "uri": "tr://rg/2023-05-08/M2/17" },
     { "tarih": "2026-12-18", "mukerrer": null, "sira": 0, "uri": "tr://rg/2026-12-18/0", "not": "PDF kalemi: sıra 0" },
@@ -215,6 +219,7 @@
     { "uri": "tr://rg/2024-02-29/12", "tur": "rg", "parcalar": { "tarih": "2024-02-29", "sira": "12" } },
     { "uri": "tr://rg/0900-01-02/3", "tur": "rg", "parcalar": { "tarih": "0900-01-02", "sira": "3" } },
     { "uri": "tr://rg/2026-12-10/1/b2", "tur": "rg", "parcalar": { "tarih": "2026-12-10", "sira": "1", "bolum": "2" }, "not": "uzun kalemin ikinci bölümü" },
+    { "uri": "tr://rg/2025-12-26/3/ek1", "tur": "rg", "parcalar": { "tarih": "2025-12-26", "sira": "3", "ek": "1" }, "not": "kalemin eki" },
     { "uri": "tr://rg/2023-05-08/M1/1/b12", "tur": "rg", "parcalar": { "tarih": "2023-05-08", "mukerrer": "1", "sira": "1", "bolum": "12" } },
     { "uri": "tr://yargitay/9-hukuk-dairesi/2026-6327/2026-10989", "tur": "yargitay", "parcalar": { "birim": "9-hukuk-dairesi", "esas": "2026-6327", "karar": "2026-10989" } },
     { "uri": "tr://danistay/10-daire/2024-1500/2025-300", "tur": "danistay", "parcalar": { "birim": "10-daire", "esas": "2024-1500", "karar": "2025-300" } },
@@ -237,6 +242,8 @@
     { "uri": "tr://kanun/6698 ", "neden": "sondaki boşluk" },
     { "uri": "tr://kanun/6698/", "neden": "sondaki /" },
     { "uri": "tr://kanun/6698?x=1", "neden": "sorgu dizgisi" },
+    { "uri": "tr://rg/2025-12-26/3/ek0", "neden": "ek 1'den başlar" },
+    { "uri": "tr://rg/2025-12-26/3/b2/ek1", "neden": "ek bölümden önce yazılır" },
     { "uri": "tr://kanun/6698#m5", "neden": "parça (#)" },
     { "uri": "tr://kanun/", "neden": "numara yok" },
     { "uri": "tr://kanun/abc", "neden": "numara rakam değil" },

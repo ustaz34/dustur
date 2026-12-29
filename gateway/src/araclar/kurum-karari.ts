@@ -44,7 +44,7 @@ import type { AracBaglami } from "./baglam";
 import { atifSaglayici } from "./karar";
 import { durakMi, konuTerimleri, sozcukTerimleri } from "./konu-terimleri";
 import { kurumBelgeAra, kurumBelgeGetirZarfi, listeKurumuAktifMi, type KonuKapsami } from "./kurum-belge";
-import { SAYFA_ISTEGI_PAYI_MS, turNotu } from "./kurum-liste";
+import { SAYFA_ISTEGI_PAYI_MS, turNotu, type KisaSozYolu } from "./kurum-liste";
 import { listeyiSigdir, metniSigdir } from "../yanit-boyu";
 import { aracHatasi, aracKaydet, belgeGorunumu, benzersiz, DerinlikAlanlari, guvenli, TAM_METIN_IPUCU, zarfSonucu, type AracTanimi } from "./ortak";
 
@@ -55,7 +55,7 @@ const Kurum = z.string().min(1).max(64).regex(/\S/, "kurum boş olamaz");
 
 const GIRDI_ALANLARI = {
   sorgu: z.string().max(500).optional().describe("Aranacak söz: kararda bitişik geçen 1–3 sözcük (örn. kamera kaydı, açık rıza); birkaç konuyu yan yana yazmayın. kvkk dışında belge numarası da olur (örn. 374, 26-32/939-397, 2026/92). En çok 500 karakter."),
-  tur: z.enum(BELGE_SINIFLARI).optional().describe("Belgenin türü; her kurum tek tür taşır, başkası istenirse süzgeç uygulanmaz ve notlar kurumun ne taşıdığını yazar. rehber taşıyan kurum yoktur."),
+  tur: z.enum(BELGE_SINIFLARI).optional().describe("Belgenin türü; tcmb dışında her kurum tek tür taşır, başkası istenirse süzgeç uygulanmaz ve notlar kurumun ne taşıdığını yazar. teblig ve rehber yalnız tcmb'dedir."),
   tarih_baslangic: Tarih.optional().describe("Karar tarihi alt sınırı, YYYY-AA-GG."),
   tarih_bitis: Tarih.optional().describe("Karar tarihi üst sınırı, YYYY-AA-GG."),
   sayfa: z.number().int().min(1).max(1000).optional().describe("Sayfa numarası (1'den başlar)."),
@@ -225,10 +225,13 @@ const KALIP_RE = new RegExp(
   "gu",
 );
 
-function sozcuklereAyir(sorgu: string): Sozcuk[] {
+/** Liste kurumlarında tek sözcük sayılan bağlı sözler: «işe» tek başına her şeyi getirir. KVKK'ya uygulanmaz. */
+const SITE_SOZCUK_RE = new RegExp(`işe\\s+(?:al[ıi]m|al[ıi]nma|başvuru|iade)\\p{L}*|${SOZCUK_RE.source}`, "giu");
+
+function sozcuklereAyir(sorgu: string, sozcukRe = SOZCUK_RE): Sozcuk[] {
   const metin = sorgu.normalize("NFC");
   let son = 0;
-  const sozcukler = [...metin.matchAll(SOZCUK_RE)].map((m): Sozcuk => {
+  const sozcukler = [...metin.matchAll(sozcukRe)].map((m): Sozcuk => {
     const ayrik = /\S/.test(metin.slice(son, m.index));
     son = m.index + m[0].length;
     const s = { yazim: m[0].replace(/\s+/g, " "), normal: normalMetin(m[0]) };
@@ -285,8 +288,8 @@ const kisalt = (soz: Sozcuk[]): Sozcuk[] => (soz.length > SOZ_AZAMI_SOZCUK ? kis
  * Boş dönen çok sözcüklü sorgunun yerine sırayla aranacak sözler (`kisaSozleAra` ilk ikisini arar): birden çok öbek varsa öbekler, tek öbek varsa iki parçası. Tek söz kaldıysa (`kamera kaydı kararı`) onu parçaları
  * izler. Tek sözcüklü sorguda boştur; sözcükler atılmadan önce sayılır, yoksa `kvkk kamera`da `kamera` aranmazdı.
  */
-export function kisaSozler(sorgu: string): string[] {
-  const sozcukler = sozcuklereAyir(sorgu);
+export function kisaSozler(sorgu: string, sozcukRe = SOZCUK_RE): string[] {
+  const sozcukler = sozcuklereAyir(sorgu, sozcukRe);
   if (sozcukler.length < 2) return [];
   const obekler = obeklereAyir(sozcukler);
   const sozler = (obekler.length === 1 && obekler[0]!.length > 2 ? ikiyeBol(obekler[0]!) : obekler).map(kisalt);
@@ -306,11 +309,11 @@ type BulunanSoz = { soz: string; parca: TamamParca };
  * `durumlar`: notta her sözün yanında yazan sonuç. `son`: sonuç veren son çağrının kova durumu. `ret`: ek isteği bekçi geri çevirdiyse ne zaman yeniden deneneceği (`bekciReddiNotu`). `sureYetmedi`: bir söz istek
  * hakkı varken süre kalmadığı için aranmadı.
  */
-type KisaArama = { bulunan: BulunanSoz[]; durumlar: string[]; son: ParcaSonuclari | null; ret: string | null; sureYetmedi: boolean };
+type KisaArama<S> = { bulunan: BulunanSoz[]; durumlar: string[]; son: S | null; ret: string | null; sureYetmedi: boolean };
 
 /** Sözleri sırayla arar: en çok `EK_ISTEK_AZAMI` istek, süre yettikçe; kaynak hata verirse durur. Sonuç veren sözün içindeki daha kısa söz ayrıca aranmaz. */
-async function kisaSozleAra(sozler: readonly string[], ara: (soz: string) => Promise<ParcaSonuclari>, sureVar: () => boolean): Promise<KisaArama> {
-  const k: KisaArama = { bulunan: [], durumlar: [], son: null, ret: null, sureYetmedi: false };
+async function kisaSozleAra<S extends { parcalar: KaynakSonucu[] }>(kaynak: string, sozler: readonly string[], ara: (soz: string) => Promise<S>, sureVar: () => boolean): Promise<KisaArama<S>> {
+  const k: KisaArama<S> = { bulunan: [], durumlar: [], son: null, ret: null, sureYetmedi: false };
   let kalan = EK_ISTEK_AZAMI;
   for (const soz of sozler) {
     if (k.bulunan.some((b) => ` ${b.soz} `.includes(` ${soz} `))) continue;
@@ -325,7 +328,7 @@ async function kisaSozleAra(sozler: readonly string[], ara: (soz: string) => Pro
     if (!parca.tamam) {
       kalan = 0;
       k.sureYetmedi = parca.sebep === "zaman_asimi";
-      k.ret = bekciReddiNotu(KVKK_KURUL, parca);
+      k.ret = bekciReddiNotu(kaynak, parca);
       k.durumlar.push(`«${soz}» (aranamadı: ${parca.sebep})`);
     } else if (siteBos(parca)) {
       k.durumlar.push(`«${soz}» (sonuç yok)`);
@@ -339,20 +342,20 @@ async function kisaSozleAra(sozler: readonly string[], ara: (soz: string) => Pro
 }
 
 /** Sonuç veren sözlerin tek parçası: ikisinde de çıkan sayfa bir kez durur (anahtar karar numarası değil sayfadır: iki sayfa aynı numarayı taşıyabilir), `toplam` ikisinin toplamıdır (`kisaSozNotu` söyler). */
-function parcalariBirlestir(bulunan: readonly BulunanSoz[]): TamamParca {
+function parcalariBirlestir(kaynak: string, bulunan: readonly BulunanSoz[]): TamamParca {
   const parcalar = bulunan.map((b) => b.parca);
   const ogeler = new Map(parcalar.flatMap((p) => p.ogeler).map((o) => ["resmi_link" in o ? o.resmi_link : o, o]));
-  return { kaynak: KVKK_KURUL, tamam: true, ogeler: [...ogeler.values()], toplam: parcalar.reduce((t, p) => t + p.toplam, 0), uyarilar: benzersiz(parcalar.flatMap((p) => p.uyarilar)) };
+  return { kaynak, tamam: true, ogeler: [...ogeler.values()], toplam: parcalar.reduce((t, p) => t + p.toplam, 0), uyarilar: benzersiz(parcalar.flatMap((p) => p.uyarilar)) };
 }
 
 const secenekler = (sozler: readonly string[]): string => sozler.map((s) => `«${s}»`).join(" ya da ");
 
 /** `toplamVar`: zarfta `toplam` dolu (tarih süzgeci bütün kararları elediyse boştur). */
-function kisaSozNotu(sorgu: string, { bulunan, durumlar }: KisaArama, toplamVar: boolean): string {
-  const bas = `kvkk: «${sorgu}» sonuç vermedi`;
+function kisaSozNotu(kaynak: string, sorgu: string, { bulunan, durumlar }: KisaArama<unknown>, toplamVar: boolean, devamVar = tavanli): string {
+  const bas = `${kaynak}: «${sorgu}» sonuç vermedi`;
   if (bulunan.length === 0) return `${bas}${durumlar.length === 0 ? "" : `; kısa sözle arama: ${durumlar.join(", ")}`}. Daha kısa sözle yeniden arayın: kararda bitişik geçen 1–3 sözcük (örn. kamera kaydı)`;
   const kimin = bulunan.length === 1 ? `«${bulunan[0]!.soz}» sözünündür` : "bu sözlerin toplamıdır (ikisinde de çıkan karar iki kez sayılır)";
-  const devami = bulunan.filter((b) => tavanli(b.parca)).map((b) => b.soz);
+  const devami = bulunan.filter((b) => devamVar(b.parca)).map((b) => b.soz);
   return [
     `${bas}, yerine kısa söz arandı: ${durumlar.join(", ")}`,
     ...(toplamVar ? [`toplam ${kimin}, «${sorgu}» için karar sayısı değildir`] : []),
@@ -377,6 +380,46 @@ function ilgiyeGoreSirala(ogeler: readonly Sonuc[], sorgu: string): Sonuc[] {
     return { oge, ayirtEden: gecen.filter((s) => s.ayirt).length, hepsi: gecen.length, tarih: karar?.karar_tarihi ?? "" };
   });
   return puanli.sort((a, b) => b.ayirtEden - a.ayirtEden || b.hepsi - a.hepsi || (a.tarih < b.tarih ? 1 : a.tarih > b.tarih ? -1 : 0)).map((p) => p.oge);
+}
+
+// --- bitişik arayan liste kurumları ------------------------------------------------------------------------------------
+
+/** Sitesi sözü bitişik aradığı ölçülen liste kurumları (canlı, 29 Aralık 2026). Ölçülmeyen (tbb, rekabet) eklenmez. */
+const BITISIK_ARAYAN: ReadonlySet<string> = new Set(["rtuk", "tihek"]);
+const SAYFASIZ: ReadonlySet<string> = new Set(["rtuk"]);
+/** Tek başına konu olmayan, hemen her kararda geçen sözcük (`normalMetin` biçiminde). `cezaevi` ve «işe alım» böyle değildir. */
+const GENEL_SOZCUK_RE = new RegExp(`^(?:işe|nedeniyle|yasak|yasağ[ıi]${CEKIM}|(?:ihlal|haber|yay[ıi]n|karar|ceza|başvuru)${CEKIM}|cezas[ıi]${CEKIM})$`, "u");
+/** Bütünü genel olan söz («yayın ihlali») aranmaz; hiç konu sözü kalmazsa ilk aramanın yanıtı durur. */
+const genelSozMu = (soz: string): boolean => {
+  const normal = normalMetin(soz);
+  return normal !== "işe alım" && normal.split(" ").every((s) => GENEL_SOZCUK_RE.test(s));
+};
+const siteSozleri = (kurum: string, sorgu: string): string[] => (BITISIK_ARAYAN.has(kurum) ? kisaSozler(sorgu, SITE_SOZCUK_RE).filter((s) => !genelSozMu(s)) : []);
+/** `toplu_sorgu`nun ayıracağı ek istek (yalnız 1. sayfa). */
+export const siteKisaSozIstegi = (kurum: string, { sorgu = "", sayfa = 1 }: { sorgu?: string | undefined; sayfa?: number | undefined }): number =>
+  sayfa === 1 ? Math.min(EK_ISTEK_AZAMI, siteSozleri(kurum, sorgu.trim()).length) : 0;
+
+function siteKisaSozYolu(kurum: string, sayfaSatiri: number): KisaSozYolu | undefined {
+  if (!BITISIK_ARAYAN.has(kurum)) return undefined;
+  return async ({ sorgu, sayfa, ara, sureVar }) => {
+    const sozler = siteSozleri(kurum, sorgu);
+    if (sozler.length === 0) return null;
+    if (sayfa > 1) return { secilen: null, sureYetmedi: false, notlar: [`${kurum}: kısa sözle arama yalnız 1. sayfada yapılır; oradaki kararlar kısa sözle bulunduysa sonraki sayfa için sorguya o sözü yazın: ${secenekler(sozler)}`] };
+    const kisa = await kisaSozleAra(kurum, sozler, ara, sureVar);
+    const ret = kisa.ret === null ? [] : [kisa.ret];
+    if (kisa.son === null) return { secilen: null, sureYetmedi: kisa.sureYetmedi, notlar: [...(kisa.durumlar.length === 0 ? [] : [`${kurum}: kısa sözle de bulunmadı: ${kisa.durumlar.join(", ")}`]), ...ret] };
+    const parca = parcalariBirlestir(kurum, kisa.bulunan);
+    const sayfasiz = SAYFASIZ.has(kurum); // formunun sayfası yok: «sonraki sayfa» denmez
+    const sayfaliDevam = (p: TamamParca): boolean => !sayfasiz && (tavanli(p) || p.toplam > sayfaSatiri);
+    const kesik = sayfasiz && kisa.bulunan.some((b) => tavanli(b.parca));
+    return {
+      secilen: { parca: { ...parca, ogeler: ilgiyeGoreSirala(parca.ogeler, sorgu) }, sorgu: kisa.bulunan.map((b) => b.soz).join(" "), son: kisa.son },
+      sureYetmedi: kisa.sureYetmedi,
+      notlar: [],
+      // `toplamVar` ancak süzgeçten sonra bilinir.
+      bulunanNotlari: (toplamVar) => [kisaSozNotu(kurum, sorgu, kisa, toplamVar, sayfaliDevam), ...(kesik ? [`${kurum}: her sözün yalnız ilk ${sayfaSatiri} sonucu verilir`] : []), ...ret],
+    };
+  };
 }
 
 /** `sureYetmedi`: ek arama süre kalmadığı için yapılmadı ya da yanıtsız kaldı. Zarfta yalnız notu vardır («(aranmadı)»); `toplu_sorgu` işi buradan eksik sayar, tekli aracın yanıtı değişmez. `kapsam`: konu yalnız kurum bültenlerinde aranıyorsa. */
@@ -416,16 +459,16 @@ async function kvkkAra(baglam: AracBaglami, g: KurumKarariAraGirdisi): Promise<K
     let s = await ara({});
     let parca = s.parcalar[0]!;
     const sozler = kisaSozler(sorgu);
-    let kisa: KisaArama | null = null;
+    let kisa: KisaArama<ParcaSonuclari> | null = null;
     if ((g.sayfa ?? 1) > 1) {
       if (sozler.length > 0 && !parca.tamam && parca.ayrinti === "sayfa_toplamin_otesinde") {
         notlar.unshift(`kvkk: kısa sözle arama yalnız 1. sayfada yapılır; oradaki kararlar kısa sözle bulunduysa sonraki sayfa için sorguya o sözü yazın: ${secenekler(sozler)}`);
       }
     } else if (siteBos(parca) && sozcuklereAyir(sorgu).length > 1) {
-      kisa = await kisaSozleAra(sozler, (soz) => ara({ sorgu: soz }), () => butce.bitis - saatAl(baglam).simdi() >= SAYFA_ISTEGI_PAYI_MS);
+      kisa = await kisaSozleAra(KVKK_KURUL, sozler, (soz) => ara({ sorgu: soz }), () => butce.bitis - saatAl(baglam).simdi() >= SAYFA_ISTEGI_PAYI_MS);
       if (kisa.son !== null) {
         s = kisa.son;
-        parca = parcalariBirlestir(kisa.bulunan);
+        parca = parcalariBirlestir(KVKK_KURUL, kisa.bulunan);
         uyarilar.push("sorgu_dar_olabilir");
       }
     }
@@ -433,7 +476,7 @@ async function kvkkAra(baglam: AracBaglami, g: KurumKarariAraGirdisi): Promise<K
     const aranan = metindekiKvkkKarari(sorgu);
     if (!parca.tamam && yanitsizKaldi(parca.sebep)) notlar.push(KVKK_YANITSIZ_NOTU);
     // `sonuc_tavani_kesildi`: ortadaki sayfada `toplam` kesin değil alt sınırdır (adaptör son sayfada kesin sayar); not olmadan sayı kesin sanılırdı. Kısa sözlerin sayısını kendi notu söyler.
-    if (kisa !== null) notlar.unshift(kisaSozNotu(sorgu, kisa, ogeler.length > 0), ...(kisa.ret === null ? [] : [kisa.ret]));
+    if (kisa !== null) notlar.unshift(kisaSozNotu(KVKK_KURUL, sorgu, kisa, ogeler.length > 0), ...(kisa.ret === null ? [] : [kisa.ret]));
     else if (parca.tamam && tavanli(parca)) notlar.push(KVKK_TOPLAM_NOTU);
     if (aranan !== null && !ogeler.some((o) => o.tip === "karar" && o.kimlik === kvkkKimligi(aranan))) {
       const no = kvkkKararNoMetni(aranan);
@@ -497,7 +540,7 @@ async function kurumAra(baglam: AracBaglami, girdi: unknown): Promise<KurumKarar
   const { g, zarfaYaz } = kurumEsle(girdiDogrula(KurumKarariAraGirdisi, girdi), baglam.manifestler);
   const ara = async (): Promise<KurumKarariAraDetayi | string> => {
     if (kvkkAktifMi(g.kurum, baglam.manifestler)) return kvkkAra(baglam, g);
-    if (listeKurumuAktifMi(g.kurum, baglam.manifestler)) return kurumBelgeAra(baglam, g, g.kurum);
+    if (listeKurumuAktifMi(g.kurum, baglam.manifestler)) return kurumBelgeAra(baglam, g, g.kurum, siteKisaSozYolu(g.kurum, listeAyari(g.kurum, baglam.manifestler)!.sayfa_satiri ?? Infinity));
     const z = kurumDurumu(g, g, baglam.manifestler);
     return typeof z === "string" ? z : { zarf: z, sureYetmedi: false };
   };
@@ -564,7 +607,7 @@ const sinifSozleri = (m: Manifestler, sira: 1 | 2): string => SINIF_SOZLERI.map(
 /** İlk dilimin açıklaması kurum kurum yazılmıştır; öbürlerininki manifestten kurulur. */
 const ikinciDilim = (m: Manifestler): EtkinKurum[] => etkinKurumlar(m).filter(({ kurum }) => !ILK_DILIM.has(kurum));
 /** Bulunma ekiyle: `rtuk ve tbb'de`, `rtuk, tbb ve tihek'te`. */
-const BULUNMA_EKI: Readonly<Partial<Record<ListeKurumu, string>>> = { rtuk: "'te", tbb: "'de", tihek: "'te" };
+const BULUNMA_EKI: Readonly<Partial<Record<ListeKurumu, string>>> = { rtuk: "'te", tbb: "'de", tihek: "'te", btk: "'da", sayistay: "'da" };
 
 function konuKurali(m: Manifestler): string {
   const siteli = ikinciDilim(m).filter(({ ayar }) => ayar.arama !== null).map(({ kurum }) => kurum);
@@ -590,13 +633,19 @@ const metinsizBultenler = (m: Manifestler): string => (spkMetniKapali(m) ? "rekl
 const SPK_ARA_SOZU = "spk'de konu aranmaz, bülten listesi döner; bir bültenin içinde aramak için numarasını ve konuyu kurum_karari_getir'e verin. ";
 const SPK_GETIR_SOZU = "spk bülteninde sorgu yoksa içindekiler, varsa eşleşen kararlar, depth=full ile bütün bülten döner: kişi ve şirket adı gizlidir, kişi listelerinin, Yaptırımlar bölümündeki ve yaptırım sözü geçen kararlardaki tabloların satırları verilmez. ";
 
+/** Açıklamadaki özne: etkin olan bitişik arayanlar. */
+const bitisikSiteler = (m: Manifestler): string => {
+  const adlar = ["kvkk", ...etkinKurumlar(m).map(({ kurum }) => kurum).filter((k) => BITISIK_ARAYAN.has(k))];
+  return adlar.length === 1 ? "kvkk sitesi" : `${adlar.join(", ").replace(/, (?=[^,]*$)/, " ve ")} siteleri`;
+};
+
 const araTanimi = (m: Manifestler): AracTanimi => ({
   title: "Kurum kararı ara",
   description:
     `Kurul kararlarında, bakanlık genelgelerinde${sinifSozleri(m, 1)} ve tarifelerde arar; ` +
-    "kurumlar kurum alanında yazar. kvkk sitesi sözcükleri bitişik ve yazıldığı sırayla arar: " +
-    "sorgu'ya kararda bitişik geçen 1–3 sözcük yazın. Kararın konusu daire alanındadır; sorguya en çok uyan önce gelir. Çok sözcüklü sorgu boş dönerse 1. sayfada en çok iki kısa sözle " +
-    "yeniden aranır (sorgu_dar_olabilir, notlara bakın). Boş sonuç karar olmadığını kanıtlamaz. " +
+    `kurumlar kurum alanında yazar. ${bitisikSiteler(m)} sözcükleri bitişik ve yazıldığı sırayla arar: ` +
+    "sorgu'ya bitişik geçen 1–3 sözcük yazın. Kararın konusu daire alanındadır; sorguya en çok uyan önce gelir. Çok sözcüklü sorgu boş dönerse 1. sayfada en çok iki kısa sözle " +
+    "yeniden aranır (sorgu_dar_olabilir). Boş sonuç karar olmadığını kanıtlamaz. " +
     (reklamMetniKapali(m)
       ? `${metinsizBultenler(m)} metni verilmez: konu aranmaz, bülten listesi ve resmî bağlantı döner. `
       : "reklam'da site araması yoktur: konu en yeni üç bültenin metninde aranır (sayfa: 2 sonraki üç); hangilerine bakıldığını notlar yazar, yanıtınızda söyleyin. " +
@@ -605,6 +654,7 @@ const araTanimi = (m: Manifestler): AracTanimi => ({
     (spkMetniKapali(m) ? "" : SPK_ARA_SOZU) +
     "rekabet'te sorgu sitenin kendi aramasına gider. kvkk dışında sorgu bir belge numarasıysa o belge aranır. " +
     konuKurali(m) +
+    (listeKurumuAktifMi("sayistay", m) ? "sayistay karar numarasıyla aranmaz: «İlam No: 409» ya da konu yazın. " : "") +
     "sorgu verilmezse son kararların ya da bültenlerin listesi döner. kvkk ve rekabet sayfa başına 10 karar verir, listeleri tarih sırasında değildir: tarih süzgeci yalnız getirilen sayfada uygulanır. " +
     "Başka kurum kapalı kaynaklar arasındaysa kaynak_erisilemedi(<sebep>) ve kapsam_notu=kaynak_kapali " +
     "(adı, gerekçesi ve resmî sayfası sorgu_yorumu.notlar içinde), değilse kaynak_erisilemedi(kaynak_aktif_degil) döner.",

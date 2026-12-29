@@ -446,6 +446,7 @@
         "ilk_derece_kaynagi": { "enum": ["dogrudan_metin", "ust_karar_kunyesi", "ust_karardan_cikarim", null] },
         "alt_mahkeme": { "anyOf": [{ "$ref": "#/$defs/AltMahkeme" }, { "type": "null" }] },
         "es_kimlikler": { "type": "array", "items": { "type": "string" }, "default": [] },
+        "aihm": { "$ref": "#/$defs/AihmBilgisi" },
         "kaynak_kolu": { "anyOf": [{ "$ref": "#/$defs/KaynakKolu" }, { "type": "null" }] },
         "alinma_zamani": { "anyOf": [{ "$ref": "#/$defs/Zaman03" }, { "type": "null" }], "description": "Belgenin kaynaktan alındığı an; canlı kopya kazandığında da arşivdeki alınma zamanı yazılır." },
         "arsiv_skoru": { "type": ["number", "null"], "minimum": 0, "description": "Arşiv aramasının sıra birleştirme (RRF) skoru ya da atıf anahtar eşleşmesi (1); canlı sıralamayla karşılaştırılamaz." },
@@ -455,6 +456,24 @@
         "validity_signal": { "type": "null" },
         "bayatlik": { "type": "null" },
         "consensus_signal": { "type": "null" }
+      }
+    },
+    "AihmBilgisi": {
+      "description": "AİHM (HUDOC) kararının ek künyesi; yazmayan alan null.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dava_adi", "basvuru_nolari", "belge_turu", "karar_veren", "maddeler", "sonuc", "onem", "dil", "ceviren", "ecli"],
+      "properties": {
+        "dava_adi": { "type": "string" },
+        "basvuru_nolari": { "type": "array", "items": { "type": "string" } },
+        "belge_turu": { "type": ["string", "null"] },
+        "karar_veren": { "type": ["string", "null"] },
+        "maddeler": { "type": ["array", "null"], "items": { "type": "string" } },
+        "sonuc": { "type": ["array", "null"], "items": { "type": "string" } },
+        "onem": { "type": ["integer", "null"], "minimum": 1 },
+        "dil": { "type": ["string", "null"] },
+        "ceviren": { "type": ["string", "null"] },
+        "ecli": { "type": ["string", "null"] }
       }
     },
     "MevzuatKunye": {

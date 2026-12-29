@@ -14,6 +14,8 @@ import { arabuluculukAdaptoru } from "./kaynak/adaptorler/arabuluculuk";
 import { aymAdaptoru } from "./kaynak/adaptorler/aym";
 import { bedestenAdaptoru } from "./kaynak/adaptorler/bedesten";
 import { bedkAdaptoru } from "./kaynak/adaptorler/bedk";
+import { btkAdaptoru } from "./kaynak/adaptorler/btk";
+import { sayistayAdaptoru } from "./kaynak/adaptorler/sayistay";
 import { bursaBelediyeAdaptoru, denizliBelediyeAdaptoru, gaziantepBelediyeAdaptoru, kayseriBelediyeAdaptoru } from "./kaynak/adaptorler/belediyeler";
 import { bilirkisilikAdaptoru } from "./kaynak/adaptorler/bilirkisilik";
 import { cellarAdaptoru } from "./kaynak/adaptorler/cellar";
@@ -37,7 +39,9 @@ import { rtukAdaptoru } from "./kaynak/adaptorler/rtuk";
 import { spkAdaptoru } from "./kaynak/adaptorler/spk";
 import { tbbAdaptoru } from "./kaynak/adaptorler/tbb";
 import { tbmmAdaptoru } from "./kaynak/adaptorler/tbmm";
+import { tcmbAdaptoru } from "./kaynak/adaptorler/tcmb";
 import { tihekAdaptoru } from "./kaynak/adaptorler/tihek";
+import { hudocAdaptoru } from "./kaynak/adaptorler/hudoc";
 import { uyusmazlikAdaptoru } from "./kaynak/adaptorler/uyusmazlik";
 import { giresunValilikAdaptoru, mersinValilikAdaptoru, sanliurfaValilikAdaptoru } from "./kaynak/adaptorler/valilikler";
 import { yuksekogretimAdaptoru } from "./kaynak/adaptorler/yuksekogretim";
@@ -54,6 +58,8 @@ const ADAPTORLER: Readonly<Record<string, Adaptor>> = {
   bedesten: bedestenAdaptoru,
   bedk: bedkAdaptoru,
   bilirkisilik: bilirkisilikAdaptoru,
+  btk: btkAdaptoru,
+  sayistay: sayistayAdaptoru,
   bursabelediye: bursaBelediyeAdaptoru,
   cellar: cellarAdaptoru,
   clout: cloutAdaptoru,
@@ -61,6 +67,7 @@ const ADAPTORLER: Readonly<Record<string, Adaptor>> = {
   untc: untcAdaptoru,
   cigm: cigmAdaptoru,
   csgb: csgbAdaptoru,
+  tcmb: tcmbAdaptoru,
   cte_istatistik: cteIstatistikAdaptoru,
   denizlibelediye: denizliBelediyeAdaptoru,
   disisleri_arsiv: disisleriArsivAdaptoru,
@@ -85,6 +92,7 @@ const ADAPTORLER: Readonly<Record<string, Adaptor>> = {
   tbmm: tbmmAdaptoru,
   tihek: tihekAdaptoru,
   uyusmazlik: uyusmazlikAdaptoru,
+  hudoc: hudocAdaptoru,
   yuksekogretim: yuksekogretimAdaptoru,
 };
 

@@ -5634,3 +5634,13 @@ test("Tur 33: tanınmayan yazımda uyarı kodu olmadan not düşer", async () =>
   expect(z.uyari).not.toContain("ayiklanamayan_atif_olasi");
   expect(z.sorgu_yorumu.notlar.join("\n")).toContain("Reklam Kurulu kararı anılıyor olabilir");
 });
+
+test("Sayıştay kaynağı kapalıyken daire atfı araca yönlendirilmez (tur 34)", async () => {
+  const metin = "Sayıştay 2. Dairesinin 99815 sayılı kararı.";
+  const not = async (durum: "aktif" | "olculecek"): Promise<string> => {
+    const d = duzen({ manifestler: manifestler((m) => void ((m.kaynaklar as Record<string, unknown>)["sayistay"] = { durum })) });
+    return gecerli(await kunyeDogrula(d.ctx, { metin })).sorgu_yorumu.notlar.join("\n");
+  };
+  expect(await not("aktif")).toContain("kurum_karari_ara, kurum: sayistay");
+  expect(await not("olculecek")).toContain("1 Sayıştay kararı (bu araçlarda yok, kurumun kendi sitesinden denetleyin)");
+});

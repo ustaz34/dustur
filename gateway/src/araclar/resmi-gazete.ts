@@ -39,14 +39,16 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
 import { arsivRgFihristi, RG_ARSIV_NOTU } from "../arsiv/mevzuat-kolu";
-import { arkaPlanda, arsivAl, girdiDogrula, GirdiHatasi, hamYazilabilir, parcalariCalistir, saatAl, tekCagri, yeniButce, type FederasyonBaglami } from "../federasyon";
+import { arkaPlanda, arsivAl, girdiDogrula, GirdiHatasi, hamYazilabilir, kunyeBulGuvenli, parcalariCalistir, saatAl, tekCagri, yeniButce, type FederasyonBaglami } from "../federasyon";
 import { hamYazVeKuyrukla } from "../arsiv/kuyruk";
 import { rgSayfasiYaz } from "../arsiv/rg-dizini";
 import { belgeTamligi, GOVDE_RESIM_NOTU, govdeEksikMi } from "../govde-resim";
-import { fihristUrl, MUKERRER_UYARI_ONEKI } from "../kaynak/adaptorler/resmi-gazete";
+import type { ResimParcasi } from "../kaynak/govde-resmi";
+import { resimModulu } from "../resim-yukle";
+import { fihristUrl, METINSIZ_PDF_METNI, MUKERRER_UYARI_ONEKI } from "../kaynak/adaptorler/resmi-gazete";
 import { kunyeKaydet } from "../kunye-onbellek";
 import { vekilCiftiOrtasi } from "../metin-kesimi";
-import { istanbulZamani, Tarih, type KaynakSonucu, type RGKalemi, type Sebep } from "../tipler";
+import { istanbulZamani, Tarih, type Belge, type KaynakSonucu, type RGKalemi, type Sebep } from "../tipler";
 import { rgUri } from "../tr-uri";
 import { engelYakin, zarflariBirlestir, type ArsivKolu, type BelgeGorunumu, type Zarf } from "../zarf";
 import type { AracBaglami } from "./baglam";
@@ -309,7 +311,7 @@ export async function resmiGazeteAraZarfi(ctx: FederasyonBaglami, girdi: unknown
 // --- kalem metni -----------------------------------------------------------------------------------------------------------------
 
 /** `bolum`: uzun kalemin okunacak bölümü (`…/b<k>`, k ≥ 2); yoksa ilk bölüm, yani kanonik adres. */
-export type RgKalemiAdresi = { tarih: string; mukerrer: number | null; sira: number; bolum?: number | null };
+export type RgKalemiAdresi = { tarih: string; mukerrer: number | null; sira: number; bolum?: number | null; ek?: number | null };
 
 /**
  * `tr://rg` adresinin sınırları (`resmi_gazete_ara` ile aynı): tarih 1920-01-01 ile bugün (İstanbul, `bugun` = `YYYY-AA-GG`) arasında, mükerrer
@@ -325,6 +327,7 @@ export const rgAdresiCoz = (p: Readonly<Record<string, string>>): RgKalemiAdresi
   mukerrer: p["mukerrer"] === undefined ? null : Number(p["mukerrer"]),
   sira: Number(p["sira"]),
   bolum: p["bolum"] === undefined ? null : Number(p["bolum"]),
+  ek: p["ek"] === undefined ? null : Number(p["ek"]),
 });
 
 /** Öğe veren fihristin eksik olabileceğine işaret eden ilk neden (yoksa `null`): kalem bulunamadığında yokluğun kanıtı sayılmaz. */
@@ -335,6 +338,32 @@ function fihristEksikNedeni(p: Extract<KaynakSonucu, { tamam: true }>, bozuk: bo
   return null;
 }
 
+const BAGLANTI = /href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
+/** Notta en çok bu kadar ek adresi. */
+const EK_NOTU_AZAMI = 20;
+
+/**
+ * Kalem sayfasının ekleri: aynı klasördeki `<kalemin adı>-<e>.(pdf|htm)` bağlantıları. Word artıkları (`…_dosyalar/filelist.xml`, `themedata.thmx`) bu kalıba uymaz. Dosya adları ASCII'dir: sayfanın kodlaması önemsizdir.
+ */
+function rgEkleri(ham: Belge, kalemUrl: string): { ek: number; bicim: string }[] {
+  if (ham.mime !== "text/html" || ham.ham_b64 === null) return [];
+  const klasor = kalemUrl.slice(0, kalemUrl.lastIndexOf("/") + 1);
+  const kok = kalemUrl.slice(klasor.length).replace(/\.[a-z]+$/i, "-").toLowerCase();
+  const ekler = new Map<number, string>();
+  for (const m of Buffer.from(ham.ham_b64, "base64").toString("latin1").matchAll(BAGLANTI)) {
+    const href = m[1] ?? m[2] ?? m[3]!;
+    if (!href.toLowerCase().includes(kok) || !URL.canParse(href, kalemUrl)) continue;
+    const adres = new URL(href, kalemUrl);
+    const tam = `https://${adres.hostname.replace(/^(?!www\.)/, "www.")}${adres.pathname}`;
+    if (!tam.toLowerCase().startsWith(klasor.toLowerCase() + kok)) continue;
+    const e = /^([1-9][0-9]{0,2})\.(pdf|htm)$/i.exec(tam.slice(klasor.length + kok.length));
+    if (e !== null && ekler.get(Number(e[1])) !== "PDF") ekler.set(Number(e[1]), e[2]!.toUpperCase());
+  }
+  return [...ekler].sort((a, b) => a[0] - b[0]).map(([ek, bicim]) => ({ ek, bicim }));
+}
+
+/** Resimden sonra yanıtı kurmaya araç bütçesinden bırakılan süre. */
+const RESIM_PAYI_MS = 2000;
 const KARAKTER_BASINA_TOKEN = 3.5;
 /** Bir bölümün en çok karakteri ve JSON'da en çok boyu: zarfın geri kalanıyla birlikte yanıt sınırının (`yanit-boyu.ts`) altında kalır. */
 const RG_BOLUM_AZAMI = 38_000;
@@ -364,8 +393,32 @@ function rgAktifMi(ctx: FederasyonBaglami): boolean {
   return Object.hasOwn(ctx.manifestler.kaynaklar, "resmi_gazete") && ctx.manifestler.kaynaklar["resmi_gazete"]!.durum === "aktif";
 }
 
+/** `mevzuat_getir`in yanıtına eklenecek gövde resimleri. Verilmezse (kaynak şablonu, toplu sorgu, künye doğrulama) resim çıkarılmaz. `ilk`: kaçıncı resimden başlanacağı. */
+export type ResimIstegi = { ilk?: number; parcalar: ResimParcasi[] };
+
+/**
+ * Gövdesi resim olan PDF'in sayfa resimlerini `istek.parcalar`a koyar; söylenecek notu döner. YALNIZ Resmî Gazete: kişi adı gizlenen ya da metni bilerek verilmeyen kurumların belgesi resim olarak verilmez (resimde ad
+ * gizlenemez). Hiçbir hata metin yanıtını düşürmez. Çözme burada, `ham_b64`tendir (≤ 2 MiB): bekçinin belleği ve kuyruk yuvası bütün kaynaklarla ortaktır.
+ */
+async function govdeResimEkle(ham: Belge, istek: ResimIstegi, kalanMs: number): Promise<string | null> {
+  if (ham.mime !== "application/pdf") return null;
+  if (ham.ham_b64 === null) return "belge 2 MB'tan büyük: resmi eklenemedi";
+  if (kalanMs <= 0) return "süre yetmedi: resim eklenmedi; aynı çağrıyı yineleyin";
+  try {
+    const [{ govdeResimleri, resimNotu, RESIM_SURE_MS }, { pdfBelgesiAc }] = await Promise.all([resimModulu(), import("../kaynak/pdf")]);
+    const ilk = istek.ilk ?? 1;
+    const s = await govdeResimleri(Buffer.from(ham.ham_b64, "base64"), pdfBelgesiAc, { ilk, sureMs: Math.min(RESIM_SURE_MS, kalanMs) });
+    istek.parcalar.push(...s.resimler);
+    return resimNotu(s, ilk);
+  } catch {
+    // Yalnız sabit kod: metin, adres ve kişi verisi günlüğe girmez.
+    console.error(JSON.stringify({ zaman: istanbulZamani(), olay: "resim_hatasi" }));
+    return "resim çıkarılamadı (resim_hatasi): resmi_link'ten bakın";
+  }
+}
+
 /** `tr://rg/<tarih>[/M<n>]/<sıra>[/b<k>]`: fihrist → kalem → `kalem_getir` → derinlik (bkz. dosya başı). Kaynak sorunları zarf, girdi sorunları istisnadır. */
-export async function rgKalemZarfi(ctx: FederasyonBaglami, adres: RgKalemiAdresi, istek: DerinlikIstegi, sorgu: Record<string, unknown>): Promise<Zarf> {
+export async function rgKalemZarfi(ctx: FederasyonBaglami, adres: RgKalemiAdresi, istek: DerinlikIstegi, sorgu: Record<string, unknown>, resimler?: ResimIstegi): Promise<Zarf> {
   const durumlar: KaynakDurumuGirdisi[] = [];
   const notlar: string[] = [];
   const uyarilar: string[] = [];
@@ -387,8 +440,13 @@ export async function rgKalemZarfi(ctx: FederasyonBaglami, adres: RgKalemiAdresi
     return bitir("kaynak_erisilemedi", { sebep, toplam: null });
   };
 
+  const ek = adres.ek ?? null;
+  if (ek !== null && adres.sira === 0) throw new GirdiHatasi(["tr_uri: günün PDF'inin (sıra 0) eki olmaz"]);
+  // Ek okunurken kalem fihristten daha önce görüldüyse künyesi yeter: fihrist yeniden istenmez.
+  const onbellekteki = ek === null ? null : await kunyeBulGuvenli(ctx, `rg:${adres.tarih.replaceAll("-", "")}${adres.mukerrer === null ? "" : `M${adres.mukerrer}`}-${adres.sira}`);
+
   const butce = yeniButce(ctx);
-  try {
+  const fihristten = async (): Promise<RGKalemi | Zarf> => {
     const s = await parcalariCalistir(
       ctx,
       [{ kaynak: "resmi_gazete", islem: "fihrist", parametreler: { gun: adres.tarih, ...(adres.mukerrer === null ? {} : { mukerrer: adres.mukerrer }) } }],
@@ -438,8 +496,31 @@ export async function rgKalemZarfi(ctx: FederasyonBaglami, adres: RgKalemiAdresi
     // Günün başka bir bağlantısının okunamaması bu kalemin metnini etkilemez; kanarya bozuksa uyarı kalır.
     if (okunamayan !== undefined && !s.bozukKanaryalar.has("resmi_gazete")) uyarilar.splice(0, uyarilar.length, ...uyarilar.filter((u) => u !== "ayristirma_kaymasi_olasi"));
     await arkaPlanda(ctx, () => kunyeKaydet(ctx.env, [kalem]), "onbellek_hatasi");
+    return kalem;
+  };
 
-    const r = await tekCagri(ctx, butce, "resmi_gazete", "kalem_getir", { url: kalem.url });
+  try {
+    let kalem: RGKalemi;
+    if (onbellekteki?.tip === "rg") kalem = onbellekteki;
+    else {
+      const bulunan = await fihristten();
+      if (!("tip" in bulunan)) return bulunan;
+      kalem = bulunan;
+    }
+
+    // Ekin adresi kalemin adresinden kurulur (`…-3.htm` → `…-3-1.pdf`, yoksa `.htm`).
+    const ekAdresi = (uzanti: string): string => kalem.url.replace(/\.[a-z]+$/i, `-${ek}.${uzanti}`);
+    let url = ek === null ? kalem.url : ekAdresi("pdf");
+    let r = await tekCagri(ctx, butce, "resmi_gazete", "kalem_getir", { url });
+    if (ek !== null && !r.tamam && r.sebep === "http_404") {
+      url = ekAdresi("htm");
+      r = await tekCagri(ctx, butce, "resmi_gazete", "kalem_getir", { url });
+      if (!r.tamam && r.sebep === "http_404") {
+        durumlar.push({ kaynak: "resmi_gazete", durum: "tamam", sebep: null, toplam: 0 });
+        notlar.push(`bu kalemde ek ${ek} bulunamadı (PDF ve HTM 404); eklerin adresleri kalem metninin notundadır`);
+        return bitir("sonuc_yok", { toplam: 0 });
+      }
+    }
     if (!r.tamam) return hataDurumu("resmi_gazete.kalem_getir", r.sebep, r.ayrinti);
     if (r.islem !== "getir") return hataDurumu("resmi_gazete.kalem_getir", "ayristirma", "islem_getir_degil");
     durumlar.push({ kaynak: "resmi_gazete", durum: "tamam", sebep: null, toplam: null });
@@ -453,7 +534,9 @@ export async function rgKalemZarfi(ctx: FederasyonBaglami, adres: RgKalemiAdresi
       baslar = rgBolumBaslari(ham.metin, butceKarakteri);
     }
     const bolum = adres.bolum ?? 1;
-    const bolumAdresi = (k: number): string => rgUri(adres.tarih, adres.mukerrer, adres.sira, k === 1 ? null : k)!;
+    const bolumAdresi = (k: number): string => rgUri(adres.tarih, adres.mukerrer, adres.sira, k === 1 ? null : k, ek)!;
+    // Ekin künyesi kalemin künyesidir ve ek olduğunu söyler.
+    const kunye: RGKalemi = ek === null ? kalem : { ...kalem, baslik: `${kalem.baslik} (ek ${ek}: bu kalemin eki)`, url, resmi_link: url, bicim: url.endsWith("pdf") ? "pdf" : "htm", tr_uri: bolumAdresi(1) };
     if (bolum > baslar.length) {
       throw new GirdiHatasi([baslar.length === 1 ? `tr_uri: bu kalemin metni tek bölüm; adresi ${bolumAdresi(1)}` : `tr_uri: bu kalemin metni ${baslar.length} bölüm; son bölümün adresi ${bolumAdresi(baslar.length)}`]);
     }
@@ -461,17 +544,26 @@ export async function rgKalemZarfi(ctx: FederasyonBaglami, adres: RgKalemiAdresi
     // Ham arşiv (R2) + arşiv kuyruğu (Görev 12b ek 2; bedesten/aym read-through ile aynı kalıp, aynı `ham-metin.ts` çıkarıcısı): içerik kuyruğa YALNIZ kaynak aktifken ve manifest ham saklamaya izin veriyorsa gider
     // (canlı okuma `olculecek`/`kapali` kaynakta zaten yapılmaz; kod yine de manifest durumuna saygı duyar). Künye fihristen gelen kalemdir; gövdesi resim olan PDF `kismi` gider, PDF/HTM ayrımı çıkarıcıdadır.
     // Bölüm okuması (`/b<k>`) yazmaz: aynı belge kanonik okumada yazılmıştır, bölüm ayrı belge değildir.
-    if (bolum === 1 && rgAktifMi(ctx) && hamYazilabilir(ctx, "resmi_gazete")) await arkaPlanda(ctx, () => hamYazVeKuyrukla(ctx.env, "resmi_gazete", kalem.kimlik, ham, { kunye: kalem, tamlik: belgeTamligi(ham) }), "ham_yazma_hatasi");
-    if (govdeEksikMi(ham)) notlar.push(GOVDE_RESIM_NOTU);
+    // Ek arşive ayrı belge olarak yazılmaz; metin katmanı olmayan kalemin yer tutucu metni de (arşiv metni baytlardan yeniden üretir ve okuyamaz).
+    if (ek === null && ham.metin !== METINSIZ_PDF_METNI && bolum === 1 && rgAktifMi(ctx) && hamYazilabilir(ctx, "resmi_gazete")) await arkaPlanda(ctx, () => hamYazVeKuyrukla(ctx.env, "resmi_gazete", kalem.kimlik, ham, { kunye: kalem, tamlik: belgeTamligi(ham) }), "ham_yazma_hatasi");
+    if (govdeEksikMi(ham)) {
+      // Resimler belgenin bütününündür: ilk bölümde ya da istenince. Resim eklenemediyse bugünkü not kalır.
+      const ekle = resimler !== undefined && istek.depth !== "skeleton" && ((adres.bolum ?? 1) === 1 || resimler.ilk !== undefined);
+      const not = ekle ? await govdeResimEkle(ham, resimler, butce.bitis - saatAl(ctx).simdi() - RESIM_PAYI_MS) : null;
+      if (not !== null) notlar.push(not);
+      if (!ekle || resimler.parcalar.length === 0) notlar.push(GOVDE_RESIM_NOTU);
+    }
 
     const sonraki = bolum < baslar.length ? bolumAdresi(bolum + 1) : null;
     const { gorunum, uyarilar: derinlikUyarilari, notlar: derinlikNotlari } = belgeGorunumu(
-      { ...ham, metin: ham.metin.slice(baslar[bolum - 1], baslar[bolum] ?? baslar[bolum - 1]! + butceKarakteri), kunye: sonraki === null ? kalem : { ...kalem, sonraki_bolum: sonraki } },
+      { ...ham, metin: ham.metin.slice(baslar[bolum - 1], baslar[bolum] ?? baslar[bolum - 1]! + butceKarakteri), kunye: sonraki === null ? kunye : { ...kunye, sonraki_bolum: sonraki } },
       "ana",
       istek,
     );
     uyarilar.push(...derinlikUyarilari, ...ham.uyarilar);
     notlar.push(...derinlikNotlari);
+    const ekler = ek === null ? rgEkleri(ham, kalem.url) : [];
+    if (ekler.length > 0) notlar.push(`ekler: ${ekler.slice(0, EK_NOTU_AZAMI).map((e) => `${rgUri(adres.tarih, adres.mukerrer, adres.sira, null, e.ek)} (${e.bicim})`).join(", ")}${ekler.length > EK_NOTU_AZAMI ? ` … (${ekler.length} ek)` : ""}; mevzuat_getir(tr_uri) ile açılır`);
     // Özüt ve iskelet bölümden sonra uygulanır: boş kalan özüt «kalemde yok» diye okunmasın.
     if (istek.depth !== "full" && baslar.length > 1) notlar.push(`${istek.depth} yalnız bu bölüme baktı; öbür bölümlerde de arayın`);
     const aralik = `(${ham.metin.length} karakterlik metnin ${baslar[bolum - 1]! + 1}–${baslar[bolum] ?? ham.metin.length}. karakterleri)`;

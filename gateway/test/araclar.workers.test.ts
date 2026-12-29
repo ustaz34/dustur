@@ -209,7 +209,7 @@ describe("tools/list", () => {
     const ara = arac("karar_ara").inputSchema;
     expect(ara.properties.metin.maxLength).toBe(250);
     expect(ara.properties.mahkeme_duzeyi.maxItems).toBeLessThanOrEqual(20);
-    expect(ara.properties.mahkeme_duzeyi.items.enum).toEqual(["ilk_derece", "istinaf", "yuksek_yargi", "anayasa", "uyusmazlik"]);
+    expect(ara.properties.mahkeme_duzeyi.items.enum).toEqual(["ilk_derece", "istinaf", "yuksek_yargi", "anayasa", "uyusmazlik", "aihm"]);
     expect(ara.properties.tarih_bas.pattern).toBeTruthy();
 
     expect(arac("ictihat_ara").inputSchema.required).toEqual(["mahkeme"]);

@@ -222,6 +222,19 @@ describe("kopruFetch: köprü hata kodlarının eşlenmesi", () => {
     expect([h.sebep, h.ayrinti, h.retryAfterSn]).toEqual([sebep, ayrinti, retry]);
   });
 
+  test.each([
+    ["dns", "kopru_zaman_asimi_dns"],
+    ["tcp", "kopru_zaman_asimi_tcp"],
+    ["tls", "kopru_zaman_asimi_tls"],
+    ["yanit", "kopru_zaman_asimi_yanit"],
+    ["govde", "kopru_zaman_asimi_govde"],
+    ["ZAMAN_ASIMI", "kopru_zaman_asimi"],
+    ["https://www.kvkk.gov.tr/", "kopru_zaman_asimi"],
+  ])("zaman aşımı evresi %s → %s", async (evre, ayrinti) => {
+    const h = await hatayiYakala(getir(sabitBaglama(() => jsonYaniti({ hata: "zaman_asimi", ayrinti: evre }, 504))));
+    expect([h.sebep, h.ayrinti]).toEqual(["zaman_asimi", ayrinti]);
+  });
+
   test("baglanti → baglanti_kesildi: en az 30 dk devre (manifest süresi daha uzunsa o)", async () => {
     const h = await hatayiYakala(getir(hataBaglamasi("baglanti", 502)));
     expect([h.sebep, h.ayrinti, h.retryAfterSn]).toEqual(["baglanti_kesildi", "kopru_baglanti", BAGLANTI_KESILDI_DEVRE_SN]);

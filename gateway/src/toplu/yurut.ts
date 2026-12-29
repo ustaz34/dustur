@@ -11,6 +11,7 @@ import type { ArsivEngeli } from "../arsiv/kunye-kolu";
 import { arsivAl, GirdiHatasi, saatAl } from "../federasyon";
 import { arsivinSonGunu } from "../karsi-tez/aday";
 import { tarihYaz } from "../karsi-tez/metinler";
+import { ayristir } from "../tr-uri";
 import { kunyeDogrulaDetay, type AcikAtifBilgisi, type KunyeDogrulaDetayi } from "../kunye-dogrula";
 import { adaylariAra, type AdayIstegi } from "./aday";
 import { aramaCoz, atifCoz, belgeCoz, type AramaAraci, type CozulmusIs } from "./coz";
@@ -328,10 +329,17 @@ export async function topluYurut(ham: AracBaglami, g: TopluSorguGirdisi): Promis
   await aramalariKos(cagri, g.aramalar ?? []);
   await belgeleriKos(cagri, g);
   const { isler } = cagri.k;
-  if (isler.every((i) => i.kosu === "gecersiz")) throw new GirdiHatasi(isler.map((i) => `${i.ad}: ${i.aciklama}`));
+  // Resmî Gazete adresi doğru adrestir, yalnız burada açılmaz: hepsi öyle olsa da satırında söylenir, çağrı düşmez.
+  const rgBelgesi = (g.belgeler ?? []).some((o) => o.tr_uri !== undefined && ayristir(o.tr_uri.trim())?.tur === "rg");
+  if (!rgBelgesi && isler.every((i) => i.kosu === "gecersiz")) throw new GirdiHatasi(isler.map((i) => `${i.ad}: ${i.aciklama}`));
   const ab = isler.some((i) => i.yalnizArsiv === "karar") ? arsivAl(ctx) : null;
   const son = ab && (await arsivinSonGunu(ab, "yargitay"));
   const z = yanitiKur(g, { ...cagri.k, sonGun: son && tarihYaz(son) }, saat.simdi());
   if (z.durum === "kaynak_erisilemedi") z.sorgu_yorumu.notlar = z.sorgu_yorumu.notlar.filter((n) => n !== ABONELIK_NOTU); // hiçbiri sonuç vermediyse iş bitmemiştir
+  if (rgBelgesi && isler.every((i) => i.kosu === "gecersiz")) {
+    // Hiçbir kaynağa gidilmedi: «ayrıştırılamadı» demek kaynağı bozuk gösterirdi.
+    z.sebep = "kaynak_aktif_degil";
+    z.sorgu_yorumu.notlar.unshift("Resmî Gazete belgeleri toplu_sorgu'da açılmaz, hiçbir kaynağa bakılmadı: her birini mevzuat_getir(tr_uri) ile tek tek okuyun");
+  }
   return bitir(z);
 }

@@ -627,7 +627,7 @@ def test_hedefler_yaml_gecerli_ve_kapsam_tam():
     assert {h.kimlik for h in hedefler} - {h.kimlik for h in yeni} == BEKLENEN_KIMLIKLER
     assert yeni
     for h in yeni:
-        assert h.method == ("POST" if h.kimlik in ("kurul_epdk_veri_liste", "kurul_tihek_veri_liste", "kurul_tihek_suz_liste", "kurul_sayistay_ara_liste") else "GET"), h.kimlik
+        assert h.method == ("POST" if h.kimlik in ("kurul_epdk_veri_liste", "kurul_tihek_veri_liste", "kurul_tihek_suz_liste", "kurul_sayistay_ara_liste", "kurul_sayistay_ilam_liste", "kurul_sayistay_kararno_liste", "kurul_sayistay_sayfa_liste", "kurul_sayistay_yil_liste") else "GET"), h.kimlik
         assert h.kova != "cumhurbaskanligi", h.kimlik
         assert h.kimlik.endswith("_robots") == (urlsplit(h.url).path == "/robots.txt"), h.kimlik
     yollar = {h.kimlik: urlsplit(h.url) for h in hedefler}
@@ -648,7 +648,7 @@ def test_hedef_kovalari_manifestlerle_uyumlu():
         manifest_kovasi[m["kimlik"]] = m["kova"]
     # `kvkk` probe hedefi DEĞİLDİR: probe aracı yerel makineden/ortamdan doğrudan istek atar; kvkk.gov.tr'ye yalnız TLS köprüsü (gateway/kaplar/tls-koprusu) üzerinden gidilir.
     # Tur 13, 17 ve 18'in kurumlarına ve resmî veri kaynaklarına da yalnız Cloudflare'den gidilir.
-    yalniz_cloudflare = {"kvkk", "reklam", "rekabet", "spk", "arabuluculuk", "bilirkisilik", "cigm", "csgb", "higm", "hsk", "rtuk", "tbb", "uyusmazlik", "yuksekogretim", "sanliurfavalilik", "mersinvalilik", "giresunvalilik", "tihek", "kgk", "bedk", "bursabelediye", "kayseribelediye", "gaziantepbelediye", "denizlibelediye", "ab_baskanligi", "cte_istatistik", "disisleri_arsiv", "cellar", "clout", "hcch", "tbmm", "untc", "izmir_acik_veri", "adana_bam", "ankara_bam", "ankara_bim", "ankara_meclis", "erzurum_bam"}
+    yalniz_cloudflare = {"kvkk", "reklam", "rekabet", "spk", "arabuluculuk", "bilirkisilik", "cigm", "csgb", "higm", "hsk", "rtuk", "tbb", "uyusmazlik", "yuksekogretim", "sanliurfavalilik", "mersinvalilik", "giresunvalilik", "tihek", "kgk", "bedk", "btk", "bursabelediye", "kayseribelediye", "gaziantepbelediye", "denizlibelediye", "ab_baskanligi", "cte_istatistik", "disisleri_arsiv", "cellar", "clout", "hcch", "tbmm", "untc", "hudoc", "izmir_acik_veri", "adana_bam", "ankara_bam", "ankara_bim", "ankara_meclis", "erzurum_bam", "sayistay", "tcmb"}
     assert set(manifest_kovasi) - yalniz_cloudflare == set(HOST_KAYNAK.values())
 
     for h in probe.hedefleri_yukle(HEDEFLER_YOLU):

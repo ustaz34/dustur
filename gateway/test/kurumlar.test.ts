@@ -312,7 +312,7 @@ test("bultenKurumuMu yalnız Reklam ve SPK", () => {
 test("listeKurumuMu yalnız bağlı kurumları tanır", () => {
   expect(LISTE_KURUMLARI).toEqual(["reklam", "rekabet", "spk", "rtuk", "tbb", "hsk", "csgb", "cigm", "higm", "arabuluculuk", "bilirkisilik", "yuksekogretim", "tihek", "kgk", "bedk",
     "bursabelediye", "kayseribelediye", "gaziantepbelediye", "denizlibelediye",
-    "sanliurfavalilik", "mersinvalilik", "giresunvalilik",
+    "sanliurfavalilik", "mersinvalilik", "giresunvalilik", "btk", "sayistay", "tcmb",
   ]);
   for (const k of LISTE_KURUMLARI) expect(listeKurumuMu(k)).toBe(true);
   for (const k of ["kvkk", "uyusmazlik", "Reklam", "", "toString", "__proto__"]) expect(listeKurumuMu(k), k).toBe(false);

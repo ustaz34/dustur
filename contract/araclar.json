@@ -64,7 +64,7 @@
             "type": "string"
           },
           "kimlik": {
-            "description": "Karar kimliği: yargitay:<uuid>, bedesten:<id>, danistay:<no>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, uyusmazlik:<esas yılı>-<esas no>[:<karar yılı>-<karar no>] ya da korpus:<kaynak>:<belge_kimligi> (arşivdeki karar; kaynak: yargitay, danistay, emsal, aym_norm, aym_bb) (karar_ara sonucundan). kimlik ya da tr_uri zorunludur.",
+            "description": "Karar kimliği: yargitay:<uuid>, bedesten:<id>, danistay:<no>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, uyusmazlik:<esas yılı>-<esas no>[:<karar yılı>-<karar no>] ya da korpus:<kaynak>:<belge_kimligi> (arşivdeki karar; kaynak: yargitay, danistay, emsal, aym_norm, aym_bb) (karar_ara sonucundan). kimlik ya da tr_uri zorunludur. AİHM: hudoc:<itemid>, itemid ya da HUDOC adresi.",
             "maxLength": 256,
             "type": "string"
           },
@@ -311,7 +311,7 @@
             "type": "string"
           },
           "kimlik": {
-            "description": "Karar kimliği: yargitay:<uuid>, bedesten:<id>, danistay:<no>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, uyusmazlik:<esas yılı>-<esas no>[:<karar yılı>-<karar no>] ya da korpus:<kaynak>:<belge_kimligi> (arşivdeki karar; kaynak: yargitay, danistay, emsal, aym_norm, aym_bb) (karar_ara sonucundan). kimlik ya da tr_uri zorunludur.",
+            "description": "Karar kimliği: yargitay:<uuid>, bedesten:<id>, danistay:<no>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, uyusmazlik:<esas yılı>-<esas no>[:<karar yılı>-<karar no>] ya da korpus:<kaynak>:<belge_kimligi> (arşivdeki karar; kaynak: yargitay, danistay, emsal, aym_norm, aym_bb) (karar_ara sonucundan). kimlik ya da tr_uri zorunludur. AİHM: hudoc:<itemid>, itemid ya da HUDOC adresi.",
             "maxLength": 256,
             "type": "string"
           },
@@ -387,7 +387,7 @@
           },
           "esas_no": {
             "description": "Esas numarası, \"YYYY/N\" biçiminde (örn. 2026/6327).",
-            "pattern": "^[0-9]{4}\\/[0-9]{1,9}$|^([0-9]{4}) ?\\/ ?(?:\\([0-9]{1,2}\\) ?[0-9]{0,2}|[0-9]{1,2})(?:\\.?(?:MD|HD|CD|H\\.D|C\\.D)\\.?)? ?- ?0*([0-9]{1,9})$",
+            "pattern": "^[0-9]{4}\\/[0-9]{1,9}$|^([0-9]{4}) ?\\/ ?(?:\\([0-9]{1,2}\\) ?[0-9]{0,2}|[0-9]{1,2})(?:\\.?(?:MD|HD|CD|H\\.D|C\\.D)\\.?)? ?- ?0*([0-9]{1,9})$|^(?:[Bb]aşvuru (?:(?:[Nn]o|[Nn]umarası)[.:]? ?)?|[Bb]\\.? ?[Nn][Oo][.:]? ?|[Nn][Oo][Ss]?[.:]? ?)?[0-9]{1,6}\\/(?:(?:19|20)[0-9]{2}|[0-9]{2})(?:(?: ?[,;] ?| ve | and )(?:[Bb]aşvuru (?:(?:[Nn]o|[Nn]umarası)[.:]? ?)?|[Bb]\\.? ?[Nn][Oo][.:]? ?|[Nn][Oo][Ss]?[.:]? ?)?[0-9]{1,6}\\/(?:(?:19|20)[0-9]{2}|[0-9]{2})){0,19}$",
             "type": "string"
           },
           "karar_no": {
@@ -396,18 +396,19 @@
             "type": "string"
           },
           "mahkeme_duzeyi": {
-            "description": "Mahkeme düzeyleri. Varsayılan: yuksek_yargi (Yargıtay, Danıştay); istinaf, ilk_derece ve anayasa istenirse aranır, uyusmazlik (Uyuşmazlık Mahkemesi) de. mahkeme_turu ya da yerel/istinaf mahkemesinin adı (daire) verilirse istinaf ve ilk_derece de aranır.",
+            "description": "Mahkeme düzeyleri. Varsayılan: yuksek_yargi (Yargıtay, Danıştay); istinaf, ilk_derece ve anayasa istenirse aranır, uyusmazlik (Uyuşmazlık Mahkemesi) de. aihm: AİHM (insan hakları, ifade özgürlüğü, adil yargılanma, mülkiyet); yalnız bu düzeyle esas_no başvuru numarasıdır (61496/08), Türkçe metin yoksa İngilizce/Fransızca gelir. mahkeme_turu ya da yerel/istinaf mahkemesinin adı (daire) verilirse istinaf ve ilk_derece de aranır.",
             "items": {
               "enum": [
                 "ilk_derece",
                 "istinaf",
                 "yuksek_yargi",
                 "anayasa",
-                "uyusmazlik"
+                "uyusmazlik",
+                "aihm"
               ],
               "type": "string"
             },
-            "maxItems": 5,
+            "maxItems": 6,
             "minItems": 1,
             "type": "array"
           },
@@ -477,7 +478,7 @@
             "type": "string"
           },
           "kimlik": {
-            "description": "Karar kimliği: yargitay:<uuid>, bedesten:<id>, danistay:<no>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, uyusmazlik:<esas yılı>-<esas no>[:<karar yılı>-<karar no>] ya da korpus:<kaynak>:<belge_kimligi> (arşivdeki karar; kaynak: yargitay, danistay, emsal, aym_norm, aym_bb) (karar_ara sonucundan). kimlik ya da tr_uri zorunludur.",
+            "description": "Karar kimliği: yargitay:<uuid>, bedesten:<id>, danistay:<no>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, uyusmazlik:<esas yılı>-<esas no>[:<karar yılı>-<karar no>] ya da korpus:<kaynak>:<belge_kimligi> (arşivdeki karar; kaynak: yargitay, danistay, emsal, aym_norm, aym_bb) (karar_ara sonucundan). kimlik ya da tr_uri zorunludur. AİHM: hudoc:<itemid>, itemid ya da HUDOC adresi.",
             "maxLength": 256,
             "type": "string"
           },
@@ -745,7 +746,7 @@
         "additionalProperties": false,
         "properties": {
           "kurum": {
-            "description": "Kurum: kvkk (kişisel veri, veri ihlali), reklam (aldatıcı ve haksız reklam), rekabet (kartel, birleşme ve devralma), spk (borsa, halka arz), rtuk (radyo ve televizyon yayın cezası), tbb (avukat disiplin kararları), hsk (hâkim ve savcı ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (savcılık ve ceza işleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (üniversite: YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (bağımsız denetim ve muhasebe standardı duyuruları), bedk (Bilgi Edinme Kurulu karar kitabı), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Tam ad da olur.",
+            "description": "Kurum: kvkk (kişisel veri, veri ihlali), reklam (aldatıcı ve haksız reklam), rekabet (kartel, birleşme ve devralma), spk (borsa, halka arz), rtuk (radyo ve televizyon yayın cezası), tbb (avukat disiplin kararları), hsk (hâkim ve savcı ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (savcılık ve ceza işleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (üniversite: YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (bağımsız denetim ve muhasebe standardı duyuruları), bedk (Bilgi Edinme Kurulu karar kitabı), btk (telekom, internet sağlayıcı, numara taşıma, posta, siber), sayistay (kamu zararı, ihale, harcırah, kamu personeli ödemeleri), tcmb (ödeme, e-para, TR karekod, açık bankacılık, kambiyo), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Tam ad da olur.",
             "maxLength": 64,
             "minLength": 1,
             "pattern": "\\S",
@@ -779,7 +780,7 @@
             "type": "string"
           },
           "tur": {
-            "description": "Belgenin türü; her kurum tek tür taşır, başkası istenirse süzgeç uygulanmaz ve notlar kurumun ne taşıdığını yazar. rehber taşıyan kurum yoktur.",
+            "description": "Belgenin türü; tcmb dışında her kurum tek tür taşır, başkası istenirse süzgeç uygulanmaz ve notlar kurumun ne taşıdığını yazar. teblig ve rehber yalnız tcmb'dedir.",
             "enum": [
               "karar",
               "genelge",
@@ -787,7 +788,8 @@
               "rehber",
               "duyuru",
               "yonetmelik",
-              "genel_emir"
+              "genel_emir",
+              "teblig"
             ],
             "type": "string"
           }
@@ -826,7 +828,7 @@
             "type": "string"
           },
           "kurum": {
-            "description": "Kurum: kvkk (kişisel veri, veri ihlali), reklam (aldatıcı ve haksız reklam), rekabet (kartel, birleşme ve devralma), spk (borsa, halka arz), rtuk (radyo ve televizyon yayın cezası), tbb (avukat disiplin kararları), hsk (hâkim ve savcı ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (savcılık ve ceza işleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (üniversite: YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (bağımsız denetim ve muhasebe standardı duyuruları), bedk (Bilgi Edinme Kurulu karar kitabı), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Tam ad da olur.",
+            "description": "Kurum: kvkk (kişisel veri, veri ihlali), reklam (aldatıcı ve haksız reklam), rekabet (kartel, birleşme ve devralma), spk (borsa, halka arz), rtuk (radyo ve televizyon yayın cezası), tbb (avukat disiplin kararları), hsk (hâkim ve savcı ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (savcılık ve ceza işleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (üniversite: YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (bağımsız denetim ve muhasebe standardı duyuruları), bedk (Bilgi Edinme Kurulu karar kitabı), btk (telekom, internet sağlayıcı, numara taşıma, posta, siber), sayistay (kamu zararı, ihale, harcırah, kamu personeli ödemeleri), tcmb (ödeme, e-para, TR karekod, açık bankacılık, kambiyo), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Tam ad da olur.",
             "maxLength": 64,
             "minLength": 1,
             "pattern": "\\S",
@@ -962,13 +964,19 @@
             ],
             "type": "string"
           },
+          "resim": {
+            "description": "Resmî Gazete'nin taranmış sayfaları yanıta resim olarak eklenir (en çok 3); kaçıncı resimden süreceğini yalnız not isterse yazın.",
+            "maximum": 999,
+            "minimum": 1,
+            "type": "integer"
+          },
           "sorgu": {
             "description": "Belgenin içinde aranacak konu, örn. \"kira bedelinin tespiti\" (en çok 250 karakter). depth yazılmadıysa yalnız ilgili bölümler döner (extract); full ve skeleton sorguyu kullanmaz.",
             "maxLength": 250,
             "type": "string"
           },
           "tr_uri": {
-            "description": "Mevzuat adresi, örn. tr://kanun/6698, tr://kanun/6698/m5 ya da tr://kanun/6100/gecici-m3 (ek-m4, mukerrer-m20-b). Yönetmelik, tebliğ, Cumhurbaşkanlığı kararnamesi ve KHK için tr://yonetmelik|teblig|cbk|khk/<mevzuat_no>[/m<madde>], örn. tr://yonetmelik/46293/m3 (mevzuat_no mevzuat_ara sonucundaki mevzuat_no'dur; yönetmelik Bakanlar Kurulu, Cumhurbaşkanlığı, kurum ve üniversiteninkileri kapsar). Yürürlükten kaldırılmış mevzuat için tr://mulga/<mevzuat_no>[/m<madde>], örn. tr://mulga/818/m125. Resmî Gazete kalemi için tr://rg/<gün>[/M<n>]/<sıra>[/b<k>], örn. tr://rg/2026-11-24/3 (madde, fikra verilmez).",
+            "description": "Mevzuat adresi, örn. tr://kanun/6698, tr://kanun/6698/m5 ya da tr://kanun/6100/gecici-m3 (ek-m4, mukerrer-m20-b). Yönetmelik, tebliğ, Cumhurbaşkanlığı kararnamesi ve KHK için tr://yonetmelik|teblig|cbk|khk/<mevzuat_no>[/m<madde>], örn. tr://yonetmelik/46293/m3 (mevzuat_no mevzuat_ara sonucundaki mevzuat_no'dur; yönetmelik Bakanlar Kurulu, Cumhurbaşkanlığı, kurum ve üniversiteninkileri kapsar). Yürürlükten kaldırılmış mevzuat için tr://mulga/<mevzuat_no>[/m<madde>], örn. tr://mulga/818/m125. Resmî Gazete kalemi için tr://rg/<gün>[/M<n>]/<sıra>[/ek<k>][/b<k>], örn. tr://rg/2026-11-24/3 (madde, fikra verilmez; ek adreslerini kalemin notu söyler).",
             "maxLength": 512,
             "type": "string"
           }

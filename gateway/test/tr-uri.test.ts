@@ -39,7 +39,7 @@ const ORNEKLER = JSON.parse(readFileSync(join(KOK, "contract", "fixtures", "tr-u
 type Ornekler = {
   slug: { girdi: string; slug: string }[];
   kanun: { no: string; madde: string | null; uri: string | null; hata?: boolean }[];
-  rg: { tarih: string; mukerrer: number | null; sira: number; bolum?: number | null; uri: string | null; hata?: boolean }[];
+  rg: { tarih: string; mukerrer: number | null; sira: number; bolum?: number | null; ek?: number | null; uri: string | null; hata?: boolean }[];
   karar: { tur: string; birim: string | null; esas_no: string | null; karar_no: string | null; uri: string | null }[];
   aym: { tip: string; no: string | null; uri: string | null }[];
   gecerli_uriler: { uri: string; tur: string; parcalar: Record<string, string> }[];
@@ -369,7 +369,7 @@ describe("üreticiler: ortak örnekler", () => {
   test("rgUri (Python ValueError ⇔ TS null)", () => {
     expect(ORNEKLER.rg.length).toBeGreaterThanOrEqual(8);
     for (const o of ORNEKLER.rg) {
-      expect(rgUri(o.tarih, o.mukerrer, o.sira, o.bolum), JSON.stringify(o)).toBe(o.uri);
+      expect(rgUri(o.tarih, o.mukerrer, o.sira, o.bolum, o.ek), JSON.stringify(o)).toBe(o.uri);
     }
   });
 

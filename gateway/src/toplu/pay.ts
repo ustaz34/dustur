@@ -121,9 +121,9 @@ const BULTEN_REDDI: CagriSonucu = { tamam: false, sebep: "http_400", ayrinti: BU
 /** Bekçinin devresini açan sebepler (`bekci.ts` `DEVRE_ACAN_SEBEPLER` ve `baglanti_kesildi`; eşitliği test denetler). */
 const DEVRE_ACAN: ReadonlySet<Sebep> = new Set<Sebep>(["hiz_siniri", "insan_dogrulamasi", "http_403", "http_418", "http_428", "baglanti_kesildi"]);
 
-/** Bekçiye giden çağrının siteye kaç istek olduğu. Uyuşmazlık aramasının boş gövdesi yalnız form sayfasıdır. */
+/** Bekçiye giden çağrının siteye kaç istek olduğu. Uyuşmazlık aramasının boş gövdesi yalnız form sayfasıdır. AİHM metni künyesiyle ikidir; başvuru numarasız araması Türkçede boşsa bir kez daha yapılır. */
 export const siteIstegi = ({ kaynak, islem, govde }: { kaynak: string; islem: string; govde: unknown }): number =>
-  kaynak === "uyusmazlik" && islem === "ara" && Object.keys(govde ?? {}).length > 0 ? 2 : 1;
+  (kaynak === "uyusmazlik" && islem === "ara" && Object.keys(govde ?? {}).length > 0) || (kaynak === "hudoc" && (islem === "getir" || (islem === "ara" && !("basvuru" in (govde as object)) && !("davali" in (govde as object))))) ? 2 : 1;
 
 /** Bedesten'in jeton harcayan işlemleri (`sources/bedesten.yaml` `hiz.jeton.islemler`). */
 const kararIstegiMi = ({ kaynak, islem }: CagriIstegi): boolean => kaynak === "bedesten" && (islem === "ara" || islem === "getir");

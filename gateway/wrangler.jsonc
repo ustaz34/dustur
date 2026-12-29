@@ -44,10 +44,10 @@
   // `?raw` ile içe aktarılan gömülü JSON'lar metin modülü olur: açılışta derlenmez (src/gomulu-json.ts; docs/kurulum.md "Açılış süresi").
   "rules": [
     { "type": "Text", "globs": ["**/*.json?raw"], "fallthrough": true },
-    { "type": "ESModule", "globs": ["**/uretilen/pdfjs.mjs", "**/uretilen/konu-yeri.mjs", "**/uretilen/govde-semasi.mjs", "**/uretilen/tarihce.mjs", "**/uretilen/yeni-protokol.mjs", "**/uretilen/yetenekler.mjs"], "fallthrough": true }
+    { "type": "ESModule", "globs": ["**/uretilen/pdfjs.mjs", "**/uretilen/konu-yeri.mjs", "**/uretilen/govde-semasi.mjs", "**/uretilen/tarihce.mjs", "**/uretilen/yeni-protokol.mjs", "**/uretilen/yetenekler.mjs", "**/uretilen/resim.mjs"], "fallthrough": true }
   ],
   // PDF.js betiğin üçte biridir ve yalnız PDF okurken gerekir: ayrı modül olarak yüklenir, ilk PDF'e kadar derlenmez (scripts/pdfjs-ayir.mjs; aşağıdaki `alias`).
-  // Konu yeri etiketleyicisi (karsi-tez/bolum.ts; yalnız konulu `karsi_tez_tara` kullanır) ve gövde şemaları (kaynak/sema.ts; yalnız kaynağa gidilirken gerekir) de böyledir. Kanun geçmişinin gövdeleri (araclar/tarihce-modulu.ts; yalnız `mevzuat_tarihce` ve `mevzuat_takip`), MCP 2026-07-28 yolu (yeni-protokol.ts) ve yetenek metinleri (yetenekler.ts) de betiği büyütmesin diye ayrıdır.
+  // Konu yeri etiketleyicisi (karsi-tez/bolum.ts; yalnız konulu `karsi_tez_tara` kullanır) ve gövde şemaları (kaynak/sema.ts; yalnız kaynağa gidilirken gerekir) de böyledir. Kanun geçmişinin gövdeleri (araclar/tarihce-modulu.ts; yalnız `mevzuat_tarihce` ve `mevzuat_takip`), MCP 2026-07-28 yolu (yeni-protokol.ts) ve yetenek metinleri (yetenekler.ts) de betiği büyütmesin diye ayrıdır. Gövde resmi çıkarımı ve JBIG2 çözücüsü (kaynak/govde-resmi.ts; yalnız resimli Resmî Gazete belgesinde) de.
   "build": { "command": "node scripts/pdfjs-ayir.mjs" },
   "find_additional_modules": true,
   // `agents` paketinin çektiği ama kapının hiç çalıştırmadığı MCP SDK v2 ve e-posta modülü (`mimetext`), zod'un İngilizce dışındaki dilleri (`../locales/index.js`): yerlerine boş modüller girer (gerekçe dosyaların başında; `npm run paket-denetimi` paketi bunlarla çalıştırıp sınar).
@@ -62,7 +62,8 @@
     "./govde-semasi": "./src/govde-semasi-ayri.mjs",
     "./tarihce-yukle": "./src/tarihce-ayri.mjs",
     "./yeni-protokol": "./src/yeni-protokol-ayri.mjs",
-    "../yetenekler": "./src/yetenekler-ayri.mjs"
+    "../yetenekler": "./src/yetenekler-ayri.mjs",
+    "../resim-yukle": "./src/resim-ayri.mjs"
   },
   // Küçültülmüş betik daha hızlı derlenir. `keep_names` hata ve sınıf adlarını korur: günlük ve hata zarfı onları yazar.
   "minify": true,

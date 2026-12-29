@@ -322,7 +322,7 @@ export function tekillestirmeAnahtari(k: KararKunyesi, daireAnahtari: (daire: st
   const mahkeme = slug(k.mahkeme);
   const daire = daireAnahtari(k.daire ?? "");
   if (daire === "" && (mahkeme === slug(k.tur) || GENEL_KURUM_SLUGLARI.has(mahkeme))) return null;
-  return JSON.stringify([mahkeme, daire, esas, karar, ...(k.kaynak === "uyusmazlik" ? [k.karar_tarihi, k.resmi_link] : [])]);
+  return JSON.stringify([mahkeme, daire, esas, karar, ...(k.kaynak === "uyusmazlik" || k.kaynak === "hudoc" ? [k.karar_tarihi, k.resmi_link] : [])]);
 }
 
 function benzersiz(liste: readonly string[]): string[] {

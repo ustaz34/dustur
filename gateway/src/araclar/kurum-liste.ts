@@ -24,9 +24,9 @@ import { normalMetin } from "../arsiv/normal";
 import { arkaPlanda, GirdiHatasi, onbellektekiYanit, parcalariCalistir, saatAl, yeniButce, type Butce, type FederasyonBaglami, type ParcaSonuclari } from "../federasyon";
 import { alinmaYaz, canlidan, yanitOnbellegi, type YanitOnbellegi } from "../kaynak-onbellek";
 import { kunyeKaydet } from "../kunye-onbellek";
-import { esasiUyanlar, ILK_DILIM, istenenSatirlar, KAYMA_UYARISI, kurumSatiri, listeAdresi, yilSayfasiNotu, type Cagir } from "../kurum-getir";
+import { esasiUyanlar, ILK_DILIM, istenenSatirlar, KAYMA_UYARISI, kurumSatiri, listeAdresi, sayistayNoNotu, yilSayfasiNotu, type Cagir } from "../kurum-getir";
 import { trTarihOku } from "../kaynak/adaptorler/liste-belge";
-import { atifTarihi, BELEDIYE_SOZLERI, bultenKurumuMu, EMIR_SOZLERI, ikiAdliMi, KLASORDEN_TUR, kurumKimligiCoz, listeAyari, LISTESI_KISMI, merkeziKopyaNotu, sayiAnahtari, sinifAdi, tamKunye, type BelgeSinifi, type KurumKimligi, type ListeBelgeAyari, type ListeKurumu } from "../kurumlar";
+import { atifTarihi, BELEDIYE_SOZLERI, bultenKurumuMu, EMIR_SOZLERI, ikiAdliMi, KLASORDEN_TUR, kurumKimligiCoz, listeAyari, LISTESI_KISMI, merkeziKopyaNotu, sayiAnahtari, sayistayIlamNosu, sinifAdi, tamKunye, type BelgeSinifi, type KurumKimligi, type ListeBelgeAyari, type ListeKurumu } from "../kurumlar";
 import { listeBilgisi } from "../liste-bilgisi";
 import { istanbulZamani, type KaynakSonucu, type KurumBelgesi, type Kunye, type Sebep, type Sonuc } from "../tipler";
 import { zarflariBirlestir, type Sayfalama, type Zarf } from "../zarf";
@@ -35,17 +35,18 @@ import { gizlilikUyarisi } from "./bulten-getir";
 import { kararGetirZarfi } from "./karar";
 import { aranacakSozVar, bolumSuz, durakMi, ekFarkiylaUyanlar, EK_ISTEK_PAYI_MS, tekHarfNotu } from "./konu-terimleri";
 import type { KonuKapsami } from "./kurum-belge";
+import { tcmbAra } from "./tcmb";
 import type { KurumKarariAraGirdisi, KurumKarariGetirGirdisi } from "./kurum-karari";
 import { benzersiz, MAX_TOKEN_AZAMI } from "./ortak";
 
 /** Sitenin aramasına giden sözün sınırı (`contract/schemas/isci.schema.json`). */
 export const SITE_SORGU_AZAMI = 200;
 /** Aramasında tarih alanları olan siteler. */
-const TARIHLE_ARANAN: ReadonlySet<ListeKurumu> = new Set<ListeKurumu>(["rtuk", "tihek"]);
+const TARIHLE_ARANAN: ReadonlySet<ListeKurumu> = new Set<ListeKurumu>(["rtuk", "tihek", "sayistay"]);
 /** Onlardan yalnız yılla süzenler: satırlarında gün yazmaz, yılı ve sözü uyarlayıcı denetler (`suzgecNotlari`). */
 const YILLA_ARANAN: ReadonlySet<ListeKurumu> = new Set<ListeKurumu>(["tihek"]);
 /** Formla arayan ama sayfa numarasını da formda alan siteler. */
-const FORMU_SAYFALI: ReadonlySet<ListeKurumu> = new Set<ListeKurumu>(["tihek"]);
+const FORMU_SAYFALI: ReadonlySet<ListeKurumu> = new Set<ListeKurumu>(["tihek", "sayistay"]);
 /** Aradığı alanların hepsi (konu, karar ve esas numarası) satırda da yazan siteler: aranan söz satırda görülebilir. */
 const SATIRDAN_DENETLENEN: ReadonlySet<ListeKurumu> = new Set<ListeKurumu>(["tbb"]);
 /** Sitenin aramasının neyi taramadığı: arama kutusunun ve formunun kendi sınırı, manifestte alanı yoktur. */
@@ -53,6 +54,7 @@ const ARAMA_SINIRI: Readonly<Partial<Record<ListeKurumu, string>>> = {
   tbb: "tbb: sitenin aramasında (konu, karar ve esas numarası) arandı; karar metinlerine bakılmadı",
   rtuk: "rtuk: yalnız kararlar arandı, şerhler aranmadı",
   tihek: "tihek: sitenin aramasında arandı; karar metinlerine bakılıp bakılmadığı bilinmiyor",
+  sayistay: "sayistay: sitenin metin aramasında arandı; metin bu araçta verilmez, sözün kararda nasıl geçtiğini resmî bağlantıdan görün",
 };
 /** Listesi içinde bulunulan yılla sınırlı kurumlar: ocak ve şubatta boş ya da çok kısa olabilir. */
 const YILI_GOSTEREN: ReadonlySet<ListeKurumu> = new Set<ListeKurumu>(["kgk"]);
@@ -60,8 +62,11 @@ const YILI_GOSTEREN: ReadonlySet<ListeKurumu> = new Set<ListeKurumu>(["kgk"]);
 const SUZULEN_TURU: Readonly<Partial<Record<ListeKurumu, string>>> = {
   kgk: "sınav, personel ya da yaptırım duyurusu ya da standardın kendisi",
 };
-const aramaSiniri = ({ kurum }: Pick<Arama, "kurum">): string[] => {
-  const sinir = ARAMA_SINIRI[kurum];
+const aramaSiniri = ({ kurum, sorgu }: Pick<Arama, "kurum" | "sorgu">): string[] => {
+  const ilam = kurum === "sayistay" ? sayistayIlamNosu(sorgu) : null;
+  // Sayıştay'ın notu metin aramasınındır: sorgusuz liste için yazılmaz.
+  if (kurum === "sayistay" && ilam === null && sorgu === "") return [];
+  const sinir = ilam === null ? ARAMA_SINIRI[kurum] : `sayistay: ${ilam} ilam numarası olarak arandı; ilam numarası daireden daireye yinelenir, künyedeki daire ve hesap yılını denetleyin`;
   return sinir === undefined ? [] : [sinir];
 };
 /** Uyarlayıcının «liste ya da arama bu sayfadan uzun» uyarısı. */
@@ -100,7 +105,16 @@ export type Arama = {
   gorulen: Satir[];
   /** Siteden istenen bülten (`kurum-belge.ts`). */
   istenenBulten: number;
+  /** Sitesi bitişik arayan kurumda dolu (`kurum-karari.ts`). */
+  kisaSoz?: KisaSozYolu;
 };
+
+/** Yeniden aranan sözün okunan listesi, aramanın o andaki durumuyla. */
+export type SozListesi = { parcalar: KaynakSonucu[] } & Pick<Arama, "son" | "eksik" | "bilgi" | "adres">;
+/** `secilen`: sonuç veren sözlerin birleşik listesi ve o sözler; yoksa `null`. `notlar`: ne arandığı. */
+export type KisaSozSonucu = { secilen: { parca: Extract<KaynakSonucu, { tamam: true }>; sorgu: string; son: SozListesi } | null; notlar: string[]; sureYetmedi: boolean; bulunanNotlari?: (toplamVar: boolean) => string[] };
+/** Boş dönen sorgunun yerine kısa sözleri arayan yol. Sonraki sayfada istek atmaz, yalnız ne yazılacağını söyler. */
+export type KisaSozYolu = (a: { sorgu: string; sayfa: number; ara: (soz: string) => Promise<SozListesi>; sureVar: () => boolean }) => Promise<KisaSozSonucu | null>;
 
 /** `sayfalama`: sayfa toplamın ötesindeyse zarf bunu söyler. */
 export type Sonuclanan = { parca: KaynakSonucu; sayfalama?: Sayfalama; sureYetmedi?: boolean; kapsam?: KonuKapsami };
@@ -109,7 +123,7 @@ export const bos = (a: Arama, uyarilar: string[], toplam = 0): KaynakSonucu => (
 export const hatali = (a: Arama, sebep: Sebep, ayrinti?: string): KaynakSonucu => ({ kaynak: a.kurum, tamam: false, sebep, ...(ayrinti === undefined ? {} : { ayrinti }) });
 export const sureVar = (a: Arama, pay = EK_ISTEK_PAYI_MS): boolean => a.butce.bitis - saatAl(a.ctx).simdi() >= pay;
 /** Alınamayan liste. */
-const dusen = (parca: Extract<KaynakSonucu, { tamam: false }>): Sonuclanan => ({ parca, sureYetmedi: parca.ayrinti === "arac_butcesi" });
+export const dusen = (parca: Extract<KaynakSonucu, { tamam: false }>): Sonuclanan => ({ parca, sureYetmedi: parca.ayrinti === "arac_butcesi" });
 
 export async function listeOku(a: Arama, govde: Record<string, unknown>, canli = false): Promise<Liste> {
   const s = await parcalariCalistir({ ...a.ctx, yanitOnbellegi: canli ? canlidan(a.onbellek) : a.onbellek }, [{ kaynak: a.kurum, islem: "ara", parametreler: govde }], a.butce);
@@ -205,7 +219,7 @@ export function sayfadaSuzme(a: Arama): string[] {
 /** `tur` süzgecinin uygulanmadığını söyleyen not; süzgeç yoksa ya da kurumun taşıdığı sınıfsa `null`. */
 export function turNotu(kurum: string, { sinif, tanim }: Pick<ListeBelgeAyari, "sinif" | "tanim">, tur: BelgeSinifi | undefined): string | null {
   if (tur === undefined || tur === sinif) return null;
-  const rehber = tur === "rehber" ? "; rehber taşıyan kurum yok, aynı aramayı başka kurumda yinelemeyin" : "";
+  const rehber = tur === "rehber" ? "; rehber yalnız tcmb'de vardır" : "";
   return `tur süzgeci uygulanmadı: ${kurum} ${sinif === null ? "bu türlerden hiçbirini taşımaz" : `yalnız ${sinifAdi(sinif)} taşır`} (${tanim})${rehber}`;
 }
 
@@ -267,7 +281,7 @@ export async function metindeSonraBaslikta(a: Arama, ek: Record<string, unknown>
 const okunamamisSozu = ({ kurum }: Arama, parca: KaynakSonucu): string => (!ILK_DILIM.has(kurum) && parca.tamam && parca.uyarilar.includes(KAYMA_UYARISI) ? "; sayfa okunamamış da olabilir" : "");
 
 /** Sorguda `2026/40` gibi bir numara yazıyor. */
-const NUMARA_IZI = /[0-9]{4}\s?[/-]\s?[0-9]/;
+const NUMARA_IZI = /[0-9]{4}\s?[/-]\s?(?:[0-9]|[İIY]K|DK)/i;
 
 /** Sayfası olmayan aramanın (RTÜK) sonucunu azaltmanın, eldeki aramaya uyan yolu. */
 function tekSayfaNotu(a: Arama): string {
@@ -311,12 +325,18 @@ function aramaKuskusu({ kurum, sorgu }: Arama, satirlar: readonly Satir[], arama
   const tasiyanlar = sozler.map((s) => tasiyanSayisi(satirlar, s.yazim));
   const ayirtEden = tasiyanlar.filter((_, i) => !NUMARA_SOZU.test(sozler[i]!.normal));
   const yazmiyor = satirdan && Math.max(...ayirtEden) === 0 && // hepsi `NUMARA_SOZU` ise -Infinity
-    satirlar.some((s) => !basligi(s).endsWith("…"));
+    satirlar.some((s) => !basligi(s).endsWith("…") && !basligi(s).includes("[…]")); // kesik ya da gizli konu sözü saklıyor olabilir
   const ayni = satirlar.length === aramasiz.length && satirlar.every((s, i) => s.kimlik === aramasiz[i]!.kimlik) && tasiyanlar.some((n) => n < satirlar.length);
   if (!yazmiyor && !ayni) return null;
   const neden = yazmiyor ? "dönen kararların konusunda ve numaralarında sorgunun ayırt edici sözü yazmıyor" : "bunlar aramasız listenin kararları. Ya da sözünüz hemen her kararda geçiyor";
   return `yok_sayilan_filtre: ${kurum}: sorgu (site aramayı uygulamamış olabilir; ${neden}). Kararın kendisine bakmadan dayanmayın; ayırt edici söz ekleyin ya da karar numarasıyla arayın`;
 }
+
+/** Sayıştay ilam numarasını satırın künyesinde yazar (`adaptorler/sayistay.ts`); dönen satır onunla karşılaştırılır: site süzgeci bırakırsa başka ilam «bulundu» denmesin. */
+const ilamiTasiyan = (ilam: string): ((s: Satir) => boolean) => {
+  const kalip = new RegExp(`(?:^|; )ilam no ${ilam}(?![0-9])`);
+  return (s) => s.tip === "karar" && kalip.test(s.daire ?? "");
+};
 
 /** Konu ya da tarih sitenin aramasında. Başlık alanı ayrı olmayan sitede (TBB: tek kutu, metinde aramaz) ikinci istek yoktur. */
 async function sitedeAra(a: Arama): Promise<Sonuclanan> {
@@ -335,8 +355,26 @@ async function sitedeAra(a: Arama): Promise<Sonuclanan> {
   // Aramasız liste yalnız önbellekten: karşılaştırmak için istek atılmaz.
   const sakli = sorgu === "" ? null : await onbellektekiYanit(a.ctx, a.butce, a.onbellek, { kaynak: kurum, islem: "ara", parametreler: sayfa === 1 ? {} : { sayfa } });
   const aramasiz = sakli?.tamam === true && sakli.islem === "ara" ? sakli.veri.ogeler.filter(satirMi) : [];
-  const sonuclandir = ({ parca, satirlar }: Liste, baslikta: boolean): Sonuclanan => {
-    if (!parca.tamam) return dusen(parca);
+  /** Site söze hiç sonuç vermedi (süzgecin boşalttığı sayfa böyle değildir). */
+  let siteBos = false;
+  const ilam = kurum === "sayistay" ? sayistayIlamNosu(sorgu) : null;
+  const sonuclandir = ({ parca: gelen, satirlar: hepsi }: Liste, baslikta: boolean, kisaSozle = false): Sonuclanan => {
+    if (!gelen.tamam) return dusen(gelen);
+    siteBos = hepsi.length === 0 && gelen.toplam === 0;
+    let [parca, satirlar] = [gelen, hepsi];
+    if (ilam !== null) {
+      satirlar = hepsi.filter(ilamiTasiyan(ilam));
+      if (satirlar.length < hepsi.length) {
+        const neden = `dönen ${hepsi.length} satırın ${satirlar.length === 0 ? "hiçbiri" : `${satirlar.length}'${iyelikEki(satirlar.length)}`} ${ilam} numaralı ilamdan, site süzgeci uygulamamış olabilir. Resmî arama: ${ayar.adres}`;
+        if (satirlar.length === 0) {
+          a.notlar.unshift(`${kurum}: bakılamadı: sitede ilam numarasıyla süzme doğrulanamadı; ${neden}. Bu, böyle bir ilam olmadığını göstermez`);
+          return { parca: hatali(a, "indeks_yok") };
+        }
+        a.ihtiyat = true;
+        a.notlar.unshift(`${kurum}: toplam alt sınırdır: ${neden}`);
+        parca = { ...parca, toplam: satirlar.length, uyarilar: benzersiz([...parca.uyarilar, TAVAN_UYARISI]) };
+      }
+    }
     const kusku = YILLA_ARANAN.has(kurum) ? null : aramaKuskusu(a, satirlar, aramasiz, baslikta || SATIRDAN_DENETLENEN.has(kurum));
     if (kusku !== null) {
       a.uyarilar.push(KAYMA_UYARISI, "filtre_yok_sayildi");
@@ -346,24 +384,56 @@ async function sitedeAra(a: Arama): Promise<Sonuclanan> {
     // Siteye giden aralığın uygulandığı satırdan denetlenir. Çıkarılan satır varsa sitenin toplamı süzülmemiştir, aralığı daraltmak da işe yaramaz.
     const cikarildi = siteTarihli && uyan.length < satirlar.length;
     const disarida = siteTarihli ? satirlar.filter((s) => tarihi(s) !== null).length - uyan.length : 0;
-    if (disarida > 0) a.notlar.push(`${kurum}: site tarih aralığını uygulamadı: dışındaki ${disarida} karar çıkarıldı. Yalnız sitenin verdiği ${satirlar.length} karara bakıldı, aralıkta başka karar da olabilir. Resmî arama: ${ayar.adres}`);
-    else if (parca.uyarilar.includes(TAVAN_UYARISI)) a.notlar.push(tekSayfa ? `${kurum}: aramada ${tekSayfaNotu(a)}` : tavanNotu(a, sayfa));
+    if (disarida > 0 && kurum === "sayistay") a.notlar.push(`sayistay: site yalnız yılla süzer; gün aralığının dışındaki ${disarida} karar çıkarıldı. Yalnız sitenin verdiği ${satirlar.length} karara bakıldı, aralıkta başka karar da olabilir. Resmî arama: ${ayar.adres}`);
+    else if (disarida > 0) a.notlar.push(`${kurum}: site tarih aralığını uygulamadı: dışındaki ${disarida} karar çıkarıldı. Yalnız sitenin verdiği ${satirlar.length} karara bakıldı, aralıkta başka karar da olabilir. Resmî arama: ${ayar.adres}`);
+    else if (!kisaSozle && satirlar.length === hepsi.length && parca.uyarilar.includes(TAVAN_UYARISI)) a.notlar.push(tekSayfa ? `${kurum}: aramada ${tekSayfaNotu(a)}` : tavanNotu(a, sayfa));
     a.notlar.push(...aramaSiniri(a));
     suzgecNotlari(a, satirlar.length);
-    devamNotu(a, parca.toplam, sayfa);
+    if (!kisaSozle) devamNotu(a, parca.toplam, sayfa); // toplam kısa sözlerindir: devamını onların notu söyler
     return { parca: { ...parca, ogeler: uyan, ...(cikarildi ? { toplam: uyan.length } : {}), uyarilar: [...tekil(parca.uyarilar), ...(cikarildi ? ["istemci_tarafi_suzme"] : satirlar.length > 0 ? suzme : [])] } };
   };
-  if (sorgu !== "" && baslik !== null && sayfa === 1) return metindeSonraBaslikta(a, ek, sonuclandir);
+  const tekArama = async (): Promise<Sonuclanan> => {
+    const l = await listeOku(a, { ...(sorgu === "" ? {} : { metin: sorgu }), ...ek });
+    if (l.parca.tamam && l.parca.toplam === 0) {
+      if (sorgu !== "") a.uyarilar.push("sorgu_dar_olabilir");
+      const kuskulu = `bu, böyle bir karar olmadığını göstermez${okunamamisSozu(a, l.parca)}`;
+      const numaraOnerisi = !NUMARA_IZI.test(sorgu) ? "" : kurum === "sayistay" ? ". Sitede karar numarasıyla aranmaz; ilam numarasını biliyorsanız «İlam No: 409» biçiminde yazın" : ". Karar numarası arıyorsanız yalnız numarayı yazın (örn. 2026/907)";
+      a.notlar.unshift(sorgu === "" ? `${kurum}: bu tarih aralığında karar gelmedi; ${kuskulu}` : `${kurum}: «${sorgu}» sitenin aramasında bulunmadı; ${kuskulu}. Kararın konusunu bir iki sözcükle yazın ya da sorgusuz listeleyin${numaraOnerisi}`);
+      a.ihtiyat = true;
+    }
+    return sonuclandir(l, false);
+  };
 
-  const l = await listeOku(a, { ...(sorgu === "" ? {} : { metin: sorgu }), ...ek });
-  if (l.parca.tamam && l.parca.toplam === 0) {
-    if (sorgu !== "") a.uyarilar.push("sorgu_dar_olabilir");
-    const kuskulu = `bu, böyle bir karar olmadığını göstermez${okunamamisSozu(a, l.parca)}`;
-    const numaraOnerisi = NUMARA_IZI.test(sorgu) ? ". Karar numarası arıyorsanız yalnız numarayı yazın (örn. 2026/907)" : "";
-    a.notlar.unshift(sorgu === "" ? `${kurum}: bu tarih aralığında karar gelmedi; ${kuskulu}` : `${kurum}: «${sorgu}» sitenin aramasında bulunmadı; ${kuskulu}. Kararın konusunu bir iki sözcükle yazın ya da sorgusuz listeleyin${numaraOnerisi}`);
-    a.ihtiyat = true;
+  const once = { notlar: a.notlar.length, uyarilar: a.uyarilar.length, ihtiyat: a.ihtiyat };
+  const sonuc = await (sorgu !== "" && baslik !== null && sayfa === 1 ? metindeSonraBaslikta(a, ek, sonuclandir) : tekArama());
+  if (!siteBos || sorgu === "" || a.kisaSoz === undefined) return sonuc;
+  const kisa = await a.kisaSoz({
+    sorgu,
+    sayfa,
+    ara: async (soz) => {
+      const { parca } = await listeOku(a, { metin: soz, ...ek });
+      return { parcalar: [parca], son: a.son, eksik: a.eksik, bilgi: a.bilgi, adres: a.adres };
+    },
+    sureVar: () => sureVar(a, SAYFA_ISTEGI_PAYI_MS),
+  });
+  if (kisa === null) return sonuc;
+  const { secilen, notlar, sureYetmedi } = kisa;
+  if (secilen === null) {
+    a.notlar.push(...notlar);
+    return { ...sonuc, sureYetmedi: sonuc.sureYetmedi === true || sureYetmedi };
   }
-  return sonuclandir(l, false);
+  // İlk aramanın «bulunmadı» notu ve uyarısı düşer: yerine kısa sözlerin listesi geçer.
+  a.notlar.splice(once.notlar);
+  a.uyarilar.splice(once.uyarilar);
+  a.ihtiyat = once.ihtiyat;
+  const { son, eksik, bilgi, adres } = secilen.son;
+  Object.assign(a, { son, eksik, bilgi, adres, sorgu: secilen.sorgu });
+  const yeni = sonuclandir({ parca: secilen.parca, satirlar: secilen.parca.ogeler.filter(satirMi), onbellekten: false }, false, true);
+  a.sorgu = sorgu;
+  a.uyarilar.push("sorgu_dar_olabilir");
+  const toplamVar = yeni.parca.tamam && yeni.parca.ogeler.length > 0 && yeni.parca.toplam === secilen.parca.toplam;
+  a.notlar.unshift(...notlar, ...(kisa.bulunanNotlari?.(toplamVar) ?? []));
+  return { ...yeni, sureYetmedi };
 }
 
 // --- liste -------------------------------------------------------------------------------------------------------------------
@@ -690,6 +760,10 @@ async function ozelNumaraAra(a: Arama, { sayi, ad, not, uyar }: OzelNumara): Pro
 async function numaraAra(a: Arama, hedef: KurumKimligi): Promise<Sonuclanan> {
   if (hedef.adres !== null) throw new GirdiHatasi(["sorgu: bu bir karar adresidir, aranmaz; kurum_karari_getir'e karar_id olarak verin"]);
   numaradaYokSayilanlar(a);
+  if (a.kurum === "sayistay") {
+    a.notlar.push(sayistayNoNotu(`${a.kurum}: ${hedef.sayi}`, a.ayar.adres));
+    return { parca: hatali(a, "indeks_yok") };
+  }
   const bulunan: Satir[] = [];
   const kunye = esasliMi(a) ? tamKunye(a.sorgu) : null;
   const kuskular: Kusku[] = [];
@@ -770,12 +844,13 @@ export async function aramaZarfi(
   kurum: ListeKurumu,
   ayar: ListeBelgeAyari,
   konu: (a: Arama) => Promise<Sonuclanan>,
+  kisaSoz?: KisaSozYolu,
 ): Promise<{ zarf: Zarf; sureYetmedi: boolean; kapsam?: KonuKapsami }> {
   const yazilan = (g.sorgu ?? "").trim();
   const sorgu = kurumAdsiz(kurum, ayar, yazilan);
   const ctx: FederasyonBaglami = baglam;
   const butce = yeniButce(ctx);
-  const a: Arama = { ctx, onbellek: yanitOnbellegi(), butce, kurum, ayar, g, sorgu, notlar: [], uyarilar: [], ihtiyat: false, son: null, eksik: null, bilgi: { farklar: [], dokum: null }, adres: ayar.adres, gorulen: [], istenenBulten: 0 };
+  const a: Arama = { ctx, onbellek: yanitOnbellegi(), butce, kurum, ayar, g, sorgu, notlar: [], uyarilar: [], ihtiyat: false, son: null, eksik: null, bilgi: { farklar: [], dokum: null }, adres: ayar.adres, gorulen: [], istenenBulten: 0, ...(kisaSoz === undefined ? {} : { kisaSoz }) };
   try {
     const hedef = numarasi(kurum, sorgu);
     const ozel = hedef === null ? ozelNumara(a) : null;
@@ -791,7 +866,7 @@ export async function aramaZarfi(
     const alinma = a.son?.onbellekten?.[kurum];
     if (alinma !== undefined) a.notlar.push(`${kurum}: liste önbellekten, ${alinmaYaz(alinma)}`);
     if (sorgu !== yazilan) a.notlar.push(`${kurum}: kurumun adı sorgudan çıkarıldı, «${sorgu}» arandı`);
-    const uygulanmayan = turNotu(kurum, ayar, g.tur);
+    const uygulanmayan = kurum === "tcmb" ? null : turNotu(kurum, ayar, g.tur); // tcmb belge belge süzer ve kendisi söyler
     if (uygulanmayan !== null) yokSayildi(a, uygulanmayan);
     const yonergeler = yonergeNotu(a, ogeler);
     if (yonergeler !== null) yokSayildi(a, yonergeler);
@@ -814,10 +889,11 @@ export async function aramaZarfi(
 }
 
 /** `kurum_karari_ara`nın ikinci dilim kolu. Geçersiz girdi `GirdiHatasi` fırlatır. */
-export async function listeKurumuAra(baglam: AracBaglami, g: KurumKarariAraGirdisi, kurum: ListeKurumu, ayar: ListeBelgeAyari): Promise<{ zarf: Zarf; sureYetmedi: boolean; kapsam?: KonuKapsami }> {
+export async function listeKurumuAra(baglam: AracBaglami, g: KurumKarariAraGirdisi, kurum: ListeKurumu, ayar: ListeBelgeAyari, kisaSoz?: KisaSozYolu): Promise<{ zarf: Zarf; sureYetmedi: boolean; kapsam?: KonuKapsami }> {
   const sorunlar = girdiSorunlari(kurum, ayar, g);
   if (sorunlar.length > 0) throw new GirdiHatasi(sorunlar);
   return aramaZarfi(baglam, g, kurum, ayar, async (a) => {
+    if (kurum === "tcmb") return tcmbAra(a);
     sayfaBoyuNotu(a);
     if (tarihli(a) && ayar.alanlar.tarih === null && !TARIHLE_ARANAN.has(kurum)) {
       yokSayildi(a, `tarih süzgeci uygulanmadı: ${kurum} listesinde tarih yazmaz`);
@@ -825,11 +901,11 @@ export async function listeKurumuAra(baglam: AracBaglami, g: KurumKarariAraGirdi
       a.g = tarihsiz;
     }
     return ayar.arama !== null && (a.sorgu !== "" || (tarihli(a) && TARIHLE_ARANAN.has(kurum))) ? sitedeAra(a) : listede(a);
-  });
+  }, kisaSoz);
 }
 
 /** `toplu_sorgu`nun ayıracağı istek, en çoğudur: az harcayan iş kalanını geri verir. */
-export const listeKurumuIstegi = (ayar: ListeBelgeAyari, konu: boolean, numara: boolean): number => (numara || (konu && ayar.arama !== null) ? 2 : 1);
+export const listeKurumuIstegi = (ayar: ListeBelgeAyari, konu: boolean, numara: boolean): number => (konu && ayar.belge_turu === "TCMB_MEVZUATI" ? 3 : numara || (konu && ayar.arama !== null) ? 2 : 1);
 
 /**
  * Açılan kararın numarası başka bir kararın esas numarası mı? Karar listeden bulunduysa o arama eldedir; künyesi depodan geldiyse site bir kez aranır. Açılan kararı bile göstermeyen arama (bakım sayfası, 0 sonuç)

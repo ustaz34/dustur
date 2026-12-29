@@ -3,6 +3,7 @@
 // D1 ve R2 gerçek yerel sürümleridir; bekçi, gömme/Vectorize ve arşiv kuyruğu SAHTEDİR. Hiçbir test canlı siteye gitmez; metinler ve başlıklar sentetiktir.
 // `mevzuat_turleri` yanıtı ÖLÇÜLMEMİŞTİR (yalnız `count` ölçüldü): testlerdeki `last_operation_date` değerleri uydurmadır.
 
+import { METINSIZ_PDF_METNI as METINSIZ } from "../../src/kaynak/adaptorler/resmi-gazete";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } from "vitest";
 
@@ -1175,6 +1176,16 @@ describe("RG kalem metni: hamYazVeKuyrukla", () => {
     const s2 = await calistir(sorun, { manifestler: AKTIF });
     expect(s2.uyarilar).toContain("takip_istek_hatasi:zaman_asimi");
     expect(await durumOku(TAKIP_SON_GUN_ADI)).toEqual({ gun: GUN }); // gün fihristin okunmasına bağlıdır; kalem metni artan bütçeyle denenir
+  });
+
+  test("metin katmanı olmayan kalemin yer tutucu metni okunmuş sayılmaz ve arşive gitmez", async () => {
+    await sonGunKoy("2026-12-19");
+    const k1 = kalem(GUN, 1, "Sentetik Birinci Kanun");
+    const belge = { ...(await htmlBelge("<p>TARANMIS KALEM SINAMASI</p>", METINSIZ)), uyarilar: ["govde_resim_olabilir"] };
+    const icerik = new SahteBekci().ayarla("resmi_gazete/fihrist", fihristYaniti([k1])).ayarla("resmi_gazete/kalem_getir", belgeYaniti(belge));
+    const s = await calistir(icerik, { manifestler: AKTIF });
+    expect(s.uyarilar).toContain("takip_kalem_metni_yok");
+    expect(kuyruk.gonderilen).toEqual([]);
   });
 
   test("ham_saklama kapalı kaynakta ham yazılmaz ve kuyruğa gidilmez", async () => {

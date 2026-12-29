@@ -88,9 +88,12 @@ VERI_KAYNAKLARI = (*VERI_LISTELERI, *VERI_OZEL)
 uyarlayıcısı vardır (`genel_adaptor: null`): yabancı resmî kaynaklar ve TBMM'nin açık arşivi."""
 ACIK_VERI = ("izmir_acik_veri",)
 """Tur 18: belediyelerin açık veri portalları; `veri` bloğu var, liste sayfası okunmaz (`genel_adaptor` yok). Değerleri `test_acik_veri_*` testlerindedir."""
+AIHM = "hudoc"
+TUR_34 = (AIHM, "btk", "sayistay", "tcmb")
+"""Tur 34: AİHM kararları (`.gov.tr` dışı, `EK_IZINLI_HOSTLAR`da), BTK Kurul Sayıştay daire kararları ve TCMB mevzuatı; kendi uyarlayıcıları vardır. 29 Aralık 2026 onayıyla `aktif`, ham kopya tutulmaz."""
 IKI_B = ("tihek", "kgk", "bedk")
 """Tur 18, 2(b): `kurum_karari_ara`nın üç kurumu. Metin yalnız KGK'de verilir; değerleri `test_iki_b_*` testlerindedir."""
-TUMU = tuple(sorted((*BES, KVKK, *LISTE_KURULLARI, *IKINCI_DILIM, UYUSMAZLIK, *VALILIKLER, *BELEDIYELER, *IKI_B, *VERI_KAYNAKLARI, *ACIK_VERI)))
+TUMU = tuple(sorted((*BES, KVKK, *LISTE_KURULLARI, *IKINCI_DILIM, UYUSMAZLIK, *VALILIKLER, *BELEDIYELER, *IKI_B, *VERI_KAYNAKLARI, *ACIK_VERI, *TUR_34)))
 UCUNCU_DILIM_RAPORU = "docs/olcum/2026-12-25-yeni-kaynaklar-3-denemesi.md"
 TEST_KANARYA_TARIHI = "2026-12-21"  # olcum.tarih (2026-12-21) ile aynı ya da sonrası: `tarih_sirasi` kuralı
 _SIL = object()  # alanı sil
@@ -637,6 +640,7 @@ EK_HOSTLAR = {
     "www.gaziantep.bel.tr": ("gaziantep.bel.tr", "www.gaziantep.bel.tr.example.com", "x.www.gaziantep.bel.tr", "www-gaziantep.bel.tr"),
     "www2.denizli.bel.tr": ("denizli.bel.tr", "www2.denizli.bel.tr.example.com", "x.www2.denizli.bel.tr", "www2-denizli.bel.tr"),
     "acikveri.bizizmir.com": ("bizizmir.com", "x.bizizmir.com", "acikveri.bizizmir.com.example.com", "x.acikveri.bizizmir.com", "acikveri-bizizmir.com"),
+    "hudoc.echr.coe.int": ("echr.coe.int", "www.echr.coe.int", "x.hudoc.echr.coe.int", "hudoc.echr.coe.int.example.com", "hudoc-echr.coe.int"),
     "publications.europa.eu": ("europa.eu", "op.europa.eu", "eur-lex.europa.eu", "x.publications.europa.eu", "publications.europa.eu.example.com", "publications-europa.eu"),
     "s.ankara.bel.tr": ("ankara.bel.tr", "x.ankara.bel.tr", "s.ankara.bel.tr.example.com", "x.s.ankara.bel.tr", "s-ankara.bel.tr"),
     "treaties.un.org": ("un.org", "www.un.org", "docs.un.org", "x.treaties.un.org", "treaties.un.org.example.com", "treaties-un.org"),
@@ -1463,7 +1467,6 @@ def test_kapali_liste_icerigi():
     liste = kapali_liste()
     beklenen = [
         ("gib", "GİB özelgeler", "izin_bekliyor", "robots Disallow: / (ölçüldü)"),
-        ("btk", "BTK kararları", "izin_bekliyor", "robots /api/ yasak (ölçüldü)"),
         ("kik", "KİK / EKAP", "kaynak_aktif_degil", "e-imza girişi"),
         ("ttsg", "Ticaret Sicil Gazetesi", "kaynak_aktif_degil", "captcha"),
         ("mersis", "MERSİS", "kaynak_aktif_degil", "giriş"),
@@ -1558,7 +1561,7 @@ def test_tum_manifestler_ortam_yolundan_okur(monkeypatch):
     assert {m.egress for m in manifestler.values()} == {"tr"}
     # kapali.yaml'ı olmayan ortam dizininde kapalı liste varsayılan dizinden gelir
     assert not (TEST_MANIFESTLERI / "kapali.yaml").exists()
-    assert len(kapali_liste()) == 23  # 12 + seddk + kaysis (son inceleme 4/5 M-12) + üçüncü grubun dokuzu
+    assert len(kapali_liste()) == 22  # 12 + seddk + kaysis (son inceleme 4/5 M-12) + üçüncü grubun dokuzu - btk (açıldı)
 
 
 def test_ortam_yolu_olmayan_dizin_hata(monkeypatch, tmp_path):
@@ -1619,7 +1622,7 @@ def test_uretilen_json_yaml_pydantic_ve_semayla_uyumlu():
         assert m == manifestler[kimlik], kimlik
         # varsayılanlar JSON'da da yazılı: kapı varsayılan uygulamak zorunda kalmaz
         assert _none_temizle(m.model_dump(mode="json")) == _none_temizle(ham), kimlik
-        assert ham["devre_kesici_sn"] == BEKLENEN_DEVRE.get(kimlik, 120) and ham["ham_saklama"] is (kimlik not in (KVKK, *LISTE_KURULLARI, *IKINCI_DILIM, UYUSMAZLIK, *VALILIKLER, *BELEDIYELER, *IKI_B, *VERI_KAYNAKLARI, *ACIK_VERI))  # kvkk: FSEK m.31 soruları açık, ham kopya tutulmaz
+        assert ham["devre_kesici_sn"] == BEKLENEN_DEVRE.get(kimlik, 120) and ham["ham_saklama"] is (kimlik not in (KVKK, *LISTE_KURULLARI, *IKINCI_DILIM, UYUSMAZLIK, *VALILIKLER, *BELEDIYELER, *IKI_B, *VERI_KAYNAKLARI, *ACIK_VERI, *TUR_34))  # kvkk: FSEK m.31 soruları açık, ham kopya tutulmaz
     assert uretilen["kapali"] == [k.model_dump(mode="json") for k in kapali_liste()]
 
 
@@ -1739,8 +1742,8 @@ def test_gercek_izin_belgelerinin_basliklari_manifestlerle_tutarli():
         for tarih_adi, yol in mf._izin_belgeleri(kimlik, IZINLER):
             assert mf.izin_belgesi_hatalari(m, yol, tarih_adi, bugun) == [], yol.name
             sayac += 1
-    # aym, bedesten, kvkk, mevzuat_gov, rekabet, reklam, resmi_gazete, spk; ikinci dilim: arabuluculuk, bilirkisilik, cigm, csgb, higm, hsk, rtuk, tbb, uyusmazlik, yuksekogretim; valilikler; belediyeler; 2(b); resmî veri; açık veri
-    assert sayac == 18 + len(VALILIKLER) + len(BELEDIYELER) + len(IKI_B) + len(VERI_KAYNAKLARI) + len(ACIK_VERI)
+    # aym, bedesten, kvkk, mevzuat_gov, rekabet, reklam, resmi_gazete, spk; ikinci dilim: arabuluculuk, bilirkisilik, cigm, csgb, higm, hsk, rtuk, tbb, uyusmazlik, yuksekogretim; valilikler; belediyeler; 2(b); resmî veri; açık veri; tur 34
+    assert sayac == 18 + len(VALILIKLER) + len(BELEDIYELER) + len(IKI_B) + len(VERI_KAYNAKLARI) + len(ACIK_VERI) + len(TUR_34)
     # yetim belge yok: her belgenin kimliği bir manifest
     adlar = {p.name for p in IZINLER.glob("*.md")}
     assert adlar == {f"{k}-{t}.md" for k, m in manifestler.items() for t, _ in mf._izin_belgeleri(k, IZINLER)}

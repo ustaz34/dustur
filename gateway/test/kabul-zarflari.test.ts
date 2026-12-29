@@ -35,9 +35,10 @@ const CANLI = {
   tls: hata("tls"),
   arac_butcesi: hata("zaman_asimi", "arac_butcesi"),
 };
-/** K7'nin sorgusu AYM'ye (norm denetimi ve bireysel başvuru, iki parça) ve Uyuşmazlık Mahkemesi'ne de gider. */
+/** K7'nin sorgusu AYM'ye (norm denetimi ve bireysel başvuru, iki parça), AİHM'e ve Uyuşmazlık Mahkemesi'ne de gider. */
 const AYM: KaynakSonucu = { kaynak: "aym", tamam: true, ogeler: [], toplam: 0, uyarilar: [] };
 const UYUSMAZLIK: KaynakSonucu = { ...AYM, kaynak: "uyusmazlik" };
+const HUDOC: KaynakSonucu = { ...AYM, kaynak: "hudoc" };
 /** Arşivin ilk künyesi canlıyla aynı karardır (canlı kopya kazanır: `kaynak_kolu: canli`), ikincisi yalnız arşivdedir. */
 const ARSIV: Record<string, ArsivKolu> = {
   arsiv_bos: { ogeler: [], uyarilar: [], notlar: [], basarisiz: null },
@@ -57,7 +58,7 @@ describe("kabul betiğinin zarfları", () => {
   const zarflar: Record<string, Record<string, Zarf>> = Object.fromEntries(
     Object.entries(CANLI).map(([durum, parca]) => [
       durum,
-      { ...Object.fromEntries(Object.entries(ARSIV).map(([ad, arsiv]) => [ad, birlestir([parca], arsiv)])), k7: birlestir([AYM, AYM, parca, UYUSMAZLIK], ARSIV.arsiv_bos!) },
+      { ...Object.fromEntries(Object.entries(ARSIV).map(([ad, arsiv]) => [ad, birlestir([parca], arsiv)])), k7: birlestir([AYM, AYM, parca, HUDOC, UYUSMAZLIK], ARSIV.arsiv_bos!) },
     ]),
   );
 
@@ -82,7 +83,7 @@ describe("kabul betiğinin zarfları", () => {
     m.kaynaklar["uyusmazlik"]!.durum = "aktif";
     const plan = (g: KararAraGirdisi) => yonlendir(g, m as unknown as typeof manifestler).map((p) => p.kaynak);
     expect(plan({ metin: "kira", bedesten_turler: ["YARGITAYKARARI"], boyut: 1 })).toEqual(["bedesten"]);
-    expect(plan({ metin: "zq0123456789abcdef", mahkeme_duzeyi: [...MAHKEME_DUZEYLERI] })).toEqual(["aym", "aym", "bedesten", "uyusmazlik"]); // `k7` zarflarının parçaları
-    expect(plan({ metin: "zq0123456789abcdef" })).toEqual(["bedesten"]); // düzey yazılmazsa AYM ve Uyuşmazlık Mahkemesi sorulmaz: K7 bu yüzden beş düzeyi de yazar
+    expect(plan({ metin: "zq0123456789abcdef", mahkeme_duzeyi: [...MAHKEME_DUZEYLERI] })).toEqual(["aym", "aym", "bedesten", "hudoc", "uyusmazlik"]); // `k7` zarflarının parçaları
+    expect(plan({ metin: "zq0123456789abcdef" })).toEqual(["bedesten"]); // düzey yazılmazsa AYM, AİHM ve Uyuşmazlık Mahkemesi sorulmaz: K7 bu yüzden bütün düzeyleri yazar
   });
 });

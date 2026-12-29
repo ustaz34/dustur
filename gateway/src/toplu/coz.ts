@@ -5,7 +5,7 @@
 import type { z } from "zod";
 
 import { kurumAraIstegi, listeKurumuAktifMi } from "../araclar/kurum-belge";
-import { EK_ISTEK_AZAMI, kisaSozler, KurumKarariAraGirdisi, kvkkAktifMi } from "../araclar/kurum-karari";
+import { EK_ISTEK_AZAMI, kisaSozler, KurumKarariAraGirdisi, kvkkAktifMi, siteKisaSozIstegi } from "../araclar/kurum-karari";
 import { MevzuatAraGirdisi } from "../araclar/mevzuat";
 import { TopluSorguGirdisi } from "../araclar/toplu-sorgu";
 import { dislananlarsiz } from "../arama-ifadesi";
@@ -14,6 +14,7 @@ import { girdiDogrula, GirdiHatasi, KararAraGirdisi, yonlendirmeDetayi, type Pla
 import { turDonustur } from "../girdi-donustur";
 import { metniSadelestir } from "../karar-metni";
 import { KVKK_KURUL } from "../kurul-kvkk";
+import { aihmKimligi } from "../aihm";
 import { uyusmazlikHali } from "../karar-sabitleri";
 import { kurumAdiniCoz } from "../kurum-takma-adlari";
 import { LISTE_KURUMLARI, listeAyari, listeKurumuMu } from "../kurumlar";
@@ -119,14 +120,20 @@ export function aramaCoz(arac: AramaAraci, ham: unknown, m: Manifestler): Cozulm
   }
   const { kurum: yazilan, sorgu = "", sayfa = 1 } = girdi as KurumKarariAraGirdisi;
   const kurum = kurumAdiniCoz(yazilan, m); // tam adla yazılan kurumun payı ve kovası da sayılsın
-  if (listeKurumuAktifMi(kurum, m)) return is({ toplam: kurumAraIstegi(kurum, listeAyari(kurum, m)!, girdi as KurumKarariAraGirdisi), karar: 0, okuma: 0 }, [kovasi(kurum, m)]);
+  if (listeKurumuAktifMi(kurum, m)) {
+    const ayar = listeAyari(kurum, m)!;
+    const ek = siteKisaSozIstegi(kurum, girdi as KurumKarariAraGirdisi);
+    // Başlık alanı olmayan sitede (tihek) ikinci başlık araması yoktur: en çok bir istek ve kısa sözler.
+    const asil = kurumAraIstegi(kurum, ayar, girdi as KurumKarariAraGirdisi) - (ek > 0 && ayar.arama?.baslik == null ? 1 : 0);
+    return is({ toplam: asil + ek, karar: 0, okuma: 0 }, [kovasi(kurum, m)]);
+  }
   if (!kvkkAktifMi(kurum, m)) return is({ toplam: 0, karar: 0, okuma: 0 }, []);
   return is({ toplam: 1 + (sayfa === 1 ? Math.min(EK_ISTEK_AZAMI, kisaSozler(sorgu).length) : 0), karar: 0, okuma: 0 }, [kovasi(KVKK_KURUL, m)]);
 }
 const ARANAMAZ = "girdide aranacak söz okunamadı";
 
 /** Karar kimliğinin öneki → metnin istendiği kaynak; `korpus:` yalnız arşivdedir. */
-const KIMLIK_KAYNAGI: Readonly<Record<string, string | null>> = { yargitay: "yargitay", bedesten: "bedesten", danistay: "bedesten", aym: "aym", kvkk: KVKK_KURUL, uyusmazlik: "uyusmazlik", korpus: null, ...Object.fromEntries(LISTE_KURUMLARI.map((k) => [k, k])) };
+const KIMLIK_KAYNAGI: Readonly<Record<string, string | null>> = { yargitay: "yargitay", bedesten: "bedesten", danistay: "bedesten", aym: "aym", kvkk: KVKK_KURUL, uyusmazlik: "uyusmazlik", hudoc: "hudoc", korpus: null, ...Object.fromEntries(LISTE_KURUMLARI.map((k) => [k, k])) };
 
 type BelgeOgesi = NonNullable<TopluSorguGirdisi["belgeler"]>[number];
 /** Belgenin aracı ve payı: adres mevzuatınsa `mevzuat_getir`, karar ya da Kurul kararınınsa `karar_getir`. */
@@ -134,19 +141,19 @@ export function belgeCoz({ ad: _, ...girdi }: BelgeOgesi, m: Manifestler): Cozul
   const { tr_uri, kimlik = "" } = girdi;
   const karar = (kaynak: string | null): CozulmusIs<BelgeAraci> => {
     // Liste kurumunun belgesi iki istektir: künyesi saklı değilse adresi önce listeden bulunur. Metni kapalı Uyuşmazlık kararının künyesi de numara aramasından gelir.
-    const ikiIstek = kaynak !== null && (listeKurumuMu(kaynak) || (kaynak === "uyusmazlik" && uyusmazlikHali(m) === "yalniz_kunye"));
+    const ikiIstek = kaynak !== null && (listeKurumuMu(kaynak) || kaynak === "hudoc" || (kaynak === "uyusmazlik" && uyusmazlikHali(m) === "yalniz_kunye"));
     const ihtiyac = kaynak === null ? { toplam: 0, karar: 0, okuma: 0 } : { toplam: ikiIstek ? 2 : 1, karar: kaynak === "bedesten" ? 1 : 0, okuma: 0 };
     return neredenPayi({ tamam: true, arac: "karar_getir", girdi, ihtiyac, kovalar: kaynak === null ? [] : [kovasi(kaynak, m)], arsivOnce: false });
   };
   if (tr_uri === undefined) {
-    const onek = /^([a-z]+):/.exec(kimlik.trim())?.[1] ?? "";
+    const onek = aihmKimligi(kimlik.trim()) !== null ? "hudoc" : (/^([a-z]+):/.exec(kimlik.trim())?.[1] ?? "");
     if (Object.hasOwn(KIMLIK_KAYNAGI, onek)) return karar(KIMLIK_KAYNAGI[onek]!);
     return gecersiz(kimligininVeriKaynagi(kimlik, m) === null ? "karar kimliği okunamadı; sonuçtaki kimliği aynen yazın" : "bu kimlik resmi veri aracınındır, toplu sorguda açılmaz");
   }
   const adres = ayristir(tr_uri.trim());
   const tur = adres?.tur;
   if (tur === undefined) return gecersiz("adres okunamadı; sonuçtaki tr uri değerini aynen yazın");
-  if (tur === "rg") return gecersiz("Resmî Gazete toplu açılmaz; mevzuat getir aracıyla okuyun");
+  if (tur === "rg") return gecersiz("Resmî Gazete toplu açılmaz; mevzuat_getir ile tek tek okuyun");
   if (tur === "kanun" || (DIGER_MEVZUAT_TURLERI as readonly string[]).includes(tur)) {
     return neredenPayi({ tamam: true, arac: "mevzuat_getir", girdi, ihtiyac: { toplam: 2, karar: 0, okuma: 0 }, kovalar: [kovasi("bedesten", m)], arsivOnce: false });
   }

@@ -429,7 +429,9 @@ describe("köprülü hedef (yol: kopru)", () => {
 
   test("yalniz_bddk_hedefleri_kopruludur_ve_servis_bagi_yapilandirmadadir", () => {
     const koprulu = Object.values(HEDEFLER).filter((h: Json) => h.yol !== undefined) as Json[];
-    expect(koprulu.map((h) => h.kimlik)).toEqual(["kurul_bddk_kopru_robots", "kurul_bddk_55_liste", "kurul_bddk_58_liste", "kurul_bddk_49_liste"]);
+    expect(koprulu.map((h) => h.kimlik)).toEqual(
+      ["kopru_robots", "55_liste", "58_liste", "49_liste", ...["50", "51", "52", "54", "56", "63", "karar", "eski", "taslak", "arama"].map((a) => `${a}_liste`)].map((a) => `kurul_bddk_${a}`),
+    );
     for (const h of koprulu) expect([h.yol, h.method, new URL(h.url).host], h.kimlik).toEqual(["kopru", "GET", "www.bddk.org.tr"]);
   });
 });
@@ -713,10 +715,10 @@ describe("form_govdesi", () => {
 
   test("listedeki_form_hedefleri_sabittir", () => {
     const formlar = Object.values(HEDEFLER).filter((h: Json) => h.govde?.form !== undefined) as Json[];
-    expect(formlar.map((h) => h.kimlik)).toEqual(["kurul_tihek_veri_liste", "kurul_tihek_suz_liste", "kurul_sayistay_ara_liste"]);
+    expect(formlar.map((h) => h.kimlik)).toEqual(["kurul_tihek_veri_liste", "kurul_tihek_suz_liste", "kurul_sayistay_ara_liste", "kurul_sayistay_ilam_liste", "kurul_sayistay_kararno_liste", "kurul_sayistay_sayfa_liste", "kurul_sayistay_yil_liste"]);
     for (const h of formlar) {
       expect(h.method, h.kimlik).toBe("POST");
-      expect(Object.keys(h.govde), h.kimlik).toEqual(h.kimlik === "kurul_sayistay_ara_liste" ? ["jeton_sayfasi", "form"] : ["form"]);
+      expect(Object.keys(h.govde), h.kimlik).toEqual(h.kimlik.startsWith("kurul_sayistay_") ? ["jeton_sayfasi", "form"] : ["form"]);
       for (const deger of Object.values(h.govde.form)) expect(deger, h.kimlik).toEqual(expect.any(String));
       expect(JSON.stringify(h), h.kimlik).not.toContain("{{"); // yer tutucu olsaydı değeri isteği atan verirdi
     }

@@ -16,7 +16,7 @@
 //
 // Hata eşleme (köprünün `hata` kodu → `AdaptorHatasi`; köprünün kendi iletisi/ayrıntısı hiçbir yere yazılmaz, `ayrinti` sabit dizgidir):
 //   tls                           → tls/kopru_tls                      (devre açmaz)
-//   zaman_asimi                   → zaman_asimi/kopru_zaman_asimi      (devre açmaz)
+//   zaman_asimi                   → zaman_asimi/kopru_zaman_asimi[_<evre>]  (devre açmaz; evre: dns, tcp, tls, yanit, govde)
 //   baglanti                      → baglanti_kesildi/kopru_baglanti    (≥ 30 dk devre: kaynak bağlantıyı kesiyor: sıfırlama, yarıda kesilen yanıt)
 //   ag_yok                        → tr_isci_cevrimdisi/kopru_ag_yok    (Container'ın KENDİ ağı: DNS, bağlantı reddi, ulaşılamaz ağ; kaynak suçlanmaz, devre açmaz)
 //   govde_cok_buyuk               → ayristirma/govde_cok_buyuk
@@ -69,6 +69,8 @@ const GOVDE_UST_BAYT = 8 * 1024 * 1024;
 const YAZDIRILABILIR_ASCII = /^[\x20-\x7e]+$/;
 
 const GECERSIZ_ISTEK_KODLARI: ReadonlySet<string> = new Set(["gecersiz_istek", "izinsiz_adres", "gecersiz_ua", "izinsiz_baslik", "istek_cok_buyuk"]);
+/** Köprünün zaman aşımında bildirdiği evreler (`sunucu/tasima.mjs`); eski köprü evre yerine `ZAMAN_ASIMI` yollar. */
+const EVRELER: ReadonlySet<unknown> = new Set(["dns", "tcp", "tls", "yanit", "govde"]);
 /** Gövdesi olamayan durum kodları (`new Response(govde, { status })` bunlarda gövdeyi reddeder). */
 const GOVDESIZ_DURUMLAR: ReadonlySet<number> = new Set([204, 205, 304]);
 /** Kapı, köprüye istek başlıklarından yalnız bunları iletir (köprü yanıtta `x-captcha-*`, `cf-mitigated` ve küçük bir alt küme döner: ortak/dogrulama.mjs). */
@@ -107,12 +109,12 @@ function cevrimdisi(ayrinti: string): AdaptorHatasi {
 }
 
 /** Köprünün hata kodunu `AdaptorHatasi`'ya çevirir (yukarıdaki tablo). `devreKesiciSn` manifestin `devre_kesici_sn` değeridir. */
-function kopruHatasi(kod: unknown, devreKesiciSn: number): AdaptorHatasi {
+function kopruHatasi(kod: unknown, evre: unknown, devreKesiciSn: number): AdaptorHatasi {
   switch (kod) {
     case "tls":
       return new AdaptorHatasi("tls", "kopru_tls");
     case "zaman_asimi":
-      return new AdaptorHatasi("zaman_asimi", "kopru_zaman_asimi");
+      return new AdaptorHatasi("zaman_asimi", EVRELER.has(evre) ? `kopru_zaman_asimi_${String(evre)}` : "kopru_zaman_asimi");
     case "baglanti":
       return new AdaptorHatasi("baglanti_kesildi", "kopru_baglanti", Math.max(DEVRE_TABAN_SN, devreKesiciSn, BAGLANTI_KESILDI_DEVRE_SN));
     case "ag_yok":
@@ -234,11 +236,11 @@ export function kopruFetch(baglama: KopruBaglamasi, secenek: { devreKesiciSn?: n
         sonAyakta = Date.now();
         return sonuc;
       }
-      const kod = zarf !== null && typeof zarf === "object" ? (zarf as { hata?: unknown }).hata : undefined;
+      const { hata: kod, ayrinti: evre } = zarf !== null && typeof zarf === "object" ? (zarf as { hata?: unknown; ayrinti?: unknown }) : {};
       const ara = uyanik ? undefined : SITEYE_ULASMADI.has(kod) ? YENIDEN_DENEME_MS[deneme] : kod === "zaman_asimi" && deneme === 0 ? 0 : undefined;
       if (AYAKTA.has(kod)) sonAyakta = Date.now(); // yinelemeden önce: yineleme süre sınırında kesilebilir
       if (ara !== undefined && (ara === 0 || (await bekle(ara, init.signal)))) continue;
-      throw kod === undefined ? cevrimdisi("kopru_erisilemedi") : kopruHatasi(kod, devreKesiciSn);
+      throw kod === undefined ? cevrimdisi("kopru_erisilemedi") : kopruHatasi(kod, evre, devreKesiciSn);
     }
   }) as typeof fetch;
 }

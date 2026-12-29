@@ -27,7 +27,7 @@ Kurulu kapıya (Cloudflare Worker, MCP Streamable HTTP) bir MCP istemcisi olarak
         sayılır (arşivin yanıtı sayılmaz). Pencerede kovanın devresi açıldıysa (`devre_acildi`) GECTI olmaz. --tail-dosyasi yoksa DOGRULANMADI.
         `wrangler tail` satır düşürebilir: beklenen satırların en az %80'i (en az 5) varsa ve eksikler gözlenen aralıklara iki kuralı da bozmadan sığıyorsa GECTI, değilse DOGRULANMADI.
     K6  (elle) kapıya bağlanan ajan uçtan uca: yalnız talimat yazdırılır (ELLE).
-    K7  sonuç beklenmeyen bir sorgunun metni (nonce) `wrangler tail` çıktısına sızmaz. Sorgu `karar_ara`nın bütün aktif kaynaklarına (bedesten, aym, etkinse uyusmazlik) gider; biri bile
+    K7  sonuç beklenmeyen bir sorgunun metni (nonce) `wrangler tail` çıktısına sızmaz. Sorgu `karar_ara`nın bütün aktif kaynaklarına (bedesten, aym, etkinse uyusmazlik ve hudoc) gider; biri bile
         kapıda kaldıysa DOGRULANMADI, --tail-dosyasi yoksa DOGRULANMADI. K5'ten ÖNCE koşar: K5'in 20 sorgusu kova devresini açtırabilir, açık devrede sorgu kaynağa hiç gitmez.
         Rapor sırası K1…K7'dir.
 
@@ -505,6 +505,7 @@ EK_RESMI_HOSTLAR = frozenset(
         "dosya.gaziantep.bel.tr",
         "www.denizli.bel.tr",
         "www2.denizli.bel.tr",
+        "hudoc.echr.coe.int",
     }
 )
 
@@ -655,6 +656,10 @@ K2_VAKALARI: tuple[K2Vaka, ...] = (
     K2Vaka("tbmm", "resmi_veri", {"kaynak": "tbmm", "sorgu": "anayasa"}, "tbmm", manifeste_bak=True),
     K2Vaka("cellar", "resmi_veri", {"kaynak": "cellar", "kimlik": "cellar:32016R0679"}, "cellar", manifeste_bak=True),
     K2Vaka("clout", "resmi_veri", {"kaynak": "clout"}, "clout", manifeste_bak=True),
+    K2Vaka("btk", "kurum_karari_ara", {"kurum": "btk"}, "btk", manifeste_bak=True),
+    K2Vaka("sayistay", "kurum_karari_ara", {"kurum": "sayistay"}, "sayistay", bos_olabilen=("esas_no",), manifeste_bak=True),  # daire kararında esas numarası yoktur
+    K2Vaka("tcmb", "kurum_karari_ara", {"kurum": "tcmb"}, "tcmb", bos_olabilen=("sayi",), manifeste_bak=True),
+    K2Vaka("hudoc", "karar_ara", {"metin": "ifade özgürlüğü", "mahkeme_duzeyi": ["aihm"], "boyut": 3}, "hudoc", manifeste_bak=True),
 )
 
 # Sözle arayan ama süzülmemiş liste de verebilecek kaynaklar: asıl vaka (RTÜK ve Barolar Birliği'nde sorgusuz liste) aramanın uygulanmadığını göremez. Söz hiçbir kararda geçmez.
@@ -1420,7 +1425,7 @@ def k6_ajan() -> KSonuc:
 # --- K7 -------------------------------------------------------------------------------------------------------------------
 
 
-K7_DUZEYLERI = ("yuksek_yargi", "istinaf", "ilk_derece", "anayasa", "uyusmazlik")  # son ikisi yazılmazsa kapı AYM'yi ve Uyuşmazlık Mahkemesi'ni sormaz (gateway/test/kabul-zarflari.test.ts)
+K7_DUZEYLERI = ("yuksek_yargi", "istinaf", "ilk_derece", "anayasa", "uyusmazlik", "aihm")  # son üçü yazılmazsa kapı AYM'yi, Uyuşmazlık Mahkemesi'ni ve AİHM'i sormaz (gateway/test/kabul-zarflari.test.ts)
 
 
 def k7_kaynaklari(depo_koku: Path = DEPO_KOKU) -> tuple[str, ...]:

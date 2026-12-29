@@ -124,7 +124,7 @@ import { adiniSoyledigi } from "../arsiv/kanun-numarasi";
 import { eskiSeriKanunuMu, guncelKanunTertibiMi } from "../arsiv/kanun-seri";
 import { cagrisiYaniltir, kanunNoNormal as numaraNormal, maddeAlani } from "../arsiv/madde-yazimi";
 import type { ArsivKoluUyarisi } from "../arsiv/ara";
-import { rgAdresiCoz, rgAdresiGecerliMi, RG_MAX_TOKEN, rgKalemZarfi, type RgKalemiAdresi } from "./resmi-gazete";
+import { rgAdresiCoz, rgAdresiGecerliMi, RG_MAX_TOKEN, rgKalemZarfi, type ResimIstegi, type RgKalemiAdresi } from "./resmi-gazete";
 import { arsivMevzuatAra, arsivMevzuatGetir, ayniMevzuat, eksikBelgeSayisi, eksikKanunSayisi, KISMI_KANUN_NOTU, MEVZUAT_ARA_BUTCESI_MS, MEVZUAT_SAYFA_NOTU, type ArsivMevzuatAraGirdisi, type MevzuatKolu } from "../arsiv/mevzuat-kolu";
 import { OKUMA_KOTASI_UYARISI } from "../arsiv/okuma-kotasi";
 import { maddeDagilimi, sayimBilgisi, sayimHatasi } from "../arsiv/sayim/oku";
@@ -297,7 +297,7 @@ export const MevzuatGetirGirdisi = z
       .describe(
         "Mevzuat adresi, örn. tr://kanun/6698, tr://kanun/6698/m5 ya da tr://kanun/6100/gecici-m3 (ek-m4, mukerrer-m20-b). Yönetmelik, tebliğ, Cumhurbaşkanlığı kararnamesi ve KHK için tr://yonetmelik|teblig|cbk|khk/<mevzuat_no>[/m<madde>], " +
           "örn. tr://yonetmelik/46293/m3 (mevzuat_no mevzuat_ara sonucundaki mevzuat_no'dur; yönetmelik Bakanlar Kurulu, Cumhurbaşkanlığı, kurum ve üniversiteninkileri kapsar). Yürürlükten kaldırılmış mevzuat için tr://mulga/<mevzuat_no>[/m<madde>], örn. tr://mulga/818/m125. " +
-          "Resmî Gazete kalemi için tr://rg/<gün>[/M<n>]/<sıra>[/b<k>], örn. tr://rg/2026-11-24/3 (madde, fikra verilmez).",
+          "Resmî Gazete kalemi için tr://rg/<gün>[/M<n>]/<sıra>[/ek<k>][/b<k>], örn. tr://rg/2026-11-24/3 (madde, fikra verilmez; ek adreslerini kalemin notu söyler).",
       ),
     mevzuat_no: z
       .string()
@@ -322,6 +322,7 @@ export const MevzuatGetirGirdisi = z
     fikra: z.number().int().min(1).max(99).optional().describe("Fıkra numarası. Maddenin tamamı döner, not o fıkranın metnini verir; numaralı maddede yoksa fikra_yok uyarısı gelir. Fıkraları numarasız maddede (ör. 6098) sayım kesin değildir: fikra_duzeyi_desteklenmiyor."),
     gerekce: z.boolean().optional().describe("true ise (ve gerekçe kaydı varsa) gerekçe ayrı belge olarak eklenir. devam_imleci ile birlikte verilirse imleç gerekçeye uygulanır."),
     ...DerinlikAlanlari,
+    resim: z.number().int().min(1).max(999).optional().describe("Resmî Gazete'nin taranmış sayfaları yanıta resim olarak eklenir (en çok 3); kaçıncı resimden süreceğini yalnız not isterse yazın."),
     nereden: Nereden,
   })
   .superRefine((g, ctx) => {
@@ -3296,6 +3297,10 @@ async function zincir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, g: Mev
     if (f !== null) gidis.notlar.push(f.not);
   }
 
+  if (ana !== null && tur !== "mulga" && kunye.rg_tarihi !== null && EKI_SOZU.test(ana.belge.metin.slice(-60))) {
+    gidis.notlar.push(`ek bu kopyada yok; resmi_gazete_ara(tarih:"${kunye.rg_tarihi}") ile Resmî Gazete kalemini açın`);
+  }
+
   // derinlik
   const belgeler: BelgeGorunumu[] = [];
   const derinlikUyarilari: string[] = [];
@@ -3324,6 +3329,9 @@ async function zincir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, g: Mev
   for (const u of [...derinlikUyarilari, ...(ana?.belge.uyarilar ?? []), ...(gerekce?.uyarilar ?? [])]) gidis.uyar(u);
   return bitir({ durum: "sonuc_var", belgeler, toplam: 1 });
 }
+
+/** Metnin sonunda yalnız bağlantı sözü kalmışsa ek o kopyaya girmemiştir. */
+const EKI_SOZU = /Ek(?:i|leri) için tıklayınız[.\s]*$/i;
 
 /** İstenen fıkranın notu ve uyarısı (`fikra.ts`); fıkra istenmediyse `null`. Bent yalnız fıkrasıyla istenir (`tr://` dilbilgisi). `metin`: maddenin dipnotları eklenmemiş metni; `eski`: metin güncel olmayabilir; `baskasiOlabilir`: dönen madde istenen madde olmayabilir. */
 function istenenFikra(
@@ -3516,7 +3524,7 @@ async function dagilimEkle(ctx: FederasyonBaglami, gidis: Gidis, g: MevzuatGetir
 /**
  * `tr://rg/…`: Resmî Gazete kalemi mevzuat zincirine girmez, `tr://` kaynağının okuyucusu (`rgKalemZarfi`) açar; istekleri ve hız sınırı onunkidir. Kalemde karşılığı olmayan alan yok sayılmaz, reddedilir.
  */
-async function rgMetniGetir(ctx: FederasyonBaglami, g: MevzuatGetirGirdisi, adres: RgKalemiAdresi): Promise<Zarf> {
+async function rgMetniGetir(ctx: FederasyonBaglami, g: MevzuatGetirGirdisi, adres: RgKalemiAdresi, resimler?: ResimIstegi): Promise<Zarf> {
   const yersiz = (["mevzuat_no", "madde", "fikra"] as const).filter((alan) => g[alan] !== undefined).map((alan) => `${alan}: Resmî Gazete kaleminde kullanılmaz; yalnız tr_uri ile isteyin, metnin içinde aramak için sorgu yazın`);
   if (g.gerekce === true) yersiz.push("gerekce: Resmî Gazete kaleminde ayrı gerekçe belgesi yoktur");
   if (g.devam_imleci !== undefined) yersiz.push("devam_imleci: Resmî Gazete metni bölüm bölüm okunur; künyedeki sonraki_bolum adresini tr_uri'ye yazın");
@@ -3524,13 +3532,15 @@ async function rgMetniGetir(ctx: FederasyonBaglami, g: MevzuatGetirGirdisi, adre
   if (!rgAdresiGecerliMi(adres, istanbulZamani(saatAl(ctx).simdi()).slice(0, 10))) yersiz.push("tr_uri: Resmî Gazete adresinde tarih 1920-01-01 ile bugün (İstanbul) arasında olmalı, sıra ve mükerrer sınır içinde kalmalı");
   if (yersiz.length > 0) throw new GirdiHatasi(yersiz);
   const istek = { depth: g.depth ?? (g.sorgu === undefined ? "full" : "extract"), max_tokens: g.max_tokens ?? RG_MAX_TOKEN, ...(g.sorgu === undefined ? {} : { sorgu: g.sorgu }) } as const;
-  return rgKalemZarfi(ctx, adres, istek, { ...g, depth: istek.depth, max_tokens: istek.max_tokens });
+  if (resimler !== undefined && g.resim !== undefined) resimler.ilk = g.resim;
+  return rgKalemZarfi(ctx, adres, istek, { ...g, depth: istek.depth, max_tokens: istek.max_tokens }, resimler);
 }
 
-export async function mevzuatGetirZarfi(ctx: FederasyonBaglami, girdi: unknown): Promise<Zarf> {
+export async function mevzuatGetirZarfi(ctx: FederasyonBaglami, girdi: unknown, resimler?: ResimIstegi): Promise<Zarf> {
   const g = girdiDogrula(MevzuatGetirGirdisi, girdi);
   const rg = g.tr_uri === undefined ? null : ayristir(g.tr_uri.trim());
-  if (rg?.tur === "rg") return rgMetniGetir(ctx, g, rgAdresiCoz(rg.parcalar));
+  if (rg?.tur === "rg") return rgMetniGetir(ctx, g, rgAdresiCoz(rg.parcalar), resimler);
+  if (g.resim !== undefined) throw new GirdiHatasi(["resim: yalnız Resmî Gazete kaleminde (tr://rg/…) kullanılır"]);
   const kanun = g.mevzuat_no === undefined || NUMARA_KALIBI.test(g.mevzuat_no) ? undefined : adiylaKanun(g.mevzuat_no);
   if (kanun === undefined) return numaraylaGetir(ctx, g);
   const zarf = await numaraylaGetir(ctx, { ...g, mevzuat_no: kanun.no });
@@ -3585,7 +3595,12 @@ const numaraylaGetir = neredenli(async (ctx, girdi) => {
 export const mevzuatAra = guvenli("mevzuat_ara", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> =>
   zarfSonucu(aramayiSigdir(await mevzuatAraZarfi(ctx, girdi), "ifade, tur")),
 );
-export const mevzuatGetir = guvenli("mevzuat_getir", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => zarfSonucu(await mevzuatGetirZarfi(ctx, girdi)));
+export const mevzuatGetir = guvenli("mevzuat_getir", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => {
+  const resimler: ResimIstegi = { parcalar: [] };
+  const sonuc = zarfSonucu(await mevzuatGetirZarfi(ctx, girdi, resimler));
+  sonuc.content.push(...resimler.parcalar); // zarf ilk öğededir ve değişmez; base64 `structuredContent`e girmez
+  return sonuc;
+});
 
 export const MEVZUAT_ARA_TANIMI = {
   title: "Mevzuat ara",
@@ -3614,7 +3629,7 @@ export const MEVZUAT_GETIR_TANIMI = {
     'Ek, geçici ve mükerrer madde adıyla istenir: madde="geçici 3" ya da …/gecici-m3 ("3" Madde 3\'tür). ' +
     "mevzuat_no (Kanun numarası) ya da tr_uri zorunludur: tr://kanun/<no>[/m<madde>] ya da " +
     "yönetmelik, tebliğ, Cumhurbaşkanlığı kararnamesi ve KHK için tr://yonetmelik|teblig|cbk|khk/<mevzuat_no>[/m<madde>] (mevzuat_no mevzuat_ara sonucundakidir). " +
-    "Resmî Gazete metni: tr://rg/<gün>[/M<n>]/<sıra>[/b<k>]. " +
+    "Resmî Gazete: tr://rg/<gün>[/M<n>]/<sıra>[/ek<k>][/b<k>]. " +
     "Aynı numarayı iki kanun (ör. 657) ya da iki yönetmelik taşıyabilir: eslesme_belirsiz notuna bakın; 1960 sonrası kanunu tr:// adresiyle isteyin. " +
     "Yürürlükten kaldırılmış mevzuat: tr://mulga/<no>[/m<madde>] (maddenin bütün eski metinleri, en yenisi önce); yürürlükte kaydı kalmamış kanun, KHK ve CBK isteğine de bu döner. uyari=mulga_mevzuat taşır: geçiş hükümleri bazı maddelerini uygulatabilir. " +
     "Yönetmelik ve tebliğ mevzuat.gov.tr'den, olmazsa Bedesten'den okunur: notta yazan günden sonrasını Resmî Gazete'de arayın. " +

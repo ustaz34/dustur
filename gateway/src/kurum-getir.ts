@@ -86,11 +86,17 @@ type Tarama = { alt: number; ust: number; siteyeGiden: number; bakilan: Set<numb
 const yeniTarama = (): Tarama => ({ alt: 0, ust: Infinity, siteyeGiden: 0, bakilan: new Set() });
 type ListeSatiri = { tur: "satir"; kunye: BelgeKunyesi; sayfa: number; onbellekten: boolean };
 
+/** Sitede karar numarasıyla süzme yoktur (29 Aralık 2026'da ölçüldü: sütun araması bütün kararları döndürür): numarayla istek atılmaz. */
+export const sayistayNoNotu = (kimlik: string, adres: string): string =>
+  `${kimlik}: sitede karar numarasıyla aranmaz; bu, kararın olmadığını göstermez. İlam numarasını biliyorsanız «İlam No: 409» biçiminde arayın; bilmiyorsanız konu sözüyle, kararın yılını tarih_baslangic ve tarih_bitis vererek arayın. Resmî arama: ${adres}`;
+
 export async function kurumMetni(hedef: KurumKimligi, ayar: ListeBelgeAyari, d: Bagimliliklar): Promise<KurumGetirSonucu> {
   const obur = oburYazim(hedef);
   const kayit = (await d.kunyeBul(hedef.kimlik)) ?? (obur === null ? null : await d.kunyeBul(sayiKimligi(hedef.kurum, obur)!.kimlik));
   let kunye = belgeKunyesiMi(kayit) ? depoKunyesi(kayit) : null;
   if (hedef.adres !== null) return belgeyiAc(hedef, ayar, d, kunye);
+
+  if (kunye === null && hedef.kurum === "sayistay") return { tur: "bakilmadi", not: sayistayNoNotu(hedef.kimlik, ayar.adres) };
 
   const tarama = yeniTarama();
   let sayfa = 1;
@@ -123,7 +129,7 @@ async function belgeyiAc(hedef: KurumKimligi, ayar: ListeBelgeAyari, d: Bagimlil
   // Metnin verilip verilmediğini bugünkü ayar söyler: depodaki künye 30 gün önceki ayarla yazılmış olabilir. `okunamadi` ise belgenin kendisindendir.
   const okunamaz = eldeki?.tip === "kurum_belgesi" && eldeki.metin_durumu === "okunamadi";
   const kunye = eldeki === null || (okunamaz && ayar.metin !== "yok") ? eldeki : durumuyla(eldeki, METIN_DURUMU[ayar.metin]);
-  if (ayar.metin === "yok") return kunye === null ? { tur: "yok", not: `${hedef.kimlik}: ${VERILMIYOR_NOTU} (${hedef.adres})` } : { tur: "kunye", kunye, not: VERILMIYOR_NOTU };
+  if (ayar.metin === "yok") return kunye === null ? { tur: "yok", not: `${hedef.kimlik}: ${hedef.kurum === "sayistay" ? "varlığı doğrulanmadı; " : ""}${VERILMIYOR_NOTU} (${hedef.adres})` } : { tur: "kunye", kunye, not: VERILMIYOR_NOTU };
   if (okunamaz) return { tur: "kunye", kunye: eldeki, not: OKUNAMADI_NOTU };
 
   const adres = hedef.adres ?? kunye!.resmi_link;
@@ -188,7 +194,7 @@ function listedeKuskulu(hedef: KurumKimligi, ayar: ListeBelgeAyari, satirlar: re
   const numarasiz = belgeler.filter((o) => o.sayi === null).length;
   const uri = sayi === null ? null : sayiKimligi(hedef.kurum, sayi)?.tr_uri;
   const adaylar = belgeler.filter((o) => o.sayi?.startsWith(`${sayi}/`) === true || (o.tr_uri !== null && o.tr_uri === uri)); // adresi aynı, numarası başka: `I00.Y.001` ile `İ00.Y.001`
-  const neden = [...(LISTESI_KISMI.has(hedef.kurum) ? ["sayfa yalnız en yeni belgeleri gösterir"] : []), ...(kayma ? ["listede okunamayan satır olabilir"] : []), ...(numarasiz > 0 ? [`listedeki ${numarasiz} belgede numara yazmıyor; sorgusuz çağrı hepsini verir`] : [])].join("; ");
+  const neden = [...(hedef.kurum === "tcmb" ? ["yalnız bir bölüme bakıldı (kurum_karari_ara ile arayın)"] : []), ...(LISTESI_KISMI.has(hedef.kurum) ? ["sayfa yalnız en yeni belgeleri gösterir"] : []), ...(kayma ? ["listede okunamayan satır olabilir"] : []), ...(numarasiz > 0 ? [`listedeki ${numarasiz} belgede numara yazmıyor; sorgusuz çağrı hepsini verir`] : [])].join("; ");
   if (adaylar.length > 0) {
     const yazilan = adaylar.slice(0, ADAY_AZAMI);
     const kalan = adaylar.length > ADAY_AZAMI ? ` ve ${adaylar.length - ADAY_AZAMI} belge daha` : "";
@@ -205,6 +211,8 @@ function aramadaCikmadi(hedef: KurumKimligi, ayar: ListeBelgeAyari, { ogeler, to
   const adres = new URL(listeAdresi(hedef, ayar));
   if (hedef.sayi !== null && ayar.arama?.yontem === "get" && ayar.arama.sayi !== null) adres.searchParams.set(ayar.arama.sayi, hedef.sayi); // formla arayan sitede numara adrese yazılamaz
   const resmiArama = `Resmî arama: ${adres.href}`;
+  // BTK'nın araması karar numarasını buluyor (ölçüm: 29 Aralık 2026), ama sitede bütün kurul kararlarının bulunduğu bilinmiyor: boş sonuç «yok» değildir.
+  if (hedef.kurum === "btk" && ogeler.length === 0) return { tur: "bakilmadi", not: `${hedef.kimlik}: sitenin aramasında çıkmadı; bütün kurul kararları sitede yayımlanmıyor olabilir, bu, kararın olmadığını göstermez. ${resmiArama}` };
   const esasi = esasiUyanlar(ogeler, hedef);
   if (esasi.length > 0) {
     const kararlar = esasi.map((o) => o.kimlik).join(", ");

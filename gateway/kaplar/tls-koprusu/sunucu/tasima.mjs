@@ -83,7 +83,8 @@ export function hataSinifla(hata) {
   if (hata instanceof KopruHatasi) return hata;
   const kod = kodAyrintisi(hata);
   if (kod !== null && (TLS_KODLARI.has(kod) || kod.startsWith("ERR_SSL_") || kod.startsWith("ERR_TLS_") || kod.startsWith("ERR_OSSL_"))) return new KopruHatasi("tls", kod);
-  if (kod !== null && ZAMAN_KODLARI.has(kod)) return new KopruHatasi("zaman_asimi", kod);
+  // Kendi zamanlayıcımız dolduysa ayrıntı takılan evredir (`dns`, `tcp`, `tls`, `yanit`, `govde`).
+  if (kod !== null && ZAMAN_KODLARI.has(kod)) return new KopruHatasi("zaman_asimi", /** @type {{ evre?: string }} */ (hata).evre ?? kod);
   if (kod !== null && AG_KODLARI.has(kod)) return new KopruHatasi("ag_yok", kod);
   return new KopruHatasi("baglanti", kod);
 }
@@ -144,9 +145,11 @@ export function httpsTasima({
       };
       /** Başlıkları gelmiş hata yanıtının (≥ 400) o ana kadar okunan hâli; başka durumda `null`. @type {(() => TasimaYaniti) | null} */
       let yarimHataYaniti = null;
+      /** Toplam süre hangi evrede doldu (teşhis; adres ya da IP taşımaz). */
+      let evre = "dns";
       const sureDoldu = () => {
         if (yarimHataYaniti !== null) bitir(coz, yarimHataYaniti());
-        else bitir(reddet, Object.assign(new Error("zaman_asimi"), { code: "ZAMAN_ASIMI" }));
+        else bitir(reddet, Object.assign(new Error("zaman_asimi"), { code: "ZAMAN_ASIMI", evre }));
         istek?.destroy();
       };
       const zaman = setTimeout(sureDoldu, zamanAsimiMs);
@@ -169,6 +172,7 @@ export function httpsTasima({
           headers: { ...basliklar, "user-agent": ua, "accept-encoding": "identity", host: url.host },
         },
         (yanit) => {
+          evre = "govde";
           const durum = yanit.statusCode ?? 0;
           const sinir = durum < 300 ? govdeAzami : hataGovdeAzami;
           /** @type {Buffer[]} */
@@ -215,6 +219,12 @@ export function httpsTasima({
         },
       );
       istek.on("error", dustu);
+      // `keepAlive: false`: soket her istekte yenidir, olaylar sırayla gelir.
+      istek.on("socket", (soket) => {
+        soket.once("lookup", () => (evre = "tcp"));
+        soket.once("connect", () => (evre = "tls"));
+        soket.once("secureConnect", () => (evre = "yanit"));
+      });
       istek.end();
     });
 }

@@ -1,0 +1,40 @@
+# AİHM kararları (hudoc.echr.coe.int). Şema: contract/schemas/kaynak-manifest.schema.json.
+# İzin: docs/izinler/hudoc-2026-12-29.md (kullanıcı onayı, 29 Aralık 2026, yalnız kendi kullanımı). Toplu yükleme, ham kopya ve ürün olarak sunma bu onayın dışındadır.
+# Ölçüm: docs/olcum/2026-12-29-hudoc-denemesi.md.
+# Kaynağın tamamını kapatmak için: `durum: olculecek`, `npm run manifest`, `npm run araclar-sozlesme`, yeniden yayın. Araç metinleri ve yönerge durumu buradan okur.
+#
+# robots.txt yayımlanmamış: adres bir kural dosyası değil sitenin uygulamasını döndürüyor. Manifestte «yok_404» bunu anlatır.
+kimlik: hudoc
+ad: AİHM kararları (HUDOC)
+katman: canli
+erisim: api
+egress: worker
+kova: hudoc
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [hudoc.echr.coe.int]
+robots: yok_404
+kosullar: kisitli
+# Kararlar başvurucuların adını taşır. Ham kopya tutulmaz.
+kisisel_veri: yuksek
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: aihm, alan: aihm }
+kanarya:
+  islem: ara
+  govde: { davali: TUR, sayfa: 1, boyut: 5 }
+  beklenen_en_az: 5
+  # Aynı sorgunun 29 Aralık 2026'da kaydedilen yanıtı elle okundu (ağsız). Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-29"
+payda_notu: "Türkiye'ye karşı Türkçe metinli kayıt sayısı 29 Aralık 2026'da 5.568; bütün HUDOC'un sayısı ölçülmedi."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-29"
+  rapor: docs/olcum/2026-12-29-hudoc-denemesi.md
+# Kendi uyarlayıcısı vardır: gövdeleri `isci.schema.json` `islemler.hudoc`tadır.
+genel_adaptor: null

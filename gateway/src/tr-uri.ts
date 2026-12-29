@@ -117,7 +117,7 @@ const NUMARA = `${YIL}-${SAYI}`;
 const MADDE = `(?:(ek|gecici|muvakkat|mukerrer|ek-gecici)-)?m(${SAYI}(?:-[a-z]+)?)`;
 
 const KANUN_RE = new RegExp(`^kanun/(${SAYI})(?:/${MADDE}(?:/f(${SAYI})(?:/b-(${SLUG}))?)?)?$`);
-const RG_RE = new RegExp(`^rg/(${YIL}-[0-9]{2}-[0-9]{2})(?:/M(${SAYI}))?/(${SAYI})(?:/b([2-9]|[1-9][0-9]+))?$`);
+const RG_RE = new RegExp(`^rg/(${YIL}-[0-9]{2}-[0-9]{2})(?:/M(${SAYI}))?/(${SAYI})(?:/ek([1-9][0-9]{0,2}))?(?:/b([2-9]|[1-9][0-9]+))?$`);
 const KARAR_RE = new RegExp(`^(yargitay|danistay|yerel|istinaf)/(${SLUG})/(${NUMARA})/(${NUMARA})$`);
 const AYM_RE = new RegExp(`^aym/(norm|bireysel)/(${NUMARA})$`);
 const DIGER_MEVZUAT_RE = new RegExp(`^(${DIGER_MEVZUAT_TURLERI.join("|")})/(${SAYI})(?:/${MADDE})?$`);
@@ -141,7 +141,7 @@ export function ayristir(uri: string): TrUri | null {
   if ((m = RG_RE.exec(g))) {
     if (!tarihGecerliMi(m[1]!)) return null;
     if (m[2] !== undefined && /^0+$/.test(m[2])) return null; // mükerrer n >= 1
-    return { tur: "rg", parcalar: tanimli({ tarih: m[1], mukerrer: m[2], sira: m[3], bolum: m[4] }) };
+    return { tur: "rg", parcalar: tanimli({ tarih: m[1], mukerrer: m[2], sira: m[3], ek: m[4], bolum: m[5] }) };
   }
   if ((m = KARAR_RE.exec(g))) {
     return { tur: m[1] as TrUri["tur"], parcalar: { birim: m[2]!, esas: m[3]!, karar: m[4]! } };
@@ -171,7 +171,8 @@ function aday(k: TrUri): string | null {
     case "rg": {
       const mukerrer = al("mukerrer");
       const bolum = al("bolum");
-      return `tr://rg/${al("tarih") ?? ""}${mukerrer === undefined ? "" : `/M${mukerrer}`}/${al("sira") ?? ""}${bolum === undefined ? "" : `/b${bolum}`}`;
+      const ek = al("ek");
+      return `tr://rg/${al("tarih") ?? ""}${mukerrer === undefined ? "" : `/M${mukerrer}`}/${al("sira") ?? ""}${ek === undefined ? "" : `/ek${ek}`}${bolum === undefined ? "" : `/b${bolum}`}`;
     }
     case "yargitay":
     case "danistay":
@@ -284,17 +285,18 @@ function mevzuatUriKur(tur: string, no: string, madde?: string | null): string |
 }
 
 /**
- * `tr://rg/<YYYY-AA-GG>[/M<n>]/<sira>[/b<k>]`. `tarih` `YYYY-AA-GG` ve takvimde var olan gün olmalı. PDF kaleminde `sira = 0`; mükerrer
+ * `tr://rg/<YYYY-AA-GG>[/M<n>]/<sira>[/ek<e>][/b<k>]` (`ek`: kalemin ek dosyası, 1–999). `tarih` `YYYY-AA-GG` ve takvimde var olan gün olmalı. PDF kaleminde `sira = 0`; mükerrer
  * değilse `mukerrer` `null`. `bolum` uzun kalemin okunacak bölümüdür (2 ya da büyük); verilmezse kalemin kanonik adresi üretilir (ilk bölüm odur).
  * `mukerrer < 1`, `sira < 0`, `bolum < 2` ya da tamsayı olmayan (güvenli tamsayı aralığı dışı) değerler `null` (Python: `ValueError`).
  */
-export function rgUri(tarih: string, mukerrer: number | null | undefined, sira: number, bolum?: number | null): string | null {
+export function rgUri(tarih: string, mukerrer: number | null | undefined, sira: number, bolum?: number | null, ek?: number | null): string | null {
   if (typeof tarih !== "string" || !tarihGecerliMi(tarih)) return null;
   if (mukerrer !== null && mukerrer !== undefined && (typeof mukerrer !== "number" || !Number.isSafeInteger(mukerrer) || mukerrer < 1)) return null;
   if (typeof sira !== "number" || !Number.isSafeInteger(sira) || sira < 0) return null;
   if (bolum !== null && bolum !== undefined && (typeof bolum !== "number" || !Number.isSafeInteger(bolum) || bolum < 2)) return null;
+  if (ek !== null && ek !== undefined && (typeof ek !== "number" || !Number.isInteger(ek) || ek < 1 || ek > 999)) return null;
   const parca = mukerrer === null || mukerrer === undefined ? "" : `/M${mukerrer}`;
-  return `tr://rg/${tarih}${parca}/${sira}${bolum === null || bolum === undefined ? "" : `/b${bolum}`}`;
+  return `tr://rg/${tarih}${parca}/${sira}${ek === null || ek === undefined ? "" : `/ek${ek}`}${bolum === null || bolum === undefined ? "" : `/b${bolum}`}`;
 }
 
 /** `tr://kurul/<kurul>/<karar_no>` (Görev 7: `tr://kurul/kvkk/2024-2196`). İkisi de slug'a katlanır; boş slug ya da üretilemeyen adres için `null`. */

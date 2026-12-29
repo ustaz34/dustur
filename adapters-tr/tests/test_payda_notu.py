@@ -83,6 +83,9 @@ PAYDA_NOTLARI = {
         "Sayfadaki 50 duyurunun 24'ü (Şubat–Kasım 2026; 25 Aralık 2026), ikisinin yalnız başlığı. Sayfa yalnız içinde "
         "bulunulan yılın en yeni 50 duyurusunu gösterir; sınav, personel ve yaptırım duyuruları alınmaz."
     ),
+    "btk": "Kurulun yayımladığı kararlar (29 Aralık 2026'da 1.912); sayfa başına 10. Liste karar tarihine göre sıralı değildir.",
+    "sayistay": "Sitenin daire kararları araması 29 Aralık 2026'da 22.298 satır bildiriyordu; her madde ayrı satırdır, sayfa başına 10. Yalnız künye verilir, metin verilmez.",
+    "tcmb": "Bölüm sayfalarındaki belgeler; arama yalnız okunan bölümlerin başlıklarındadır.",
     "bedk": (
         "Tek künye: kurumun karar kitabı (25 Aralık 2026). "
         "Kararlar tek tek yayımlanmaz; kitabın yalnız adı ve resmî bağlantısı verilir."
@@ -92,6 +95,7 @@ PAYDA_NOTLARI = {
     "mersinvalilik": "2015–2026 yıllarının 23 genel emri (25 Aralık 2026). Yalnız künye ve resmî bağlantı verilir: belgelerin yolu robots.txt ile kapalı.",
     "giresunvalilik": "11 genel emir, 6'sında numara yazar (2021 ve 2026; 25 Aralık 2026). Tarih yazmaz. Yalnız künye ve resmî bağlantı verilir: belgelerin yolu robots.txt ile kapalı.",
     "uyusmazlik": "Sitenin listesi ve araması ilk 20 kararı gösterir; toplam sayı ölçülmedi.",
+    "hudoc": "Türkiye'ye karşı Türkçe metinli kayıt sayısı 29 Aralık 2026'da 5.568; bütün HUDOC'un sayısı ölçülmedi.",
     # Tur 18 (resmî veri taslakları): sayılar 24 ve 25 Aralık 2026'da kaydedilen listelerdendir.
     "ab_baskanligi": (
         "Sitenin elektronik arşivindeki 896 belgeden 100'ü (24 Aralık 2026): ortaklık ilişkileri, ilerleme raporları, katılım ortaklığı belgeleri, "

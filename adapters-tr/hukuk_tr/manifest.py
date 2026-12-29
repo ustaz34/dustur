@@ -55,9 +55,9 @@ ROBOTS_DEGERLERI = ("izinli", "yok_404", "kisitli", "yasak", "bilinmiyor")
 KOSULLAR = ("izinli", "kisitli", "yazili_izin_gerekli", "bilinmiyor")
 KISISEL_VERILER = ("yok", "dusuk", "yuksek")
 MANIFEST_DURUMLARI = ("aktif", "izin_bekliyor", "olculecek", "kapali")
-MAHKEME_DUZEYLERI = ("ilk_derece", "istinaf", "yuksek_yargi", "anayasa", "uyusmazlik")
+MAHKEME_DUZEYLERI = ("ilk_derece", "istinaf", "yuksek_yargi", "anayasa", "uyusmazlik", "aihm")
 """`mahkeme_duzeyi` null da olabilir: mahkemesi olmayan kaynaklar (mevzuat, rg)."""
-ALANLAR = ("hukuk", "ceza", "idare", "anayasa", "mevzuat", "rg", "uyusmazlik")
+ALANLAR = ("hukuk", "ceza", "idare", "anayasa", "mevzuat", "rg", "uyusmazlik", "aihm")
 KAPALI_SEBEPLERI = ("izin_bekliyor", "kaynak_aktif_degil", "tls")
 """`zarf.SEBEPLER` içinden: kapalı kaynağın zarfta döneceği sebep. `tls`: sunucunun TLS yapılandırması bozuk olduğu için hiçbir çıkıştan açılmayan kaynak (SEDDK);
 TLS doğrulaması bunun için de kapatılmaz."""
@@ -84,6 +84,7 @@ EK_IZINLI_HOSTLAR = frozenset(
     {
         "acikveri.bizizmir.com",
         "dosya.gaziantep.bel.tr",
+        "hudoc.echr.coe.int",
         "kayseri.bel.tr",
         "publications.europa.eu",
         "s.ankara.bel.tr",
@@ -102,6 +103,7 @@ EK_IZINLI_HOSTLAR = frozenset(
 
 - `www.barobirlik.org.tr`: Türkiye Barolar Birliği, Avukatlık Kanunu ile kurulan kamu kurumu niteliğinde meslek kuruluşudur; alan adı `.org.tr` altındadır.
 - `publications.europa.eu`: AB Yayın Ofisi (CELLAR), `resmi_veri` aracının kaynağı.
+- `hudoc.echr.coe.int`: Avrupa İnsan Hakları Mahkemesi'nin karar veri tabanı (kullanıcı onayı 2026-12-29, yalnız kendi kullanımı).
 - `www.hcch.net`: Lahey Devletler Özel Hukuku Konferansı'nın taraf tabloları, `resmi_veri` aracının kaynağı.
 - `treaties.un.org`: Birleşmiş Milletler Antlaşmalar Koleksiyonu'nun taraf durumu sayfaları, `resmi_veri` aracının kaynağı.
 - `uncitral.un.org`: BM Uluslararası Ticaret Hukuku Komisyonu'nun CLOUT karar listesi, `resmi_veri` aracının kaynağı. Özetlerin sitesi (`docs.un.org`) izinli değildir, yalnız bağlantısı yazılır.
@@ -122,7 +124,7 @@ LISTE_BELGE_TIPLERI = ("karar", "kurum_belgesi", "resmi_veri")
 """`genel_adaptor.tip`: künyenin biçimi. `resmi_veri` yalnız `veri` bloğu olan kaynaktadır."""
 VERI_SORGULARI = ("zorunlu", "istege_bagli")
 """`veri.sorgu`: kaynak sorgusuz listelenebilir mi."""
-BELGE_SINIFLARI = ("karar", "genelge", "tarife", "rehber", "duyuru", "yonetmelik", "genel_emir")
+BELGE_SINIFLARI = ("karar", "genelge", "tarife", "rehber", "duyuru", "yonetmelik", "genel_emir", "teblig")
 """`genel_adaptor.sinif`: kurumun taşıdığı belgenin sınıfı; hiçbirine girmeyen belge için null."""
 ARAMA_YONTEMLERI = ("get", "post")
 BASLIK_YER_TUTUCULARI = ("{sayi}", "{konu}", "{metin}")

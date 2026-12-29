@@ -7,7 +7,7 @@
 import { X509Certificate, createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import https from "node:https";
-import type { AddressInfo, Socket } from "node:net";
+import { createServer, type AddressInfo, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -205,6 +205,41 @@ describe("eksik ara sertifika: gerçek TLS el sıkışması (yerel yapay zincir)
       expect((await koprulemeIsle(istek, { tasima: gevsek })).durum).toBe(200);
     } finally {
       await new Promise<void>((coz) => eski.close(() => coz()));
+    }
+  });
+
+  test("zaman_asimi_evresi gerçek soketle: ad çözümü, TLS, başlık ve gövde takılması ayrıntıda görünür", async () => {
+    const soketler = new Set<Socket>();
+    const izle = (s: Socket) => {
+      soketler.add(s);
+      s.on("error", () => undefined);
+    };
+    const sessiz = createServer(izle); // TCP kabul eder, TLS'i hiç yanıtlamaz
+    const takilan = https.createServer({ key: YAPRAK_ANAHTAR, cert: YAPRAK }, (gelen, y) => {
+      if (gelen.url !== "/govde") return; // başlık da gönderilmez
+      y.writeHead(200, { "content-length": "1000" });
+      y.write("yarım");
+    });
+    takilan.on("connection", izle);
+    await new Promise<void>((coz) => sessiz.listen(0, "127.0.0.1", coz));
+    await new Promise<void>((coz) => takilan.listen(0, "127.0.0.1", coz));
+    const evre = async (istekFn: typeof https.request, yol = "/") => {
+      const tasima = httpsTasima({ ca: araliDepo(), istekFn, zamanAsimiMs: 600 });
+      return koprulemeIsle({ ...istek, url: `https://www.kvkk.gov.tr${yol}` }, { tasima });
+    };
+    const cozulmeyen = ((secenek: https.RequestOptions, geri: (y: import("node:http").IncomingMessage) => void) =>
+      https.request({ ...secenek, lookup: () => undefined }, geri)) as unknown as typeof https.request;
+    const beklenen = (ayrinti: string) => ({ durum: 504, govde: { hata: "zaman_asimi", ayrinti } });
+    try {
+      const takilanaGiden = portaGiden((takilan.address() as AddressInfo).port);
+      expect(await evre(cozulmeyen)).toEqual(beklenen("dns"));
+      expect(await evre(portaGiden((sessiz.address() as AddressInfo).port))).toEqual(beklenen("tls"));
+      expect(await evre(takilanaGiden, "/baslik")).toEqual(beklenen("yanit"));
+      expect(await evre(takilanaGiden, "/govde")).toEqual(beklenen("govde"));
+    } finally {
+      for (const s of soketler) s.destroy();
+      await new Promise<void>((coz) => sessiz.close(() => coz()));
+      await new Promise<void>((coz) => takilan.close(() => coz()));
     }
   });
 

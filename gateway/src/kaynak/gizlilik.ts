@@ -34,8 +34,10 @@ const HUCRE_AZAMI = 160;
 const katla = (kucuk: string): string => (kucuk.match(/\p{L}+/gu) ?? []).join("").replaceAll("ı", "i").normalize("NFD").replace(/\p{M}/gu, "");
 const hucreDamgaliMi = (hucre: string): boolean => hucre.length <= HUCRE_AZAMI && HUCRE_DAMGASI.test(katla(trKucuk(hucre)));
 
-export function gizlilikDamgali(metin: string): boolean {
-  if (HIZMETE.test(trKucuk(metin))) return true; // `trKucuk` ayrık yazılmış harfi de birleştirir
+export const gizlilikDamgali = (metin: string): boolean => HIZMETE.test(trKucuk(metin)) || gizliDamgali(metin); // `trKucuk` ayrık yazılmış harfi de birleştirir
+
+/** «Hizmete Özel» dışındaki damgalar: «GİZLİ», «KİŞİYE ÖZEL». */
+export function gizliDamgali(metin: string): boolean {
   const satirlar = metin.normalize("NFC").split("\n").filter((s) => s.trim() !== "");
   if (satirlar.some((satir) => hucreDamgaliMi(satir) || BUYUK_DAMGA.test(satir) || satir.split(/[ \u00a0]{2,}|[\t|]/).some(hucreDamgaliMi))) return true;
   if ([...satirlar.slice(0, UC_SATIR), ...satirlar.slice(-UC_SATIR)].some((s) => BUYUK_SOZ.test(s))) return true;

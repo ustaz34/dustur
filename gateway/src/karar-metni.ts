@@ -22,6 +22,7 @@ import type { KararAraGirdisi } from "./federasyon";
 import { GirdiHatasi } from "./girdi-hatasi";
 import { ALANLAR } from "./karar-sabitleri";
 import { katla } from "./tr-uri";
+import { aihmAdsiz } from "./aihm";
 import { trKucuk } from "./turkce";
 
 const ISTEK = new Set(["emsal", "ornek"]);
@@ -92,8 +93,12 @@ type Ad = { bas: number; son: number; daire: CozulenDaire };
 
 /** Konunun baş ve son sözlerini ayıklar. `notlar`: neyin aranmadığı, neyin süzgeç olduğu. `suzgec`: çağıranın yazmadığı, metinden kurulan süzgeç (`daire: 3. Hukuk Dairesi`); 0 sonuç onunla kesin «yok» değildir. */
 export function metniSadelestir(g: KararAraGirdisi): { girdi: KararAraGirdisi; notlar: string[]; suzgec: string | null } {
-  const { girdi, notlar, suzgec } = ayikla(g, "metin");
-  return { girdi, notlar, suzgec };
+  // Yalnız AİHM aramasında mahkemenin kendi adı da istek sözüdür; Türk mahkeme adları süzgece dönmez (düzey uymaz), konu olarak kalır.
+  // Karışık düzeyde dokunulmaz: öbür kaynaklarda AİHM konunun kendisidir; HUDOC sözünü `federasyon.ts` ayıklar.
+  const aihm = g.bedesten_turler === undefined && g.mahkeme_duzeyi?.every((d) => d === "aihm") === true && g.metin !== undefined;
+  const adsiz = aihm ? aihmAdsiz(g.metin!) : g.metin;
+  const { girdi, notlar, suzgec } = ayikla(adsiz === g.metin ? g : { ...g, metin: adsiz }, "metin");
+  return { girdi, notlar: adsiz === g.metin ? notlar : ["metin: AİHM'in adı metinde aranmadı", ...notlar], suzgec };
 }
 
 /** `daire`: aramanın daire alanı, konudan kurulan süzgeç dahil. `suzgec`: yalnız konudan kurulduysa adı (`Danıştay`, `9. Hukuk Dairesi`). `notlar`: neyin aranmadığı, neyin süzgeç olduğu. */

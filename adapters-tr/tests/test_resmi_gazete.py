@@ -207,7 +207,8 @@ BICIMSEL_GECERSIZ_URLLER = [
     f"{TABAN}/eskiler/2026/12/20261218M-1.htm",
     f"{TABAN}/eskiler/2026/12/20261218-.htm",
     f"{TABAN}/eskiler/2026/12/20261218--1.htm",
-    f"{TABAN}/eskiler/2026/12/20261218-1-2.htm",
+    f"{TABAN}/eskiler/2026/12/20261218-1-2-3.htm",  # ek adresi tek numaralıdır (Tur 36)
+    f"{TABAN}/eskiler/2026/12/20261218-1-1234.htm",
     f"{TABAN}/eskiler/2026/12/2026121-1.htm",
     f"{TABAN}/eskiler/2026/12/202612180-1.htm",
     f"{TABAN}/eskiler/2026/12/20261218-1234567.htm",
@@ -928,7 +929,7 @@ def test_fihrist_govde_semasi_bozuk_govdeleri_reddeder(govde):
     assert dogrula("fihrist", govde)
 
 
-@pytest.mark.parametrize("url", [KALEM_URL, PDF_URL, f"{TABAN}/eskiler/2023/05/20230508M1-2.htm", f"{TABAN}/eskiler/2023/05/20230508M1.pdf"])
+@pytest.mark.parametrize("url", [KALEM_URL, PDF_URL, f"{TABAN}/eskiler/2023/05/20230508M1-2.htm", f"{TABAN}/eskiler/2023/05/20230508M1.pdf", f"{TABAN}/eskiler/2026/12/20261218-1-2.htm", f"{TABAN}/eskiler/2026/12/20261218-1-1.pdf"])
 def test_kalem_getir_govde_semasi_gecerli_govdeleri_kabul_eder(url):
     assert not dogrula("kalem_getir", {"url": url})
 

@@ -184,6 +184,24 @@ describe("baslat (yerel döngü adresinde gerçek HTTP sunucusu, sahte taşıma)
     expect(((await y.json()) as { durum: number; govde_bayt: number }).govde_bayt).toBe(HATA_GOVDE_AZAMI_BAYT);
   });
 
+  test("konum: hata yanıtında Cloudflare ortam değişkenlerinin kısa kodu başlıkta; IP biçimli değer ve başarılı yanıt taşımaz", async () => {
+    const sor = async (ek: Record<string, string>, yol: string) => {
+      const sunucu = baslat({ ...ortam(), ...ek }, { istekFn: sahteHttps().istekFn, gunluk: () => undefined });
+      await new Promise<void>((coz) => sunucu.once("listening", () => coz()));
+      try {
+        const y = await fetch(`http://127.0.0.1:${(sunucu.address() as AddressInfo).port}${yol}`);
+        return y.headers.get("x-kopru-konum");
+      } finally {
+        await new Promise<void>((coz) => sunucu.close(() => coz()));
+      }
+    };
+    const cf = { CLOUDFLARE_LOCATION: "ist01", CLOUDFLARE_REGION: "EEUR", CLOUDFLARE_COUNTRY_A2: "TR" };
+    expect(await sor(cf, "/yok")).toBe("ist01/EEUR/TR");
+    expect(await sor({ CLOUDFLARE_LOCATION: "203.0.113.9", CLOUDFLARE_COUNTRY_A2: "TR" }, "/yok")).toBe("TR");
+    expect(await sor({}, "/yok")).toBeNull();
+    expect(await sor(cf, "/health")).toBeNull();
+  });
+
   test("uretim_baglantisi_kaynak_zaman_asimi_12_sn_sisirilemez, hata gövdesi beklemesi 2 sn (M-R3 S8, S3-M1)", async () => {
     // Kapının tek istek sınırı 20 sn: köprünün kaynak zaman aşımı bunun altında ve mutlak olarak 12 sn'dir; hata yanıtının (≥ 400) gövdesi başlıklardan sonra en çok 2 sn beklenir.
     // Zamanlayıcılar `httpsTasima` içinde kurulur.

@@ -303,6 +303,20 @@ export const AltMahkeme = z.strictObject({
 export type AltMahkeme = z.infer<typeof AltMahkeme>;
 
 /** Karar künyesi (`tip: "karar"`). */
+/** AİHM (HUDOC) kararının ek künyesi; yazmayan alan `null`. Öbür kaynakların künyesinde bu alan yoktur. */
+export const AihmBilgisi = z.strictObject({
+  dava_adi: z.string(),
+  basvuru_nolari: z.array(z.string()),
+  belge_turu: z.string().nullable(),
+  karar_veren: z.string().nullable(),
+  maddeler: z.array(z.string()).nullable(),
+  sonuc: z.array(z.string()).nullable(),
+  onem: z.number().int().min(1).nullable(),
+  dil: z.string().nullable(),
+  ceviren: z.string().nullable(),
+  ecli: z.string().nullable(),
+});
+
 export const Kunye = z.strictObject({
   tip: z.literal("karar"),
   kaynak: z.string(),
@@ -318,6 +332,7 @@ export const Kunye = z.strictObject({
   ilk_derece_kaynagi: z.enum(ILK_DERECE_KAYNAKLARI).nullable().default(null),
   alt_mahkeme: AltMahkeme.nullable().default(null),
   es_kimlikler: z.array(z.string()).default([]),
+  aihm: AihmBilgisi.optional(),
   ...ArsivAlanlari,
   ...Ayrilmis,
 });

@@ -51,6 +51,7 @@
 // - Metin boşluk denetimi (`metin.strip()`) `bosMu` ile yapılır (Python `isspace` kümesi).
 // - `rgUri` Python'da `ValueError` fırlatırdı, burada `null` döner; bu adaptörde ulaşılamaz (tarih `tarihCoz` ile geçerli, `mukerrer` ≥ 1, `sira` ≥ 0 doğrulanmıştır).
 
+import { GOVDE_RESIM_UYARISI } from "../../govde-resim";
 import { AdaptorHatasi } from "../hata";
 import { htmlBaglantilariSinirliAyrintili, htmlMetne } from "../html";
 import type { KaynakIstemcisi } from "../istemci";
@@ -89,7 +90,7 @@ export const DOSYA_KALIBI_METNI = "([0-9]{8})(?:[Mm]([0-9]{1,6}))?(?:-([0-9]{1,6
  * (`YYYYMMDD`). `RegExp.source` `/` karakterlerini `\/` diye kaçırır; işçi şemasındaki `pattern` ile karşılaştırma için kalıbın düz metni de verilir.
  */
 export const URL_KALIBI_METNI =
-  "https://www\\.resmigazete\\.gov\\.tr/eskiler/([0-9]{4})/([0-9]{2})/([0-9]{8})(?:[Mm][0-9]{1,6})?(?:-[0-9]{1,6})?\\.(?:[Hh][Tt][Mm]|[Pp][Dd][Ff])";
+  "https://www\\.resmigazete\\.gov\\.tr/eskiler/([0-9]{4})/([0-9]{2})/([0-9]{8})(?:[Mm][0-9]{1,6})?(?:-[0-9]{1,6}(?:-[0-9]{1,3})?)?\\.(?:[Hh][Tt][Mm]|[Pp][Dd][Ff])";
 
 /** Bir kalemin sıra numarasıyla başlayan ad: `YYYYMMDD[M<n>]-<N>` ve ardından `-`, `_` ya da `.`. Gruplar: mükerrer, sıra. */
 const EK_KALIBI = /^[0-9]{8}(?:[Mm]([0-9]{1,6}))?-([0-9]{1,6})[-_.]/;
@@ -98,6 +99,11 @@ const GORSEL_KALIBI = /^[0-9]{8}(?:[Mm][0-9]{1,6})?_(?:dosyalar|files)\/[^/]+\.(
 /** `okunamayan_adlar`: en çok bu kadar ad, her biri en çok bu kadar karakter. */
 const OKUNAMAYAN_AD_AZAMI = 5;
 const OKUNAMAYAN_AD_KARAKTER = 80;
+
+/** Kalemin eki: `YYYYMMDD[M<n>]-<sıra>-<ek>`. */
+const EK_DOSYASI = /-[0-9]+-[0-9]+\.(?:htm|pdf)$/i;
+/** Tümüyle taranmış kalemin ya da ekin metni: hata verilseydi sayfa resimlerine ulaşılamazdı. */
+export const METINSIZ_PDF_METNI = "[Metin katmanı yok: sayfalar resimdir]";
 
 const DOSYA_TAM = new RegExp(`^(?:${DOSYA_KALIBI_METNI})$`);
 export const URL_KALIBI = new RegExp(URL_KALIBI_METNI);
@@ -514,14 +520,18 @@ export async function kalemGetir(istemci: KaynakIstemcisi, govde: Record<string,
   if (bicim === "pdf") {
     const yanit = await istemci.istek("GET", url, { beklenen: "bayt", islem: "kalem_getir", yonlendirmeAzami: 0 });
     const uyarilar: string[] = [];
-    const metin = await pdfMetne(yanit.bayt, uyarilar);
+    const metin = await pdfMetne(yanit.bayt, uyarilar).catch((hata: unknown) => {
+      if (uyarilar.includes(GOVDE_RESIM_UYARISI) && (hata as AdaptorHatasi).ayrinti === "metin_katmani_yok") return METINSIZ_PDF_METNI;
+      throw hata;
+    });
     if (bosMu(metin)) throw new AdaptorHatasi("pdf_donusturulemedi", "metin_katmani_yok");
     return { ...(await belgeKur(yanit.bayt, "application/pdf", metin)), uyarilar };
   }
   const yanit = await istemci.istek("GET", url, { beklenen: "html", islem: "kalem_getir", yonlendirmeAzami: 0 });
   const metin = htmlMetne(yanit.metin);
   if (bosMu(metin)) throw new AdaptorHatasi("ayristirma", "bos_metin");
-  if (metin.length < KISA_KALEM_KARAKTER && !GAZETE_SATIRI.test(metin)) throw new AdaptorHatasi("ayristirma_kaymasi", "kalem_degil");
+  // Ek sayfasında gazete satırı olmayabilir (cetvel, form).
+  if (!EK_DOSYASI.test(url) && metin.length < KISA_KALEM_KARAKTER && !GAZETE_SATIRI.test(metin)) throw new AdaptorHatasi("ayristirma_kaymasi", "kalem_degil");
   return belgeKur(yanit.bayt, "text/html", metin);
 }
 

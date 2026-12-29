@@ -188,6 +188,21 @@ describe("httpsTasima: yanıt", () => {
     expect(kayitlar[0]!.yikilan).toBe(true);
   });
 
+  test("zaman_asimi_evresi tcp: ad çözüldü, bağlantı kurulamadı", async () => {
+    const istekFn = (() => {
+      const istek = Object.assign(new EventEmitter(), {
+        destroy: () => undefined,
+        end() {
+          const soket = new EventEmitter();
+          istek.emit("socket", soket);
+          soket.emit("lookup", null);
+        },
+      });
+      return istek;
+    }) as unknown as typeof https.request;
+    await expect(httpsTasima({ ca: CA, istekFn, zamanAsimiMs: 20 })(ADRES, { ua: UA, basliklar: {} })).rejects.toMatchObject({ code: "ZAMAN_ASIMI", evre: "tcp" });
+  });
+
   test("gövde yarıda asılı kalırsa da zaman aşımı işler", async () => {
     const { tasima } = tasimaYap({ durum: 200, parcalar: [govde("yarım")], sonra: "asili" }, { zamanAsimiMs: 20 });
     await expect(tasima(ADRES, { ua: UA, basliklar: {} })).rejects.toMatchObject({ code: "ZAMAN_ASIMI" });

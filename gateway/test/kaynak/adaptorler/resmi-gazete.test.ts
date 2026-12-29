@@ -63,7 +63,7 @@ import { manifestler } from "../../../src/manifestler";
 import { AramaSonucu, BILINEN_UYARILAR, BILINEN_UYARI_ONEKLERI, Belge, HAM_B64_AZAMI_BAYT, RGKalemi } from "../../../src/tipler";
 import testManifestleri from "../../manifestler/aktif.json";
 import { turetilenAlanlar } from "../../yardimci/kunye-alanlari";
-import { govdesiResimPdf } from "../pdf-kur";
+import { govdesiResimPdf, pdfKur as pdfKurResimli } from "../pdf-kur";
 import { DEPO_KOKU, UA, akisYap, bayt, fixtureOku, istemciYap } from "../yardimci";
 
 // `vi.mock`: gerçek işlev çalışır, çağrıları kaydedilir (Python `monkeypatch` ile sarmalama karşılığı).
@@ -315,7 +315,7 @@ const BICIMSEL_GECERSIZ_URLLER: unknown[] = [
   `${TABAN}/eskiler/2026/12/20261218M-1.htm`,
   `${TABAN}/eskiler/2026/12/20261218-.htm`,
   `${TABAN}/eskiler/2026/12/20261218--1.htm`,
-  `${TABAN}/eskiler/2026/12/20261218-1-2.htm`,
+  `${TABAN}/eskiler/2026/12/20261218-1-2-3.htm`, // ek adresi tek numaralıdır (Tur 36)
   `${TABAN}/eskiler/2026/12/2026121-1.htm`,
   `${TABAN}/eskiler/2026/12/202612180-1.htm`,
   `${TABAN}/eskiler/2026/12/20261218-1234567.htm`,
@@ -1437,5 +1437,32 @@ describe("PDF altını (Türkçe karakterler) ve gövde tavanı", () => {
     const h = hat(pdfYanit(new Uint8Array(GOVDE_AZAMI_BAYT).fill(0x78)));
     const e = await hataAl(kalemAl(h, PDF_URL));
     expect(e.sebep).toBe("pdf_donusturulemedi");
+  });
+});
+
+// --- kalemin ekleri (Tur 36) ---------------------------------------------------------------------------------
+
+describe("kalem_getir: ek dosyaları (`<gün>[M<n>]-<sıra>-<k>`)", () => {
+  const EK = (uzanti: string): string => `${TABAN}/eskiler/2026/12/20261218-3-1.${uzanti}`;
+
+  test("adres kabul edilir ama kalıp sıkı kalır", () => {
+    for (const url of [EK("pdf"), EK("htm"), `${TABAN}/eskiler/2026/12/20261218M1-3-12.pdf`]) expect(URL_TAM.test(url), url).toBe(true);
+    for (const url of [`${TABAN}/eskiler/2026/12/20261218-1-2-3.htm`, `${TABAN}/eskiler/2026/12/20261218-1-1234.htm`, `${TABAN}/eskiler/2026/12/20261218-1_1.pdf`, `${TABAN}/eskiler/2026/12/20261218--1.pdf`]) expect(URL_TAM.test(url), url).toBe(false);
+  });
+
+  test("kısa ve «Resmî Gazete» satırı olmayan ek sayfası okunur", async () => {
+    const h = hat(html1254("<p>Sentetik ek cetveli</p>"));
+    expect((await kalemAl(h, EK("htm"))).metin).toBe("Sentetik ek cetveli");
+  });
+
+  test("tümüyle taranmış ek ya da kalem PDF'i hata değil, resim uyarılı belgedir", async () => {
+    const taranmis = pdfKurResimli([{ resimler: [["G", 0, 0, 595, 842]] }], { G: { en: 1937, boy: 2700 } });
+    const belge = await kalemAl(hat(pdfYanit(taranmis)), EK("pdf"));
+    expect([belge.uyarilar, belge.metin]).toEqual([[GOVDE_RESIM_UYARISI], "[Metin katmanı yok: sayfalar resimdir]"]);
+    expect(belge.ham_b64).not.toBeNull();
+    const kalemin = await kalemAl(hat(pdfYanit(taranmis)), `${TABAN}/eskiler/2026/12/20261218-3.pdf`);
+    expect([kalemin.uyarilar, kalemin.metin]).toEqual([[GOVDE_RESIM_UYARISI], "[Metin katmanı yok: sayfalar resimdir]"]);
+    // resmi olmayan metinsiz PDF yine hatadır
+    expect(await sebepAyrinti(kalemAl(hat(pdfYanit(metinsizPdf())), `${TABAN}/eskiler/2026/12/20261218-3.pdf`))).toEqual(["pdf_donusturulemedi", "metin_katmani_yok"]);
   });
 });

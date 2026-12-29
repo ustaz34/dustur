@@ -187,9 +187,11 @@ VERI_KAYNAKLARI = {
     "tbmm": "acikerisim.tbmm.gov.tr", "cellar": "eur-lex.europa.eu", "clout": "docs.un.org",
 }
 """`resmi_veri` kaynakları (Tur 18) ve resmî adreslerinin ana makinesi."""
+TUR_34 = ["btk", "sayistay", "tcmb"]
+"""Tur 34'ün `kurum_karari_ara` kurumları; aynı turun AİHM'i (`hudoc`) `karar_ara`dadır."""
 KAPALI_OLABILEN = ("uyusmazlik", "hcch")
 """Depodaki manifestte kapalı olabilen kaynaklar: vakalarını açıkken de sınayabilmek için testler onları etkin sayar (`kapali_olabilen_acik`)."""
-BUTUN_KAYNAKLAR = ["bedesten", "aym", "kvkk", "resmi_gazete", "mevzuat_gov", *KURULLAR, "uyusmazlik", *IKINCI_DILIM, *IKI_B, *VALILIKLER, *BELEDIYELER, *VERI_KAYNAKLARI]
+BUTUN_KAYNAKLAR = ["bedesten", "aym", "kvkk", "resmi_gazete", "mevzuat_gov", *KURULLAR, "uyusmazlik", *IKINCI_DILIM, *IKI_B, *VALILIKLER, *BELEDIYELER, *VERI_KAYNAKLARI, *TUR_34, "hudoc"]
 YOKLANANLAR = ["uyusmazlik", "rtuk", "tbb"]
 YOKLAMALAR = [f"{k} (anlamsız söz)" for k in YOKLANANLAR]
 KONU_YOKLAMALARI = [f"{k} (çok sözcüklü konu)" for k in ("rtuk", "tbb")]
@@ -201,6 +203,8 @@ _IKINCI_BELGELER = {
     "kgk": (None, "www.kgk.gov.tr"), "bedk": (None, "bedk.adalet.gov.tr"),
     "sanliurfavalilik": ("2026/5", "www.sanliurfa.gov.tr"), "mersinvalilik": ("2026/2", "www.mersin.gov.tr"), "giresunvalilik": (None, "www.giresun.gov.tr"),
     "bursabelediye": ("A002.Y.001", "www.bursa.bel.tr"), "kayseribelediye": (None, "kayseri.bel.tr"), "gaziantepbelediye": (None, "dosya.gaziantep.bel.tr"), "denizlibelediye": (None, "www2.denizli.bel.tr"),
+    "tcmb": (None, "www.tcmb.gov.tr"),
+    "btk": ("2026/DK-YED/289", "www.btk.gov.tr"),
 }
 
 
@@ -219,7 +223,10 @@ def ikinci_dilim_kunyesi(kurum: str, link: str | None) -> dict:
 
 def kurum_kunyesi(kurum: str, link: str | None) -> dict:
     """İlk üç kurulun `kurum_karari_ara` künyesi: Rekabet kararı `karar`dır (esas numarası boş), Reklam Kurulu ve SPK bülteni `kurum_belgesi`dir."""
-    if kurum in (*IKINCI_DILIM, *IKI_B, *VALILIKLER, *BELEDIYELER):
+    if kurum == "sayistay":  # daire kararında esas numarası yoktur
+        k = kunye("sayistay", "sayistay:k1", link or "https://www.sayistay.gov.tr/KararlarDaire/Detay/1")
+        return {**k, "tur": "SENTETIK_KARAR", "mahkeme": "Sayıştay", "esas_no": "", "karar_no": "1"}
+    if kurum in (*IKINCI_DILIM, *IKI_B, *VALILIKLER, *BELEDIYELER, *TUR_34):
         return ikinci_dilim_kunyesi(kurum, link)
     if kurum == "rekabet":
         k = kunye("rekabet", "rekabet:26-40-1108-475", link or "https://www.rekabet.gov.tr/Karar?kararId=11111111-2222-3333-4444-555555555501")
@@ -348,7 +355,7 @@ class FakeMCP:
         with self.kilit:
             if self.k3_zarflari:
                 return self.k3_zarflari.pop(0)
-        if ad == "karar_ara" and girdi.get("mahkeme_duzeyi") not in (["anayasa"], ["uyusmazlik"]):
+        if ad == "karar_ara" and girdi.get("mahkeme_duzeyi") not in (["anayasa"], ["uyusmazlik"], ["aihm"]):
             durum = self._bekci(girdi)
             if durum == self.ret:
                 time.sleep(self.ret_gecikmesi)
@@ -392,6 +399,9 @@ class FakeMCP:
             durumlar = [d]
         elif ad == "karar_ara" and girdi.get("mahkeme_duzeyi") == ["uyusmazlik"]:
             s, d = bolum("uyusmazlik", kunye("uyusmazlik", "uyusmazlik:2026-510", link or "https://kararlar.uyusmazlik.gov.tr/Uploads/2026-510.pdf"))
+            durumlar = [d]
+        elif ad == "karar_ara" and girdi.get("mahkeme_duzeyi") == ["aihm"]:
+            s, d = bolum("hudoc", {**kunye("hudoc", "hudoc:001-1", link or "https://hudoc.echr.coe.int/tur?i=001-1"), "tur": "AIHM", "esas_no": "1/08"})
             durumlar = [d]
         elif ad == "kurum_karari_ara":
             kurum = girdi.get("kurum")
@@ -585,7 +595,7 @@ def test_k2_vaka_kumesi_yargitay_yok_kapali_kaynak_sorgulanmaz():
         assert v.kaynak != "yargitay"
         assert v.girdi.get("mahkeme_duzeyi") != ["yuksek_yargi"]
     assert all(v.aktif for v in kabul.K2_VAKALARI)  # manifestte aktif olmayan kurum vakası çağrı atılmadan atlanır (`manifeste_bak`)
-    assert [v.kaynak for v in kabul.K2_VAKALARI if v.manifeste_bak] == [*KURULLAR, "uyusmazlik", *IKINCI_DILIM, *IKI_B, *VALILIKLER, *BELEDIYELER, *VERI_KAYNAKLARI]
+    assert [v.kaynak for v in kabul.K2_VAKALARI if v.manifeste_bak] == [*KURULLAR, "uyusmazlik", *IKINCI_DILIM, *IKI_B, *VALILIKLER, *BELEDIYELER, *VERI_KAYNAKLARI, *TUR_34, "hudoc"]
     assert [v.kaynak for v in kabul.K2_VAKALARI if v.yedek] == ["mevzuat_gov"]
 
 
@@ -613,8 +623,8 @@ def test_k2_kaynaklar_calisiyorsa_gecti(fake, istemci):
     assert [a.ad for a in s.alt] == [*BUTUN_KAYNAKLAR, *YOKLAMALAR, *KONU_YOKLAMALARI]
     assert all(a.sonuc == kabul.GECTI for a in s.alt)
     assert s.ozet == f"{len(BUTUN_KAYNAKLAR)}/{len(BUTUN_KAYNAKLAR)} kaynak künye + resmî link döndürdü; anlamsız sözle arama yoklaması: 3/3; çok sözcüklü konu yoklaması: 2/2"
-    assert [c[0] for c in fake.cagrilar] == ["karar_ara", "karar_ara", "kurum_karari_ara", "resmi_gazete_ara", "mevzuat_ara", *["kurum_karari_ara"] * 3, "karar_ara", *["kurum_karari_ara"] * (9 + 3 + 3 + 4), *["resmi_veri"] * len(VERI_KAYNAKLARI), "karar_ara", *["kurum_karari_ara"] * 4]
-    assert [c[1]["kurum"] for c in fake.cagrilar if set(c[1]) == {"kurum"}] == ["kvkk", *KURULLAR, *IKINCI_DILIM, *IKI_B, *VALILIKLER, *BELEDIYELER]  # sorgusuz liste: kurum başına bir çağrı
+    assert [c[0] for c in fake.cagrilar] == ["karar_ara", "karar_ara", "kurum_karari_ara", "resmi_gazete_ara", "mevzuat_ara", *["kurum_karari_ara"] * 3, "karar_ara", *["kurum_karari_ara"] * (9 + 3 + 3 + 4), *["resmi_veri"] * len(VERI_KAYNAKLARI), *["kurum_karari_ara"] * len(TUR_34), "karar_ara", "karar_ara", *["kurum_karari_ara"] * 4]
+    assert [c[1]["kurum"] for c in fake.cagrilar if set(c[1]) == {"kurum"}] == ["kvkk", *KURULLAR, *IKINCI_DILIM, *IKI_B, *VALILIKLER, *BELEDIYELER, *TUR_34]  # sorgusuz liste: kurum başına bir çağrı
     kanit = "\n".join(x for a in s.alt for x in a.kanit)
     assert "www.resmigazete.gov.tr" in kanit and "www.kvkk.gov.tr" in kanit  # link host'u kanıtta
 
@@ -1055,9 +1065,9 @@ def test_k2_alt_alan_adli_resmi_link_gecer(fake, istemci):
 def test_k2_kunye_zorunlu_alan_eksikse_kaldi(fake, istemci, alan):
     fake.k2_eksik_alan = alan
     s = kabul.k2_kaynaklar(istemci)
-    karar = {"bedesten", "aym", "kvkk", "rekabet", "uyusmazlik", "rtuk", "tbb", "tihek"}
+    karar = {"bedesten", "aym", "kvkk", "rekabet", "uyusmazlik", "rtuk", "tbb", "tihek", "sayistay", "hudoc"}
     veri = set(VERI_KAYNAKLARI)
-    bulten = {"reklam", "spk", *IKINCI_DILIM, *IKI_B, *VALILIKLER, *BELEDIYELER} - karar  # bültenin tarihi boş olabilir: kaynak yazmıyorsa uydurulmaz
+    bulten = {"reklam", "spk", *IKINCI_DILIM, *IKI_B, *VALILIKLER, *BELEDIYELER, *TUR_34} - karar  # bültenin tarihi boş olabilir: kaynak yazmıyorsa uydurulmaz
     etkilenen = {"esas_no": karar, "mahkeme": karar, "tur": karar | bulten | {"mevzuat_gov"}, "kimlik": karar | bulten | veri | {"resmi_gazete", "mevzuat_gov"}, "mevzuat_no": {"mevzuat_gov"},
                  "ad": {"mevzuat_gov"}, "tarih": {"resmi_gazete"}, "kurum": bulten | veri, "baslik": bulten | veri, "sayi": bulten, "metin_durumu": bulten | veri, "veri_turu": veri}[alan]
     kaldi = {a.ad for a in s.alt if a.sonuc == kabul.KALDI}
@@ -2115,7 +2125,7 @@ def test_k7_sizinti_yok_gecti_nonce_yazilmaz(fake, istemci, tmp_path):
     _k7_hazirla(fake, tmp_path)
     s = kabul.k7_sizinti(istemci, fake.tail, gunluk_bekleme=0)
     assert s.sonuc == kabul.GECTI, s.kanit
-    assert "kaynaklar_durumu: aym=tamam(0), aym=tamam(0), bedesten=tamam(0), uyusmazlik=tamam(0)" in s.kanit
+    assert "kaynaklar_durumu: aym=tamam(0), aym=tamam(0), bedesten=tamam(0), hudoc=tamam(0), uyusmazlik=tamam(0)" in s.kanit
     assert "kvkk" in s.kanit[-1]  # `karar_ara` kaynağı değildir: K7'nin neyi sınamadığı da yazılır
     metin = fake.cagrilar[-1][1]["metin"]
     assert metin.startswith("zq") and len(metin) >= 12
@@ -2184,12 +2194,12 @@ def _k7_zarfla(fake, istemci, tmp_path, z: dict, *, tail_taze: bool, depo_koku: 
 
 
 def test_k7_sorgusu_karar_aranin_butun_aktif_kaynaklarina_gider():
-    """`anayasa` ve `uyusmazlik` düzeyi yazılmazsa kapı o mahkemeleri sormaz (`gateway/test/kabul-zarflari.test.ts` planı kapının planlayıcısından doğrular)."""
+    """`anayasa`, `uyusmazlik` ve `aihm` düzeyi yazılmazsa kapı o mahkemeleri sormaz (`gateway/test/kabul-zarflari.test.ts` planı kapının planlayıcısından doğrular)."""
     karar_ara = next(a for a in json.loads(SOZLESME.read_text(encoding="utf-8"))["araclar"] if a["name"] == "karar_ara")
     girdi = kabul.k7_girdisi("zq0")
     assert sorted(girdi["mahkeme_duzeyi"]) == sorted(karar_ara["inputSchema"]["properties"]["mahkeme_duzeyi"]["items"]["enum"])
     assert girdi["metin"] == "zq0" and set(girdi) == {"metin", "mahkeme_duzeyi"}
-    assert kabul.k7_kaynaklari() == ("bedesten", "aym", "uyusmazlik")
+    assert kabul.k7_kaynaklari() == ("bedesten", "aym", "uyusmazlik", "hudoc")
 
 
 @pytest.mark.parametrize("tail_taze", [False, True])
@@ -2207,9 +2217,9 @@ def test_k7_devre_acikken_dogrulanmadi_nedeni_acik_yazilir(fake, istemci, tmp_pa
 def test_k7_devre_acikken_arsiv_satiri_kaynak_sayilmaz(fake, istemci, tmp_path):
     """Kapının arşivi yanıt verse de sorgu canlı kaynağa gitmemiştir."""
     arsivli = kapi_zarfi("acik_devre", "arsiv_dolu")
-    arsivli["kaynaklar_durumu"] += [_erisilemedi(k, "hiz_siniri") for k in ("aym", "uyusmazlik")]
+    arsivli["kaynaklar_durumu"] += [_erisilemedi(k, "hiz_siniri") for k in ("aym", "uyusmazlik", "hudoc")]
     s = _k7_zarfla(fake, istemci, tmp_path, arsivli, tail_taze=True)
-    assert s.sonuc == kabul.DOGRULANMADI and s.ozet == "nonce sorgusu kaynağa gitmedi: devre açık (bedesten=hiz_siniri, aym=hiz_siniri, uyusmazlik=hiz_siniri)"
+    assert s.sonuc == kabul.DOGRULANMADI and s.ozet == "nonce sorgusu kaynağa gitmedi: devre açık (bedesten=hiz_siniri, aym=hiz_siniri, uyusmazlik=hiz_siniri, hudoc=hiz_siniri)"
 
 
 def _ayrintili(z: dict, *notlar: str) -> dict:
@@ -2239,7 +2249,7 @@ def test_k7_aktif_bir_kaynaga_gidilmediyse_dogrulanmadi(fake, istemci, tmp_path,
     """AYM'ye gidilmesi Bedesten yolunun günlüğünü sınamaz (M-3). Hız sınırıysa K2'deki gibi bir kez yinelenir."""
     s = _k7_zarfla(fake, istemci, tmp_path, _k7_zarfi(bedesten), tail_taze=True)
     assert s.sonuc == kabul.DOGRULANMADI and s.ozet == f"nonce sorgusu bazı kaynaklara gitmedi: {neden}", s.kanit
-    assert "kaynaklar_durumu: aym=tamam(0), aym=tamam(0), bedesten=erisilemedi(hiz_siniri), uyusmazlik=tamam(0)" in s.kanit  # her kaynağın durumu
+    assert "kaynaklar_durumu: aym=tamam(0), aym=tamam(0), bedesten=erisilemedi(hiz_siniri), hudoc=tamam(0), uyusmazlik=tamam(0)" in s.kanit  # her kaynağın durumu
     assert len(_k7_sorgulari(fake)) == 2 and hiz_beklemeleri == [60]
 
 
@@ -2257,12 +2267,13 @@ def test_k7_farkli_nedenler_ayri_yazilir(fake, istemci, tmp_path):
     assert s.sonuc == kabul.DOGRULANMADI and s.ozet == "nonce sorgusu bazı kaynaklara gitmedi: kapının hız sınırı (bedesten=jeton_yok); devre açık (aym=http_403)"
 
 
-def test_k7_uyusmazlik_sorulmadiysa_gecti_denmez(fake, istemci, tmp_path):
-    """Sorgu metni Uyuşmazlık Mahkemesi'nin formuna da yazılır: o yol sınanmadan «sızmıyor» denmez."""
+@pytest.mark.parametrize("kaynak", ["uyusmazlik", "hudoc"])
+def test_k7_bir_kaynak_sorulmadiysa_gecti_denmez(fake, istemci, tmp_path, kaynak):
+    """Sorgu metni Uyuşmazlık Mahkemesi'nin formuna ve HUDOC'un adresine de yazılır: o yol sınanmadan «sızmıyor» denmez."""
     z = _k7_zarfi("bos")
-    z["kaynaklar_durumu"] = [d for d in z["kaynaklar_durumu"] if d["kaynak"] != "uyusmazlik"]
+    z["kaynaklar_durumu"] = [d for d in z["kaynaklar_durumu"] if d["kaynak"] != kaynak]
     s = _k7_zarfla(fake, istemci, tmp_path, z, tail_taze=True)
-    assert s.sonuc == kabul.DOGRULANMADI and "uyusmazlik=" in s.ozet, s.kanit
+    assert s.sonuc == kabul.DOGRULANMADI and f"{kaynak}=" in s.ozet, s.kanit
 
 
 def test_k7_uyusmazlik_kapaliysa_beklenmez(fake, istemci, tmp_path, monkeypatch, capsys):
@@ -2272,7 +2283,7 @@ def test_k7_uyusmazlik_kapaliysa_beklenmez(fake, istemci, tmp_path, monkeypatch,
     z["kaynaklar_durumu"] = [d for d in z["kaynaklar_durumu"] if d["kaynak"] != "uyusmazlik"]
     s = _k7_zarfla(fake, istemci, tmp_path, z, tail_taze=True, depo_koku=kok)
     assert s.sonuc == kabul.GECTI, s.kanit
-    assert "karar_ara (bedesten, aym);" in s.kanit[-1] and "uyusmazlik" not in s.kanit[-1]
+    assert "karar_ara (bedesten, aym, hudoc);" in s.kanit[-1] and "uyusmazlik" not in s.kanit[-1]
     fake.k3_zarflari = [z]
     monkeypatch.setenv("HUKUK_MCP_TOKEN", fake.token)
     kabul.main(["--mcp-url", fake.url, "--depo-koku", str(kok), "--tail-dosyasi", str(fake.tail), "--gunluk-bekleme", "0", "--sadece", "K7"])
@@ -2651,7 +2662,7 @@ def test_cli_tam_kosu_ara_sayisini_artirmaz(fake, tmp_path, monkeypatch, hiz_bek
     _k5_tail(fake, tmp_path)
     rapor, tablo = _k5_k7_kos(fake, tmp_path, monkeypatch, "K1,K2,K3,K4,K5,K6,K7")
     assert len(tablo) == 7 and "KALDI**" not in rapor and hiz_beklemeleri == []
-    assert sum(ad == "karar_ara" for ad, _ in fake.cagrilar) == 4 + 1 + 20  # K2'nin ikincisi AYM'ye, son ikisi Uyuşmazlık Mahkemesi'ne gider
+    assert sum(ad == "karar_ara" for ad, _ in fake.cagrilar) == 5 + 1 + 20  # K2'nin ikincisi AYM'ye, sonraki ikisi Uyuşmazlık Mahkemesi'ne, birisi AİHM'e gider
     assert "tamam=" in rapor and len(fake._anlar) <= 1 + 1 + 7
 
 

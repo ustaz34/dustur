@@ -137,7 +137,7 @@
    "durum": "sonuc_var",
    "sebep": null,
    "uyari": [],
-   "kaynak": "aym,bedesten,uyusmazlik",
+   "kaynak": "aym,bedesten,hudoc,uyusmazlik",
    "kaynaklar_durumu": [
     {
      "kaynak": "aym",
@@ -156,6 +156,12 @@
      "durum": "tamam",
      "sebep": null,
      "toplam": 3470
+    },
+    {
+     "kaynak": "hudoc",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
     },
     {
      "kaynak": "uyusmazlik",
@@ -322,7 +328,7 @@
    "durum": "sonuc_yok",
    "sebep": null,
    "uyari": [],
-   "kaynak": "aym,bedesten,uyusmazlik",
+   "kaynak": "aym,bedesten,hudoc,uyusmazlik",
    "kaynaklar_durumu": [
     {
      "kaynak": "aym",
@@ -338,6 +344,12 @@
     },
     {
      "kaynak": "bedesten",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
+    },
+    {
+     "kaynak": "hudoc",
      "durum": "tamam",
      "sebep": null,
      "toplam": 0
@@ -491,7 +503,7 @@
    "durum": "kaynak_erisilemedi",
    "sebep": "hiz_siniri",
    "uyari": [],
-   "kaynak": "aym,bedesten,uyusmazlik",
+   "kaynak": "aym,bedesten,hudoc,uyusmazlik",
    "kaynaklar_durumu": [
     {
      "kaynak": "aym",
@@ -510,6 +522,12 @@
      "durum": "erisilemedi",
      "sebep": "hiz_siniri",
      "toplam": null
+    },
+    {
+     "kaynak": "hudoc",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
     },
     {
      "kaynak": "uyusmazlik",
@@ -662,7 +680,7 @@
    "durum": "kaynak_erisilemedi",
    "sebep": "hiz_siniri",
    "uyari": [],
-   "kaynak": "aym,bedesten,uyusmazlik",
+   "kaynak": "aym,bedesten,hudoc,uyusmazlik",
    "kaynaklar_durumu": [
     {
      "kaynak": "aym",
@@ -681,6 +699,12 @@
      "durum": "erisilemedi",
      "sebep": "hiz_siniri",
      "toplam": null
+    },
+    {
+     "kaynak": "hudoc",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
     },
     {
      "kaynak": "uyusmazlik",
@@ -831,7 +855,7 @@
    "durum": "kaynak_erisilemedi",
    "sebep": "hiz_siniri",
    "uyari": [],
-   "kaynak": "aym,bedesten,uyusmazlik",
+   "kaynak": "aym,bedesten,hudoc,uyusmazlik",
    "kaynaklar_durumu": [
     {
      "kaynak": "aym",
@@ -850,6 +874,12 @@
      "durum": "erisilemedi",
      "sebep": "hiz_siniri",
      "toplam": null
+    },
+    {
+     "kaynak": "hudoc",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
     },
     {
      "kaynak": "uyusmazlik",
@@ -997,7 +1027,7 @@
    "durum": "kaynak_erisilemedi",
    "sebep": "hiz_siniri",
    "uyari": [],
-   "kaynak": "aym,bedesten,uyusmazlik",
+   "kaynak": "aym,bedesten,hudoc,uyusmazlik",
    "kaynaklar_durumu": [
     {
      "kaynak": "aym",
@@ -1016,6 +1046,12 @@
      "durum": "erisilemedi",
      "sebep": "hiz_siniri",
      "toplam": null
+    },
+    {
+     "kaynak": "hudoc",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
     },
     {
      "kaynak": "uyusmazlik",
@@ -1162,7 +1198,7 @@
    "durum": "kaynak_erisilemedi",
    "sebep": "tls",
    "uyari": [],
-   "kaynak": "aym,bedesten,uyusmazlik",
+   "kaynak": "aym,bedesten,hudoc,uyusmazlik",
    "kaynaklar_durumu": [
     {
      "kaynak": "aym",
@@ -1181,6 +1217,12 @@
      "durum": "erisilemedi",
      "sebep": "tls",
      "toplam": null
+    },
+    {
+     "kaynak": "hudoc",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
     },
     {
      "kaynak": "uyusmazlik",
@@ -1329,7 +1371,7 @@
    "durum": "kaynak_erisilemedi",
    "sebep": "zaman_asimi",
    "uyari": [],
-   "kaynak": "aym,bedesten,uyusmazlik",
+   "kaynak": "aym,bedesten,hudoc,uyusmazlik",
    "kaynaklar_durumu": [
     {
      "kaynak": "aym",
@@ -1348,6 +1390,12 @@
      "durum": "erisilemedi",
      "sebep": "zaman_asimi",
      "toplam": null
+    },
+    {
+     "kaynak": "hudoc",
+     "durum": "tamam",
+     "sebep": null,
+     "toplam": 0
     },
     {
      "kaynak": "uyusmazlik",

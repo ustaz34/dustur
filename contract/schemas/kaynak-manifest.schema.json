@@ -118,8 +118,8 @@
       "required": ["mahkeme_duzeyi", "alan"],
       "description": "Yönlendirme verisi (Task 14): kaynak hangi mahkeme düzeyi ve hukuk alanı için sorgulanır. Mahkemesi olmayan kaynaklarda (mevzuat, rg) mahkeme_duzeyi null'dır.",
       "properties": {
-        "mahkeme_duzeyi": { "enum": ["ilk_derece", "istinaf", "yuksek_yargi", "anayasa", "uyusmazlik", null] },
-        "alan": { "enum": ["hukuk", "ceza", "idare", "anayasa", "mevzuat", "rg", "uyusmazlik"] },
+        "mahkeme_duzeyi": { "enum": ["ilk_derece", "istinaf", "yuksek_yargi", "anayasa", "uyusmazlik", "aihm", null] },
+        "alan": { "enum": ["hukuk", "ceza", "idare", "anayasa", "mevzuat", "rg", "uyusmazlik", "aihm"] },
         "bedesten_tur": {
           "type": ["array", "null"],
           "minItems": 1,
@@ -201,7 +201,7 @@
         "tanim": { "type": "string", "minLength": 1, "maxLength": 60, "description": "Araç açıklamasındaki kısa ad." },
         "belge_turu": { "type": ["string", "null"], "minLength": 1, "description": "Künyenin tur alanı; kurumdan kuruma ayrıdır. Yalnız tip: resmi_veri iken yazılmaz (alanlar arası kural)." },
         "tip": { "enum": ["karar", "kurum_belgesi", "resmi_veri"], "description": "Künyenin biçimi. karar iken alanlar.sayi doludur; resmi_veri yalnız ve mutlaka veri bloğu olan kaynaktadır (alanlar arası kurallar)." },
-        "sinif": { "enum": ["karar", "genelge", "tarife", "rehber", "duyuru", "yonetmelik", "genel_emir", null], "description": "Kurumun taşıdığı belgenin sınıfı (tur süzgeci); null: hiçbirine girmez." },
+        "sinif": { "enum": ["karar", "genelge", "tarife", "rehber", "duyuru", "yonetmelik", "genel_emir", "teblig", null], "description": "Kurumun taşıdığı belgenin sınıfı (tur süzgeci); null: hiçbirine girmez." },
         "baslik": { "type": "string", "minLength": 1, "description": "Künyenin başlığı; {sayi}, {konu} ve {metin}den (bağlantının metni) en az birini taşır (alanlar arası kural)." },
         "adres": { "type": "string", "pattern": "^https://\\S+$", "description": "Liste sayfası; {yil} taşıyabilir. Hostu izinli_hostlar'dadır (alanlar arası kural)." },
         "taban": { "type": ["string", "null"], "pattern": "^https://\\S+$", "description": "Göreli bağlantıların çözüldüğü adres: sayfadaki adres sayfanın kendisine göre değilse. Ana makinesi adres'inkidir (alanlar arası kural). Yokluğu null'dur: sayfanın adresi." },

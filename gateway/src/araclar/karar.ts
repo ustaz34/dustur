@@ -27,7 +27,8 @@ import { kararReddiNotu, kararSiniriDoluMu } from "../bekci-reddi";
 import { dayanakEkleri } from "../dayanak/durum";
 import { ATIF_AZAMI, DerinlikHatasi, imlecShasi } from "../derinlik";
 import { arsivAl, federasyonAra, girdiDogrula, GirdiHatasi, kararGetir, KararAraGirdisi, KararKimligi, yalnizArsivden, type FederasyonBaglami } from "../federasyon";
-import { duzeyMetni, VARSAYILAN_ALANLAR, VARSAYILAN_DUZEYLER } from "../karar-sabitleri";
+import { kurumIpucu } from "../kurum-ipucu";
+import { AIHM_SOZU, duzeyMetni, VARSAYILAN_ALANLAR, VARSAYILAN_DUZEYLER } from "../karar-sabitleri";
 import { Nereden } from "../nereden";
 import type { Belge } from "../tipler";
 import { ayristir, slug } from "../tr-uri";
@@ -62,7 +63,7 @@ export const KARAR_ARA_ACIKLAMALARI: Readonly<Record<string, string>> = {
     "«emsal karar» gibi sözler ve bir daire adı yazılabilir, daire süzgece geçer. En çok 250 karakter. metin ya da esas_no zorunludur.",
   bedesten_turler: "Yalnız Bedesten ve yalnız bu itemType değerleriyle ara (örn. YARGITAYKARARI, KYB, DANISTAYKARAR, ISTINAFHUKUK, YERELHUKUK). Verilirse mahkeme_duzeyi/alan/mahkeme_turu yok sayılır (filtre_yok_sayildi).",
   mahkeme_duzeyi:
-    `Mahkeme düzeyleri. Varsayılan: ${VARSAYILAN_DUZEYLER.join(", ")} (Yargıtay, Danıştay); istinaf, ilk_derece ve anayasa istenirse aranır, uyusmazlik (Uyuşmazlık Mahkemesi) de. ` +
+    `Mahkeme düzeyleri. Varsayılan: ${VARSAYILAN_DUZEYLER.join(", ")} (Yargıtay, Danıştay); istinaf, ilk_derece ve anayasa istenirse aranır, uyusmazlik (Uyuşmazlık Mahkemesi) de.${AIHM_SOZU.duzey} ` +
     "mahkeme_turu ya da yerel/istinaf mahkemesinin adı (daire) verilirse istinaf ve ilk_derece de aranır.",
   alan:
     `Hukuk alanları; Danıştay için idare. Varsayılan: hepsi (${VARSAYILAN_ALANLAR.join(", ")}); daire verilirse onun alanı. ` +
@@ -78,7 +79,7 @@ export const KARAR_ARA_ACIKLAMALARI: Readonly<Record<string, string>> = {
 };
 
 export const KARAR_GETIR_ACIKLAMALARI: Readonly<Record<string, string>> = {
-  kimlik: "Karar kimliği: yargitay:<uuid>, bedesten:<id>, danistay:<no>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, uyusmazlik:<esas yılı>-<esas no>[:<karar yılı>-<karar no>] ya da korpus:<kaynak>:<belge_kimligi> (arşivdeki karar; kaynak: yargitay, danistay, emsal, aym_norm, aym_bb) (karar_ara sonucundan). kimlik ya da tr_uri zorunludur.",
+  kimlik: "Karar kimliği: yargitay:<uuid>, bedesten:<id>, danistay:<no>, aym:<NormDenetimi|BireyselBasvuru>:<uuid>, uyusmazlik:<esas yılı>-<esas no>[:<karar yılı>-<karar no>] ya da korpus:<kaynak>:<belge_kimligi> (arşivdeki karar; kaynak: yargitay, danistay, emsal, aym_norm, aym_bb) (karar_ara sonucundan). kimlik ya da tr_uri zorunludur." + AIHM_SOZU.kimlik,
   tr_uri: "Karar adresi, örn. tr://yargitay/9-hukuk-dairesi/2024-512/2025-880. kanun ve rg adresleri için mevzuat_getir / resmi_gazete_ara kullanılır.",
 };
 
@@ -168,7 +169,7 @@ export const kararAraZarfi = neredenli(async (ctx, girdi) => {
   const arsivVar = (ctx.ekArsiv ?? arsivAl(ctx)) !== null;
   // Arşiv numarayı yalnız yüksek yargıda, 1. sayfada ve tür süzgeci yokken arar; bu yanıtta zaten aradıysa yeniden sorulması bir şey getirmez.
   const arsivAranabilir = arsivVar && (g.sayfa ?? 1) === 1 && g.bedesten_turler === undefined && g.mahkeme_turu === undefined && (g.mahkeme_duzeyi?.includes("yuksek_yargi") ?? true);
-  return retliNot(
+  const sonuc = retliNot(
     zarf,
     kararReddiNotu(zarf.sorgu_yorumu.notlar, {
       numarayla: g.esas_no !== undefined || g.karar_no !== undefined,
@@ -178,6 +179,9 @@ export const kararAraZarfi = neredenli(async (ctx, girdi) => {
       arsivOner: arsivAranabilir && (g.nereden === "canli" || zarf.uyari.includes(SOGUK_SUZGEC_UYARISI)),
     }),
   );
+  // Kurul konusu: yalnız konu aramasının ilk sayfasında, notların başında.
+  const ipucu = g.metin === undefined || g.esas_no !== undefined || g.karar_no !== undefined || (g.sayfa ?? 1) > 1 ? null : kurumIpucu(g.metin, ctx.manifestler);
+  return ipucu === null ? sonuc : { ...sonuc, sorgu_yorumu: { ...sonuc.sorgu_yorumu, notlar: [ipucu, ...sonuc.sorgu_yorumu.notlar] } };
 }, true);
 
 /** `nereden: "canli"` ile istenen metin ortak sınıra takıldı: arşivdeki kopya bu sınıra bağlı değildir. Öbür çağrılarda arşive zaten bakılmıştır. */
@@ -248,6 +252,8 @@ export const KARAR_ARA_TANIMI = {
     "Düzey verilmezse yalnız Yargıtay ve Danıştay aranır; istinaf, ilk derece, AYM ve Uyuşmazlık Mahkemesi mahkeme_duzeyi ile istenir. " +
     "Boş sonuç, uyari boş olsa da 'karar yok' demek değildir: kaynak bütün kararları taşımaz; Yargıtay ya da Danıştay kararını tek tek kunye_dogrula ile sorun. " +
     "metin ya da esas_no zorunludur. " +
+    "Kurul kararları (KVKK, Rekabet, Reklam, RTÜK, SPK, TİHEK, avukat disiplini…) burada değildir, kurum_karari_ara'dadır. " +
+    AIHM_SOZU.ara +
     "Yanıt zarfı durum, kaynaklar_durumu, uyari ve agent_action_hint taşır: erişilemeyen kaynak, uygulanamayan süzgeç ve değiştirilen sorgu burada ve sorgu_yorumu.notlar'da görünür. " +
     "Bedesten sonuçları karar tarihine göre sıralıdır (yeni önce), ilgi sırası yoktur; tırnaksız konuda tam ifadeyi taşıyan az sayıda karar 1. sayfanın başına alınır. AYM sonuçları tarihe göre sıralı değildir. toplam kaynağın sayısıdır, alan süzgecinden öncedir. " +
     "Konu sözünü tırnak içinde yazın. Sözcüklerin hepsi zorunludur: az sonuç çıkarsa sözcük azaltın, istinaf ve ilk dereceyi de isteyin. " +
@@ -262,7 +268,9 @@ export const KARAR_ARA_TANIMI = {
 export const KARAR_GETIR_TANIMI = {
   title: "Karar metnini getir",
   description:
-    "Bir mahkeme kararının metnini kademeli getirir. depth yazılmazsa sorgu varsa extract (sorgu terimlerini içeren paragraflar), " +
+    "Bir mahkeme kararının metnini kademeli getirir. " +
+    AIHM_SOZU.getir +
+    "depth yazılmazsa sorgu varsa extract (sorgu terimlerini içeren paragraflar), " +
     'yoksa skeleton (künye + hüküm özeti + içindekiler, ~150 token) döner; tam metin için full. Hüküm özeti metinden otomatik çıkarılır (sonundaki "; …" eksik olduğunu gösterir); atıf yapmadan ya da ' +
     "sonuca dayanmadan önce extract ya da full ile doğrulanır. max_tokens ile yanıt bütçelenir; metin kesilirse yanıttaki devam_imleci aynı kimlik, depth ve sorgu ile " +
     "verilerek kalan okunur. nereden yazılmazsa önce arşive (sıcak, soğuk), bulunamazsa canlı kaynağa gider; arşivden gelen metinde kunye.kaynak_kolu arsiv_sicak ya da arsiv_soguk olur. " +

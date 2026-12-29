@@ -214,7 +214,25 @@ describe("TlsKoprusu (Durable Object): ısınma penceresi", () => {
     const { getir, kayit } = kur(ctx, () => json(BAGLANTI.durum, BAGLANTI.govde), true);
     expect((await getir()).status).toBe(502);
     expect(kayit.baslatma).toBe(0);
+    expect(kayit.gunluk).toEqual([JSON.stringify({ olay: "kopru_hata", kod: "baglanti", ayrinti: "ECONNRESET", ayakta_ms: null, konum: null })]);
+  }));
+
+  test("basarisiz_istek_tek_satir_kopru_hata_yazar: kod, evre, ayakta_ms, konum; başarılı istek yazmaz", async () => icinde(async (ctx) => {
+    let yanit = () => new Response(JSON.stringify({ durum: 200, basliklar: {}, govde: "", govde_bayt: 0 }), { status: 200 });
+    const { getir, kayit } = kur(ctx, () => yanit());
+    await getir();
     expect(kayit.gunluk).toEqual([]);
+    vi.setSystemTime(T0 + 5_000);
+    yanit = () => new Response(JSON.stringify({ hata: "zaman_asimi", ayrinti: "tls" }), { status: 504, headers: { "x-kopru-konum": "ist01/EEUR/TR" } });
+    const y = await getir();
+    expect(y.status).toBe(504);
+    expect(await y.json()).toEqual({ hata: "zaman_asimi", ayrinti: "tls" });
+    expect(kayit.gunluk).toEqual([JSON.stringify({ olay: "kopru_hata", kod: "zaman_asimi", ayrinti: "tls", ayakta_ms: 5_000, konum: "ist01/EEUR/TR" })]);
+    // Serbest metin (adres taşıyabilir) günlüğe girmez.
+    kayit.gunluk.length = 0;
+    yanit = () => new Response(JSON.stringify({ hata: "tls", ayrinti: "https://www.kvkk.gov.tr/?q=x" }), { status: 502, headers: { "x-kopru-konum": "203.0.113.9" } });
+    await getir();
+    expect(kayit.gunluk).toEqual([JSON.stringify({ olay: "kopru_hata", kod: "tls", ayrinti: null, ayakta_ms: 5_000, konum: null })]);
   }));
 
   test("pencere_icinde_baska_yanitlar_dokunulmadan_gecer: 200 zarfı, başka hata, 502 ama köprünün biçimi değil", async () => icinde(async (ctx) => {

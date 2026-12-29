@@ -13,6 +13,8 @@ export const bedesten__madde_getir: Dogrulayici;
 export const bedesten__mevzuat_ara: Dogrulayici;
 export const bedesten__mevzuat_metni: Dogrulayici;
 export const bedesten__mevzuat_turleri: Dogrulayici;
+export const hudoc__ara: Dogrulayici;
+export const hudoc__getir: Dogrulayici;
 export const kvkk__ara: Dogrulayici;
 export const kvkk__getir: Dogrulayici;
 export const liste_belge__ara: Dogrulayici;

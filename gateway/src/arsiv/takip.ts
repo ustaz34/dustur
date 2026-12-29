@@ -133,6 +133,7 @@ import type { Env } from "../env";
 import { bekciCagir, hamYazilabilir, type FederasyonBaglami, type FederasyonManifestleri } from "../federasyon";
 import { GirdiHatasi } from "../girdi-hatasi";
 import { belgeTamligi } from "../govde-resim";
+import { METINSIZ_PDF_METNI } from "../kaynak/adaptorler/resmi-gazete";
 import { govMetinGovdesi, guncelTutulmuyorMu, metinSec } from "../guncel-metin";
 import { hamYaz } from "../ham-depo";
 import { atifYerleri, ATIF_AZAMI, atiflariCikar, baslikAnahtari, degisiklikMi, kendiNumaralari, mevzuatGrubu, parantezsiz, SONRAKI_ATIF, temelCoz, uygunBulmaMi, YALIN_NO, type Atif } from "../gazete/baslik";
@@ -1283,7 +1284,8 @@ async function kalemOku(c: Calisma, k: RGKalemi): Promise<{ durum: "belge"; belg
     return { durum: "dur", sebep: r.sebep }; // uyarıyı çağıran verir (aday sayacı ya da aşama durdurma)
   }
   const belge = Belge.safeParse(r.veri);
-  if (!belge.success || belge.data.metin.trim() === "") return { durum: "yok" };
+  // Metin katmanı olmayan PDF'in yer tutucu metni kalemin metni değildir.
+  if (!belge.success || belge.data.metin.trim() === "" || belge.data.metin === METINSIZ_PDF_METNI) return { durum: "yok" };
   c.kalemOkunan.add(k.kimlik);
   if (hamYazilabilir(c.ctx, "resmi_gazete")) {
     try {

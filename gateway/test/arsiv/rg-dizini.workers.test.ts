@@ -166,7 +166,7 @@ describe("sayfa yazımı", () => {
   });
 
   test("D1 yazma kotası dolduysa yazılmaz", async () => {
-    await DB.prepare("INSERT INTO kota (kalem, donem_bas, kullanilan) VALUES ('d1_yazilan_satir', '2026-12-18T00:00:00.000Z', 99000000000)").run();
+    await DB.prepare("INSERT OR REPLACE INTO kota (kalem, donem_bas, kullanilan) VALUES ('d1_yazilan_satir', '2026-12-18T00:00:00.000Z', 99000000000)").run();
     expect(await yaz("2026-12-21")).toBe(false);
     expect(await sayfalar()).toEqual([]);
   });
@@ -464,7 +464,7 @@ describe("geriye doldurma", () => {
     const bekci = new Bekci(() => fihrist([]));
     await rgGeriDoldur(env, ortak(bekci, { gecelik: 9, bitis: SIMDI.getTime() }));
     expect(bekci.cagrilar).toEqual([]);
-    await DB.prepare("INSERT INTO kota (kalem, donem_bas, kullanilan) VALUES ('d1_yazilan_satir', '2026-12-18T00:00:00.000Z', 99000000000)").run();
+    await DB.prepare("INSERT OR REPLACE INTO kota (kalem, donem_bas, kullanilan) VALUES ('d1_yazilan_satir', '2026-12-18T00:00:00.000Z', 99000000000)").run();
     await rgGeriDoldur(env, ortak(bekci, { gecelik: 9 }));
     expect(bekci.cagrilar.length).toBe(1);
   });
@@ -567,7 +567,7 @@ describe("geriye doldurma geceye yayılır (on dakikalık cron)", () => {
   });
 
   test("D1 kotası bütün geceyi durdurur", async () => {
-    await DB.prepare("INSERT INTO kota (kalem, donem_bas, kullanilan) VALUES ('d1_yazilan_satir', '2026-12-18T00:00:00.000Z', 99000000000)").run();
+    await DB.prepare("INSERT OR REPLACE INTO kota (kalem, donem_bas, kullanilan) VALUES ('d1_yazilan_satir', '2026-12-18T00:00:00.000Z', 99000000000)").run();
     const bekci = bos();
     await uyan(bekci, AKSAM);
     await uyan(bekci, AKSAM + 600_000);

@@ -697,3 +697,68 @@ hedefler:
     kova: cumhurbaskanligi
     method: GET
     url: "https://www.resmigazete.gov.tr/privacy"
+
+  # --- Uyarlayıcıların ölçülmeyen yanları (Tur 34, --kume yeni-kaynaklar-10) ------------------------
+  # Sayıştay: ilam numarası alanı (409) ve karar numarası sütunu (35815) süzüyor mu; 2. sayfa; yalnız yıl aralığı.
+  - kimlik: kurul_sayistay_ilam_liste
+    kova: sayistay
+    method: POST
+    url: "https://www.sayistay.gov.tr/KararlarDaire/DataTablesList"
+    basliklar: { X-Requested-With: XMLHttpRequest }
+    govde:
+      jeton_sayfasi: "https://www.sayistay.gov.tr/KararlarDaire"
+      form: { "draw": "1", "columns[0][data]": "YARGILAMADAIRESI", "columns[0][name]": "", "columns[0][searchable]": "true", "columns[0][orderable]": "false", "columns[0][search][value]": "", "columns[0][search][regex]": "false", "columns[1][data]": "KARARTRH", "columns[1][name]": "", "columns[1][searchable]": "true", "columns[1][orderable]": "true", "columns[1][search][value]": "", "columns[1][search][regex]": "false", "columns[2][data]": "KARARNO", "columns[2][name]": "", "columns[2][searchable]": "true", "columns[2][orderable]": "true", "columns[2][search][value]": "", "columns[2][search][regex]": "false", "columns[3][data]": "YARGILAMADAIRESI", "columns[3][name]": "", "columns[3][searchable]": "true", "columns[3][orderable]": "true", "columns[3][search][value]": "", "columns[3][search][regex]": "false", "columns[4][data]": "WEBKARARMETNI", "columns[4][name]": "", "columns[4][searchable]": "true", "columns[4][orderable]": "false", "columns[4][search][value]": "", "columns[4][search][regex]": "false", "columns[5][data]": "", "columns[5][name]": "", "columns[5][searchable]": "true", "columns[5][orderable]": "false", "columns[5][search][value]": "", "columns[5][search][regex]": "false", "order[0][column]": "1", "order[0][dir]": "desc", "start": "0", "length": "10", "search[value]": "", "search[regex]": "false", "KararlarDaireAra.YARGILAMADAIRESI": "Tüm Daireler", "KararlarDaireAra.KARARTRHBaslangic": "", "KararlarDaireAra.KARARTRHBitis": "", "KararlarDaireAra.ILAMNO": "409", "KararlarDaireAra.KAMUIDARESITURU": "", "KararlarDaireAra.HESAPYILI": "", "KararlarDaireAra.WEBKARARKONUSU": "", "KararlarDaireAra.WEBKARARMETNI": "" }
+  - kimlik: kurul_sayistay_kararno_liste
+    kova: sayistay
+    method: POST
+    url: "https://www.sayistay.gov.tr/KararlarDaire/DataTablesList"
+    basliklar: { X-Requested-With: XMLHttpRequest }
+    govde:
+      jeton_sayfasi: "https://www.sayistay.gov.tr/KararlarDaire"
+      form: { "draw": "1", "columns[0][data]": "YARGILAMADAIRESI", "columns[0][name]": "", "columns[0][searchable]": "true", "columns[0][orderable]": "false", "columns[0][search][value]": "", "columns[0][search][regex]": "false", "columns[1][data]": "KARARTRH", "columns[1][name]": "", "columns[1][searchable]": "true", "columns[1][orderable]": "true", "columns[1][search][value]": "", "columns[1][search][regex]": "false", "columns[2][data]": "KARARNO", "columns[2][name]": "", "columns[2][searchable]": "true", "columns[2][orderable]": "true", "columns[2][search][value]": "35815", "columns[2][search][regex]": "false", "columns[3][data]": "YARGILAMADAIRESI", "columns[3][name]": "", "columns[3][searchable]": "true", "columns[3][orderable]": "true", "columns[3][search][value]": "", "columns[3][search][regex]": "false", "columns[4][data]": "WEBKARARMETNI", "columns[4][name]": "", "columns[4][searchable]": "true", "columns[4][orderable]": "false", "columns[4][search][value]": "", "columns[4][search][regex]": "false", "columns[5][data]": "", "columns[5][name]": "", "columns[5][searchable]": "true", "columns[5][orderable]": "false", "columns[5][search][value]": "", "columns[5][search][regex]": "false", "order[0][column]": "1", "order[0][dir]": "desc", "start": "0", "length": "10", "search[value]": "", "search[regex]": "false", "KararlarDaireAra.YARGILAMADAIRESI": "Tüm Daireler", "KararlarDaireAra.KARARTRHBaslangic": "", "KararlarDaireAra.KARARTRHBitis": "", "KararlarDaireAra.ILAMNO": "", "KararlarDaireAra.KAMUIDARESITURU": "", "KararlarDaireAra.HESAPYILI": "", "KararlarDaireAra.WEBKARARKONUSU": "", "KararlarDaireAra.WEBKARARMETNI": "" }
+  - kimlik: kurul_sayistay_sayfa_liste
+    kova: sayistay
+    method: POST
+    url: "https://www.sayistay.gov.tr/KararlarDaire/DataTablesList"
+    basliklar: { X-Requested-With: XMLHttpRequest }
+    govde:
+      jeton_sayfasi: "https://www.sayistay.gov.tr/KararlarDaire"
+      form: { "draw": "1", "columns[0][data]": "YARGILAMADAIRESI", "columns[0][name]": "", "columns[0][searchable]": "true", "columns[0][orderable]": "false", "columns[0][search][value]": "", "columns[0][search][regex]": "false", "columns[1][data]": "KARARTRH", "columns[1][name]": "", "columns[1][searchable]": "true", "columns[1][orderable]": "true", "columns[1][search][value]": "", "columns[1][search][regex]": "false", "columns[2][data]": "KARARNO", "columns[2][name]": "", "columns[2][searchable]": "true", "columns[2][orderable]": "true", "columns[2][search][value]": "", "columns[2][search][regex]": "false", "columns[3][data]": "YARGILAMADAIRESI", "columns[3][name]": "", "columns[3][searchable]": "true", "columns[3][orderable]": "true", "columns[3][search][value]": "", "columns[3][search][regex]": "false", "columns[4][data]": "WEBKARARMETNI", "columns[4][name]": "", "columns[4][searchable]": "true", "columns[4][orderable]": "false", "columns[4][search][value]": "", "columns[4][search][regex]": "false", "columns[5][data]": "", "columns[5][name]": "", "columns[5][searchable]": "true", "columns[5][orderable]": "false", "columns[5][search][value]": "", "columns[5][search][regex]": "false", "order[0][column]": "1", "order[0][dir]": "desc", "start": "10", "length": "10", "search[value]": "", "search[regex]": "false", "KararlarDaireAra.YARGILAMADAIRESI": "Tüm Daireler", "KararlarDaireAra.KARARTRHBaslangic": "", "KararlarDaireAra.KARARTRHBitis": "", "KararlarDaireAra.ILAMNO": "", "KararlarDaireAra.KAMUIDARESITURU": "", "KararlarDaireAra.HESAPYILI": "", "KararlarDaireAra.WEBKARARKONUSU": "", "KararlarDaireAra.WEBKARARMETNI": "ek ders" }
+  - kimlik: kurul_sayistay_yil_liste
+    kova: sayistay
+    method: POST
+    url: "https://www.sayistay.gov.tr/KararlarDaire/DataTablesList"
+    basliklar: { X-Requested-With: XMLHttpRequest }
+    govde:
+      jeton_sayfasi: "https://www.sayistay.gov.tr/KararlarDaire"
+      form: { "draw": "1", "columns[0][data]": "YARGILAMADAIRESI", "columns[0][name]": "", "columns[0][searchable]": "true", "columns[0][orderable]": "false", "columns[0][search][value]": "", "columns[0][search][regex]": "false", "columns[1][data]": "KARARTRH", "columns[1][name]": "", "columns[1][searchable]": "true", "columns[1][orderable]": "true", "columns[1][search][value]": "", "columns[1][search][regex]": "false", "columns[2][data]": "KARARNO", "columns[2][name]": "", "columns[2][searchable]": "true", "columns[2][orderable]": "true", "columns[2][search][value]": "", "columns[2][search][regex]": "false", "columns[3][data]": "YARGILAMADAIRESI", "columns[3][name]": "", "columns[3][searchable]": "true", "columns[3][orderable]": "true", "columns[3][search][value]": "", "columns[3][search][regex]": "false", "columns[4][data]": "WEBKARARMETNI", "columns[4][name]": "", "columns[4][searchable]": "true", "columns[4][orderable]": "false", "columns[4][search][value]": "", "columns[4][search][regex]": "false", "columns[5][data]": "", "columns[5][name]": "", "columns[5][searchable]": "true", "columns[5][orderable]": "false", "columns[5][search][value]": "", "columns[5][search][regex]": "false", "order[0][column]": "1", "order[0][dir]": "desc", "start": "0", "length": "10", "search[value]": "", "search[regex]": "false", "KararlarDaireAra.YARGILAMADAIRESI": "Tüm Daireler", "KararlarDaireAra.KARARTRHBaslangic": "2024", "KararlarDaireAra.KARARTRHBitis": "2024", "KararlarDaireAra.ILAMNO": "", "KararlarDaireAra.KAMUIDARESITURU": "", "KararlarDaireAra.HESAPYILI": "", "KararlarDaireAra.WEBKARARKONUSU": "", "KararlarDaireAra.WEBKARARMETNI": "" }
+  # TCMB: bir PDF (TR karekod yönetmeliği) ve yapısı görülmeyen bölüm sayfaları.
+  - { kimlik: kurul_tcmb_belge_liste, kova: tcmb, method: GET, url: "https://www.tcmb.gov.tr/wps/wcm/connect/889054f9-abae-4912-b2c9-e8c4f611ab44/%C3%96deme+Hizmetlerinde+TR+Karekodun+%C3%9Cretilmesi+ve+Kullan%C4%B1lmas%C4%B1+Hakk%C4%B1nda+Y%C3%B6netmelik.pdf?MOD=AJPERES&CACHEID=ROOTWORKSPACE-889054f9-abae-4912-b2c9-e8c4f611ab44-nggPf3D" }
+  - { kimlik: kurul_tcmb_bankacilik_liste, kova: tcmb, method: GET, url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Banka+Hakkinda/Mevzuat/Bankacilik/" }
+  - { kimlik: kurul_tcmb_disticaret_liste, kova: tcmb, method: GET, url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Banka+Hakkinda/Mevzuat/Dis+Ticaret/" }
+  - { kimlik: kurul_tcmb_emisyon_liste, kova: tcmb, method: GET, url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Banka+Hakkinda/Mevzuat/Emisyon/" }
+  - { kimlik: kurul_tcmb_iscidoviz_liste, kova: tcmb, method: GET, url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Banka+Hakkinda/Mevzuat/Isci+Dovizleri/" }
+  - { kimlik: kurul_tcmb_piyasalar_liste, kova: tcmb, method: GET, url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Banka+Hakkinda/Mevzuat/Piyasalar/" }
+  - { kimlik: kurul_tcmb_istatistik_liste, kova: tcmb, method: GET, url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Banka+Hakkinda/Mevzuat/Istatistik/" }
+  - { kimlik: kurul_tcmb_operasyon_liste, kova: tcmb, method: GET, url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Banka+Hakkinda/Mevzuat/Operasyon+Mevzuat/" }
+  - { kimlik: kurul_tcmb_tarife_liste, kova: tcmb, method: GET, url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Banka+Hakkinda/Mevzuat/Tarife+Cetveli/" }
+  - { kimlik: kurul_tcmb_esas_liste, kova: tcmb, method: GET, url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Banka+Hakkinda/Mevzuat/TCMB+Esas+Mukavelesi/" }
+  - { kimlik: kurul_tcmb_kanun6493_liste, kova: tcmb, method: GET, url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Banka+Hakkinda/Mevzuat/6493/" }
+  # BTK: karar numarasıyla arama, aramanın 2. sayfası, sonuçsuz arama.
+  - { kimlik: kurul_btk_numara_liste, kova: btk, method: GET, url: "https://www.btk.gov.tr/kurul-kararlari?search=2026%2FDK-YED%2F289" }
+  - { kimlik: kurul_btk_sayfali_liste, kova: btk, method: GET, url: "https://www.btk.gov.tr/kurul-kararlari?search=telsiz&page=2" }
+  - { kimlik: kurul_btk_sonucsuz_liste, kova: btk, method: GET, url: "https://www.btk.gov.tr/kurul-kararlari?search=zqxwvk" }
+
+  # --- BDDK: kalan listeler ve üç belge, TLS köprüsünden (Tur 34, --kume yeni-kaynaklar-11) --------
+  # Belgeler: 1351 (güncel karar), 39 (55 listesindeki en eski), 1366 (taslak).
+  - { kimlik: kurul_bddk_50_liste, kova: bddk, method: GET, yol: kopru, url: "https://www.bddk.org.tr/Mevzuat/Liste/50" }
+  - { kimlik: kurul_bddk_51_liste, kova: bddk, method: GET, yol: kopru, url: "https://www.bddk.org.tr/Mevzuat/Liste/51" }
+  - { kimlik: kurul_bddk_52_liste, kova: bddk, method: GET, yol: kopru, url: "https://www.bddk.org.tr/Mevzuat/Liste/52" }
+  - { kimlik: kurul_bddk_54_liste, kova: bddk, method: GET, yol: kopru, url: "https://www.bddk.org.tr/Mevzuat/Liste/54" }
+  - { kimlik: kurul_bddk_56_liste, kova: bddk, method: GET, yol: kopru, url: "https://www.bddk.org.tr/Mevzuat/Liste/56" }
+  - { kimlik: kurul_bddk_63_liste, kova: bddk, method: GET, yol: kopru, url: "https://www.bddk.org.tr/Mevzuat/Liste/63" }
+  - { kimlik: kurul_bddk_karar_liste, kova: bddk, method: GET, yol: kopru, url: "https://www.bddk.org.tr/Mevzuat/DokumanGetir/1351" }
+  - { kimlik: kurul_bddk_eski_liste, kova: bddk, method: GET, yol: kopru, url: "https://www.bddk.org.tr/Mevzuat/DokumanGetir/39" }
+  - { kimlik: kurul_bddk_taslak_liste, kova: bddk, method: GET, yol: kopru, url: "https://www.bddk.org.tr/Mevzuat/DokumanGetir/1366" }
+  # Sitenin arama formu (`<form method="get" action="/Home/Ara">`, alan `metin`): ne döndürdüğü ölçülmedi.
+  - { kimlik: kurul_bddk_arama_liste, kova: bddk, method: GET, yol: kopru, url: "https://www.bddk.org.tr/Home/Ara?metin=kredi%20kart%C4%B1" }

@@ -108,7 +108,7 @@ DOSYA_KALIBI = re.compile(r"([0-9]{8})(?:[Mm]([0-9]{1,6}))?(?:-([0-9]{1,6}))?\.(
 """Bir kalemin dosya adı: `YYYYMMDD[M<n>][-<N>].(htm|pdf)` (ASCII rakam; `M` ve uzantı harf boyu ayırmaz; tam eşleşme). Gruplar: gün, mükerrer, sıra, biçim.
 `M<n>` ve `-<N>` en çok 6 hanedir: gerçek değerler tek-iki hanedir; sınır, çok uzun rakam dizisinin `int()` sınırına takılmasını önler."""
 URL_KALIBI = re.compile(
-    r"https://www\.resmigazete\.gov\.tr/eskiler/([0-9]{4})/([0-9]{2})/([0-9]{8})(?:[Mm][0-9]{1,6})?(?:-[0-9]{1,6})?\.(?:[Hh][Tt][Mm]|[Pp][Dd][Ff])"
+    r"https://www\.resmigazete\.gov\.tr/eskiler/([0-9]{4})/([0-9]{2})/([0-9]{8})(?:[Mm][0-9]{1,6})?(?:-[0-9]{1,6}(?:-[0-9]{1,3})?)?\.(?:[Hh][Tt][Mm]|[Pp][Dd][Ff])"
 )
 """`kalem_getir` girdisi: tam eşleşme; sorgu, parça, kullanıcı bilgisi, bağlantı noktası, `..` ve yüzde kodlaması kalıba uymaz.
 Gruplar: yıl, ay, gün (`YYYYMMDD`)."""

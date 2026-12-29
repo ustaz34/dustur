@@ -216,7 +216,7 @@ import {
   type PlanOgesi,
 } from "./federasyon";
 import { gorunmezsiz } from "./gorunmez";
-import { uyusmazlikEtkinMi } from "./karar-sabitleri";
+import { aihmEtkinMi, uyusmazlikEtkinMi } from "./karar-sabitleri";
 import { govdeEksikMi } from "./govde-resim";
 import { arindir, gorusleriOku, kendiSozuMu, GORUS_ETIKETLERI, GORUSU_DEGIL, KENDI_SOZU_OLABILIR, YERI_AYRILAMADI, type AyriGorus } from "./hukum-ozeti";
 import { adUyusmazligi, yazilanKanunAdi } from "./kanun-adi-uyumu";
@@ -2586,7 +2586,7 @@ export async function kunyeDogrulaDetay(ctx: FederasyonBaglami, ham: unknown, ic
     // Doğrulanmayan türdeki atfın numarası «biçim tanınmadı» sayılmaz: türü ve bakılacağı araç ayrıca söylenir.
     const atifNumaralari = new Set(ayiklanan.atiflar.flatMap((a) => (a.tur === "karar" ? [a.esas_no, a.karar_no].filter((n) => n !== undefined) : [])));
     const desteklenmeyen = desteklenmeyenAtiflar(girdi.metin!.slice(0, ATIF_METIN_AZAMI), atifNumaralari);
-    const turNotu = desteklenmeyenNotu(desteklenmeyen, uyusmazlikEtkinMi(ctx.manifestler), new Set((ctx.manifestler.kapali ?? []).map((k) => k.kimlik)));
+    const turNotu = desteklenmeyenNotu(desteklenmeyen, uyusmazlikEtkinMi(ctx.manifestler), new Set([...(ctx.manifestler.kapali ?? []).map((k) => k.kimlik), ...((ctx.manifestler.kaynaklar as Record<string, { durum?: string } | undefined>)["sayistay"]?.durum === "aktif" ? [] : ["sayistay"])]), aihmEtkinMi(ctx.manifestler));
     // Uyarı kodu yalnız sayılan atıf için: hafif kademe bir olasılıktır.
     if (desteklenmeyen.turler.size > 0) uyariEkle(ortak, "ayiklanamayan_atif_olasi");
     if (turNotu !== null) ortak.notlar.push(turNotu);

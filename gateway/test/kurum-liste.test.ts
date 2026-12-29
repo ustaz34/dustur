@@ -844,10 +844,10 @@ describe("tur_suzgeci", () => {
     return d;
   };
 
-  test("rehber: hiçbir kurum taşımaz; alan açıklaması ve not bunu söyler", async () => {
+  test("rehber: yalnız tcmb taşır (belge belge); alan açıklaması ve not bunu söyler", async () => {
     const z = await ara(yanitli(), { kurum: "cigm", tur: "rehber" });
-    expect(z.sorgu_yorumu.notlar.join("\n")).toContain("rehber taşıyan kurum yok");
-    expect(KurumKarariAraGirdisi.shape.tur.description).toContain("rehber taşıyan kurum yoktur");
+    expect(z.sorgu_yorumu.notlar.join("\n")).toContain("rehber yalnız tcmb'de vardır");
+    expect(KurumKarariAraGirdisi.shape.tur.description).toContain("teblig ve rehber yalnız tcmb'dedir");
     // Söz manifestle birlikte doğru kalmalı: rehber taşıyan kaynak eklenirse açıklama ve not değişir.
     for (const kurum of LISTE_KURUMLARI) expect(listeAyari(kurum, gercekManifestler)?.sinif, kurum).not.toBe("rehber");
   });
@@ -1385,6 +1385,7 @@ describe("incelemenin küçük bulguları", () => {
   test("adresi yıla bölünmemiş listeye yıl gönderilmez", async () => {
     for (const kurum of LISTE_KURUMLARI) {
       if (ayari(kurum).adres.includes("{yil}")) continue;
+      if (kurum === "sayistay") continue; // karar numarasıyla siteye istek gitmez (`kaynak/kurumlar/sayistay.test.ts`)
       const hedef = { reklam: "374", rekabet: "26-32/939-397", spk: "2026/92", rtuk: "2026/45-5", tbb: "2026/907", hsk: HSK_KIMLIGI, csgb: "2026-2027", cigm: "169", higm: "2026/2", arabuluculuk: "2026", bilirkisilik: "2025/1", yuksekogretim: "yuksekogretim:b0123456789abc", tihek: "2026/95", kgk: "kgk:b0123456789abc", bedk: "bedk:b0123456789abc",
         bursabelediye: "A002.Y.001",
         kayseribelediye: "kayseribelediye:bzabita-0a1b2c3d",
@@ -1393,6 +1394,9 @@ describe("incelemenin küçük bulguları", () => {
         sanliurfavalilik: "2026/5",
         mersinvalilik: "2026/2",
         giresunvalilik: "2026/4",
+        btk: "2026/DK-YED/289",
+        sayistay: "99815",
+        tcmb: "tcmb:b0123abcd-1111-4222-8333-444444444444",
       }[kurum];
       const d = duzen();
       d.yanit(`${kurum}.ara`, hata("http_503"));
@@ -1622,18 +1626,18 @@ describe("açıklamalar", () => {
   });
 
   test("tbb metni kapalıyken açıklama onu da metni verilmeyenler arasında yazar", () => {
-    expect(araclar(METINSIZ).get("kurum_karari_getir")!.description).toContain("Metni verilmeyen (rtuk, tbb, csgb, tihek, bedk, mersinvalilik, giresunvalilik) ya da okunamayan belgede yalnız künye ve resmî bağlantı döner. ");
+    expect(araclar(METINSIZ).get("kurum_karari_getir")!.description).toContain("Metni verilmeyen (rtuk, tbb, csgb, tihek, bedk, mersinvalilik, giresunvalilik, sayistay) ya da okunamayan belgede yalnız künye ve resmî bağlantı döner. ");
   });
 
   test("hepsi etkinken arama ve metin kuralları kurum adıyla yazar", () => {
     const tanimlar = araclar(etkin());
     expect(tanimlar.get("kurum_karari_ara")!.description).toMatch(/^Düstur \(Türk hukuku\): Kurul kararlarında, bakanlık genelgelerinde, belediye yönetmeliklerinde, valilik genel emirlerinde ve tarifelerde arar; kurumlar kurum alanında yazar\. /);
     expect(tanimlar.get("kurum_karari_ara")!.description).toContain(
-      "kvkk dışında sorgu bir belge numarasıysa o belge aranır. rtuk, tbb ve tihek'te sorgu sitenin aramasına gider; öbür kurumların sitesi aramasızdır: sözcükler yalnız belge başlıklarında aranır. ",
+      "kvkk dışında sorgu bir belge numarasıysa o belge aranır. rtuk, tbb, tihek, btk ve sayistay'da sorgu sitenin aramasına gider; öbür kurumların sitesi aramasızdır: sözcükler yalnız belge başlıklarında aranır. ",
     );
     expect(tanimlar.get("kurum_karari_getir")!.description).toMatch(/^Düstur \(Türk hukuku\): Bir kurul kararını, bültenini, genelgesini, belediye yönetmeliğini, valilik genel emrini ya da tarifesini getirir\. /);
     expect(tanimlar.get("kurum_karari_getir")!.description).toContain(
-      "Öbür kurumlarda metin tam döner, sorgu yazılırsa yalnız ilgili bölümler. Metni verilmeyen (rtuk, csgb, tihek, bedk, mersinvalilik, giresunvalilik) ya da okunamayan belgede yalnız künye ve resmî bağlantı döner. ",
+      "Öbür kurumlarda metin tam döner, sorgu yazılırsa yalnız ilgili bölümler. Metni verilmeyen (rtuk, csgb, tihek, bedk, mersinvalilik, giresunvalilik, sayistay) ya da okunamayan belgede yalnız künye ve resmî bağlantı döner. ",
     );
     const arama = (...kurumlar: ListeKurumu[]): string => araclar(etkin([...ILK_DILIM, ...kurumlar])).get("kurum_karari_ara")!.description;
     expect(arama("rtuk", "tbb")).toContain(" rtuk ve tbb'de sorgu sitenin aramasına gider. ");
@@ -1648,4 +1652,139 @@ test("Tur 33: konusu boş satırın başlığı kurum adıdır, kurumun tanımı
     const k2 = k ?? belgeKunyesi(kurum, ayar, { sayi: "2026/12", esas: null, tarih: null, konu: "", metin: "", adres: "https://ornek.invalid/a.pdf" });
     expect((k2 as { baslik: string }).baslik, kurum).toBe(ayar.kurum);
   }
+});
+
+// --- bitişik arayan sitede kısa sözle yeniden arama (tur 36) ---------------------------------------------------------------
+
+describe("ara: bitişik arayan sitede (rtuk, tihek) kısa sözle yeniden arama", () => {
+  const tihekSatiri = (karar_no: string, daire: string): Kunye => {
+    const { kurum: mahkeme, belge_turu } = ayari("tihek");
+    const adres = `https://tihek.invalid/${encodeURIComponent(karar_no)}`;
+    const kimlik = belgeKimligi("tihek", ayari("tihek"), { sayi: karar_no, adres })!;
+    return Sonuc.parse({ tip: "karar", kaynak: "tihek", ...kimlik, tur: belge_turu, mahkeme, daire, esas_no: "", karar_no, karar_tarihi: null, resmi_link: adres }) as Kunye;
+  };
+  const sifir = liste([]);
+
+  test("tihek: boş dönen çok sözcüklü sorgu en çok iki kısa sözle aranır ve hangi sözle bulunduğu yazar", async () => {
+    const d = duzen();
+    d.yanit("tihek.ara", ({ metin }) =>
+      metin === "engellilik" ? liste([tihekSatiri("2026/1", "Engellilik temelinde ayrımcılık")], { toplam: 226 })
+      : metin === "işe alım" ? liste([tihekSatiri("2026/2", "İşe alım sürecinde engellilik ayrımcılığı")], { toplam: 46 })
+      : sifir);
+    const z = await ara(d, { kurum: "tihek", sorgu: "engellilik işe alım" });
+    expect(await d.bitir()).toEqual([["tihek.ara", { metin: "engellilik işe alım" }], ["tihek.ara", { metin: "engellilik" }], ["tihek.ara", { metin: "işe alım" }]]);
+    expect(z.durum).toBe("sonuc_var");
+    expect(z.uyari).toContain("sorgu_dar_olabilir");
+    // Özetinde öbür sözler de geçen karar önde.
+    expect(kimlikler(z)).toEqual(["tihek:2026-2", "tihek:2026-1"]);
+    expect(notlar(z)).toContain("tihek: «engellilik işe alım» sonuç vermedi, yerine kısa söz arandı: «engellilik» (226 karar), «işe alım» (46 karar)");
+    expect(notlar(z)).toContain("Sonraki sayfa için sorguya yalnız «engellilik» ya da «işe alım» yazın");
+    expect(notlar(z)).not.toContain("sitenin aramasında bulunmadı");
+    expect(notlar(z)).not.toMatch(/toplam \d+ karar; sonrası/);
+    expect(notlar(z)).toContain("tihek: sitenin aramasında arandı");
+  });
+
+  test("rtuk: metin ve başlık boşsa kısa sözler yalnız metinde aranır: toplam en çok dört istek", async () => {
+    const d = duzen();
+    d.yanit("rtuk.ara", ({ metin }) => (metin === "çocuk" ? liste([kararSatiri("rtuk", "2026/45-1", "Çocuk görüntüsü")]) : BOS));
+    const z = await ara(d, { kurum: "rtuk", sorgu: "mozaiklenmeden çocuk" });
+    expect(await d.bitir()).toEqual([["rtuk.ara", { metin: "mozaiklenmeden çocuk" }], ["rtuk.ara", { baslik: "mozaiklenmeden çocuk" }], ["rtuk.ara", { metin: "mozaiklenmeden" }], ["rtuk.ara", { metin: "çocuk" }]]);
+    expect(kimlikler(z)).toEqual(["rtuk:2026-45-1"]);
+    expect(z.uyari).toEqual(["sorgu_dar_olabilir"]);
+    expect(notlar(z)).toContain("«mozaiklenmeden» (sonuç yok), «çocuk» (1 karar)");
+    expect(notlar(z)).not.toContain("bulunmadı");
+  });
+
+  test("kısa sözler de boşsa yanıt ilk aramanınkidir, ne denendiği yazar; tek sözcükte ve 2. sayfada ek istek yoktur", async () => {
+    const d = duzen();
+    d.yanit("tihek.ara", sifir);
+    const z = await ara(d, { kurum: "tihek", sorgu: "engellilik işe alım" });
+    expect(await d.bitir()).toHaveLength(3);
+    expect(z.durum).toBe("sonuc_yok");
+    expect(z.uyari).toContain("sorgu_dar_olabilir");
+    expect(notlar(z)).toContain("sitenin aramasında bulunmadı");
+    expect(notlar(z)).toContain("kısa sözle de bulunmadı: ");
+    await ara(d, { kurum: "tihek", sorgu: "engellilik" });
+    expect(await d.bitir()).toHaveLength(1);
+    const ikinci = await ara(d, { kurum: "tihek", sorgu: "engellilik işe alım", sayfa: 2 });
+    expect(await d.bitir()).toHaveLength(1);
+    expect(notlar(ikinci)).toContain("kısa sözle arama yalnız 1. sayfada");
+    expect(notlar(ikinci)).toContain("«engellilik» ya da «işe alım»");
+  });
+
+  test("bitişik aradığı ölçülmemiş kurumda (tbb, rekabet) yeniden aranmaz", async () => {
+    const d = duzen();
+    d.yanit("tbb.ara", BOS);
+    await ara(d, { kurum: "tbb", sorgu: "avukat dosya takibi" });
+    expect(await d.bitir()).toHaveLength(1);
+  });
+
+  test("kısa sözle arama kaynakta hata alırsa «bulunmadı» yanıtı durur ve söz aranamadı diye yazar", async () => {
+    const d = duzen();
+    d.yanit("tihek.ara", ({ metin }) => (metin === "engellilik işe alım" ? sifir : hata("http_503")));
+    const z = await ara(d, { kurum: "tihek", sorgu: "engellilik işe alım" });
+    expect(await d.bitir()).toHaveLength(2);
+    expect(z.durum).toBe("sonuc_yok");
+    expect(notlar(z)).toContain("«engellilik» (aranamadı: http_503)");
+  });
+});
+
+describe("ara: rtuk'ün sayfasız aramasında kısa söz", () => {
+  test("kesik sonuçta sonraki sayfa önerilmez", async () => {
+    const d = duzen();
+    d.yanit("rtuk.ara", ({ metin }) => (metin === "çocuk" ? liste([kararSatiri("rtuk", "2026/45-1", "Çocuk görüntüsü")], { uyarilar: [TAVAN] }) : BOS));
+    const z = await ara(d, { kurum: "rtuk", sorgu: "mozaiklenmeden çocuk" });
+    expect(notlar(z)).toContain("rtuk: her sözün yalnız ilk 30 sonucu verilir");
+    expect(notlar(z)).not.toContain("Sonraki sayfa");
+  });
+});
+
+describe("kısa söz yolunda genel sözcük tek başına aranmaz (tur 36, inceleme I1)", () => {
+  test.each([
+    ["görme engelli işe", ["görme engelli"]],
+    ["insan onuru ihlali", ["insan onuru"]],
+    ["ayrımcılık yasağı", ["ayrımcılık"]],
+    ["çocuk istismarı haberi", ["çocuk istismarı"]],
+    ["ayrımcılık nedeniyle başvuru", ["ayrımcılık"]],
+    ["cezaevi koşulları", ["cezaevi", "koşulları"]],
+    ["yayın ihlali", []],
+    ["ceza kararı", []],
+  ])("%s", async (sorgu, beklenen) => {
+    const d = duzen();
+    d.yanit("tihek.ara", liste([]));
+    const z = await ara(d, { kurum: "tihek", sorgu });
+    expect((await d.bitir()).slice(1).map(([, g]) => g["metin"])).toEqual(beklenen);
+    expect(notlar(z)).toContain("sitenin aramasında bulunmadı");
+  });
+});
+
+describe("kısa söz notunda toplam (inceleme M1)", () => {
+  test("tarih süzgeci sonuçları eleyince toplamdan söz edilmez", async () => {
+    const d = duzen();
+    d.yanit("rtuk.ara", ({ metin }) => (metin === "çocuk" ? liste([kararSatiri("rtuk", "2026/45-1", "Çocuk görüntüsü")]) : BOS));
+    const z = await ara(d, { kurum: "rtuk", sorgu: "mozaiklenmeden çocuk", tarih_baslangic: "2027-01-01" });
+    expect(z.sonuclar).toHaveLength(0);
+    expect(notlar(z)).toContain("yerine kısa söz arandı");
+    expect(notlar(z)).not.toContain("toplam ");
+  });
+});
+
+describe("tbb: gizlenmiş konuda sözün görünmemesi kuşku değildir (canlı, 29 Aralık)", () => {
+  const gizli = () => liste([kararSatiri("tbb", "2026/907", "Avukatın […] yükümlülüğü"), kararSatiri("tbb", "2026/40", "Uzun konunun başı…")], { uyarilar: [TAVAN] });
+
+  test("gizlenmiş ya da kesik satırlar kuşku doğurmaz", async () => {
+    const d = duzen();
+    d.yanit("tbb.ara", gizli());
+    const z = await ara(d, { kurum: "tbb", sorgu: "özen" });
+    expect(z.uyari).toEqual([TAVAN]);
+    expect(notlar(z)).not.toContain("yok_sayilan_filtre");
+  });
+
+  test("sorgusuz listenin aynısı dönerse kuşku yine söylenir", async () => {
+    const d = duzen();
+    d.yanit("tbb.ara", gizli());
+    await ara(d, { kurum: "tbb" });
+    await d.bitir();
+    expect(notlar(await ara(d, { kurum: "tbb", sorgu: "özen" }))).toContain("bunlar aramasız listenin kararları");
+  });
 });

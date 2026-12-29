@@ -9,7 +9,7 @@ import { slug } from "./tr-uri";
 
 const belediye = (il: string): string[] => [`${il} Büyükşehir Belediyesi`, `${il} Belediyesi`];
 
-const ADLAR: Readonly<Record<ListeKurumu | "kvkk" | "btk" | "kik" | "seddk" | "gib", readonly string[]>> = {
+const ADLAR: Readonly<Record<ListeKurumu | "kvkk" | "kik" | "seddk" | "gib", readonly string[]>> = {
   kvkk: ["Kişisel Verileri Koruma Kurulu", "Kişisel Verileri Koruma Kurumu", "Kişisel Verilerin Korunması Kurulu", "Kişisel Verilerin Korunması Kurumu", "KVK Kurulu", "KVK Kurumu", "KVKK Kurulu"],
   reklam: ["Reklam Kurulu"],
   rekabet: ["Rekabet Kurulu", "Rekabet Kurumu"],
@@ -28,13 +28,15 @@ const ADLAR: Readonly<Record<ListeKurumu | "kvkk" | "btk" | "kik" | "seddk" | "g
   bedk: ["Bilgi Edinme Değerlendirme Kurulu"],
   bursabelediye: belediye("Bursa"),
   kayseribelediye: belediye("Kayseri"),
+  tcmb: ["Türkiye Cumhuriyet Merkez Bankası", "Merkez Bankası"],
   gaziantepbelediye: belediye("Gaziantep"),
   denizlibelediye: belediye("Denizli"),
   sanliurfavalilik: ["Şanlıurfa Valiliği"],
   mersinvalilik: ["Mersin Valiliği"],
   giresunvalilik: ["Giresun Valiliği"],
-  // Kapalı kaynaklar: tam adla sorulunca da kapalılığın gerekçesi görünsün.
   btk: ["Bilgi Teknolojileri ve İletişim Kurumu", "Bilgi Teknolojileri ve İletişim Kurulu"],
+  sayistay: ["Sayıştay Başkanlığı"],
+  // Kapalı kaynaklar: tam adla sorulunca da kapalılığın gerekçesi görünsün.
   kik: ["Kamu İhale Kurumu", "Kamu İhale Kurulu"],
   seddk: ["Sigortacılık ve Özel Emeklilik Düzenleme ve Denetleme Kurumu", "Sigortacılık ve Özel Emeklilik Düzenleme ve Denetleme Kurulu"],
   gib: ["Gelir İdaresi Başkanlığı"],

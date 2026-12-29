@@ -24,6 +24,9 @@ export const LISTE_KURUMLARI = ["reklam", "rekabet", "spk", "rtuk", "tbb", "hsk"
   "sanliurfavalilik",
   "mersinvalilik",
   "giresunvalilik",
+  "btk",
+  "sayistay",
+  "tcmb",
 ] as const;
 export type ListeKurumu = (typeof LISTE_KURUMLARI)[number];
 
@@ -35,9 +38,9 @@ export function listeKurumuMu(kurum: string): kurum is ListeKurumu {
 export const bultenKurumuMu = (kurum: string): boolean => kurum === "reklam" || kurum === "spk";
 
 /** Kurumun taşıdığı belgenin sınıfı (`tur` süzgeci). */
-export const BELGE_SINIFLARI = ["karar", "genelge", "tarife", "rehber", "duyuru", "yonetmelik", "genel_emir"] as const;
+export const BELGE_SINIFLARI = ["karar", "genelge", "tarife", "rehber", "duyuru", "yonetmelik", "genel_emir", "teblig"] as const;
 export type BelgeSinifi = (typeof BELGE_SINIFLARI)[number];
-const SINIF_ADLARI: Readonly<Partial<Record<BelgeSinifi, string>>> = { yonetmelik: "yönetmelik", genel_emir: "genel emir" };
+const SINIF_ADLARI: Readonly<Partial<Record<BelgeSinifi, string>>> = { yonetmelik: "yönetmelik", genel_emir: "genel emir", teblig: "tebliğ" };
 /** Türün nottaki yazılışı. */
 export const sinifAdi = (sinif: BelgeSinifi): string => SINIF_ADLARI[sinif] ?? sinif;
 
@@ -152,6 +155,11 @@ const SAYI_KALIPLARI: Record<ListeKurumu, RegExp | null> = {
   sanliurfavalilik: EMIR_SAYISI,
   mersinvalilik: EMIR_SAYISI,
   giresunvalilik: EMIR_SAYISI,
+  // karar numarası daireden daireye yinelenir; künye kimliği sitenin satır kimliğidir (`SAYISTAY_KARARI`)
+  sayistay: /^([1-9][0-9]{0,5})$/,
+  // `2026/DK-YED/289`: yıl, karar türü, daire kısaltması (eski kararlarda sayı), sıra
+  btk: /^((?:19|20)[0-9]{2})\s*[/-]\s*([DİIY]K)\s*-\s*([A-ZÇĞİÖŞÜ]{2,5}|[0-9]{1,3})\s*[/-]\s*0*([1-9][0-9]{0,4})$/,
+  tcmb: null,
 };
 /** Numarasız belgesi de olan kurumlar (manifestlerinde `kimlik_kalibi` ya da `kimlik_dosya_adindan` dolu olanlar; eşitliği test denetler). Kimlik `b` ve adresten okunan parçadır: `b` numarayla karışmasın diyedir. */
 const NUMARASIZ_BELGELI: ReadonlySet<ListeKurumu> = new Set<ListeKurumu>(["hsk", "higm", "yuksekogretim", "kgk", "bedk",
@@ -161,6 +169,7 @@ const NUMARASIZ_BELGELI: ReadonlySet<ListeKurumu> = new Set<ListeKurumu>(["hsk",
   "sanliurfavalilik",
   "mersinvalilik",
   "giresunvalilik",
+  "tcmb",
 ]);
 /** Liste sayfası yalnız en yeni belgeleri gösteren kurumlar: orada çıkmayan belgeye «yok» denmez. */
 export const LISTESI_KISMI: ReadonlySet<ListeKurumu> = new Set<ListeKurumu>(["kgk", "sanliurfavalilik"]);
@@ -177,6 +186,7 @@ const BELGE_ADI: Readonly<Partial<Record<ListeKurumu, string>>> = {
   arabuluculuk: "(?:y[ıiİ]l[ıiİ] )?tar[ıiİ]fe(?:s[ıiİ])?",
   bilirkisilik: "genelge(?:s[ıiİ])?",
   tihek: "t[iİ]hek|(?:t[iİ]hek )?(?:kurul )?karar[ıiİ]?",
+  sayistay: "(?:daire )?karar[ıiİ]?",
 };
 const ADLI_SAYI = new Map(
   Object.entries(BELGE_ADI).map(([kurum, ad]) => [
@@ -209,8 +219,21 @@ function emirNumarasi(girdi: string, soz: RegExp): string {
   const kalan = normalMetin(tarihsiz.replace(no, " ")).split(" ").filter((s) => s !== "" && !(s === "ve" && tarihsiz !== duz));
   return kalan.every((s) => soz.test(s) || NUMARA_SOZU.test(s)) ? no : girdi;
 }
+/** BTK numarası harf taşır, cümleden kendi kalıbıyla ayrılır; yanında konu ya da ikinci numara yazıyorsa girdi numara değildir (`emirNumarasi` gibi). */
+const BTK_NUMARASI = /(?<![\p{L}\p{N}/])(?:19|20)[0-9]{2} ?[/-] ?[DİIY]K ?- ?(?:[A-ZÇĞİÖŞÜ]{2,5}|[0-9]{1,3}) ?[/-] ?[0-9]{1,5}(?![\p{L}\p{N}/-])/gu;
+const BTK_GUNU = /(?<![0-9])[0-9]{1,2}(?:[./][0-9]{1,2}[./]| \p{L}{3,7} )(?:19|20)[0-9]{2}(?![0-9])/gu;
+/** Atfın ayırt etmeyen sözleri (`normalMetin` biçiminde). */
+const BTK_SOZU = /^(?:btk|bilgi|teknolojiler\p{L}*|[ıi]let[ıi]ş[ıi]m|kurum\p{L}{0,4}|kurul\p{L}{0,4}|karar(?:[ıi]n?[ıi]?n?)?|tar[ıi]h(?:l[ıi]|[ıi])?|sayıl[ıi]|say[ıi]s[ıi]|numaral[ıi]|no|ve|n[ıi]n)$/u;
+function btkNumarasi(girdi: string): string {
+  const duz = trBuyuk(girdi.replace(/\s+/g, " "));
+  const [no, ikinci] = duz.match(BTK_NUMARASI) ?? [];
+  if (no === undefined || ikinci !== undefined) return girdi;
+  const kalan = normalMetin(duz.replace(no, " ").replace(BTK_GUNU, " ")).split(" ");
+  return kalan.every((s) => s === "" || s === "-" || BTK_SOZU.test(s)) ? no : girdi;
+}
 /** Girdideki numara, yanındaki sözlerden ayrılmış; biçimini `sayiOku` denetler. */
 function yalinSayi(kurum: ListeKurumu, girdi: string): string {
+  if (kurum === "btk") return btkNumarasi(girdi);
   const emirSozu = EMIR_SOZLERI.get(kurum);
   return emirSozu !== undefined ? emirNumarasi(girdi, emirSozu) : adliSayi(kurum, girdi);
 }
@@ -240,10 +263,22 @@ export function tamKunye(girdi: string): { esas: string; karar: string } | null 
 }
 const REKABET_KARARI = /^(?:rekabet:k|https:\/\/www\.rekabet\.gov\.tr\/Karar\?kararId=)([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
+/** Künye kimliği, `tr://` adresi ya da resmî karar sayfası (arama sözü adresin sonuna eklenebilir). */
+const SAYISTAY_KARARI = /^(?:sayistay:k|tr:\/\/kurul\/sayistay\/k|https:\/\/www\.sayistay\.gov\.tr\/KararlarDaire\/Detay\/)([0-9]{1,9})(?:\/[^?#]*)?$/i;
+
+/** Sorgunun bütünü ilam numarasıysa numara (`İlam No: 409`, `409 sayılı ilam`); formun `ILAMNO` alanına gider. */
+export function sayistayIlamNosu(sorgu: string): string | null {
+  const e = /^(?:ilam (?:no|numarası|sayısı) ?[.:]? ?([0-9]{1,6})|([0-9]{1,6}) (?:sayılı|numaralı|no['’]?lu) ilamı?)$/u.exec(trKucuk(sorgu).replace(/\s+/g, " ").trim());
+  return e === null ? null : (e[1] ?? e[2])!;
+}
+
 function sayiOku(kurum: ListeKurumu, metin: string): string | null {
-  const e = SAYI_KALIPLARI[kurum]?.exec(kurum === "bursabelediye" ? trBuyuk(metin.trim()) : metin.trim()) ?? null;
+  const buyuk = kurum === "bursabelediye" || kurum === "btk";
+  const e = SAYI_KALIPLARI[kurum]?.exec(buyuk ? trBuyuk(metin.trim()) : metin.trim()) ?? null;
   if (e === null) return null;
   const [bas, ...kalan] = e.slice(1).filter((parca) => parca !== undefined);
+  // Site sırayı en az iki hane yazar (`/04`); `IK` yazımı `İK`dir.
+  if (kurum === "btk") return `${bas}/${kalan[0]!.replace("IK", "İK")}-${kalan[1]}/${kalan[2]!.padStart(2, "0")}`;
   return kalan.length === 0 ? bas!.replace(/\s/g, "") : `${bas}/${kalan.join("-")}`;
 }
 
@@ -284,7 +319,10 @@ export function oburYazim({ kurum, sayi }: Pick<KurumKimligi, "kurum" | "sayi">)
 /** Belge numarası → künye kimliği ve `tr://` adresi; numara kurumun biçiminde değilse `null`. */
 export function sayiKimligi(kurum: ListeKurumu, sayi: string): { kimlik: string; tr_uri: string | null } | null {
   const okunan = sayiOku(kurum, sayi);
-  return okunan === null ? null : { kimlik: `${kurum}:${okunan.replace("/", "-")}`, tr_uri: kurulUri(kurum, okunan) };
+  if (okunan === null) return null;
+  if (kurum !== "btk") return { kimlik: `${kurum}:${okunan.replace("/", "-")}`, tr_uri: kurulUri(kurum, okunan) };
+  // BTK'da kimlikte `İ` ile `I`, harf boyu ve ayraç ayırt etmez. Daire kısaltmasının öbür Türkçe harfleri kalır (`ŞD` ile `SD` ayrıdır); `tr://` adresi onları yazamaz.
+  return { kimlik: `btk:${trKucuk(okunan).replaceAll("ı", "i").replaceAll("/", "-")}`, tr_uri: /[ÇĞÖŞÜ]/.test(okunan) ? null : kurulUri(kurum, okunan) };
 }
 
 /** Numarası yazmayan belgenin kimliği adresinden okunur mu? */
@@ -350,6 +388,9 @@ export function kurumKimligiCoz(kurum: ListeKurumu, girdi: unknown): KurumKimlig
 
   const kararId = kurum === "rekabet" ? REKABET_KARARI.exec(g)?.[1]?.toLowerCase() : undefined;
   if (kararId !== undefined) return { kurum, kimlik: `rekabet:k${kararId}`, sayi: null, adres: `https://www.rekabet.gov.tr/Karar?kararId=${kararId}` };
+
+  const satirNo = kurum === "sayistay" ? SAYISTAY_KARARI.exec(g)?.[1] : undefined;
+  if (satirNo !== undefined) return { kurum, kimlik: `sayistay:k${satirNo}`, sayi: null, adres: `https://www.sayistay.gov.tr/KararlarDaire/Detay/${satirNo}` };
 
   let metin: string;
   const adli = g.startsWith("tr://") || g.startsWith(`${kurum}:`);

@@ -1,0 +1,65 @@
+# Sayıştay daire kararları (www.sayistay.gov.tr). Şema: contract/schemas/kaynak-manifest.schema.json.
+# Tasarım: docs/superpowers/specs/2026-12-24-yeni-kaynaklar-design.md §2. Ölçüm: docs/olcum/2026-12-29-sayistay-denemesi.md.
+# İzin: docs/izinler/sayistay-2026-12-29.md (kullanıcı onayı, 29 Aralık 2026). Toplu yükleme, ham kopya ve ürün olarak sunma bu onayın dışındadır.
+# Kapatmak için: `durum: olculecek`, `npm run manifest`, `npm run araclar-sozlesme`, yeniden yayın.
+#
+# robots.txt yalnız `Sitemap:` satırı taşır. Kullanım koşulu bulunamadı. Site otomatik istemciye 418 verdiği görülmüştür: 418/403/429 ya da insan doğrulaması gelirse yinelenmez, devre açılır.
+kimlik: sayistay
+ad: Sayıştay daire kararları
+katman: canli
+erisim: html
+egress: worker
+kova: sayistay
+hiz: { istek: 1, saniye: 5, eszamanli: 1 }
+devre_kesici_sn: 120
+izinli_hostlar: [www.sayistay.gov.tr]
+robots: izinli
+kosullar: bilinmiyor
+# Kararlar sorumluların ve görevlilerin adını taşıyabilir: metin ve listedeki kısa parça verilmez (`metin: yok`); yalnız künye. Ham kopya tutulmaz.
+kisisel_veri: yuksek
+ham_saklama: false
+durum: aktif
+islemler:
+  - ara
+  - getir
+kapsam:
+  - { mahkeme_duzeyi: null, alan: idare }
+kanarya:
+  islem: ara
+  govde: {}
+  beklenen_en_az: 10
+  # 29 Aralık 2026'da kaydedilen gerçek yanıtta ağsız okunan: 10 karar, uyarı yok. Canlıda ilk kez yayından sonraki kanaryada görülür.
+  elle_dogrulandi: "2026-12-29"
+payda_notu: "Sitenin daire kararları araması 29 Aralık 2026'da 22.298 satır bildiriyordu; her madde ayrı satırdır, sayfa başına 10. Yalnız künye verilir, metin verilmez."
+tur_esleme: null
+resmi_link_kalibi: null
+olcum:
+  tarih: "2026-12-29"
+  rapor: docs/olcum/2026-12-29-sayistay-denemesi.md
+# Liste gateway/src/kaynak/adaptorler/sayistay.ts ile okunur (form sayfası + DataTables ucu, JSON); `alanlar` ve `numara_uzakligi` satır okumaz, yalnız hangi alanların dolu geldiğini söyler.
+genel_adaptor:
+  tur: liste_belge
+  kurum: Sayıştay
+  tanim: "kamu zararı, ihale, harcırah, kamu personeli ödemeleri"
+  belge_turu: SAYISTAY_DAIRE_KARARI
+  tip: karar
+  sinif: karar
+  baslik: "{konu}"
+  adres: https://www.sayistay.gov.tr/KararlarDaire
+  sayfa_parametresi: start # adreste değil formda: atlanacak satır sayısı
+  sayfa_satiri: 10
+  baglanti: '^https://www\.sayistay\.gov\.tr/KararlarDaire/Detay/[0-9]{1,9}$'
+  alinan: null
+  kimlik_kalibi: null
+  numara_uzakligi: 120
+  alanlar:
+    sayi: '([0-9]{1,6})'
+    esas: null
+    tarih: '([0-9]{2}\.[0-9]{2}\.[0-9]{4})'
+    konu: null
+  # Karar numarasıyla süzme yoktur (formda alan yok, DataTables sütun araması bütün kararları döndürür): numarayla istek atılmaz. İlam numarası formun ILAMNO alanına gider.
+  arama: { yontem: post, metin: "KararlarDaireAra.WEBKARARMETNI", baslik: null, sayi: null, sabit: {} }
+  metin: "yok"
+  izinli_basliklar: []
+  belge: null
+  sabit_not: "sayistay: yalnız daire kararları; Temyiz ve Genel Kurul kararları burada yok, daire kararı temyizde değişmiş olabilir. Metin verilmez (kişi adı taşıyabilir), yalnız künye; resmî bağlantıdan açın. Her madde ayrı satırdır. Karar numarasıyla aranmaz: ilam numarasıyla aranır"

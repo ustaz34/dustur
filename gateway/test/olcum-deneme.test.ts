@@ -869,6 +869,61 @@ describe("deneme betiği: site site kümeler", { timeout: SURE_MS }, () => {
     });
   });
 
+  describe("yeni-kaynaklar-10", () => {
+    const kume10 = (simdi: string, ...siteler: string[]) => calistir("--kume", "yeni-kaynaklar-10", "--simdi", simdi, ...siteler);
+
+    test("plan_adresleri_bilinen_sitelerdedir_saat_04_30_dan_once_gitmez", async () => {
+      const { cikti } = await kume10("2026-12-29T01:30:00Z", "--kuru");
+      expect(cikti).toContain("18 site, en çok 21 istek");
+      const plan = [...cikti.matchAll(/^ {2}(kurul_[a-z0-9_]+): (https:\S+)$/gm)].map((m) => ({ kimlik: m[1]!, url: new URL(m[2]!) }));
+      expect(plan).toHaveLength(21);
+      for (const { kimlik, url } of plan) {
+        expect(hedefler[kimlik], kimlik).toMatchObject({ url: url.href, method: /^kurul_sayistay_(?!robots)/.test(kimlik) ? "POST" : "GET" });
+        expect(["www.sayistay.gov.tr", "www.tcmb.gov.tr", "www.btk.gov.tr"]).toContain(url.host);
+        expect(url.pathname, kimlik).not.toMatch(/search\+results|^\/(?:api|_next)\//);
+      }
+      const form = (ad: string) => (hedefler[`kurul_sayistay_${ad}_liste`] as unknown as { govde: { form: Record<string, string> } }).govde.form;
+      const fark = (ad: string) => Object.fromEntries(Object.entries(form(ad)).filter(([a, v]) => form("ara")[a] !== v));
+      expect(fark("ilam")).toEqual({ "KararlarDaireAra.ILAMNO": "409", "KararlarDaireAra.WEBKARARMETNI": "" });
+      expect(fark("kararno")).toEqual({ "columns[2][search][value]": "35815", "KararlarDaireAra.WEBKARARMETNI": "" });
+      expect(fark("sayfa")).toEqual({ start: "10" });
+      expect(fark("yil")).toEqual({ "KararlarDaireAra.KARARTRHBaslangic": "2024", "KararlarDaireAra.KARARTRHBitis": "2024", "KararlarDaireAra.WEBKARARMETNI": "" });
+      expect((await kume10("2026-12-29T01:29:59Z", "hepsi")).cikti).toContain("0 site temiz, 0 site durdu, 18 site bekliyor");
+      expect(gelen).toEqual([]);
+    });
+  });
+
+  describe("yeni-kaynaklar-11", () => {
+    const kume11 = (simdi: string, ...siteler: string[]) => calistir("--kume", "yeni-kaynaklar-11", "--simdi", simdi, ...siteler);
+    const SIMDI = "2026-12-29T04:00:00Z";
+    const YOLLAR = ["Liste/50", "Liste/51", "Liste/52", "Liste/54", "Liste/56", "Liste/63", "DokumanGetir/1351", "DokumanGetir/39", "DokumanGetir/1366"];
+
+    test("yalniz_bddk_alti_liste_uc_belge_ve_arama_06_45_ten_once_gitmez", async () => {
+      const { cikti } = await kume11(SIMDI, "--kuru");
+      expect(cikti).toContain("10 site, en çok 11 istek");
+      expect([...cikti.matchAll(/^ {2}kurul_[a-z0-9_]+: (https:\S+)$/gm)].map((m) => m[1])).toEqual(
+        ["robots.txt", ...YOLLAR.map((y) => `Mevzuat/${y}`), "Home/Ara?metin=kredi%20kart%C4%B1"].map((y) => `https://www.bddk.org.tr/${y}`),
+      );
+      expect((await kume11("2026-12-29T03:44:59Z", "hepsi")).cikti).toContain("0 site temiz, 0 site durdu, 10 site bekliyor");
+      expect(gelen).toEqual([]);
+    });
+
+    test("belge_pdf_word_ya_da_sayfa_olarak_kabul_edilir", async () => {
+      const liste = { govde: '<a href="/Mevzuat/DokumanGetir/1">k</a>' };
+      yanitlar = {
+        kurul_bddk_kopru_robots: ROBOTS_YOK,
+        ...Object.fromEntries(["50", "51", "52", "54", "56", "63"].map((n) => [`kurul_bddk_${n}_liste`, liste])),
+        kurul_bddk_karar_liste: { tur: "application/pdf", govde: "%PDF-1.7" },
+        kurul_bddk_eski_liste: { tur: "application/msword", govde: "x" },
+        kurul_bddk_taslak_liste: { tur: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", govde: "PK" },
+        kurul_bddk_arama_liste: liste,
+      };
+      const { cikti } = await kume11(SIMDI, "hepsi");
+      expect(cikti).toContain("10 site temiz, 0 site durdu");
+      expect(gelen).toHaveLength(11);
+    });
+  });
+
   test("daha_once_gonderilen_robots_yanitsizsa_liste_gitmez", async () => {
     writeFileSync(join(dizin, "rtuk_robots.gonderildi"), "x"); // betik yanıtı yazamadan kesilmiş
     expect((await kume2("rtuk")).cikti).toMatch(/rtuk: DURDU.*robots yanıtı kaydedilmemiş/);

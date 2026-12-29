@@ -6,7 +6,7 @@
 import { deflateSync } from "node:zlib";
 
 /** Resmin piksel boyu. Varsayılan süzgeç, Resmî Gazete'nin gövde resimlerininki gibi 1 bitlik JBIG2 maskesidir. */
-export type Resim = { en: number; boy: number; sozluk?: string };
+export type Resim = { en: number; boy: number; sozluk?: string; /** Resmin gerçek verisi (bayt başına bir karakter); yoksa tek bayt. */ veri?: string };
 /** Yer: sol alt köşe (x, y) ve kapladığı alan (en, boy); birim punto, başlangıç sayfanın sol altı. */
 export type Yer = readonly [ad: string, x: number, y: number, en: number, boy: number];
 
@@ -48,7 +48,7 @@ export function pdfKur(sayfalar: readonly Sayfa[], resimler: Readonly<Record<str
   ekle(`<< /Type /Pages /Count ${sayfalar.length} /Kids [${sayfalar.map((_, i) => `${ilkSayfa + 2 * i} 0 R`).join(" ")}] >>`);
   const turkce = sayfalar.some((s) => s.metin?.some(([, , t]) => /[^\0-\x7f]/.test(t)));
   ekle(`<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica${turkce ? ` /Encoding << /Type /Encoding /Differences [128 ${Object.values(HARFLER).map((ad) => `/${ad}`).join(" ")}] >>` : ""} >>`);
-  for (const r of Object.values(resimler)) ekle(akis(`/Type /XObject /Subtype /Image /Width ${r.en} /Height ${r.boy} ${r.sozluk ?? JBIG2_MASKESI}`, "\0"));
+  for (const r of Object.values(resimler)) ekle(akis(`/Type /XObject /Subtype /Image /Width ${r.en} /Height ${r.boy} ${r.sozluk ?? JBIG2_MASKESI}`, r.veri ?? "\0"));
   for (const f of Object.values(formlar)) ekle(akis(`/Type /XObject /Subtype /Form /BBox [0 0 2000 2000] /Matrix [${typeof f === "string" ? "1 0 0 1 0 0" : f.matris}] ${kaynaklar}`, typeof f === "string" ? f : f.islemler));
   for (const islemler of Object.values(desenler)) ekle(akis(`/Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 595 842] /XStep 595 /YStep 842 ${kaynaklar}`, islemler));
   sayfalar.forEach((s, i) => {
@@ -72,7 +72,7 @@ export function pdfKur(sayfalar: readonly Sayfa[], resimler: Readonly<Record<str
   const xref = cikti.length;
   cikti += `xref\n0 ${nesneler.length + 1}\n0000000000 65535 f \n${yerler.map((y) => `${String(y).padStart(10, "0")} 00000 n \n`).join("")}`;
   cikti += `trailer\n<< /Size ${nesneler.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return new TextEncoder().encode(cikti);
+  return Uint8Array.from(cikti, (c) => c.charCodeAt(0)); // metin ASCII'dir; resim verisi bayt bayt yazılır
 }
 
 /**
@@ -129,3 +129,53 @@ export const KARAR_RESIMLERI: Readonly<Record<string, Resim>> = {
 };
 /** Gövdesi iki resim olan karar: metin katmanında yalnız üst bilgi, başlık ve imza vardır. */
 export const govdesiResimPdf = (): Uint8Array => pdfKur([kararSayfasi([["Govde1", 44.6, 647, 348.6, 53.5], ["Govde2", 44.6, 348, 348.7, 106.2]])], KARAR_RESIMLERI);
+
+// --- resim çözme sınamalarının küçük uydurma akışları ----------------------------------------------------------------------------
+// Elle kodlanmış G4 (MMR) siyah dikdörtgen; aynı baytlar hem CCITT hem JBIG2 genel bölgesidir.
+
+/** 128×64; 16–47. satırlarda 32–95. sütunlar siyahtır (siyah oranı 0,25). */
+export const EN = 128;
+export const BOY = 64;
+
+const bitler = [
+  "1".repeat(16), // beyaz satırlar: V0
+  "001" + "00011011" + "0000001111" + "0000110111" + "1", // yatay: 32 beyaz, 64 siyah; kalanı V0
+  "111".repeat(31), // üst satırın aynısı
+  "0001" + "1", // geçiş, V0: yine beyaz
+  "1".repeat(15),
+].join("");
+const bayt = (b: string): number[] => Array.from({ length: Math.ceil(b.length / 8) }, (_, i) => parseInt(b.slice(8 * i, 8 * i + 8).padEnd(8, "0"), 2));
+const metinle = (b: readonly number[]): string => String.fromCharCode(...b);
+const u32 = (n: number): number[] => [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+/** JBIG2 bölümü: numara, tür, başka bölüme gönderme yok, sayfa 1, veri boyu. */
+const bolum = (no: number, tur: number, veri: readonly number[]): number[] => [...u32(no), tur, 0, 1, ...u32(veri.length), ...veri];
+
+export const CCITT_VERISI = metinle(bayt(bitler));
+export const JBIG2_VERISI = metinle([
+  ...bolum(0, 48, [...u32(EN), ...u32(BOY), ...u32(0), ...u32(0), 0, 0, 0]), // sayfa bilgisi
+  ...bolum(1, 39, [...u32(EN), ...u32(BOY), ...u32(0), ...u32(0), 0, 1, ...bayt(bitler)]), // genel bölge, MMR
+]);
+
+export const JBIG2_RESMI: Resim = { en: EN, boy: BOY, veri: JBIG2_VERISI };
+export const CCITT_RESMI: Resim = { en: EN, boy: BOY, veri: CCITT_VERISI, sozluk: `/ImageMask true /BitsPerComponent 1 /Filter /CCITTFaxDecode /DecodeParms << /K -1 /Columns ${EN} /Rows ${BOY} >>` };
+
+/** Sayfa sütununu kaplayan yer (Resmî Gazete gövde resmininki). */
+export const govdeYeri = (ad: string, y = 647): Yer => [ad, 44.6, y, 348.6, 53.5];
+
+/** Üst bilgisi metin, gövdesi verilen resimler olan karar sayfaları: sayfa başına bir resim. */
+export function resimliKarar(resimler: readonly Resim[]): Uint8Array {
+  const adlar = resimler.map((_, i) => `G${i + 1}`);
+  return pdfKur(adlar.map((ad) => kararSayfasi([govdeYeri(ad)])).map((s) => ({ ...s, resimler: s.resimler!.slice(1) })), Object.fromEntries(adlar.map((ad, i) => [ad, resimler[i]!])));
+}
+
+/** 64×64 tek renk (128) gri JPEG: yalnız DC katsayısı, tek kodlu Huffman tabloları. */
+export const JPEG_VERISI = metinle([
+  0xff, 0xd8,
+  0xff, 0xdb, 0, 67, 0, ...Array<number>(64).fill(1),
+  0xff, 0xc0, 0, 11, 8, 0, 64, 0, 64, 1, 1, 0x11, 0,
+  0xff, 0xc4, 0, 20, 0x00, 1, ...Array<number>(15).fill(0), 0,
+  0xff, 0xc4, 0, 20, 0x10, 1, ...Array<number>(15).fill(0), 0,
+  0xff, 0xda, 0, 8, 1, 1, 0, 0, 63, 0,
+  ...Array<number>(16).fill(0),
+  0xff, 0xd9,
+]);

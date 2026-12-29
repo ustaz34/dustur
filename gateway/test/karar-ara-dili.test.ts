@@ -1303,3 +1303,10 @@ describe("A2: araç ve alan açıklamaları sorgu dilini öğretir", () => {
     for (const parca of ["ilgiye göre gelir ve sözcüklerin hepsini taşımayabilir", "büyük bölümünde metin aranmaz", "esas_no ile bulunur (karar_no tek başına yetmez)", "daire yazılmazsa bütün dairelere bakılır", "Arşivde bulunmamak kararın olmadığı anlamına gelmez"]) expect(d).toContain(parca);
   });
 });
+
+describe("karar_ara açıklaması kurul kararlarını kurum_karari_ara'ya gönderir (tur 36)", () => {
+  test("tek cümle, 2.048 sınırı içinde", () => {
+    expect(KARAR_ARA_TANIMI.description).toContain("Kurul kararları (KVKK, Rekabet, Reklam, RTÜK, SPK, TİHEK, avukat disiplini…) burada değildir, kurum_karari_ara'dadır. ");
+    expect([...`Düstur (Türk hukuku): ${KARAR_ARA_TANIMI.description}`].length).toBeLessThanOrEqual(2_048);
+  });
+});

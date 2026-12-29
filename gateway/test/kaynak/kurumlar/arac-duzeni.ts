@@ -45,6 +45,7 @@ export function aracDuzeni(kurum: ListeKurumu, site: SahteIsleyici, ek: Partial<
     return Zarf.parse(r.structuredContent);
   };
   return {
+    baglam,
     ara: async (g: Record<string, unknown> = {}): Promise<Zarf> => oku(await kurumKarariAra({ kurum, ...g }, baglam)),
     getir: async (karar_id: string): Promise<Zarf> => oku(await kurumKarariGetir({ kurum, karar_id }, baglam)),
     /** Siteye giden istekler: yöntem, adres ve form. */

@@ -71,6 +71,28 @@ function acilincaBuyukMu(b: Uint8Array): boolean {
 }
 
 /**
+ * Gövde resmi çıkarımı için (`govde-resmi.ts`) belgeyi açar. `secenek` PDF.js'e olduğu gibi gider; `b` kopyalanır. Dönen `kapat` mutlaka çağrılır.
+ */
+export async function pdfBelgesiAc(b: Uint8Array, secenek: Record<string, unknown>) {
+  const data = new Uint8Array(b);
+  dosemeleriKapat(data);
+  const pdfjs = (await pdfjsYukle()) as typeof import("unpdf/pdfjs");
+  definePDFJSModule(async () => pdfjs);
+  const isci = new pdfjs.PDFWorker({ verbosity: 0 });
+  try {
+    const belge = await getDocumentProxy(data, { ...secenek, verbosity: 0, worker: isci });
+    const kapat = async (): Promise<void> => {
+      await belge.loadingTask.destroy();
+      isci.destroy();
+    };
+    return { belge, ops: pdfjs.OPS as IslemKodlari, kapi: isci.port as unknown, kapat };
+  } catch (hata) {
+    isci.destroy();
+    throw hata;
+  }
+}
+
+/**
  * Sayfa başına ham metin ve gövdesi resim olan sayfa var mı (resim nesnesi olmayan PDF'te bakılmaz). PDF.js bayt dizisinin sahipliğini devralır (tamponu ayırır); çağıranın baytları tüketilmesin diye kopya verilir.
  */
 async function sayfalariOku(b: Uint8Array, herSayfa: boolean): Promise<{ sayfalar: string[]; govdeResim: boolean }> {

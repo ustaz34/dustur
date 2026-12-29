@@ -31,6 +31,7 @@ gateway/src/uretilen/govde-semasi.mjs
 gateway/src/uretilen/yeni-protokol.mjs
 gateway/src/uretilen/yetenekler.mjs
 gateway/src/uretilen/tarihce.mjs
+gateway/src/uretilen/resim.mjs
 # vitest'in varsayılan çıktı dizini (json/blob raporları, ekler)
 gateway/.vitest/
 # git'in CRLF uyarılarından kalan artık çıktı

@@ -10,6 +10,8 @@
 //   --kume yeni-kaynaklar-7 (Tur 34): HUDOC, BDDK, TCMB, CEPEJ-STAT, ICSID, Sigorta Tahkim, KDK, BTK, Sayıştay, KİK; site başına robots.txt ve tek sayfa ya da uç
 //   --kume yeni-kaynaklar-8 (Tur 34): 7'de açılan sitelerde belge, arama, sayfalama ve veri ucu; Sayıştay'da jetonlu form. Aynı sitenin adımları tek robots kaydını kullanır
 //   --kume yeni-kaynaklar-9 (Tur 34): yalnız BDDK, TLS köprüsünden: robots.txt ve üç mevzuat listesi
+//   --kume yeni-kaynaklar-10 (Tur 34): uyarlayıcıların ölçülmeyen yanları: Sayıştay'ın süzgeçleri ve 2. sayfası, TCMB'nin bir PDF'i ve kalan bölümleri, BTK'da numarayla ve sayfalı arama
+//   --kume yeni-kaynaklar-11 (Tur 34): yalnız BDDK, köprüden: kalan altı mevzuat listesi, üç belge (karar, en eski karar, taslak) ve sitenin arama formu
 //   --kume ad-denetimi-tbb  (Tur 17): on disiplin kararında açık kişi adı ADAYI sayılır; ekrana yalnız sayı yazılır, adaylar çıktı dizinindeki `tbb_ad_adaylari.json`dadır
 //
 //   node tools/olcum/deneme-kaynak-acma.mjs --kuru   --cikti <git dışı dizin>            hiçbir ağ isteği yok; planı yazar
@@ -202,6 +204,29 @@ const KUMELER = {
     sonTemas: Date.parse("2026-12-29T02:20:00+03:00"),
     siteler: Object.fromEntries(
       ["55", "58", "49"].map((no) => [`bddk_${no}`, { robots: "bddk_kopru", liste: /\/Mevzuat\/(?:DokumanGetir|Detay)\/\d+/g, acilis: Date.parse("2026-12-29T03:20:00+03:00") }]),
+    ),
+  },
+  // `sonTemas`: 8'in koşusu; aynı gün üçüncü kez gidilir, bekleme bir saattir (`acilis`).
+  "yeni-kaynaklar-10": {
+    sonTemas: Date.parse("2026-12-29T03:26:00+03:00"),
+    siteler: Object.fromEntries(
+      Object.entries({
+        ...Object.fromEntries(["ilam", "kararno", "sayfa", "yil"].map((a) => [`sayistay_${a}`, { robots: "sayistay", tur: JSON_TURU, liste: /"Id"\s*:\s*\d+/g }])),
+        tcmb_belge: { robots: "tcmb", tur: PDF },
+        ...Object.fromEntries(["bankacilik", "disticaret", "emisyon", "iscidoviz", "piyasalar", "istatistik", "operasyon", "tarife", "esas", "kanun6493"].map((a) => [`tcmb_${a}`, { robots: "tcmb", liste: /\/wps\/wcm\/connect\/[^"'<>\s]+\.pdf/gi }])),
+        ...Object.fromEntries(["numara", "sayfali", "sonucsuz"].map((a) => [`btk_${a}`, { robots: "btk", liste: /\/s3\/[^"'\\<>\s]+\.pdf/g }])),
+      }).map(([ad, alanlar]) => [ad, { ...alanlar, acilis: Date.parse("2026-12-29T04:30:00+03:00") }]),
+    ),
+  },
+  // `sonTemas`: 9'un koşusu (05.44). Aynı gün bir kez daha, bir saat sonra (`acilis`). Belgenin PDF mi Word mü olduğu bilinmiyor: tür geniş tutulur.
+  "yeni-kaynaklar-11": {
+    sonTemas: Date.parse("2026-12-29T05:44:00+03:00"),
+    siteler: Object.fromEntries(
+      [
+        ...["50", "51", "52", "54", "56", "63"].map((no) => [no, { liste: /\/Mevzuat\/(?:DokumanGetir|Detay)\/\d+/g }]),
+        ...["karar", "eski", "taslak"].map((ad) => [ad, { tur: [...PDF, ...DOCX, "application/msword", "text/html"] }]),
+        ["arama", { liste: /\/Mevzuat\/(?:DokumanGetir|Detay)\/\d+/g }], // formun adresi ham sayfadan: `GET /Home/Ara?metin=`
+      ].map(([ad, alanlar]) => [`bddk_${ad}`, { robots: "bddk_kopru", ...alanlar, acilis: Date.parse("2026-12-29T06:45:00+03:00") }]),
     ),
   },
   // `tbb_belge` (2148) 25 Aralık'ta okundu: kaydı çıktı dizinindeyse yeniden istenmez, denetime girer.

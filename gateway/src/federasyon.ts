@@ -73,6 +73,7 @@
 
 import { z } from "zod";
 
+import { AIHM_BOS_NOTU, AIHM_DUZEY_NOTU, AIHM_DUZEYI, AIHM_TAVAN_NOTU, AIHM_TEKRAR_NOTU, AIHM_YEDEK_NOTU, aihmAdsiz, aihmKimligi, aihmNotu, aihmOkunamadiNotu, aihmOzetNotu, BASVURU_KALIBI, basvuruNumaralari } from "./aihm";
 import { aramaIfadesi, dislananlarsiz, hukumetNotu, ifadeNotu, ifadeTerimleri, konuIfadeleri, okunusNotu, TIRNAK } from "./arama-ifadesi";
 import { arsivBaglami, type ArsivBaglami } from "./arsiv/baglam";
 import { arsivdenKararGetir, arsivKararAra, DAIRESIZ_NOTU, korpusKimligiCoz, METIN_SICAKTA_NOTU, onbellegeUygunKunye, TUR_DUZEYLERI } from "./arsiv/karar-kolu";
@@ -93,6 +94,8 @@ import { alinmaYaz, canlidan, saklanabilirMi, saklananIstekMi, YANIT_OKUMA_MS, y
 import { yonetmelikGuncelligi } from "./araclar/metin-tarihi";
 import { emirNotlari } from "./kaynak/genel-emir";
 import { DAMGA_CEKINCESI } from "./kaynak/gizlilik";
+import { tcmbDamgaNotu } from "./kaynak/adaptorler/tcmb";
+import { mulgaMi } from "./tcmb";
 import { KOPYA_NOTU, KOPYA_YASAGI } from "./kaynak/kopya-uyarisi";
 import { ayriKararlarMi, KUNYE_TTL_SN, kunyeBul, kunyeKaydet, type KimlikliSonuc } from "./kunye-onbellek";
 import { bolumDisiKarar, KVKK_HOST, KVKK_KURUL, kvkkKararKimligiCoz, kvkkKararNoMetni, kvkkKimligi, kvkkSlugKarari, kvkkYolCoz, type KvkkKarar, type KvkkKararKimligi } from "./kurul-kvkk";
@@ -224,12 +227,15 @@ export function numaraSemasi(ad: string) {
     .refine((s) => Number(s.slice(5)) >= 1, `${ad}: sıra numarası 1 ya da daha büyük olmalı`);
 }
 
+const ESAS_BICIMI = 'esas_no "YYYY/N" biçiminde olmalı (örn. 2026/6327)';
+const yalnizAihm = (g: { mahkeme_duzeyi?: readonly string[] | undefined; bedesten_turler?: unknown }): boolean => g.bedesten_turler === undefined && g.mahkeme_duzeyi?.every((d) => d === AIHM_DUZEYI) === true;
+
 /** `esas_no` ayrıca genel kurulun ortasında daire yazan biçimini kabul eder («2017/(7)22-2122»; daire denetimi `KararAraGirdisi`nde, düzleştirme `federasyonAra`da). */
-function esasSemasi() {
+export function esasSemasi(aihm = true) {
   return z
     .string()
-    .regex(new RegExp(`${NUMARA_KALIBI.source}|${GENEL_KURUL_ESAS_KALIBI.source}`), 'esas_no "YYYY/N" biçiminde olmalı (örn. 2026/6327)')
-    .refine((s) => Number(GENEL_KURUL_ESAS_KALIBI.exec(s)?.[2] ?? s.slice(5)) >= 1, "esas_no: sıra numarası 1 ya da daha büyük olmalı");
+    .regex(new RegExp(`${NUMARA_KALIBI.source}|${GENEL_KURUL_ESAS_KALIBI.source}${aihm ? `|${BASVURU_KALIBI.source}` : ""}`), ESAS_BICIMI)
+    .refine((s) => (aihm && BASVURU_KALIBI.test(s) && !NUMARA_KALIBI.test(s)) || Number(GENEL_KURUL_ESAS_KALIBI.exec(s)?.[2] ?? s.slice(5)) >= 1, "esas_no: sıra numarası 1 ya da daha büyük olmalı");
 }
 
 function adSemasi(ad: string, azami: number) {
@@ -264,6 +270,8 @@ export const KararAraGirdisi = z
     if (g.metin === undefined && g.esas_no === undefined) {
       ctx.addIssue({ code: "custom", message: "metin ya da esas_no verilmeli", path: ["metin"] });
     }
+    // AİHM'in başvuru numarası yalnız bu düzey tek başına istenince kabul edilir.
+    if (g.esas_no !== undefined && !yalnizAihm(g) && !NUMARA_KALIBI.test(g.esas_no) && !GENEL_KURUL_ESAS_KALIBI.test(g.esas_no) && BASVURU_KALIBI.test(g.esas_no)) ctx.addIssue({ code: "custom", message: ESAS_BICIMI, path: ["esas_no"] });
     // Ortasında daire yazan esas yalnız Yargıtay genel kurullarınındır: başka yeri arayan girdide aynı numara ilgisiz bir kararı getirirdi.
     if (
       g.esas_no !== undefined &&
@@ -685,11 +693,27 @@ const UYUSMAZLIK: Esleyici = {
   },
 };
 
+const HUDOC: Esleyici = {
+  ilkSayfa: 1,
+  planla(g) {
+    const yalniz = yalnizAihm(g);
+    const basvuru = yalniz && g.esas_no !== undefined ? basvuruNumaralari(g.esas_no) : null;
+    const yazilan = g.metin === undefined ? undefined : dislananlarsiz(g.metin);
+    const metin = yazilan === undefined ? undefined : aihmAdsiz(yazilan);
+    if (basvuru === null && metin === undefined) {
+      if (yalniz) throw new GirdiHatasi(["esas_no: AİHM aramasında başvuru numarası yazın (örn. 61496/08) ya da metin verin"]);
+      return [];
+    }
+    const yokSayilan = [...(g.esas_no !== undefined && basvuru === null ? ["esas_no"] : []), ...(g.karar_no === undefined ? [] : ["karar_no"]), ...(g.daire === undefined ? [] : ["daire"])];
+    return [{ yokSayilan, ...(metin === yazilan ? {} : { notlar: ["aihm: AİHM'in adı yalnız HUDOC'a giden sözde aranmadı"] }), darIfade: true, parametreler: doldur({}, { basvuru: basvuru ?? undefined, metin, tarih_bas: g.tarih_bas, tarih_bit: g.tarih_bit, ...sayfaBoyut(g, 1) }) }];
+  },
+};
+
 /**
  * Parametre eşleyiciler: bir adaptörün gövde biçimi koda aittir (hangi alan neye çevrilir); HANGİ KAYNAĞIN HANGİ DÜZEY/ALAN İÇİN
  * sorgulanacağı ise manifestlerin `kapsam` verisinden okunur. Eşleyicisi olmayan kaynak (mevzuat, RG) karar aramasına katılmaz.
  */
-const ESLEYICILER: Readonly<Record<string, Esleyici>> = { bedesten: BEDESTEN, yargitay: YARGITAY, aym: AYM, uyusmazlik: UYUSMAZLIK };
+const ESLEYICILER: Readonly<Record<string, Esleyici>> = { bedesten: BEDESTEN, yargitay: YARGITAY, aym: AYM, uyusmazlik: UYUSMAZLIK, hudoc: HUDOC };
 
 const alansizMi = (duzey: string): boolean => (ALANSIZ_DUZEYLER as readonly string[]).includes(duzey);
 
@@ -1359,7 +1383,7 @@ export const UYUSMAZLIK_ESLESME_NOTU =
 export const UYUSMAZLIK_AD_NOTU =
   "uyusmazlik: verilen metin özet, olay, gerekçe ve sonuçtur, yalnız bilinen sözcükler gösterilir: […] gizlenen sözdür (ad, yer ya da sözlükte olmayan sözcük). Taraf, vekil, heyet, imza ve karşı oy verilmez; kişi adı burada aranamaz. Arama tam metinde yapılır, sözünüz […] olmuş olabilir; tam metin resmî bağlantıda";
 /** Dışlamayı uygulayamayan canlı kaynaklar. */
-const DISLAMASIZ_KAYNAKLAR = ["aym", "uyusmazlik"];
+const DISLAMASIZ_KAYNAKLAR = ["aym", "uyusmazlik", "hudoc"];
 /** Süzgeci ajan değil kapı kurduysa (`metniSadelestir`) 0 sonuç hiçbir zaman uyarısız dönmez. */
 const suzgecDarNotu = (suzgec: string): string =>
   `sorgu_dar_olabilir: canlı kaynakta sonuç çıkmadı, ama arama metninizden kurulan süzgeçle daraltıldı (${suzgec}; metin: notu); bu «karar yok» demek değildir. Daire ya da mahkeme adını metinden çıkarıp yeniden arayın`;
@@ -1445,7 +1469,7 @@ function alanEleyebilir(p: PlanOgesi, alanlar: readonly string[] | null): boolea
 }
 
 /** Kararın mahkeme düzeyleri. Tabloda olmayan tür yüksek yargı olabilir: "yüksek yargı yok" denmesin diye öyle sayılır. */
-const duzeyleri = (o: Sonuc): readonly string[] => (o.tip !== "karar" ? [] : o.kaynak === "uyusmazlik" ? ["uyusmazlik"] : (TUR_DUZEYLERI[o.tur] ?? ["yuksek_yargi"]));
+const duzeyleri = (o: Sonuc): readonly string[] => (o.tip !== "karar" ? [] : o.kaynak === "uyusmazlik" ? ["uyusmazlik"] : o.kaynak === "hudoc" ? [AIHM_DUZEYI] : (TUR_DUZEYLERI[o.tur] ?? ["yuksek_yargi"]));
 
 /** Yalnız arşivden gelen karar: birleştirmede canlı kopyayla EŞLEŞMEYEN (zarfta `canli` damgası almayan) sonuç. */
 export const yalnizArsivden = (o: Sonuc): boolean => o.tip === "karar" && o.kaynak_kolu !== undefined && o.kaynak_kolu !== null && o.kaynak_kolu !== "canli";
@@ -1573,6 +1597,20 @@ function sonucuAcikla(zarf: Zarf, yon: Yonlendirme, { girdi, suzgec }: { girdi: 
   });
 }
 
+/** AİHM istenen aramanın notları: atıf notu, dil yedeği; plana giremediyse (karışık düzeyde yalnız `esas_no`) nedeni. */
+function aihmAramaNotlari(zarf: Zarf, parcalar: readonly Awaited<ReturnType<typeof parcalariCalistir>>["parcalar"][number][], yon: Yonlendirme, girdi: KararAraGirdisi, m: FederasyonManifestleri): string[] {
+  const parca = yon.plan.find((p) => p.kaynak === "hudoc");
+  if (parca === undefined) return m.kaynaklar["hudoc"]?.durum === "aktif" && girdi.metin === undefined && girdi.nereden !== "arsiv" ? [AIHM_DUZEY_NOTU] : [];
+  const kunyeler = zarf.sonuclar.flatMap((o) => (o.tip === "karar" && o.kaynak === "hudoc" ? [o] : []));
+  const basvuru = parca.parametreler["basvuru"] !== undefined;
+  const yedek = !basvuru && kunyeler.length > 0 && kunyeler.every((k) => k.aihm?.dil !== "TUR");
+  // Metinle aramanın ilk sayfası boşsa iki dil kümesi de sorulmuştur; öbür kaynakların sonucu bunu değiştirmez.
+  const bos = !basvuru && (girdi.sayfa ?? 1) === 1 && parcalar.some((p) => p.kaynak === "hudoc" && p.tamam && p.toplam === 0);
+  const tekrar = !basvuru && kunyeler.some((k) => (k.es_kimlikler?.length ?? 0) > 0);
+  const tavan = basvuru && zarf.uyari.includes("sonuc_tavani_kesildi");
+  return [...(yedek ? [AIHM_YEDEK_NOTU] : []), ...(bos ? [AIHM_BOS_NOTU] : []), ...(tekrar ? [AIHM_TEKRAR_NOTU] : []), ...(tavan ? [AIHM_TAVAN_NOTU] : []), aihmNotu(kunyeler)];
+}
+
 /** Avrupa Birliği Adalet Divanı'nın adları ve dava numarası (`C-311/18`), küçük harfle. */
 const ABAD_RE = /(?<!\p{L})(?:abad|atad|cjeu|ecj)(?!\p{L})|avrupa [^.]{0,25}adalet divan|(?<![\p{L}\d])[ct]-\d{1,4}\/\d{2}(?!\d)/u;
 
@@ -1630,9 +1668,9 @@ export async function federasyonAra(ctx: FederasyonBaglami, g: KararAraGirdisi):
       : [`esas_no: genel kurul esasının ortasındaki daire atıldı, ${girdi.esas_no} arandı${ham.daire === undefined ? "; daire yazılmadığından yalnız Yargıtay arandı, başka dairelerin aynı numaralı kararları da gelebilir: kurulun kararını daire: \"Hukuk Genel Kurulu\" ya da \"Ceza Genel Kurulu\" ile sorun" : ""}`];
   const sade = metniSadelestir(girdi);
   const tam = yonlendirmeDetayi(sade.girdi, ctx.manifestler);
-  // Arşivde Uyuşmazlık Mahkemesi kararı yoktur: yalnız o istendiyse kol çalışmaz.
-  const yalnizUyusmazlik = girdi.bedesten_turler === undefined && girdi.mahkeme_duzeyi?.every((d) => d === "uyusmazlik") === true;
-  const ab = yalnizUyusmazlik ? null : arsivAl(ctx);
+  // Arşivde Uyuşmazlık Mahkemesi ve AİHM kararı yoktur: yalnız onlar istendiyse kol çalışmaz.
+  const arsivsiz = girdi.bedesten_turler === undefined && girdi.mahkeme_duzeyi?.every((d) => d === "uyusmazlik" || d === AIHM_DUZEYI) === true;
+  const ab = arsivsiz ? null : arsivAl(ctx);
   // Arşiv kolu canlı parçalarla eşzamanlıdır ve asla reddedilmez (`arsivKararAra` hatayı değer olarak döner). Yalnız numarası tam yazılmış kararda önce kısaca beklenir (`arsivTekBasinaYeter`).
   const arsivKolu = ab === null ? null : arsivKararAra(ab, tam.arsivGirdisi);
   const butce = ab !== null && tamNumarali(tam.arsivGirdisi) ? yeniButce(ctx) : undefined;
@@ -1665,6 +1703,7 @@ export async function federasyonAra(ctx: FederasyonBaglami, g: KararAraGirdisi):
     zarf.sorgu_yorumu.notlar = await (await import("./karsi-tez/arsiv-sonu")).bosAramaNotlari(ab, arsiv, yon.arsivGirdisi, saatAl(ctx).simdi(), zarf.sorgu_yorumu.notlar);
   // Dolu listeye arşivin eklediği yoksa nerede aradığı da yazılmaz: her konu aramasında yinelenen not okunmaz olur.
   else if (zarf.sonuclar.length >= (girdi.boyut ?? VARSAYILAN_BOYUT) && !zarf.sonuclar.some(yalnizArsivden)) zarf.sorgu_yorumu.notlar = zarf.sorgu_yorumu.notlar.filter((n) => n !== METIN_SICAKTA_NOTU);
+  if (girdi.mahkeme_duzeyi?.includes(AIHM_DUZEYI) && girdi.bedesten_turler === undefined) zarf.sorgu_yorumu.notlar = [...zarf.sorgu_yorumu.notlar, ...aihmAramaNotlari(zarf, parcalar, yon, girdi, ctx.manifestler)];
   if (canliSorulmadi) zarf.sorgu_yorumu.notlar = [CANLI_SORULMADI_NOTU, ...zarf.sorgu_yorumu.notlar.filter((n) => n !== KAYNAKLAR_ARASI_TEKRAR_NOTU && n !== arsivToplamNotu(1))];
   const ogeler = parcalar.flatMap((p) => (p.tamam ? p.ogeler : []));
   // Arşiv-only (canlıda dönmeyen) sonuçlardan, sıcak anahtarı künye kimliğinden FARKLI (türetilen `tr://` adresi) olanların künyesi de önbelleğe girer (sunum alanları atılmış): `karar_getir{kimlik}` bu künyeden sıcak anahtarına
@@ -1695,6 +1734,7 @@ type KimlikAyrisimi =
   | { tur: "kurum"; kimlik: string; hedef: KurumKimligi }
   /** Uyuşmazlık Mahkemesi kararı (`uyusmazlik:<esas yılı>-<esas no>:<karar yılı>-<karar no>`): kimlik kanoniktir. `kararNo: null`: yalnız esası yazılmış, o esasta birden çok karar olabilir. */
   | { tur: "uyusmazlik"; kimlik: string; esasNo: string; kararNo: string | null }
+  | { tur: "hudoc"; kimlik: string; itemid: string }
   /** Arşivin soğuk katmanındaki korpus kararı (`korpus:<kaynak>:<belge_kimligi>`): canlı karşılığı yoktur (yalnız arşivden okunur). */
   | { tur: "korpus"; kimlik: string; corpusId: string };
 
@@ -1708,6 +1748,8 @@ function kvkkAyrisimi(hedef: KvkkKararKimligi): Extract<KimlikAyrisimi, { tur: "
 
 function kimlikAyristir(kimlik: string, manifestler: FederasyonManifestleri): KimlikAyrisimi {
   let m: RegExpExecArray | null;
+  const itemid = aihmKimligi(kimlik);
+  if (itemid !== null) return { tur: "hudoc", kimlik: `hudoc:${itemid}`, itemid };
   if (kimlik.startsWith(`${KVKK_KURUL}:`)) {
     const hedef = kvkkKararKimligiCoz(kimlik);
     if (hedef !== null && hedef.tur !== "yol") return kvkkAyrisimi(hedef);
@@ -1911,12 +1953,29 @@ async function uyusmazlikKunyesi(ctx: FederasyonBaglami, butce: Butce, gidis: Gi
   return { tamam: true, kaynak, belge: null, kunyeler: [kunye, ...oburleri] };
 }
 
-/** Kimlikle metin getirir (a, b, d, f, h, i). Bedesten 404'ünde künyeden Yargıtay'a düşer. `bilinenKunye` varsa önbelleğe bakılmaz. */
+/** (j) AİHM kararı (HUDOC): yalnız canlı; metin alınamazsa bağlantısı verilir, «karar yok» denmez. */
+async function aihmMetniGetir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, itemid: string): Promise<GetirSonucu> {
+  const r = await tekCagri(ctx, butce, "hudoc", "getir", { itemid });
+  kaydet(gidis, "hudoc", r);
+  if (!r.tamam) {
+    if (r.ayrinti !== undefined) notEkle(gidis, ayrintiNotu("hudoc", r.ayrinti));
+    notEkle(gidis, aihmOkunamadiNotu(itemid, r.sebep === "http_404"), aihmNotu([]));
+    return { tamam: false, sebep: r.sebep };
+  }
+  if (r.islem !== "getir") return { tamam: false, sebep: "ayristirma" };
+  const kunye = r.veri.kunye;
+  if (kunye?.tip === "karar" && kunye.aihm?.belge_turu === "hukuki özet") notEkle(gidis, aihmOzetNotu(kunye.aihm.basvuru_nolari[0]));
+  notEkle(gidis, aihmNotu(kunye?.tip === "karar" ? [kunye] : []));
+  return { tamam: true, kaynak: "hudoc", belge: { ...r.veri, ham_b64: null } };
+}
+
+/** Kimlikle metin getirir (a, b, d, f, h, i, j). Bedesten 404'ünde künyeden Yargıtay'a düşer. `bilinenKunye` varsa önbelleğe bakılmaz. */
 async function metinGetir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, ayr: KimlikAyrisimi, bilinenKunye: Sonuc | null): Promise<GetirSonucu> {
   if (ayr.tur === "kvkk") return kvkkMetniGetir(ctx, butce, gidis, ayr, bilinenKunye);
   if (ayr.tur === "kurum") return kurumMetniGetir(ctx, butce, gidis, ayr.hedef);
   if (ayr.tur === "uyusmazlik" && uyusmazlikHali(ctx.manifestler) === "yalniz_kunye") return uyusmazlikKunyesi(ctx, butce, gidis, ayr);
   if (ayr.tur === "korpus") return { tamam: false, sebep: "kaynak_aktif_degil" }; // canlı karşılığı yok; `kararGetir` arşivi önce dener (buraya yalnız doğrudan çağrıda gelinir)
+  if (ayr.tur === "hudoc") return aihmMetniGetir(ctx, butce, gidis, ayr.itemid);
   const [kaynak, govde]: [string, Record<string, unknown>] =
     ayr.tur === "yargitay"
       ? ["yargitay", { uuid: ayr.uuid }]
@@ -2220,7 +2279,7 @@ async function uriIleGetir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, u
 
 /** Arşivin karar kimliği/adresi için bakılacağı kapsam: KVKK ve öbür kurullar, Uyuşmazlık Mahkemesi, Aşama 2 türleri, kanun/RG ve diğer mevzuat adresleri arşiv kararlarına konu değildir (eski yoldan gider). */
 function arsivKapsamindaMi(kimlik: KimlikAyrisimi | null, uriAyr: TrUri | null): boolean {
-  if (kimlik !== null) return kimlik.tur !== "kvkk" && kimlik.tur !== "kurum" && kimlik.tur !== "uyusmazlik";
+  if (kimlik !== null) return kimlik.tur !== "kvkk" && kimlik.tur !== "kurum" && kimlik.tur !== "uyusmazlik" && kimlik.tur !== "hudoc";
   if (uriAyr === null) return false;
   if (uriAyr.tur === "kurul" || uriAyr.tur === "kanun" || uriAyr.tur === "rg") return false;
   return !(ASAMA2_TURLERI as readonly string[]).includes(uriAyr.tur) && !(DIGER_MEVZUAT_TURLERI as readonly string[]).includes(uriAyr.tur);
@@ -2411,12 +2470,15 @@ export async function kvkkKarariGetir(ctx: FederasyonBaglami, hedef: KvkkKararKi
 
 const KURUM_ORNEKLERI: Readonly<Record<ListeKurumu, string>> = {
   reklam: "374",
+  tcmb: "b0123abcd-1111-4222-8333-444444444444",
   rekabet: "26-32-939-397",
   spk: "2026-92",
   rtuk: "2026-45-5",
   tbb: "2026-907",
   hsk: "b300420261636ilke-karari",
   csgb: "2026-2027",
+  btk: "2026-dk-yed-289",
+  sayistay: "k39835",
   cigm: "5-2",
   higm: "2025-1",
   arabuluculuk: "2026",
@@ -2527,6 +2589,10 @@ async function kurumMetniGetir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidi
   if (s.tur === "metin" && ayar.sinif === "genel_emir") notEkle(gidis, ...emirNotlari(s.belge.metin, govdeEksikMi(s.belge)).map((not) => `${kimlik}: ${not}`));
   if (s.tur === "metin" && ayar.sinif === "yonetmelik") notEkle(gidis, `${kimlik}: ${yonetmelikGuncelligi(s.belge.metin, istanbulZamani(saatAl(ctx).simdi()).slice(0, 10))}`, DAMGA_CEKINCESI);
   for (const kopya of merkeziKopyaNotu(ayar, [s.kunye])) notEkle(gidis, kopya);
+  if (kurum === "tcmb" && s.kunye?.tip === "kurum_belgesi" && mulgaMi(s.kunye.baslik)) notEkle(gidis, `${kimlik}: «(Mülga)», yürürlükten kalkmıştır`);
+  const damga = kurum === "tcmb" && s.tur === "metin" ? tcmbDamgaNotu(s.belge.metin) : null;
+  if (damga !== null) notEkle(gidis, `${kimlik}: ${damga}`);
+  if (kurum === "tcmb" && s.tur === "metin") notEkle(gidis, DAMGA_CEKINCESI);
   if (ikiAdliMi(s.kunye)) {
     uyariEkle(gidis, "eslesme_belirsiz");
     notEkle(gidis, `${kimlik}: listede bu bağlantıyı iki ayrı ad taşıyor; hangisinin olduğuna belgeden bakın`);

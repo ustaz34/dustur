@@ -7,7 +7,7 @@
 //
 // Brief'teki 13 test adı birebir kullanılır (`test_…`); ek kenar durumlar ayrı bloklardadır.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
@@ -47,7 +47,7 @@ import type { BekciDurumu } from "../src/bekci";
 import { ayristir } from "../src/tr-uri";
 import { istanbulZamani, type Belge, type CagriSonucu, type Kunye, type MevzuatKunye, type RGKalemi, type Sebep, type Sonuc } from "../src/tipler";
 import { Zarf } from "../src/zarf";
-import { govdesiResimPdf, pdfKur, satirlar } from "./kaynak/pdf-kur";
+import { govdesiResimPdf, JBIG2_RESMI, pdfKur, resimliKarar, satirlar } from "./kaynak/pdf-kur";
 import { bayt, istemciYap, jsonYanit } from "./kaynak/yardimci";
 import aktifJson from "./manifestler/aktif.json";
 
@@ -6211,5 +6211,191 @@ describe("hiçbir liste yanıtı 48.000 karakteri aşmaz; sığmayan sayılır",
     const kalan = Number(/ve (\d+) atıf daha/.exec(not)![1]);
     expect(sayilan.length + kalan).toBe(100 - verilen);
     expect(not).toContain("metnin kalan bölümünü ayrı bir çağrıda gönderin");
+  });
+});
+
+describe("karar_ara: kurum ipucu (tur 36)", () => {
+  const ilkNot = (z: Zarf): string => z.sorgu_yorumu.notlar[0] ?? "";
+  const kur = (): Duzen => {
+    const d = yeniDuzen({ manifestler: manifestler((m) => void ((m.kaynaklar as Record<string, unknown>)["tbb"] = { durum: "aktif" })) });
+    d.bekci.yanit("bedesten", "ara", arama([bedestenKunye("B1")])).yanit("yargitay", "ara", arama([]));
+    return d;
+  };
+
+  test("kurul konusunda notların başındadır", async () => {
+    const z = zarfOku(await kararAra({ metin: "avukatın dosyayı takip etmemesi disiplin" }, kur().ctx));
+    expect(ilkNot(z)).toContain('kurum_karari_ara(kurum:"tbb"');
+  });
+
+  test("olağan yargı konusunda, numarayla aramada ve 2. sayfada yazılmaz", async () => {
+    for (const g of [{ metin: "kira tespit davası" }, { esas_no: "2024/1", metin: "avukat disiplin" }, { metin: "avukat disiplin", sayfa: 2 }]) {
+      const z = zarfOku(await kararAra(g, kur().ctx));
+      expect(z.sorgu_yorumu.notlar.join(" "), JSON.stringify(g)).not.toContain("kurum_karari_ara");
+    }
+  });
+});
+
+// ===========================================================================================================================
+// Resmî Gazete'nin taranmış sayfaları resim olarak (Tur 36)
+// ===========================================================================================================================
+
+describe("mevzuat_getir: gövdesi resim olan Resmî Gazete kalemi", () => {
+  const URI = "tr://rg/2026-12-19/2";
+  const url = "https://www.resmigazete.gov.tr/eskiler/2026/12/20261219-2.pdf";
+  const resimli = async (pdf: Uint8Array): Promise<Belge> => ({ ...(await govdesizBelge("Karar Sayisi: 99999")), ham_b64: Buffer.from(pdf).toString("base64"), ham_sha256: await sha256Hex(pdf) });
+  const kur = (belge: Belge): Duzen => {
+    const d = yeniDuzen();
+    d.bekci.yanit("resmi_gazete", "fihrist", arama([rgKalemi("2026-12-19", 2, { url, resmi_link: url, bicim: "pdf" })])).yanit("resmi_gazete", "kalem_getir", belgeYaniti(belge));
+    return d;
+  };
+  const resimleri = (s: CallToolResult) => s.content.slice(1).map((c) => (c.type === "image" ? c.mimeType : c.type));
+
+  test("yanıta en çok üç resim eklenir; zarf değişmez, base64 ona girmez; not kalanı nasıl isteyeceğini söyler", async () => {
+    const s = await mevzuatGetir({ tr_uri: URI }, kur(await resimli(resimliKarar(Array(5).fill(JBIG2_RESMI)))).ctx);
+    const z = zarfOku(s);
+    expect(resimleri(s)).toEqual(["image/png", "image/png", "image/png"]);
+    expect(JSON.stringify(s.structuredContent)).not.toContain((s.content[1] as { data: string }).data.slice(0, 40));
+    expect([z.durum, z.uyari]).toEqual(["sonuc_var", [GOVDE_RESIM_UYARISI]]);
+    expect(z.sorgu_yorumu.notlar).not.toContain(GOVDE_RESIM_NOTU);
+    const not = z.sorgu_yorumu.notlar.join("\n");
+    expect(not).toContain("3 resim (sayfa 1, 2, 3)");
+    expect(not).toContain("resimden okuduğunuzu söyleyin");
+    expect(not).toContain("resim=4");
+  });
+
+  test("resim alanı kalanını getirir", async () => {
+    const s = await mevzuatGetir({ tr_uri: URI, resim: 4 }, kur(await resimli(resimliKarar(Array(5).fill(JBIG2_RESMI)))).ctx);
+    expect(resimleri(s)).toEqual(["image/png", "image/png"]);
+    expect(zarfOku(s).sorgu_yorumu.notlar.join("\n")).not.toContain("resim=");
+  });
+
+  test("resim alanı yalnız Resmî Gazete kaleminde geçerlidir", async () => {
+    const d = yeniDuzen();
+    expect(hataMetni(await mevzuatGetir({ mevzuat_no: "6698", resim: 2 }, d.ctx))).toContain("resim: yalnız Resmî Gazete");
+    expect(d.bekci.cagrilar).toEqual([]);
+  });
+
+  test("tr:// kaynağı ve skeleton resim eklemez; bugünkü not kalır", async () => {
+    const belge = await resimli(resimliKarar([JBIG2_RESMI]));
+    expect((await trKaynaginiOku(URI, kur(belge).ctx)).sorgu_yorumu.notlar).toContain(GOVDE_RESIM_NOTU);
+    const s = await mevzuatGetir({ tr_uri: URI, depth: "skeleton" }, kur(belge).ctx);
+    expect(resimleri(s)).toEqual([]);
+    expect(zarfOku(s).sorgu_yorumu.notlar).toContain(GOVDE_RESIM_NOTU);
+  });
+
+  test("resim çıkarılamazsa metin yanıtı düşmez, neden söylenir ve günlüğe yalnız sabit kod yazılır", async () => {
+    for (const [belge, neden] of [[await govdesizBelge("Karar Sayisi: 99999"), "resim çıkarılamadı (resim_hatasi)"], [{ ...(await govdesizBelge("Karar Sayisi: 99999")), ham_b64: null }, "2 MB'tan büyük"]] as const) {
+      errSpy.mockClear();
+      const s = await mevzuatGetir({ tr_uri: URI }, kur(belge).ctx);
+      expect(resimleri(s)).toEqual([]);
+      const notlar = zarfOku(s).sorgu_yorumu.notlar;
+      expect(notlar).toContain(GOVDE_RESIM_NOTU);
+      expect(notlar.join()).toContain(neden);
+      const gunluk = errSpy.mock.calls.map((c) => String(c[0])).filter((c) => c.includes("resim_hatasi"));
+      expect(gunluk.length).toBe(belge.ham_b64 === null ? 0 : 1);
+      for (const satir of gunluk) expect(Object.keys(JSON.parse(satir)).sort()).toEqual(["olay", "zaman"]);
+    }
+  });
+
+  test("araç bütçesi bittiyse resme girişilmez ve söylenir", async () => {
+    const d = kur(await resimli(resimliKarar([JBIG2_RESMI])));
+    d.ctx.sonAn = d.saat.now + 1_000;
+    const s = await mevzuatGetir({ tr_uri: URI }, d.ctx);
+    expect(resimleri(s)).toEqual([]);
+    expect(zarfOku(s).sorgu_yorumu.notlar.join()).toContain("süre yetmedi");
+  });
+
+  test("metin katmanı olmayan kalem resimle gelir, yer tutucu metin arşive yazılmaz", async () => {
+    const d = kur(await resimli(resimliKarar([JBIG2_RESMI])).then((b) => ({ ...b, metin: "[Metin katmanı yok: sayfalar resimdir]" })));
+    const s = await mevzuatGetir({ tr_uri: URI }, d.ctx);
+    expect(resimleri(s)).toEqual(["image/png"]);
+    await d.arkaPlanBitti();
+    expect(d.r2.yazilanlar.size).toBe(0);
+  });
+
+  test("başka kaynağın resimli belgesi resim vermez (ad gizlenemez): resim yalnız Resmî Gazete okuyucusundadır", async () => {
+    const d = yeniDuzen();
+    const belge = await resimli(resimliKarar([JBIG2_RESMI]));
+    d.bekci.yanit("bedesten", "ara", arama([bedestenKunye("1")])).yanit("bedesten", "getir", belgeYaniti(belge));
+    const s = await kararGetirAraci({ kimlik: "bedesten:1", depth: "full" }, d.ctx);
+    expect(s.content.map((c) => c.type)).toEqual(["text"]);
+    const kok = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
+    const kullanan = (readdirSync(kok, { recursive: true }) as string[]).filter((f) => f.endsWith(".ts") && readFileSync(join(kok, f), "utf-8").includes("resimModulu"));
+    expect(kullanan.map((f) => f.replaceAll("\\", "/")).sort()).toEqual(["araclar/resmi-gazete.ts", "resim-yukle.ts"]);
+  });
+});
+
+describe("Resmî Gazete kaleminin ekleri", () => {
+  const URI = "tr://rg/2026-12-19/2";
+  const HTM = "https://www.resmigazete.gov.tr/eskiler/2026/12/20261219-2.htm";
+  const SAYFA =
+    '<link rel="File-List" href="20261219-2_dosyalar/filelist.xml"><link href="Sablon_dosyalar/themedata.thmx"><p>T.C. RESMÎ GAZETE sentetik tebliğ</p><p><a href="20261219-2-1.pdf">Eki için tıklayınız.</a></p>' +
+    '<a href="20261219-3-1.pdf">başka kalemin eki</a><a href="https://kotu.example/eskiler/2026/12/20261219-2-2.pdf">dış</a><a href="../11/20261219-2-3.pdf">başka klasör</a>';
+  const sayfaBelgesi = async (html: string): Promise<Belge> => ({ ...(await belgeUret("T.C. RESMÎ GAZETE sentetik tebliğ. Eki için tıklayınız.")), ham_b64: Buffer.from(html, "latin1").toString("base64") });
+  const fihristli = (d: Duzen, getir: (url: string) => CagriSonucu): Duzen => {
+    d.bekci.yanit("resmi_gazete", "fihrist", arama([rgKalemi("2026-12-19", 2)])).yanit("resmi_gazete", "kalem_getir", ((istek: CagriIstegi) => getir((istek.govde as { url: string }).url)) as never);
+    return d;
+  };
+  const adresler = (d: Duzen): string[] => d.bekci.kaynaga("resmi_gazete", "kalem_getir").map((c) => (c.govde as { url: string }).url);
+
+  test("not ekin adresini söyler; Word artığı, başka kalem, dış site ve başka klasör ek sayılmaz", async () => {
+    const belge = await sayfaBelgesi(SAYFA);
+    const d = fihristli(yeniDuzen(), () => belgeYaniti(belge));
+    const z = zarfOku(await mevzuatGetir({ tr_uri: URI }, d.ctx));
+    expect(z.sorgu_yorumu.notlar).toContain(`ekler: ${URI}/ek1 (PDF); mevzuat_getir(tr_uri) ile açılır`);
+  });
+
+  test("ek önbellekteki künyeyle tek istekte açılır; künyesi kalemindir ve ek olduğunu söyler; arşive ayrı yazılmaz", async () => {
+    const d = yeniDuzen();
+    await kunyeKaydet(d.ctx.env, [rgKalemi("2026-12-19", 2)]);
+    const ek = { ...(await belgeUret("Sentetik ücret çizelgesi.")), mime: "application/pdf" };
+    fihristli(d, () => belgeYaniti(ek));
+    const z = zarfOku(await mevzuatGetir({ tr_uri: `${URI}/ek1` }, d.ctx));
+    expect([z.durum, z.belgeler[0]!.metin]).toEqual(["sonuc_var", "Sentetik ücret çizelgesi."]);
+    expect(d.bekci.sira).toEqual(["resmi_gazete/kalem_getir"]);
+    expect(adresler(d)).toEqual([HTM.replace(".htm", "-1.pdf")]);
+    expect(z.belgeler[0]!.kunye).toMatchObject({ kimlik: "rg:20261219-2", baslik: "Kalem 2 (ek 1: bu kalemin eki)", resmi_link: HTM.replace(".htm", "-1.pdf"), tr_uri: `${URI}/ek1` });
+    await d.arkaPlanBitti();
+    expect(d.r2.yazilanlar.size).toBe(0);
+  });
+
+  test("PDF yoksa (404) aynı adın HTM'i açılır; ikisi de yoksa sonuç yok", async () => {
+    const ek = await belgeUret("Sentetik HTM ek.");
+    const d = fihristli(yeniDuzen(), (url) => (url.endsWith(".pdf") ? hata("http_404") : belgeYaniti(ek)));
+    const z = await trKaynaginiOku(`${URI}/ek2`, d.ctx);
+    expect([z.durum, z.belgeler[0]!.metin]).toEqual(["sonuc_var", "Sentetik HTM ek."]);
+    expect(adresler(d)).toEqual([HTM.replace(".htm", "-2.pdf"), HTM.replace(".htm", "-2.htm")]);
+    expect(z.belgeler[0]!.kunye).toMatchObject({ resmi_link: HTM.replace(".htm", "-2.htm") });
+
+    const yok = await trKaynaginiOku(`${URI}/ek3`, fihristli(yeniDuzen(), () => hata("http_404")).ctx);
+    expect([yok.durum, yok.belgeler]).toEqual(["sonuc_yok", []]);
+    expect(yok.sorgu_yorumu.notlar).toContain("bu kalemde ek 3 bulunamadı (PDF ve HTM 404); eklerin adresleri kalem metninin notundadır");
+  });
+
+  test("uzun ek bölüm bölüm okunur ve bölüm adresi eki taşır", async () => {
+    const uzun = await belgeUret(Array.from({ length: 2000 }, (_, i) => `${i}. satır sentetik çizelge`).join("\n"));
+    const d = fihristli(yeniDuzen(), () => belgeYaniti(uzun));
+    const z = zarfOku(await mevzuatGetir({ tr_uri: `${URI}/ek1`, max_tokens: 2000 }, d.ctx));
+    expect((z.belgeler[0]!.kunye as RGKalemi).sonraki_bolum).toBe(`${URI}/ek1/b2`);
+    expect(zarfOku(await mevzuatGetir({ tr_uri: `${URI}/ek1/b2`, max_tokens: 2000 }, d.ctx)).durum).toBe("sonuc_var");
+  });
+
+  test("taranmış ekin sayfaları resim olarak gelir", async () => {
+    const belge: Belge = { ...(await govdesizBelge("[Metin katmanı yok: sayfalar resimdir]")), ham_b64: Buffer.from(resimliKarar([JBIG2_RESMI])).toString("base64") };
+    const s = await mevzuatGetir({ tr_uri: `${URI}/ek1` }, fihristli(yeniDuzen(), () => belgeYaniti(belge)).ctx);
+    expect(s.content.map((c) => c.type)).toEqual(["text", "image"]);
+  });
+
+  test("Bedesten kopyası «Eki için tıklayınız» ile bitiyorsa not Resmî Gazete'ye yönlendirir", async () => {
+    const getir = async (metin: string, rg_tarihi: string | null): Promise<string[]> => {
+      const d = yeniDuzen();
+      mevzuatDuzeni(d, { kunye: { ...KUNYE_6698, rg_tarihi } });
+      d.bekci.yanit("bedesten", "mevzuat_metni", belgeYaniti(await belgeUret(metin)));
+      return zarfOku(await mevzuatGetir({ mevzuat_no: "6698", depth: "full" }, d.ctx)).sorgu_yorumu.notlar;
+    };
+    const not = 'ek bu kopyada yok; resmi_gazete_ara(tarih:"2016-04-07") ile Resmî Gazete kalemini açın';
+    expect(await getir("MADDE 1- (1) Ücretler ektedir.\n\nEki için tıklayınız.\n", "2016-04-07")).toContain(not);
+    expect(await getir("Eki için tıklayınız.\nMADDE 1- (1) Sonra metin sürüyor.", "2016-04-07")).not.toContain(not);
+    expect((await getir("Eki için tıklayınız", null)).join()).not.toContain("ek bu kopyada yok");
   });
 });

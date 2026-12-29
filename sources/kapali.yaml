@@ -9,11 +9,6 @@ kapali:
     sebep: izin_bekliyor
     gerekce: "robots Disallow: / (ölçüldü)"
     resmi_sayfa: "https://www.gib.gov.tr"
-  - kimlik: btk
-    ad: BTK kararları
-    sebep: izin_bekliyor
-    gerekce: "robots /api/ yasak (ölçüldü)"
-    resmi_sayfa: "https://www.btk.gov.tr"
   - kimlik: kik
     ad: KİK / EKAP
     sebep: kaynak_aktif_degil

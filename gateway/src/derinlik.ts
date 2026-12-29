@@ -198,7 +198,7 @@ function kunyeSatiri(k: Sonuc | null): string {
   switch (k.tip) {
     case "karar": {
       const parcalar = [tekSatir([k.mahkeme, k.daire ?? ""].join(" "))];
-      if (tekSatir(k.esas_no) !== "") parcalar.push(`E. ${tekSatir(k.esas_no)}`); // esas numarası olmayan kurul kararlarında (KVKK: `esas_no: ""`) "E. " satırı yazılmaz
+      if (tekSatir(k.esas_no) !== "") parcalar.push(`${k.kaynak === "hudoc" ? "B. No" : "E."} ${tekSatir(k.esas_no)}`); // esas numarası olmayan kurul kararlarında (KVKK: `esas_no: ""`) "E. " satırı yazılmaz
       if (k.karar_no !== null) parcalar.push(`K. ${tekSatir(k.karar_no)}`);
       if (k.karar_tarihi !== null) parcalar.push(`T. ${k.karar_tarihi}`);
       return `Künye: ${parcalar.join(", ")} [${tekSatir(adres(k))}]`;

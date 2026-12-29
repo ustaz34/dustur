@@ -15,7 +15,7 @@ type Manifest = { durum: string; kanarya: Kanarya };
 const kaynaklar = manifestler.kaynaklar as unknown as Record<string, Manifest>;
 const TUM_ADAYLAR = new Set<string>(Object.values(KUNYE_ADAYLARI).flat());
 const AKTIFLER = Object.entries(kaynaklar).filter(([, m]) => m.durum === "aktif");
-const ADAPTORLU = ["ab_baskanligi", "arabuluculuk", "aym", "bedesten", "bilirkisilik", "cellar", "cigm", "clout", "csgb", "cte_istatistik", "disisleri_arsiv", "giresunvalilik", "hcch", "untc", "higm", "hsk", "kvkk", "mersinvalilik", "mevzuat_gov", "rekabet", "reklam", "resmi_gazete", "rtuk", "sanliurfavalilik", "spk", "tbb", "tbmm", "uyusmazlik", "yuksekogretim", "tihek", "kgk", "bedk", "bursabelediye", "kayseribelediye", "gaziantepbelediye", "denizlibelediye"];
+const ADAPTORLU = ["ab_baskanligi", "arabuluculuk", "aym", "bedesten", "bilirkisilik", "cellar", "cigm", "clout", "csgb", "cte_istatistik", "disisleri_arsiv", "giresunvalilik", "hcch", "untc", "higm", "hsk", "kvkk", "mersinvalilik", "mevzuat_gov", "rekabet", "reklam", "resmi_gazete", "rtuk", "sanliurfavalilik", "spk", "tbb", "tbmm", "uyusmazlik", "yuksekogretim", "tihek", "kgk", "bedk", "bursabelediye", "kayseribelediye", "gaziantepbelediye", "denizlibelediye", "btk", "sayistay"];
 
 describe("aday alanlar", () => {
   test.each(Object.keys(KUNYE_ADAYLARI) as KunyeTipi[])("%s künyesinin aday alanları şemada vardır (şema alanı yeniden adlandırılırsa test kırılır)", (tip) => {

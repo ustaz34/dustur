@@ -58,6 +58,12 @@ function hata(kod, ayrinti = null) {
   return { durum: h.durum, tur: /** @type {const} */ ("json"), govde: h.govde };
 }
 
+/** Container'ın çalıştığı yer: Cloudflare'in verdiği ortam değişkenlerinin kısa kodları (IP biçimli ya da uzun değer alınmaz). */
+function konumKodu(ortam) {
+  const parcalar = [ortam.CLOUDFLARE_LOCATION, ortam.CLOUDFLARE_REGION, ortam.CLOUDFLARE_COUNTRY_A2].filter((d) => d !== undefined && /^[A-Za-z0-9_-]{1,16}$/.test(d));
+  return parcalar.length === 0 ? null : parcalar.join("/");
+}
+
 /** Günlüğe yalnız ana makine girer (yol ve sorgu girmez). */
 function ana(url) {
   try {
@@ -107,6 +113,7 @@ export function baslat(ortam = process.env, secenek = {}) {
   const tasima = secenek.tasima ?? httpsTasima({ ca, istekFn: secenek.istekFn });
   const gunluk = secenek.gunluk ?? ((/** @type {Record<string, unknown>} */ satir) => console.log(JSON.stringify({ zaman: new Date().toISOString(), ...satir })));
 
+  const konum = konumKodu(ortam);
   let sirada = 0;
   let onceki = Promise.resolve();
   const sunucu = http.createServer((istek, yanit) => {
@@ -117,6 +124,8 @@ export function baslat(ortam = process.env, secenek = {}) {
       yanit.writeHead(s.durum, {
         "content-type": s.tur === "json" ? "application/json; charset=utf-8" : "text/plain; charset=utf-8",
         "cache-control": "no-store",
+        // Yalnız hata yanıtında: köprü Worker'ının günlük satırı için (../src/index.ts).
+        ...(s.durum !== 200 && konum !== null ? { "x-kopru-konum": konum } : {}),
         ...(kapat ? { connection: "close" } : {}),
       });
       yanit.end(s.tur === "json" ? JSON.stringify(s.govde) : String(s.govde));

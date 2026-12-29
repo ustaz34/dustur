@@ -122,7 +122,7 @@ describe("aramaCoz", () => {
     expect(ihtiyaci("kurum_karari_ara", { kurum: "kvkk" })).toEqual({ toplam: 1, karar: 0, kovalar: ["kvkk"] });
     expect(ihtiyaci("kurum_karari_ara", { kurum: "kvkk", sorgu: "işyerinde kamera kaydı açık rıza" })).toEqual({ toplam: 3, karar: 0, kovalar: ["kvkk"] });
     expect(ihtiyaci("kurum_karari_ara", { kurum: "kvkk", sorgu: "işyerinde kamera kaydı açık rıza", sayfa: 2 })).toEqual({ toplam: 1, karar: 0, kovalar: ["kvkk"] });
-    expect(ihtiyaci("kurum_karari_ara", { kurum: "btk", sorgu: "işyerinde kamera kaydı açık rıza" })).toEqual({ toplam: 0, karar: 0, kovalar: [] }); // kapalı kuruma istek gitmez
+    expect(ihtiyaci("kurum_karari_ara", { kurum: "gib", sorgu: "işyerinde kamera kaydı açık rıza" })).toEqual({ toplam: 0, karar: 0, kovalar: [] }); // kapalı kuruma istek gitmez
   });
 
   test("okuma_ihtiyaci_arsive_bakan_aramada", () => {
@@ -281,4 +281,13 @@ describe("kalanlariKur", () => {
     }
     expect(Math.min(buyuk, atifKalan, aramaOlan)).toBeGreaterThan(10); // üç yol da denendi
   });
+});
+
+test("bitişik arayan liste kurumunda kısa sözlerin isteği de ayrılır (yalnız 1. sayfa)", () => {
+  const pay = (girdi: Record<string, unknown>): number => cozulen(aramaCoz("kurum_karari_ara", girdi, manifestler)).ihtiyac.toplam;
+  expect(pay({ kurum: "tihek", sorgu: "engellilik işe alım" })).toBe(3); // başlık araması yok
+  expect(pay({ kurum: "rtuk", sorgu: "mozaiklenmeden çocuk" })).toBe(4);
+  expect(pay({ kurum: "tihek", sorgu: "engellilik işe alım", sayfa: 2 })).toBe(2);
+  expect(pay({ kurum: "tihek", sorgu: "engellilik" })).toBe(2);
+  expect(pay({ kurum: "tbb", sorgu: "avukat dosya takibi" })).toBe(2);
 });

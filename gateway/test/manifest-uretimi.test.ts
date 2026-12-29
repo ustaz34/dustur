@@ -27,13 +27,16 @@ const ALT_SUREC_ZAMAN_ASIMI_MS = 50_000;
 /** Etkin kaynakların tek listesi; Python politika testi de onu okur. Kaynak açılırken ya da kapatılırken manifestin `durum` satırıyla birlikte orada bir satır değişir. */
 const ETKIN: string[] = JSON.parse(readFileSync(join(GATEWAY, "test", "etkin-kaynaklar.json"), "utf-8"));
 const KAYNAK_KIMLIKLERI = [
-  ...["ab_baskanligi", "arabuluculuk", "aym", "bedesten", "bilirkisilik", "cellar", "cigm", "csgb", "cte_istatistik", "disisleri_arsiv", "hcch", "higm", "hsk", "izmir_acik_veri", "kvkk", "mevzuat_gov", "tbmm"],
+  ...["ab_baskanligi", "arabuluculuk", "aym", "bedesten", "bilirkisilik", "cellar", "cigm", "csgb", "cte_istatistik", "disisleri_arsiv", "hcch", "higm", "hsk", "izmir_acik_veri", "kvkk", "mevzuat_gov", "tbmm", "tcmb"],
   ...["rekabet", "reklam", "resmi_gazete", "rtuk", "spk", "tbb", "untc", "uyusmazlik", "yargitay", "yuksekogretim"],
   ...["giresunvalilik", "mersinvalilik", "sanliurfavalilik"],
   "clout",
   ...["bursabelediye", "denizlibelediye", "gaziantepbelediye", "kayseribelediye"],
   ...["adana_bam", "ankara_bam", "ankara_bim", "ankara_meclis", "erzurum_bam"],
   ...["tihek", "kgk", "bedk"],
+  "hudoc",
+  "btk",
+  "sayistay",
 ].sort();
 /** Tur 17: listesi okunan dokuz kurum (Uyuşmazlık Mahkemesi'nin kendi uyarlayıcısı vardır). */
 const IKINCI_DILIM = ["arabuluculuk", "bilirkisilik", "cigm", "csgb", "higm", "hsk", "rtuk", "tbb", "yuksekogretim"];
@@ -44,7 +47,7 @@ const BELEDIYELER = ["bursabelediye", "denizlibelediye", "gaziantepbelediye", "k
 /** Tur 18, 2(b): kurumlar ve kovaları. */
 const IKI_B: Record<string, string> = { tihek: "tihek", kgk: "kgk", bedk: "adalet_gm" };
 /** Liste sayfası okunan kurumlar (Tur 13, 17 ve 18): `genel_adaptor` ayarı taşır, ham kopya tutulmaz. */
-const LISTE_KURULLARI = ["rekabet", "reklam", "spk", ...IKINCI_DILIM, ...VALILIKLER, ...BELEDIYELER, ...Object.keys(IKI_B)];
+const LISTE_KURULLARI = ["rekabet", "reklam", "spk", ...IKINCI_DILIM, ...VALILIKLER, ...BELEDIYELER, ...Object.keys(IKI_B), "btk", "sayistay", "tcmb"];
 /** Tur 18: kanun ve karar olmayan resmî veri (`veri` bloğu), liste okuyanlar. */
 const MAHKEME_RAPORLARI = ["adana_bam", "ankara_bam", "ankara_bim", "erzurum_bam"];
 const VERI_LISTELERI = ["ab_baskanligi", "ankara_meclis", "cte_istatistik", "disisleri_arsiv", ...MAHKEME_RAPORLARI];
@@ -128,7 +131,7 @@ describe("manifest üretimi", { timeout: ALT_SUREC_TEST_ZAMAN_ASIMI_MS }, () => 
       expect(m.kimlik).toBe(kimlik);
       // varsayılanlar yaml'da açık yazılıdır: kapı varsayılan uygulamak zorunda kalmaz
       expect(m.devre_kesici_sn).toBe(m.kova === "cumhurbaskanligi" ? 1800 : 120); // ortak kova: engelden sonra yarım saat
-      expect(m.ham_saklama).toBe(!["kvkk", "uyusmazlik", ...LISTE_KURULLARI, ...VERI_KAYNAKLARI].includes(kimlik)); // uyusmazlik: ham bayt kişi adı taşıyabilir; kvkk: FSEK m.31 soruları açık, ham kopya tutulmaz (sources/kvkk.yaml)
+      expect(m.ham_saklama).toBe(!["kvkk", "uyusmazlik", "hudoc", ...LISTE_KURULLARI, ...VERI_KAYNAKLARI].includes(kimlik)); // uyusmazlik: ham bayt kişi adı taşıyabilir; kvkk: FSEK m.31 soruları açık, ham kopya tutulmaz (sources/kvkk.yaml)
       expect(m.genel_adaptor?.tur, kimlik).toBe([...LISTE_KURULLARI, ...VERI_LISTELERI].includes(kimlik) ? "liste_belge" : undefined);
       expect(m.genel_adaptor?.tip === "resmi_veri", kimlik).toBe(VERI_LISTELERI.includes(kimlik));
       expect(m.metin ?? null, kimlik).toBe(null); // metni `genel_adaptor.metin` kapatır
@@ -139,7 +142,6 @@ describe("manifest üretimi", { timeout: ALT_SUREC_TEST_ZAMAN_ASIMI_MS }, () => 
     }
     expect(uretilen.kapali.map((k: Json) => k.kimlik)).toEqual([
       "gib",
-      "btk",
       "kik",
       "ttsg",
       "mersis",
@@ -191,7 +193,7 @@ describe("manifest üretimi", { timeout: ALT_SUREC_TEST_ZAMAN_ASIMI_MS }, () => 
       tbmm: ["tbmm", 1, 5, 1],
       izmir_acik_veri: ["izmir_acik_veri", 1, 10, 1],
       untc: ["untc", 1, 10, 1], // robots.txt: Crawl-delay 2; sayfa 3,4 MB
-      ...Object.fromEntries(["csgb", "hsk", "rtuk", "tbb", "uyusmazlik", "yuksekogretim", ...VALILIKLER, ...BELEDIYELER].map((k) => [k, [k, 1, 5, 1]])),
+      ...Object.fromEntries(["btk", "csgb", "hsk", "hudoc", "rtuk", "tbb", "uyusmazlik", "yuksekogretim", "sayistay", "tcmb", ...VALILIKLER, ...BELEDIYELER].map((k) => [k, [k, 1, 5, 1]])),
       ...Object.fromEntries(Object.entries(IKI_B).map(([k, kova]) => [k, [kova, 1, 5, 1]])),
     };
     expect(Object.keys(beklenen).sort()).toEqual(KAYNAK_KIMLIKLERI);

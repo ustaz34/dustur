@@ -21,7 +21,7 @@ describe("desteklenmeyenAtiflar", () => {
     ["Uyuşmazlık Mahkemesi 2020/15 E., 2020/20 K.", { uyusmazlik: 1 }],
     ["Ankara Bölge Adliye Mahkemesi 3. Hukuk Dairesi 2021/100 E., 2022/200 K.", { istinaf: 1 }],
     ["İstanbul BAM 12. HD, 2021/100 E.", { istinaf: 1 }],
-    ["Sayıştay Temyiz Kurulunun 2020/33 sayılı kararı", { sayistay: 1 }],
+    ["Sayıştay Temyiz Kurulunun 2020/33 sayılı kararı", { sayistay_kurul: 1 }],
     ["2019/5 sayılı Cumhurbaşkanlığı Genelgesi", { genelge: 1 }],
     ["Adalet Bakanlığının 154/1 sayılı Genelgesi", { genelge: 1 }],
     // I2: kurumların kendi numara biçimi
@@ -194,5 +194,13 @@ describe("desteklenmeyenAtiflar", () => {
       desteklenmeyenAtiflar(metin);
       expect(performance.now() - once).toBeLessThan(2_000);
     }
+  });
+});
+
+describe("AİHM atfında hangi araç", () => {
+  const d = desteklenmeyenAtiflar("AİHM, Başvuru no: 1111/11 sayılı kararında ihlal buldu.");
+  test("kaynak açıkken karar_ara, kapalıyken HUDOC", () => {
+    expect(desteklenmeyenNotu(d, true, new Set(), true)).toContain('karar_ara, mahkeme_duzeyi: ["aihm"]');
+    expect(desteklenmeyenNotu(d, true, new Set(), false)).toContain("bu araçlarda yok, HUDOC'tan denetleyin");
   });
 });
