@@ -830,7 +830,7 @@ K2'nin etkin olmayan iki kaynağı, K3'ün arıza vakaları ve K6 kanıtlanmadan
 
 ## 7. Lisans
 
-Bu deponun kodu ve belgeleri **PolyForm Noncommercial 1.0.0** lisansıyla sunulur (`LICENSE`; kullanıcı kararı 29 Aralık 2026): ücretsizdir, ticari kullanımı yasaktır. Önceki sürümler MIT Lisansı ile yayımlanmıştı; o kopyalar için verilmiş izin geri alınmaz, yeni lisans bu değişiklikten sonraki sürümler içindir. Lisans kaynak sitelerden okunan belgeleri ve veri setlerini kapsamaz. Üçüncü taraf bileşenler ve veri setleri için `THIRD-PARTY.md`'ye bakın.
+Bu deponun kodu ve belgeleri **PolyForm Noncommercial 1.0.0 ya da PolyForm Internal Use 1.0.0** lisansıyla sunulur (`LICENSE`; kullanıcı kararı 29 Aralık 2026): ücretsizdir; ticari olmayan her kullanım ve kendi işinde araç olarak kullanmak serbesttir, satmak ve ticari bir ürüne ya da hizmete gömmek yasaktır. Önceki sürümler MIT Lisansı ile yayımlanmıştı; o kopyalar için verilmiş izin geri alınmaz, yeni lisans bu değişiklikten sonraki sürümler içindir. Lisans kaynak sitelerden okunan belgeleri ve veri setlerini kapsamaz. Üçüncü taraf bileşenler ve veri setleri için `THIRD-PARTY.md`'ye bakın.
 
 ## 8. Depo koruması ve ilk CI koşusu
 

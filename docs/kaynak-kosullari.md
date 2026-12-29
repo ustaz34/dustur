@@ -1,6 +1,6 @@
 # Kaynak koşulları: kurmadan önce okuyun
 
-Bu deponun lisansı (PolyForm Noncommercial 1.0.0; ticari kullanım yasak) yalnız kodu ve belgeleri kapsar. Kapının okuduğu siteler kendi koşullarına tabidir ve o koşullara uymak **kurulumu yapan kişinin** sorumluluğudur.
+Bu deponun lisansı ([`LICENSE`](../LICENSE)) yalnız kodu ve belgeleri kapsar. Kapının okuduğu siteler kendi koşullarına tabidir ve o koşullara uymak **kurulumu yapan kişinin** sorumluluğudur.
 
 Kaynakları açma kararını bu projenin ilk kurulum sahibi, yalnız kendi kullanımı için verdi. Kararlar ve gerekçeleri [`docs/izinler/`](izinler/) altındadır; oradaki «kullanıcı» o kişidir. **O kararlar size izin vermez.** Kurumların izni değildir, hukuki görüş de değildir; hiçbirini bir hukukçu incelemedi. Kendi kurulumunuz için siz okur, siz karar verirsiniz.
 

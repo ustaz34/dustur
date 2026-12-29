@@ -327,7 +327,7 @@ Ayrıntı ve öteki bilinen sınırlamalar: [`docs/yayin-notlari.md`](docs/yayin
 ## Ne değildir
 
 - Avukat ya da hukuk bürosu arayüzü, dilekçe üretimi, müvekkil yönetimi **değildir**; kullanıcıları geliştiriciler ve ajanlardır.
-- **Satılan bir ürün değildir, satılamaz da.** Kodu herkese açıktır, ticari kullanımı yasaktır ([Lisans](#lisans)); herkes kendi hesabına, kendi kullanımı için kurar. Bazı kaynakların koşulları da yalnız kişisel kullanıma izin verir ([`docs/kaynak-kosullari.md`](docs/kaynak-kosullari.md)).
+- **Satılan bir ürün değildir, satılamaz da.** Kodu herkese açıktır; satmak ve bir ürüne gömmek yasaktır ([Lisans](#lisans)); herkes kendi hesabına, kendi kullanımı için kurar. Bazı kaynakların koşulları da yalnız kişisel kullanıma izin verir ([`docs/kaynak-kosullari.md`](docs/kaynak-kosullari.md)).
 - **Hukuki görüş değildir.** Uyum katmanı «uygundur» ya da «yükümlülük yok» demez; yalnız kaynaklı kuralları ve kalan belirsizlikleri listeler.
 - **Hukukçu onaylı değildir.** Kural kataloğundaki kuralların hiçbirini bir hukukçu onaylamamıştır ve ileride onaylanması öngörülmüyor; en üst düzey «ajan incelemeli»dir (kaynak doğrulanmış, bağımsız bir inceleme ajanı sınamış) ve yanıtlar bunu açıkça söyler. İçtihat eğilimi gibi içerik yalnız kararlardan sayılı ve kaynaklı iddialarla sınırlıdır.
 
@@ -406,9 +406,12 @@ Düstur, Türkiye'de kanunların resmî olarak toplandığı külliyatın adıd�
 
 ## Lisans
 
-Kod ve belgeler [PolyForm Noncommercial 1.0.0](LICENSE) lisansıyla sunulur: **ücretsizdir, ticari kullanımı yasaktır.** Kısaca (bağlayıcı olan `LICENSE` metnidir):
+**Ücretsizdir; kendi işinizde kullanabilirsiniz, satamazsınız ve ürününüze gömemezsiniz.** Kod ve belgeler iki lisansla sunulur, size uyanı seçersiniz: PolyForm Noncommercial 1.0.0 ya da PolyForm Internal Use 1.0.0. Kısaca (bağlayıcı olan [`LICENSE`](LICENSE) metnidir):
 
-- **Serbest:** kişisel kullanım, öğrenme, araştırma, hobi projesi; hayır kurumlarının, eğitim kurumlarının ve kamu kurumlarının kullanımı. Bu amaçlarla kodu değiştirebilir ve paylaşabilirsiniz; lisans metni ile `Required Notice` satırı kopyada kalır.
-- **Yasak:** satmak, ücretli bir ürüne ya da hizmete koymak, ticari bir işte kullanmak. Bunun için depo sahibinden ayrıca yazılı izin gerekir.
+- **Ticari olmayan her kullanım serbest:** kişisel kullanım, öğrenme, araştırma, hobi projesi; hayır, eğitim ve kamu kurumları. Kodu değiştirebilir ve paylaşabilirsiniz; lisans metni ile `Required Notice` satırı kopyada kalır.
+- **Kendi işinizde araç olarak kullanmak serbest:** avukat kendi bürosunda, geliştirici ticari de olsa kendi projesini geliştirirken kullanabilir. Bu durumda Düstur'un kopyasını başkasına dağıtamazsınız.
+- **Projenizde kalabilenler:** Düstur'un verdiği yanıtlar ve takip için projenize koyduğu dosyalar.
+- **Yasak:** satmak, ticari bir ürüne ya da hizmete gömmek, ticari bir ürün ya da hizmet olarak sunmak. Bunun için depo sahibinden ayrıca yazılı izin gerekir.
+- **Kaynakların kendi koşulları ayrıdır:** bazıları yalnız kişisel kullanıma izin verir. İşinizde kullanacaksanız önce [`docs/kaynak-kosullari.md`](docs/kaynak-kosullari.md) dosyasını okuyun.
 
-Bu lisans yalnız bu deponun içeriğini kapsar; kaynak sitelerden okunan belgeler ve veri setleri kendi koşullarına tabidir ([`docs/kaynak-kosullari.md`](docs/kaynak-kosullari.md)). Üçüncü taraf bileşenlerin ve verilerin lisansları ve köken kayıtları [`THIRD-PARTY.md`](THIRD-PARTY.md) içindedir.
+Bu lisans yalnız bu deponun içeriğini kapsar; kaynak sitelerden okunan belgeler ve veri setleri kendi koşullarına tabidir. Üçüncü taraf bileşenlerin ve verilerin lisansları ve köken kayıtları [`THIRD-PARTY.md`](THIRD-PARTY.md) içindedir.

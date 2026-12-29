@@ -1,6 +1,6 @@
 # Üçüncü taraf bileşenler, veriler ve köken kayıtları
 
-Bu dosya, depoda bulunan ya da deploy edilen sistemin kullandığı üçüncü taraf kod, veri ve sertifika kayıtlarının **köken ve lisans kaydıdır**. Deponun kendi kodu ve belgeleri **PolyForm Noncommercial 1.0.0** lisansıyla sunulur (`LICENSE`; bkz. `README.md`, «Lisans»); bu dosyadaki bileşenler ve veriler kendi lisanslarıyla gelir ve deponun lisansı onları kapsamaz. Bu belgede yazan her lisans, ilgili kaynağın kendi bildiriminden (lisans dosyası, paket meta verisi ya da veri seti kartı) alınmıştır; kayıt tarihi 2026-12-21'dir. Bir sürüm ya da commit değiştirildiğinde ilgili satır yeniden denetlenir.
+Bu dosya, depoda bulunan ya da deploy edilen sistemin kullandığı üçüncü taraf kod, veri ve sertifika kayıtlarının **köken ve lisans kaydıdır**. Deponun kendi kodu ve belgeleri **PolyForm Noncommercial 1.0.0 ya da PolyForm Internal Use 1.0.0** lisansıyla sunulur (`LICENSE`; bkz. `README.md`, «Lisans»); bu dosyadaki bileşenler ve veriler kendi lisanslarıyla gelir ve deponun lisansı onları kapsamaz. Bu belgede yazan her lisans, ilgili kaynağın kendi bildiriminden (lisans dosyası, paket meta verisi ya da veri seti kartı) alınmıştır; kayıt tarihi 2026-12-21'dir. Bir sürüm ya da commit değiştirildiğinde ilgili satır yeniden denetlenir.
 
 ## 1. Kod (depoya dâhil)
 
