@@ -3,7 +3,7 @@
 // Bu dosya iki yerde çalışır: köprü Worker'ında (`../src/index.ts`; Container'ı gereksiz uyandırmamak için isteği ÖNCE burada doğrular) ve
 // Container içindeki sunucuda (`../sunucu/`; asıl doğrulama). Aynı kod iki yerde çalıştığından kurallar tek yerdedir.
 //
-// Köprünün işi: kapı Worker'ının `fetch`'i bazı kurum sitelerinde (şimdilik yalnız kvkk.gov.tr) sunucunun eksik ara sertifikası yüzünden 526 alır
+// Köprünün işi: kapı Worker'ının `fetch`'i bazı kurum sitelerinde (KVKK, BDDK) sunucunun eksik ara sertifikası yüzünden 526 alır
 // (docs/izinler/kvkk-2026-12-20.md §2). Container, sabitlenmiş ara sertifika (`../ca/`) ile TLS'i DOĞRULAYARAK sayfayı alır. TLS doğrulaması
 // hiçbir yerde kapatılmaz; köprü açık bir vekil (proxy) değildir: yalnız aşağıdaki ana makine İZİN LİSTESİNE gider.
 //
@@ -18,7 +18,12 @@
 // izin listesinden geçirip gerekirse yeni bir istek yapar (her sıçrama ayrı istek, ayrı hız beklemesi).
 
 /** İzin listesi: köprünün gidebileceği tek ana makineler (küçük harf, noktasız son, bağlantı noktası yok). Yeni kaynak = bu liste + kaynak manifesti. */
-export const IZINLI_HOSTLAR = Object.freeze(["www.kvkk.gov.tr", "kvkk.gov.tr"]);
+export const IZINLI_HOSTLAR = Object.freeze(["www.kvkk.gov.tr", "kvkk.gov.tr", "www.bddk.org.tr", "www.bddk.gov.tr"]);
+/**
+ * En düşük TLS sürümü 1.2 olan siteler; öbürlerinde 1.3'tür (`../sunucu/tasima.mjs`). Sertifika doğrulaması ikisinde de aynıdır. BDDK sunucusunun 1.3 konuşup konuşmadığı ölçülmedi:
+ * ölçülürse listeden çıkarılır.
+ */
+export const TLS_1_2_HOSTLARI = Object.freeze(["www.bddk.org.tr", "www.bddk.gov.tr"]);
 
 /** Köprüye gönderilebilecek istek gövdesinin en büyük boyutu (bayt). */
 export const ISTEK_GOVDE_AZAMI_BAYT = 8 * 1024;

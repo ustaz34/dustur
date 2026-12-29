@@ -1306,8 +1306,8 @@ describe("yanıtın durumu", () => {
     const g = { atiflar: [atif("a1", "gizli müvekkil sözü")], aramalar: [{ ad: "k1", arac: "karar_ara", girdi: { gizli_alan: 1 } }] };
     const h = await topluYurut(d.ctx, g as Json).catch((x: unknown) => x);
     expect(h).toBeInstanceOf(GirdiHatasi);
-    expect((h as GirdiHatasi).sorunlar).toEqual([expect.stringMatching(/^a1: atıf okunamadı/u), expect.stringMatching(/^k1: girdi karar ara/u)]);
-    expect((h as GirdiHatasi).sorunlar.join(" ")).not.toMatch(/gizli/u);
+    expect((h as GirdiHatasi).sorunlar).toEqual([expect.stringMatching(/^a1: atıf okunamadı/u), "k1: bilinmeyen alan: gizli_alan"]);
+    expect((h as GirdiHatasi).sorunlar.join(" ")).not.toMatch(/müvekkil/u); // yanlış alanın adı yazar, girdinin sözü yazmaz
     expect(d.bekci.giden).toEqual([]);
   });
 

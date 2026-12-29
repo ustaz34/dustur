@@ -215,7 +215,7 @@ describe("tools/list", () => {
     expect(arac("ictihat_ara").inputSchema.required).toEqual(["mahkeme"]);
     expect(arac("ictihat_ara").inputSchema.properties.mahkeme.enum.sort()).toEqual(["danistay", "emsal", "istinaf", "kyb", "uyusmazlik", "yargitay", "yerel"]);
     expect(Object.keys(arac("aym_ara").inputSchema.properties).sort()).toEqual(["boyut", "esas_no", "metin", "sayfa", "tarih_bas", "tarih_bit"]);
-    expect(Object.keys(arac("resmi_gazete_ara").inputSchema.properties).sort()).toEqual(["mukerrer", "tarih", "tarih_bas", "tarih_bit"]);
+    expect(Object.keys(arac("resmi_gazete_ara").inputSchema.properties).sort()).toEqual(["mukerrer", "sayfa", "tarih", "tarih_bas", "tarih_bit"]);
     expect(arac("mevzuat_getir").inputSchema.properties.gerekce.type).toBe("boolean");
     expect(arac("mevzuat_ara").inputSchema.properties.ifade.maxLength).toBe(250);
     // Zorunlu birleşimleri açıklamada Türkçe anlatılır.

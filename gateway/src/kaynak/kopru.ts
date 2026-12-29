@@ -1,6 +1,6 @@
 // TLS köprüsü istemcisi: `egress: kap` kaynaklarının istekleri bu `fetch` benzeri işlevden geçer (`cagir.ts` `istemciAl`).
 //
-// Neden var: bazı kurum siteleri (şimdilik kvkk.gov.tr) TLS'te ara sertifikayı göndermez; Workers `fetch` bu sitelerde 526 alır. İstek, ayrı bir Worker'daki
+// Neden var: bazı kurum siteleri (KVKK, BDDK) TLS'te ara sertifikayı göndermez; Workers `fetch` bu sitelerde 526 alır. İstek, ayrı bir Worker'daki
 // Cloudflare Container'a (`gateway/kaplar/tls-koprusu/`) servis bağlamasıyla (`env.TLS_KOPRUSU`) iletilir; Container TLS'i DOĞRULAYARAK (sabitlenmiş ara sertifika)
 // sayfayı alır. TLS doğrulaması hiçbir yerde kapatılmaz. Tel biçimi ve köprünün kuralları: `kaplar/tls-koprusu/ortak/dogrulama.mjs`, `README.md`.
 //

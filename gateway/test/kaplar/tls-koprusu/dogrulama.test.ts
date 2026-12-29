@@ -12,6 +12,7 @@ import {
   ISTEK_GOVDE_AZAMI_BAYT,
   ISINMA_PENCERESI_MS,
   IZINLI_HOSTLAR,
+  TLS_1_2_HOSTLARI,
   UA_AZAMI_KARAKTER,
   URL_AZAMI_KARAKTER,
   hataGovdesi,
@@ -30,8 +31,21 @@ function red(ham: unknown, izinli?: readonly string[]): { hata: string; ayrinti:
 }
 
 describe("izin listesi", () => {
-  test("yalniz_kvkk_izinli: liste yalnız kvkk.gov.tr ve www.kvkk.gov.tr'dir", () => {
-    expect([...IZINLI_HOSTLAR].sort()).toEqual(["kvkk.gov.tr", "www.kvkk.gov.tr"]);
+  test("izinli_hostlar_tam_listedir: yalnız KVKK'nın ve BDDK'nın kendi siteleri", () => {
+    expect([...IZINLI_HOSTLAR].sort()).toEqual(["kvkk.gov.tr", "www.bddk.gov.tr", "www.bddk.org.tr", "www.kvkk.gov.tr"]);
+  });
+
+  test.each(["https://www.bddk.org.tr/Mevzuat/Liste/55", "https://www.bddk.gov.tr/Mevzuat/Liste/55"])("bddk_kabul: %s", (url) => {
+    expect(istekDogrula({ url, ua: UA }).tamam).toBe(true);
+  });
+
+  test.each(["https://bddk.org.tr/x", "https://ebys.bddk.org.tr/x", "https://www.bddk.org.tr.evil.example/x", "https://www-bddk.org.tr/x"])("bddk_benzeri_reddedilir: %s", (url) => {
+    expect(red({ url, ua: UA })).toEqual({ hata: "izinsiz_adres", ayrinti: "host" });
+  });
+
+  test("tls_1_2_yalniz_bddk: en düşük sürümü gevşetilen siteler tam listedir ve hepsi izin listesindedir", () => {
+    expect([...TLS_1_2_HOSTLARI].sort()).toEqual(["www.bddk.gov.tr", "www.bddk.org.tr"]);
+    for (const host of TLS_1_2_HOSTLARI) expect(IZINLI_HOSTLAR).toContain(host);
   });
 
   test("izinli_adres_kabul: tam adres, UA ve izinli başlıklar kabul edilir; adres olduğu gibi çözülür", () => {

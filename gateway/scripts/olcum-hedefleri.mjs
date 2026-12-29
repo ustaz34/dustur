@@ -23,7 +23,7 @@ const GATEWAY = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const VARSAYILAN_GIRDI = resolve(GATEWAY, "..", "tools", "olcum", "hedefler.yaml");
 const VARSAYILAN_CIKTI = join(GATEWAY, "src", "uretilen", "olcum-hedefleri.json");
 
-const ALANLAR = ["kimlik", "kova", "method", "url", "govde", "basliklar"];
+const ALANLAR = ["kimlik", "kova", "method", "url", "govde", "basliklar", "yol"];
 const AD = /^[a-z][a-z0-9_]*$/;
 const YASAK_BASLIKLAR = new Set(["cookie", "set-cookie", "origin", "authorization", "proxy-authorization", "host", "user-agent"]);
 
@@ -68,6 +68,11 @@ function hedefDogrula(ham, sira) {
         throw new UretimHatasi(`${ne}: yasak başlık: ${ad.toLowerCase()} (çerez ve Origin gönderilmez, UA Worker'dan gelir)`);
       }
     }
+  }
+
+  // Köprü yalnız GET iletir; köprülü hedefi probe.py hiç çalıştırmasın diye yalnız `kurul_` kimliğinde.
+  if (ham.yol !== undefined && (ham.yol !== "kopru" || ham.method !== "GET" || !ham.kimlik.startsWith("kurul_"))) {
+    throw new UretimHatasi(`${ne}: yol yalnız 'kopru' olabilir; GET ve kurul_ önekli hedefte`);
   }
 
   const hedef = {};

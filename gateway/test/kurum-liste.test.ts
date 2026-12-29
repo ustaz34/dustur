@@ -9,13 +9,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 
 import type { AracBaglami } from "../src/araclar/baglam";
-import { kurumAciklamasi, kurumKarariAra, kurumKarariAraclariniKaydet, kurumKarariGetir, tanimlaGrupla } from "../src/araclar/kurum-karari";
+import { KurumKarariAraGirdisi, kurumAciklamasi, kurumKarariAra, kurumKarariAraclariniKaydet, kurumKarariGetir, tanimlaGrupla } from "../src/araclar/kurum-karari";
 import { kararGetirAraci } from "../src/araclar/karar";
 import { trKaynaginiOku } from "../src/araclar/kaynak";
 import { kurumAraIstegi, kurumBelgeAra } from "../src/araclar/kurum-belge";
 import { iyelikEki, listeKurumuAra } from "../src/araclar/kurum-liste";
 import type { BekciDurumu, CagriIstegi, Saat } from "../src/bekci";
 import { kunyeKaydet } from "../src/kunye-onbellek";
+import { belgeKunyesi } from "../src/kaynak/adaptorler/liste-belge";
 import { belgeKimligi, kurumKimligiCoz, LISTE_KURUMLARI, listeAyari, type ListeBelgeAyari, type ListeKurumu } from "../src/kurumlar";
 import { manifestler as gercekManifestler, type Manifestler } from "../src/manifestler";
 import { sha256Hex } from "../src/ozet";
@@ -843,6 +844,14 @@ describe("tur_suzgeci", () => {
     return d;
   };
 
+  test("rehber: hiçbir kurum taşımaz; alan açıklaması ve not bunu söyler", async () => {
+    const z = await ara(yanitli(), { kurum: "cigm", tur: "rehber" });
+    expect(z.sorgu_yorumu.notlar.join("\n")).toContain("rehber taşıyan kurum yok");
+    expect(KurumKarariAraGirdisi.shape.tur.description).toContain("rehber taşıyan kurum yoktur");
+    // Söz manifestle birlikte doğru kalmalı: rehber taşıyan kaynak eklenirse açıklama ve not değişir.
+    for (const kurum of LISTE_KURUMLARI) expect(listeAyari(kurum, gercekManifestler)?.sinif, kurum).not.toBe("rehber");
+  });
+
   test("kurumun taşıdığı tür: uyarı yok, yanıt süzgeçsizle aynı", async () => {
     for (const [kurum, tur] of [["cigm", "genelge"], ["reklam", "karar"], ["kvkk", "karar"]] as const) {
       const { sorgu: _a, ...suzgecli } = await ara(yanitli(), { kurum, tur });
@@ -853,9 +862,9 @@ describe("tur_suzgeci", () => {
   });
 
   test.each([
-    ["cigm", "karar", "tur süzgeci uygulanmadı: cigm yalnız genelge taşır (Ceza İşleri genelgeleri)"],
+    ["cigm", "karar", "tur süzgeci uygulanmadı: cigm yalnız genelge taşır (savcılık ve ceza işleri genelgeleri)"],
     ["csgb", "genelge", "tur süzgeci uygulanmadı: csgb bu türlerden hiçbirini taşımaz (kamu toplu sözleşmeleri)"],
-    ["reklam", "tarife", "tur süzgeci uygulanmadı: reklam yalnız karar taşır (Reklam Kurulu)"],
+    ["reklam", "tarife", "tur süzgeci uygulanmadı: reklam yalnız karar taşır (aldatıcı ve haksız reklam)"],
     ["kvkk", "genelge", "tur süzgeci uygulanmadı: kvkk yalnız karar taşır (Kişisel Verileri Koruma Kurulu)"],
   ] as const)("%s + %s: söylenir, sonuç yine döner", async (kurum, tur, not) => {
     for (const g of [{}, ...(kurum === "cigm" ? [{ sorgu: "uzlaştırma" }, { sorgu: "169" }] : [])]) {
@@ -969,12 +978,18 @@ describe("getir", () => {
     const d = await acilan("cigm");
     const UZUN = "Örnek cümle. ".repeat(8_000);
     d.yanit("cigm.getir", await belge(UZUN));
-    const ilk = await getir(d, { kurum: "cigm", karar_id: "169" });
-    expect(ilk.belgeler[0]!.token_tahmini).toBeLessThanOrEqual(20_000);
-    expect(notlar(ilk)).toContain("devam_imleci ile yeniden isteyin");
-    const son = await getir(d, { kurum: "cigm", karar_id: "169", devam_imleci: ilk.belgeler[0]!.devam_imleci });
-    expect(ilk.belgeler[0]!.metin + son.belgeler[0]!.metin).toBe(UZUN);
-    expect(notlar(son)).not.toContain("devam_imleci ile");
+    let z = await getir(d, { kurum: "cigm", karar_id: "169" });
+    expect(z.belgeler[0]!.token_tahmini).toBeLessThanOrEqual(20_000);
+    expect(notlar(z)).toContain("metin bitmedi: ");
+    let metin = z.belgeler[0]!.metin;
+    while (z.belgeler[0]!.devam_imleci !== null) {
+      expect(JSON.stringify(z).length).toBeLessThanOrEqual(48_000);
+      z = await getir(d, { kurum: "cigm", karar_id: "169", devam_imleci: z.belgeler[0]!.devam_imleci });
+      metin += z.belgeler[0]!.metin;
+    }
+    expect(metin).toBe(UZUN);
+    expect(notlar(z)).toContain("metnin sonu: ");
+    expect(notlar(z)).not.toContain("metin bitmedi");
   });
 
   test("belgenin uyarıları zarfa olduğu gibi geçer", async () => {
@@ -1545,9 +1560,11 @@ describe("açıklamalar", () => {
   };
 
   test("kurum_aciklamasi", () => {
-    expect(kurumAciklamasi(etkin(ILK_DILIM))).toBe("Kurum: kvkk, reklam (Reklam Kurulu), rekabet (Rekabet Kurulu), spk (Sermaye Piyasası Kurulu). Tam ad da olur.");
+    expect(kurumAciklamasi(etkin(ILK_DILIM))).toBe("Kurum: kvkk (kişisel veri, veri ihlali), reklam (aldatıcı ve haksız reklam), rekabet (kartel, birleşme ve devralma), spk (borsa, halka arz). Tam ad da olur.");
+    // Tur 33: adını bilmeyen ajan kurumu konudan bulur.
+    for (const soz of ["ayrımcılık", "aldatıcı", "birleşme", "kartel", "avukat disiplin", "yayın cezası", "borsa", "halka arz", "arabuluculuk ücret", "bilirkişi", "üniversite", "savcılık", "bağımsız denetim", "Bilgi Edinme"]) expect(kurumAciklamasi(etkin()), soz).toContain(soz);
     const hepsi = kurumAciklamasi(etkin());
-    expect(hepsi.length).toBeLessThanOrEqual(600);
+    expect(hepsi.length).toBeLessThanOrEqual(1_200);
     const iller: ListeKurumu[] = ["bursabelediye", "kayseribelediye", "gaziantepbelediye", "denizlibelediye", "sanliurfavalilik", "mersinvalilik", "giresunvalilik"];
     for (const kurum of LISTE_KURUMLARI.filter((k) => !iller.includes(k))) expect(hepsi).toContain(`${kurum} (${ayari(kurum).tanim})`);
     expect(hepsi).toContain(`), ${iller.join(", ")}. Tam ad da olur.`); // türleri aracın ilk cümlesindedir
@@ -1567,7 +1584,7 @@ describe("açıklamalar", () => {
     const hepsi = [...onIki.map((kurum) => ({ kurum: kurum as string, tanim: ayari(kurum).tanim })), ...yeni];
     expect(hepsi).toHaveLength(19);
     const metin = `Kurum: ${["kvkk", ...tanimlaGrupla(hepsi)].join(", ")}. Tam ad da olur.`;
-    expect(metin.length).toBeLessThanOrEqual(600);
+    expect(metin.length).toBeLessThanOrEqual(1_200);
     expect(metin).toContain("birincibelediye, ikincibelediyesi, ucuncubelediye, dorduncubelediye (belediye yönetmelikleri), birincivalilik, ");
     const m = etkin();
     for (const kurum of ["cigm", "higm"] as const) listeAyari(kurum, m)!.tanim = "genelgeler";
@@ -1622,4 +1639,13 @@ describe("açıklamalar", () => {
     expect(arama("rtuk", "tbb")).toContain(" rtuk ve tbb'de sorgu sitenin aramasına gider. ");
     expect(arama("tihek")).toContain(" tihek'te sorgu sitenin aramasına gider. ");
   });
+});
+
+test("Tur 33: konusu boş satırın başlığı kurum adıdır, kurumun tanımı değil", () => {
+  for (const kurum of ["rtuk", "tbb"] as const) {
+    const ayar = listeAyari(kurum, gercekManifestler)!;
+    const k = belgeKunyesi(kurum, ayar, { sayi: "2026/12-3", esas: null, tarih: null, konu: "", metin: "", adres: "https://ornek.invalid/a.pdf" });
+    const k2 = k ?? belgeKunyesi(kurum, ayar, { sayi: "2026/12", esas: null, tarih: null, konu: "", metin: "", adres: "https://ornek.invalid/a.pdf" });
+    expect((k2 as { baslik: string }).baslik, kurum).toBe(ayar.kurum);
+  }
 });

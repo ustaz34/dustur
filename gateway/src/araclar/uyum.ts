@@ -68,6 +68,7 @@ import { z } from "zod";
 
 import { ABONELIK_NOTU, abonelikNotu } from "../abonelik-notu";
 import { arsivAl, GirdiHatasi, saatAl, type FederasyonBaglami } from "../federasyon";
+import { turDonustur } from "../girdi-donustur";
 import { HEDEF_TUR_ADLARI } from "../mevzuat-turleri";
 import {
   MevzuatKunye,
@@ -412,7 +413,7 @@ function sorunSatirlari(sorun: z.core.$ZodIssue, onek: readonly PropertyKey[], h
 }
 
 function girdiDogrula<T extends z.ZodType>(sema: T, ham: unknown): z.infer<T> {
-  const sonuc = sema.safeParse(ham);
+  const sonuc = sema.safeParse(turDonustur(sema, ham));
   if (sonuc.success) return sonuc.data as z.infer<T>;
   const ulkeler: UlkeToplayici = new Map();
   const satirlar = sonuc.error.issues.flatMap((i) => sorunSatirlari(i, [], ham, ulkeler));
@@ -1832,7 +1833,7 @@ export const UYUM_KONTROL_TANIMI = {
     "hiçbir kuralın tetiğinde geçmiyorsa alan kapsam_disi'nda, değer kapsamda_kural_yok (not) ile söylenir. " +
     "kimlikler: tam kaydı istenen kurallar (en çok 12; verilirse öbürleri özet kalır). Yanıt boyut sınırını aşarsa kurallar özet ya da alan grubu olur, hiçbiri düşmez. " +
     "sorular: veri_yeri, saklama; belirlenemedi ÇÖZÜLMEDİ. " +
-    "Uyarılar: bağdaşmayan iki değer profil_celiskisi:<a>+<b>; 180 günden eski doğrulama bayat_kural:<kimlik>. Lisans kuralı kesinse ipucu require_human_review. " +
+    "Uyarılar: bağdaşmayan iki değer profil_celiskisi:<a>+<b>; 180 günden eski doğrulama bayat_kural:<kimlik>. Lisans kuralı kesinse ipucu require_human_review. Yurt içinde tutma zorunluluğu da öyle. " +
     "isaretci VARSAYILAN false. " +
     "Katalog yalnız şu kanunlara dayanır: 193 (gelir vergisi), 213 (vergi usul), 5411 (bankacılık), 5549 (MASAK), 5651 (internet), 6102 (ticaret), 6493 (ödeme), 6502 (tüketici), 6563 (e-ticaret), 6698 (KVKK), 7545 (siber güvenlik); başka kanun, kuralın anmadığı yönetmelik ve tebliğ DEĞERLENDİRİLMEZ.",
   sema: UyumKontrolGirdisi,

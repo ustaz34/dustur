@@ -103,7 +103,7 @@ export const TopluSorguGirdisi = z
   });
 export type TopluSorguGirdisi = z.infer<typeof TopluSorguGirdisi>;
 
-/** `girdiDogrula` + iki eksik söz: bilinmeyen alanın hangi işte olduğu (35 işlik çağrıda yoksa bulunamaz) ve `arac`a yazılabilecek değerler. */
+/** `girdiDogrula` + eksik söz: bilinmeyen alanın hangi işte olduğu (35 işlik çağrıda yoksa bulunamaz). */
 export function topluGirdisiOku(ham: unknown): TopluSorguGirdisi {
   try {
     return girdiDogrula(TopluSorguGirdisi, ham);
@@ -113,8 +113,7 @@ export function topluGirdisiOku(ham: unknown): TopluSorguGirdisi {
     throw new GirdiHatasi(
       hata.sorunlar.map((ileti, i) => {
         const sorun = sorunlar[i];
-        if (sorun?.code === "unrecognized_keys" && sorun.path.length > 0) return `${sorun.path.join(".")}: ${ileti}`;
-        return sorun?.code === "invalid_value" ? `${ileti}; yazılabilecekler: ${sorun.values.join(", ")}` : ileti;
+        return sorun?.code === "unrecognized_keys" && sorun.path.length > 0 ? `${sorun.path.join(".")}: ${ileti}` : ileti;
       }),
     );
   }

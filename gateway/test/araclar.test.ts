@@ -35,6 +35,7 @@ import { maddeAgaci } from "../src/kaynak/adaptorler/bedesten-mevzuat";
 import { resmiGazeteAdaptoru } from "../src/kaynak/adaptorler/resmi-gazete";
 import type { AdaptorHatasi } from "../src/kaynak/hata";
 import { hataSonucu } from "../src/araclar/ortak";
+import { kunyeDogrulaAraci } from "../src/araclar/kunye-dogrula";
 import { resmiGazeteAra, rgBolumBaslari } from "../src/araclar/resmi-gazete";
 import { kanunHedefi } from "../src/araclar/tarihce";
 import { aymAra, aymGetir, ictihatAra, ictihatGetir } from "../src/araclar/v1-takma-adlar";
@@ -2501,10 +2502,12 @@ describe("uzun Resmî Gazete kalemi bölüm bölüm okunur (tr://rg/…/b<k>)", 
       metinler.push(b.metin);
       if (k.sonraki_bolum == null) {
         expect(z.uyari).toEqual([]);
-        expect(z.sorgu_yorumu.notlar).toEqual([`metin ${adresler.length} bölüm, bu son bölüm; başı: ${KANONIK}`]);
+        const bas = UZUN.length - b.metin.length + 1;
+        expect(z.sorgu_yorumu.notlar).toEqual([`metin ${adresler.length} bölüm, bu son bölüm (${UZUN.length} karakterlik metnin ${bas}–${UZUN.length}. karakterleri); başı: ${KANONIK}`]);
       } else {
         expect([z.uyari, z.agent_action_hint]).toEqual([["boyut_kirpildi"], "proceed_with_caveat"]);
-        expect(z.sorgu_yorumu.notlar).toEqual([`metin 4 bölüm, bu ${adresler.length}. bölüm; devamı: ${k.sonraki_bolum}`]);
+        const son = metinler.join("").length;
+        expect(z.sorgu_yorumu.notlar).toEqual([`metin 4 bölüm, bu ${adresler.length}. bölüm (${UZUN.length} karakterlik metnin ${son - b.metin.length + 1}–${son}. karakterleri); devamı: ${k.sonraki_bolum}; yalnız bir konu gerekiyorsa mevzuat_getir aracına bu tr_uri ile sorgu yazın`]);
       }
       uri = k.sonraki_bolum;
     }
@@ -2518,6 +2521,23 @@ describe("uzun Resmî Gazete kalemi bölüm bölüm okunur (tr://rg/…/b<k>)", 
       expect([z.uyari, z.sorgu_yorumu.notlar, z.agent_action_hint, z.belgeler[0]!.metin.trimEnd().length]).toEqual([[], [], "auto_proceed", metin.trimEnd().length]);
       expect(z.belgeler[0]!.kunye).not.toHaveProperty("sonraki_bolum");
     }
+  });
+
+  test.each([
+    ["düz metin", UZUN.repeat(2)],
+    ["tırnağı ve satır sonu çok metin", `"a"\n\\\n`.repeat(30_000)],
+  ])("en büyük max_tokens ile de her bölümün yanıtı 48.000 karakteri aşmaz, bölümler birleşince metin tamdır (%s)", async (_ad, metin) => {
+    const d = await uzunDuzen(metin);
+    const metinler: string[] = [];
+    for (let uri: string | null | undefined = KANONIK; uri != null; ) {
+      const s = await mevzuatGetir({ tr_uri: uri, max_tokens: 20_000 }, d.ctx);
+      expect((s.content[0] as { text: string }).text.length).toBeLessThanOrEqual(48_000);
+      const z = zarfOku(s);
+      expect(z.uyari).not.toContain("yanit_hedefi_asildi");
+      metinler.push(z.belgeler[0]!.metin);
+      uri = (z.belgeler[0]!.kunye as RGKalemi).sonraki_bolum;
+    }
+    expect(metinler.join("").trimEnd()).toBe(metin.trimEnd());
   });
 
   test("mükerrer sayının kalemi: bölüm adresi mükerreri taşır", async () => {
@@ -6101,5 +6121,95 @@ describe("resmi_gazete_ara: metnin nasıl okunacağı", () => {
     const bos = yeniDuzen();
     bos.bekci.yanit("resmi_gazete", "fihrist", hata("http_404"));
     expect(zarfOku(await resmiGazeteAra({ tarih: "2026-12-10" }, bos.ctx)).sorgu_yorumu.notlar.join("\n")).not.toContain("mevzuat_getir");
+  });
+});
+
+// ===========================================================================================================================
+// yanıt boyu: liste ve rapor araçları (Tur 33)
+// ===========================================================================================================================
+
+describe("hiçbir liste yanıtı 48.000 karakteri aşmaz; sığmayan sayılır", () => {
+  const boyOlc = (s: CallToolResult): number => (s.content[0] as { text: string }).text.length;
+  const UZUN_AD = "Sentetik ve çok uzun bir başlık sözü ".repeat(30);
+  const notlari = (z: Zarf): string => z.sorgu_yorumu.notlar.join("\n");
+
+  test("karar_ara, ictihat_ara: boyut 100 ile dev künyeler", async () => {
+    const kunyeler = Array.from({ length: 100 }, (_, i) => yargitayKunye(`U${i}`, { daire: `9. Hukuk Dairesi ${UZUN_AD}`, esas_no: `2024/${i + 1}`, tr_uri: null }));
+    for (const arac of [(d: Duzen) => kararAra({ metin: "kira", boyut: 100 }, d.ctx), (d: Duzen) => ictihatAra({ metin: "kira", mahkeme: "yargitay", boyut: 100 }, d.ctx)]) {
+      const d = yeniDuzen();
+      d.bekci.yanit("bedesten", "ara", arama(kunyeler));
+      const s = await arac(d);
+      expect(boyOlc(s)).toBeLessThanOrEqual(48_000);
+      const z = zarfOku(s);
+      expect(z.uyari).toContain("yanit_kirpildi");
+      expect(z.uyari).not.toContain("yanit_hedefi_asildi");
+      expect(z.sonuclar.length).toBeGreaterThan(5);
+      expect(notlari(z)).toContain(`ilk ${z.sonuclar.length} tanesi verildi, ${100 - z.sonuclar.length} öge verilmedi`);
+    }
+  });
+
+  test("mevzuat_ara: dev adlar", async () => {
+    const d = yeniDuzen();
+    d.bekci.yanit("bedesten", "mevzuat_ara", arama(Array.from({ length: 20 }, (_, i) => bedestenMevzuat(`B${i}`, `${7000 + i}`, UZUN_AD.repeat(4)))));
+    const s = await mevzuatAra({ ifade: "sentetik", boyut: 20 }, d.ctx);
+    expect(boyOlc(s)).toBeLessThanOrEqual(48_000);
+    const z = zarfOku(s);
+    expect(notlari(z)).toContain("öge verilmedi");
+  });
+
+  test("resmi_gazete_ara: 14 günlük dev fihrist sayfa sayfa eksiksiz gelir", async () => {
+    const d = yeniDuzen();
+    d.bekci.yanit("resmi_gazete", "fihrist", (i: CagriIstegi) => {
+      const { gun } = i.govde as { gun: string };
+      return arama(Array.from({ length: 30 }, (_, k) => rgKalemi(gun, k + 1, { baslik: `Kalem ${gun} ${k + 1} ${UZUN_AD.slice(0, 200)}` })));
+    });
+    const girdi = { tarih_bas: "2026-12-01", tarih_bit: "2026-12-14" };
+    const gorulen = new Set<string>();
+    let sayfa = 1;
+    for (; sayfa <= 20; sayfa++) {
+      const s = await resmiGazeteAra(sayfa === 1 ? girdi : { ...girdi, sayfa }, d.ctx);
+      expect(boyOlc(s)).toBeLessThanOrEqual(48_000);
+      const z = zarfOku(s);
+      expect(z.uyari).not.toContain("yanit_hedefi_asildi");
+      for (const o of z.sonuclar) gorulen.add((o as RGKalemi).kimlik);
+      if (notlari(z).includes("(son sayfa)")) break;
+      expect(notlari(z)).toContain(`sayfa=${sayfa + 1}`);
+    }
+    expect(sayfa).toBeGreaterThan(2);
+    expect(gorulen.size).toBe(14 * 30);
+    expect(hataMetni(await resmiGazeteAra({ ...girdi, sayfa: sayfa + 1 }, d.ctx))).toContain("sayfa:");
+  });
+
+  test("kunye_dogrula: 100 madde atfı", async () => {
+    const d = yeniDuzen();
+    const metin = Array.from({ length: 100 }, (_, i) => `MADDE ${i + 1}- (1) ${"Sentetik hüküm sözü uzun uzun sürer. ".repeat(40)}`).join("\n");
+    d.bekci.yanit("bedesten", "mevzuat_ara", arama([bedestenMevzuat("B1", "6098", "SENTETİK KANUN")])).yanit("bedesten", "mevzuat_metni", belgeYaniti(await belgeUret(metin)));
+    const atiflar = Array.from({ length: 100 }, (_, i) => ({ tur: "kanun" as const, no: "6098", madde: String(i + 1) }));
+    const s = await kunyeDogrulaAraci({ atiflar }, d.ctx);
+    expect(boyOlc(s)).toBeLessThanOrEqual(48_000);
+    const z = zarfOku(s);
+    expect(z.sonuclar.length).toBeLessThan(100);
+    expect(notlari(z)).toContain(`atif_${z.sonuclar.length + 1} ve sonrasının sonucu yazılmadı`);
+    expect(z.uyari).not.toContain("yanit_hedefi_asildi");
+  });
+
+  test("kunye_dogrula: metinden ayıklanıp düşen atıflar notta sözüyle; sığmayanı sayıyla", async () => {
+    const d = yeniDuzen();
+    const kanun = Array.from({ length: 100 }, (_, i) => `MADDE ${i + 1}- (1) ${"Sentetik hüküm sözü uzun uzun sürer. ".repeat(40)}`).join("\n");
+    d.bekci.yanit("bedesten", "mevzuat_ara", arama([bedestenMevzuat("B1", "6098", "SENTETİK KANUN")])).yanit("bedesten", "mevzuat_metni", belgeYaniti(await belgeUret(kanun)));
+    const metin = Array.from({ length: 100 }, (_, i) => `6098 sayılı Türk Borçlar Kanunu'nun ${i + 1}. maddesi uygulanır.`).join("\n");
+    const s = await kunyeDogrulaAraci({ metin }, d.ctx);
+    expect(boyOlc(s)).toBeLessThanOrEqual(48_000);
+    const z = zarfOku(s);
+    const verilen = z.sonuclar.length;
+    expect(verilen).toBeLessThan(100);
+    const not = z.sorgu_yorumu.notlar.find((n) => n.startsWith("yanit_kirpildi"))!;
+    expect(not).toContain(`atif_${verilen + 1} ve sonrasının sonucu yazılmadı`);
+    const sayilan = [...not.matchAll(/«([^»]*)»/g)].map((m) => m[1]!);
+    expect(sayilan[0]).toContain(`${verilen + 1}`);
+    expect(sayilan.length).toBeGreaterThan(5);
+    const kalan = Number(/ve (\d+) atıf daha/.exec(not)![1]);
+    expect(sayilan.length + kalan).toBe(100 - verilen);
+    expect(not).toContain("metnin kalan bölümünü ayrı bir çağrıda gönderin");
   });
 });

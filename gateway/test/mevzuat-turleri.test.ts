@@ -11,6 +11,7 @@ import {
   BEDESTEN_TUR_ID,
   bedestenTurId,
   bedestenTurKodlari,
+  MEVZUAT_TUR_ADLARI,
   HEDEF_TUR_ADLARI,
   HEDEF_TUR_KODLARI,
   hedefTuruMu,
@@ -200,4 +201,29 @@ describe("mevzuat-turleri", () => {
   test("bedestenTurKodlari: tanınmayan ve boş ad null döner (çağıran olduğu gibi iletir)", () => {
     for (const ad of ["", "   ", "Bilinmeyen", "constructor", "__proto__", "hasOwnProperty"]) expect(bedestenTurKodlari(ad), ad).toBeNull();
   });
+});
+
+describe("Tur 33: doğal tür adları", () => {
+  test.each([
+    ["Genelge", ["CB_GENELGE"]],
+    ["Cumhurbaşkanlığı Genelgesi", ["CB_GENELGE"]],
+    ["Cumhurbaşkanlığı Genelgeleri", ["CB_GENELGE"]],
+    ["Cumhurbaşkanlığı Yönetmeliği", ["CB_YONETMELIK"]],
+    ["Cumhurbaşkanı Kararı", ["CB_KARAR"]],
+    ["Kurum Yönetmeliği", ["KKY"]],
+    ["Kurum ve Kuruluş Yönetmelikleri", ["KKY"]],
+    ["Üniversite Yönetmeliği", ["UY"]],
+    ["Tüzükler", ["TUZUK"]],
+  ])("%s", (ad, kodlar) => {
+    expect(bedestenTurKodlari(ad)).toEqual(kodlar);
+  });
+
+  test("kanıtı olmayan ad eşlenmez", () => {
+    expect(bedestenTurKodlari("Sirküler")).toBeNull();
+    expect(bedestenTurKodlari("Yönerge")).toBeNull();
+  });
+});
+
+test("açıklamada yazan her tür adı tanınır", () => {
+  for (const ad of MEVZUAT_TUR_ADLARI) expect(bedestenTurKodlari(ad), ad).not.toBeNull();
 });

@@ -32,6 +32,7 @@ import type { AracBaglami } from "./baglam";
 import { aranacakSozVar, tekHarfNotu } from "./konu-terimleri";
 import { kapaliNotlari } from "./kurum-karari";
 import { basligaUyanlar, eksikSatir, okunanAdres } from "./kurum-liste";
+import { listeyiSigdir, metniSigdir } from "../yanit-boyu";
 import { aracKaydet, belgeGorunumu, benzersiz, DerinlikAlanlari, guvenli, MAX_TOKEN_AZAMI, METIN_AZAMI, zarfKur, zarfSonucu, type AracTanimi, type BelgeCiktisi } from "./ortak";
 
 /** Listenin yanıttaki sayfası. */
@@ -125,18 +126,19 @@ function metinle(a: Is, belge: Belge): Zarf {
     if (belge.kunye?.tip === "resmi_veri") a.uyarilar = benzersiz([...a.uyarilar, ...abUyarilari(belge.kunye, true)]);
     if (a.sorgu === "" && a.g.devam_imleci === undefined) a.notlar.push(`içindekiler (bölümü sorguya yazın: article 5, chapter II, annex I, recital 3): ${abIcindekiler(belge.metin)}`);
   }
-  const { gorunum, uyarilar, notlar: ozutNotlari, iskelet, secim } = belgeGorunumu(belge, "ana", {
+  const cikti = belgeGorunumu(belge, "ana", {
     tamami: BUTUN_METIN,
     depth: a.sorgu === "" ? "full" : "extract",
     sorgu: a.sorgu,
     max_tokens: a.g.max_tokens ?? VARSAYILAN_TOKEN,
     devam_imleci: a.g.devam_imleci,
   });
+  const { gorunum, uyarilar, notlar: ozutNotlari, iskelet, secim } = cikti;
   // Listeli kaynakta belgenin kayma uyarısını yalnız metnini işleyen adım yazar: okunamayan karakter kaldı.
   const kuskular = belgeKuskulari(belge.kunye, belge.metin, a.liste !== null && belge.uyarilar.includes(HARF_UYARISI));
   const kunyesi = belge.kunye === null ? [] : [belge.kunye];
   const bolum = a.sorgu === "" ? { notlar: [], uyarilar: [] } : bolumNotlari(belge, iskelet, secim);
-  return zarfKur({
+  const zarf = zarfKur({
     durum: "sonuc_var",
     uyari: [...a.uyarilar, ...belge.uyarilar, ...kuskular.map((k) => k.uyari), ...numaraUyarisi(kunyesi), ...bolum.uyarilar, ...uyarilar, ...(a.son?.bozukKanaryalar.has(a.kaynak) === true ? [KAYMA_UYARISI] : [])],
     kaynaklarDurumu: [{ kaynak: a.kaynak, durum: "tamam", toplam: 1 }],
@@ -149,12 +151,12 @@ function metinle(a: Is, belge: Belge): Zarf {
       ...bolum.notlar,
       ...(govdeEksikMi(belge) ? [GOVDE_RESIM_NOTU] : []),
       ...(iskelet ? ["sorgudaki sözler belgenin metninde bulunmadı, künye ve başlıklar döndü; metin için sorgusuz isteyin"] : []),
-      ...(gorunum.devam_imleci == null ? [] : ["metin uzun; sonrası için devam_imleci ile yeniden isteyin"]),
     ],
     toplam: 1,
     belgeler: [gorunum],
     simdi: saatAl(a.ctx).simdi(),
   });
+  return metniSigdir(zarf, [cikti], undefined, { sorgu: a.sorgu === "" });
 }
 
 // --- liste -------------------------------------------------------------------------------------------------------------------
@@ -448,7 +450,9 @@ export async function resmiVeriZarfi(ctx: AracBaglami, girdi: unknown): Promise<
   }
 }
 
-export const resmiVeri = guvenli("resmi_veri", async (girdi: unknown, ctx: AracBaglami) => zarfSonucu(await resmiVeriZarfi(ctx, girdi)));
+export const resmiVeri = guvenli("resmi_veri", async (girdi: unknown, ctx: AracBaglami) =>
+  zarfSonucu(listeyiSigdir(await resmiVeriZarfi(ctx, girdi), () => "sorgu ile daraltın")),
+);
 
 const TUR_ADI: Readonly<Record<VeriTuru, string>> = { istatistik: "istatistik", acik_veri: "açık veri", meclis_karari: "belediye meclisi kararı", uluslararasi_belge: "antlaşma ve uluslararası belge", sicil_kaydi: "sicil kaydı", yayin: "kütüphane yayını" };
 

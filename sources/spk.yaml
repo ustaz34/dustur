@@ -42,7 +42,7 @@ olcum:
 genel_adaptor:
   tur: liste_belge
   kurum: Sermaye Piyasası Kurulu
-  tanim: Sermaye Piyasası Kurulu
+  tanim: "borsa, halka arz"
   belge_turu: SPK_BULTENI
   tip: kurum_belgesi
   sinif: karar

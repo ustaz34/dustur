@@ -854,12 +854,12 @@ describe("ikinci dilimin ekleri", () => {
     expect(() => kararKunyesi({ sayi: null, esas: null, tarih: null, konu: null, adres: "https://www.rtuk.gov.tr/UstKurulKarar/Detay/2", metin: "x" }, ayar("rtuk"), "rtuk")).toThrow(expect.objectContaining({ sebep: "ayristirma_kaymasi", ayrinti: "satir_kimligi_yok" }));
   });
 
-  test("kurum belgesinin başlığı: {konu}, {metin}; hiçbiri yazmıyorsa tanım", async () => {
+  test("kurum belgesinin başlığı: {konu}, {metin}; hiçbiri yazmıyorsa kurumun adı", async () => {
     const donem = (ad: string): string => belge("/Media/ornek.pdf", `2026 - 2027 Dönemi ${ad} *.XLS`, "");
     const s = await ara("csgb", html(donem("Örnek Kamu Toplu Sözleşme"))).sonuc;
     expect(s.ogeler).toMatchObject([{ kimlik: "csgb:2026-2027", sayi: "2026-2027", tarih: null, baslik: "2026-2027 Dönemi Örnek Kamu Toplu Sözleşme", metin_durumu: "verilmiyor" }]);
     const adsiz = await ara("higm", html(genelge("", 2, " ")), {}).sonuc;
-    expect(adsiz.ogeler).toMatchObject([{ baslik: "Hukuk İşleri genelgeleri" }]);
+    expect(adsiz.ogeler).toMatchObject([{ baslik: "Hukuk İşleri Genel Müdürlüğü" }]);
   });
 
   test("post_arama", async () => {
@@ -1738,7 +1738,7 @@ describe("resmî veri listesi (`veri` bloğu olan kaynak, Tur 18)", () => {
 
     test("kurumlarda kural uygulanmaz: başlık ilk bağlantıdandır", async () => {
       const s = await ara("hsk", html(`<a href="/Eklentiler/202610081201ornek-ilke.pdf"> </a><a href="/Eklentiler/202610081201ornek-ilke.pdf">Örnek İlke Kararı</a>`), {}, { isle: duzMetin }, { alinan: null, benzeri: null }).sonuc;
-      expect(s.ogeler).toMatchObject([{ baslik: "HSK ilke kararları" }]);
+      expect(s.ogeler).toMatchObject([{ baslik: "Hâkimler ve Savcılar Kurulu" }]);
     });
   });
 

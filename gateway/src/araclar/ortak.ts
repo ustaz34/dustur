@@ -21,6 +21,7 @@ import { DerinlikHatasi, derinlikUygula, type Derinlik, type DerinlikHatasiKodu,
 import { GirdiHatasi } from "../federasyon";
 import { sunulanKunye } from "../govde-resim";
 import { istanbulZamani, type Belge, type Sebep, type Sonuc } from "../tipler";
+import { siniriDenetle } from "../yanit-boyu";
 import { ajanIpucu, Zarf, type BelgeGorunumu, type KapsamNotuDegeri } from "../zarf";
 
 export { parcaKarari, type ParcaKarari } from "../zarf";
@@ -47,7 +48,8 @@ export const YANIT_BAYT_HEDEFI = 24 * 1024;
 export const jsonBayt = (deger: unknown): number => new TextEncoder().encode(JSON.stringify(deger)).length;
 
 /** Zarf araç sonucudur: içerik JSON metin, `structuredContent` aynı nesne. */
-export function zarfSonucu(zarf: Zarf): CallToolResult {
+export function zarfSonucu(gelen: Zarf): CallToolResult {
+  const zarf = siniriDenetle(gelen);
   return { content: [{ type: "text", text: JSON.stringify(zarf) }], structuredContent: zarf };
 }
 
@@ -278,7 +280,16 @@ const GORUNUM_PAYI = 300;
 const GORUNUM_METNI_ASGARI = 500;
 
 /** `iskelet`: dönen metin künye ve özettir (`skeleton` ya da sorgusu eşleşmeyen `extract`). `notlar`: özütün notları (`DerinlikSonucu.notlar`), yanıta yazılır. */
-export type BelgeCiktisi = { gorunum: BelgeGorunumu; uyarilar: string[]; notlar: string[]; iskelet: boolean; secim: MaddeSecimi };
+export type BelgeCiktisi = {
+  gorunum: BelgeGorunumu;
+  uyarilar: string[];
+  notlar: string[];
+  iskelet: boolean;
+  secim: MaddeSecimi;
+  aralik?: { bas: number; son: number; toplam: number } | undefined;
+  /** Aynı isteğin görünümü, başka bir `json_azami` ile (`yanit-boyu.ts`). */
+  yeniden: (json_azami: number) => BelgeCiktisi;
+};
 
 /**
  * `belge`yi istenen derinlikte `BelgeGorunumu`ne çevirir. Gövdesi resim olan belgenin künyesi `tamlik: "kismi"` taşır (`sunulanKunye`). Çıktı metni asla boş değildir: imleç belgenin tam sonunu gösterirse (okunacak bir şey
@@ -302,5 +313,7 @@ export function belgeGorunumu(belge: Belge, rol: BelgeGorunumu["rol"], istek: De
     notlar: sonuc.notlar,
     iskelet: istek.depth === "skeleton" || sonuc.uyarilar.includes("extract_sorgusuz") || sonuc.uyarilar.includes("extract_eslesme_yok"),
     secim: { madde: sonuc.madde, ekte: sonuc.ekte, ayniAdli: sonuc.ayniAdli, numarayla: sonuc.numarayla, bolumNotu: sonuc.bolumNotu },
+    aralik: sonuc.aralik,
+    yeniden: (json_azami) => belgeGorunumu(belge, rol, { ...istek, json_azami }),
   };
 }

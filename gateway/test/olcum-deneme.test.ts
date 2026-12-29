@@ -217,6 +217,7 @@ describe("deneme betiği: site site kümeler", { timeout: SURE_MS }, () => {
     ["yeni-kaynaklar-2", 24, 46],
     ["yeni-kaynaklar-3", 29, 55],
     ["yeni-kaynaklar-4", 10, 20],
+    ["yeni-kaynaklar-7", 10, 20],
   ])("kuru_plan_istek_sayisini_yazar_istek_atmaz: %s", async (kume, siteSayisi, istekSayisi) => {
     const { kod, cikti } = await calistir("--kume", kume, "--kuru");
     expect(kod).toBe(0);
@@ -740,6 +741,131 @@ describe("deneme betiği: site site kümeler", { timeout: SURE_MS }, () => {
       expect(gelen).toEqual(["kurul_tbb_robots", ...SAYFALAR.slice(0, 3)]);
       expect(cikti).toContain("Ad denetimi: 3/10 sayfa okundu");
       expect(cikti).toMatch(/tbb_2118: DURDU.*aynı sitede tbb_2115 durdu/);
+    });
+  });
+
+  describe("yeni-kaynaklar-7", () => {
+    const SIMDI = "2026-12-29T12:00:00Z";
+    const kume7 = (simdi: string, ...siteler: string[]) => calistir("--kume", "yeni-kaynaklar-7", "--simdi", simdi, ...siteler);
+
+    test("plan_gorevdeki_adresler_gib_epdk_ve_btk_yasakli_yollari_yok", async () => {
+      const { cikti } = await kume7(SIMDI, "--kuru");
+      const plan = Object.fromEntries([...cikti.matchAll(/^ {2}(kurul_[a-z_]+): (https:\S+)$/gm)].map((m) => [m[1]!, m[2]!]));
+      expect(Object.values(plan).filter((u) => !u.endsWith("/robots.txt") && !u.includes("/app/query/results"))).toEqual([
+        "https://www.bddk.org.tr/Mevzuat/Liste/55",
+        "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Banka+Hakkinda/Mevzuat/",
+        "https://www.coe.int/en/web/cepej/cepej-stat",
+        "https://icsid.worldbank.org/cases/case-database",
+        "https://www.sigortatahkim.org/content/CmsFiles/karardrgs60.pdf",
+        "https://kararlar.ombudsman.gov.tr/",
+        "https://www.btk.gov.tr/kurul-kararlari",
+        "https://www.sayistay.gov.tr/KararlarDaire",
+        "https://www.ihale.gov.tr/",
+      ]);
+      const hudoc = new URL(plan["kurul_hudoc_liste"]!);
+      expect(hudoc.origin + hudoc.pathname).toBe("https://hudoc.echr.coe.int/app/query/results");
+      expect(hudoc.searchParams.get("query")).toContain('respondent="TUR"');
+      expect(hudoc.searchParams.get("query")).toContain('languageisocode="TUR"');
+      expect(hudoc.searchParams.get("sort")).toBe("kpdate Descending");
+      expect(hudoc.searchParams.get("length")).toBe("5");
+      expect(cikti).not.toMatch(/gib\.gov\.tr|epdk|btk\.gov\.tr\/(?:api|_next)\//);
+      expect(gelen).toEqual([]);
+    });
+
+    test("ayni_sitenin_eski_robots_hedefi_kullanilir_son_temastan_24_saat_gecmeden_gitmez", async () => {
+      const { cikti } = await kume7("2026-12-26T09:51:05Z", "cepej", "sigortatahkim", "kdk");
+      expect(cikti).toContain("0 site temiz, 0 site durdu, 3 site bekliyor");
+      expect(gelen).toEqual([]);
+      yanitlar = {
+        kurul_coe_robots: ROBOTS_YOK,
+        kurul_cepej_stat_liste: { govde: "<html>cepej</html>" },
+        kurul_sigorta_tahkim_robots: ROBOTS_YOK,
+        kurul_sigortatahkim_liste: { tur: "application/pdf", govde: "%PDF-1.7" },
+      };
+      const sonra = (await kume7(SIMDI, "cepej", "sigortatahkim")).cikti;
+      expect(sonra).toContain("2 site temiz, 0 site durdu");
+      expect(gelen).toEqual(["kurul_coe_robots", "kurul_cepej_stat_liste", "kurul_sigorta_tahkim_robots", "kurul_sigortatahkim_liste"]);
+    });
+
+    test("hudoc_json_yaniti_sayilir_btk_yasagi_yalniz_btk_yi_durdurur", async () => {
+      yanitlar = {
+        kurul_hudoc_robots: ROBOTS_YOK,
+        kurul_hudoc_liste: { tur: "application/json", govde: '{"results":[{"columns":{"itemid":"001-1"}},{"columns":{"itemid":"001-2"}}]}' },
+        kurul_btk_robots: robots("User-agent: *\nAllow: /\nDisallow: /kurul-kararlari\n"),
+      };
+      const { cikti } = await kume7(SIMDI, "hudoc", "btk");
+      expect(gelen).toEqual(["kurul_hudoc_robots", "kurul_hudoc_liste", "kurul_btk_robots"]);
+      expect(cikti).toMatch(/hudoc: TEMİZ.*liste: 2 bağlantı/);
+      expect(cikti).toMatch(/btk: DURDU.*robots\.txt yasaklıyor/);
+    });
+  });
+
+  describe("yeni-kaynaklar-8", () => {
+    const kume8 = (simdi: string, ...siteler: string[]) => calistir("--kume", "yeni-kaynaklar-8", "--simdi", simdi, ...siteler);
+    const SIMDI = "2026-12-29T00:25:00Z";
+
+    test("plan_adresleri_robots_once_btk_yasakli_yol_yok", async () => {
+      const { cikti } = await kume8(SIMDI, "--kuru");
+      expect(cikti).toContain("14 site, en çok 21 istek");
+      const plan = [...cikti.matchAll(/^ {2}(kurul_[a-z_]+): (https:\S+)$/gm)].map((m) => ({ kimlik: m[1]!, url: new URL(m[2]!) }));
+      expect(plan).toHaveLength(21);
+      for (const { kimlik, url } of plan) {
+        expect(hedefler[kimlik], kimlik).toMatchObject({ url: url.href, method: kimlik === "kurul_sayistay_ara_liste" ? "POST" : "GET" });
+        if (url.host === "www.btk.gov.tr") expect(url.pathname).not.toMatch(/^\/(?:api|_next)\//);
+      }
+      const sorgu = (kimlik: string) => plan.find((p) => p.kimlik === kimlik)!.url.searchParams;
+      expect(sorgu("kurul_hudoc_konu_liste").get("query")).toBe('contentsitename:ECHR AND "kişisel" AND "veri" AND (kpdate>="2020-01-01T00:00:00.0Z" AND kpdate<="2026-12-28T23:59:59.0Z") AND languageisocode="TUR"');
+      expect(sorgu("kurul_hudoc_basvuru_liste").get("query")).toBe('contentsitename:ECHR AND appno="61496/08"');
+      expect(sorgu("kurul_hudoc_basvuru_liste").get("length")).toBe("50");
+      expect(sorgu("kurul_hudoc_kimlik_liste").get("query")).toBe('contentsitename:ECHR AND itemid="001-253561"');
+      expect(sorgu("kurul_hudoc_yedek_liste").get("query")).toBe('contentsitename:ECHR AND "kişisel" AND "veri" AND (languageisocode="ENG" OR languageisocode="FRE")');
+      expect(sorgu("kurul_hudoc_belge_liste").get("id")).toBe("001-253561");
+      expect(gelen).toEqual([]);
+    });
+
+    test("saat_03_22_den_once_hicbiri_gitmez", async () => {
+      expect((await kume8("2026-12-29T00:21:59Z", "hepsi")).cikti).toContain("0 site temiz, 0 site durdu, 14 site bekliyor");
+      expect(gelen).toEqual([]);
+    });
+
+    test("ayni_sitenin_robots_u_bir_kez_okunur_engel_sozu_gecen_karar_durdurmaz", async () => {
+      yanitlar = {
+        kurul_hudoc_robots: ROBOTS_YOK,
+        kurul_hudoc_belge_liste: { govde: "<p>KORKMAZ: erişim engellendi</p>" },
+        kurul_hudoc_basvuru_liste: { tur: "application/json", govde: '{"results":[{"columns":{"itemid":"001-1"}}]}' },
+      };
+      const { cikti } = await kume8(SIMDI, "hudoc_belge", "hudoc_basvuru");
+      expect(gelen).toEqual(["kurul_hudoc_robots", "kurul_hudoc_belge_liste", "kurul_hudoc_basvuru_liste"]);
+      expect(cikti).toContain("2 site temiz, 0 site durdu");
+    });
+  });
+
+  describe("yeni-kaynaklar-9", () => {
+    const kume9 = (simdi: string, ...siteler: string[]) => calistir("--kume", "yeni-kaynaklar-9", "--simdi", simdi, ...siteler);
+    const SIMDI = "2026-12-29T00:20:00Z";
+
+    test("yalniz_bddk_robots_ve_uc_liste_03_20_den_once_gitmez", async () => {
+      const { cikti } = await kume9(SIMDI, "--kuru");
+      expect(cikti).toContain("3 site, en çok 4 istek");
+      expect([...cikti.matchAll(/^ {2}kurul_[a-z0-9_]+: (https:\S+)$/gm)].map((m) => m[1])).toEqual(
+        ["robots.txt", "Mevzuat/Liste/55", "Mevzuat/Liste/58", "Mevzuat/Liste/49"].map((y) => `https://www.bddk.org.tr/${y}`),
+      );
+      expect((await kume9("2026-12-29T00:19:59Z", "hepsi")).cikti).toContain("0 site temiz, 0 site durdu, 3 site bekliyor");
+      expect(gelen).toEqual([]);
+    });
+
+    test("robots_404_kural_yok_sayilir_robots_bir_kez_okunur", async () => {
+      const karar = { govde: '<a href="/Mevzuat/DokumanGetir/1">k</a>' };
+      yanitlar = { kurul_bddk_kopru_robots: ROBOTS_YOK, kurul_bddk_55_liste: karar, kurul_bddk_58_liste: karar, kurul_bddk_49_liste: karar };
+      const { cikti } = await kume9(SIMDI, "hepsi");
+      expect(gelen).toEqual(["kurul_bddk_kopru_robots", "kurul_bddk_55_liste", "kurul_bddk_58_liste", "kurul_bddk_49_liste"]);
+      expect(cikti).toContain("3 site temiz, 0 site durdu");
+    });
+
+    test("kopru_yoksa_hak_harcanmaz", async () => {
+      isci = () => ({ durum: 500, govde: { hata: "kopru_yok" } });
+      expect(await kume9(SIMDI, "bddk_55")).toMatchObject({ kod: 1, cikti: expect.stringContaining("Worker reddetti (kopru_yok)") });
+      expect(existsSync(join(dizin, "bddk_kopru_robots.gonderildi"))).toBe(false);
     });
   });
 

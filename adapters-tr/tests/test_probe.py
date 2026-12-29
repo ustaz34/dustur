@@ -627,7 +627,7 @@ def test_hedefler_yaml_gecerli_ve_kapsam_tam():
     assert {h.kimlik for h in hedefler} - {h.kimlik for h in yeni} == BEKLENEN_KIMLIKLER
     assert yeni
     for h in yeni:
-        assert h.method == ("POST" if h.kimlik in ("kurul_epdk_veri_liste", "kurul_tihek_veri_liste", "kurul_tihek_suz_liste") else "GET"), h.kimlik
+        assert h.method == ("POST" if h.kimlik in ("kurul_epdk_veri_liste", "kurul_tihek_veri_liste", "kurul_tihek_suz_liste", "kurul_sayistay_ara_liste") else "GET"), h.kimlik
         assert h.kova != "cumhurbaskanligi", h.kimlik
         assert h.kimlik.endswith("_robots") == (urlsplit(h.url).path == "/robots.txt"), h.kimlik
     yollar = {h.kimlik: urlsplit(h.url) for h in hedefler}

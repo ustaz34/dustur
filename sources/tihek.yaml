@@ -43,7 +43,7 @@ olcum:
 genel_adaptor:
   tur: liste_belge
   kurum: Türkiye İnsan Hakları ve Eşitlik Kurumu
-  tanim: ayrımcılık, kötü muamele # kurum açıklamasının sınırı 600 karakter
+  tanim: "ayrımcılık, kötü muamele"
   belge_turu: TIHEK_KARARI
   tip: karar
   sinif: karar

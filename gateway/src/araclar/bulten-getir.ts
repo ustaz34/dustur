@@ -12,6 +12,7 @@ import { NUMARA_DOGRULANMADI } from "../kaynak/reklam-bulteni";
 import { kurumKimligiCoz, listeAyari, type KurumKimligi } from "../kurumlar";
 import { sha256Hex } from "../ozet";
 import type { Belge } from "../tipler";
+import { metniSigdir } from "../yanit-boyu";
 import { ajanIpucu, Zarf } from "../zarf";
 import { bolumSuz, tekHarfNotu } from "./konu-terimleri";
 import { belgeGorunumu, benzersiz, derinlikSec, MAX_TOKEN_AZAMI, type BelgeCiktisi, type DerinlikIstegi } from "./ortak";
@@ -54,7 +55,6 @@ const VERILMEDI_NOTU = "reklam: okunamayan sayfadaki bir ad açığa çıkmasın
 
 const ICINDEKILER_NOTU = 'ipucu: yalnız içindekiler döndü; bir kararın gerekçesi için sorgu alanına dosya numarasını ya da gerekçede geçen bir konuyu yazın, bütün metin için depth="full"';
 const SPK_ICINDEKILER_NOTU = 'ipucu: yalnız içindekiler döndü; bir kararın metni için sorgu alanına konusunu yazın (örn. "idari para cezası"), bütün metin için depth="full"';
-const KESILDI_NOTU = "metin uzun; sonrası için devam_imleci ile yeniden isteyin";
 
 /** Bültenin istenen derinlikteki metni. `icindekiler`: her satır bir karardır. */
 type Gorunum = { metin: string; icindekiler: boolean; uyarilar: string[]; notlar: string[] };
@@ -101,9 +101,10 @@ export async function bultenGetirZarfi(ctx: FederasyonBaglami, hedef: KurumKimli
   const gosterilen = secilen.metin === belge.metin ? belge : { ...belge, metin: secilen.metin, ham_sha256: await sha256Hex(secilen.metin) };
   // Sınır yazılmadıysa en büyüğü uygulanır: bütün bülten 300 bin karakteri bulur, tek yanıta sığmaz.
   const istek: DerinlikIstegi = { depth: "full", max_tokens: g.max_tokens ?? MAX_TOKEN_AZAMI, devam_imleci: g.devam_imleci, json_azami: ctx.gorunumAzami };
-  const { gorunum, uyarilar } = secilen.icindekiler ? satirSonunda(gosterilen, istek) : belgeGorunumu(gosterilen, "ana", istek);
+  const cikti = secilen.icindekiler ? satirSonunda(gosterilen, istek) : belgeGorunumu(gosterilen, "ana", istek);
+  const { gorunum, uyarilar } = cikti;
   const uyari = benzersiz([...zarf.uyari, ...secilen.uyarilar, ...uyarilar]);
-  const notlar = benzersiz([...zarf.sorgu_yorumu.notlar, ...secilen.notlar, ...(gorunum.devam_imleci == null ? [] : [KESILDI_NOTU])]);
+  const notlar = benzersiz([...zarf.sorgu_yorumu.notlar, ...secilen.notlar]);
   const sonuc = Zarf.parse({
     ...zarf,
     uyari,
@@ -111,5 +112,5 @@ export async function bultenGetirZarfi(ctx: FederasyonBaglami, hedef: KurumKimli
     belgeler: [gorunum],
     agent_action_hint: ajanIpucu({ durum: zarf.durum, uyari, kaynaklar_durumu: zarf.kaynaklar_durumu, kapsam_notu: zarf.kapsam_notu }),
   });
-  return gizlilikUyarisi(hedef.kurum, sonuc, ctx.manifestler);
+  return metniSigdir(gizlilikUyarisi(hedef.kurum, sonuc, ctx.manifestler), [cikti], ctx.gorunumAzami, { sorgu: depth !== "extract" });
 }

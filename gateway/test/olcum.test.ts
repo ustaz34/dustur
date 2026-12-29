@@ -339,6 +339,101 @@ describe("host hız sınırı", () => {
   });
 });
 
+describe("jetonlu form (GET → çerez ve jetonla POST)", () => {
+  const SAYFA = '<form><input name="__RequestVerificationToken" type="hidden" value="JETON-1" /></form>';
+  const HAMLI: OlcumOrtami = { ...AC, OLCUM_HAM: "1" };
+  const kimlik = "kurul_sayistay_ara_liste";
+  let beklemeler: number[];
+  const gonder = () => olcumIstegiHam(istek({ hedef_kimligi: kimlik }), HAMLI, { saat: () => 0, sonIstek: new Map(), uyku: async (ms) => void beklemeler.push(ms) });
+  /** İlk çağrı çıkış izidir, sonra sırayla verilen yanıtlar. */
+  const sirayla = (...yanitlar: Response[]) =>
+    fetchTaklit.mockImplementation(async (url: string) => (url.includes("cdn-cgi/trace") ? new Response("ip=2a06:98c0:3600::103\n") : yanitlar.shift()!));
+  const sayfa = (govde: string, status = 200) =>
+    new Response(govde, { status, headers: [["content-type", "text/html"], ["set-cookie", "a=1; path=/; HttpOnly"], ["set-cookie", "b=2; secure"]] });
+  beforeEach(() => {
+    beklemeler = [];
+  });
+
+  test("once_sayfa_sonra_jeton_ve_cerezle_post_arada_alti_saniye", async () => {
+    sirayla(sayfa(SAYFA), new Response('{"data":[]}', { headers: { "content-type": "application/json" } }));
+    const sonuc = (await (await gonder()).json()) as Json;
+    expect(sonuc).toMatchObject({ http_kodu: 200, icerik_turu: "application/json", hata: null });
+    expect(beklemeler).toEqual([6000]);
+    const cagrilar = fetchTaklit.mock.calls.slice(1) as [string, RequestInit][];
+    expect(cagrilar.map(([url, i]) => [url, i.method, i.redirect])).toEqual([
+      ["https://www.sayistay.gov.tr/KararlarDaire", "GET", "manual"],
+      ["https://www.sayistay.gov.tr/KararlarDaire/DataTablesList", "POST", "manual"],
+    ]);
+    const basliklar = cagrilar[1]![1].headers as Record<string, string>;
+    expect(basliklar["cookie"]).toBe("a=1; b=2");
+    expect(basliklar["user-agent"]).toBe((cagrilar[0]![1].headers as Record<string, string>)["user-agent"]);
+    const form = new URLSearchParams(cagrilar[1]![1].body as string);
+    expect(form.get("__RequestVerificationToken")).toBe("JETON-1");
+    expect(form.get("KararlarDaireAra.WEBKARARMETNI")).toBe("ek ders");
+    expect(form.get("length")).toBe("10");
+    expect(form.has("jeton_sayfasi")).toBe(false);
+    expect(JSON.stringify(sonuc)).not.toContain("a=1");
+  });
+
+  test.each<[string, Response, Json]>([
+    ["418", sayfa("engel", 418), { http_kodu: 418, hata: null }],
+    ["insan doğrulaması", sayfa(SAYFA + '<div class="g-recaptcha"></div>'), { http_kodu: 200, captcha_isaretleri: ["g-recaptcha"] }],
+    ["jetonsuz sayfa", sayfa("<html></html>"), { hata: "jeton_bulunamadi" }],
+  ])("sayfada_%s_varsa_post_gitmez", async (_ad, ilk, beklenen) => {
+    sirayla(ilk);
+    expect(await (await gonder()).json()).toMatchObject(beklenen);
+    expect(fetchTaklit).toHaveBeenCalledTimes(2); // iz + GET
+    expect(beklemeler).toEqual([]);
+  });
+});
+
+describe("köprülü hedef (yol: kopru)", () => {
+  const IZ = "https://www.cloudflare.com/cdn-cgi/trace";
+  const HAMLI: OlcumOrtami = { ...AC, OLCUM_HAM: "1" };
+  const kimlik = "kurul_bddk_55_liste";
+  const gonder = (ortam: OlcumOrtami) => olcumIstegiHam(istek({ hedef_kimligi: kimlik }), ortam, { saat: () => 0, sonIstek: new Map() });
+  const kopru = (durum: number, zarf: unknown) => {
+    const fetch = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify(zarf), { status: durum }));
+    return { fetch };
+  };
+  const izYaniti = () => fetchTaklit.mockImplementation(async () => new Response("ip=2a06:98c0:3600::103\n"));
+
+  test("istek_kopruden_gider_duz_fetch_yalniz_cikis_izini_alir", async () => {
+    izYaniti();
+    const govde = "<a>karar</a>";
+    const baglama = kopru(200, { durum: 200, basliklar: { "content-type": "text/html; charset=utf-8" }, govde: btoa(govde), govde_bayt: govde.length });
+    const sonuc = (await (await gonder({ ...HAMLI, TLS_KOPRUSU: baglama })).json()) as Json;
+    expect(sonuc).toMatchObject({ http_kodu: 200, icerik_turu: "text/html", hata: null, ham: { govde_b64: btoa(govde) } });
+    expect(fetchTaklit.mock.calls.map((c) => c[0])).toEqual([IZ]);
+    expect(baglama.fetch).toHaveBeenCalledTimes(1);
+    const girdi = JSON.parse(baglama.fetch.mock.calls[0]![1]!.body as string) as Json;
+    expect(girdi.url).toBe("https://www.bddk.org.tr/Mevzuat/Liste/55");
+    expect(girdi.ua).toMatch(/^loop-hukuk-altyapi\//);
+  });
+
+  test("baglama_yoksa_kopru_yok_ve_duz_fetch_e_dusulmez", async () => {
+    izYaniti();
+    const yanit = await gonder(HAMLI);
+    expect(yanit.status).toBe(500);
+    expect(await yanit.json()).toEqual({ hata: "kopru_yok" });
+    expect(fetchTaklit).not.toHaveBeenCalled();
+  });
+
+  test("koprunun_hata_kodu_gorunur", async () => {
+    izYaniti();
+    const sonuc = (await (await gonder({ ...HAMLI, TLS_KOPRUSU: kopru(502, { hata: "izinsiz_adres" }) })).json()) as Json;
+    expect(sonuc.http_kodu).toBeNull();
+    expect(sonuc.hata).toContain("izinsiz_adres");
+    expect(fetchTaklit.mock.calls.map((c) => c[0])).toEqual([IZ]);
+  });
+
+  test("yalniz_bddk_hedefleri_kopruludur_ve_servis_bagi_yapilandirmadadir", () => {
+    const koprulu = Object.values(HEDEFLER).filter((h: Json) => h.yol !== undefined) as Json[];
+    expect(koprulu.map((h) => h.kimlik)).toEqual(["kurul_bddk_kopru_robots", "kurul_bddk_55_liste", "kurul_bddk_58_liste", "kurul_bddk_49_liste"]);
+    for (const h of koprulu) expect([h.yol, h.method, new URL(h.url).host], h.kimlik).toEqual(["kopru", "GET", "www.bddk.org.tr"]);
+  });
+});
+
 describe("wrangler.olcum.jsonc", () => {
   test("yayimlanmaz_ve_varsayilan_kapali", () => {
     const metin = readFileSync(join(GATEWAY, "wrangler.olcum.jsonc"), "utf-8");
@@ -349,6 +444,7 @@ describe("wrangler.olcum.jsonc", () => {
     expect(ayar.preview_urls).toBe(false);
     expect(ayar.vars).toEqual({ OLCUM_ACIK: "0" }); // bayrak yalnız komut satırından (--var) açılır
     expect(ayar.routes).toBeUndefined();
+    expect(ayar.services).toEqual([{ binding: "TLS_KOPRUSU", service: "ustaz-hukuk-tls-koprusu" }]);
   });
 });
 
@@ -617,10 +713,10 @@ describe("form_govdesi", () => {
 
   test("listedeki_form_hedefleri_sabittir", () => {
     const formlar = Object.values(HEDEFLER).filter((h: Json) => h.govde?.form !== undefined) as Json[];
-    expect(formlar.map((h) => h.kimlik)).toEqual(["kurul_tihek_veri_liste", "kurul_tihek_suz_liste"]);
+    expect(formlar.map((h) => h.kimlik)).toEqual(["kurul_tihek_veri_liste", "kurul_tihek_suz_liste", "kurul_sayistay_ara_liste"]);
     for (const h of formlar) {
       expect(h.method, h.kimlik).toBe("POST");
-      expect(Object.keys(h.govde), h.kimlik).toEqual(["form"]);
+      expect(Object.keys(h.govde), h.kimlik).toEqual(h.kimlik === "kurul_sayistay_ara_liste" ? ["jeton_sayfasi", "form"] : ["form"]);
       for (const deger of Object.values(h.govde.form)) expect(deger, h.kimlik).toEqual(expect.any(String));
       expect(JSON.stringify(h), h.kimlik).not.toContain("{{"); // yer tutucu olsaydı değeri isteği atan verirdi
     }

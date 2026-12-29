@@ -17,6 +17,8 @@
   // Ölçüm Worker'ı hiçbir yerde yayımlanmaz: workers.dev alt alanı ve önizleme adresleri kapalı.
   "workers_dev": false,
   "preview_urls": false,
+  // `yol: kopru` hedefleri (BDDK) yayımdaki TLS köprüsünden gider; `dev --remote` canlı servise bağlanır.
+  "services": [{ "binding": "TLS_KOPRUSU", "service": "ustaz-hukuk-tls-koprusu" }],
   // Varsayılan KAPALI: bayrak yalnız komut satırından (--var) açılır.
   "vars": { "OLCUM_ACIK": "0" }
 }

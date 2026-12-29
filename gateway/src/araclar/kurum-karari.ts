@@ -45,6 +45,7 @@ import { atifSaglayici } from "./karar";
 import { durakMi, konuTerimleri, sozcukTerimleri } from "./konu-terimleri";
 import { kurumBelgeAra, kurumBelgeGetirZarfi, listeKurumuAktifMi, type KonuKapsami } from "./kurum-belge";
 import { SAYFA_ISTEGI_PAYI_MS, turNotu } from "./kurum-liste";
+import { listeyiSigdir, metniSigdir } from "../yanit-boyu";
 import { aracHatasi, aracKaydet, belgeGorunumu, benzersiz, DerinlikAlanlari, guvenli, TAM_METIN_IPUCU, zarfSonucu, type AracTanimi } from "./ortak";
 
 // --- girdi şemaları -------------------------------------------------------------------
@@ -54,7 +55,7 @@ const Kurum = z.string().min(1).max(64).regex(/\S/, "kurum boş olamaz");
 
 const GIRDI_ALANLARI = {
   sorgu: z.string().max(500).optional().describe("Aranacak söz: kararda bitişik geçen 1–3 sözcük (örn. kamera kaydı, açık rıza); birkaç konuyu yan yana yazmayın. kvkk dışında belge numarası da olur (örn. 374, 26-32/939-397, 2026/92). En çok 500 karakter."),
-  tur: z.enum(BELGE_SINIFLARI).optional().describe("Belgenin türü; her kurum tek tür taşır, başkası istenirse süzgeç uygulanmaz ve notlar kurumun ne taşıdığını yazar."),
+  tur: z.enum(BELGE_SINIFLARI).optional().describe("Belgenin türü; her kurum tek tür taşır, başkası istenirse süzgeç uygulanmaz ve notlar kurumun ne taşıdığını yazar. rehber taşıyan kurum yoktur."),
   tarih_baslangic: Tarih.optional().describe("Karar tarihi alt sınırı, YYYY-AA-GG."),
   tarih_bitis: Tarih.optional().describe("Karar tarihi üst sınırı, YYYY-AA-GG."),
   sayfa: z.number().int().min(1).max(1000).optional().describe("Sayfa numarası (1'den başlar)."),
@@ -461,9 +462,10 @@ async function kvkkGetirZarfi(baglam: AracBaglami, g: KurumKarariGetirGirdisi): 
     return Zarf.parse({ ...zarf, sorgu, ...(yanitsiz ? { sorgu_yorumu: { ...zarf.sorgu_yorumu, notlar: [...zarf.sorgu_yorumu.notlar, KVKK_YANITSIZ_NOTU] } } : {}) });
   }
   const atif = atifSaglayici(belge);
-  const { gorunum, uyarilar, notlar: ozutNotlari, iskelet } = belgeGorunumu(belge, "ana", { depth, sorgu: g.sorgu, max_tokens: g.max_tokens, devam_imleci: g.devam_imleci, atiflar: atif.saglayici });
+  const cikti = belgeGorunumu(belge, "ana", { depth, sorgu: g.sorgu, max_tokens: g.max_tokens, devam_imleci: g.devam_imleci, atiflar: atif.saglayici });
+  const { gorunum, uyarilar, notlar: ozutNotlari, iskelet } = cikti;
   const uyari = benzersiz([...zarf.uyari, ...uyarilar]);
-  return Zarf.parse({
+  const sonuc = Zarf.parse({
     ...zarf,
     sorgu,
     uyari,
@@ -471,6 +473,7 @@ async function kvkkGetirZarfi(baglam: AracBaglami, g: KurumKarariGetirGirdisi): 
     belgeler: [gorunum],
     agent_action_hint: ajanIpucu({ durum: zarf.durum, uyari, kaynaklar_durumu: zarf.kaynaklar_durumu, kapsam_notu: zarf.kapsam_notu }),
   });
+  return metniSigdir(sonuc, [cikti], undefined, { sorgu: depth !== "extract" });
 }
 
 // --- kurum adı -------------------------------------------------------------------------------------------------------
@@ -522,7 +525,7 @@ function abonelikNotuyla(z: Zarf, baglam: AracBaglami): Zarf {
 
 export const kurumKarariAra = guvenli("kurum_karari_ara", async (girdi: unknown, baglam: AracBaglami): Promise<CallToolResult> => {
   const s = await kurumAra(baglam, girdi);
-  return durumSonucu(typeof s === "string" ? s : abonelikNotuyla(s.zarf, baglam));
+  return durumSonucu(typeof s === "string" ? s : listeyiSigdir(abonelikNotuyla(s.zarf, baglam), () => "aramayı daraltın (sorgu, tarih) ya da reklam listesinde sayfa_boyutu'nu küçültün"));
 });
 
 export const kurumKarariGetir = guvenli("kurum_karari_getir", async (girdi: unknown, baglam: AracBaglami): Promise<CallToolResult> => {
@@ -546,11 +549,15 @@ export const tanimlaGrupla = (kurumlar: readonly { kurum: string; tanim: string 
 const SINIF_SOZLERI = [["yonetmelik", ", belediye yönetmeliklerinde", ", belediye yönetmeliğini"], ["genel_emir", ", valilik genel emirlerinde", ", valilik genel emrini"]] as const;
 /** Belediye ya da valilik mi? Adı kendini söyler, taşıdığı tür de aracın ilk cümlesindedir. */
 const ilKaynagiMi = ({ ayar }: EtkinKurum): boolean => SINIF_SOZLERI.some(([sinif]) => sinif === ayar.sinif);
-/** `kurum` alanının açıklaması: `kvkk` ve etkin liste kurumları. İl kaynaklarının tanımı yazılmaz: açıklama en çok 600 karakterdir. */
+export const KURUM_ACIKLAMASI_AZAMI = 1_200;
+/** `kvkk` liste kurumu değildir: tanımı burada yazılır. */
+const KVKK_TANIMLI = "kvkk (kişisel veri, veri ihlali)";
+/** `kurum` alanının açıklaması: `kvkk` ve etkin liste kurumları. İl kaynaklarının tanımı yazılmaz: türleri aracın ilk cümlesindedir. Uzunluk sınırı (`KURUM_ACIKLAMASI_AZAMI`)
+ * kendi koyduğumuzdur: her istemciye yüklenen metni küçük tutar; adı bilmeyen ajanın konudan kurum bulmasına yetecek kadardır. */
 export function kurumAciklamasi(m: Manifestler): string {
   const kurumlar = etkinKurumlar(m);
   const tanimli = kurumlar.filter((k) => !ilKaynagiMi(k)).map(({ kurum, ayar }) => ({ kurum, tanim: ayar.tanim }));
-  return `Kurum: ${["kvkk", ...tanimlaGrupla(tanimli), ...kurumlar.filter(ilKaynagiMi).map(({ kurum }) => kurum)].join(", ")}. Tam ad da olur.`;
+  return `Kurum: ${[KVKK_TANIMLI, ...tanimlaGrupla(tanimli), ...kurumlar.filter(ilKaynagiMi).map(({ kurum }) => kurum)].join(", ")}. Tam ad da olur.`;
 }
 const sinifSozleri = (m: Manifestler, sira: 1 | 2): string => SINIF_SOZLERI.map((s) => (etkinKurumlar(m).some(({ ayar }) => ayar.sinif === s[0]) ? s[sira] : "")).join("");
 

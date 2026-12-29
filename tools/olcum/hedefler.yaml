@@ -465,6 +465,115 @@ hedefler:
   - { kimlik: kurul_openaire_robots, kova: openaire, method: GET, url: "https://api.openaire.eu/robots.txt" }
   - { kimlik: kurul_openaire_liste, kova: openaire, method: GET, url: "https://api.openaire.eu/graph/v2/researchProducts?type=publication&countryCode=TR&search=hukuk&pageSize=5" }
 
+  # --- Yalnız kendi kullanımı için açılan adaylar (Tur 34, --kume yeni-kaynaklar-7) -----------------
+  # Kullanıcı onayı (2026-12-29). CEPEJ'in robots'u kurul_coe_robots, Sigorta Tahkim'inki kurul_sigorta_tahkim_robots; KDK'nin iki hedefi de yukarıdadır.
+  # GİB (`Disallow: /`) ve EPDK (iki kez 418) hedef değildir; BTK'da yalnız HTML sayfası (`/api/` ve `/_next/` yasak).
+  # Türkiye'nin davalı olduğu Türkçe kararlar, yeniden eskiye, 5 satır (2026-12-19 ölçümündeki süzgeçler).
+  - { kimlik: kurul_hudoc_robots, kova: hudoc, method: GET, url: "https://hudoc.echr.coe.int/robots.txt" }
+  - { kimlik: kurul_hudoc_liste, kova: hudoc, method: GET, url: "https://hudoc.echr.coe.int/app/query/results?query=contentsitename:ECHR%20AND%20respondent%3D%22TUR%22%20AND%20languageisocode%3D%22TUR%22&select=itemid,docname,kpdate&sort=kpdate%20Descending&start=0&length=5&rankingModelId=11111111-0000-0000-0000-000000000000" }
+  - { kimlik: kurul_bddk_robots, kova: bddk, method: GET, url: "https://www.bddk.org.tr/robots.txt" }
+  - { kimlik: kurul_bddk_liste, kova: bddk, method: GET, url: "https://www.bddk.org.tr/Mevzuat/Liste/55" }
+  - { kimlik: kurul_tcmb_robots, kova: tcmb, method: GET, url: "https://www.tcmb.gov.tr/robots.txt" }
+  - { kimlik: kurul_tcmb_liste, kova: tcmb, method: GET, url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Banka+Hakkinda/Mevzuat/" }
+  - { kimlik: kurul_cepej_stat_liste, kova: coe, method: GET, url: "https://www.coe.int/en/web/cepej/cepej-stat" }
+  - { kimlik: kurul_icsid_robots, kova: icsid, method: GET, url: "https://icsid.worldbank.org/robots.txt" }
+  - { kimlik: kurul_icsid_liste, kova: icsid, method: GET, url: "https://icsid.worldbank.org/cases/case-database" }
+  - { kimlik: kurul_sigortatahkim_liste, kova: sigorta_tahkim, method: GET, url: "https://www.sigortatahkim.org/content/CmsFiles/karardrgs60.pdf" }
+  - { kimlik: kurul_btk_robots, kova: btk, method: GET, url: "https://www.btk.gov.tr/robots.txt" }
+  - { kimlik: kurul_btk_liste, kova: btk, method: GET, url: "https://www.btk.gov.tr/kurul-kararlari" }
+  - { kimlik: kurul_sayistay_robots, kova: sayistay, method: GET, url: "https://www.sayistay.gov.tr/robots.txt" }
+  - { kimlik: kurul_sayistay_liste, kova: sayistay, method: GET, url: "https://www.sayistay.gov.tr/KararlarDaire" }
+  - { kimlik: kurul_kik_robots, kova: kik, method: GET, url: "https://www.ihale.gov.tr/robots.txt" }
+  - { kimlik: kurul_kik_liste, kova: kik, method: GET, url: "https://www.ihale.gov.tr/" }
+
+  # --- 7'de açılan sitelerin devamı (Tur 34, --kume yeni-kaynaklar-8) -------------------------------
+  # robots.txt hedefleri yukarıdakilerdir; yalnız rm.coe.int ayrı ana makinedir.
+  - { kimlik: kurul_hudoc_belge_liste, kova: hudoc, method: GET, url: "https://hudoc.echr.coe.int/app/conversion/docx/html/body?library=ECHR&id=001-253561" }
+  # HUDOC sorguları uyarlayıcının ürettiğiyle birebir aynıdır (`gateway/src/kaynak/adaptorler/hudoc.ts`).
+  - { kimlik: kurul_hudoc_basvuru_liste, kova: hudoc, method: GET, url: "https://hudoc.echr.coe.int/app/query/results?query=contentsitename%3AECHR%20AND%20appno%3D%2261496%2F08%22&select=itemid%2Cdocname%2Cappno%2Ckpdate%2Cdoctype%2Cdoctypebranch%2Carticle%2Cconclusion%2Cimportance%2Clanguageisocode%2Cecli&sort=kpdate%20Descending&start=0&length=50&rankingModelId=11111111-0000-0000-0000-000000000000" }
+  - { kimlik: kurul_hudoc_konu_liste, kova: hudoc, method: GET, url: "https://hudoc.echr.coe.int/app/query/results?query=contentsitename%3AECHR%20AND%20%22ki%C5%9Fisel%22%20AND%20%22veri%22%20AND%20%28kpdate%3E%3D%222020-01-01T00%3A00%3A00.0Z%22%20AND%20kpdate%3C%3D%222026-12-28T23%3A59%3A59.0Z%22%29%20AND%20languageisocode%3D%22TUR%22&select=itemid%2Cdocname%2Cappno%2Ckpdate%2Cdoctype%2Cdoctypebranch%2Carticle%2Cconclusion%2Cimportance%2Clanguageisocode%2Cecli&sort=kpdate%20Descending&start=0&length=5&rankingModelId=11111111-0000-0000-0000-000000000000" }
+  - { kimlik: kurul_hudoc_kimlik_liste, kova: hudoc, method: GET, url: "https://hudoc.echr.coe.int/app/query/results?query=contentsitename%3AECHR%20AND%20itemid%3D%22001-253561%22&select=itemid%2Cdocname%2Cappno%2Ckpdate%2Cdoctype%2Cdoctypebranch%2Carticle%2Cconclusion%2Cimportance%2Clanguageisocode%2Cecli&sort=kpdate%20Descending&start=0&length=1&rankingModelId=11111111-0000-0000-0000-000000000000" }
+  - { kimlik: kurul_hudoc_yedek_liste, kova: hudoc, method: GET, url: "https://hudoc.echr.coe.int/app/query/results?query=contentsitename%3AECHR%20AND%20%22ki%C5%9Fisel%22%20AND%20%22veri%22%20AND%20%28languageisocode%3D%22ENG%22%20OR%20languageisocode%3D%22FRE%22%29&select=itemid%2Cdocname%2Cappno%2Ckpdate%2Cdoctype%2Cdoctypebranch%2Carticle%2Cconclusion%2Cimportance%2Clanguageisocode%2Cecli&sort=kpdate%20Descending&start=0&length=5&rankingModelId=11111111-0000-0000-0000-000000000000" }
+  - { kimlik: kurul_tcmb_odeme_liste, kova: tcmb, method: GET, url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Banka+Hakkinda/Mevzuat/Odeme+Sistemleri/" }
+  - { kimlik: kurul_tcmb_kambiyo_liste, kova: tcmb, method: GET, url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Banka+Hakkinda/Mevzuat/Kambiyo/" }
+  - { kimlik: kurul_btk_ikinci_liste, kova: btk, method: GET, url: "https://www.btk.gov.tr/kurul-kararlari?page=2" }
+  # Parametre adı doğrulanmadı: sayfanın yükünde `initialSearch` alanı var; doğruysa dönen `total` 1.912'den küçük olur.
+  - { kimlik: kurul_btk_arama_liste, kova: btk, method: GET, url: "https://www.btk.gov.tr/kurul-kararlari?search=telsiz" }
+  # 2026/DK-YED/289.
+  - { kimlik: kurul_btk_karar_liste, kova: btk, method: GET, url: "https://www.btk.gov.tr/s3/web-btk-site/7708c26c-5161-4919-8b3d-daa31d4ac8fb/2026/12/8a8f97d3-1a6b-4158-bb63-4ff4ca2ae9ca.pdf" }
+  # Sayfanın kendi «Ara» düğmesinin isteği; `jeton_sayfasi`nı yalnız ölçüm Worker'ı okur.
+  - kimlik: kurul_sayistay_ara_liste
+    kova: sayistay
+    method: POST
+    url: "https://www.sayistay.gov.tr/KararlarDaire/DataTablesList"
+    basliklar: { X-Requested-With: XMLHttpRequest }
+    govde:
+      jeton_sayfasi: "https://www.sayistay.gov.tr/KararlarDaire"
+      form:
+        "draw": "1"
+        "columns[0][data]": "YARGILAMADAIRESI"
+        "columns[0][name]": ""
+        "columns[0][searchable]": "true"
+        "columns[0][orderable]": "false"
+        "columns[0][search][value]": ""
+        "columns[0][search][regex]": "false"
+        "columns[1][data]": "KARARTRH"
+        "columns[1][name]": ""
+        "columns[1][searchable]": "true"
+        "columns[1][orderable]": "true"
+        "columns[1][search][value]": ""
+        "columns[1][search][regex]": "false"
+        "columns[2][data]": "KARARNO"
+        "columns[2][name]": ""
+        "columns[2][searchable]": "true"
+        "columns[2][orderable]": "true"
+        "columns[2][search][value]": ""
+        "columns[2][search][regex]": "false"
+        "columns[3][data]": "YARGILAMADAIRESI"
+        "columns[3][name]": ""
+        "columns[3][searchable]": "true"
+        "columns[3][orderable]": "true"
+        "columns[3][search][value]": ""
+        "columns[3][search][regex]": "false"
+        "columns[4][data]": "WEBKARARMETNI"
+        "columns[4][name]": ""
+        "columns[4][searchable]": "true"
+        "columns[4][orderable]": "false"
+        "columns[4][search][value]": ""
+        "columns[4][search][regex]": "false"
+        "columns[5][data]": ""
+        "columns[5][name]": ""
+        "columns[5][searchable]": "true"
+        "columns[5][orderable]": "false"
+        "columns[5][search][value]": ""
+        "columns[5][search][regex]": "false"
+        "order[0][column]": "1"
+        "order[0][dir]": "desc"
+        "start": "0"
+        "length": "10"
+        "search[value]": ""
+        "search[regex]": "false"
+        "KararlarDaireAra.YARGILAMADAIRESI": "Tüm Daireler"
+        "KararlarDaireAra.KARARTRHBaslangic": ""
+        "KararlarDaireAra.KARARTRHBitis": ""
+        "KararlarDaireAra.ILAMNO": ""
+        "KararlarDaireAra.KAMUIDARESITURU": ""
+        "KararlarDaireAra.HESAPYILI": ""
+        "KararlarDaireAra.WEBKARARKONUSU": ""
+        "KararlarDaireAra.WEBKARARMETNI": "ek ders"
+  - { kimlik: kurul_cepej_profil_liste, kova: coe, method: GET, url: "https://www.coe.int/en/web/cepej/country-profiles" }
+  - { kimlik: kurul_cepej_rm_robots, kova: coe, method: GET, url: "https://rm.coe.int/robots.txt" }
+  - { kimlik: kurul_cepej_rm_liste, kova: coe, method: GET, url: "https://rm.coe.int/cepej-evaluation-report-2024-country-profiles/1680b1e7d0" }
+  # Yalnız veri ucunun adını öğrenmek için.
+  - { kimlik: kurul_icsid_betik_liste, kova: icsid, method: GET, url: "https://icsid.worldbank.org/modules/custom/icsid_cases/js/dist/allCases.js" }
+
+  # --- BDDK, TLS köprüsünden (Tur 34, --kume yeni-kaynaklar-9) --------------------------------------
+  # Site ara sertifikayı göndermiyor (düz çıkıştan 526). `yol: kopru`: istek TLS_KOPRUSU bağlamasından gider.
+  - { kimlik: kurul_bddk_kopru_robots, kova: bddk, method: GET, yol: kopru, url: "https://www.bddk.org.tr/robots.txt" }
+  - { kimlik: kurul_bddk_55_liste, kova: bddk, method: GET, yol: kopru, url: "https://www.bddk.org.tr/Mevzuat/Liste/55" }
+  - { kimlik: kurul_bddk_58_liste, kova: bddk, method: GET, yol: kopru, url: "https://www.bddk.org.tr/Mevzuat/Liste/58" }
+  - { kimlik: kurul_bddk_49_liste, kova: bddk, method: GET, yol: kopru, url: "https://www.bddk.org.tr/Mevzuat/Liste/49" }
+
   # --- TBB disiplin kararlarında kişi adı denetimi (Tur 17, --kume ad-denetimi-tbb) ----------------
   # 24 Aralık'ta okunan listenin on kararından dokuzu; onuncusu (2148) kurul_tbb_belge_liste. Ad geçebilir: ham yanıt git dışında kalır, koşucu yalnız sayı yazar.
   - { kimlik: kurul_tbb_2149_liste, kova: tbb, method: GET, url: "https://www.barobirlik.org.tr/disiplin-kararlari/2149" }

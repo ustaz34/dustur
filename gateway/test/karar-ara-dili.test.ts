@@ -1287,7 +1287,7 @@ describe("A2: araç ve alan açıklamaları sorgu dilini öğretir", () => {
 
   test("araç açıklaması: 0 sonuç hiçbir zaman «karar yok» değildir (ilk 500 karakterde); en çok 2.048 karakter", () => {
     const d = KARAR_ARA_TANIMI.description;
-    expect(d.slice(0, 500)).toContain("Boş sonuç, uyari boş olsa da 'karar yok' demek değildir: kaynak bütün kararları taşımaz; tek kararı kunye_dogrula ile sorun.");
+    expect(d.slice(0, 500)).toContain("Boş sonuç, uyari boş olsa da 'karar yok' demek değildir: kaynak bütün kararları taşımaz; Yargıtay ya da Danıştay kararını tek tek kunye_dogrula ile sorun.");
     expect(d.slice(0, 500)).toContain("metin ya da esas_no zorunludur");
     expect([...d].length).toBeLessThanOrEqual(2048);
   });
@@ -1300,6 +1300,6 @@ describe("A2: araç ve alan açıklamaları sorgu dilini öğretir", () => {
 
   test("araç açıklaması: arşivin ne aradığı dürüstçe yazar", () => {
     const d = KARAR_ARA_TANIMI.description;
-    for (const parca of ["ilgiye göre gelir ve sözcüklerin hepsini taşımayabilir", "büyük bölümünde metin aranmaz", "esas_no ya da karar_no ile bulunur", "daire yazılmazsa bütün dairelere bakılır", "Arşivde bulunmamak kararın olmadığı anlamına gelmez"]) expect(d).toContain(parca);
+    for (const parca of ["ilgiye göre gelir ve sözcüklerin hepsini taşımayabilir", "büyük bölümünde metin aranmaz", "esas_no ile bulunur (karar_no tek başına yetmez)", "daire yazılmazsa bütün dairelere bakılır", "Arşivde bulunmamak kararın olmadığı anlamına gelmez"]) expect(d).toContain(parca);
   });
 });

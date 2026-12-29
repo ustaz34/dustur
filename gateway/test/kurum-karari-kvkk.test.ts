@@ -1172,13 +1172,19 @@ describe("kurum_karari_getir (kvkk)", () => {
     }
   });
 
-  test("derinlik_yazilmadiysa_metin_tam_doner_kesilmez", async () => {
+  test("derinlik_yazilmadiysa_metin_tam_doner_sigmayani_sayfalanir", async () => {
     const uzun = Array.from({ length: 900 }, (_, i) => `${i + 1}. paragraf ${"Kurul karar özeti ".repeat(12)}`).join("\n\n");
     const d = duzen();
     d.bekci.yanit("kvkk", "getir", async () => ({ tamam: true, veri: await belge(uzun) }));
-    const z = zarfOku(await kurumKarariGetir({ kurum: "kvkk", karar_id: "2024/2196" }, d.baglam));
-    expect(z.belgeler[0]!.metin).toBe(uzun);
-    expect(z.belgeler[0]!.devam_imleci).toBeNull();
+    let z = zarfOku(await kurumKarariGetir({ kurum: "kvkk", karar_id: "2024/2196" }, d.baglam));
+    expect(z.sorgu_yorumu.notlar.join()).toContain(`${uzun.length} karakterlik metnin 1–`);
+    let metin = z.belgeler[0]!.metin;
+    while (z.belgeler[0]!.devam_imleci !== null) {
+      z = zarfOku(await kurumKarariGetir({ kurum: "kvkk", karar_id: "2024/2196", devam_imleci: z.belgeler[0]!.devam_imleci }, d.baglam));
+      expect(JSON.stringify(z).length).toBeLessThanOrEqual(48_000);
+      metin += z.belgeler[0]!.metin;
+    }
+    expect(metin).toBe(uzun);
   });
 
   // Alan verilmeyen çağrının yanıtı `kvkk_yanitlari_bayt_bayt_ayni`dedir.

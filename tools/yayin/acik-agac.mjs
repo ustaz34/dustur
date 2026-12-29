@@ -76,10 +76,10 @@ const VIDEO_SATIRI = /^https:\/\/github\.com\/user-attachments\/assets\/[0-9a-f-
 /** Dosya belge ya da yapılandırma mı: UUID'nin yalnız adres içinde geçebileceği yerler. */
 const belgeMi = (yol) => /\.(md|ya?ml|toml|jsonc|sql)$/i.test(yol) || yol.startsWith("docs/");
 /** Belge kimliği olarak onaltılık değer ya da UUID kullanan kamu kaynakları; kimlik ancak bunların adresinde sızıntı sayılmaz. */
-const KAMU_KAYNAGI = /^([a-z0-9-]+\.)*(gov|edu)\.tr$|^www\.lexology\.com$/i;
+const KAMU_KAYNAGI = /^([a-z0-9-]+\.)*(gov|edu)\.tr$|^www\.lexology\.com$|^hudoc\.echr\.coe\.int$/i;
 /** Eşleşmenin önündeki boşluksuz söz bilinen bir kamu kaynağının adresi mi. Sözdeki her ana makine izinli olmalıdır; okunamayan ya da kesilmiş adres izinli sayılmaz. */
 function kamuAdresindeMi(satir, i) {
-  const soz = /[^\s"'<>`()|[\]]*$/.exec(satir.slice(Math.max(0, i - 400), i))[0];
+  const soz = /[^\s"'<>`()|[\]]*$/.exec(satir.slice(Math.max(0, i - 1_000), i))[0];
   const adresler = soz.includes("://") ? soz.split("://").slice(1) : [soz];
   return adresler.every((a) => {
     const makine = /^([^/?#]*)[/?#]/.exec(a)?.[1];

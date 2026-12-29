@@ -15,7 +15,7 @@ const reddi = (s: { tamam: true } | { tamam: false; aciklama: string }): string 
   if (s.tamam) throw new Error("çözüldü");
   expect(s.aciklama.length).toBeLessThanOrEqual(ACIKLAMA_AZAMI);
   expect(s.aciklama).not.toMatch(YOKLUK);
-  expect(s.aciklama).not.toMatch(/[()[\]«»*_<>`"\\]/u); // döküm bu işaretleri atar: açıklama olduğu gibi okunsun
+  expect(s.aciklama).not.toMatch(/[()[\]«»*<>`"\\]/u); // döküm bu işaretleri atar (alan adındaki alt çizgi kalır): açıklama olduğu gibi okunsun
   return s.aciklama;
 };
 const cozulen = <T extends { tamam: boolean }>(s: T): Extract<T, { tamam: true }> => {

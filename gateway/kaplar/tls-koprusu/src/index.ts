@@ -1,6 +1,6 @@
 // TLS köprüsü Worker'ı: kapı Worker'ından (`ustaz-hukuk`) YALNIZ servis bağlamasıyla (`env.TLS_KOPRUSU`) çağrılır; genel rotası ve workers.dev adresi yoktur.
 //
-// Neden var: bazı kurum siteleri (şimdilik kvkk.gov.tr) ara sertifikayı göndermez ve Workers `fetch` bu sitelerde 526 alır. Sayfa, sabitlenmiş ara sertifikalı bir
+// Neden var: bazı kurum siteleri (KVKK, BDDK) ara sertifikayı göndermez ve Workers `fetch` bu sitelerde 526 alır. Sayfa, sabitlenmiş ara sertifikalı bir
 // Cloudflare Container'dan (bkz. ../Dockerfile, ../sunucu/) TLS doğrulaması AÇIK olarak alınır. Ayrıntı: ../README.md, docs/izinler/kvkk-2026-12-20.md.
 //
 //   POST /getir   {"url", "ua", "basliklar"?}  → {"durum", "basliklar", "govde" (base64), "govde_bayt", "kesildi"?}   (tel biçimi: ../ortak/dogrulama.mjs)

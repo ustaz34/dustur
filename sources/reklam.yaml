@@ -47,7 +47,7 @@ olcum:
 genel_adaptor:
   tur: liste_belge
   kurum: Reklam Kurulu
-  tanim: Reklam Kurulu
+  tanim: "aldatıcı ve haksız reklam"
   belge_turu: REKLAM_KURULU_BULTENI
   tip: kurum_belgesi
   sinif: karar

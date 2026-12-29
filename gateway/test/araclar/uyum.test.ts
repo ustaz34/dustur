@@ -2955,7 +2955,7 @@ describe("şema turu: profil alanları araç girdisinde ve yayımlanan şemada",
 
   test("aciklama_1296_karakter: araç açıklaması iki soruyu da söyler", () => {
     expect(UYUM_KONTROL_TANIMI.description).toContain("sorular: veri_yeri, saklama; belirlenemedi ÇÖZÜLMEDİ. ");
-    expect(UYUM_KONTROL_TANIMI.description).toHaveLength(1_296); // 28. tur: kanun listesine 5549 (MASAK) girdi
+    expect(UYUM_KONTROL_TANIMI.description).toHaveLength(1_335); // 28. tur: kanun listesine 5549 (MASAK) girdi; 33. tur: yurt içi zorunluluğun da insan incelemesi istediği eklendi
   });
 
   test("S-M8: KAPSAM_DEGERI_ALANLARI ile YALNIZ_TRUE_KAPSAM_ALANLARI paralel listeleri tutarlı: tek boolean profil alanı unutulamaz (false sorulurdu)", () => {

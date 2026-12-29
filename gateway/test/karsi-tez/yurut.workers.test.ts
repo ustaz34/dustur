@@ -1966,6 +1966,7 @@ describe("yanıt boyu", () => {
     expect(s.sonuc_gruplari.veri!.okunan).toBe(37); // 40 kararın 6'sı genel kurulun, 3'ü yazılır
     expect(gosterilenler(s).length).toBeGreaterThan(25);
     expect(boyu(zarf)).toBeLessThanOrEqual(YANIT_AZAMI_BAYT);
+    expect(JSON.stringify(zarf).length).toBeLessThanOrEqual(48_000);
     expect(zarf.uyari).toContain("yanit_kirpildi");
     expect(zarf.sorgu_yorumu.notlar.join(" ")).toContain("yanit_kirpildi");
     // Kısalan yalnız değişiklik notlarıdır: karar, sayı ve «değişti» bilgisi kalır.
@@ -1980,10 +1981,11 @@ describe("yanıt boyu", () => {
     // Yalnız madde soruldu, okunan 40 kararın hepsi üst karar; en eski sayılan içtihadı birleştirme kararı listenin başında kalmalıdır.
     const soguklar = await uzunSahne((i) => (i === 3 ? "Hukuk İçtihadı Birleştirme Genel Kurulu" : "Hukuk Genel Kurulu"), () => 1);
     // Link boyu yalnız yanıtı büyütmek içindir (kaynağınki en çok 64): her adımda sığacak kadar karar kalır.
-    for (const [link, adet] of [[64, 39], [300, 33], [700, 25], [1_000, 20]] as const) {
+    for (const [link, adet] of [[64, 30], [300, 25], [700, 20], [1_000, 17]] as const) {
       const esler = soguklar.map((k, i) => canliEsi(k, link > 0 ? { resmi_link: `https://mevzuat.adalet.gov.tr/ictihat/${"a".repeat(link)}${i}` } : {}));
       const { zarf, s } = await calistir({ maddeler: [{ kanun_no: "6098", madde: "2" }], boyut: 5 }, hepsine(arama([...[1, 2, 3, 4, 5].map((i) => yeniKunye(i)), ...esler], 5_000)));
       expect(boyu(zarf)).toBeLessThanOrEqual(YANIT_AZAMI_BAYT);
+      expect(JSON.stringify(zarf).length).toBeLessThanOrEqual(48_000);
       expect(zarf.uyari).toContain("yanit_kirpildi");
       expect(zarf.uyari).not.toContain("yanit_hedefi_asildi");
       expect(s.sonuc_gruplari.veri!.okunan).toBe(40); // sayı kısalmaz
@@ -2009,16 +2011,17 @@ describe("yanıt boyu", () => {
   test("yanit_siniri_asilinca_satirlar_toplanir_payda_ayni", async () => {
     const soguklar = await uzunSahne((i) => (i % 7 === 0 || i === 1 ? "Hukuk Genel Kurulu" : `${(i % 20) + 1}. Hukuk Dairesi`));
     await depoYaz();
-    const yanit = hepsine(arama([...[1, 2, 3, 4, 5].map((i) => yeniKunye(i)), ...soguklar.map((k, i) => canliEsi(k, { resmi_link: `https://mevzuat.adalet.gov.tr/ictihat/${"a".repeat(400)}${i}` }))], 5_000)); // uzun link: sayımla birlikte tavan aşılsın
-    const sayimsiz = await calistir({ ...UC_MADDE, boyut: 2 }, yanit);
+    const yanit = hepsine(arama([...[1, 2, 3, 4, 5].map((i) => yeniKunye(i)), ...soguklar.map((k, i) => canliEsi(k, { resmi_link: `https://mevzuat.adalet.gov.tr/ictihat/${"a".repeat(1000)}${i}` }))], 5_000)); // uzun link: sayımla birlikte tavan aşılsın
+    const sayimsiz = await calistir({ ...UC_MADDE, boyut: 1 }, yanit);
     expect(sayimsiz.zarf.uyari).not.toContain("yanit_kirpildi");
     await ucMaddeSay();
     const uzun = (await calistir({ ...UC_MADDE, bolumler: ["dagilim"] }, yanit)).s.dagilim.veri!;
     expect(uzun.map((d) => [d.payda, d.satirlar.length])).toEqual([[3_000, 40], [3_000, 40], [3_000, 40]]);
 
-    const { zarf, s } = await calistir({ ...UC_MADDE, boyut: 2 }, yanit);
-    expect(boyu(sayimsiz.zarf) + boyu(uzun)).toBeGreaterThan(YANIT_AZAMI_BAYT);
+    const { zarf, s } = await calistir({ ...UC_MADDE, boyut: 1 }, yanit);
+    expect(JSON.stringify(sayimsiz.zarf).length + JSON.stringify(uzun).length).toBeGreaterThan(48_000);
     expect(boyu(zarf)).toBeLessThanOrEqual(YANIT_AZAMI_BAYT);
+    expect(JSON.stringify(zarf).length).toBeLessThanOrEqual(48_000);
     expect(zarf.uyari).toContain("yanit_kirpildi");
     // Önce dağılımın satırları toplanır: kararlara ve notlarına dokunulmaz.
     for (const b of ["sonuc_gruplari", "ust_kararlar", "canli", "istisnalar"] as const) expect(s[b], b).toEqual(sayimsiz.s[b]);
@@ -2038,7 +2041,7 @@ describe("yanıt boyu", () => {
     // Yalnız madde soruldu; bütün kararlar üst karardır ve en uzun hâlleriyle 40'ı tavanı az aşar: yalnız sığmayanlar yazılmaz, sayım gelince birkaçı daha düşer.
     const soguklar = await uzunSahne(() => "Hukuk Genel Kurulu", () => 1);
     const soru = { daire: "HGK", maddeler: [UC_MADDE.maddeler[0]!], boyut: 3 };
-    for (const [ad, es, yalniz, sayimla] of [["uzun link", uzunEs, 39, 38]] as const) {
+    for (const [ad, es, yalniz, sayimla] of [["uzun link", uzunEs, 30, 29]] as const) {
       const yanit = hepsine(arama(soguklar.map(es), 5_000));
       for (const o of (await R2.list({ prefix: "sayim/" })).objects) await R2.delete(o.key);
       sayimOnbelleginiBosalt();
@@ -2050,7 +2053,7 @@ describe("yanıt boyu", () => {
       expect.soft(s.dagilim, ad).toMatchObject({ durum: "bos", veri: [{ payda: 0, satirlar: [] }] });
       expect.soft(gosterilenler(s), ad).toHaveLength(sayimla);
       expect.soft(boyu(zarf), ad).toBeLessThanOrEqual(YANIT_AZAMI_BAYT);
-      expect.soft(boyu(zarf), ad).toBeGreaterThan(50_000); // yer boş kalmaz
+      expect.soft(boyu(zarf), ad).toBeGreaterThan(42_000); // yer boş kalmaz
       expect.soft(s.ust_kararlar.neden, ad).toContain(`40 üst kararın ilk ${sayimla} tanesi yazıldı`);
     }
   }, 60_000);
@@ -2060,9 +2063,9 @@ describe("yanıt boyu", () => {
     const kisaEs = (k: SogukKunye): Kunye => canliEsi(k);
     const hepsiDaire = (i: number): string => `${(i % 20) + 1}. Hukuk Dairesi`;
     const sahneler: [(i: number) => string, (k: SogukKunye, i: number) => Kunye, number, number, number][] = [
-      [hepsiDaire, uzunEs, 5, 28, 1],
-      [hepsiDaire, kisaEs, 5, 28, 1],
-      [(i) => (i % 7 === 0 || i === 1 ? "Hukuk Genel Kurulu" : hepsiDaire(i)), uzunEs, 4, 27, 2],
+      [hepsiDaire, uzunEs, 5, 21, 1],
+      [hepsiDaire, kisaEs, 5, 21, 1],
+      [(i) => (i % 7 === 0 || i === 1 ? "Hukuk Genel Kurulu" : hepsiDaire(i)), uzunEs, 4, 21, 1],
     ];
     for (const [daire, es, boyut, adet, madde] of sahneler) {
       await SOGUK.prepare("DELETE FROM kunye").run();
@@ -2087,11 +2090,11 @@ describe("yanıt boyu", () => {
     // Karışık soru: iki arama yapılır, listesiz ve sayılmayan madde ayrıca yazılır.
     const KARISIK = [{ kanun_no: "6100", madde: "353" }, { kanun_no: "6098", madde: "40" }, { kanun_no: "6098", madde: "1" }];
     const sahneler: [string, (i: number) => string, ((k: SogukKunye, i: number) => Kunye) | null, number, number, typeof KARISIK?][] = [
-      ["karışık soru", (i) => (i % 2 === 0 ? HGK() : hepsiDaire(i)), uzunEs, 40, 32, KARISIK],
-      ["kurul, uzun link", HGK, uzunEs, 40, 36],
-      ["kurul, yalnız liste", HGK, null, 30, 30],
-      ["üçte biri kurul", (i) => (i % 3 === 0 ? HGK() : hepsiDaire(i)), uzunEs, 40, 33],
-      ["daireler", hepsiDaire, uzunEs, 40, 35],
+      ["karışık soru", (i) => (i % 2 === 0 ? HGK() : hepsiDaire(i)), uzunEs, 40, 25, KARISIK],
+      ["kurul, uzun link", HGK, uzunEs, 40, 27],
+      ["kurul, yalnız liste", HGK, null, 30, 29],
+      ["üçte biri kurul", (i) => (i % 3 === 0 ? HGK() : hepsiDaire(i)), uzunEs, 40, 26],
+      ["daireler", hepsiDaire, uzunEs, 40, 21],
     ];
     for (const [ad, daire, es, okunan, gosterilen, maddeler = UC_MADDE.maddeler] of sahneler) {
       await SOGUK.prepare("DELETE FROM kunye").run();
@@ -2101,7 +2104,7 @@ describe("yanıt boyu", () => {
       expect.soft(istekler, ad).toHaveLength(maddeler === KARISIK ? 2 : 1);
       expect.soft(s.sonuc_gruplari.veri!.okunan, ad).toBe(okunan);
       expect.soft(boyu(zarf), ad).toBeLessThanOrEqual(YANIT_AZAMI_BAYT);
-      expect.soft(boyu(zarf), ad).toBeGreaterThan(50_000); // kademe gereğinden çok kısaltmaz
+      expect.soft(boyu(zarf), ad).toBeGreaterThan(42_000); // kademe gereğinden çok kısaltmaz
       expect.soft(zarf.uyari, ad).not.toContain("yanit_hedefi_asildi");
       expect.soft(gosterilenler(s), ad).toHaveLength(gosterilen);
       expect.soft(s.dagilim.veri!.map((d) => d.payda), ad).toEqual(maddeler === KARISIK ? [45, 0, 45] : [45, 45, 45]);

@@ -41,7 +41,7 @@ olcum:
 genel_adaptor:
   tur: liste_belge
   kurum: Bilgi Edinme Değerlendirme Kurulu
-  tanim: karar kitabı # kurum açıklamasının sınırı 600 karakter
+  tanim: "Bilgi Edinme Kurulu karar kitabı"
   belge_turu: BEDK_KARAR_KITABI
   tip: kurum_belgesi
   sinif: null

@@ -205,7 +205,8 @@ export function sayfadaSuzme(a: Arama): string[] {
 /** `tur` süzgecinin uygulanmadığını söyleyen not; süzgeç yoksa ya da kurumun taşıdığı sınıfsa `null`. */
 export function turNotu(kurum: string, { sinif, tanim }: Pick<ListeBelgeAyari, "sinif" | "tanim">, tur: BelgeSinifi | undefined): string | null {
   if (tur === undefined || tur === sinif) return null;
-  return `tur süzgeci uygulanmadı: ${kurum} ${sinif === null ? "bu türlerden hiçbirini taşımaz" : `yalnız ${sinifAdi(sinif)} taşır`} (${tanim})`;
+  const rehber = tur === "rehber" ? "; rehber taşıyan kurum yok, aynı aramayı başka kurumda yinelemeyin" : "";
+  return `tur süzgeci uygulanmadı: ${kurum} ${sinif === null ? "bu türlerden hiçbirini taşımaz" : `yalnız ${sinifAdi(sinif)} taşır`} (${tanim})${rehber}`;
 }
 
 /** Belediyenin listesinde tür ayrı yazmaz: `tur: yonetmelik` yönergeyi de getirir. Gelenlerde yönerge varsa not, yoksa `null`. */
@@ -830,8 +831,6 @@ export async function listeKurumuAra(baglam: AracBaglami, g: KurumKarariAraGirdi
 /** `toplu_sorgu`nun ayıracağı istek, en çoğudur: az harcayan iş kalanını geri verir. */
 export const listeKurumuIstegi = (ayar: ListeBelgeAyari, konu: boolean, numara: boolean): number => (numara || (konu && ayar.arama !== null) ? 2 : 1);
 
-const KESILDI_NOTU = "metin uzun; sonrası için devam_imleci ile yeniden isteyin";
-
 /**
  * Açılan kararın numarası başka bir kararın esas numarası mı? Karar listeden bulunduysa o arama eldedir; künyesi depodan geldiyse site bir kez aranır. Açılan kararı bile göstermeyen arama (bakım sayfası, 0 sonuç)
  * denetim sayılmaz.
@@ -862,11 +861,7 @@ export async function listeKurumuGetir(baglam: AracBaglami, g: KurumKarariGetirG
     const denetlenir = zarf.durum === "sonuc_var" && g.devam_imleci === undefined && hedef.sayi !== null && esasliMi({ kurum: hedef.kurum, ayar }) && yalinMi(hedef.kurum, g.karar_id!);
     const kunye = tamKunye(g.karar_id!);
     const kuskular = !denetlenir ? [] : kunye === null ? await esasDenetimi(baglam, hedef, onbellek, butce) : esasUyusmazligi(zarf.belgeler[0]?.kunye ?? zarf.sonuclar[0], kunye);
-    const notlar = [
-      ...kuskular.map((k) => k.not),
-      ...zarf.sorgu_yorumu.notlar,
-      ...(zarf.belgeler.some((b) => b.devam_imleci !== null) ? [KESILDI_NOTU] : []),
-    ];
+    const notlar = [...kuskular.map((k) => k.not), ...zarf.sorgu_yorumu.notlar];
     const ipucu = kuskular.length > 0 && zarf.agent_action_hint === "auto_proceed" ? "proceed_with_caveat" : zarf.agent_action_hint;
     return { ...zarf, sorgu: { ...g, depth }, uyari: benzersiz([...zarf.uyari, ...kuskular.flatMap((k) => k.uyarilar)]), sorgu_yorumu: { ...zarf.sorgu_yorumu, notlar: benzersiz(notlar) }, agent_action_hint: ipucu };
   } finally {

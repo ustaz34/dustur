@@ -113,6 +113,8 @@ export type DerinlikSonucu = MaddeSecimi & {
   /** Yalnız metin kesildiyse. */
   devam_imleci?: string;
   uyarilar: string[];
+  /** Çıktı metninin kaç karakterinin hangi arası verildi (1'den, iki uç dahil); yalnız metnin tamamı tek yanıtta değilse. */
+  aralik?: { bas: number; son: number; toplam: number };
   /** `extract`ın neyi dışarıda bıraktığı ve verilen paragrafın kimin sözü olduğu; yanıtın notlarına yazılır. */
   notlar: string[];
 };
@@ -697,14 +699,15 @@ export function derinlikUygula(b: Belge, d: Derinlik, opts: DerinlikSecenekleri 
   const butce = opts.json_azami === undefined ? karakter : jsonaSigan(metin, baslangic, karakter, opts.json_azami);
   if (metin.length - baslangic <= butce) {
     const parca = metin.slice(baslangic);
-    return { metin: parca, token_tahmini: tokenTahmini(parca), uyarilar, notlar, ...secim };
+    return { metin: parca, token_tahmini: tokenTahmini(parca), uyarilar, notlar, ...secim, ...(baslangic === 0 ? {} : { aralik: { bas: baslangic + 1, son: metin.length, toplam: metin.length } }) };
   }
 
   const kesim = kesimNoktasi(metin, baslangic, butce);
   const parca = metin.slice(baslangic, kesim);
+  const aralik = { bas: baslangic + 1, son: kesim, toplam: metin.length };
   if (sha === null) {
     ekle(uyarilar, "devam_imleci_verilemedi");
-    return { metin: parca, token_tahmini: tokenTahmini(parca), uyarilar, notlar, ...secim };
+    return { metin: parca, token_tahmini: tokenTahmini(parca), uyarilar, notlar, ...secim, aralik };
   }
-  return { metin: parca, token_tahmini: tokenTahmini(parca), devam_imleci: imlecKodla(kesim, sha, bag), uyarilar, notlar, ...secim };
+  return { metin: parca, token_tahmini: tokenTahmini(parca), devam_imleci: imlecKodla(kesim, sha, bag), uyarilar, notlar, ...secim, aralik };
 }

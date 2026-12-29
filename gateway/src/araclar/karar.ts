@@ -35,6 +35,7 @@ import { ajanIpucu, ARSIV_KAYNAGI, Zarf } from "../zarf";
 import type { AracBaglami } from "./baglam";
 import { bultenGetirZarfi, bultenHedefi } from "./bulten-getir";
 import { neredenli } from "./nereden-zarfi";
+import { aramayiSigdir, metniSigdir } from "../yanit-boyu";
 import { aracKaydet, belgeGorunumu, benzersiz, derinlikSec, DerinlikAlanlari, guvenli, TAM_METIN_IPUCU, zarfSonucu, type AracTanimi } from "./ortak";
 
 // --- girdi şemaları ---------------------------------------------------------------------------------------------------
@@ -219,11 +220,12 @@ export const kararGetirZarfi = neredenli(async (ctx, girdi) => {
   const dayanakAlani = ilkSayfa ? { dayanak_durumu: dayanakDurumu } : {};
   // Boyu sınırlı görünümde (toplu iş) metin bu alana yer bırakır; alan kısalmaz.
   const metinAzami = ctx.gorunumAzami === undefined ? undefined : ctx.gorunumAzami - JSON.stringify(dayanakAlani).length;
-  const { gorunum, uyarilar, notlar: ozutNotlari, iskelet } = belgeGorunumu(belge, "ana", { depth, sorgu: g.sorgu, max_tokens: g.max_tokens, devam_imleci: g.devam_imleci, atiflar: atif?.saglayici, json_azami: metinAzami });
+  const cikti = belgeGorunumu(belge, "ana", { depth, sorgu: g.sorgu, max_tokens: g.max_tokens, devam_imleci: g.devam_imleci, atiflar: atif?.saglayici, json_azami: metinAzami });
+  const { gorunum, uyarilar, notlar: ozutNotlari, iskelet } = cikti;
   const dayanakNotu = ilkSayfa && dayanakDurumu === null ? [dayanakYokNotu(ab === null ? "arşiv kapalı" : "madde metinlerine bakılamadı")] : [];
   const uyari = benzersiz([...zarf.uyari, ...uyarilar, ...(dayanak?.uyarilar ?? [])]);
   const notlar = benzersiz([...zarf.sorgu_yorumu.notlar, ...ozutNotlari, ...(iskelet ? [TAM_METIN_IPUCU] : []), ...(atif?.notlar ?? []), ...(dayanak?.notlar ?? []), ...dayanakNotu]);
-  return Zarf.parse({
+  const sonuc = Zarf.parse({
     ...zarf,
     sorgu,
     uyari,
@@ -231,9 +233,12 @@ export const kararGetirZarfi = neredenli(async (ctx, girdi) => {
     belgeler: [{ ...gorunum, ...dayanakAlani }],
     agent_action_hint: ajanIpucu({ durum: zarf.durum, uyari, kaynaklar_durumu: zarf.kaynaklar_durumu, kapsam_notu: zarf.kapsam_notu }),
   });
+  return metniSigdir(sonuc, [cikti], ctx.gorunumAzami, { sorgu: depth !== "extract" });
 }, true);
 
-export const kararAra = guvenli("karar_ara", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => zarfSonucu(await kararAraZarfi(ctx, girdi)));
+export const kararAra = guvenli("karar_ara", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> =>
+  zarfSonucu(aramayiSigdir(await kararAraZarfi(ctx, girdi), "daire, tarih_bas ve tarih_bit")),
+);
 export const kararGetirAraci = guvenli("karar_getir", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => zarfSonucu(await kararGetirZarfi(ctx, girdi)));
 
 export const KARAR_ARA_TANIMI = {
@@ -241,14 +246,14 @@ export const KARAR_ARA_TANIMI = {
   description:
     "Türk mahkeme kararlarını (Yargıtay, Danıştay, istinaf, ilk derece, Anayasa Mahkemesi) Bedesten, Yargıtay ve AYM kaynaklarında birlikte arar. " +
     "Düzey verilmezse yalnız Yargıtay ve Danıştay aranır; istinaf, ilk derece, AYM ve Uyuşmazlık Mahkemesi mahkeme_duzeyi ile istenir. " +
-    "Boş sonuç, uyari boş olsa da 'karar yok' demek değildir: kaynak bütün kararları taşımaz; tek kararı kunye_dogrula ile sorun. " +
+    "Boş sonuç, uyari boş olsa da 'karar yok' demek değildir: kaynak bütün kararları taşımaz; Yargıtay ya da Danıştay kararını tek tek kunye_dogrula ile sorun. " +
     "metin ya da esas_no zorunludur. " +
     "Yanıt zarfı durum, kaynaklar_durumu, uyari ve agent_action_hint taşır: erişilemeyen kaynak, uygulanamayan süzgeç ve değiştirilen sorgu burada ve sorgu_yorumu.notlar'da görünür. " +
     "Bedesten sonuçları karar tarihine göre sıralıdır (yeni önce), ilgi sırası yoktur; tırnaksız konuda tam ifadeyi taşıyan az sayıda karar 1. sayfanın başına alınır. AYM sonuçları tarihe göre sıralı değildir. toplam kaynağın sayısıdır, alan süzgecinden öncedir. " +
     "Konu sözünü tırnak içinde yazın. Sözcüklerin hepsi zorunludur: az sonuç çıkarsa sözcük azaltın, istinaf ve ilk dereceyi de isteyin. " +
     "Alan verilmezse hukuk, ceza ve idare kararları tarih sırasında karışık gelir; konu belliyse alan verin. " +
     "1. sayfada arşive de bakar, yalnız orada bulunanları sona ekler (kunye.kaynak_kolu: arsiv_sicak | arsiv_soguk; alinma_zamani): bunlar ilgiye göre gelir ve sözcüklerin hepsini taşımayabilir. " +
-    "Arşivin büyük bölümünde metin aranmaz: karar orada esas_no ya da karar_no ile bulunur; daire yazılmazsa bütün dairelere bakılır. " +
+    "Arşivin büyük bölümünde metin aranmaz: karar orada esas_no ile bulunur (karar_no tek başına yetmez); daire yazılmazsa bütün dairelere bakılır. " +
     "Arşivde bulunmamak kararın olmadığı anlamına gelmez. Metin için sonuçtaki kimlik/tr_uri ile karar_getir çağrılır.",
   sema: KararAraGirdisi,
   alanAciklamalari: KARAR_ARA_ACIKLAMALARI,

@@ -40,7 +40,7 @@ olcum:
 genel_adaptor:
   tur: liste_belge
   kurum: Rekabet Kurulu
-  tanim: Rekabet Kurulu
+  tanim: "kartel, birleşme ve devralma"
   belge_turu: REKABET_KURULU_KARARI
   tip: karar
   sinif: karar

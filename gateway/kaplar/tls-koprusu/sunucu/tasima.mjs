@@ -2,7 +2,7 @@
 //
 // `httpsTasima`: `node:https` ile tek bir GET atar. TLS doğrulaması varsayılan olarak AÇIKTIR ve bu dosya hiçbir TLS doğrulama seçeneğine dokunmaz: güven deposu
 // yalnız `ca` listesiyle (sistem kökleri + sabitlenmiş ara sertifika, bkz. ca.mjs) verilir; ana makine adı denetimi Node'un varsayılanıdır. En düşük sürüm
-// TLS 1.3'tür (ölçümde www.kvkk.gov.tr TLSv1.3 pazarlık etti); 1.3 konuşamayan bir ana makine izin listesine eklenirken sürüm AÇIKÇA gevşetilir. Yönlendirme izlenmez
+// TLS 1.3'tür (ölçümde www.kvkk.gov.tr TLSv1.3 pazarlık etti); 1.3 konuştuğu ölçülmemiş ana makine `TLS_1_2_HOSTLARI`na AÇIKÇA yazılır. Yönlendirme izlenmez
 // (3xx olduğu gibi döner). Gövde `accept-encoding: identity` ile istenir; sunucu yine de sıkıştırırsa gzip/deflate/br çözülür ve ÇÖZÜLMÜŞ bayt sayısı sınırlanır
 // (sıkıştırma bombasına karşı `maxOutputLength`).
 //
@@ -18,7 +18,7 @@
 import https from "node:https";
 import zlib from "node:zlib";
 
-import { GOVDE_AZAMI_BAYT, HATA_GOVDE_AZAMI_BAYT, hataGovdesi, istekDogrula, yanitBasliklari } from "../ortak/dogrulama.mjs";
+import { GOVDE_AZAMI_BAYT, HATA_GOVDE_AZAMI_BAYT, hataGovdesi, istekDogrula, TLS_1_2_HOSTLARI, yanitBasliklari } from "../ortak/dogrulama.mjs";
 
 /**
  * Köprünün kaynağa attığı isteğin toplam süresi (bağlantı, TLS, başlık ve gövde). Kapının köprüye tanıdığı süre (src/kaynak/kopru.ts, 30 sn) hazır bekleme
@@ -165,7 +165,7 @@ export function httpsTasima({
           path: `${url.pathname}${url.search}`,
           method: "GET",
           agent,
-          minVersion: enDusukTls,
+          minVersion: TLS_1_2_HOSTLARI.includes(url.hostname) ? "TLSv1.2" : enDusukTls,
           headers: { ...basliklar, "user-agent": ua, "accept-encoding": "identity", host: url.host },
         },
         (yanit) => {

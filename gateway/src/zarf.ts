@@ -154,6 +154,7 @@ export const INSAN_INCELEMESI_UYARILARI: readonly string[] = ["kaynaklar_celisiy
  * `kunye_metin_tarih_uyusmaz`, `bedesten_metin_servisi_yok` (metin başka kaynaktan geldi).
  * `mevzuat_getir` (F5): `mulga_mevzuat` (belge yürürlükten kaldırılmış mevzuattır).
  * `mevzuat_getir` (F7, Z1): `metin_eski_olabilir` (yönetmelik ve tebliğ: kaynak bunların metnini güncel tutmuyor, son değişiklikler eksik olabilir; her türde: madde, tam metinden eski olabilen madde listesinden ya da arşivin kısmi kaydından alındı).
+ * `mevzuat_getir`, `kunye_dogrula`: `bekleyen_degisiklik` (kaynak, ileride yürürlüğe girecek değişikliği o gün gelene dek metne işlemez, yalnız dipnot düşer: bugünkü metin yürürlüktedir ama değişecektir; günü notta. Günü geçtiği hâlde dipnot «işlenecek» diyorsa `metin_eski_olabilir`).
  * `mevzuat_getir`: `fikra_yok` (fıkraları numaralı maddenin dönen metninde istenen fıkra ya da bent yok: atıf yanlış ya da metin eski olabilir).
  * `karar_getir`, `kurum_karari_getir`, `mevzuat_getir`, `tr://rg/…`: `govde_resim_olabilir` (belgenin en az bir sayfasında yazının yerinde resim olabilir: metin eksik olabilir; künye `tamlik: "kismi"` taşır, `kurum_belgesi`nde bu alan yoktur).
  * Üç kurumun belgesinde metin bu yüzden hiç verilemediyse de düşer: `belgeler` boştur, künye `sonuclar`dadır. `kurum_karari_ara` da verir: bakılan bültenlerden biri böyledir, hangisi olduğu nottadır.
@@ -206,6 +207,7 @@ export const CAVEAT_UYARILARI: readonly string[] = [
   "bayat_veri",
   "mulga_mevzuat",
   "metin_eski_olabilir",
+  "bekleyen_degisiklik",
   "fikra_yok",
   "govde_resim_olabilir",
   "sorgu_dar_olabilir",

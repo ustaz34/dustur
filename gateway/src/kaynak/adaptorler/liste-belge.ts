@@ -481,10 +481,10 @@ const kisaMetin = (metin: string): string => {
   return tek.length <= METIN_AZAMI ? tek : kirp(tek, METIN_AZAMI - 1); // `kirp` sona "…" ekler
 };
 
-/** `{sayi}`, `{konu}` (yoksa bağlantının metni) ve `{metin}` yerine satırın yazdığı; hiçbiri yazmıyorsa kurumun belge adı. */
+/** `{sayi}`, `{konu}` (yoksa bağlantının metni) ve `{metin}` yerine satırın yazdığı; hiçbiri yazmıyorsa kurumun adı (`tanim` araç açıklamasının konu sözüdür, belgenin başlığı olmaz); resmî veri listesinde `tanim` belgelerin adıdır. */
 function baslikKur(ayar: ListeBelgeAyari, s: ListeSatiri): string {
   const deger = { sayi: s.sayi ?? "", konu: s.konu ?? s.metin, metin: s.metin };
-  return kisaMetin(ayar.baslik.replace(/\{(sayi|konu|metin)\}/g, (_, ad: keyof typeof deger) => deger[ad])) || ayar.tanim;
+  return kisaMetin(ayar.baslik.replace(/\{(sayi|konu|metin)\}/g, (_, ad: keyof typeof deger) => deger[ad])) || (ayar.tip === "resmi_veri" ? ayar.tanim : ayar.kurum);
 }
 
 /** Kurum metni veriyor mu, bağlantının dosyası okunabiliyor mu? Denenmemiş metin «okunamadı» değildir. */

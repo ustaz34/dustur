@@ -1265,6 +1265,7 @@ describe("ajan ipucu", () => {
       "hukuki_gorus_degildir", // uyum_kontrol/sema_tara (uyum katmanı): yanıt hukuki görüş değildir, otomatik devam ettirmez
       "bayat_veri", // arşiv katmanı (Görev 12a): belge arşivden döndü, güncel olmayabilir
       "mulga_mevzuat", // mevzuat_getir (F5): belge yürürlükten kaldırılmış mevzuattır
+      "bekleyen_degisiklik", // mevzuat_getir, kunye_dogrula: ileride yürürlüğe girecek değişiklik metne işlenmemiş
       "metin_eski_olabilir", // mevzuat_getir (F7): kaynak bu türün metnini güncel tutmuyor olabilir
       "govde_resim_olabilir", // PDF'in gövdesi resim: dönen satırlar belgenin tamamı değil
       "sorgu_dar_olabilir", // karar_ara (A2): sözcükleri biz zorunlu kıldık, canlı 0 döndü: "karar yok" kanıtı değildir

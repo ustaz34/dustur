@@ -41,7 +41,7 @@ olcum:
 genel_adaptor:
   tur: liste_belge
   kurum: Kamu Gözetimi, Muhasebe ve Denetim Standartları Kurumu
-  tanim: duyurular # kurum açıklamasının sınırı 600 karakter
+  tanim: "bağımsız denetim ve muhasebe standardı duyuruları"
   belge_turu: KGK_DUYURUSU
   tip: kurum_belgesi
   sinif: duyuru

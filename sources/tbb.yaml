@@ -43,7 +43,7 @@ olcum:
 genel_adaptor:
   tur: liste_belge
   kurum: Türkiye Barolar Birliği Disiplin Kurulu
-  tanim: Barolar Birliği disiplin kararları
+  tanim: "avukat disiplin kararları"
   belge_turu: TBB_DISIPLIN_KARARI
   tip: karar
   sinif: karar

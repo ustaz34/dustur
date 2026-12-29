@@ -27,6 +27,7 @@ import { Zarf } from "../zarf";
 import type { AracBaglami } from "./baglam";
 import { kararAraZarfi, kararGetirZarfi, KARAR_ARA_ACIKLAMALARI, KARAR_GETIR_ACIKLAMALARI, KARAR_GETIR_TANIMI, manifesteGore } from "./karar";
 import { aktifDegilZarfi, aracKaydet, benzersiz, guvenli, zarfSonucu } from "./ortak";
+import { aramayiSigdir } from "../yanit-boyu";
 
 export const MAHKEMELER = ["yargitay", "danistay", "yerel", "istinaf", "kyb", "emsal", "uyusmazlik"] as const;
 
@@ -144,8 +145,8 @@ export async function aymAraZarfi(ctx: FederasyonBaglami, girdi: unknown): Promi
 
 // --- araçlar ---------------------------------------------------------------------------------------------------------------
 
-export const ictihatAra = guvenli("ictihat_ara", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => zarfSonucu(await ictihatAraZarfi(ctx, girdi)));
-export const aymAra = guvenli("aym_ara", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => zarfSonucu(await aymAraZarfi(ctx, girdi)));
+export const ictihatAra = guvenli("ictihat_ara", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => zarfSonucu(aramayiSigdir(await ictihatAraZarfi(ctx, girdi), "tarih aralığı")));
+export const aymAra = guvenli("aym_ara", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => zarfSonucu(aramayiSigdir(await aymAraZarfi(ctx, girdi), "tarih aralığı")));
 /** v1 `ictihat_getir`/`aym_getir`: `karar_getir` ile birebir aynı girdi, doğrulama ve çıktı. */
 export const ictihatGetir = guvenli("ictihat_getir", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => zarfSonucu(await kararGetirZarfi(ctx, girdi)));
 export const aymGetir = guvenli("aym_getir", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => zarfSonucu(await kararGetirZarfi(ctx, girdi)));

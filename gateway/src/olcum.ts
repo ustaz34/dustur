@@ -16,6 +16,10 @@
 //   `form` JSON alanıyla ya da başka içerik türüyle birlikte yazılmışsa istek atılmaz.
 // - `cumhurbaskanligi` kovası (RG, mevzuat.gov.tr, KAYSIS: aynı IP'yi birlikte kesti, ölçüm raporu 4. tur)
 //   ayrıca `env.OLCUM_CUMHURBASKANLIGI === "1"` ister; probe'un varsayılan atlama kuralının aynısı.
+// - İSTİSNA 3 (Tur 34): form gövdesi `jeton_sayfasi` (hedefle aynı ana makinede https adresi) taşırsa önce o sayfaya GET atılır, JETON_ARALIGI_MS beklenir ve sayfadaki
+//   `__RequestVerificationToken` ile sayfanın yazdığı çerezler POST'a eklenir (tarayıcının yaptığı). Çerez ve jeton yanıta yazılmaz (ham sayfa gövdesi dışında). Sayfa 200 değilse,
+//   insan doğrulaması işareti taşıyorsa ya da jeton yoksa POST GİTMEZ; sayfanın yanıtı döner.
+// - `yol: kopru` taşıyan hedef (ara sertifika göndermeyen site) `env.TLS_KOPRUSU` servis bağlamasından, kapının istemcisiyle (`kaynak/kopru.ts`) gider. Bağlama yoksa `kopru_yok`; düz `fetch`e DÜŞÜLMEZ.
 // - User-Agent `loop-hukuk-altyapi/<sürüm> (+<env.OLCUM_UA_ILETISIM>)`; iletişim adresi yoksa istek atılmaz.
 // - Çerez ve Origin gönderilmez, yönlendirme izlenmez, TLS doğrulaması Cloudflare'in elindedir (Worker TLS
 //   zinciri alamaz; zincir ölçümü probe'un işidir).
@@ -31,11 +35,14 @@
 //   arası paylaşım garanti değildir; asıl bekleme isteği atan kişinin işidir (Step 7). Kova düzeyi (cumhurbaskanligi:
 //   hostlar arası ≥3 sn) burada uygulanmaz.
 
+import { kopruFetch, KOPRU_ISTEK_SINIRI_MS, type KopruBaglamasi } from "./kaynak/kopru";
 import hedeflerJson from "./uretilen/olcum-hedefleri.json";
 
 export const SURUM = "0.1.0";
 export const ZAMAN_ASIMI_MS = 20_000;
 export const HOST_ARALIGI_MS = 3500;
+/** Jetonlu formda sayfa GET'i ile POST arası. */
+export const JETON_ARALIGI_MS = 6000;
 export const GOVDE_SINIRI_BAYT = 512 * 1024;
 /** `OLCUM_HAM` kipinde okunan en çok bayt (bir kanunun tam metni 512 KiB'ı aşabilir; kesilen PDF okunamaz, kurul bültenleri büyük olabilir). */
 export const HAM_SINIRI_BAYT = 12 * 1024 * 1024;
@@ -65,6 +72,7 @@ export interface OlcumHedefi {
   url: string;
   govde?: unknown;
   basliklar?: Record<string, string>;
+  yol?: "kopru";
 }
 
 export interface OlcumOrtami {
@@ -72,12 +80,14 @@ export interface OlcumOrtami {
   OLCUM_CUMHURBASKANLIGI?: string;
   OLCUM_UA_ILETISIM?: string;
   OLCUM_HAM?: string;
+  TLS_KOPRUSU?: KopruBaglamasi;
 }
 
 /** Hız sınırı durumu ve saati; testler sahte saat ve taze durum verir. Varsayılan: isolate geneli. */
 export interface OlcumBagimliligi {
   saat: () => number;
   sonIstek: Map<string, number>;
+  uyku?: (ms: number) => Promise<unknown>;
 }
 
 export const VARSAYILAN_BAGIMLILIK: OlcumBagimliligi = { saat: () => Date.now(), sonIstek: new Map() };
@@ -177,13 +187,18 @@ function parametreleriDogrula(ham: unknown): Record<string, string> | string {
 const FORM_TURU = "application/x-www-form-urlencoded";
 
 /** Hedefin gidecek gövdesi ve içerik türü: `govde: { form: { ad: değer } }` form, öbür her gövde JSON. Gövdesiz hedefte `undefined`, bozuk form hedefinde `null`. */
-function gidecekGovde({ govde, basliklar }: OlcumHedefi): { metin: string; tur: string } | null | undefined {
+function gidecekGovde({ url, govde, basliklar }: OlcumHedefi): { metin: string; tur: string; jetonSayfasi?: string } | null | undefined {
   if (govde === undefined) return undefined;
   if (!nesneMi(govde) || !Object.hasOwn(govde, "form")) return { metin: JSON.stringify(govde), tur: "application/json" };
-  const { form, ...json } = govde;
+  const { form, jeton_sayfasi: jeton, ...json } = govde;
+  if (jeton !== undefined) {
+    // Çerez ve jeton başka ana makineye taşınmaz.
+    const sayfa = typeof jeton === "string" ? URL.parse(jeton) : null;
+    if (sayfa === null || sayfa.protocol !== "https:" || sayfa.host !== new URL(url).host) return null;
+  }
   const turVar = Object.keys(basliklar ?? {}).some((ad) => ad.toLowerCase() === "content-type");
   if (turVar || Object.keys(json).length > 0 || !nesneMi(form) || !Object.values(form).every((v) => typeof v === "string")) return null;
-  return { metin: new URLSearchParams(form as Record<string, string>).toString(), tur: FORM_TURU };
+  return { metin: new URLSearchParams(form as Record<string, string>).toString(), tur: FORM_TURU, ...(typeof jeton === "string" ? { jetonSayfasi: jeton } : {}) };
 }
 
 // --- ölçüm ------------------------------------------------------------------------------------------
@@ -349,7 +364,14 @@ function captchaIsaretleri(govde: Uint8Array, basliklar: Headers): string[] {
   return [...bulunan, ...[...baslik].sort()];
 }
 
-async function olc(hedef: OlcumHedefi, govde: { metin: string; tur: string } | undefined, ua: string, ham: boolean): Promise<OlcumYaniti> {
+async function olc(
+  hedef: OlcumHedefi,
+  govde: { metin: string; tur: string; jetonSayfasi?: string } | undefined,
+  ua: string,
+  ham: boolean,
+  uyku: (ms: number) => Promise<unknown>,
+  kopru?: KopruBaglamasi,
+): Promise<OlcumYaniti> {
   const basliklar: Record<string, string> = {};
   for (const [ad, deger] of Object.entries(hedef.basliklar ?? {})) basliklar[ad.toLowerCase()] = deger;
   basliklar["user-agent"] = ua;
@@ -359,13 +381,33 @@ async function olc(hedef: OlcumHedefi, govde: { metin: string; tur: string } | u
   let tur: string | null = null;
   const baslangic = performance.now();
   const sure = (): number => Math.round(performance.now() - baslangic);
+  const kopruden = kopru === undefined ? null : kopruYolu(kopru);
   try {
-    const y = await fetch(hedef.url, {
+    let metin = govde?.metin;
+    if (govde?.jetonSayfasi !== undefined) {
+      const s = await fetch(govde.jetonSayfasi, { method: "GET", headers: { "user-agent": ua }, redirect: "manual", signal: AbortSignal.timeout(ZAMAN_ASIMI_MS) });
+      kod = s.status;
+      tur = icerikTuru(s.headers.get("content-type"));
+      const sayfa = await govdeOku(s, ham ? HAM_SINIRI_BAYT : GOVDE_SINIRI_BAYT);
+      const isaretler = captchaIsaretleri(sayfa, s.headers);
+      const jeton = /name="__RequestVerificationToken"[^>]*?\svalue="([^"]+)"/.exec(new TextDecoder().decode(sayfa))?.[1];
+      if (s.status !== 200 || isaretler.length > 0 || jeton === undefined) {
+        const hata = s.status === 200 && isaretler.length === 0 ? "jeton_bulunamadi" : null;
+        return { http_kodu: kod, sure_ms: sure(), icerik_turu: tur, captcha_isaretleri: isaretler, hata, ...(ham ? { ham: await hamKayit(sayfa, s.headers) } : {}) };
+      }
+      const cerez = s.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+      if (cerez !== "") basliklar["cookie"] = cerez;
+      metin = `${metin}&${new URLSearchParams({ __RequestVerificationToken: jeton })}`;
+      kod = null;
+      tur = null;
+      await uyku(JETON_ARALIGI_MS);
+    }
+    const y = await (kopruden?.getir ?? fetch)(hedef.url, {
       method: hedef.method,
       headers: basliklar,
-      body: govde?.metin,
+      body: metin,
       redirect: "manual",
-      signal: AbortSignal.timeout(ZAMAN_ASIMI_MS),
+      signal: AbortSignal.timeout(kopruden === null ? ZAMAN_ASIMI_MS : KOPRU_ISTEK_SINIRI_MS),
     });
     kod = y.status;
     tur = icerikTuru(y.headers.get("content-type"));
@@ -375,8 +417,29 @@ async function olc(hedef: OlcumHedefi, govde: { metin: string; tur: string } | u
     if (ham) sonuc.ham = await hamKayit(icerik, y.headers);
     return sonuc;
   } catch (hata) {
-    return { http_kodu: kod, sure_ms: sure(), icerik_turu: tur, captcha_isaretleri: [], hata: hataMetni(hata) };
+    return { http_kodu: kod, sure_ms: sure(), icerik_turu: tur, captcha_isaretleri: [], hata: `${kopruden?.kod() ? `kopru: ${kopruden.kod()}; ` : ""}${hataMetni(hata)}` };
   }
+}
+
+// --- köprü (`yol: kopru`) ----------------------------------------------------------------------------
+
+/** Köprüden geçen `fetch` ve köprünün son hata kodu (`kopru.ts` kodu kendi sebebine çevirir; ölçümde ham kod da görünür). */
+function kopruYolu(baglama: KopruBaglamasi): { getir: typeof fetch; kod: () => string | null } {
+  let kod: string | null = null;
+  const getir = kopruFetch({
+    async fetch(girdi, init) {
+      const y = await baglama.fetch(girdi, init);
+      if (y.status !== 200) {
+        const zarf: unknown = await y
+          .clone()
+          .json()
+          .catch(() => null);
+        kod = nesneMi(zarf) && typeof zarf["hata"] === "string" ? zarf["hata"].slice(0, 60) : `http_${y.status}`;
+      }
+      return y;
+    },
+  });
+  return { getir, kod: () => kod };
 }
 
 // --- uç ---------------------------------------------------------------------------------------------
@@ -416,6 +479,8 @@ export async function olcumIstegi(istek: Request, ortam: OlcumOrtami, bagimlilik
   const govde = gidecekGovde(uygulanan);
   if (govde === null) return yanit(500, { hata: "yapilandirma: form gövdesi tek başına ve yalnız dizgi değerlerle verilir" });
 
+  if (uygulanan.yol === "kopru" && ortam.TLS_KOPRUSU === undefined) return yanit(500, { hata: "kopru_yok" });
+
   // Host başına hız sınırı: reddedilen istek kaynağa gitmez ve bekleme süresini uzatmaz (son zaman güncellenmez).
   const host = new URL(uygulanan.url).hostname;
   const simdi = bagimlilik.saat();
@@ -427,7 +492,8 @@ export async function olcumIstegi(istek: Request, ortam: OlcumOrtami, bagimlilik
   const ham = ortam.OLCUM_HAM === "1";
   if (ham && !(await cloudflareCikisiMi())) return yanit(403, { hata: "cikis_cloudflare_degil" });
   bagimlilik.sonIstek.set(host, simdi); // eşzamanlı ikinci istek hemen reddedilsin
-  const sonuc = await olc(uygulanan, govde, `loop-hukuk-altyapi/${SURUM} (+${iletisim})`, ham);
+  const uyku = bagimlilik.uyku ?? ((ms: number) => new Promise((coz) => setTimeout(coz, ms)));
+  const sonuc = await olc(uygulanan, govde, `loop-hukuk-altyapi/${SURUM} (+${iletisim})`, ham, uyku, uygulanan.yol === "kopru" ? ortam.TLS_KOPRUSU : undefined);
   bagimlilik.sonIstek.set(host, bagimlilik.saat()); // bekleme önceki isteğin bitişinden sayılır (probe ile aynı)
   return yanit(200, sonuc);
 }

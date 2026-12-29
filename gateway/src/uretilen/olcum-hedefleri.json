@@ -1246,6 +1246,279 @@
       "method": "GET",
       "url": "https://api.openaire.eu/graph/v2/researchProducts?type=publication&countryCode=TR&search=hukuk&pageSize=5"
     },
+    "kurul_hudoc_robots": {
+      "kimlik": "kurul_hudoc_robots",
+      "kova": "hudoc",
+      "method": "GET",
+      "url": "https://hudoc.echr.coe.int/robots.txt"
+    },
+    "kurul_hudoc_liste": {
+      "kimlik": "kurul_hudoc_liste",
+      "kova": "hudoc",
+      "method": "GET",
+      "url": "https://hudoc.echr.coe.int/app/query/results?query=contentsitename:ECHR%20AND%20respondent%3D%22TUR%22%20AND%20languageisocode%3D%22TUR%22&select=itemid,docname,kpdate&sort=kpdate%20Descending&start=0&length=5&rankingModelId=11111111-0000-0000-0000-000000000000"
+    },
+    "kurul_bddk_robots": {
+      "kimlik": "kurul_bddk_robots",
+      "kova": "bddk",
+      "method": "GET",
+      "url": "https://www.bddk.org.tr/robots.txt"
+    },
+    "kurul_bddk_liste": {
+      "kimlik": "kurul_bddk_liste",
+      "kova": "bddk",
+      "method": "GET",
+      "url": "https://www.bddk.org.tr/Mevzuat/Liste/55"
+    },
+    "kurul_tcmb_robots": {
+      "kimlik": "kurul_tcmb_robots",
+      "kova": "tcmb",
+      "method": "GET",
+      "url": "https://www.tcmb.gov.tr/robots.txt"
+    },
+    "kurul_tcmb_liste": {
+      "kimlik": "kurul_tcmb_liste",
+      "kova": "tcmb",
+      "method": "GET",
+      "url": "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Banka+Hakkinda/Mevzuat/"
+    },
+    "kurul_cepej_stat_liste": {
+      "kimlik": "kurul_cepej_stat_liste",
+      "kova": "coe",
+      "method": "GET",
+      "url": "https://www.coe.int/en/web/cepej/cepej-stat"
+    },
+    "kurul_icsid_robots": {
+      "kimlik": "kurul_icsid_robots",
+      "kova": "icsid",
+      "method": "GET",
+      "url": "https://icsid.worldbank.org/robots.txt"
+    },
+    "kurul_icsid_liste": {
+      "kimlik": "kurul_icsid_liste",
+      "kova": "icsid",
+      "method": "GET",
+      "url": "https://icsid.worldbank.org/cases/case-database"
+    },
+    "kurul_sigortatahkim_liste": {
+      "kimlik": "kurul_sigortatahkim_liste",
+      "kova": "sigorta_tahkim",
+      "method": "GET",
+      "url": "https://www.sigortatahkim.org/content/CmsFiles/karardrgs60.pdf"
+    },
+    "kurul_btk_robots": {
+      "kimlik": "kurul_btk_robots",
+      "kova": "btk",
+      "method": "GET",
+      "url": "https://www.btk.gov.tr/robots.txt"
+    },
+    "kurul_btk_liste": {
+      "kimlik": "kurul_btk_liste",
+      "kova": "btk",
+      "method": "GET",
+      "url": "https://www.btk.gov.tr/kurul-kararlari"
+    },
+    "kurul_sayistay_robots": {
+      "kimlik": "kurul_sayistay_robots",
+      "kova": "sayistay",
+      "method": "GET",
+      "url": "https://www.sayistay.gov.tr/robots.txt"
+    },
+    "kurul_sayistay_liste": {
+      "kimlik": "kurul_sayistay_liste",
+      "kova": "sayistay",
+      "method": "GET",
+      "url": "https://www.sayistay.gov.tr/KararlarDaire"
+    },
+    "kurul_kik_robots": {
+      "kimlik": "kurul_kik_robots",
+      "kova": "kik",
+      "method": "GET",
+      "url": "https://www.ihale.gov.tr/robots.txt"
+    },
+    "kurul_kik_liste": {
+      "kimlik": "kurul_kik_liste",
+      "kova": "kik",
+      "method": "GET",
+      "url": "https://www.ihale.gov.tr/"
+    },
+    "kurul_hudoc_belge_liste": {
+      "kimlik": "kurul_hudoc_belge_liste",
+      "kova": "hudoc",
+      "method": "GET",
+      "url": "https://hudoc.echr.coe.int/app/conversion/docx/html/body?library=ECHR&id=001-253561"
+    },
+    "kurul_hudoc_basvuru_liste": {
+      "kimlik": "kurul_hudoc_basvuru_liste",
+      "kova": "hudoc",
+      "method": "GET",
+      "url": "https://hudoc.echr.coe.int/app/query/results?query=contentsitename%3AECHR%20AND%20appno%3D%2261496%2F08%22&select=itemid%2Cdocname%2Cappno%2Ckpdate%2Cdoctype%2Cdoctypebranch%2Carticle%2Cconclusion%2Cimportance%2Clanguageisocode%2Cecli&sort=kpdate%20Descending&start=0&length=50&rankingModelId=11111111-0000-0000-0000-000000000000"
+    },
+    "kurul_hudoc_konu_liste": {
+      "kimlik": "kurul_hudoc_konu_liste",
+      "kova": "hudoc",
+      "method": "GET",
+      "url": "https://hudoc.echr.coe.int/app/query/results?query=contentsitename%3AECHR%20AND%20%22ki%C5%9Fisel%22%20AND%20%22veri%22%20AND%20%28kpdate%3E%3D%222020-01-01T00%3A00%3A00.0Z%22%20AND%20kpdate%3C%3D%222026-12-28T23%3A59%3A59.0Z%22%29%20AND%20languageisocode%3D%22TUR%22&select=itemid%2Cdocname%2Cappno%2Ckpdate%2Cdoctype%2Cdoctypebranch%2Carticle%2Cconclusion%2Cimportance%2Clanguageisocode%2Cecli&sort=kpdate%20Descending&start=0&length=5&rankingModelId=11111111-0000-0000-0000-000000000000"
+    },
+    "kurul_hudoc_kimlik_liste": {
+      "kimlik": "kurul_hudoc_kimlik_liste",
+      "kova": "hudoc",
+      "method": "GET",
+      "url": "https://hudoc.echr.coe.int/app/query/results?query=contentsitename%3AECHR%20AND%20itemid%3D%22001-253561%22&select=itemid%2Cdocname%2Cappno%2Ckpdate%2Cdoctype%2Cdoctypebranch%2Carticle%2Cconclusion%2Cimportance%2Clanguageisocode%2Cecli&sort=kpdate%20Descending&start=0&length=1&rankingModelId=11111111-0000-0000-0000-000000000000"
+    },
+    "kurul_hudoc_yedek_liste": {
+      "kimlik": "kurul_hudoc_yedek_liste",
+      "kova": "hudoc",
+      "method": "GET",
+      "url": "https://hudoc.echr.coe.int/app/query/results?query=contentsitename%3AECHR%20AND%20%22ki%C5%9Fisel%22%20AND%20%22veri%22%20AND%20%28languageisocode%3D%22ENG%22%20OR%20languageisocode%3D%22FRE%22%29&select=itemid%2Cdocname%2Cappno%2Ckpdate%2Cdoctype%2Cdoctypebranch%2Carticle%2Cconclusion%2Cimportance%2Clanguageisocode%2Cecli&sort=kpdate%20Descending&start=0&length=5&rankingModelId=11111111-0000-0000-0000-000000000000"
+    },
+    "kurul_tcmb_odeme_liste": {
+      "kimlik": "kurul_tcmb_odeme_liste",
+      "kova": "tcmb",
+      "method": "GET",
+      "url": "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Banka+Hakkinda/Mevzuat/Odeme+Sistemleri/"
+    },
+    "kurul_tcmb_kambiyo_liste": {
+      "kimlik": "kurul_tcmb_kambiyo_liste",
+      "kova": "tcmb",
+      "method": "GET",
+      "url": "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Banka+Hakkinda/Mevzuat/Kambiyo/"
+    },
+    "kurul_btk_ikinci_liste": {
+      "kimlik": "kurul_btk_ikinci_liste",
+      "kova": "btk",
+      "method": "GET",
+      "url": "https://www.btk.gov.tr/kurul-kararlari?page=2"
+    },
+    "kurul_btk_arama_liste": {
+      "kimlik": "kurul_btk_arama_liste",
+      "kova": "btk",
+      "method": "GET",
+      "url": "https://www.btk.gov.tr/kurul-kararlari?search=telsiz"
+    },
+    "kurul_btk_karar_liste": {
+      "kimlik": "kurul_btk_karar_liste",
+      "kova": "btk",
+      "method": "GET",
+      "url": "https://www.btk.gov.tr/s3/web-btk-site/7708c26c-5161-4919-8b3d-daa31d4ac8fb/2026/12/8a8f97d3-1a6b-4158-bb63-4ff4ca2ae9ca.pdf"
+    },
+    "kurul_sayistay_ara_liste": {
+      "kimlik": "kurul_sayistay_ara_liste",
+      "kova": "sayistay",
+      "method": "POST",
+      "url": "https://www.sayistay.gov.tr/KararlarDaire/DataTablesList",
+      "govde": {
+        "jeton_sayfasi": "https://www.sayistay.gov.tr/KararlarDaire",
+        "form": {
+          "draw": "1",
+          "columns[0][data]": "YARGILAMADAIRESI",
+          "columns[0][name]": "",
+          "columns[0][searchable]": "true",
+          "columns[0][orderable]": "false",
+          "columns[0][search][value]": "",
+          "columns[0][search][regex]": "false",
+          "columns[1][data]": "KARARTRH",
+          "columns[1][name]": "",
+          "columns[1][searchable]": "true",
+          "columns[1][orderable]": "true",
+          "columns[1][search][value]": "",
+          "columns[1][search][regex]": "false",
+          "columns[2][data]": "KARARNO",
+          "columns[2][name]": "",
+          "columns[2][searchable]": "true",
+          "columns[2][orderable]": "true",
+          "columns[2][search][value]": "",
+          "columns[2][search][regex]": "false",
+          "columns[3][data]": "YARGILAMADAIRESI",
+          "columns[3][name]": "",
+          "columns[3][searchable]": "true",
+          "columns[3][orderable]": "true",
+          "columns[3][search][value]": "",
+          "columns[3][search][regex]": "false",
+          "columns[4][data]": "WEBKARARMETNI",
+          "columns[4][name]": "",
+          "columns[4][searchable]": "true",
+          "columns[4][orderable]": "false",
+          "columns[4][search][value]": "",
+          "columns[4][search][regex]": "false",
+          "columns[5][data]": "",
+          "columns[5][name]": "",
+          "columns[5][searchable]": "true",
+          "columns[5][orderable]": "false",
+          "columns[5][search][value]": "",
+          "columns[5][search][regex]": "false",
+          "order[0][column]": "1",
+          "order[0][dir]": "desc",
+          "start": "0",
+          "length": "10",
+          "search[value]": "",
+          "search[regex]": "false",
+          "KararlarDaireAra.YARGILAMADAIRESI": "Tüm Daireler",
+          "KararlarDaireAra.KARARTRHBaslangic": "",
+          "KararlarDaireAra.KARARTRHBitis": "",
+          "KararlarDaireAra.ILAMNO": "",
+          "KararlarDaireAra.KAMUIDARESITURU": "",
+          "KararlarDaireAra.HESAPYILI": "",
+          "KararlarDaireAra.WEBKARARKONUSU": "",
+          "KararlarDaireAra.WEBKARARMETNI": "ek ders"
+        }
+      },
+      "basliklar": {
+        "X-Requested-With": "XMLHttpRequest"
+      }
+    },
+    "kurul_cepej_profil_liste": {
+      "kimlik": "kurul_cepej_profil_liste",
+      "kova": "coe",
+      "method": "GET",
+      "url": "https://www.coe.int/en/web/cepej/country-profiles"
+    },
+    "kurul_cepej_rm_robots": {
+      "kimlik": "kurul_cepej_rm_robots",
+      "kova": "coe",
+      "method": "GET",
+      "url": "https://rm.coe.int/robots.txt"
+    },
+    "kurul_cepej_rm_liste": {
+      "kimlik": "kurul_cepej_rm_liste",
+      "kova": "coe",
+      "method": "GET",
+      "url": "https://rm.coe.int/cepej-evaluation-report-2024-country-profiles/1680b1e7d0"
+    },
+    "kurul_icsid_betik_liste": {
+      "kimlik": "kurul_icsid_betik_liste",
+      "kova": "icsid",
+      "method": "GET",
+      "url": "https://icsid.worldbank.org/modules/custom/icsid_cases/js/dist/allCases.js"
+    },
+    "kurul_bddk_kopru_robots": {
+      "kimlik": "kurul_bddk_kopru_robots",
+      "kova": "bddk",
+      "method": "GET",
+      "url": "https://www.bddk.org.tr/robots.txt",
+      "yol": "kopru"
+    },
+    "kurul_bddk_55_liste": {
+      "kimlik": "kurul_bddk_55_liste",
+      "kova": "bddk",
+      "method": "GET",
+      "url": "https://www.bddk.org.tr/Mevzuat/Liste/55",
+      "yol": "kopru"
+    },
+    "kurul_bddk_58_liste": {
+      "kimlik": "kurul_bddk_58_liste",
+      "kova": "bddk",
+      "method": "GET",
+      "url": "https://www.bddk.org.tr/Mevzuat/Liste/58",
+      "yol": "kopru"
+    },
+    "kurul_bddk_49_liste": {
+      "kimlik": "kurul_bddk_49_liste",
+      "kova": "bddk",
+      "method": "GET",
+      "url": "https://www.bddk.org.tr/Mevzuat/Liste/49",
+      "yol": "kopru"
+    },
     "kurul_tbb_2149_liste": {
       "kimlik": "kurul_tbb_2149_liste",
       "kova": "tbb",

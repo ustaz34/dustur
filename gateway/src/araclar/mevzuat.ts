@@ -163,7 +163,7 @@ import { adasUyarisi, ilkSozcuk, KAYNAKTA_OLMAYAN_ADAS, KAYNAKTA_ORTAK_NOLAR, ki
 import { ARSIV_OKUNAMADI, ARSIVDEN_GELMEDI, Nereden } from "../nereden";
 import { sha256Hex } from "../ozet";
 import { istanbulZamani, type Belge, type KararDagilimi, type KaynakSonucu, type MevzuatKunye, type Sebep, type Sonuc, type YakinMadde } from "../tipler";
-import { bedestenTurId, bedestenTurKodlari, HEDEF_TUR_ADLARI, HEDEF_TUR_KODLARI, hedefTuruMu, mulgaAsilTuru, turOkunamadi, type MevzuatHedefTuru, type MulgaAsilTuru } from "../mevzuat-turleri";
+import { bedestenTurId, bedestenTurKodlari, HEDEF_TUR_ADLARI, HEDEF_TUR_KODLARI, hedefTuruMu, MEVZUAT_TUR_ADLARI, mulgaAsilTuru, turOkunamadi, type MevzuatHedefTuru, type MulgaAsilTuru } from "../mevzuat-turleri";
 import { ASAMA2_TURLERI, ayristir, DIGER_MEVZUAT_TURLERI, KANUN_NO_AZAMI_HANE, kanunUri, katla, mevzuatUri, mulgaTuruMu, slug, type DigerMevzuatTuru } from "../tr-uri";
 import { trKucuk } from "../turkce";
 import { ajanIpucu, anlamBildirimi, ARSIV_KAYNAGI, arsivToplamNotu, engelYakin, zarflariBirlestir, Zarf, type ArsivKolu, type BelgeGorunumu, type Sayfalama } from "../zarf";
@@ -195,12 +195,14 @@ import {
   type MaddeNo,
 } from "./madde-ayikla";
 import { rgDurumu, type RgDurumu } from "../arsiv/rg-dizini";
+import { bekleyenMaddeAdi, bekleyenleriOku, bekleyenNotlari, tamMetinBekleyenleri, type Bekleyen, type MaddeliBekleyen } from "./bekleyen";
 import { arsivTarihiNotu, GOV_METNI_SOZU, guncelMetinNotu, gunYaz, kanunSonDegisikligi, metinTarihiNotu, sayilmayanSozu, sonDegisiklik, yonlendirmesiz } from "./metin-tarihi";
 import { mulgaMaddesi, yalnizMulga } from "./mulga-metin";
 import { neredenli } from "./nereden-zarfi";
 import { kanundakiNo, onekliNotlari, onekliYokNotu, yanittakiNo, yazimFarki, yokluguKanitlanabilir } from "./onekli-madde";
 import {
   aktifDegilZarfi,
+  type BelgeCiktisi,
   aracKaydet,
   belgeGorunumu,
   benzersiz,
@@ -217,6 +219,7 @@ import {
   type KaynakDurumuGirdisi,
   type ParcaKarari,
 } from "./ortak";
+import { aramayiSigdir, metniSigdir } from "../yanit-boyu";
 import { YAKIN_NOTU, yakinMaddeler, YENIDEN_ARAMA_NOTU } from "./yakin-maddeler";
 
 // --- girdi şemaları -----------------------------------------------------------------------------------------------------------
@@ -251,7 +254,7 @@ export const MevzuatAraGirdisi = z
       .max(40)
       .refine(bosDegil, "tur boş olamaz")
       .optional()
-      .describe('Mevzuat türü (örn. Kanun). Verilmezse mevzuat.gov.tr yalnız Kanun (tur=1) için sorgulanır; diğer türler yalnız Bedesten\'den gelir.'),
+      .describe(`Mevzuat türü: ${MEVZUAT_TUR_ADLARI.join(", ")} (Genelge: yalnız Cumhurbaşkanlığı genelgesi). ` + 'Verilmezse mevzuat.gov.tr yalnız Kanun (tur=1) için sorgulanır; diğer türler yalnız Bedesten\'den gelir.'),
     sayfa: z.number().int().min(1).max(100).optional().describe("Sayfa numarası (1 tabanlı)."),
     boyut: z.number().int().min(1).max(BEDESTEN_AZAMI_BOYUT).optional().describe("Sayfa başına sonuç (1–20; varsayılan 10)."),
     icerik: z
@@ -1800,6 +1803,7 @@ async function araZarfi(ctx: FederasyonBaglami, g: MevzuatAraGirdisi, temiz: Ara
         : `tur: Bedesten tür kodlarına çevrildi (${turKodlari.join(", ")})`,
     );
   }
+  if (turKodlari?.join() === "CB_GENELGE") notlar.push("tur: yalnız Cumhurbaşkanlığı genelgeleri arandı; Adalet Bakanlığı genelgeleri için kurum_karari_ara (kurum: cigm, higm), öbür kurumlarınki için kurumun kendi sitesi");
   let yedek: Yedek | null = null;
   if (temiz === null) {
     notlar.push("mevzuat.gov.tr mevzuat numarasıyla aranamaz: yalnız Bedesten sorgulandı");
@@ -1974,7 +1978,10 @@ async function araZarfi(ctx: FederasyonBaglami, g: MevzuatAraGirdisi, temiz: Ara
     const yok = bosKanunNotlari(g, adli);
     if (yok.length > 0) canli = arsivBilgisiEkle(canli, { uyarilar: ["eslesme_belirsiz"], notlar: yok });
   }
-  canli = notluZarf(canli, adresNotlari(canli.sonuclar)); // `yakin_maddeler`den önce: boyut hesabına girer
+  // Açma adresi ve boşluğun nedeni olabilecek tür adı ilk notlardır: uzun not listesinin sonunda kayboluyordu. `yakin_maddeler`den önce: boyut hesabına girer.
+  const turBilinmiyor = g.tur !== undefined && turKodlari === null && canli.durum === "sonuc_yok";
+  const ilkNotlar = [...(turBilinmiyor ? [`tur: tanınmayan tür adı kaynağa olduğu gibi gitti; boş sonucun nedeni bu olabilir, «mevzuat yok» demeden tur'u düzeltin ya da kaldırın. Tanınan adlar: ${MEVZUAT_TUR_ADLARI.join(", ")}`] : []), ...adresNotlari(canli.sonuclar)];
+  if (ilkNotlar.length > 0) canli = { ...canli, sorgu_yorumu: { ...canli.sorgu_yorumu, notlar: [...ilkNotlar, ...canli.sorgu_yorumu.notlar] } };
   // Adresi olmayan kanunda arşivin baktığı madde aynı numaralı güncel kanunundur (tertibi okunamayan künye) ya da olabilir (1960 öncesi): kimlik de tutmalıdır
   const istenen = kol?.istenenMadde;
   if (kanun) return kendisi ? canli : adliBildirimi(canli, kanun, madde, soz, kanun.tr_uri === null && istenen?.kimlik !== kanun.kimlik ? undefined : istenen);
@@ -2164,6 +2171,8 @@ function noDogrula(ham: string): string {
 
 /** Zincirin ilerleyişi: adım adım durumlar, uyarılar, notlar ve son hata. */
 class Gidis {
+  /** Yanıttaki belgelerin görünümleri, `belgeler`le aynı sırada (`yanit-boyu.ts`). */
+  ciktilar: BelgeCiktisi[] = [];
   readonly durumlar: KaynakDurumuGirdisi[] = [];
   readonly uyarilar: string[] = [];
   readonly notlar: string[] = [];
@@ -2178,6 +2187,8 @@ class Gidis {
   readonly bekleyenler: { ana: Ana; kunye: MevzuatKunye; tarandi: boolean; yalnizHam: boolean }[] = [];
   /** Kaynaktan gelip arşive gidecek belgeler (`hamArsivle`). Geçiş tutulursa gönderilir (`mevzuatGetirZarfi`): atılan geçişin belgesini canlı geçiş yeniden kullanır. */
   readonly arsivlik: { kaynak: string; kimlik: string; ham: Belge; arsiv: ArsivNiyeti | null }[] = [];
+  /** Metne işlenmemiş (yürürlük günü geçmiş) değişikliklerin en yeni günü (`bekleyenNotlari`). */
+  sonGecen: string | null = null;
   /** Arşivdeki kayıt istenen maddeyi taşıyor (ya da taşımadığı bilinmiyor): bu istekte ezilmez. */
   arsivKorunur = false;
   /** Canlı listenin istenen numara ve tür için gösterdiği kayıtlar (yürürlükte olan varsa mülgalar girmez); liste (önbellekten de) gelmediyse boş. */
@@ -2239,7 +2250,7 @@ class Gidis {
  * `maddeMetni`: tek madde istendiyse maddenin dipnotları eklenmemiş metni. `onbellekten`: tam metin yanıt önbelleğinden geldi; aranan madde onda yoksa bu bir bulgu değildir (`mevzuatGetirZarfi`).
  * `guncelNot`: metin, iki kaynaktan seçilen mevzuat.gov.tr metnidir (`metniSec`). `kanitDegil`: metin eski ya da başka belge olabilir; içinde bulunmayan maddeye «yok» denmez.
  */
-type Ana = { kaynak: string; kimlik: string; belge: Belge; tamMetin?: string; liste?: { baski: string | null }; maddeMetni?: string; onbellekten?: boolean; guncelNot?: string; kanitDegil?: boolean };
+type Ana = { kaynak: string; kimlik: string; belge: Belge; tamMetin?: string; liste?: { baski: string | null }; maddeMetni?: string; onbellekten?: boolean; guncelNot?: string; kanitDegil?: boolean; bekleyen?: Bekleyen[] };
 
 /**
  * `parcalariCalistir` ile TEK arama/ağaç çağrısı; adım kaydedilir. Parça `parcaKarari` ile (zarflariBirlestir kuralı: engel, bozuk kanarya, tavan,
@@ -2387,7 +2398,8 @@ async function maddeBelgesi(gidis: Gidis, ana: Ana, maddeMetni: string, dipnotla
   const { metin, notlar } = dipnotluMadde(maddeMetni, dipnotlar, yok);
   gidis.notlar.push(...notlar);
   if (notlar.length > 0) gidis.ihtiyat = true;
-  return { tur: "belge", ana: { ...ana, maddeMetni, belge: await metinOzetli({ ...ana.belge, metin }) } };
+  const bekleyen = dipnotlar.dipnotlar.flatMap(bekleyenleriOku);
+  return { tur: "belge", ana: { ...ana, maddeMetni, bekleyen, belge: await metinOzetli({ ...ana.belge, metin }) } };
 }
 
 /**
@@ -3235,6 +3247,14 @@ async function zincir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, g: Mev
   if (ana !== null) {
     await metninTarihiniSoyle(ctx, gidis, kunye, tur, ana, bugunAl(ctx));
     if (hedef.madde !== undefined && mulgaBelgesiVar(kunye) && yalnizMulga(ana.maddeMetni ?? ana.belge.metin)) gidis.notlar.push(kaldirilmisMetinNotu(hedef.no, hedef.madde));
+    // İleride ya da günü gelmiş ama metne işlenmemiş değişiklik (`bekleyen.ts`): tek maddede yalnız onun dipnotları, tam metinde hepsi. Fıkra notu `metin_eski_olabilir`i görsün diye ondan önce.
+    if (tur !== "mulga") {
+      const liste = hedef.madde === undefined ? tamMetinBekleyenleri(ana.belge.metin, baslikAdi) : (ana.bekleyen ?? []).map((b) => ({ ...b, madde: bekleyenMaddeAdi(gidis.madde ?? hedef.madde!) }));
+      const soylenen = bekleyenNotlari(liste, bugunAl(ctx));
+      for (const u of soylenen.uyarilar) gidis.uyar(u);
+      gidis.notlar.push(...soylenen.notlar);
+      gidis.sonGecen = soylenen.sonGecen;
+    }
   }
 
   // 6. gerekçe. Devam isteğinde hangi kaydın gerekçesi olduğunu imleç söyler: madde ilk kayıtta çıkmamış olabilir.
@@ -3281,7 +3301,9 @@ async function zincir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, g: Mev
   const derinlikUyarilari: string[] = [];
   const istek = { sorgu: g.sorgu, max_tokens: g.max_tokens, json_azami: ctx.gorunumAzami };
   if (ana !== null) {
-    const { gorunum, uyarilar, notlar, iskelet, secim } = belgeGorunumu(await metinOzetli({ ...ana.belge, kunye }), "ana", { ...istek, depth: derinlik.ana, devam_imleci: gerekceDevam ? undefined : g.devam_imleci });
+    const cikti = belgeGorunumu(await metinOzetli({ ...ana.belge, kunye }), "ana", { ...istek, depth: derinlik.ana, devam_imleci: gerekceDevam ? undefined : g.devam_imleci });
+    const { gorunum, uyarilar, notlar, iskelet, secim } = cikti;
+    gidis.ciktilar.push(cikti);
     belgeler.push(gorunum);
     derinlikUyarilari.push(...uyarilar);
     if (iskelet) gidis.notlar.push(TAM_METIN_IPUCU);
@@ -3290,7 +3312,9 @@ async function zincir(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, g: Mev
     derinlikUyarilari.push(...ozut.uyarilar);
   }
   if (gerekce !== null) {
-    const { gorunum, uyarilar, notlar, iskelet } = belgeGorunumu(gerekce, "gerekce", { ...istek, depth: derinlik.gerekce, devam_imleci: gerekceDevam ? g.devam_imleci : undefined });
+    const cikti = belgeGorunumu(gerekce, "gerekce", { ...istek, depth: derinlik.gerekce, devam_imleci: gerekceDevam ? g.devam_imleci : undefined });
+    const { gorunum, uyarilar, notlar, iskelet } = cikti;
+    gidis.ciktilar.push(cikti);
     belgeler.push(gorunum);
     derinlikUyarilari.push(...uyarilar);
     gidis.notlar.push(...notlar);
@@ -3376,13 +3400,23 @@ async function arsivYedegi(ctx: FederasyonBaglami, gidis: Gidis, g: MevzuatGetir
       if (madde !== null) gidis.kanundaki = kanundakiNo(maddeNoCoz(hedef.madde)!, madde);
       const dipnotlu = madde === null ? { metin: s.metin, notlar: [] } : dipnotluMadde(madde.metin, maddeninDipnotlari(madde, s.ayiklama!.tam), "arşiv kopyasında belirlenemedi");
       const belge: Belge = { kunye: s.kunye, mime: "text/plain", metin: dipnotlu.metin, ham_sha256: s.ham_sha256, ham_b64: null, uyarilar: [] };
-      const { gorunum, uyarilar: derinlikUyarilari, notlar: derinlikNotlari, iskelet, secim } = belgeGorunumu(belge, "ana", { depth: derinlikSec(g, hedef.madde !== undefined), sorgu: g.sorgu, max_tokens: g.max_tokens, devam_imleci: g.devam_imleci, json_azami: ctx.gorunumAzami });
+      const cikti = belgeGorunumu(belge, "ana", { depth: derinlikSec(g, hedef.madde !== undefined), sorgu: g.sorgu, max_tokens: g.max_tokens, devam_imleci: g.devam_imleci, json_azami: ctx.gorunumAzami });
+      const { gorunum, uyarilar: derinlikUyarilari, notlar: derinlikNotlari, iskelet, secim } = cikti;
+      gidis.ciktilar = [cikti];
       const ozut = ozutNotlari(secim, s.kunye, hedef.tur, hedef);
       const eskiyebilir = GUNCEL_TUTULMAYANLAR.has(hedef.tur);
       const uyari = [...canli.uyari, "bayat_veri", ...derinlikUyarilari, ...ozut.uyarilar];
       const adressiz = eskiSeriKanunuMu(s.kunye);
       const adas = g.tr_uri !== undefined ? undefined : KAYNAKTA_ORTAK_NOLAR.has(hedef.no) ? "1960 öncesi" : adressiz && KAYNAKTA_OLMAYAN_ADAS.has(hedef.no) ? `${KAYNAKTA_OLMAYAN_ADAS.get(hedef.no)} tarihli` : undefined;
       const baskasiOlabilir = madde?.siraDisi === true || madde?.belirsiz === true || adas !== undefined;
+      const bekleyenler: MaddeliBekleyen[] =
+        hedef.madde === undefined
+          ? tamMetinBekleyenleri(s.metin, baslikAdi)
+          : madde === null
+            ? []
+            : maddeninDipnotlari(madde, s.ayiklama!.tam).dipnotlar.flatMap(bekleyenleriOku).map((b) => ({ ...b, madde: bekleyenMaddeAdi(yanittakiAd(hedef.madde!, madde.oburYazim)) }));
+      const bekleyen = bekleyenNotlari(bekleyenler, bugunAl(ctx));
+      uyari.push(...bekleyen.uyarilar.filter((u) => !uyari.includes(u)));
       const fikra = istenenFikra(madde?.metin ?? s.metin, hedef, { mulga: false, eksik: false, eski: true, kanun: hedef.tur === "kanun", baskasiOlabilir });
       if (fikra?.uyari != null) uyari.push(fikra.uyari);
       if (baskasiOlabilir) uyari.push("eslesme_belirsiz");
@@ -3400,6 +3434,7 @@ async function arsivYedegi(ctx: FederasyonBaglami, gidis: Gidis, g: MevzuatGetir
         ...(hedef.tur === "yonetmelik" ? [`${hedef.no} numaralı arşiv kaydı: «${kisaAd(s.kunye.ad)}»; aynı numarayı başka bir yönetmelik de taşıyabilir, adını denetleyin`] : []),
         ...(madde === null ? [] : ayiklamaNotlari({ tur: hedef.tur, no: hedef.no, madde: hedef.madde!, adressiz }, madde, metindeAyni(s.ayiklama!.tam, madde))),
         ...dipnotlu.notlar,
+        ...bekleyen.notlar,
         ...(iskelet ? [TAM_METIN_IPUCU] : []),
         ...derinlikNotlari,
         ...ozut.notlar,
@@ -3530,6 +3565,12 @@ const numaraylaGetir = neredenli(async (ctx, girdi) => {
       gidis = new Gidis();
       gidis.liste = liste; // kaynak şimdi hiç yanıt vermezse numaranın kimin olduğunu önbellekteki liste söyler
       canli = await zincir({ ...canliCtx, yanitOnbellegi: canlidan(onbellek) }, butce, gidis, g, hedef);
+    } else if (onbellek.enEski !== null && gidis.sonGecen !== null && gidis.sonGecen > istanbulZamani(onbellek.enEski).slice(0, 10)) {
+      // Kopya alındıktan sonra yürürlüğe giren bir değişikliği işlememiş: canlıya sorulur. Canlıdan eksiksiz okunamazsa kopya, eski olduğunu söyleyen notuyla kalır.
+      const yeni = new Gidis();
+      yeni.liste = gidis.liste;
+      const yeniden = await zincir({ ...canliCtx, yanitOnbellegi: canlidan(onbellek) }, butce, yeni, g, hedef).catch(() => null); // devam_imleci yeni metne uymayabilir
+      if (yeniden?.durum === "sonuc_var" && yeniden.kaynaklar_durumu.every((k) => k.durum === "tamam")) [gidis, canli] = [yeni, yeniden];
     }
   } finally {
     butce.birak();
@@ -3537,10 +3578,13 @@ const numaraylaGetir = neredenli(async (ctx, girdi) => {
   }
   const zarf = await arsivYedegi(ctx, gidis, g, hedef, canli);
   for (const { ana, kunye, yalnizHam } of gidis.bekleyenler) await hamArsivle(ctx, ana.kaynak, ana.kimlik, ana.belge, gidis.arsivKorunur || yalnizHam ? null : { kunye, tamlik: belgeTamligi(ana.belge) });
-  return dagilimEkle(ctx, gidis, g, hedef, zarf);
+  const dar = hedef.madde === undefined;
+  return metniSigdir(await dagilimEkle(ctx, gidis, g, hedef, zarf), gidis.ciktilar, ctx.gorunumAzami, { madde: dar, sorgu: dar && derinlikSec(g) !== "extract" });
 });
 
-export const mevzuatAra = guvenli("mevzuat_ara", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => zarfSonucu(await mevzuatAraZarfi(ctx, girdi)));
+export const mevzuatAra = guvenli("mevzuat_ara", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> =>
+  zarfSonucu(aramayiSigdir(await mevzuatAraZarfi(ctx, girdi), "ifade, tur")),
+);
 export const mevzuatGetir = guvenli("mevzuat_getir", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => zarfSonucu(await mevzuatGetirZarfi(ctx, girdi)));
 
 export const MEVZUAT_ARA_TANIMI = {

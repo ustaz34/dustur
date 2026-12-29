@@ -64,6 +64,8 @@ export const BILINEN_UYARILAR = [
   "tertip_bilinmiyor",
   "mulga_mevzuat",
   "metin_eski_olabilir",
+  // mevzuat_getir, kunye_dogrula: dönen metinde henüz işlenmemiş, ileride yürürlüğe girecek bir değişiklik var (günü notta; `araclar/bekleyen.ts`)
+  "bekleyen_degisiklik",
   // Belgenin en az bir sayfasında yazının yerinde resim olabilir: dönen metin eksik olabilir (`govde-resim.ts`)
   "govde_resim_olabilir",
   "istemci_tarafi_suzme",

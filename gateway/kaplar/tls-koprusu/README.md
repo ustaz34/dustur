@@ -1,6 +1,6 @@
 # TLS köprüsü (`ustaz-hukuk-tls-koprusu`)
 
-Bazı kurum siteleri TLS el sıkışmasında **ara sertifikayı göndermez** (şimdilik yalnız `kvkk.gov.tr`). Tarayıcılar ara sertifikayı AIA adresinden indirip zinciri tamamlar; Cloudflare Workers `fetch` indirmez ve **526** verir. Bu klasör, o sitelere Workers içinden gidilemeyen durumda kullanılan **ayrı Worker + Cloudflare Container**'dır. Teşhis ve ölçüm: `docs/izinler/kvkk-2026-12-20.md` §2, `docs/olcum/2026-12-kvkk.json`.
+Bazı kurum siteleri TLS el sıkışmasında **ara sertifikayı göndermez** (KVKK ve BDDK; ikisinin de sertifikası aynı ara sertifikadan verilmiştir). Tarayıcılar ara sertifikayı AIA adresinden indirip zinciri tamamlar; Cloudflare Workers `fetch` indirmez ve **526** verir. Bu klasör, o sitelere Workers içinden gidilemeyen durumda kullanılan **ayrı Worker + Cloudflare Container**'dır. Teşhis ve ölçüm: `docs/izinler/kvkk-2026-12-20.md` §2, `docs/olcum/2026-12-kvkk.json`.
 
 > **Durum:** 22 Aralık 2026'dan beri ana kurulumda canlıdadır. Kendi hesabınızda kurmak için: `docs/kurulum.md` §A.12.
 
@@ -11,7 +11,7 @@ Köprü doğrulamayı **kapatmaz, gevşetmez**. Yaptığı tek şey eksik halkay
 - `ca/globalsign-gcc-r46-ov-tls-ca-2025.pem`: kaynak kaydı `ca/KAYNAK.md` (AIA adresi, SPKI/sertifika parmak izi, geçerlilik).
 - `sunucu/ca.mjs` yalnız parmak izi `SABIT_SERTIFIKALAR` listesinde olan **ve CA olan** sertifikayı kabul eder; başka bir PEM `ca/` dizinine konsa bile güven deposuna giremez, sunucu **başlamaz** (kapalı başarısız). Aynı denetim Docker yapısında da koşar (`Dockerfile`).
 - Ara sertifika **2029-06-23**'te biter: AIA'dan yeniden alınır, `KAYNAK.md` ve `SABIT_SERTIFIKALAR` güncellenir.
-- Node `https` varsayılanları açık bırakılır; asgari TLS sürümü 1.3'tür (`enDusukTls` ile bilinçli olarak 1.2'ye çekilebilir; apex `kvkk.gov.tr` için gerekirse ölçülür).
+- Node `https` varsayılanları açık bırakılır; asgari TLS sürümü 1.3'tür; 1.3 konuştuğu ölçülmemiş BDDK'da 1.2'dir (`ortak/dogrulama.mjs` `TLS_1_2_HOSTLARI`).
 
 ## Mimari
 
@@ -26,7 +26,7 @@ kapı Worker (ustaz-hukuk)                    köprü Worker                    
 - **Tel biçimi** (`ortak/dogrulama.mjs`): istek `POST /getir {"url","ua","basliklar"?}`; yanıt 200 `{"durum","basliklar","govde"(base64),"govde_bayt","kesildi"?}`. Köprü hatası `{"hata","ayrinti"}` (4xx/5xx; kodlar `HATA_DURUMLARI`). Kaynağın kendi 4xx/5xx yanıtı hata değil, normal 200 zarfıdır (`durum` alanı kaynağın durumudur).
 - **Yarıda kalan hata yanıtı:** kaynak 4xx/5xx başlıklarını gönderip gövdeyi yarıda bırakırsa durum kodu ve `retry-after` atılmaz (kaynağın "bekle" isteği yok sayılmaz). Gövde takıldıysa başlıklardan sonra en çok **2 sn** beklenir (`HATA_GOVDE_BEKLEME_MS`) ve okunan kısım normal zarfla döner; kaynak bağlantıyı kestiyse zarf `"kesildi": true` taşır ve kapı bunu `baglanti_kesildi` (≥ 30 dk devre) sayar. **Sınırı:** yanıt kapıya ancak başlıklar, soğuk açılış dâhil, kapının 30 sn'si (`src/kaynak/kopru.ts` `KOPRU_ISTEK_SINIRI_MS`) içinde gelirse ulaşır: hazır bekleme (14 sn), taşıma (12 sn) ve yarım hata gövdesi (2 sn) buna sığar. `toplu_sorgu` içinde kapı 20 sn bekler; o zaman geç kalan yanıtta kapı `zaman_asimi` görür. 2xx ve 3xx yanıtlarında 2 sn sınırı yoktur ve yarım gövde verilmez (`zaman_asimi` / `baglanti`).
 - **Doğrulama iki yerde** (aynı modül): Worker'da (geçersiz istek Container'ı uyandırmaz) ve Container'da (savunma derinliği).
-  - yalnız `https`, port yok, kullanıcı bilgisi yok, IP adresi yok, ana makine **tam eşleşme** ile izin listesinde (`www.kvkk.gov.tr`, `kvkk.gov.tr`);
+  - yalnız `https`, port yok, kullanıcı bilgisi yok, IP adresi yok, ana makine **tam eşleşme** ile izin listesinde (`www.kvkk.gov.tr`, `kvkk.gov.tr`, `www.bddk.org.tr`, `www.bddk.gov.tr`);
   - `User-Agent` zorunlu, `loop-hukuk-altyapi/` ile başlar (dürüst UA; çağıran verir) ve **yalnız yazdırılabilir ASCII** (0x20-0x7e) olabilir. `UA_ILETISIM` ASCII dışı karakter (ğ, ç, ş …) taşırsa köprü her çağrıyı `gecersiz_ua` ile reddederdi; kapı bunu köprüye gitmeden `ayristirma/kopru_ua_ascii_degil` olarak bildirir (iletişim adresini ASCII yazın; IDN için punycode);
   - yalnız `accept` / `accept-language` istek başlıkları iletilir; yanıtta `set-cookie`, `content-encoding`, `content-length` iletilmez (`cf-mitigated` ve `x-captcha-*` iletilir: kapı insan doğrulamasını bunlardan tanır).
 - **Yönlendirme izlenmez:** 3xx olduğu gibi (`location` ile) döner; izlemek istersek kapı yeni adresi yine izin listesinden geçirerek yeni istek atar.

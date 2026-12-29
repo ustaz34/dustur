@@ -40,7 +40,7 @@ olcum:
 genel_adaptor:
   tur: liste_belge
   kurum: Yükseköğretim Kurulu
-  tanim: YÖK usul ve esasları
+  tanim: "üniversite: YÖK usul ve esasları"
   belge_turu: YOK_USUL_VE_ESASLARI
   tip: kurum_belgesi
   sinif: null

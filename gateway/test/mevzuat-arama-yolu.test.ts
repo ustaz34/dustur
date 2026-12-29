@@ -2883,3 +2883,21 @@ describe("aranan numaralı tebliğden yalnız daha küçük numaralılar gelirse
     });
   });
 });
+
+describe("Tur 33: tür adı ve açma adresi", () => {
+  test("açma adresi ilk notlardadır: uzun yanıtın sonunda kaybolmaz", async () => {
+    const r = await ara({ mevzuat_no: "38566" }, { bedesten: sahteBedesten([belge("38566", "ÖRNEK BELGE", "", "TEBLIGLER")]) });
+    expect(r.zarf.sorgu_yorumu.notlar[0]).toMatch(/^adres: mevzuat_getir\(tr_uri\)/u);
+  });
+
+  test("tanınmayan tür boş dönerse ilk not türü söyler", async () => {
+    const r = await ara({ ifade: "kira artışı", tur: "Sirküler" }, { bedesten: sahteBedesten([]) });
+    expect(r.zarf.durum).toBe("sonuc_yok");
+    expect(r.zarf.sorgu_yorumu.notlar[0]).toMatch(/^tur: tanınmayan tür adı.*boş sonucun nedeni bu olabilir.*Genelge/u);
+  });
+
+  test("«genelge» Cumhurbaşkanlığı genelgesidir ve bu söylenir", async () => {
+    const r = await ara({ ifade: "tasarruf tedbirleri", tur: "Genelge" }, { bedesten: sahteBedesten([]) });
+    expect(r.zarf.sorgu_yorumu.notlar.join("\n")).toContain("Adalet Bakanlığı genelgeleri için kurum_karari_ara (kurum: cigm, higm), öbür kurumlarınki için kurumun kendi sitesi");
+  });
+});

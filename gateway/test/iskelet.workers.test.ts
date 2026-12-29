@@ -971,7 +971,7 @@ describe("kurum kararı araçları", () => {
         { kurum: "gib", sorgu: "s".repeat(501) },
         { kurum: "gib", sorgu: 5 },
         { kurum: "gib", sayfa: 0 },
-        { kurum: "gib", sayfa: "1" },
+        { kurum: "gib", sayfa: "bir" },
         { kurum: "gib", sayfa_boyutu: 51 },
         { kurum: "gib", tarih_baslangic: "2024-02-30" },
         { kurum: "gib", tarih_bitis: "dün" },

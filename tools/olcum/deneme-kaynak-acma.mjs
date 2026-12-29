@@ -7,6 +7,9 @@
 //   --kume yeni-kaynaklar-4 (Tur 17): listesi 24 Aralık'ta görülen on kaynağın birer örnek belgesi; robots.txt yenilenir, ardından tek belge
 //   --kume yeni-kaynaklar-5 (Tur 17): 2. dilimin kalanı (TİHEK ucu ve bir kararı, KGK, gümrük genelgeleri) ile 3. dilimin veri uçları ve koşul sayfaları
 //   --kume yeni-kaynaklar-6 (Tur 17): 3. dilimin örnekleri: AB Başkanlığı, Lahey sözleşmeleri, OpenAIRE
+//   --kume yeni-kaynaklar-7 (Tur 34): HUDOC, BDDK, TCMB, CEPEJ-STAT, ICSID, Sigorta Tahkim, KDK, BTK, Sayıştay, KİK; site başına robots.txt ve tek sayfa ya da uç
+//   --kume yeni-kaynaklar-8 (Tur 34): 7'de açılan sitelerde belge, arama, sayfalama ve veri ucu; Sayıştay'da jetonlu form. Aynı sitenin adımları tek robots kaydını kullanır
+//   --kume yeni-kaynaklar-9 (Tur 34): yalnız BDDK, TLS köprüsünden: robots.txt ve üç mevzuat listesi
 //   --kume ad-denetimi-tbb  (Tur 17): on disiplin kararında açık kişi adı ADAYI sayılır; ekrana yalnız sayı yazılır, adaylar çıktı dizinindeki `tbb_ad_adaylari.json`dadır
 //
 //   node tools/olcum/deneme-kaynak-acma.mjs --kuru   --cikti <git dışı dizin>            hiçbir ağ isteği yok; planı yazar
@@ -40,6 +43,7 @@ const ERTESI_GUN = Date.parse("2026-12-25T09:43:00Z"); // ilk iki kümenin son i
 const OGLE_KUMESI = Date.parse("2026-12-25T09:51:06Z"); // 2b'nin son isteğinin bitişi
 /** ticaret.gov.tr'ye 25 Aralık akşamı bir istek daha gider (`reklam_docx`): kaydı varsa süre ondan sayılır, yoksa planlanan saatten. */
 const TICARET = { robots: "ticaret", sonTemas: Date.parse("2026-12-25T17:10:00Z"), ayniSite: ["reklam_docx_liste"] };
+const BIR_SAAT_SONRA = Date.parse("2026-12-29T03:22:00+03:00"); // 7'nin son isteğinden bir saat sonra
 const JSON_TURU = ["application/json", "text/html", "text/plain"]; // PHP uçları JSON'u çoğu kez text/html diye yollar
 const TIHEK_KAYDI = /"karar"\s*:\s*"[^"]+/g;
 /** Dilimin örnek belgesi: robots.txt'si listeninkidir, listenin kaydından 24 saat geçmeden gitmez. */
@@ -154,6 +158,52 @@ const KUMELER = {
       ["openaire", { tur: "application/json", liste: /"mainTitle"\s*:\s*"[^"]+/g }],
     ]),
   },
+  // Kullanıcı onayı (2026-12-29): yalnız kendi kullanımı için deneme. GİB (`Disallow: /`) ve EPDK (iki kez 418) yoktur. `coe` ve `sigorta_tahkim` robots hedefleri eski kümelerindir.
+  "yeni-kaynaklar-7": {
+    sonTemas: Date.parse("2026-12-22T00:00:00+03:00"), // kaynak haritası, 21 Aralık: gün düzeyinde, günün sonu alındı
+    siteler: {
+      hudoc: { tur: JSON_TURU, liste: /"itemid"\s*:\s*"[^"]+/g },
+      bddk: { liste: /\/Mevzuat\/(?:DokumanGetir|Detay)\/\d+/g },
+      tcmb: { liste: /\/wps\/wcm\/connect\/[^"'<>\s]+\.pdf/gi },
+      cepej: { robots: "coe", belge: "cepej_stat", sonTemas: OGLE_KUMESI }, // `kurul_cepej_liste` 2b kümesinin başka adresidir
+      icsid: { liste: /case-detail\?CaseNo=[^"'&<>]+/gi },
+      sigortatahkim: { robots: "sigorta_tahkim", tur: PDF, sonTemas: OGLE_KUMESI },
+      kdk: { sonTemas: OGLE_KUMESI },
+      btk: {},
+      sayistay: { liste: /\/KararlarDaire\/Detay\/\d+/g },
+      kik: {},
+    },
+  },
+  // `sonTemas`: 7'nin koşusu. Aynı gün ikinci kez gidilir (kullanıcının oturumu, 29 Aralık): bekleme bir saattir (`acilis`).
+  "yeni-kaynaklar-8": {
+    sonTemas: Date.parse("2026-12-29T02:22:00+03:00"),
+    siteler: Object.fromEntries(
+      Object.entries({
+        // `liste`: başvurunun adı görünüyorsa gelen sayfa karardır; karardaki «erişim engellendi» engel sayılmaz.
+        hudoc_belge: { robots: "hudoc", liste: /KORKMAZ/g },
+        hudoc_basvuru: { robots: "hudoc", tur: JSON_TURU, liste: /"itemid"\s*:\s*"[^"]+/g },
+        hudoc_konu: { robots: "hudoc", tur: JSON_TURU, liste: /"itemid"\s*:\s*"[^"]+/g },
+        hudoc_kimlik: { robots: "hudoc", tur: JSON_TURU, liste: /"itemid"\s*:\s*"[^"]+/g },
+        hudoc_yedek: { robots: "hudoc", tur: JSON_TURU, liste: /"itemid"\s*:\s*"[^"]+/g },
+        tcmb_odeme: { robots: "tcmb", liste: /\/wps\/wcm\/connect\/[^"'<>\s]+\.pdf/gi },
+        tcmb_kambiyo: { robots: "tcmb", liste: /\/wps\/wcm\/connect\/[^"'<>\s]+\.pdf/gi },
+        btk_ikinci: { robots: "btk", liste: /\/s3\/[^"'\\<>\s]+\.pdf/g },
+        btk_arama: { robots: "btk", liste: /\/s3\/[^"'\\<>\s]+\.pdf/g },
+        btk_karar: { robots: "btk", tur: PDF },
+        sayistay_ara: { robots: "sayistay", tur: JSON_TURU, liste: /"Id"\s*:\s*\d+/g },
+        cepej_profil: { robots: "coe" },
+        cepej_rm: { tur: PDF },
+        icsid_betik: { robots: "icsid", tur: BETIK, liste: /["'`]\/[a-z][^"'`\s]*["'`]/gi },
+      }).map(([ad, alanlar]) => [ad, { ...alanlar, acilis: BIR_SAAT_SONRA }]),
+    ),
+  },
+  // `sonTemas`: 7'deki 526. Aynı gün köprüden bir kez daha: bekleme bir saattir (`acilis`).
+  "yeni-kaynaklar-9": {
+    sonTemas: Date.parse("2026-12-29T02:20:00+03:00"),
+    siteler: Object.fromEntries(
+      ["55", "58", "49"].map((no) => [`bddk_${no}`, { robots: "bddk_kopru", liste: /\/Mevzuat\/(?:DokumanGetir|Detay)\/\d+/g, acilis: Date.parse("2026-12-29T03:20:00+03:00") }]),
+    ),
+  },
   // `tbb_belge` (2148) 25 Aralık'ta okundu: kaydı çıktı dizinindeyse yeniden istenmez, denetime girer.
   "ad-denetimi-tbb": {
     sonTemas: Date.parse("2026-12-25T10:05:38Z"),
@@ -228,7 +278,7 @@ const KUMELER = {
 const BELGE_BAGLANTISI = /href\s*=\s*(?:["'][^"']+|[^\s"'>]+)\.(?:pdf|docx?|zip)(?=["'?#\s>])/gi; // tırnaksız href de sayılır (hsk.gov.tr)
 const VARSAYILAN_UC = "http://localhost:8787/__olcum";
 /** Worker'ın kaynağa GİTMEDEN verdiği retler: adım harcanmış sayılmaz, düzeltilip yeniden çalıştırılabilir. */
-const YEREL_RET = /^(bulunamadi|kova_kapali|ham_kipi_gerekli|cikis_cloudflare_degil|hiz_siniri|izin_listesi_disi|parametre_eksik:.*|yapilandirma: .*)$/;
+const YEREL_RET = /^(bulunamadi|kova_kapali|ham_kipi_gerekli|cikis_cloudflare_degil|hiz_siniri|izin_listesi_disi|kopru_yok|parametre_eksik:.*|yapilandirma: .*)$/;
 /** 200 ile de gelebilen engel sayfaları (F5, Cloudflare ve benzerleri); küçük harfli gövdede aranır. */
 const WAF = ["request rejected", "the requested url was rejected", "support id", "access denied", "just a moment", "_cf_chl_opt", "attention required", "erişim engellen", "erişiminiz engellen"];
 

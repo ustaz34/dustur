@@ -114,6 +114,15 @@ describe("httpsTasima: istek biçimi", () => {
     expect(kayitlar[0]!.secenek.headers).toMatchObject({ "user-agent": UA, "accept-encoding": "identity", host: "www.kvkk.gov.tr" });
   });
 
+  test("tls_tabani_siteye_gore: TLS 1.2 yalnız listedeki sitede; aynı taşıma KVKK'da 1.3 ister", async () => {
+    const { tasima, kayitlar } = tasimaYap({ durum: 200, parcalar: [] });
+    await tasima(new URL("https://www.bddk.org.tr/Mevzuat/Liste/55"), { ua: UA, basliklar: {} });
+    await tasima(ADRES, { ua: UA, basliklar: {} });
+    expect(kayitlar.map((k) => [k.secenek.hostname, k.secenek.minVersion])).toEqual([["www.bddk.org.tr", "TLSv1.2"], ["www.kvkk.gov.tr", "TLSv1.3"]]);
+    // Sürümden başka hiçbir seçenek değişmez: sertifika doğrulaması iki sitede de aynıdır.
+    expect(Object.keys(kayitlar[0]!.secenek).sort()).toEqual(Object.keys(kayitlar[1]!.secenek).sort());
+  });
+
   test("TLS 1.2 yalnız AÇIKÇA gevşetilirse kullanılır", async () => {
     const { tasima, kayitlar } = tasimaYap({ durum: 200, parcalar: [] }, { enDusukTls: "TLSv1.2" });
     await tasima(ADRES, { ua: UA, basliklar: {} });

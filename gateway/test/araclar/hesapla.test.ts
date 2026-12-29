@@ -221,7 +221,7 @@ describe("hesapla: girdi", () => {
     const gunlu = metin(await hesaplaAraci({ sure: "cayma", gun: 14 }, baglam()));
     expect(gunlu).toContain("baslangic: başlangıç günü eksik");
     expect(gunlu).toContain("bilinmeyen alan: gun");
-    expect(metin(await hesaplaAraci({ sure: "zamanasimi", baslangic: "2026-12-01" }, baglam()))).toBe("Geçersiz girdi: sure: geçersiz değer");
+    expect(metin(await hesaplaAraci({ sure: "zamanasimi", baslangic: "2026-12-01" }, baglam()))).toMatch(/^Geçersiz girdi: sure: geçersiz değer; yazılabilecekler: kvkk_basvuru_yaniti, [^;]*, … toplam \d+$/);
   });
 
   // Gün ve numara denetimi tektir (`girdiSorunlari`); şema onu çağırır, kopyasını taşımaz.

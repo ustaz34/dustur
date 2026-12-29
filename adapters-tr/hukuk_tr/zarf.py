@@ -72,6 +72,7 @@ BILINEN_UYARILAR = (
     "tertip_bilinmiyor",
     "mulga_mevzuat",
     "metin_eski_olabilir",
+    "bekleyen_degisiklik",
     "govde_resim_olabilir",
     "istemci_tarafi_suzme",
     "extract_sorgusuz",
@@ -137,6 +138,7 @@ BILINEN_UYARILAR = (
 `mulga_mevzuat` kapıda (`mevzuat_getir`) üretilir: belge yürürlükten kaldırılmış mevzuattır (`tr://mulga/<no>`).
 `metin_eski_olabilir` kapıda (`mevzuat_getir`) üretilir: belge yönetmelik ya da tebliğdir, kaynak bunların metnini güncel tutmuyor;
 ya da madde, tam metinden eski olabilen madde listesinden ya da arşivin kısmi kaydından alınmıştır.
+`bekleyen_degisiklik` kapıda (`mevzuat_getir`, `kunye_dogrula`) üretilir: ileride yürürlüğe girecek değişiklik metne işlenmemiş, yalnız dipnotta yazar;
 `govde_resim_olabilir` kapıda üretilir: belgenin en az bir sayfasında yazının yerinde resim olabilir, dönen metin eksik olabilir (`pdf_metne` bunu saptamaz)."""
 
 BILINEN_UYARI_ONEKLERI = (

@@ -101,6 +101,12 @@ for (const [kural, yol, icerik] of IHLALLER)
     assert.deepEqual([...new Set(kurallar({ ...TEMIZ, [yol]: icerik }))], [kural]);
   });
 
+test("AİHM'in arama adresindeki sabit kimlik sızıntı değildir; aynı değer başka adreste sızıntıdır", () => {
+  assert.deepEqual(kurallar({ "tools/olcum/a.yaml": `url: "https://hudoc.echr.coe.int/app/query/results?query=x&rankingModelId=${UUID}"\n` }), []);
+  assert.deepEqual(kurallar({ "tools/olcum/a.yaml": `url: "https://hudoc.echr.coe.int/app/query/results?query=${"x".repeat(600)}&rankingModelId=${UUID}"\n` }), []);
+  assert.deepEqual(kurallar({ "tools/olcum/a.yaml": `url: "https://hudoc.echr.coe.int.baska.example/?m=${UUID}"\n` }), ["hesap-kimligi"]);
+});
+
 test("yapay sınama anahtarı ve kalıbı arayan sınama yolla izinlidir", () => {
   const baslik = `-----BEGIN EC ${"PRIVATE"} KEY-----\n`;
   for (const yol of ["gateway/test/fixtures/tls-koprusu/yaprak.key.pem", "gateway/test/kaplar/tls-koprusu/ca.test.ts"]) assert.deepEqual(kurallar({ ...TEMIZ, [yol]: baslik }), []);

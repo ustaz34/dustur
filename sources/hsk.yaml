@@ -40,7 +40,7 @@ olcum:
 genel_adaptor:
   tur: liste_belge
   kurum: Hâkimler ve Savcılar Kurulu
-  tanim: HSK ilke kararları
+  tanim: "hâkim ve savcı ilke kararları"
   belge_turu: HSK_ILKE_KARARI
   tip: kurum_belgesi
   sinif: karar

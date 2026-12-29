@@ -50,6 +50,7 @@ import { istanbulZamani, Tarih, type KaynakSonucu, type RGKalemi, type Sebep } f
 import { rgUri } from "../tr-uri";
 import { engelYakin, zarflariBirlestir, type ArsivKolu, type BelgeGorunumu, type Zarf } from "../zarf";
 import type { AracBaglami } from "./baglam";
+import { listeSayfasi } from "../yanit-boyu";
 import { aracKaydet, belgeGorunumu, benzersiz, guvenli, parcaKarari, zarfKur, zarfSonucu, type DerinlikIstegi, type KaynakDurumuGirdisi } from "./ortak";
 
 export const GUN_SAYISI_AZAMI = 14;
@@ -73,6 +74,7 @@ export const ResmiGazeteAraGirdisi = z
     tarih_bas: Tarih.optional().describe("Aralığın ilk günü (dahil), YYYY-AA-GG. tarih_bit ile birlikte verilmelidir."),
     tarih_bit: Tarih.optional().describe("Aralığın son günü (dahil), YYYY-AA-GG. Aralık en çok 14 gündür."),
     mukerrer: z.number().int().min(1).max(RG_MUKERRER_AZAMI).optional().describe("Yalnız tarih ile: o günün yalnız n. mükerrer sayısının fihristi. Yazılmazsa mükerrerler de okunur; mukerrer_sayi_var:<n> uyarısı kalan sayı için verin."),
+    sayfa: z.number().int().min(1).max(100).optional().describe("Yanıta sığmayan fihristin sonraki sayfası; yalnız not isterse yazın."),
   })
   .superRefine((g, ctx) => {
     const aralikVar = g.tarih_bas !== undefined || g.tarih_bit !== undefined;
@@ -334,6 +336,9 @@ function fihristEksikNedeni(p: Extract<KaynakSonucu, { tamam: true }>, bozuk: bo
 }
 
 const KARAKTER_BASINA_TOKEN = 3.5;
+/** Bir bölümün en çok karakteri ve JSON'da en çok boyu: zarfın geri kalanıyla birlikte yanıt sınırının (`yanit-boyu.ts`) altında kalır. */
+const RG_BOLUM_AZAMI = 38_000;
+const RG_BOLUM_JSON_AZAMI = 42_000;
 
 /**
  * Metnin bölüm başları (ilki 0): her bölüm en çok `butce` karakterdir ve bütçeye sığan son satırın sonunda biter. Kalem metninde paragraf tek satır sonuyla ayrılır, bu yüzden
@@ -440,8 +445,13 @@ export async function rgKalemZarfi(ctx: FederasyonBaglami, adres: RgKalemiAdresi
     durumlar.push({ kaynak: "resmi_gazete", durum: "tamam", sebep: null, toplam: null });
     const ham = r.veri;
 
-    const butceKarakteri = istek.max_tokens === undefined ? Number.POSITIVE_INFINITY : Math.floor(istek.max_tokens * KARAKTER_BASINA_TOKEN);
-    const baslar = rgBolumBaslari(ham.metin, butceKarakteri);
+    // Bölüm, yanıt sınırına da sığar: `max_tokens` büyükse ya da metin JSON'da çok uzuyorsa (tırnak, satır sonu) bölüm kısalır. Yalnız metne ve `max_tokens`a bağlıdır: bölüm adresleri çağrılar arasında kaymaz.
+    let butceKarakteri = Math.min(RG_BOLUM_AZAMI, istek.max_tokens === undefined ? RG_BOLUM_AZAMI : Math.floor(istek.max_tokens * KARAKTER_BASINA_TOKEN));
+    let baslar = rgBolumBaslari(ham.metin, butceKarakteri);
+    while (baslar.some((bas, i) => JSON.stringify(ham.metin.slice(bas, baslar[i + 1] ?? bas + butceKarakteri)).length > RG_BOLUM_JSON_AZAMI)) {
+      butceKarakteri = Math.floor(butceKarakteri * 0.8);
+      baslar = rgBolumBaslari(ham.metin, butceKarakteri);
+    }
     const bolum = adres.bolum ?? 1;
     const bolumAdresi = (k: number): string => rgUri(adres.tarih, adres.mukerrer, adres.sira, k === 1 ? null : k)!;
     if (bolum > baslar.length) {
@@ -464,10 +474,12 @@ export async function rgKalemZarfi(ctx: FederasyonBaglami, adres: RgKalemiAdresi
     notlar.push(...derinlikNotlari);
     // Özüt ve iskelet bölümden sonra uygulanır: boş kalan özüt «kalemde yok» diye okunmasın.
     if (istek.depth !== "full" && baslar.length > 1) notlar.push(`${istek.depth} yalnız bu bölüme baktı; öbür bölümlerde de arayın`);
+    const aralik = `(${ham.metin.length} karakterlik metnin ${baslar[bolum - 1]! + 1}–${baslar[bolum] ?? ham.metin.length}. karakterleri)`;
     if (sonraki !== null) {
       uyarilar.push("boyut_kirpildi");
-      notlar.push(`metin ${baslar.length} bölüm, bu ${bolum}. bölüm; devamı: ${sonraki}`);
-    } else if (bolum > 1) notlar.push(`metin ${baslar.length} bölüm, bu son bölüm; başı: ${bolumAdresi(1)}`);
+      const dar = istek.depth === "full" ? "; yalnız bir konu gerekiyorsa mevzuat_getir aracına bu tr_uri ile sorgu yazın" : "";
+      notlar.push(`metin ${baslar.length} bölüm, bu ${bolum}. bölüm ${aralik}; devamı: ${sonraki}${dar}`);
+    } else if (bolum > 1) notlar.push(`metin ${baslar.length} bölüm, bu son bölüm ${aralik}; başı: ${bolumAdresi(1)}`);
     return bitir("sonuc_var", { belgeler: [gorunum], toplam: 1 });
   } finally {
     butce.birak();
@@ -476,7 +488,12 @@ export async function rgKalemZarfi(ctx: FederasyonBaglami, adres: RgKalemiAdresi
 
 // --- araç ---------------------------------------------------------------------------------------------------------------------------
 
-export const resmiGazeteAra = guvenli("resmi_gazete_ara", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => zarfSonucu(await resmiGazeteAraZarfi(ctx, girdi)));
+export const resmiGazeteAra = guvenli("resmi_gazete_ara", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => {
+  const zarf = await resmiGazeteAraZarfi(ctx, girdi);
+  const sayfa = listeSayfasi(zarf, Number(zarf.sorgu["sayfa"] ?? 1));
+  if (sayfa === null) throw new GirdiHatasi(["sayfa: bu fihristte bu kadar sayfa yok; sayfa alanını küçültün"]);
+  return zarfSonucu(sayfa);
+});
 
 export const RESMI_GAZETE_ARA_TANIMI = {
   title: "Resmî Gazete ara",
@@ -485,7 +502,7 @@ export const RESMI_GAZETE_ARA_TANIMI = {
     "ve istekler kaynağa nazik olmak için sırayla gönderilir: 50 sn bütçesi dolarsa kalan günler eksik gün olarak bildirilir (kaynaklar_durumu ve notlar). " +
     `mukerrer yazılmazsa günün mükerrer sayıları da aynı çağrıda okunur (tek günde en çok ${MUKERRER_OKUMA_TEK_GUN}, aralıkta toplam ${MUKERRER_OKUMA_ARALIK} ek istek); okunamayan sayı için mukerrer_sayi_var:<n> uyarısı ve not kalır, onu tarih ve mukerrer=<n> ile sorun. ` +
     "Kalem metni: mevzuat_getir(tr_uri), sonuçtaki tr_uri ile; uzun metin bölüm bölüm gelir, sıradaki bölümün adresini künyedeki sonraki_bolum (tr_uri/b2, tr_uri/b3 …) ve not verir. " +
-    "Yanıt zarfı durum ve kaynaklar_durumu taşır; boş gün 'gazete yok' demek değildir. " +
+    "Yanıt zarfı durum ve kaynaklar_durumu taşır; boş gün 'gazete yok' demek değildir. Yanıta sığmayan kalemler sayfa ile istenir. " +
     "Arşiv: canlı kaynak bir günü okuyamazsa o günün fihrist kalemleri arşivden gelir (kaynak_kolu, alinma_zamani; kaynaklar_durumu'nda arsiv). Geçmiş günün fihristi değişmez, bu yüzden bayat_veri " +
     "uyarısı taşımaz; bugünün fihristi sonradan genişleyebileceğinden bayat_veri taşır. Arşivde o gün için kayıt yoksa gün eksik gün olarak kalır (arşivde olmamak 'gazete yok' demek değildir).",
   sema: ResmiGazeteAraGirdisi,

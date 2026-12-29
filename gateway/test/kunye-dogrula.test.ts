@@ -4397,7 +4397,7 @@ describe("kanun atfı", () => {
   test("E6 eki: iki sayaç ayrı ayrı yazılır; sözleşme/yönetmelik/şartname maddesi ve çıplak madde uyarı üretmez", async () => {
     const d = yeniDuzen();
     kanunDunyasi(d);
-    const iki = gecerli(await kunyeDogrula(d.ctx, { metin: "6698 sayılı Kanun'un 5. maddesi, aynı Kanun'un 12. maddesi ve AYM 2018/1234 sayılı başvuru" }));
+    const iki = gecerli(await kunyeDogrula(d.ctx, { metin: "6698 sayılı Kanun'un 5. maddesi, aynı Kanun'un 12. maddesi ve Ankara 5. İş Mahkemesinin 2018/1234 sayılı dosyası" }));
     expect(iki.uyari).toEqual(["ayiklanamayan_atif_olasi"]);
     expect(iki.sorgu_yorumu.notlar.join("\n")).toMatch(/1 olası atıf numarası ayıklanamadı.*tanınan biçimler metin alanının açıklamasındadır/);
     expect(iki.sorgu_yorumu.notlar.join("\n")).toContain("metinde kanunu tanınmayan ya da kanununa bağlanamayan 1 madde anışı var");
@@ -4942,7 +4942,7 @@ describe("M1: ayıklanamayan olası atıf", () => {
     const z = gecerli(await kunyeDogrula(d.ctx, { metin: "AYM'nin 2018/1234 ve 2019/5678 başvuru numaralı kararlarına göre." }));
     expect(z.durum).toBe("sonuc_yok");
     expect(z.uyari).toContain("ayiklanamayan_atif_olasi");
-    expect(z.sorgu_yorumu.notlar.join("\n")).toMatch(/2 olası atıf numarası ayıklanamadı/); // sayı atıf değil numara sayısıdır
+    expect(z.sorgu_yorumu.notlar.join("\n")).toContain("2 Anayasa Mahkemesi kararı"); // Tur 33: tür tanınır, biçim suçlanmaz
     expect(z.agent_action_hint).toBe("proceed_with_caveat");
     expect(d.bekci.cagrilar).toEqual([]);
   });
@@ -5594,4 +5594,43 @@ describe("Tur 31 d2: aşırı temkin daraltıldı", () => {
     expect(z.kaynaklar_durumu.filter((k) => k.durum !== "tamam")).toEqual([]);
     expect(notlar(z)).toContain("arama sayfası kesik");
   });
+});
+
+describe("Tur 33: doğrulanmayan atıf türü söylenir", () => {
+  const karisik =
+    "Yargıtay 9. Hukuk Dairesi 2024/512 E., 2025/880 K. sayılı karar; Rekabet Kurulunun 26-32/939-397 sayılı kararı, Reklam Kurulunun 345 sayılı toplantı kararı ve AİHM 61496/08 başvurusu.";
+
+  test("karışık metin: tanınan doğrulanır, öbürleri türüyle ve aracıyla sayılır", async () => {
+    const d = yeniDuzen();
+    dunya(d, { yargitay: [kayit(512, { karar: "2025/880" })] });
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin: karisik }));
+    expect(z.sonuclar).toHaveLength(1);
+    expect(z.uyari).toContain("ayiklanamayan_atif_olasi");
+    const n = z.sorgu_yorumu.notlar.join("\n");
+    expect(n).toMatch(/en az 3 atıf var/);
+    expect(n).toContain("1 Rekabet Kurulu kararı (kurum_karari_ara, kurum: rekabet)");
+    expect(n).toContain("1 Reklam Kurulu kararı (kurum_karari_ara, kurum: reklam)");
+    expect(n).toContain("1 AİHM kararı");
+    expect(n).not.toContain("biçimi tanınmamış");
+    expect(z.agent_action_hint).toBe("proceed_with_caveat");
+  });
+
+  test("tek başına desteklenmeyen atıf: biçim suçlanmaz, doğru araç söylenir", async () => {
+    const d = yeniDuzen();
+    const z = gecerli(await kunyeDogrula(d.ctx, { metin: "Anayasa Mahkemesi E. 2023/1, K. 2023/2 sayılı karar" }));
+    expect(z.durum).toBe("sonuc_yok");
+    expect(z.uyari).toContain("ayiklanamayan_atif_olasi");
+    const n = z.sorgu_yorumu.notlar.join("\n");
+    expect(n).toContain('1 Anayasa Mahkemesi kararı (karar_ara, mahkeme_duzeyi: ["anayasa"])');
+    expect(n).not.toContain("biçimi tanınmamış");
+    expect(n).not.toContain("tanınan atıf bulunamadı");
+    expect(d.bekci.cagrilar).toEqual([]);
+  });
+});
+
+test("Tur 33: tanınmayan yazımda uyarı kodu olmadan not düşer", async () => {
+  const d = yeniDuzen();
+  const z = gecerli(await kunyeDogrula(d.ctx, { metin: "Reklam Kurulu'nun emsal nitelikteki 354 sayılı toplantı kararı" }));
+  expect(z.uyari).not.toContain("ayiklanamayan_atif_olasi");
+  expect(z.sorgu_yorumu.notlar.join("\n")).toContain("Reklam Kurulu kararı anılıyor olabilir");
 });

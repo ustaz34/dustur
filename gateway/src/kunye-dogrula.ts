@@ -176,6 +176,7 @@
 
 import { z } from "zod";
 
+import { bekleyenMaddeAdi, bekleyenleriOku, bekleyenNotlari, type Bekleyen } from "./araclar/bekleyen";
 import { dipnotlariBul } from "./araclar/dipnot";
 import { fikraBul } from "./araclar/fikra";
 import { mevzuatGetirZarfi } from "./araclar/mevzuat";
@@ -186,10 +187,11 @@ import { kanundakiNo, onekliNotlari, onekliYokNotu, yanittakiNo, yazimFarki, yok
 import type { ArsivBaglami } from "./arsiv/baglam";
 import { ESKI_SERI_SON_NO } from "./arsiv/kanun-numarasi";
 import { arsivdenKararKunyesi, arsivdenKararNoylaKunye, KUNYE_ARSIV_BUTCESI_MS, type ArsivEngeli, type ArsivKunyeSonucu, type KararNosununSahibi } from "./arsiv/kunye-kolu";
-import { Atif, atifAnahtari, atiflariAyiklaDetay, daireAnahtari, duzenlemeAtiflari, genelKurulMu, genelKurulNumarasi, KanunAtfi, KararAtfi, numaraAyir, type DuzenlemeAtfi, type TablodakiKanun } from "./atif-ayikla";
+import { Atif, ATIF_METIN_AZAMI, atifAnahtari, atiflariAyiklaDetay, daireAnahtari, duzenlemeAtiflari, genelKurulMu, genelKurulNumarasi, KanunAtfi, KararAtfi, numaraAyir, type DuzenlemeAtfi, type TablodakiKanun } from "./atif-ayikla";
 import type { BekciDurumu, CagriIstegi } from "./bekci";
 import { BEKCI_RETLERI, bekciReddi, gecici400, kapiHatasiMi, yanitsizlikNotu, type BekciReddi, type CagriDurumu } from "./bekci-reddi";
 import { daireCoz, esasNormal, type CozulenDaire } from "./daire-normal";
+import { desteklenmeyenAtiflar, desteklenmeyenNotu } from "./desteklenmeyen-atif";
 import {
   arkaPlanda,
   ARSIV_YEDEKLI,
@@ -214,6 +216,7 @@ import {
   type PlanOgesi,
 } from "./federasyon";
 import { gorunmezsiz } from "./gorunmez";
+import { uyusmazlikEtkinMi } from "./karar-sabitleri";
 import { govdeEksikMi } from "./govde-resim";
 import { arindir, gorusleriOku, kendiSozuMu, GORUS_ETIKETLERI, GORUSU_DEGIL, KENDI_SOZU_OLABILIR, YERI_AYRILAMADI, type AyriGorus } from "./hukum-ozeti";
 import { adUyusmazligi, yazilanKanunAdi } from "./kanun-adi-uyumu";
@@ -439,6 +442,8 @@ type Gorev = Ortak & {
   onbellek: YanitOnbellegi;
   /** Hükmü yanıt önbelleğindeki kayıt ya da metinle verilen kanunlar → en eski parçanın kaynaktan alındığı an (ms). */
   onbellektenKanunlar: Map<string, number>;
+  /** Bu geçişte hükmü verilen maddede günü geçmiş ama metne işlenmemiş değişikliklerin günleri: bayat önbellek bununla anlaşılır. */
+  gecenGunler: string[];
   /** Bakılan ve adı henüz hiçbir notta geçmeyen kanunlar (numara → kaynaktaki adı); sonda tek notta yazılır. */
   adiYazilacak: Map<string, string>;
   /** `atiflariIsle`nin saydığı ayrı kanun ve karar (`BELGE_SINIRI` yönetmelikleri de sayar). */
@@ -1665,17 +1670,21 @@ function maddeninGovdesi({ metin: madde, baslik, ayrilan }: BulunanMadde, { meti
  * yazar, yani maddenin sonundaki başlık sonrakinindir (HMK m. 340'ın sonundaki [44] m. 341'in), kendi başlığı da öncekinin sonundadır; yinelenen dipnotun numarası ayraçsız olabilir (1136 m. 29–31).
  * Ölçüm: 42 canlı metnin 2.938 maddesinde sayılan dipnotlar `mevzuat_getir`inkilerle aynı.
  */
-function iptalDipnotlari(bulunan: BulunanMadde, { metin, basliklar }: MetinBilgisi, govde: string): string[] {
+function maddeninDipnotlari(bulunan: BulunanMadde, { metin, basliklar }: MetinBilgisi, govde: string): Pick<MetindekiMadde, "dipnotlar" | "bekleyen"> {
   const kenar = kenarBasligi(metin, basliklar, basliklar.findIndex((b) => b.ofset === bulunan.baslik.ofset));
   const oncekiler = new Set(Array.from(metin.slice(0, bulunan.baslik.ofset).matchAll(/\[([0-9]{1,3})\]/g), (m) => m[1]!));
   const imli = duzImleriAyracla(kenar === null ? govde : `${kenar}\n${govde}`, kenar, (no) => oncekiler.has(no));
-  return aymDipnotlari(imli, metin);
+  return dipnotHukumleri(imli, metin);
 }
 
-const aymDipnotlari = (madde: string, metin: string): string[] => dipnotlariBul(madde, metin).dipnotlar.filter((d) => d.aymIptali).map((d) => `[${d.no}]`);
+/** Maddenin dipnotlarından hükme söylenenler: iptali ananlar ve metne işlenmemiş ileri tarihli değişiklikler. */
+function dipnotHukumleri(madde: string, metin: string): Pick<MetindekiMadde, "dipnotlar" | "bekleyen"> {
+  const { dipnotlar } = dipnotlariBul(madde, metin);
+  return { dipnotlar: dipnotlar.filter((d) => d.aymIptali).map((d) => `[${d.no}]`), bekleyen: dipnotlar.flatMap(bekleyenleriOku) };
+}
 
 /** Maddenin bir kaydın metnindeki hâli: hükmün ve notların baktığı kadarı (`BulunanMadde`). `yazim`: kanundaki yazımı. `kusku`: bu kanunun maddesi olduğu kesin değilse nedeni; öyleyse hüküm verilmez. `govde`: `maddeninGovdesi`, fıkra onda aranır. */
-type MetindekiMadde = Pick<BulunanMadde, "metin" | "oburleri" | "belirsiz" | "oburYazim"> & { govde: string; yazim: MaddeNo; kusku: string | null; dipnotlar: string[] };
+type MetindekiMadde = Pick<BulunanMadde, "metin" | "oburleri" | "belirsiz" | "oburYazim"> & { govde: string; yazim: MaddeNo; kusku: string | null; dipnotlar: string[]; bekleyen: Bekleyen[] };
 
 /**
  * Madde kaynakta (`yer`) bulundu. Atıf fıkra taşıyorsa (ya da metinde çözülemeyen bir fıkra anılıyorsa) künye eşleşmesi kanıtsız `true` olamaz.
@@ -1743,7 +1752,7 @@ async function kanunDogrula(g: Gorev, atif: KanunAtfi, no: number): Promise<Dogr
   const kanunNo = numaraNormal(atif.no);
   let dosya = g.kanunlar.get(kanunNo);
   if (dosya === undefined) g.kanunlar.set(kanunNo, (dosya = kanunAc(g, kanunNo, yanitOnbellegi(g.onbellek))));
-  const yeniGecis = (): Gorev => ({ ...g, notlar: [], uyarilar: [], ihtiyat: new Set(), hukumNotlari: new Map(), detayNotlari: new Map(), bakilanlar: new Map() });
+  const yeniGecis = (): Gorev => ({ ...g, notlar: [], uyarilar: [], ihtiyat: new Set(), hukumNotlari: new Map(), detayNotlari: new Map(), bakilanlar: new Map(), gecenGunler: [] });
   let gecis = yeniGecis();
   let s = await kanunHukmu(gecis, atif, no, dosya);
   if (s === null || (dosya.onbellek.enEski !== null && (s.var !== true || s.kunye_eslesir === false || s.yururlukte === "mulga"))) {
@@ -1751,6 +1760,15 @@ async function kanunDogrula(g: Gorev, atif: KanunAtfi, no: number): Promise<Dogr
     gecis = yeniGecis();
     s = (await kanunHukmu(gecis, atif, no, dosya))!; // canlı dosya `null` vermez
     if (s.hata_kodu !== "kaynak_erisilemedi") g.kanunlar.set(kanunNo, dosya);
+  } else if (dosya.onbellek.enEski !== null && gecis.gecenGunler.some((gun) => gun > istanbulZamani(dosya!.onbellek.enEski!).slice(0, 10))) {
+    // Kopya alındıktan sonra yürürlüğe giren bir değişikliği işlememiş: canlıya sorulur. Canlıdan eksiksiz okunamazsa kopyanın hükmü, eski olduğunu söyleyen notuyla kalır.
+    const yeni = kanunAc(g, kanunNo, canlidan(dosya.onbellek));
+    const yeniden = yeniGecis();
+    const y = await kanunHukmu(yeniden, atif, no, yeni);
+    if (y?.var === true && !g.kanunHatalari.get(kanunNo)?.size) {
+      [dosya, gecis, s] = [yeni, yeniden, y];
+      g.kanunlar.set(kanunNo, yeni);
+    }
   }
   const { notlar, uyarilar, ihtiyat, hukumNotlari, detayNotlari, bakilanlar } = gecis;
   g.kanunHukumleri.set(no, { notlar, uyarilar, ihtiyat, hukumNotlari, detayNotlari, bakilanlar, kanunNo, canli: !dosya.onbellek.oku, enEski: dosya.onbellek.enEski });
@@ -1813,14 +1831,14 @@ async function kanunHukmu(g: Gorev, atif: KanunAtfi, no: number, dosya: KanunDos
       const metinler = s.tur === "bulundu" ? s.metinler.map((x) => x.metin) : [];
       if (metinler.length > 0 || kusku !== null) {
         const [yazim, oburYazim] = s.tur === "bulundu" ? [s.yazim, s.oburYazim] : [hedef, null];
-        return { metin: metinler[0] ?? "", govde: metinler[0] ?? "", yazim, oburYazim, oburleri: 0, belirsiz: false, kusku: kusku === null ? null : `kaldırılmış hükümlerin belgesinde ${kusku}`, dipnotlar: aymDipnotlari(metinler.join("\n\n"), m.metin) };
+        return { metin: metinler[0] ?? "", govde: metinler[0] ?? "", yazim, oburYazim, oburleri: 0, belirsiz: false, kusku: kusku === null ? null : `kaldırılmış hükümlerin belgesinde ${kusku}`, ...dipnotHukumleri(metinler.join("\n\n"), m.metin) };
       }
     }
     const bulunan = onekli && mulgaBelge ? null : maddeAyiklaDetay(m.metin, atif.madde);
     if (bulunan?.tur === "bulundu") {
       const kusku = bulunan.siraDisi && !mulgaBelge ? `kanunun ${onekli ? "yürütme maddesinden sonra duruyor" : "kendi madde sırasına oturmuyor"}: metne eklenmiş başka bir düzenlemeye ait olabilir` : null;
       const govde = maddeninGovdesi(bulunan, m);
-      return { ...bulunan, govde, yazim: kanundakiNo(hedef, bulunan), kusku, dipnotlar: iptalDipnotlari(bulunan, m, govde) };
+      return { ...bulunan, govde, yazim: kanundakiNo(hedef, bulunan), kusku, ...maddeninDipnotlari(bulunan, m, govde) };
     }
     harfsiziVar ||= maddeAyiklaDetay(m.metin, hedef.sayi).tur === "bulundu";
     sonMadde = Math.max(sonMadde, m.sonMadde);
@@ -1838,6 +1856,16 @@ async function kanunHukmu(g: Gorev, atif: KanunAtfi, no: number, dosya: KanunDos
         ? `maddenin ${dipnotlar[0]} numaralı dipnotu bir Anayasa Mahkemesi iptal kararını anıyor: iptal edilen bu bölüm ya da onu değiştiren hüküm olabilir, dipnotu okuyun (mevzuat_getir)`
         : `maddenin ${dipnotlar.join(", ")} numaralı dipnotları Anayasa Mahkemesi iptal kararlarını anıyor: iptal edilen bu bölümler ya da onları değiştiren hükümler olabilir, dipnotları okuyun (mevzuat_getir)`,
     );
+  };
+  /** İleride ya da günü gelmiş ama metne işlenmemiş değişiklik (`bekleyen.ts`); kaldırılmış hükümlerin belgesinde söylenmez. */
+  const bekleyeniSoyle = ({ bekleyen, oburYazim }: MetindekiMadde): void => {
+    if (kaldirilmis || bekleyen.length === 0) return;
+    const madde = bekleyenMaddeAdi(onekli ? maddeNoYaz(yanittakiNo(hedef, oburYazim)) : atif.madde);
+    const soylenen = bekleyenNotlari(bekleyen.map((b) => ({ ...b, madde })), istanbulZamani(saatAl(g.ctx).simdi()).slice(0, 10));
+    if (soylenen.ihtiyat) g.ihtiyat.add(no); // gün gelmemiş değişiklik bugünkü atfı kuşkulu yapmaz
+    for (const u of soylenen.uyarilar) uyariEkle(g, u);
+    for (const soz of soylenen.notlar) ekNotYaz(g, no, soz);
+    if (soylenen.sonGecen !== null) g.gecenGunler.push(soylenen.sonGecen);
   };
   /** Önekli maddenin yanıttaki adı ve hakkında söylenecekler; yerini `kusku` söyler. */
   const onekliAdi = (s: MetindekiMadde): string => (onekli ? maddeNoYaz(yanittakiNo(hedef, s.oburYazim)) : atif.madde);
@@ -1872,6 +1900,7 @@ async function kanunHukmu(g: Gorev, atif: KanunAtfi, no: number, dosya: KanunDos
     }
     onekliyiSoyle(b);
     dipnotlariSoyle(b.dipnotlar);
+    bekleyeniSoyle(b);
     // Kaldırılmış hükümlerin belgesi maddenin yalnız değişen parçasını taşıyabilir; aynı adlı başlıkların hangisinin kanunun olduğu bilinmiyorsa fıkra da başkasının olabilir; eksik okunan metinde fıkra düşmüş olabilir.
     const baskasininOlabilir = k.belirsiz || !k.tam || kayitlar.length > 1 || g.tanimdanGelen.has(no) || g.zincirdenGelen.has(no);
     const metinKesin = !b.belirsiz && b.oburYazim === null && (await kayit.metin()).engel === null;
@@ -1893,6 +1922,7 @@ async function kanunHukmu(g: Gorev, atif: KanunAtfi, no: number, dosya: KanunDos
     if (notBelirsiz) g.ihtiyat.add(no); // iptal notu da böyledir; kaldırılmış kanunda ipucunu `mulga` temkinli yapar
     onekliyiSoyle(bulunan);
     dipnotlariSoyle(bulunan.dipnotlar);
+    bekleyeniSoyle(bulunan);
     return maddeVar(g, atif, no, kayit.kunye, "kanunun tam metninde", iptal !== null ? mulgaKanun : kesinMulga, ad, null, kaldirilmis || notBelirsiz ? undefined : bulunan.govde);
   }
   // Metne eklenmiş başka bir düzenlemenin maddesi (3160 m. 50, 818 geçici m. 1); `mevzuat_getir` de aynı uyarıyı verir. Ağaca sorulmaz: kanunun kendi sırasını yalnız tam metin gösterir.
@@ -2200,11 +2230,11 @@ async function duzenlemeDogrula(g: Gorev, atif: MevzuatAtfi, no: number, beklene
     hukumNotuYaz(g, no, `${atif.tr_uri}: aynı numarayı başka bir kayıt da taşıyor ya da dönen metin başka bir belgenin; hüküm verilmedi, mevzuat_getir ile okuyun`);
     return sonucKur(atif, { var: "bilinmiyor", link });
   }
-  for (const u of ["mulga_mevzuat", "metin_eski_olabilir"]) if (zarf.uyari.includes(u)) atifUyarisi(g, no, u);
+  for (const u of ["mulga_mevzuat", "metin_eski_olabilir", "bekleyen_degisiklik"]) if (zarf.uyari.includes(u)) atifUyarisi(g, no, u);
   // `mevzuat_getir`in arşiv yedeği: canlı kaynakça doğrulanmamıştır.
   const arsivden = zarf.kaynaklar_durumu.some((k) => k.kaynak === "arsiv" && k.durum === "tamam");
   const listeden = notlar.some((n) => n.includes("madde listesinden"));
-  for (const not of notlar) if (/son değişiklik|güncel|baskı|madde listesinden|arşiv|aynı numarayı/iu.test(not)) g.notlar.push(`atif_${no}: ${not}`);
+  for (const not of notlar) if (/son değişiklik|güncel|baskı|madde listesinden|arşiv|aynı numarayı|bekleyen değişiklik|METİN ESKİ/iu.test(not)) g.notlar.push(`atif_${no}: ${not}`);
   if (arsivden) atifUyarisi(g, no, "bayat_veri");
   if (arsivden || zarf.uyari.includes("metin_eski_olabilir")) g.ihtiyat.add(no);
   const kaynak = arsivden ? { kaynak: "arsiv" as const } : {};
@@ -2553,10 +2583,18 @@ export async function kunyeDogrulaDetay(ctx: FederasyonBaglami, ham: unknown, ic
       ortak.notlar.push("metinde 100'den fazla tekil atıf var: ilk 100'ü alındı");
     }
     if (ayiklanan.genelKurulYazimi !== null) ortak.notlar.push(`metindeki Genel Kurul numarasından ortadaki daire atıldı (${ayiklanan.genelKurulYazimi}): kaynağın künyesi böyle yazar`);
-    if (ayiklanan.ayiklanamayanNumara > 0) {
+    // Doğrulanmayan türdeki atfın numarası «biçim tanınmadı» sayılmaz: türü ve bakılacağı araç ayrıca söylenir.
+    const atifNumaralari = new Set(ayiklanan.atiflar.flatMap((a) => (a.tur === "karar" ? [a.esas_no, a.karar_no].filter((n) => n !== undefined) : [])));
+    const desteklenmeyen = desteklenmeyenAtiflar(girdi.metin!.slice(0, ATIF_METIN_AZAMI), atifNumaralari);
+    const turNotu = desteklenmeyenNotu(desteklenmeyen, uyusmazlikEtkinMi(ctx.manifestler), new Set((ctx.manifestler.kapali ?? []).map((k) => k.kimlik)));
+    // Uyarı kodu yalnız sayılan atıf için: hafif kademe bir olasılıktır.
+    if (desteklenmeyen.turler.size > 0) uyariEkle(ortak, "ayiklanamayan_atif_olasi");
+    if (turNotu !== null) ortak.notlar.push(turNotu);
+    const okunmayan = ayiklanan.ayiklanamayanNumara - [...desteklenmeyen.numaralar].filter((n) => !atifNumaralari.has(n)).length;
+    if (okunmayan > 0) {
       uyariEkle(ortak, "ayiklanamayan_atif_olasi");
       ortak.notlar.push(
-        `metinde ${ayiklanan.ayiklanamayanNumara} olası atıf numarası ayıklanamadı: hiçbir atfın parçası olmayan ${ayiklanan.ayiklanamayanNumara} adet YYYY/N numarası var (atıf biçimi tanınmamış olabilir; tanınan biçimler metin alanının açıklamasındadır)`,
+        `metinde ${okunmayan} olası atıf numarası ayıklanamadı: hiçbir atfın parçası olmayan ${okunmayan} adet YYYY/N numarası var (atıf biçimi tanınmamış olabilir; tanınan biçimler metin alanının açıklamasındadır)`,
       );
     }
     if (ayiklanan.cozulemeyenKanunMaddesi > 0) {
@@ -2565,7 +2603,7 @@ export async function kunyeDogrulaDetay(ctx: FederasyonBaglami, ham: unknown, ic
         `metinde kanunu tanınmayan ya da kanununa bağlanamayan ${ayiklanan.cozulemeyenKanunMaddesi} madde anışı var, doğrulanmadı ("aynı Kanun'un 5. maddesi", "BK m. 41" gibi): "5510 sayılı Kanun m. 53" biçiminde ya da atiflar ile (madde "53", "geçici 20") yeniden sorun`,
       );
     }
-    if (ayiklanan.atiflar.length === 0 && acik.length === 0 && metindekiDuzenlemeler.length === 0) ortak.notlar.push("metinde tanınan atıf bulunamadı (atıf biçimi tanınmamış olabilir; tanınan biçimler metin alanının açıklamasındadır)");
+    if (ayiklanan.atiflar.length === 0 && acik.length === 0 && metindekiDuzenlemeler.length === 0 && turNotu === null) ortak.notlar.push("metinde tanınan atıf bulunamadı (atıf biçimi tanınmamış olabilir; tanınan biçimler metin alanının açıklamasındadır)");
   }
   if (tumu.length > atiflar.length) {
     uyariEkle(ortak, "sonuc_tavani_kesildi");
@@ -2631,6 +2669,7 @@ export async function kunyeDogrulaDetay(ctx: FederasyonBaglami, ham: unknown, ic
       kanunHukumleri: new Map(),
       onbellek: yanitOnbellegi(),
       onbellektenKanunlar: new Map(),
+      gecenGunler: [],
       adiYazilacak: new Map(),
       belgeSayisi: 0,
       duzenlemeAdlari: new Map(),

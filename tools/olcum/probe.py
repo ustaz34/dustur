@@ -98,7 +98,7 @@ _PARAMETRE_DEGER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 _YER_TUTUCU = re.compile(r"\{\{([a-z_][a-z0-9_]*)\}\}")
 _UA_KALIBI = re.compile(r"loop-hukuk-altyapi/\S+ \(\+[^()\r\n]+\)")
 _YASAK_BASLIKLAR = {"cookie", "set-cookie", "origin", "authorization", "proxy-authorization", "host", "user-agent"}
-_HEDEF_ALANLARI = {"kimlik", "kova", "method", "url", "govde", "basliklar"}
+_HEDEF_ALANLARI = {"kimlik", "kova", "method", "url", "govde", "basliklar", "yol"}
 _TURKCE_HARFLER = frozenset("şŞğĞıİçÇöÖüÜ")
 _META_CHARSET = re.compile(rb"<meta[^>]+?charset\s*=\s*[\"']?\s*([A-Za-z0-9_.:\-]+)", re.IGNORECASE)
 _BASLIK_CHARSET = re.compile(r"charset\s*=\s*[\"']?([^\s;\"']+)", re.IGNORECASE)
@@ -214,6 +214,9 @@ def _hedef_olustur(ham: Any, sira: int) -> Hedef:
             if ad.lower() in _YASAK_BASLIKLAR:
                 raise HedefHatasi(f"{ne}: yasak başlık: {ad.lower()} (çerez ve Origin gönderilmez, UA probe'dan gelir)")
 
+    # Köprülü hedef yalnız ölçüm Worker'ınındır; `kurul_` önekini probe hiçbir seçimle çalıştırmaz.
+    if "yol" in ham and (ham["yol"] != "kopru" or ham["method"] != "GET" or not kimlik.startswith("kurul_")):
+        raise HedefHatasi(f"{ne}: yol yalnız 'kopru' olabilir; GET ve kurul_ önekli hedefte")
     return Hedef(kimlik=kimlik, kova=ham["kova"], method=ham["method"], url=ham["url"], govde=govde, basliklar=basliklar)
 
 

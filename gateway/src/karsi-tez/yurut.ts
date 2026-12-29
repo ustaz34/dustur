@@ -41,6 +41,7 @@ import { ISTISNA_ACIK, istisnaCumleleri } from "./istisna";
 import { konuYeriYukle } from "./konu-yeri";
 import { canliDususleri, donemYaz, elemeNedeni, kapsamCumleleri, kararAraOnerisi, kararAraYapabilir, konuSuzgeciCumlesi, konuYolu, nedenYaz, OPENAIRE_ATFI, sonrakiAdim, soylenemeyenCumleleri, type Alinan, type Donem, type KapsamDurumu, type ListeDurumu, type MahkemeKunyeleri } from "./metinler";
 import { kisaKonu, konuBicimi, konuSuzgeci, konuYanYana, maddeSuzgeci, maddeYazimi, type Madde } from "./suzgec";
+import { ARAC_YANITI_AZAMI } from "../yanit-boyu";
 import type { KararAdayi, OkunanKarar } from "./tipler";
 
 /** Aracın toplam süresi. Kova boşken jeton 22 sn'de dolar: arşivin dönemine giden arama onu bekleyebilmelidir. */
@@ -101,7 +102,7 @@ const KADEMELER = [
   { satir: DAGILIM_SATIR_ASGARI, madde: 1, not: 1, karar: 3, ust: METIN_AZAMI },
   { satir: DAGILIM_SATIR_ASGARI, madde: 1, not: 1, karar: 2, ust: METIN_AZAMI },
   { satir: DAGILIM_SATIR_ASGARI, madde: 1, not: 1, karar: 1, ust: METIN_AZAMI },
-  ...[39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 25, 20, 10, 5].map((ust) => ({ satir: DAGILIM_SATIR_ASGARI, madde: 1, not: 1, karar: 1, ust })),
+  ...[...Array.from({ length: 30 }, (_, i) => 39 - i), 5].map((ust) => ({ satir: DAGILIM_SATIR_ASGARI, madde: 1, not: 1, karar: 1, ust })),
 ] as const;
 type Kademe = (typeof KADEMELER)[number];
 
@@ -1108,13 +1109,15 @@ export async function karsiTezTara(ctx: FederasyonBaglami, sorgu: KarsiTezGirdis
   let zarf = zarfla(KADEMELER[0], { uyari: [], notlar: [] });
   const bayt = (): number => new TextEncoder().encode(JSON.stringify(zarf)).length;
   let boy = bayt();
+  // İki sınır birlikte: bayt hedefi ve istemcinin karakter sınırı (Türkçe metinde 60 KiB, 48.000 karakteri aşar).
+  const sigar = (): boolean => boy <= YANIT_AZAMI_BAYT && JSON.stringify(zarf).length <= ARAC_YANITI_AZAMI;
   const kirpma = (kademe: Kademe): string => kirpmaNotu(kademe, g.boyut, kararlar?.bolumler.ust_kararlar.veri?.kararlar.length ?? 0, dagilimKirpmasi(yan.dagilim, kademe));
   for (const kademe of KADEMELER.slice(1)) {
-    if (boy <= YANIT_AZAMI_BAYT) break;
+    if (sigar()) break;
     zarf = zarfla(kademe, { uyari: ["yanit_kirpildi"], notlar: [kirpma(kademe)] });
     boy = bayt();
   }
-  if (boy > YANIT_AZAMI_BAYT) zarf = zarfla(KADEMELER.at(-1)!, { uyari: ["yanit_kirpildi", "yanit_hedefi_asildi"], notlar: [kirpma(KADEMELER.at(-1)!), "yanit_hedefi_asildi: yanıt en kısa hâliyle de boy sınırının üstünde kaldı"] });
+  if (!sigar()) zarf = zarfla(KADEMELER.at(-1)!, { uyari: ["yanit_kirpildi", "yanit_hedefi_asildi"], notlar: [kirpma(KADEMELER.at(-1)!), "yanit_hedefi_asildi: yanıt en kısa hâliyle de boy sınırının üstünde kaldı"] });
 
   const listelenen = kararlar?.bolumler.canli.veri?.kunyeler ?? [];
   if (listelenen.length > 0) await butceyle(PAYSIZ, () => arkaPlanda(ctx, () => kunyeKaydet(ctx.env, listelenen), "onbellek_hatasi"), Math.max(0, Math.min(ONBELLEK_MS, s.kalan())), () => undefined); // `karar_getir` künyeyi önbellekten bulsun

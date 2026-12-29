@@ -40,7 +40,7 @@ olcum:
 genel_adaptor:
   tur: liste_belge
   kurum: Ceza İşleri Genel Müdürlüğü
-  tanim: Ceza İşleri genelgeleri
+  tanim: "savcılık ve ceza işleri genelgeleri"
   belge_turu: CIGM_GENELGESI
   tip: kurum_belgesi
   sinif: genelge

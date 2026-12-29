@@ -43,7 +43,7 @@ olcum:
 genel_adaptor:
   tur: liste_belge
   kurum: RTÜK
-  tanim: RTÜK
+  tanim: "radyo ve televizyon yayın cezası"
   belge_turu: RTUK_KARARI
   tip: karar
   sinif: karar

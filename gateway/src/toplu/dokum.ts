@@ -161,7 +161,8 @@ const YOKLUK_RE = /bulun(?:ama|m)|yok(?! say)|(?<![0-9])0 kay[ıi]t/iu;
 
 /** Geçersiz işin nedeni. Dökümün kendi sözünü taklit etmesin diye ayraç, tırnak ve biçim işaretleri atılır; asıl güvence açıklamanın kapalı listeden gelmesidir. */
 function aciklamaSozu(aciklama: string | null, azami: number): string {
-  const s = temizle(aciklama ?? "", /[()[\]«»*_<>`]/g);
+  // Alt çizgi yalnız sözcük içinde kalır: alan adı (`tarih_bas`) okunsun, biçim işareti atılsın.
+  const s = temizle(aciklama ?? "", /[()[\]«»*<>`]|(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu);
   if (s === "" || YOKLUK_RE.test(s)) return NEDEN_SOZU.girdi_hatasi.soz;
   return s.length <= azami ? s : kirp(s, azami - 1);
 }

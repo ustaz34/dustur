@@ -857,7 +857,7 @@
         "sayfa_parametresi": null,
         "sayfa_satiri": null,
         "sinif": null,
-        "tanim": "karar kitabı",
+        "tanim": "Bilgi Edinme Kurulu karar kitabı",
         "tip": "kurum_belgesi",
         "tur": "liste_belge"
       },
@@ -1138,7 +1138,7 @@
         "sayfa_parametresi": null,
         "sayfa_satiri": null,
         "sinif": "genelge",
-        "tanim": "Ceza İşleri genelgeleri",
+        "tanim": "savcılık ve ceza işleri genelgeleri",
         "tip": "kurum_belgesi",
         "tur": "liste_belge"
       },
@@ -2052,7 +2052,7 @@
         "sayfa_parametresi": null,
         "sayfa_satiri": null,
         "sinif": "karar",
-        "tanim": "HSK ilke kararları",
+        "tanim": "hâkim ve savcı ilke kararları",
         "tip": "kurum_belgesi",
         "tur": "liste_belge"
       },
@@ -2262,7 +2262,7 @@
         "sayfa_parametresi": null,
         "sayfa_satiri": null,
         "sinif": "duyuru",
-        "tanim": "duyurular",
+        "tanim": "bağımsız denetim ve muhasebe standardı duyuruları",
         "tip": "kurum_belgesi",
         "tur": "liste_belge"
       },
@@ -2517,7 +2517,7 @@
         "sayfa_parametresi": "page",
         "sayfa_satiri": 10,
         "sinif": "karar",
-        "tanim": "Rekabet Kurulu",
+        "tanim": "kartel, birleşme ve devralma",
         "tip": "karar",
         "tur": "liste_belge"
       },
@@ -2590,7 +2590,7 @@
         "sayfa_parametresi": null,
         "sayfa_satiri": null,
         "sinif": "karar",
-        "tanim": "Reklam Kurulu",
+        "tanim": "aldatıcı ve haksız reklam",
         "tip": "kurum_belgesi",
         "tur": "liste_belge"
       },
@@ -2724,7 +2724,7 @@
         "sayfa_parametresi": "page",
         "sayfa_satiri": 30,
         "sinif": "karar",
-        "tanim": "RTÜK",
+        "tanim": "radyo ve televizyon yayın cezası",
         "tip": "karar",
         "tur": "liste_belge"
       },
@@ -2879,7 +2879,7 @@
         "sayfa_parametresi": "s",
         "sayfa_satiri": 30,
         "sinif": "karar",
-        "tanim": "Sermaye Piyasası Kurulu",
+        "tanim": "borsa, halka arz",
         "tip": "kurum_belgesi",
         "tur": "liste_belge"
       },
@@ -2960,7 +2960,7 @@
         "sayfa_parametresi": "page",
         "sayfa_satiri": 10,
         "sinif": "karar",
-        "tanim": "Barolar Birliği disiplin kararları",
+        "tanim": "avukat disiplin kararları",
         "tip": "karar",
         "tur": "liste_belge"
       },
@@ -3485,7 +3485,7 @@
         "sayfa_parametresi": null,
         "sayfa_satiri": null,
         "sinif": null,
-        "tanim": "YÖK usul ve esasları",
+        "tanim": "üniversite: YÖK usul ve esasları",
         "tip": "kurum_belgesi",
         "tur": "liste_belge"
       },

@@ -84,6 +84,7 @@ import { cagriAnahtari } from "./cagri-anahtari";
 import { daireCoz, esasNormal, GENEL_KURUL_ESAS_KALIBI, genelKurulMu, yargitayAlani } from "./daire-normal";
 import { tokenTahmini } from "./derinlik";
 import type { Env } from "./env";
+import { dogruAlanAdi, turDonustur } from "./girdi-donustur";
 import { GirdiHatasi } from "./girdi-hatasi";
 import { belgeTamligi, GOVDE_RESIM_NOTU, GOVDE_RESIM_UYARISI, govdeEksikMi, resimdenMi, sunulanKunye } from "./govde-resim";
 import { metniSadelestir } from "./karar-metni";
@@ -148,7 +149,7 @@ export type FederasyonManifesti = {
   /** Mevzuat türü adı → kaynağın tür kodu eşlemesi (Task 15 `mevzuat_ara`; tüm gerçek manifestlerde `null`). */
   readonly tur_esleme?: Readonly<Record<string, unknown>> | null;
 };
-export type FederasyonManifestleri = { readonly kaynaklar: Readonly<Record<string, FederasyonManifesti>> };
+export type FederasyonManifestleri = { readonly kaynaklar: Readonly<Record<string, FederasyonManifesti>>; readonly kapali?: readonly { readonly kimlik: string }[] };
 
 /** Bekçi stub'ının kullanılan yüzü. */
 export type BekciUcu = {
@@ -311,12 +312,28 @@ function bilinmeyenAlanlar(anahtarlar: readonly unknown[]): string {
   return `${goster.join(", ")}${fazla > 0 ? ` (+${fazla} daha)` : ""}`;
 }
 
-function sorunMetni(sorun: z.core.$ZodIssue): string {
+/** Geçersiz seçenekte yazılan geçerli değer sayısı; fazlası toplam olarak söylenir. */
+const SECENEK_AZAMI = 12;
+function secenekler(degerler: readonly unknown[]): string {
+  const ilk = degerler.slice(0, SECENEK_AZAMI).map(String).join(", ");
+  return degerler.length > SECENEK_AZAMI ? `${ilk}, … toplam ${degerler.length}` : ilk;
+}
+
+/** Bilinmeyen alanlardan bu araçta başka adla bulunanlar: `tarih_bas → tarih_baslangic`. */
+function adOnerisi(sema: unknown, anahtarlar: readonly unknown[]): string {
+  const oneriler = anahtarlar.slice(0, BILINMEYEN_ALAN_AZAMI).flatMap((a) => {
+    const dogru = dogruAlanAdi(sema, String(a));
+    return dogru === null ? [] : [`${String(a)} → ${dogru}`];
+  });
+  return oneriler.length === 0 ? "" : ` — bunun yerine: ${oneriler.join(", ")}`;
+}
+
+function sorunMetni(sorun: z.core.$ZodIssue, sema: unknown): string {
   const yol = sorun.path.length > 0 ? sorun.path.join(".") : "girdi";
-  const ek = sorun as unknown as { maximum?: unknown; minimum?: unknown; expected?: unknown; keys?: unknown; origin?: unknown };
+  const ek = sorun as unknown as { maximum?: unknown; minimum?: unknown; expected?: unknown; keys?: unknown; origin?: unknown; values?: unknown };
   switch (sorun.code) {
     case "unrecognized_keys":
-      return `bilinmeyen alan: ${Array.isArray(ek.keys) ? bilinmeyenAlanlar(ek.keys) : "?"}`;
+      return `bilinmeyen alan: ${Array.isArray(ek.keys) ? `${bilinmeyenAlanlar(ek.keys)}${sorun.path.length === 0 ? adOnerisi(sema, ek.keys) : ""}` : "?"}`;
     case "invalid_type":
       return `${yol}: beklenen tür ${String(ek.expected)}`;
     case "too_big":
@@ -324,7 +341,7 @@ function sorunMetni(sorun: z.core.$ZodIssue): string {
     case "too_small":
       return `${yol}: en az ${String(ek.minimum)}${ek.origin === "string" ? " karakter" : ek.origin === "array" ? " öğe" : ""} olmalı`;
     case "invalid_value":
-      return `${yol}: geçersiz değer`;
+      return `${yol}: geçersiz değer${Array.isArray(ek.values) ? `; yazılabilecekler: ${secenekler(ek.values)}` : ""}`;
     default:
       // `custom` ve `invalid_format` iletileri şemada Türkçe yazıldı.
       return `${yol}: ${sorun.message}`;
@@ -333,9 +350,9 @@ function sorunMetni(sorun: z.core.$ZodIssue): string {
 
 /** `ham`ı şemaya göre doğrular; geçersizse `GirdiHatasi` fırlatır. `alanSozu`: üst düzey alanın sorunu için aracın kendi cümlesi; `null` dönerse ortak cümle yazılır. */
 export function girdiDogrula<T extends z.ZodType>(sema: T, ham: unknown, alanSozu: (alan: string) => string | null = () => null): z.infer<T> {
-  const sonuc = sema.safeParse(ham);
+  const sonuc = sema.safeParse(turDonustur(sema, ham));
   if (sonuc.success) return sonuc.data as z.infer<T>;
-  throw new GirdiHatasi(sonuc.error.issues.map((s) => (s.path.length === 1 ? alanSozu(String(s.path[0])) : null) ?? sorunMetni(s)));
+  throw new GirdiHatasi(sonuc.error.issues.map((s) => (s.path.length === 1 ? alanSozu(String(s.path[0])) : null) ?? sorunMetni(s, sema)));
 }
 
 // --- yardımcılar -----------------------------------------------------------------------------------------------------------

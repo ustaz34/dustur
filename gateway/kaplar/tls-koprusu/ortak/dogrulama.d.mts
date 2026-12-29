@@ -1,6 +1,7 @@
 // `dogrulama.mjs` tip bildirimi (testler ve köprü Worker'ı için).
 
 export const IZINLI_HOSTLAR: readonly string[];
+export const TLS_1_2_HOSTLARI: readonly string[];
 export const ISTEK_GOVDE_AZAMI_BAYT: number;
 export const URL_AZAMI_KARAKTER: number;
 export const UA_AZAMI_KARAKTER: number;

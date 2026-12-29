@@ -745,7 +745,7 @@
         "additionalProperties": false,
         "properties": {
           "kurum": {
-            "description": "Kurum: kvkk, reklam (Reklam Kurulu), rekabet (Rekabet Kurulu), spk (Sermaye Piyasası Kurulu), rtuk (RTÜK), tbb (Barolar Birliği disiplin kararları), hsk (HSK ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (Ceza İşleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (duyurular), bedk (karar kitabı), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Tam ad da olur.",
+            "description": "Kurum: kvkk (kişisel veri, veri ihlali), reklam (aldatıcı ve haksız reklam), rekabet (kartel, birleşme ve devralma), spk (borsa, halka arz), rtuk (radyo ve televizyon yayın cezası), tbb (avukat disiplin kararları), hsk (hâkim ve savcı ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (savcılık ve ceza işleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (üniversite: YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (bağımsız denetim ve muhasebe standardı duyuruları), bedk (Bilgi Edinme Kurulu karar kitabı), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Tam ad da olur.",
             "maxLength": 64,
             "minLength": 1,
             "pattern": "\\S",
@@ -779,7 +779,7 @@
             "type": "string"
           },
           "tur": {
-            "description": "Belgenin türü; her kurum tek tür taşır, başkası istenirse süzgeç uygulanmaz ve notlar kurumun ne taşıdığını yazar.",
+            "description": "Belgenin türü; her kurum tek tür taşır, başkası istenirse süzgeç uygulanmaz ve notlar kurumun ne taşıdığını yazar. rehber taşıyan kurum yoktur.",
             "enum": [
               "karar",
               "genelge",
@@ -826,7 +826,7 @@
             "type": "string"
           },
           "kurum": {
-            "description": "Kurum: kvkk, reklam (Reklam Kurulu), rekabet (Rekabet Kurulu), spk (Sermaye Piyasası Kurulu), rtuk (RTÜK), tbb (Barolar Birliği disiplin kararları), hsk (HSK ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (Ceza İşleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (duyurular), bedk (karar kitabı), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Tam ad da olur.",
+            "description": "Kurum: kvkk (kişisel veri, veri ihlali), reklam (aldatıcı ve haksız reklam), rekabet (kartel, birleşme ve devralma), spk (borsa, halka arz), rtuk (radyo ve televizyon yayın cezası), tbb (avukat disiplin kararları), hsk (hâkim ve savcı ilke kararları), csgb (kamu toplu sözleşmeleri), cigm (savcılık ve ceza işleri genelgeleri), higm (Hukuk İşleri genelgeleri), arabuluculuk (arabuluculuk ücret tarifesi), bilirkisilik (bilirkişilik genelgeleri), yuksekogretim (üniversite: YÖK usul ve esasları), tihek (ayrımcılık, kötü muamele), kgk (bağımsız denetim ve muhasebe standardı duyuruları), bedk (Bilgi Edinme Kurulu karar kitabı), bursabelediye, kayseribelediye, gaziantepbelediye, denizlibelediye, sanliurfavalilik, mersinvalilik, giresunvalilik. Tam ad da olur.",
             "maxLength": 64,
             "minLength": 1,
             "pattern": "\\S",
@@ -897,7 +897,7 @@
             "type": "integer"
           },
           "tur": {
-            "description": "Mevzuat türü (örn. Kanun). Verilmezse mevzuat.gov.tr yalnız Kanun (tur=1) için sorgulanır; diğer türler yalnız Bedesten'den gelir.",
+            "description": "Mevzuat türü: Kanun, KHK, Tüzük, Yönetmelik, Cumhurbaşkanlığı Yönetmeliği, Kurum Yönetmeliği, Üniversite Yönetmeliği, Tebliğ, Cumhurbaşkanlığı Kararnamesi, Cumhurbaşkanı Kararı, Genelge, Mülga (Genelge: yalnız Cumhurbaşkanlığı genelgesi). Verilmezse mevzuat.gov.tr yalnız Kanun (tur=1) için sorgulanır; diğer türler yalnız Bedesten'den gelir.",
             "maxLength": 40,
             "type": "string"
           }
@@ -1218,6 +1218,12 @@
           "mukerrer": {
             "description": "Yalnız tarih ile: o günün yalnız n. mükerrer sayısının fihristi. Yazılmazsa mükerrerler de okunur; mukerrer_sayi_var:<n> uyarısı kalan sayı için verin.",
             "maximum": 999999,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "sayfa": {
+            "description": "Yanıta sığmayan fihristin sonraki sayfası; yalnız not isterse yazın.",
+            "maximum": 100,
             "minimum": 1,
             "type": "integer"
           },

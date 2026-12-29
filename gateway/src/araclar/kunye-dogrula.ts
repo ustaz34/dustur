@@ -12,11 +12,41 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { FederasyonBaglami } from "../federasyon";
 import { BELGE_SINIRI, DUZENLEME_SINIRI, KAPSAM_YILI, KunyeDogrulaGirdisi, kunyeDogrula, YAYIM_GECIKMESI_GUN } from "../kunye-dogrula";
 import type { AracBaglami } from "./baglam";
+import { kirp } from "../metin-kesimi";
+import { listeyiSigdir } from "../yanit-boyu";
+import type { Zarf } from "../zarf";
 import { aracKaydet, guvenli, zarfSonucu } from "./ortak";
 
 export { KunyeDogrulaGirdisi };
 
-export const kunyeDogrulaAraci = guvenli("kunye_dogrula", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => zarfSonucu(await kunyeDogrula(ctx, girdi)));
+/** Notun atıflarının hepsi verilmeyenlerden mi (`atif_3: …`, `atif_7, atif_9: …`)? */
+const dusenAtfinNotu = (not: string, verilen: number): boolean => {
+  const bas = /^atif_\d+(?:, atif_\d+)*: /.exec(not)?.[0];
+  return bas !== undefined && [...bas.matchAll(/\d+/g)].every(([no]) => Number(no) > verilen);
+};
+
+/** Düşen atıfların notta sayıldığı en çok karakter; gerisi sayıyla söylenir. */
+const DUSEN_LISTESI_AZAMI = 1_500;
+
+/** Atfın kısa kimliği: metinden ayıklandıysa sözü, değilse numaraları. */
+function atifAdi(atif: Readonly<Record<string, unknown>>): string {
+  const { metindeki, tur, tr_uri, esas_no, karar_no, daire, no, madde } = atif as Partial<Record<string, string>>;
+  return metindeki ?? (tur === "karar" ? `${daire ?? ""} E. ${esas_no ?? "?"} K. ${karar_no ?? "?"}`.trim() : tur === "kanun" ? `${no} m.${madde}` : (tr_uri ?? "?"));
+}
+
+/** Hangi atıfların sonucu düştü: `metin`le çağıran ajan bunu yanıttan başka yerden bilemez. */
+function dusenlerNotu(zarf: Zarf, verilen: number): string {
+  const dusen = zarf.sonuclar.slice(verilen).flatMap((s) => (s.tip === "dogrulama" ? [`«${kirp(atifAdi(s.atif), 120)}»`] : []));
+  let [boy, n] = [0, 0];
+  while (n < dusen.length && (boy += dusen[n]!.length + 2) <= DUSEN_LISTESI_AZAMI) n++;
+  const kalan = dusen.length - n;
+  return `atif_${verilen + 1} ve sonrasının sonucu yazılmadı, doğrulanmış SAYMAYIN: ${dusen.slice(0, n).join(", ")}${kalan === 0 ? "" : ` ve ${kalan} atıf daha`}. Bunları ayrı bir çağrıda atiflar ile ya da metnin kalan bölümünü ayrı bir çağrıda gönderin`;
+}
+
+export const kunyeDogrulaAraci = guvenli("kunye_dogrula", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => {
+  const zarf = await kunyeDogrula(ctx, girdi);
+  return zarfSonucu(listeyiSigdir(zarf, (n) => dusenlerNotu(zarf, n), dusenAtfinNotu));
+});
 
 export const KUNYE_DOGRULA_TANIMI = {
   title: "Künye ve atıf doğrula",

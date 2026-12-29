@@ -58,13 +58,20 @@ export async function trKaynaginiOku(uri: string, ctx: FederasyonBaglami): Promi
   const istek = { depth: "full", max_tokens: KAYNAK_MAX_TOKEN } as const;
   const girdi = { tr_uri: uri, ...istek };
 
-  if (ayr.tur === "kanun" || (DIGER_MEVZUAT_TURLERI as readonly string[]).includes(ayr.tur)) return mevzuatGetirZarfi(ctx, girdi);
+  if (ayr.tur === "kanun" || (DIGER_MEVZUAT_TURLERI as readonly string[]).includes(ayr.tur)) return imlecNotuyla(await mevzuatGetirZarfi(ctx, girdi), "mevzuat_getir");
   if (ayr.tur === "rg") {
     const adres = rgAdresiCoz(ayr.parcalar);
     if (!rgAdresiGecerliMi(adres, istanbulZamani(saatAl(ctx).simdi()).slice(0, 10))) throw new KaynakHatasi(GECERSIZ_RG_ADRESI);
     return rgKalemZarfi(ctx, adres, istek, girdi);
   }
-  return kararGetirZarfi(ctx, girdi); // karar türleri ve kurul
+  return imlecNotuyla(await kararGetirZarfi(ctx, girdi), "karar_getir"); // karar türleri ve kurul
+}
+
+/** Kaynak okuması imleç almaz: kesilen metnin devamı aracın kendisinden okunur. */
+function imlecNotuyla(z: Zarf, arac: "karar_getir" | "mevzuat_getir"): Zarf {
+  if (!z.belgeler.some((b) => b.devam_imleci !== null)) return z;
+  const not = `kaynak okuması devam_imleci almaz: devamı için ${arac} aracını bu tr_uri, depth="full" ve devam_imleci ile çağırın`;
+  return { ...z, sorgu_yorumu: { ...z.sorgu_yorumu, notlar: [...z.sorgu_yorumu.notlar, not] } };
 }
 
 /** Kaynak okuma hatalarını JSON-RPC hatasına çevirir: ileti kısa Türkçe, yığın/değer yok. */

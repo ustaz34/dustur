@@ -1,6 +1,8 @@
 // `toplu_sorgu` girdisinin çözülmesi: öge hangi iştir, başlamak için ne kadar pay ister, bitmeyenler nasıl geri verilir. Saftır; ağ, D1 ve saat yoktur.
 //
-// Çözülemeyen öge çağrıyı düşürmez, yalnız kendisi geçersizdir. Açıklamalar kapalı listedendir: girdinin sözü (atıf, alan adı, adres) yinelenmez ve yokluk bildirilmez.
+// Çözülemeyen öge çağrıyı düşürmez, yalnız kendisi geçersizdir. Açıklamalarda girdinin değeri (atıf, adres, sorgu) yinelenmez ve yokluk bildirilmez; yalnız yanlış alanın adı yazar (tekli araçtaki gibi).
+
+import type { z } from "zod";
 
 import { kurumAraIstegi, listeKurumuAktifMi } from "../araclar/kurum-belge";
 import { EK_ISTEK_AZAMI, kisaSozler, KurumKarariAraGirdisi, kvkkAktifMi } from "../araclar/kurum-karari";
@@ -8,7 +10,8 @@ import { MevzuatAraGirdisi } from "../araclar/mevzuat";
 import { TopluSorguGirdisi } from "../araclar/toplu-sorgu";
 import { dislananlarsiz } from "../arama-ifadesi";
 import { atifAnahtari, atiflariAyiklaDetay, type Atif, type TablodakiKanun } from "../atif-ayikla";
-import { GirdiHatasi, KararAraGirdisi, yonlendirmeDetayi, type PlanOgesi } from "../federasyon";
+import { girdiDogrula, GirdiHatasi, KararAraGirdisi, yonlendirmeDetayi, type PlanOgesi } from "../federasyon";
+import { turDonustur } from "../girdi-donustur";
 import { metniSadelestir } from "../karar-metni";
 import { KVKK_KURUL } from "../kurul-kvkk";
 import { uyusmazlikHali } from "../karar-sabitleri";
@@ -56,6 +59,23 @@ const neredenPayi = <A extends TopluArac>(is: CozulmusIs<A>): CozulmusIs<A> =>
 
 const kovasi = (kaynak: string, m: Manifestler): string => (m.kaynaklar as Record<string, { kova: string }>)[kaynak]?.kova ?? kaynak;
 
+/** Alan adı olabilecek söz: girdinin anahtarı açıklamaya ancak böyleyse geçer. */
+const ACIKLAMA_AZAMI = 60;
+const ALAN_ADI = /^[\p{L}\p{N}_]{1,30}$/u;
+/** Girdi şemaya uymuyorsa hangi alanın neden uymadığı; uyuyorsa `null`. Döküm satırı kısadır: yalnız ilk sorun, önsözsüz ve dökümün attığı işaretler olmadan. */
+function semaSorunu(sema: z.ZodType, ham: unknown): string | null {
+  try {
+    girdiDogrula(sema, ham);
+    return null;
+  } catch (hata) {
+    if (!(hata instanceof GirdiHatasi)) throw hata;
+    const adlar = typeof ham === "object" && ham !== null ? Object.keys(ham) : [];
+    if (!adlar.every((a) => ALAN_ADI.test(a))) return "şemaya uymuyor: bilinmeyen alan";
+    const ilk = hata.sorunlar[0]!.replace(/^bilinmeyen alan: (\S+) — bunun yerine: \S+ → (\S+)$/u, "bilinmeyen alan $1; $2 yazın").replace(/[()[\]«»*<>`"\\]/gu, " ");
+    return ilk.length <= ACIKLAMA_AZAMI ? ilk : `${ilk.slice(0, ACIKLAMA_AZAMI - 1)}…`;
+  }
+}
+
 const SEMALAR = { karar_ara: KararAraGirdisi, mevzuat_ara: MevzuatAraGirdisi, kurum_karari_ara: KurumKarariAraGirdisi } as const;
 
 /** Planın siteye göndereceği istek; konu aramasında kaynak başına iki arama vardır (tam ifade ve sözcükler). */
@@ -77,8 +97,9 @@ function kararIhtiyaci(ham: KararAraGirdisi, m: Manifestler): { ihtiyac: Ihtiyac
 
 /** Aramanın girdisi ve payı. Aracın şemasına uymayan ya da aranacak söz taşımayan girdi geçersizdir. */
 export function aramaCoz(arac: AramaAraci, ham: unknown, m: Manifestler): CozulmusIs<AramaAraci> | Gecersiz {
-  if (!SEMALAR[arac].safeParse(ham).success) return gecersiz(`girdi ${arac.replaceAll("_", " ")} aracının şemasına uymuyor`);
-  const girdi = ham as Record<string, unknown>;
+  const sorun = semaSorunu(SEMALAR[arac], ham);
+  if (sorun !== null) return gecersiz(sorun);
+  const girdi = turDonustur(SEMALAR[arac], ham) as Record<string, unknown>;
   const is = (ihtiyac: Ihtiyac, kovalar: string[], arsivOnce = false): CozulmusIs<AramaAraci> => neredenPayi({ tamam: true, arac, girdi, ihtiyac, kovalar, arsivOnce });
   if (arac === "karar_ara") {
     try {

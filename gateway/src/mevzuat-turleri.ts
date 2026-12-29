@@ -134,8 +134,22 @@ const TUR_TAKMA_ADLARI: ReadonlyMap<string, readonly string[]> = (() => {
   harita.set("cumhurbaskanligi-kararnamesi", ["CB_KARARNAME"]);
   harita.set("cumhurbaskani-kararnamesi", ["CB_KARARNAME"]);
   harita.set("kanun-hukmunde-kararname", ["KHK"]);
+  // Kaynağın görünen tür adları (`mevzuatTurAdi`, ölçülmüş) ve tekilleri.
+  for (const t of BEDESTEN_MEVZUAT_TURLERI) if (!harita.has(slug(t.ad))) harita.set(slug(t.ad), [t.kod]);
+  harita.set("cumhurbaskanligi-genelgesi", ["CB_GENELGE"]);
+  harita.set("genelge", ["CB_GENELGE"]);
+  harita.set("genelgeler", ["CB_GENELGE"]);
+  harita.set("cumhurbaskanligi-yonetmeligi", ["CB_YONETMELIK"]);
+  harita.set("cumhurbaskani-karari", ["CB_KARAR"]);
+  harita.set("kurum-yonetmeligi", ["KKY"]);
+  harita.set("universite-yonetmeligi", ["UY"]);
   return harita;
 })();
+
+/** `tur` alanının açıklamasında ve tanınmayan türün notunda yazan adlar; her biri `bedestenTurKodlari`nden geçer. */
+export const MEVZUAT_TUR_ADLARI = [
+  "Kanun", "KHK", "Tüzük", "Yönetmelik", "Cumhurbaşkanlığı Yönetmeliği", "Kurum Yönetmeliği", "Üniversite Yönetmeliği", "Tebliğ", "Cumhurbaşkanlığı Kararnamesi", "Cumhurbaşkanı Kararı", "Genelge", "Mülga",
+] as const;
 
 /** `mevzuat_ara`nın `tur` girdisini Bedesten kodlarına çevirir (`Kanun` → `["KANUN"]`, `Yönetmelik` → dört yönetmelik kodu); tanınmayan ad için `null`. */
 export function bedestenTurKodlari(tur: string): readonly string[] | null {
