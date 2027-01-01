@@ -1,7 +1,7 @@
 // `mevzuat_tarihce`: bir kanunun değişiklikleri, sürüm geçmişi gibi kayıt kayıt (tasarım 2026-12-19 §6). Bir kayıt, bir düzenlemenin (kanun, KHK, Anayasa Mahkemesi kararı) bu kanunda yaptığı değişikliklerdir.
 //
 // - Kaynak arşivdeki metindir (`dayanak/tarihce-oku.ts`); kaynak siteye istek gitmez, hiçbir yere yazılmaz. Kanun arşivde yoksa «değişmemiş» denmez: `kaynak_erisilemedi`.
-// - `eski_metin` yalnız dipnotun tırnak içinde verdiği sözdür; maddenin eski hâli elde varsa `onceki_surumler`dedir. İkisi de yoksa yanıt bunu söyler, metin tahmin edilmez.
+// - `eski_metin` yalnız dipnotun tırnak içinde verdiği sözdür; maddenin eski hâli elde varsa `onceki_surumler`dedir ya da açık derlemeden `onceki_madde_metni`ndedir (R2). Hiçbiri yoksa yanıt bunu söyler, metin tahmin edilmez.
 // - Burada girdi, tanım ve kayıt vardır; gövde `tarihce-govde.ts`tedir ve pakette ayrı modüldür (`tarihce-modulu.ts`).
 // - Yanıt `YANIT_BAYT_HEDEFI`ni (24 KB) aşmaz: kalan kayıtlar imleçle istenir. İmleç sorguya ve metnin sürümüne bağlıdır; ikisinden biri değiştiyse reddedilir, yoksa kayıt atlanabilir ya da yinelenebilirdi.
 
@@ -53,7 +53,7 @@ export const MEVZUAT_TARIHCE_TANIMI = {
   title: "Kanunun değişiklik geçmişi",
   description:
     "Bir kanunun değişikliklerini sürüm geçmişi gibi kronolojik verir: gün, değiştiren kanun, KHK ya da Anayasa Mahkemesi kararı, tür (degisik, ek, mulga, iptal, yeniden_duzenleme), madde ve fıkralar. " +
-    "Aynı gün aynı kanunun değişiklikleri tek kayıttır. madde verilirse o maddenin zinciri gelir: notun metni, kaynakta yazıyorsa eski ve yeni söz, arşivdeki önceki sürümler. " +
+    "Aynı gün aynı kanunun değişiklikleri tek kayıttır. madde verilirse o maddenin zinciri gelir: notun metni, kaynakta yazıyorsa eski ve yeni söz, arşivdeki önceki sürümler, varsa onceki_madde_metni (maddenin değişiklikten önceki bütünü; resmî değil). " +
     "tarih kabul günüdür; yürürlük günü yururluk alanındadır. null bilinmiyor demektir: eski metni ya da günü tahmin etmeyin. " +
     "Liste kanun metnindeki notlardan kurulur, metin_gunu'nden sonrasını göstermez; eksikler sıfır değilse «tam liste» demeyin. " +
     "Yalnız kanunlar. Sonraki değişiklikler: mevzuat_takip. Yanıt hukuki görüş değildir.",

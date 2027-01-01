@@ -4,7 +4,7 @@
 // - Değiştiren kanunun adı ve adresi: numara 1960'ta yeniden başladı. İİK'yi 1940'ta değiştiren 3890, bugünkü 3890 değildir: günü 1960'tan önceki kanuna adres verilmez, adı eski serinin kaydından okunur.
 // - Önceki sürüm: ham belge içerik adresiyle saklanır (`ham-depo.ts`), kanun değişip yeniden okununca eskisi R2'de kalır. Nesnenin yazıldığı gün, o metnin kaynaktan ilk okunduğu gündür.
 
-import { maddeAyiklaDetay } from "../araclar/madde-ayikla";
+import { maddeAyiklaDetay, maddeNoCoz, maddeNoYaz, maddeSec, type MaddeNo } from "../araclar/madde-ayikla";
 import type { ArsivBaglami } from "../arsiv/baglam";
 import type { KanunKaydi } from "../arsiv/kanun-numarasi";
 import { gorunmezsiz } from "../gorunmez";
@@ -119,6 +119,51 @@ export async function kayitlariYaz(ab: ArsivBaglami, kayitlar: readonly Kayit[],
     } else if (tur === "khk" && no !== null) tr_uri = kapi.mevzuatUri("khk", no);
     else if (tur === "aym") tr_uri = kapi.aymUri("norm", /\d{4}\/\d+/.exec(no ?? "")?.[0]);
     return { tarih: k.tarih, tarih_turu: k.gunTuru, degistiren: { tur, no, ad, tr_uri }, degisiklikler: degisiklikleriYaz(k.degisiklikler, ayrintili), yururluk: k.yururluk.map(({ gun, metin, maddeler }) => ({ gun, metin, maddeler })), ...(k.resmiGazete === null ? {} : { resmi_gazete: k.resmiGazete }) };
+  });
+}
+
+/** Önceki madde metinleri dosyasının en çok baytı. */
+const ONCEKI_METIN_AZAMI_BAYT = 4 * 1024 * 1024;
+
+export type OncekiMetin = { madde: MaddeNo; degistiren_tur: "kanun" | "khk"; degistiren_no: string; kabul: string; derleme: string; metin: string };
+
+const metinMi = (x: unknown): x is string => typeof x === "string" && x !== "";
+
+/**
+ * Kanunun değişiklikten önceki madde metinleri (`onceki-metin/v1/<no>.json`). Dosya yoksa boş liste. Okunamayan, büyük ya da biçimi tutmayan dosya HATADIR: «yok» sayılmaz.
+ */
+export async function oncekiMaddeMetinleri(kova: Pick<R2Bucket, "get">, no: string): Promise<OncekiMetin[]> {
+  const nesne = await kova.get(`onceki-metin/v1/${no}.json`);
+  if (nesne === null) return [];
+  if (nesne.size > ONCEKI_METIN_AZAMI_BAYT) throw new Error("onceki-metin dosyası çok büyük");
+  const { surum, kanun, kayitlar } = Object(JSON.parse(await nesne.text(), (_ad, x: unknown) => (typeof x === "string" ? gorunmezsiz(x) : x))) as Record<string, unknown>;
+  if (surum !== 1 || kanun !== no || !Array.isArray(kayitlar)) throw new Error("onceki-metin dosyasının biçimi tanınmadı");
+  return kayitlar.map((x) => {
+    const { madde, degistiren_tur, degistiren_no, kabul, derleme, metin } = Object(x) as Record<string, unknown>;
+    const cozulen = maddeNoCoz(madde);
+    if (cozulen === null || (degistiren_tur !== "kanun" && degistiren_tur !== "khk") || !metinMi(degistiren_no) || !(kabul === null || kabul === undefined || typeof kabul === "string") || !metinMi(derleme) || !/^\d{4}-\d{2}-\d{2}$/.test(derleme) || !metinMi(metin)) {
+      throw new Error("onceki-metin kaydının biçimi tanınmadı");
+    }
+    return { madde: cozulen, degistiren_tur, degistiren_no, kabul: kabul ?? "", derleme, metin };
+  });
+}
+
+/**
+ * Tek maddenin kayıtlarına önceki metni yazar: yalnız `degisik` ve `mulga` değişikliğine, kayıtta bir kez. Değiştirenin türü, numarası ve maddesi tutmalı; kabul günü iki tarafta da
+ * doluysa aynı olmalı. Aynı değişikliğe iki ayrı metin düşüyorsa hiçbiri verilmez.
+ */
+export function oncekiMetinleriEkle(kayitlar: readonly TarihceKaydi[], metinler: readonly OncekiMetin[], hedef: MaddeNo): { no: string; derleme: string; islenmemis: boolean }[] {
+  return kayitlar.flatMap(({ tarih, degistiren: { tur, no }, degisiklikler }) => {
+    const adaylar = metinler.filter((m) => m.degistiren_tur === tur && m.degistiren_no === no && (tarih === null || m.kabul === "" || m.kabul === tarih));
+    for (const d of degisiklikler) {
+      if (d.tur !== "degisik" && d.tur !== "mulga") continue;
+      const madde = maddeNoCoz(d.madde) ?? hedef;
+      const secilen = maddeSec(adaylar, (m) => m.madde, madde);
+      if (secilen === undefined || adaylar.some((m) => m.metin !== secilen.metin && maddeNoYaz(m.madde) === maddeNoYaz(secilen.madde))) continue;
+      d.onceki_madde_metni = secilen.metin;
+      return [{ no: tur === "khk" ? `KHK/${no}` : no!, derleme: secilen.derleme, islenmemis: secilen.kabul !== "" && secilen.derleme >= secilen.kabul }];
+    }
+    return [];
   });
 }
 

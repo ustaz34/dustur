@@ -1377,6 +1377,15 @@ class TarihceDegisikligi(_Taban):
     not_metni: str | None = None
     eski_metin: str | None = None
     yeni_metin: str | None = None
+    #: Maddenin bu değişiklikten önceki bütünü (açık derleme, resmî değil); yoksa çıktıya yazılmaz ve null olamaz.
+    onceki_madde_metni: str = None  # varsayılan denetlenmez; açıkça yazılan null reddedilir
+
+    @model_serializer(mode="wrap")
+    def _bos_metni_yazma(self, isleyici: Any) -> dict[str, Any]:
+        veri = isleyici(self)
+        if veri.get("onceki_madde_metni", 0) is None:
+            del veri["onceki_madde_metni"]
+        return veri
 
 
 class TarihceYururlugu(_Taban):

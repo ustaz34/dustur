@@ -1166,6 +1166,8 @@ export const TarihceKaydi = z.strictObject({
       not_metni: z.string().nullable().optional(),
       eski_metin: z.string().nullable().optional(),
       yeni_metin: z.string().nullable().optional(),
+      /** Maddenin bu değişiklikten önceki bütünü; açık derlemeden, resmî değil. `eski_metin` ise yalnız dipnotun tırnakladığı sözdür. */
+      onceki_madde_metni: z.string().optional(),
     }),
   ),
   /** `gun` null, `metin` dolu: gün yazılmamış, süreyi `metin` söyler; hesaplanmaz. */

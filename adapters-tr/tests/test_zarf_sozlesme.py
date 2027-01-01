@@ -1987,6 +1987,18 @@ def test_tarihce_kaydinin_gazetesi_istege_baglidir():
         _zarf_gecersiz_olmali(veri)
 
 
+def test_tarihcenin_onceki_madde_metni_istege_baglidir():
+    """Maddenin önceki bütünü elde yoksa alan hiç yoktur: null yazılmaz ve kabul edilmez."""
+    veri = _fixture("zarf", "gecerli_tarihce")
+    degisiklik = veri["sonuclar"][0]["kayitlar"][0]["degisiklikler"][0]
+    degisiklik["onceki_madde_metni"] = "Uydurma eski metin."
+    _zarf_gecerli_olmali(veri, "önceki madde metni")
+    cikti = Zarf.model_validate(veri).model_dump(mode="json")["sonuclar"][0]["kayitlar"][0]["degisiklikler"]
+    assert [d.get("onceki_madde_metni", "yok") for d in cikti] == ["Uydurma eski metin.", *["yok"] * (len(cikti) - 1)]
+    degisiklik["onceki_madde_metni"] = None
+    _zarf_gecersiz_olmali(veri)
+
+
 def test_kurum_belgesi_is_kaydidir_aday_degildir():
     """Kurum belgesi işin kendi kaydı olabilir, atıf adayı olamaz: aday yalnız karar ve mevzuattır."""
     veri = _fixture("zarf", "gecerli_toplu_kurum_belgesi")

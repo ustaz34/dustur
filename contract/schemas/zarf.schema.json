@@ -1903,7 +1903,8 @@
               "yer": { "type": ["string", "null"] },
               "not_metni": { "type": ["string", "null"] },
               "eski_metin": { "type": ["string", "null"] },
-              "yeni_metin": { "type": ["string", "null"] }
+              "yeni_metin": { "type": ["string", "null"] },
+              "onceki_madde_metni": { "type": "string" }
             }
           }
         },

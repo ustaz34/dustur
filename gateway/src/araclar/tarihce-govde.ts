@@ -5,7 +5,7 @@ import type { z } from "zod";
 import type { ArsivBaglami } from "../arsiv/baglam";
 import { cizelgedeAnilir, maddeyeDokunur, yeniOnce, type TarihceKaydi as Kayit } from "../dayanak/tarihce";
 import { kapi } from "../dayanak/tarihce-kopru";
-import { kanunuOku, kayitGunu, kayitlariYaz, oncekiSurumler, type OkunanKanun } from "../dayanak/tarihce-oku";
+import { kanunuOku, kayitGunu, kayitlariYaz, oncekiMaddeMetinleri, oncekiMetinleriEkle, oncekiSurumler, type OkunanKanun } from "../dayanak/tarihce-oku";
 import type { FederasyonBaglami } from "../federasyon";
 import { istanbulZamani } from "../gun";
 import { sha256Hex } from "../ozet";
@@ -18,6 +18,11 @@ export const TARIHCE_BUTCESI_MS = 12_000;
 /** Zarfın sabit alanlarına (notlar, sorgu) ayrılan pay ve bir önceki sürüm metninin en çok karakteri. */
 const ZARF_PAYI = 3_500;
 const SURUM_METNI_AZAMI = 3_000;
+/** Önceki madde metninin notuna ayrılan pay ve tek başına sığmayan kayıtta metnin inebileceği en az karakter. */
+const METIN_NOTU_PAYI = 1_200;
+/** Metni verilen her kaydın nottaki adı ve derleme günü için ayrılan pay. */
+const METIN_KAYNAGI_PAYI = 100;
+const ONCEKI_METIN_TABANI = 500;
 
 /** Arşivden okunamamanın zarftaki sebebi. */
 export type Okuma<T> = { deger: T } | { sebep: Sebep; not: string };
@@ -55,6 +60,20 @@ export function kaydiKisalt({ degisiklikler: d, yururluk: y }: Awaited<ReturnTyp
     (uzun as unknown[]).length = Math.ceil(uzun.length / 2);
   }
   return [[n, d.length, "değişikliğinden"] as const, [m, y.length, "yürürlük satırından"] as const].flatMap(([once, sonra, ad]) => (sonra < once ? [`${once} ${ad} ilk ${sonra}`] : [])).join(", ");
+}
+
+const metinVar = (k: { degisiklikler: readonly { onceki_madde_metni?: string | undefined }[] }): boolean => k.degisiklikler.some((d) => d.onceki_madde_metni !== undefined);
+
+/** Tek başına sığmayan kayıtta önce önceki madde metni kısaltılır; kısaltıldıysa `true`. */
+function metniKisalt({ degisiklikler }: Awaited<ReturnType<typeof kayitlariYaz>>[number], sigar: () => boolean): boolean {
+  const d = degisiklikler.find((x) => x.onceki_madde_metni !== undefined);
+  const tam = d?.onceki_madde_metni;
+  if (d === undefined || tam === undefined || sigar()) return false;
+  for (let n = tam.length; n > ONCEKI_METIN_TABANI && !sigar(); ) {
+    n = Math.max(ONCEKI_METIN_TABANI, Math.floor(n * 0.9));
+    d.onceki_madde_metni = `${tam.slice(0, n)}…`;
+  }
+  return d.onceki_madde_metni !== tam;
 }
 
 /** Kaynakta iki ayrı günle yazılmış kanunlar: biri yazım hatasıdır, hangisi olduğu bilinmez. */
@@ -155,6 +174,14 @@ export async function mevzuatTarihceZarfi(ctx: FederasyonBaglami, g: z.infer<typ
 
   const adlar = await arsivdenOku(ab, () => kayitlariYaz(ab, sirali.slice(ilk), hedef !== null), TARIHCE_BUTCESI_MS);
   if ("sebep" in adlar) return arsivsizZarf(sorgu, adlar, simdi);
+  // Her sayfada: maddenin bu sayfaya düşen `degisik` ve `mulga` değişikliklerinin önceki metni.
+  let verilenMetinler: ReturnType<typeof oncekiMetinleriEkle> = [];
+  if (hedef !== null && k.guncelSeri && ctx.env.HAM !== undefined && adlar.deger.some((x) => (x.degistiren.tur === "kanun" || x.degistiren.tur === "khk") && x.degisiklikler.some((d) => d.tur === "degisik" || d.tur === "mulga"))) {
+    const kova = ctx.env.HAM;
+    const o = await arsivdenOku(ab, () => oncekiMaddeMetinleri(kova, no), TARIHCE_BUTCESI_MS);
+    if ("deger" in o) verilenMetinler = oncekiMetinleriEkle(adlar.deger, o.deger, hedef);
+    else notlar.push(`önceki madde metinlerine bakılamadı: ${o.not}`);
+  }
   const gunler = hepsi.flatMap((x) => kayitGunu(x) ?? []).sort();
   const sonuc: TarihceSonucu = {
     tip: "tarihce",
@@ -173,16 +200,27 @@ export async function mevzuatTarihceZarfi(ctx: FederasyonBaglami, g: z.infer<typ
     consensus_signal: null,
   };
   const { jsonBayt } = kapi;
-  let kalan = kapi.YANIT_BAYT_HEDEFI - ZARF_PAYI - jsonBayt(sonuc);
+  let kalan = kapi.YANIT_BAYT_HEDEFI - ZARF_PAYI - (verilenMetinler.length > 0 ? METIN_NOTU_PAYI : 0) - jsonBayt(sonuc);
   for (const kayit of adlar.deger) {
+    if (metinVar(kayit)) kalan -= METIN_KAYNAGI_PAYI;
     if (jsonBayt(kayit) + 1 > kalan) {
       if (sonuc.kayitlar.length > 0) break;
       // Tek başına sığmayan kayıt kısaltılıp verilir, yoksa imleç yerinde sayardı (tohumda en büyüğü 9 KB'tır).
-      const verilen = kaydiKisalt(kayit, () => jsonBayt(kayit) + 1 <= kalan);
-      notlar.push(`${kayit.tarih === null ? "günsüz" : `${kayit.tarih} günlü`} kaydın ${verilen} tanesi verildi; kalanı için maddeyi tek tek sorun`);
+      const sigar = (): boolean => jsonBayt(kayit) + 1 <= kalan;
+      if (metniKisalt(kayit, sigar)) notlar.push("onceki_madde_metni kısaltıldı (sonu «…»): maddenin bütünü bu yanıta sığmadı");
+      const verilen = sigar() ? "" : kaydiKisalt(kayit, sigar);
+      if (verilen !== "") notlar.push(`${kayit.tarih === null ? "günsüz" : `${kayit.tarih} günlü`} kaydın ${verilen} tanesi verildi; kalanı için maddeyi tek tek sorun`);
     }
     kalan -= jsonBayt(kayit) + 1;
     sonuc.kayitlar.push(kayit);
+  }
+  const metinliler = sonuc.kayitlar.filter(metinVar).length;
+  if (metinliler > 0) {
+    // `verilenMetinler` sayfa sırasıyladır: sayfaya giren kayıtlar baştakilerdir.
+    const kaynaklar = verilenMetinler.slice(0, metinliler).map((m) => `${m.no} (derleme ${m.derleme}${m.islenmemis ? "; değişiklik bu derlemeye henüz işlenmemişti" : ""})`);
+    notlar.push(
+      `onceki_madde_metni resmî metin değildir: açık bir derlemeden (lexifina/turkey-law), adı geçen değişiklikten hemen önceki sürümden alındı: ${kaynaklar.join(", ")}. Ara dönemde işlenmemiş değişiklik olabilir; rakamlı dipnot işaretleri ve tablo düzeni bozulmuş olabilir. Dava dosyasında değiştiren kanunun Resmî Gazete metniyle doğrulayın. Metin kayıtta bir kez yazılır, maddenin bütünüdür ve aynı kaydın bütün değişiklikleri için geçerlidir (eski_metin null olsa da). Hiçbir değişikliğinde bu alan olmayan kaydın önceki metni bu kaynakta yok: tahmin etmeyin`,
+    );
   }
   const verilen = ilk + sonuc.kayitlar.length;
   if (verilen < sirali.length) {
