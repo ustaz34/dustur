@@ -219,6 +219,19 @@ export function adiylaKanun(ad: string): { no: string; ad: string; obur?: { no: 
   const oburNo = girdi.kisaltmalar.some((k) => tabloAnahtari(k) === anahtar) ? girdi.digerNolar?.find((no) => KISALTMASI_ORTAK_KANUNLAR.has(no)) : undefined;
   return { no: girdi.no, ad: girdi.ad, ...(oburNo === undefined ? {} : { obur: { no: oburNo, ad: KISALTMASI_ORTAK_KANUNLAR.get(oburNo)! } }) };
 }
+/** Kanun numarası alanının reddinde sıradaki adım. */
+export const KANUN_NOSU_COZUMU = "kanunun adını biliyorsanız numarayı mevzuat_ara(ifade:…) ile bulun";
+/** Numara alanına yazılan tek bir kanunun kısaltması ya da adı numaraya çevrilir; iki kanunun kısaltması (`TMK`) ve tanınmayan söz olduğu gibi kalır: sessizce biri seçilmez. */
+export function kisaltmadanNo(yazilan: string): string {
+  const k = adiylaKanun(yazilan);
+  return k === undefined || k.obur !== undefined ? yazilan : k.no;
+}
+/** Reddedilen kanun numarasının iletisi: ne beklendiği, sıradaki adım ve yazılan çok anlamlı kısaltmanın karşılıkları. */
+export function kanunNosuHatasi(alan: string, yazilan: unknown): string {
+  const k = adiylaKanun(String(yazilan));
+  const obur = k?.obur === undefined ? [] : [`bu kısaltma iki kanunundur: ${k.no} (${k.ad}) ve ${k.obur.no} (${k.obur.ad}); numarasını yazın`];
+  return [`${alan} 1–12 haneli rakam dizisi ya da tek bir kanunun kısaltması olmalı (örn. 6698, TBK)`, KANUN_NOSU_COZUMU, ...obur, ...ortakKisaltmalar(String(yazilan))].join("; ");
+}
 const tablodakiNolar = (girdi: KanunAdi): (string | null)[] => [girdi.no, ...(girdi.digerNolar ?? [])];
 /** Kısaltmanın ne olabileceği; `no: null` kurumdur. `KIK` de bulunur. */
 type CokAnlamli = { kisaltma: string; olabilen: readonly { no: string | null; ad: string }[] };

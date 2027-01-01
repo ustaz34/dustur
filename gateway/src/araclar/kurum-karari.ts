@@ -5,7 +5,7 @@
 // - `kurum`, `manifestler.kapali` içinde `kimlik` eşleşmesiyse (harf ve Türkçe harf farkı `kurumAdiniCoz`ca giderilmiş adla)
 //   `kaynak_erisilemedi(<kaydın sebebi>)` + `kapsam_notu: "kaynak_kapali"`; kaynağın adı, gerekçesi ve resmî
 //   sayfası şemanın izin verdiği tek serbest metin yerine, `sorgu_yorumu.notlar`a `anahtar: değer` satırı olarak yazılır.
-// - Değilse `kaynak_erisilemedi(kaynak_aktif_degil)`. Uyuşmazlık Mahkemesi kurul değildir: kurum diye sorulursa ve kaynağı etkinse not `karar_ara`ya, etkin bir resmî veri kaynağı (`hcch`) sorulursa `resmi_veri`ye gönderir.
+// - Hiç tanınmayan ad girdi hatasıdır (kaynak sorunu sayılmaz; bağlı kurumların adları yazar). Bilinen ama bağlı olmayan kurum `kaynak_erisilemedi(kaynak_aktif_degil)`. Uyuşmazlık Mahkemesi kurul değildir: kurum diye sorulursa ve kaynağı etkinse not `karar_ara`ya, etkin bir resmî veri kaynağı (`hcch`) sorulursa `resmi_veri`ye gönderir.
 //
 // --- KVKK -------------------------------------------------------------------------------------------------------------
 // `kurum_karari_ara`: girdi alanları `kvkk` adaptörüne eşlenir (`sorgu`, `tarih_baslangic`→`tarih_bas`, `tarih_bitis`→`tarih_bit`, `sayfa`). Site sayfa başına 10 karar verir:
@@ -35,7 +35,7 @@ import { uyusmazlikEtkinMi } from "../karar-sabitleri";
 import { kunyeKaydet } from "../kunye-onbellek";
 import { KVKK_KURUL, kvkkKararKimligiCoz, kvkkKararNoMetni, kvkkKimligi, metindekiKvkkKarari } from "../kurul-kvkk";
 import { ILK_DILIM } from "../kurum-getir";
-import { kurumAdiniCoz } from "../kurum-takma-adlari";
+import { kurumAdiniCoz, tabloKurumuMu } from "../kurum-takma-adlari";
 import { BELGE_SINIFLARI, LISTE_KURUMLARI, listeAyari, sayistayIlamNosu, type ListeBelgeAyari, type ListeKurumu } from "../kurumlar";
 import type { Manifestler } from "../manifestler";
 import { veriKaynaklari } from "../resmi-veri/kaynaklar";
@@ -136,6 +136,10 @@ function kurumDurumu(girdi: { kurum: string }, sorgu: Record<string, unknown>, m
 
   if (kayit === undefined) {
     const yonlendirme = baskaAracNotu(girdi.kurum, manifestler);
+    // Hiç tanınmayan ad «kaynağa erişilemedi» değildir: kaynak sorunu sanılmasın, ad düzeltilsin.
+    if (yonlendirme === null && !tabloKurumuMu(girdi.kurum) && !Object.hasOwn(manifestler.kaynaklar, girdi.kurum) && !(LISTE_KURUMLARI as readonly string[]).includes(girdi.kurum)) {
+      throw new GirdiHatasi([`kurum: tanınmayan ad; ${bagliKurumlarNotu(manifestler)[0] ?? "bağlı kurum yok"}`]);
+    }
     const zarf = erisilemediZarfi({ kaynak: girdi.kurum, sebep: "kaynak_aktif_degil", sorgu, notlar: yonlendirme === null ? bagliKurumlarNotu(manifestler) : [yonlendirme], kapsamNotu: null });
     return zarf.success ? zarf.data : "Zarf üretilemedi.";
   }

@@ -152,8 +152,8 @@ describe("K1: tools/list ↔ contract/araclar.json", () => {
       const eksik = await istemci.callTool({ name: "kurum_karari_ara", arguments: {} });
       expect(eksik.isError).toBe(true);
       expect(JSON.stringify(eksik.content)).toContain("Geçersiz girdi");
-      // geçerli girdi hâlâ çalışır (kurum kapalı kaynaklar arasında değilse kaynak_aktif_degil zarfı)
-      const iyi = await istemci.callTool({ name: "kurum_karari_ara", arguments: { kurum: "bilinmeyen-kurum" } });
+      // geçerli girdi hâlâ çalışır (kapalı kaynak zarf döner, araç hatası değildir)
+      const iyi = await istemci.callTool({ name: "kurum_karari_ara", arguments: { kurum: "gib" } });
       expect(iyi.isError).toBeFalsy();
     } finally {
       await istemci.close();

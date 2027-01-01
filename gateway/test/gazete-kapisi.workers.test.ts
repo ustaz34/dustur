@@ -355,6 +355,6 @@ test("beklenmeyen_hatanin_iletisi_ne_yanitta_ne_gunlukte", async () => {
   expect(gunluk()).toEqual([JSON.stringify({ olay: "gazete_kapisi_ic_hata" })]);
 });
 
-test("rpc_yuzeyi_bes_yontemdir", () => {
-  expect(Object.getOwnPropertyNames(GazeteKapisi.prototype).sort()).toEqual(["ad", "constructor", "fihrist", "islendiMi", "kalem", "madde"]);
+test("rpc_yuzeyi_alti_yontemdir", () => {
+  expect(Object.getOwnPropertyNames(GazeteKapisi.prototype).sort()).toEqual(["ad", "arizalar", "constructor", "fihrist", "islendiMi", "kalem", "madde"]);
 });

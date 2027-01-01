@@ -113,6 +113,7 @@ Nabız yalnız GitHub kanalı olmayan projeye gelir. GitHub kanalı varken `MEVZ
 
 ## Bilinmesi gerekenler
 
+- **Sunucu arızası.** İş, sunucunun bildirdiği arızaları ve yaklaşan bakım günlerini iki ayrı kayıtta toplar («Düstur sunucusunda arıza», «Düstur: bakım günü yaklaşıyor»), değişince günceller, yeni bir tür sorun girince yorum da yazar, bitince kapatır; duran GitHub işi bu kayda girmez, `kaynak_saglik`ta görünür.
 - **60 gün kuralı.** Herkese açık depoda 60 gün hiç hareket olmazsa GitHub zamanlanmış işleri kapatır. Kapanırsa Actions sayfasından ya da `gh workflow enable mevzuat-takip.yml` ile açılır. Arada çıkan haberler kaybolmaz, ilk koşuda yazılır.
 - **Gecikme.** İş her gün 07.43, 13.43, 19.43 ve 23.43'te çalışır (İstanbul saati). GitHub yoğun saatte işi geciktirebilir ya da atlayabilir; haber o zaman sonraki koşuda gelir.
 - Bir koşuda en çok 20 haber yazılır, kalanı sonraki koşuya kalır. İlk kurulumda son 30 günün yayımları da gelir; bunlarda «abonelik satırı eklenmeden öncedir» yazar.

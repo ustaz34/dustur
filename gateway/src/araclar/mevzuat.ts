@@ -158,7 +158,8 @@ import { ayniMevzuatMi, govMetinGovdesi, guncelTutulmuyorMu, imsizAd, kaldirilma
 import { KANUN_ADLARI, ONCEKI_KANUNLAR } from "../kanun-adlari";
 import { alinmaYaz, canlidan, yanitOnbellegi } from "../kaynak-onbellek";
 import { kunyeKaydet } from "../kunye-onbellek";
-import { adiAyni, adiGecen, adindanSozVar, adiniTasiyor, adiTutuyor, adiylaKanun, adOku, type AdOkumasi, aranmayanNumaralar, type Atif, ayriKanunlar, basHarfleriyle, ikinciArama, islecli, kalkmisKaydi, kanunNosuOlabilir, karsilanmayanKanunlar, type KendiNo, kendiNosuTutuyor, type KurumAcilimi, kurumAcilimi, type Numara, numaraAdinda, numarasiylaKanun, numarayiDenetle, onundekiAdi, ortakKisaltmalar, rakamlari, seriIfadeleri, turuTutuyor, turuYeter, yalnizSayi, yazimOnerisi } from "../mevzuat-adi";
+import { adiAyni, adiGecen, adindanSozVar, adiniTasiyor, adiTutuyor, adiylaKanun, KANUN_NOSU_COZUMU, kanunNosuHatasi, kisaltmadanNo, adOku, type AdOkumasi, aranmayanNumaralar, type Atif, ayriKanunlar, basHarfleriyle, ikinciArama, islecli, kalkmisKaydi, kanunNosuOlabilir, karsilanmayanKanunlar, type KendiNo, kendiNosuTutuyor, type KurumAcilimi, kurumAcilimi, type Numara, numaraAdinda, numarasiylaKanun, numarayiDenetle, onundekiAdi, ortakKisaltmalar, rakamlari, seriIfadeleri, turuTutuyor, turuYeter, yalnizSayi, yazimOnerisi } from "../mevzuat-adi";
+import { girdiCevirici } from "../girdi-donustur";
 import { adindaGecer, ifadeTuru } from "../mevzuat-konusu";
 import { adasUyarisi, ilkSozcuk, KAYNAKTA_OLMAYAN_ADAS, KAYNAKTA_ORTAK_NOLAR, kisaAd, ortakNumaraSozu } from "../ortak-numarali-kanunlar";
 import { ARSIV_OKUNAMADI, ARSIVDEN_GELMEDI, Nereden } from "../nereden";
@@ -180,6 +181,7 @@ import {
   ayniOnek,
   MADDE_GIRDI_HATASI,
   MADDE_GIRDI_KALIBI,
+  maddeGirdiHatasi,
   MADDE_NO_AZAMI_KARAKTER,
   maddeAyiklaDetay,
   maddeDizini,
@@ -245,7 +247,7 @@ export const MevzuatAraGirdisi = z
       ),
     mevzuat_no: z
       .string()
-      .regex(NUMARA_KALIBI, "mevzuat_no 1–12 haneli rakam dizisi olmalı (örn. 6098)")
+      .regex(NUMARA_KALIBI, { error: (s) => kanunNosuHatasi("mevzuat_no", s.input) })
       .optional()
       .describe(
         "Mevzuat (kanun) numarası, örn. 6098; aynı numaralı bütün türler gelir. ifade de verilirse yine numara aranır ve bulunan ad ifadeyle karşılaştırılır (uymuyorsa ad ayrıca aranır, uyari=eslesme_belirsiz). Yalnız mevzuat_no verilirse yalnız Bedesten sorgulanır.",
@@ -285,8 +287,9 @@ export const MevzuatAraGirdisi = z
     }
   });
 export type MevzuatAraGirdisi = z.infer<typeof MevzuatAraGirdisi>;
+girdiCevirici(MevzuatAraGirdisi.shape.mevzuat_no.unwrap(), kisaltmadanNo);
 
-const KANUN_NOSU_HATASI = "mevzuat_no 1–12 haneli rakam dizisi ya da tek bir kanunun kısaltması olmalı (örn. 6698, TBK)";
+const KANUN_NOSU_HATASI = `mevzuat_no 1–12 haneli rakam dizisi ya da tek bir kanunun kısaltması olmalı (örn. 6698, TBK); ${KANUN_NOSU_COZUMU}`;
 
 export const MevzuatGetirGirdisi = z
   .strictObject({
@@ -313,7 +316,7 @@ export const MevzuatGetirGirdisi = z
       .string()
       .normalize("NFC") // ayrık yazılmış harf (`C` + U+0327) da `Ç`dir
       .max(MADDE_NO_AZAMI_KARAKTER)
-      .regex(MADDE_GIRDI_KALIBI, { error: MADDE_GIRDI_HATASI, abort: true }) // `abort`: ileti iki kez yazılmasın
+      .regex(MADDE_GIRDI_KALIBI, { error: (s) => maddeGirdiHatasi(s.input), abort: true }) // `abort`: ileti iki kez yazılmasın
       .refine((s) => maddeNoCoz(s) !== null, MADDE_GIRDI_HATASI)
       .optional()
       .describe(
@@ -3088,19 +3091,32 @@ function ozutNotlari({ madde, ekte, ayniAdli }: MaddeSecimi, kunye: MevzuatKunye
   };
 }
 
+const SURE_SONU_PAYI_MS = 500;
+
 /**
  * Bedesten'de olmayan kanun yalnız başka kanunları değiştiriyor olabilir: metni Resmî Gazete'dedir (`dayanak/degisiklik-kanunu.ts`). Açılamadıysa nedeni ve sıradaki adım; arşiv numarayı anmıyorsa boş.
  */
 async function rgdenKanun(ctx: FederasyonBaglami, butce: Butce, gidis: Gidis, g: MevzuatGetirGirdisi, hedef: MevzuatHedefi): Promise<Zarf | string | null> {
   const m = await gecmisModulu();
   const alt = { ...ctx, sonAn: butce.bitis };
-  const b = await m.degisiklikKanunu({
+  let bekleyen: { kaynak: "arsiv" | "resmi_gazete"; islem: string; sebep: Sebep } = { kaynak: "arsiv", islem: "yayim_gunu", sebep: "zaman_asimi" };
+  const arama = m.degisiklikKanunu({
     // `nereden: canli` ve `gerekce` arşiv içeriğini kapatır; yayım gününü bulan dizin okuması yine yapılır.
     ab: arsivAl({ ...ctx, arsiv: ctx.arsiv ?? undefined }),
     kv: ctx.env.KUNYE_KV,
     no: hedef.no,
-    fihrist: async (parametreler) => (await parcalariCalistir(alt, [{ kaynak: "resmi_gazete", islem: "fihrist", parametreler }], butce)).parcalar[0]!,
+    fihrist: async (parametreler) => {
+      bekleyen = { kaynak: "resmi_gazete", islem: "fihrist", sebep: "zaman_asimi" };
+      return (await parcalariCalistir(alt, [{ kaynak: "resmi_gazete", islem: "fihrist", parametreler }], butce)).parcalar[0]!;
+    },
   });
+  arama.catch(() => undefined);
+  // Arşiv okumaları bütçeyi kendileri bilmez. Süre dolunca kısa bir pay daha beklenir: `fihrist` aynı anda `zaman_asimi` alır ve arama kendi sözüyle döner.
+  let pay: ReturnType<typeof setTimeout> | undefined;
+  const sureSonu = butce.doldu.then(() => new Promise<null>((coz) => (pay = setTimeout(() => coz(null), SURE_SONU_PAYI_MS))));
+  const ilk = await Promise.race([arama.then((bulgu) => ({ bulgu })), sureSonu]);
+  clearTimeout(pay);
+  const b = ilk === null ? m.suresindeAcilamadi(hedef.no, bekleyen) : ilk.bulgu;
   if (b === null) return null;
   if (b.tur === "acilamadi") {
     gidis.adim(b.kaynak, b.islem, { tamam: false, sebep: b.sebep });

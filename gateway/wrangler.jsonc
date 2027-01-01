@@ -102,7 +102,7 @@
   // `id` verilmez: wrangler deploy sırasında ad kadar kaynağı kendisi açar (otomatik sağlama).
   "kv_namespaces": [
     { "binding": "OAUTH_KV" }, // OAuth istemcileri, yetkilendirme kodları ve belirteçler
-    { "binding": "KUNYE_KV" } // künye önbelleği
+    { "binding": "KUNYE_KV" } // künye önbelleği; `mevzuat_takip` listesi de buradadır, silmeyin
   ],
   "r2_buckets": [
     // Ham belge arşivi. Kova adı yer tutucudur.

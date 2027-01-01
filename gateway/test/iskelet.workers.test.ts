@@ -920,9 +920,10 @@ describe("kurum kararı araçları", () => {
   test("test_kurum_karari_eslesme_tam_ve_buyuk_kucuk_harf_duyarli", async () => {
     const { oturum } = await oturumAc();
     for (const kurum of ["gi", "gib2", "__proto__", "constructor"]) {
-      const zarf = zarfOku(await aracCagir(oturum, "kurum_karari_ara", { kurum }));
-      expect(zarf.sebep, kurum).toBe("kaynak_aktif_degil");
-      expect(zarf.kapsam_notu, kurum).toBeNull();
+      // Hiç tanınmayan ad kaynak sorunu değil, girdi hatasıdır (2.15).
+      const sonuc = await aracCagir(oturum, "kurum_karari_ara", { kurum });
+      expect(sonuc.isError, kurum).toBe(true);
+      expect(sonuc.content[0].text, kurum).toMatch(/kurum: tanınmayan ad; .*kvkk/);
     }
     // Tur 31: harf farkı ve kenar boşluğu kapalı kaynağı yine bulur.
     for (const kurum of ["GIB", "Gib", "gib ", " gib"]) {
@@ -989,7 +990,7 @@ describe("kurum kararı araçları", () => {
 
     test("test_gecerli_girdi_sinirlarda_kabul_edilir", async () => {
       const sonuc = await kurumKarariAra(
-        { kurum: "k".repeat(64), sorgu: "s".repeat(500), sayfa: 1, sayfa_boyutu: 50, tarih_baslangic: "2024-02-29", tarih_bitis: "2024-12-31" },
+        { kurum: "gib", sorgu: "s".repeat(500), sayfa: 1, sayfa_boyutu: 50, tarih_baslangic: "2024-02-29", tarih_bitis: "2024-12-31" },
         baglam,
       );
       expect(sonuc.isError).toBeUndefined();

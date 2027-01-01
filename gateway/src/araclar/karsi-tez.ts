@@ -7,6 +7,8 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
 import { girdiDogrula, type FederasyonBaglami } from "../federasyon";
+import { girdiCevirici } from "../girdi-donustur";
+import { kanunNosuHatasi, kisaltmadanNo } from "../mevzuat-adi";
 import { karsiTezTara } from "../karsi-tez/yurut";
 import type { AracBaglami } from "./baglam";
 import { MADDE_GIRDI_HATASI, MADDE_GIRDI_KALIBI, MADDE_NO_AZAMI_KARAKTER, maddeNoCoz } from "./madde-ayikla";
@@ -31,7 +33,7 @@ export const KarsiTezGirdisi = z
     maddeler: z
       .array(
         z.strictObject({
-          kanun_no: z.string().regex(/^[0-9]{1,12}$/, "kanun_no 1–12 haneli rakam dizisi olmalı (örn. 6098)"),
+          kanun_no: z.string().regex(/^[0-9]{1,12}$/, { error: (s) => kanunNosuHatasi("kanun_no", s.input) }),
           // Yazılmayan madde boş metin sayılır: hata, ne yazılacağını söyleyen iletiyle gelsin (yayımlanan şemada alan yine zorunludur).
           madde: z.preprocess(
             (v) => v ?? "",
@@ -70,6 +72,7 @@ export const KarsiTezGirdisi = z
     }
   });
 export type KarsiTezGirdisi = z.infer<typeof KarsiTezGirdisi>;
+girdiCevirici(KarsiTezGirdisi.shape.maddeler.unwrap().element.shape.kanun_no, kisaltmadanNo);
 
 export const KARSI_TEZ_TARA_TANIMI = {
   title: "Karşı görüş tara",

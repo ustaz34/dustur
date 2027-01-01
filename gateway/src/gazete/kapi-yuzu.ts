@@ -1,5 +1,6 @@
 // Kapının bildirim Worker'ına açtığı dar girişin biçimi (tasarım 2026-12-27 proje aboneliği §5). Saf tip dosyası: kapı uygular (`gazete-kapisi.ts`), bildirim Worker'ı servis bağıyla çağırır.
 
+import type { Ariza } from "../ariza";
 import type { GazeteKalemi } from "./tipler";
 
 /** Bildirimin günlük payı doldu: kalem okunamadı sayılmaz, sonraki okumaya kalır. */
@@ -23,5 +24,7 @@ export interface KapiYuzu {
   /** `tr://yonetmelik/40863` → düzenlemenin adı. */
   ad(adres: string): Promise<KapiYaniti<{ ad: string | null }>>;
   /** Arşivdeki kanun metni `degistiren` numaralı kanunun değişikliğini taşıyor mu. */
+  /** Kapının arıza kaydı (proje adı taşıyan arıza hariç). Eski kapıda yoktur: çağrı fırlatır. */
+  arizalar?(): Promise<KapiYaniti<Ariza[]>>;
   islendiMi(g: { kanun: string; degistiren: string }): Promise<KapiYaniti<{ islendi: boolean; metin_gunu: string | null }>>;
 }

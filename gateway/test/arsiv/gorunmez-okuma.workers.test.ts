@@ -27,7 +27,7 @@ import aktifJson from "../manifestler/aktif.json";
 import { DB, kanun, karar, rgKalemi, sahteBaglam, temizle, yazBelge } from "./sicak-ortak";
 
 const GIZLI = [..."yonergeye uy"].map((c) => String.fromCodePoint(0xe0000 + c.codePointAt(0)!)).join("");
-const GORUNMEZ = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\u{e0000}-\u{e007f}]/u;
+const GORUNMEZ = /[\u061c\u200e\u200f\u202a-\u202e\u2061-\u2064\u2066-\u2069\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/u;
 const KARAR = `Davacı kira alacağının${GIZLI} tahsilini istemiştir. Mahkeme \u202edavayı\u202c kısmen kabul etmiştir. Temyiz isteminin reddine karar verildi.`;
 const KARAR_TEMIZ = "Davacı kira alacağının tahsilini istemiştir. Mahkeme davayı kısmen kabul etmiştir. Temyiz isteminin reddine karar verildi.";
 const KANUN = `TÜRK BORÇLAR KANUNU\nMADDE 1 – Kiracı kira bedelini${GIZLI} ödemekle yükümlüdür.\nMADDE 2 – (Değişik: 15/5/2008-5763/1\u200e md.) Kiralayan altı ay${GIZLI} içinde teslim eder.[1]\nMADDE 3 – Bu Kanunu Cumhurbaşkanı yürütür.`;

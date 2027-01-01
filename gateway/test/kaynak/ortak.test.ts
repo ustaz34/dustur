@@ -307,6 +307,7 @@ describe("görünmez yönerge karakterleri düz alana girmez", () => {
     ["a \u202e b\u202c", "a b"],
     ["\u2066\u061c\u{e0041}", ""],
     ["hâkim i\u0307şçi kâ\xadğıt a\u0302 x\u200dy", "hâkim i\u0307şçi kâ\xadğıt a\u0302 x\u200dy"],
+    ["a\u{e0100}b\u{e01ef}c\u2061d\u2064e\ufff9f\ufffbg", "abcdefg"], // değişke seçici ekleri, görünmez işleçler, satır arası imleri
   ] as const;
   test.each(GORUNMEZ_VAKALARI)("%j → %j", (girdi, beklenen) => {
     expect(temizMetin(girdi)).toBe(beklenen);

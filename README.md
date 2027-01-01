@@ -13,7 +13,7 @@
 
 **Hukuki görüş değildir:** avukatın yerini tutmaz, içeriğini bir hukukçu onaylamamıştır.
 
-Buradan başlayın: [kurulum](#kendi-cloudflare-hesabında-kur), [Claude Code'a bağlama](#claude-codea-bağla), [araçlar](#araçlar), [kaynakların kullanım koşulları](docs/kaynak-kosullari.md), [yayın notları](docs/yayin-notlari.md).
+Buradan başlayın: [kurulum](#kendi-cloudflare-hesabında-kur), [Claude Code'a bağlama](#claude-codea-bağla), [araçlar](#araçlar), [kaynakların kullanım koşulları](docs/kaynak-kosullari.md), [yayın notları](docs/yayin-notlari.md), [bozulunca ne yapılır](docs/ariza.md).
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
@@ -246,6 +246,8 @@ Programınızın dayandığı hukuk değişince haber size gelsin istiyorsanız 
 
 Bunun için ayrı bir bildirim Worker'ı kurulur (`docs/kurulum.md` A.14); kurulu değilse `proje_takip` bunu söyler, öbür araçlar etkilenmez.
 
+**Arıza haberi:** bozulan kaynak, düşen gece işi, dolan kota ya da yaklaşan bakım günü, sormanız beklenmeden oturum başında ajanınıza söylenir; GitHub işi bağlı projede ayrıca «Düstur sunucusunda arıza» kaydı açılır ve düzelince kapanır.
+
 ## Ücret
 
 - **Ücretsiz plan:** en kısa yol ücretli bir bileşen istemez, ama ücretsiz planda canlı denenmedi. O planda istek başına işlemci süresi 10 ms'dir; uzun karar ve kanun metinlerinde, bir de günlük kaynak denemesinde aşılması beklenir (deneme yarıda kalırsa bazı kaynakların durumu `kaynak_saglik`ta kanıtsız kalır). KV'ye günde 1.000 yazma hakkı vardır; dolunca yanıtlar sürer, önbellek o gün yeni kayıt almaz.
@@ -322,7 +324,7 @@ Birleşmiş Milletler'in iki kaynağı (`untc`, `clout`) yalnız kişisel ve tic
 
 </details>
 
-Ayrıntı ve öteki bilinen sınırlamalar: [`docs/yayin-notlari.md`](docs/yayin-notlari.md). Uyum kataloğunun kapsamı ve bilinen boşlukları: [`docs/uyum-kapsam.md`](docs/uyum-kapsam.md); bakım takvimi: [`docs/uyum-bakim.md`](docs/uyum-bakim.md).
+Ayrıntı ve öteki bilinen sınırlamalar: [`docs/yayin-notlari.md`](docs/yayin-notlari.md). Uyum kataloğunun kapsamı ve bilinen boşlukları: [`docs/uyum-kapsam.md`](docs/uyum-kapsam.md); bakım takvimi: [`docs/uyum-bakim.md`](docs/uyum-bakim.md). Bir şey bozulunca: [`docs/ariza.md`](docs/ariza.md).
 
 ## Ne değildir
 

@@ -126,6 +126,9 @@ const SONDA_MUKERRER = new RegExp(`^${YATAY}+muk(?:errer|\\.)?$`);
  */
 export const MADDE_GIRDI_KALIBI = /^(?:[A-Za-zÇĞİÖŞÜçğıöşü][A-Za-zÇĞİÖŞÜçğıöşü.\s]*)?[0-9]{1,6}(?:[ \t]*[/-][ \t]*[A-Za-zÇĞİÖŞÜçğıöşü]{1,3})?(?:\s+[A-Za-zÇĞİÖŞÜçğıöşü]+\.?)?$/;
 export const MADDE_GIRDI_HATASI = 'madde "5", "53/Ç", "ek 4", "geçici 3" ya da "mükerrer 257" biçiminde olmalı; aralık, liste ve fıkra eki yazılmaz';
+/** `344/1` yazana fıkranın yeri de söylenir. */
+export const maddeGirdiHatasi = (yazilan: unknown): string =>
+  typeof yazilan === "string" && /^\s*[0-9]{1,6}\s*\/\s*[0-9]{1,3}\s*$/.test(yazilan) ? `${MADDE_GIRDI_HATASI}; fıkrayı \`fikra\` alanına yazın (mevzuat_getir, kunye_dogrula)` : MADDE_GIRDI_HATASI;
 
 /** İşlenecek en uzun metin (UTF-16 kod birimi; Python karakter sayar: BMP dışı karakterde TS biraz daha erken keser). Büyük bir kanun metni 1–3 milyon karakterdir. */
 export const MADDE_METIN_AZAMI_KARAKTER = 8_000_000;

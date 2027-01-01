@@ -26,6 +26,19 @@ const YOK_SAKLAMA_SN = 6 * 3600;
 /** `sorgu`yla seçilen maddelerin toplam boyu. */
 const SECIM_AZAMI = 24_000;
 const NOT_AY = 36;
+/** Saklanan eşleme yalnız hızlandırır: KV bu sürede yanıt vermezse yok sayılıp devam edilir. */
+const KV_SINIRI_MS = 2_000;
+
+/** `is` süresinde bitmezse `null`; terk edilen iş arkada biter. */
+async function kisa<T>(is: Promise<T>): Promise<T | null> {
+  let zamanlayici: ReturnType<typeof setTimeout> | undefined;
+  is.catch(() => undefined);
+  try {
+    return await Promise.race([is, new Promise<null>((coz) => (zamanlayici = setTimeout(() => coz(null), KV_SINIRI_MS)))]);
+  } finally {
+    clearTimeout(zamanlayici);
+  }
+}
 
 /** `acilamadi`: arşiv bu kanunu anıyor ama metni bulunamadı. `null`: arşiv numarayı anmıyor. `not`: yanıta yazılacak söz. */
 export type Engel = { kaynak: "arsiv" | "resmi_gazete"; islem: string; sebep: Sebep };
@@ -56,7 +69,7 @@ const yokAnahtari = (no: string): string => `yokd:v1:${no}`;
 
 async function saklananYok(kv: KVNamespace, no: string, gunler: readonly string[]): Promise<string | null> {
   try {
-    const k = JSON.parse((await kv.get(yokAnahtari(no))) ?? "null") as { gunler?: unknown; neden?: unknown } | null;
+    const k = JSON.parse((await kisa(kv.get(yokAnahtari(no)))) ?? "null") as { gunler?: unknown; neden?: unknown } | null;
     return String(k?.gunler) === String(gunler) && typeof k?.neden === "string" ? k.neden : null;
   } catch {
     return null;
@@ -75,9 +88,12 @@ function acilamadi(no: string, neden: string, kabul: string | null, engel: Engel
   return { tur: "acilamadi", ...engel, not: `${no} sayılı Kanun yalnız başka kanunları değiştiriyor olabilir; Resmî Gazete'den açılamadı: ${neden}. resmi_gazete_ara(${aralik}) ile «${no} …» başlıklı kalemi bulun` };
 }
 
+/** Aracın süresi arama bitmeden dolduysa: `engel` o sırada beklenen adımdır. */
+export const suresindeAcilamadi = (no: string, engel: Engel): Bulgu => acilamadi(no, "süresinde yanıt alınamadı", null, engel);
+
 export async function degisiklikKanunu({ ab, kv, no, fihrist }: { ab: ArsivBaglami | null; kv: KVNamespace; no: string; fihrist: Fihrist }): Promise<Bulgu> {
   if (!/^\d+$/.test(no) || Number(no) >= KANUN_NO_SINIRI) return null;
-  const sakli = await kv.get(anahtar(no)).catch(() => null);
+  const sakli = await kisa(kv.get(anahtar(no))).catch(() => null);
   const eslesen = sakli === null ? null : saklananKalem(sakli, no);
   if (eslesen !== null) return bulundu(no, eslesen);
   if (ab === null) return null;
@@ -133,7 +149,7 @@ export async function degisiklikKanunu({ ab, kv, no, fihrist }: { ab: ArsivBagla
     const sayilar = (okunan[0]?.uyarilar ?? []).flatMap((u) => (u.startsWith("mukerrer_sayi_var:") ? [Number(u.slice("mukerrer_sayi_var:".length))] : []));
     if (sonuc === undefined) for (const n of sayilar.slice(0, MUKERRER_FIHRIST_AZAMI)) sonuc = await bul(n);
     if (typeof sonuc === "object") {
-      await kv.put(anahtar(no), JSON.stringify(sonuc)).catch(() => undefined);
+      await kisa(kv.put(anahtar(no), JSON.stringify(sonuc))).catch(() => undefined);
       return bulundu(no, sonuc);
     }
     if (sonuc === "http_404") {
@@ -149,7 +165,7 @@ export async function degisiklikKanunu({ ab, kv, no, fihrist }: { ab: ArsivBagla
   const acilmayan = fihristsiz.length === 0 ? [] : [`${fihristsiz.map(gunKisa).join(", ")} Resmî Gazete fihristine bakılamadı (http_404)`];
   const neden = `${[...bulunamadi, ...acilmayan].join("; ")}${oburGunler([...bakilan, ...fihristsiz])}`;
   if (fihristsiz.length > 0) return bildir(neden, bakilan.length === 0 ? "http_404" : "indeks_yok");
-  await kv.put(yokAnahtari(no), JSON.stringify({ gunler, neden }), { expirationTtl: YOK_SAKLAMA_SN }).catch(() => undefined);
+  await kisa(kv.put(yokAnahtari(no), JSON.stringify({ gunler, neden }), { expirationTtl: YOK_SAKLAMA_SN })).catch(() => undefined);
   return bildir(neden, "indeks_yok");
 
   function oburGunler(sorulan: readonly string[]): string {

@@ -5,13 +5,14 @@
 
 import { WorkerEntrypoint } from "cloudflare:workers";
 
+import { arizalariOku, type Ariza } from "./ariza";
 import type { Env } from "./env";
 import type { ArsivMaddesi, Fihrist, KalemMetni, KapiYaniti, KapiYuzu } from "./gazete/kapi-yuzu";
 import type { GazeteKalemi } from "./gazete/tipler";
 
 type Govde = typeof import("./gazete-kapisi-govde");
 
-/** RPC yüzeyi yalnız aşağıdaki beş yöntemdir: başka kaynak ya da işlem çağrılamaz. İç yardımcılar `#` özeldir. */
+/** RPC yüzeyi yalnız aşağıdaki altı yöntemdir: başka kaynak ya da işlem çağrılamaz. İç yardımcılar `#` özeldir. */
 export class GazeteKapisi extends WorkerEntrypoint<Env> implements KapiYuzu {
   fihrist(g: { gun: string; mukerrer?: number }): Promise<KapiYaniti<Fihrist>> {
     return this.#sor((govde, b) => govde.fihrist(b, g));
@@ -31,6 +32,12 @@ export class GazeteKapisi extends WorkerEntrypoint<Env> implements KapiYuzu {
 
   islendiMi(g: { kanun: string; degistiren: string }): Promise<KapiYaniti<{ islendi: boolean; metin_gunu: string | null }>> {
     return this.#sor((govde, b) => govde.islendiMi(b, g));
+  }
+
+  /** Arıza kaydı; okunamadıysa `tamam: false` (boş liste «arıza yok» demektir). Susan GitHub işi proje satırından çıkar: başka projenin deposuna düşmesin diye verilmez. */
+  async arizalar(): Promise<KapiYaniti<Ariza[]>> {
+    const okuma = await arizalariOku(this.env.KUNYE_KV, Date.now());
+    return okuma === null ? { tamam: false, sebep: "okunamadi" } : { tamam: true, veri: okuma.arizalar.filter((a) => a.kod !== "github_susan") };
   }
 
   /** Beklenmeyen hata dışarı sızmaz: yanıt da günlük de sabittir. */

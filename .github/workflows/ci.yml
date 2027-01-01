@@ -113,7 +113,7 @@ jobs:
       - name: Açık depo denetimi (tools/yayin)
         working-directory: .
         run: |
-          node --test tools/yayin/acik-agac.test.mjs
+          node --test tools/yayin/acik-agac.test.mjs tools/yayin/duman.test.mjs
           node tools/yayin/acik-agac.mjs --kaynak HEAD --hedef "$RUNNER_TEMP/acik-agac" --yasaksiz
 
       # Yayımlanacak paketi kurar (`wrangler deploy --dry-run`, hesapsız): boyu ve açılışta çalışan kodu sınırın altında olmalı (Cloudflare 1 saniyede açılmayan Worker'ı reddeder),

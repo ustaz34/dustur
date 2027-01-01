@@ -4,7 +4,7 @@
 //   "30 0 * * *"  00:30 UTC = 03:30 İstanbul. Gece bakımı, dört BAĞIMSIZ adım: (1) vektörü yarım kalan belgeleri yeniden kuyruğa atar (`arsiv/kuyruk.ts` `geceYenidenKuyrukla`);
 //                 (2) günlük değişiklik takibi: Resmî Gazete fihristi + Bedesten mevzuat türü göstergeleri (`arsiv/takip.ts` `gunlukTakip`);
 //                 (3) kaynak nöbeti: uyum kurallarının dayandığı kanunlar (`uyum/nobet.ts` `kaynakNobeti`);
-//                 (4) soğuk arşivin iki mahkemedeki sınır günü KV'de tazelenir (`karsi-tez/aday.ts` `sonTarihiTazele`). Biri düşerse sonrakiler yine çalışır.
+//                 (4) soğuk arşivin iki mahkemedeki sınır günü KV'de tazelenir (`karsi-tez/aday.ts` `sonTarihiTazele`). Biri düşerse sonrakiler yine çalışır. En sonda `kaynak_saglik`in parça sayımı `is_durumu`na yazılır.
 //   "3,13,23,33,43,53 * * * *"  On dakikada bir: vektörü bekleyen belge varken arşiv kuyruğunu doldurur (`arsiv/kuyruk.ts` `vektorKuyrugunuDoldur`). Dakikaları gece işinin 30'una denk gelmez:
 //                 ikisi aynı anda koşup aynı belgeleri atmasın. En sonda, UTC 19.00–23.59 ve 02.00–04.59 arasında, Resmî Gazete dizininin geriye doldurması (`arsiv/rg-dizini.ts` `rgGeriDoldurmaUyanisi`; `RG_GERI_DOLDURMA_GECELIK` yokken kapalıdır).
 //   "50 2 * * *"  02:50 UTC = 05:50 İstanbul. Doktrin künyeleri (`doktrin/topla.ts` `doktrinDeposunuTazele`): her gece uyanır, bu ayın deposu varsa hemen döner; toplama ayda bir gecedir.
@@ -20,14 +20,18 @@
 // Kanarya turu iki sabit tanı satırı yazar (R3 M-11): `kanarya_turu_basladi` (tur başında) ve `kanarya_turu_bitti` (tur sonunda; süre ve durum sayıları). Cron'da `waitUntil` ömrünün kesilip
 // kesilmediği çevrimdışı doğrulanamadı: günlükte "başladı" var ama "bitti" yoksa tur yarıda kesilmiştir (en kötü durumda kanarya yarım kalır; sonuçlar bekçide saklandığından biten kaynaklar kaybolmaz).
 // İlk canlı cron'dan sonra bu iki satıra ve kaynak başına `kanarya_*` satırlarına bakın (yayın sonrası kontrol listesi). Satırlar yalnız zaman, süre ve sayı taşır: sorgu/gövde/kaynak adı yok.
+// Kanarya turunun ardından günün payı kadar kaynağın BELGE METNİ denenir (`metin-kanaryasi.ts`).
+// Kanarya turunun ve gece adımının sonunda arıza kaydı yenilenir (`ariza-yenile.ts`; istisna fırlatmaz, KV yoksa hiçbir şey yapmaz).
 // Takip, kaynakların manifest durumu `aktif` değilse hiçbir istek yapmadan döner (`resmi_gazete` 2026-12-23'te açıldı; `olculecek` yapılırsa takip yine istek atmaz).
 //
 // `index.ts` bu işleyiciyi Worker'ın varsayılan dışa aktarımına (OAuth sağlayıcısının `fetch`'i yanına) bağlar.
 
+import { arizalariYenile } from "./ariza-yenile";
 import { arsivBaglami, type ArsivBaglami } from "./arsiv/baglam";
 import { hataAdi, isIziYaz, type ZamanliIs } from "./arsiv/is-izi";
 import { geceYenidenKuyrukla, vektorKuyrugunuDoldur } from "./arsiv/kuyruk";
 import { rgGeriDoldurmaUyanisi } from "./arsiv/rg-dizini";
+import { saglikSayiminiYaz } from "./arsiv/saglik";
 import { gunlukTakip } from "./arsiv/takip";
 import { openaireDiliminiTazele } from "./doktrin/openaire-topla";
 import { doktrinDeposunuTazele, type DoktrinOrtami } from "./doktrin/topla";
@@ -99,7 +103,8 @@ async function kanaryaTuru(env: Env, dikis: ZamanlanmisDikisi): Promise<Record<s
   const saat = dikis.saat ?? GERCEK_SAAT;
   const baslangic = saat.simdi();
   tanilamaSatiri({ zaman: istanbulZamani(baslangic), olay: "kanarya_turu_basladi" });
-  const sonuclar = await kanaryaCalistir(env, dikis);
+  const listeler = new Map<string, unknown>();
+  const sonuclar = await kanaryaCalistir(env, { ...dikis, veriGor: (kaynak, veri) => void listeler.set(kaynak, veri) });
   const bitis = saat.simdi();
   const degerler = Object.values(sonuclar);
   const say = (durum: KanaryaSonucu["durum"]): number => degerler.filter((s) => s.durum === durum).length;
@@ -113,6 +118,10 @@ async function kanaryaTuru(env: Env, dikis: ZamanlanmisDikisi): Promise<Record<s
     erisilemedi: say("erisilemedi"),
   });
   await izYaz(env, dikis, "kanarya", null); // yarıda kesilen tur buraya ulaşmaz: izi eski kalır
+  await arizalariYenile(env, dikis); // kanarya haberi metin turunu beklemez; istisna fırlatmaz
+  // Araç modüllerini yükler: yalnız bu turda gerekir. Her gün fırlatan tur izinden anlaşılır.
+  await izli(env, dikis, "metin_turu", "metin_turu_hatasi", async () => (await import("./metin-kanaryasi")).metinTuru(env, dikis, listeler));
+  await arizalariYenile(env, dikis); // istisna fırlatmaz
   return sonuclar;
 }
 
@@ -143,6 +152,14 @@ async function geceAdimi(env: Env, dikis: ZamanlanmisDikisi): Promise<void> {
     }
   }
   await izYaz(env, dikis, "sinir_gunu", sinirNedeni); // iki mahkeme tek iş: biri düşse düşmüştür
+  // Gecenin yazdıklarını sayar. İzi yoktur: düşerse `kaynak_saglik` o anda sayar.
+  try {
+    if ((dikis.arsiv?.env ?? env).ARSIV_SICAK !== undefined) await saglikSayiminiYaz(dikis.arsiv ?? arsivBaglami(env));
+  } catch {
+    hataSatiri("saglik_sayimi_hatasi");
+  }
+  // En sonda: yukarıdaki işlerin sonucunu okur.
+  await arizalariYenile(env, dikis);
 }
 
 /**

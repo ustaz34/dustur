@@ -9,7 +9,7 @@ import { damgalar, kanunuOku, kayitGunu, kayitlariYaz, sadeMetin, type OkunanKan
 import type { FederasyonBaglami } from "../federasyon";
 import { gunMu, istanbulZamani } from "../gun";
 import { sha256Hex } from "../ozet";
-import type { TakipSonucu } from "../tipler";
+import type { Sebep, TakipSonucu } from "../tipler";
 import type { Zarf } from "../zarf";
 import { maddeNoCoz, maddeNoYaz, type MaddeNo } from "./madde-ayikla";
 import type { MevzuatTakipGirdisi } from "./mevzuat-takip";
@@ -20,6 +20,22 @@ export const TAKIP_AZAMI = 100;
 /** Bir çağrıda metni okunan en çok kanun ve okumaların toplam süresi. */
 export const TAKIP_OKUMA_AZAMI = 10;
 const TAKIP_BUTCESI_MS = 15_000;
+/** Bütün çağrının D1 ve KV beklemeleri bu süreyi (ve çağıranın `sonAn`ını) aşmaz; tek bir KV işi de `KV_SINIRI_MS`ten çok beklenmez. */
+const TAKIP_TOPLAM_MS = 45_000;
+const KV_SINIRI_MS = 10_000;
+/** Çağrıdan kalan süre (ms). */
+type Kalan = () => number;
+const SURE_DOLDU = Symbol();
+class SureDoldu extends Error {}
+/** KV işi süresiyle yarışır: dolarsa `SureDoldu`; terk edilen iş arkada biter (yazmanın sonucu bilinmez). */
+async function sureli<T>(kalan: Kalan, is: () => Promise<T>): Promise<T> {
+  const sonuc = await kapi.butceyle<T | typeof SURE_DOLDU>({ kalanMs: kalan }, is, KV_SINIRI_MS, () => SURE_DOLDU);
+  if (sonuc === SURE_DOLDU) throw new SureDoldu();
+  return sonuc;
+}
+/** Süresinde bitmeyen yazma: yapılmış da olabilir, yapılmamış da. */
+const yazmaBelirsiz = (sorgu: Record<string, unknown>, ne: string, simdi: number): Zarf => arsivsizZarf(sorgu, { sebep: "zaman_asimi", not: `${ne} bilinmiyor: yazma süresinde bitmedi; islem:"listele" ile bakın (değişiklik bir dakika kadar geç görünebilir)` }, simdi);
+const LISTE_OKUNAMADI = "takip listesi okunamadı, boş demek değildir; biraz sonra yeniden deneyin";
 const ZARF_PAYI = 4_200;
 /** Yanıtta sayılan en çok bekleyen Resmî Gazete kalemi (gece takibinin listesi 300'e çıkabilir). */
 const BEKLEYEN_AZAMI = 40;
@@ -49,13 +65,13 @@ const anahtarKur = (t: { no: string; madde: string | null }): string => `${kapi.
 const etiket = (t: { no: string; madde: string | null }): string => (t.madde === null ? t.no : `${t.no} m. ${t.madde}`);
 
 /** Kayıt gövdededir, üstveride değil: üstveri HTTP başlığıyla gider, Türkçe harf taşıyamaz. Toplu okuma bir çağrıda en çok 100 anahtar alır. */
-async function takipleriOku(kv: KVNamespace): Promise<{ takipler: Takip[]; bozuk: string[] }> {
+async function takipleriOku(kv: KVNamespace, kalan: Kalan): Promise<{ takipler: Takip[]; bozuk: string[] }> {
   const { TAKIP_KAYDI_ONEKI: onek } = kapi;
-  const adlar = (await kv.list({ prefix: onek })).keys.map((k) => k.name);
+  const adlar = (await sureli(kalan, () => kv.list({ prefix: onek }))).keys.map((k) => k.name);
   const takipler: Takip[] = [];
   const bozuk: string[] = [];
   for (let i = 0; i < adlar.length; i += 100) {
-    for (const [anahtar, deger] of await kv.get<unknown>(adlar.slice(i, i + 100), "json")) {
+    for (const [anahtar, deger] of await sureli(kalan, () => kv.get<unknown>(adlar.slice(i, i + 100), "json"))) {
       const [no, madde] = anahtar.slice(onek.length).split("/", 2) as [string, string];
       const yer = { no, madde: madde === "" ? null : madde };
       const t = kaydiCoz(deger); // boş okunan da: az önce silinmiş olabilir, ama KV yeni kaydı da bir süre boş okuyabilir
@@ -67,13 +83,13 @@ async function takipleriOku(kv: KVNamespace): Promise<{ takipler: Takip[]; bozuk
   return { takipler, bozuk };
 }
 
-async function duranlar(kv: KVNamespace, anahtarlar: readonly string[]): Promise<Set<string>> {
+async function duranlar(kv: KVNamespace, anahtarlar: readonly string[], kalan: Kalan): Promise<Set<string>> {
   const sonuc = new Set<string>();
-  for (let i = 0; i < anahtarlar.length; i += 100) for (const [anahtar, deger] of await kv.get(anahtarlar.slice(i, i + 100), "text")) if (deger !== null) sonuc.add(anahtar);
+  for (let i = 0; i < anahtarlar.length; i += 100) for (const [anahtar, deger] of await sureli(kalan, () => kv.get(anahtarlar.slice(i, i + 100), "text"))) if (deger !== null) sonuc.add(anahtar);
   return sonuc;
 }
 
-const takipYaz = (kv: KVNamespace, { no, madde, ...kayit }: Takip): Promise<void> => kv.put(anahtarKur({ no, madde }), JSON.stringify(kayit));
+const takipYaz = (kv: KVNamespace, { no, madde, ...kayit }: Takip, kalan: Kalan): Promise<void> => sureli(kalan, () => kv.put(anahtarKur({ no, madde }), JSON.stringify(kayit)));
 
 // --- değişikliğin kimliği ----------------------------------------------------------------------------------------------------
 
@@ -356,7 +372,7 @@ async function bak(ab: ArsivBaglami, takipler: readonly Takip[], damga: Awaited<
   return sonuc;
 }
 
-async function degisenleriVer(ab: ArsivBaglami, kv: KVNamespace, takipler: readonly Takip[], bozuk: readonly string[], okundu: boolean, sorgu: Record<string, unknown>, simdi: number): Promise<Zarf> {
+async function degisenleriVer(ab: ArsivBaglami, kv: KVNamespace, takipler: readonly Takip[], bozuk: readonly string[], okundu: boolean, sorgu: Record<string, unknown>, simdi: number, kalanCagri: Kalan): Promise<Zarf> {
   const bugun = istanbulZamani(new Date(simdi)).slice(0, 10);
   const basla = Date.now();
   const kalanMs = (): number => TAKIP_BUTCESI_MS - (Date.now() - basla);
@@ -437,10 +453,13 @@ async function degisenleriVer(ab: ArsivBaglami, kv: KVNamespace, takipler: reado
   if (okundu) {
     const ilerleyen = [...verilen, ...ayni.filter(({ t, sonraki }) => t.bakis !== bugun || t.sha !== sonraki.sha)];
     // Bu arada `cikar` ile silinen takip geri yazılmaz. KV geç yayıldığı için yarış daralır, bütünüyle kapanmaz.
-    const duran = await duranlar(kv, ilerleyen.map(({ t }) => anahtarKur(t))).catch(() => new Set<string>());
-    const yazimlar = await Promise.allSettled(ilerleyen.filter(({ t }) => duran.has(anahtarKur(t))).map(({ sonraki }) => takipYaz(kv, sonraki)));
-    const dusen = ilerleyen.length - yazimlar.filter((y) => y.status === "fulfilled").length;
-    notlar.push(dusen === 0 ? "bakılanlar okundu sayıldı" : `${dusen} takip okundu sayılamadı (kaydı okunamadı, yazılamadı ya da bu arada çıkarıldı): takipte duruyorsa değişiklikleri yeniden gelir`);
+    const duran = await duranlar(kv, ilerleyen.map(({ t }) => anahtarKur(t)), kalanCagri).catch(() => new Set<string>());
+    const yazimlar = await Promise.allSettled(ilerleyen.filter(({ t }) => duran.has(anahtarKur(t))).map(({ sonraki }) => takipYaz(kv, sonraki, kalanCagri)));
+    const belirsizYazim = yazimlar.filter((y) => y.status === "rejected" && y.reason instanceof SureDoldu).length;
+    const dusen = ilerleyen.length - belirsizYazim - yazimlar.filter((y) => y.status === "fulfilled").length;
+    if (belirsizYazim > 0) notlar.push(`${belirsizYazim} takibin okundu kaydı yazıldı mı bilinmiyor (yazma süresinde bitmedi); islem:"listele" ile son_bakis gününe bakın`);
+    if (dusen > 0) notlar.push(`${dusen} takip okundu sayılamadı (kaydı okunamadı, yazılamadı ya da bu arada çıkarıldı): takipte duruyorsa değişiklikleri yeniden gelir`);
+    else if (belirsizYazim === 0) notlar.push("bakılanlar okundu sayıldı");
   } else if (verilen.length > 0) notlar.push("okundu: true verilene kadar aynı değişiklikler yeniden gelir");
 
   const ihtiyat = takip.ihtiyat || belirsiz > 0 || gece.atlananGunler.length > 0 || gece.birakilan > 0 || bekleyenler.length > 0 || sonuc.bakilamayan.length > 0 || eskiGunlu || cizelgeden || verilen.some((d) => d.notsuz);
@@ -473,10 +492,14 @@ export async function mevzuatTakipZarfi(ctx: FederasyonBaglami, g: z.infer<typeo
   const { islem } = g;
   const sorgu = { ...g };
   const kv = ctx.env.KUNYE_KV;
-  const ab = kapi.arsivAl(ctx);
+  const bitis = Date.now() + Math.max(0, Math.min(TAKIP_TOPLAM_MS, (ctx.sonAn ?? Infinity) - simdi));
+  const kalan: Kalan = () => bitis - Date.now();
+  const arsiv = kapi.arsivAl(ctx);
+  // `kalanMs`: `arsivdenOku`nun her okuması çağrıdan kalan süreyi de aşmaz.
+  const ab: ArsivBaglami | null = arsiv === null ? null : { ...arsiv, kalanMs: kalan };
   if (ab === null && islem !== "cikar") return arsivsizZarf(sorgu, ARSIV_KAPALI, simdi);
-  const okunanlar = await takipleriOku(kv).catch(() => null);
-  if (okunanlar === null) return arsivsizZarf(sorgu, { sebep: "baglanti_kesildi", not: "takip listesi okunamadı, boş demek değildir; biraz sonra yeniden deneyin" }, simdi);
+  const okunanlar = await takipleriOku(kv, kalan).catch((e: unknown): Sebep => (e instanceof SureDoldu ? "zaman_asimi" : "baglanti_kesildi"));
+  if (typeof okunanlar === "string") return arsivsizZarf(sorgu, { sebep: okunanlar, not: LISTE_OKUNAMADI }, simdi);
   const { takipler: hepsi, bozuk } = okunanlar;
   const secilen = h === null ? hepsi : hepsi.filter((t) => t.no === h.no && (madde === null || t.madde === madde));
   const GEC = "az önce eklediyseniz bir dakika sonra yeniden sorun"; // KV listesi yeni kaydı geç gösterebilir
@@ -487,15 +510,26 @@ export async function mevzuatTakipZarfi(ctx: FederasyonBaglami, g: z.infer<typeo
   if (secilen.length === 0 && okunamayan.length > 0 && (islem === "degisenler" || islem === "listele")) return arsivsizZarf(sorgu, { sebep: "baglanti_kesildi", not: BOZUK_NOTU(okunamayan) }, simdi);
 
   if (islem === "degisenler") {
-    return secilen.length > 0 ? degisenleriVer(ab!, kv, secilen, okunamayan, g.okundu, sorgu, simdi) : yok(h === null ? `takipte kanun yok; mevzuat_takip(islem:"ekle", mevzuat_no:"4857") ile ekleyin (${GEC})` : `${etiket({ no: h.no, madde })} takipte değil; islem:"ekle" ile ekleyin (${GEC})`);
+    return secilen.length > 0 ? degisenleriVer(ab!, kv, secilen, okunamayan, g.okundu, sorgu, simdi, kalan) : yok(h === null ? `takipte kanun yok; mevzuat_takip(islem:"ekle", mevzuat_no:"4857") ile ekleyin (${GEC})` : `${etiket({ no: h.no, madde })} takipte değil; islem:"ekle" ile ekleyin (${GEC})`);
   }
 
   if (islem === "cikar") {
     const t = { no: h!.no, madde };
     // Liste geç yayılır: anahtarın kendisine de bakılır, görünmese de silinir.
     const vardi = hepsi.some((x) => x.no === t.no && x.madde === madde);
-    const duruyor = vardi || bozuk.includes(etiket(t)) || (await kv.get(anahtarKur(t))) !== null;
-    await kv.delete(anahtarKur(t));
+    let duruyor = vardi || bozuk.includes(etiket(t));
+    try {
+      duruyor ||= (await sureli(kalan, () => kv.get(anahtarKur(t)))) !== null;
+    } catch (e) {
+      if (!(e instanceof SureDoldu)) throw e;
+      return arsivsizZarf(sorgu, { sebep: "zaman_asimi", not: LISTE_OKUNAMADI }, simdi);
+    }
+    try {
+      await sureli(kalan, () => kv.delete(anahtarKur(t)));
+    } catch (e) {
+      if (!(e instanceof SureDoldu)) throw e;
+      return yazmaBelirsiz(sorgu, `${etiket(t)} silindi mi`, simdi);
+    }
     if (!duruyor) return yok(`${etiket({ no: h!.no, madde })} takipte değil${madde === null && secilen.length > 0 ? `; takipteki maddeleri: ${secilen.map((x) => x.madde).join(", ")}` : ""}`);
     return zarfKur({ durum: "sonuc_var", kaynaklarDurumu: [{ kaynak: "arsiv", durum: "tamam", toplam: 1 }], sorgu, notlar: [`${etiket(t)} takipten çıkarıldı`], toplam: 1, sonuclar: [bosSonuc(islem, hepsi.length - (vardi ? 1 : 0), null)], simdi });
   }
@@ -509,7 +543,13 @@ export async function mevzuatTakipZarfi(ctx: FederasyonBaglami, g: z.infer<typeo
     const yer = { no: h!.no, madde };
     const listedeki = hepsi.find((x) => x.no === yer.no && x.madde === madde);
     // Liste geç yayılır: duran kayıt bugünkü metinle ezilirse görülmemiş değişiklik bir daha gelmez.
-    const duranKayit = listedeki ?? kaydiCoz(await kv.get(anahtarKur(yer), "json"));
+    let duranKayit: TakipKaydi | null | undefined = listedeki;
+    try {
+      duranKayit ??= kaydiCoz(await sureli(kalan, () => kv.get(anahtarKur(yer), "json")));
+    } catch (e) {
+      if (!(e instanceof SureDoldu)) throw e;
+      return arsivsizZarf(sorgu, { sebep: "zaman_asimi", not: LISTE_OKUNAMADI }, simdi);
+    }
     if (duranKayit !== null) {
       const var_olan: Takip = { ...duranKayit, ...yer };
       if (listedeki === undefined) toplam++;
@@ -523,7 +563,12 @@ export async function mevzuatTakipZarfi(ctx: FederasyonBaglami, g: z.infer<typeo
       if (k === null) return arsivsizZarf(sorgu, ARSIVDE_YOK(h!.no), simdi);
       if (h!.madde !== null && !k.tarihce.maddeler.some((m) => maddeyeDokunur(m, h!.madde!))) return yok(`madde ${madde}, ${h!.no} sayılı kanunun arşivdeki metninde bulunamadı; takibe alınmadı`);
       const t: Takip = { no: h!.no, madde, kimlik: k.kimlik, ad: k.ad, guncelSeri: k.guncelSeri, eklenme: bugun, bakis: bugun, sha: k.sha, ...(await gorulenKur(k, h!.madde)) };
-      await takipYaz(kv, t);
+      try {
+        await takipYaz(kv, t, kalan);
+      } catch (e) {
+        if (!(e instanceof SureDoldu)) throw e;
+        return yazmaBelirsiz(sorgu, `${etiket(t)} takibe yazıldı mı`, simdi);
+      }
       gosterilen = [t];
       toplam++;
       metinGunu = k.metinGunu;

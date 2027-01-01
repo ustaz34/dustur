@@ -63,7 +63,7 @@ describe("zamanlanmış işler", () => {
   test("on_dakikalik_isin_esigi_36_saat_kalir", () => {
     expect(sor({}, { "is:vektor_doldurma": iz(once(35.9), "Error") })).toEqual({ uyarilar: [], notlar: [], ihtiyat: false });
     expect(sor({}, { "is:vektor_doldurma": iz(once(36.1), "Error") }).uyarilar).toEqual(["arsiv_is_dustu:vektor_doldurma"]);
-    const ilk = (saat: number) => ({ "is:takip": iz(once(1), null, once(saat)), ...Object.fromEntries(["gece_vektor", "nobet", "sinir_gunu", "kanarya", "doktrin", "openaire"].map((ad) => [`is:${ad}`, iz(once(1), null, once(1))])), "is:vektor_doldurma": undefined });
+    const ilk = (saat: number) => ({ "is:takip": iz(once(1), null, once(saat)), ...Object.fromEntries(["gece_vektor", "nobet", "sinir_gunu", "kanarya", "metin_turu", "doktrin", "openaire"].map((ad) => [`is:${ad}`, iz(once(1), null, once(1))])), "is:vektor_doldurma": undefined });
     expect(sor({}, ilk(35)).uyarilar).toEqual([]);
     expect(sor({}, ilk(37)).uyarilar).toEqual(["arsiv_is_dustu:vektor_doldurma"]); // izi hiç yazılmamış
   });
@@ -87,13 +87,20 @@ describe("zamanlanmış işler", () => {
   // Gece turu ortasında kesilirse sonraki işlerin izi hiç yazılmaz: en eski iz 50 saati geçtiyse o işler de koşmuş olmalıydı.
   test("izsiz_gunluk_is_en_eski_ize_gore_degerlendirilir", () => {
     const izsiz = { "is:takip": undefined, "is:nobet": undefined, "is:openaire": undefined };
-    const ilk = (saat: number) => Object.fromEntries(["gece_vektor", "vektor_doldurma", "sinir_gunu", "kanarya", "doktrin"].map((ad) => [`is:${ad}`, iz(once(1), null, once(saat))]));
+    const ilk = (saat: number) => Object.fromEntries(["gece_vektor", "vektor_doldurma", "sinir_gunu", "kanarya", "metin_turu", "doktrin"].map((ad) => [`is:${ad}`, iz(once(1), null, once(saat))]));
     expect(sor({}, { ...ilk(49), ...izsiz })).toEqual({ uyarilar: [], ihtiyat: false, notlar: ["Koştuğu bilinmeyen iş: takip, nobet, openaire."] });
     const o = sor({}, { ...ilk(49), "is:kanarya": iz(once(1), null, once(51)), ...izsiz });
     expect(o.uyarilar).toEqual(["arsiv_is_dustu:takip", "arsiv_is_dustu:nobet"]);
     expect(o.notlar).toEqual(["Hiç bitmeyen iş: takip, nobet.", "Koştuğu bilinmeyen iş: openaire."]); // aylık iş sırasını bekliyor olabilir
     const yeni = Object.fromEntries(Object.keys(ZAMANLI_ISLER).map((ad) => [`is:${ad}`, undefined]));
     expect(sor({}, yeni)).toMatchObject({ uyarilar: [], notlar: [`Koştuğu bilinmeyen iş: ${Object.keys(ZAMANLI_ISLER).join(", ")}.`] });
+  });
+
+  // Yayından sonraki ilk gün izi yoktur, öbür izler eskidir: yersiz uyarı verilmez. İzi yazılınca ömrü 51 saattir.
+  test("yeni_eklenen_metin_turu_izsizken_dusmus_sayilmaz", () => {
+    expect(sor({}, { "is:metin_turu": undefined })).toEqual({ uyarilar: [], ihtiyat: false, notlar: ["Koştuğu bilinmeyen iş: metin_turu."] });
+    expect(sor({}, { "is:metin_turu": iz(null, "Error", once(50.9)) }).uyarilar).toEqual([]);
+    expect(sor({}, { "is:metin_turu": iz(null, "Error", once(51.1)) }).uyarilar).toEqual(["arsiv_is_dustu:metin_turu"]);
   });
 
   test("ayari_yazilmamis_is_dusmus_sayilmaz_eksik_ayar_soylenir", () => {

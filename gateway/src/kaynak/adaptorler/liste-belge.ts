@@ -54,6 +54,8 @@ export type KurumEki = {
   govdeDenetimi?: (govde: string, ardi: string) => readonly string[];
   /** `eksik` için yazısı bol sayfalardaki büyük resme de bakılır: resimde kalan tek bir ad bile önemlidir. Yoksa yalnız az metinli sayfa sayılır (`pdf-resim.ts`). */
   resimHerSayfada?: boolean;
+  /** Liste sayfası → kurumun bilinen yazım yanlışı düzeltilmiş hâli; satırlar ondan okunur. */
+  sayfaDuzelt?: (html: string) => string;
   /** Arama gövdesi → sitenin arama alanları: tek alana sığmayan numara ve tarih için. Manifestin eşlemesine eklenir, aynı alanı yazarsa onun yerine geçer. Yalnız gövdeye bakar: bir alanı taşıyıp taşımadığı, alan çıkarılınca sonucun değişmesinden anlaşılır. */
   aramaAlanlari?: (govde: Record<string, unknown>) => Record<string, string>;
   /** Listesi sayfada değil, sayfanın betiğinin çağırdığı uçta (JSON) olan kurum: `ara` hep oraya gider, `ayar.adres` yalnız okura gösterilir. */
@@ -709,10 +711,11 @@ async function ara(kurum: string, ayar: ListeBelgeAyari, ek: KurumEki, istemci: 
     const { yontem, adres, form } = uc === undefined ? listeIstegi(ayar, arama, y, sayfa) : { yontem: "POST" as const, adres: uc.adres, form: new URLSearchParams(uc.form(arama ?? {}, sayfa)).toString() };
     const kabul = uc === undefined ? KABUL : UC_KABUL;
     const istek = istemci.metinAl(yontem, adres, { islem: "ara", ...(form === null ? { basliklar: kabul } : { govde: form, basliklar: { ...kabul, "content-type": "application/x-www-form-urlencoded" }, yonlendirmeAzami: 0 }), ...yonlendirme(ek) }); // izlenen yönlendirme formu düşürürdü
-    const yanit = await istek.catch((e: unknown) => {
+    const gelen = await istek.catch((e: unknown) => {
       // SPK olmayan yılın sayfasını 200 kodlu `/404.html`e yönlendirir (25 Aralık 2026'da 2031 için görüldü): kaynak bozuk değildir, o sayfa yoktur.
       throw yilli && e instanceof AdaptorHatasi && e.ayrinti === "sahte_basari" ? new AdaptorHatasi("http_404") : e;
     });
+    const yanit = ek.sayfaDuzelt === undefined ? gelen : { ...gelen, metin: ek.sayfaDuzelt(gelen.metin) };
     if (!istenenListe(adres, yanit.sonUrl)) throw new AdaptorHatasi("ayristirma", "arama_yonlendirildi");
     const okunan = uc === undefined ? sayfaOku(kurum, yanit.metin, ayar, yanit.sonUrl, yilli ? y : null, numarasizKalir, ek.satirTarihli !== undefined || sayac !== null) : ucOku(uc, yanit.metin, ayar, arama ?? {});
     const html = sayac === null ? yanit.metin : varlikCoz(yanit.metin);

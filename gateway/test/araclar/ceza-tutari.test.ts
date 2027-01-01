@@ -212,7 +212,7 @@ describe("ceza_tutari: girdi ve tanım", () => {
     expect(redMetni({ kanun_no: "6698", tutar_yili: 2025 })).toContain("tutar:");
     expect(redMetni({ tutar: 0, tutar_yili: 2025 })).toContain("tutar");
     expect(redMetni({ tutar: 1.5, tutar_yili: 2025 })).toContain("tutar");
-    expect(redMetni({ kanun_no: "kvkk" })).toContain("kanun_no");
+    expect(redMetni({ kanun_no: "Borçlar Kanunu" })).toContain("kanun_no");
     expect(redMetni({ kanun_no: "6698", bilinmeyen: 1 })).toContain("bilinmeyen");
   });
 

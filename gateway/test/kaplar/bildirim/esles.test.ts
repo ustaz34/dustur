@@ -512,6 +512,8 @@ describe("aboneligiDenetle", () => {
     ["kurul olmayan ad", { ...TAM, kurullar: ["Sentetik Dernekler Birliği", "Kurul"] }, ["kurullar[0]", "kurullar[1]"], true],
     ["kısa konu", { ...TAM, konular: ["reklam", "veri"] }, ["konular[1]"], true],
     ["boş konu", { ...TAM, konular: [""] }, ["konular[0]"], false],
+    ["tek satırda iki konu", { ...TAM, konular: ["kişisel veriler; mesafeli satış", "kişisel veriler\nmesafeli satış"] }, ["konular[0]", "konular[1]"], true],
+    ["tek satırda iki kurul", { ...TAM, kurullar: ["Rekabet Kurulu; Reklam Kurulu", "Rekabet Kurulu\nReklam Kurulu"] }, ["kurullar[0]", "kurullar[1]"], true],
     ["tek sözcüklü kurul", { ...TAM, kurullar: ["KVKK"] }, ["kurullar[0]"], true],
     ["çok satır", takip(...Array.from({ length: 501 }, () => ({ adres: KVKK }))), ["takip"], false],
   ])("%s", (_, belge, satirlar, semadanGecer) => {
@@ -520,6 +522,10 @@ describe("aboneligiDenetle", () => {
     expect(d.hatalar.map((h) => h.satir)).toEqual(satirlar);
     expect(d.hatalar.every((h) => h.neden.length > 5)).toBe(true);
     expect(semaKabul(belge)).toBe(semadanGecer);
+  });
+
+  test("sonda kalan ayraç geçer", () => {
+    expect(aboneligiDenetle({ ...TAM, konular: ["elektronik ticaret;"], kurullar: ["Rekabet Kurulu; "] }).hatalar).toEqual([]);
   });
 
   test("hata doğrusunu söyler: kanunun adresi, kurulun resmî adı", () => {

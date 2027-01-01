@@ -34,6 +34,7 @@
 // (`rgBolumBaslari`), saklanmaz. Her bölüm okuması fihristi ve kalemi yeniden ister. Arşive yalnız kanonik okuma yazar: bölüm adresi arşivde kimlik değildir.
 // Kalemin PDF'inde gövde resimse (Karar 12142) okunan satırlar yine verilir: `govde_resim_olabilir`, künyede `tamlik: "kismi"` ve resmi_link'e yönlendiren not (`govde-resim.ts`).
 
+import { alanCumlesiEkle } from "../girdi-donustur";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
@@ -97,6 +98,8 @@ export const ResmiGazeteAraGirdisi = z
     }
   });
 export type ResmiGazeteAraGirdisi = z.infer<typeof ResmiGazeteAraGirdisi>;
+const SOZ_YOK = "bu araçta söz araması yok, mevzuat_ara aracını kullanın";
+alanCumlesiEkle(ResmiGazeteAraGirdisi, Object.fromEntries(["sorgu", "metin", "ifade", "query", "q", "konu"].map((ad) => [ad, SOZ_YOK])));
 
 /** `bas`..`bit` (uçlar dahil) gün sayısı; iki tarih de geçerli `YYYY-AA-GG`dir. */
 function gunSayisi(bas: string, bit: string): number {

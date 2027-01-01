@@ -4,7 +4,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWTVerifyG
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { aboneligiDenetle } from "../../../kaplar/bildirim/src/esles";
-import { httpIsle } from "../../../kaplar/bildirim/src/http";
+import { anahtarOnbellegi, httpIsle, type AnahtarOnbellegi } from "../../../kaplar/bildirim/src/http";
 import { GITHUB_KOKENI } from "../../../kaplar/bildirim/src/oidc";
 import { RED, type DefterYuzu, type EsitlemeSonucu, type HaberSayfasi } from "../../../kaplar/bildirim/src/yuz";
 
@@ -79,7 +79,8 @@ async function sor(yol: string, s: Secenek = {}): Promise<{ durum: number; veri:
   const metin = await y.text();
   // Her yanıtta geçerli olan kurallar.
   expect(y.headers.get("content-type")).toMatch(/^application\/json/);
-  expect(y.headers.get("cache-control")).toBe("no-store");
+  // Yalnız başarılı açık anahtar listesi önbelleğe girer.
+  expect(y.headers.get("cache-control")).toBe(yol.split("?")[0] === "/v1/anahtar" && y.status === 200 ? "public, max-age=300" : "no-store");
   expect(y.headers.get("x-content-type-options")).toBe("nosniff");
   expect([...y.headers.keys()].filter((b) => b.startsWith("access-control-"))).toEqual([]);
   return { durum: y.status, veri: JSON.parse(metin), metin, basliklar: y.headers };
@@ -150,6 +151,25 @@ describe("kimlik", () => {
     await sor("/v1/haberler", { d: defter({ haberler: () => Promise.reject(new Error(`Bearer ${b} ornek/magaza`)) }) });
     const hepsi = yazilan.join("\n");
     for (const s of ["Bearer", b.slice(0, 12), "ornek/magaza", DEPO, "magaza-uygulamasi"]) expect(hepsi).not.toContain(s);
+  });
+});
+
+describe("GET /v1/haberler: sunucu arızaları", () => {
+  const ariza = { kod: "kaynak", ne: "aym kaynağı çalışmıyor", ne_yapmali: "Bakın.", ilk_gun: "2027-01-12", tur: "ariza" as const };
+  const al = async (arizalar?: () => Promise<typeof ariza[] | null>) => {
+    const basliklar = { authorization: `Bearer ${await belge()}` };
+    const y = await httpIsle(new Request(KOK + "/v1/haberler", { headers: basliklar }), { defter: defter(), hedefKitle: KOK, anahtarlar, an: AN, ...(arizalar === undefined ? {} : { arizalar }) });
+    expect(y.status).toBe(200);
+    return ((await y.json()) as { durum: Record<string, unknown> }).durum;
+  };
+
+  test("kapının arızaları duruma eklenir; boş liste de gider", async () => {
+    expect((await al(async () => [ariza])).sunucu_arizalari).toEqual([ariza]);
+    expect((await al(async () => [])).sunucu_arizalari).toEqual([]);
+  });
+
+  test("okunamazsa, fırlatırsa (eski kapı) ya da hiç yoksa alan yoktur", async () => {
+    for (const arizalar of [undefined, async () => null, () => Promise.reject(new TypeError("yöntem yok"))]) expect(await al(arizalar)).not.toHaveProperty("sunucu_arizalari");
   });
 });
 
@@ -314,4 +334,53 @@ test("beklenmeyen hata 500: ileti ve yığın ne yanıtta ne günlükte", async 
   }
   expect(yazilan).toHaveLength(4);
   expect(yazilan.join()).not.toMatch(/gizli|SELECT| at /);
+});
+
+describe("GET /v1/anahtar önbelleği", () => {
+  const sayanDefter = (sayac: { n: number }, oku: () => Promise<{ acik: string; bitis: string | null }[]> = async () => [{ acik: "whpk_b3JuZWs=", bitis: null }]) => defter({ anahtarlar: () => (sayac.n++, oku()) });
+  const al = (d: DefterYuzu, onbellek: AnahtarOnbellegi, an = AN) => httpIsle(new Request(KOK + "/v1/anahtar"), { defter: d, hedefKitle: KOK, anahtarlar, an, onbellek });
+  const sonra = (sn: number) => new Date(AN.getTime() + sn * 1_000);
+
+  test("5 dakika boyunca defter bir kez okunur, sonra yenilenir", async () => {
+    const sayac = { n: 0 };
+    const d = sayanDefter(sayac);
+    const onbellek = anahtarOnbellegi();
+    const metinler: string[] = [];
+    for (const sn of [0, 1, 299]) {
+      const y = await al(d, onbellek, sonra(sn));
+      expect([y.status, y.headers.get("cache-control")]).toEqual([200, "public, max-age=300"]);
+      metinler.push(await y.text());
+    }
+    expect(new Set(metinler).size).toBe(1);
+    expect(sayac.n).toBe(1);
+    await al(d, onbellek, sonra(300));
+    expect(sayac.n).toBe(2);
+  });
+
+  test("süren okuma asılıyken ikinci istek kendi okumasıyla yanıt alır", async () => {
+    const sayac = { n: 0 };
+    const d = sayanDefter(sayac, async () => (sayac.n === 1 ? new Promise<never>(() => {}) : [{ acik: "whpk_b3JuZWs=", bitis: null }]));
+    const onbellek = anahtarOnbellegi();
+    void al(d, onbellek);
+    const ikinci = await Promise.race([al(d, onbellek), new Promise<null>((c) => setTimeout(() => c(null), 2_000))]);
+    expect(ikinci?.status).toBe(200);
+    expect(sayac.n).toBe(2);
+    expect((await al(d, onbellek)).status).toBe(200); // ikinci okumanın kaydı
+    expect(sayac.n).toBe(2);
+  });
+
+  test("hata önbelleğe girmez", async () => {
+    const sayac = { n: 0 };
+    let bozuk = true;
+    const d = sayanDefter(sayac, async () => {
+      if (bozuk) throw new Error("defter yok");
+      return [{ acik: "whpk_b3JuZWs=", bitis: null }];
+    });
+    const onbellek = anahtarOnbellegi();
+    const y = await al(d, onbellek);
+    expect([y.status, y.headers.get("cache-control")]).toEqual([500, "no-store"]);
+    bozuk = false;
+    expect((await al(d, onbellek)).status).toBe(200);
+    expect(sayac.n).toBe(2);
+  });
 });

@@ -85,7 +85,7 @@ import { cagriAnahtari } from "./cagri-anahtari";
 import { daireCoz, esasNormal, GENEL_KURUL_ESAS_KALIBI, genelKurulMu, yargitayAlani } from "./daire-normal";
 import { tokenTahmini } from "./derinlik";
 import type { Env } from "./env";
-import { dogruAlanAdi, turDonustur } from "./girdi-donustur";
+import { alanCumlesi, alanCumlesiEkle, dogruAlanAdi, sade, tanimi, turDonustur } from "./girdi-donustur";
 import { GirdiHatasi } from "./girdi-hatasi";
 import { belgeTamligi, GOVDE_RESIM_NOTU, GOVDE_RESIM_UYARISI, govdeEksikMi, resimdenMi, sunulanKunye } from "./govde-resim";
 import { metniSadelestir } from "./karar-metni";
@@ -224,7 +224,7 @@ const bosDegil = (s: string): boolean => s.trim() !== "";
 export function numaraSemasi(ad: string) {
   return z
     .string()
-    .regex(NUMARA_KALIBI, `${ad} "YYYY/N" biçiminde olmalı (örn. 2026/6327)`)
+    .regex(NUMARA_KALIBI, { error: `${ad} "YYYY/N" biçiminde olmalı (örn. 2026/6327)`, abort: true }) // `abort`: biçim tutmayana ikinci cümle yazılmaz
     .refine((s) => Number(s.slice(5)) >= 1, `${ad}: sıra numarası 1 ya da daha büyük olmalı`);
 }
 
@@ -235,8 +235,8 @@ const yalnizAihm = (g: { mahkeme_duzeyi?: readonly string[] | undefined; bedeste
 export function esasSemasi(aihm = true) {
   return z
     .string()
-    .regex(new RegExp(`${NUMARA_KALIBI.source}|${GENEL_KURUL_ESAS_KALIBI.source}${aihm ? `|${BASVURU_KALIBI.source}` : ""}`), ESAS_BICIMI)
-    .refine((s) => (aihm && BASVURU_KALIBI.test(s) && !NUMARA_KALIBI.test(s)) || Number(GENEL_KURUL_ESAS_KALIBI.exec(s)?.[2] ?? s.slice(5)) >= 1, "esas_no: sıra numarası 1 ya da daha büyük olmalı");
+    .regex(new RegExp(`${NUMARA_KALIBI.source}|${GENEL_KURUL_ESAS_KALIBI.source}${aihm ? `|${BASVURU_KALIBI.source}` : ""}`), { error: ESAS_BICIMI, abort: true })
+    .refine((s) => (aihm && BASVURU_KALIBI.test(s) && !NUMARA_KALIBI.test(s)) || Number(GENEL_KURUL_ESAS_KALIBI.exec(s)?.[2] ?? s.slice(5)) >= 1, "sıra numarası 1 ya da daha büyük olmalı");
 }
 
 function adSemasi(ad: string, azami: number) {
@@ -292,6 +292,8 @@ export const KararAraGirdisi = z
     }
   });
 export type KararAraGirdisi = z.infer<typeof KararAraGirdisi>;
+// `mahkeme` yazan üst mahkeme adını `daire`ye koymasın: kaynakta o adda birim yoktur.
+alanCumlesiEkle(KararAraGirdisi, { mahkeme: 'Yargıtay ya da Danıştay için mahkeme_duzeyi: ["yuksek_yargi"] ve alan (["hukuk","ceza"] ya da ["idare"]); daire yalnız daire ya da kurul adıdır' });
 
 /**
  * `karar_getir` girdisi: `kimlik` ya da `tr_uri` (en az biri). İkisi de verilirse `kimlik` önceliklidir; `tr_uri` yine de geçerli olmalıdır. Arşivde kimliğin künyesi bilinmiyorsa kopya `tr_uri` ile bulunur
@@ -322,19 +324,49 @@ function bilinmeyenAlanlar(anahtarlar: readonly unknown[]): string {
 }
 
 /** Geçersiz seçenekte yazılan geçerli değer sayısı; fazlası toplam olarak söylenir. */
-const SECENEK_AZAMI = 12;
+const SECENEK_AZAMI = 25;
+/** «Listede yok» değeri kesilse de yazılır: listede olmayanı arayan ajanın doğru yanıtı odur. */
+const SON_CARE = "listede_yok";
 function secenekler(degerler: readonly unknown[]): string {
-  const ilk = degerler.slice(0, SECENEK_AZAMI).map(String).join(", ");
-  return degerler.length > SECENEK_AZAMI ? `${ilk}, … toplam ${degerler.length}` : ilk;
+  const adlar = degerler.map(String);
+  const ilk = adlar.slice(0, SECENEK_AZAMI).join(", ");
+  if (adlar.length <= SECENEK_AZAMI) return ilk;
+  return adlar.indexOf(SON_CARE) >= SECENEK_AZAMI ? `${ilk}, … ${SON_CARE} (toplam ${adlar.length})` : `${ilk}, … toplam ${adlar.length}`;
+}
+
+/** Dizi bekleyen alana dizi olmayan değer: doğru biçim ve (öğe seçmeli ise) geçerli değerler. Değer yansıtılmaz. */
+export function diziSorunu(sema: unknown, yol: readonly PropertyKey[]): string {
+  // `dizi ya da "bilinmiyor"` alanında anlatılan dizi seçeneğidir.
+  const dizili = (x: unknown): unknown => {
+    const s = sade(x);
+    return tanimi(s)?.type === "union" ? sade(tanimi(s)!.options?.find((o) => tanimi(sade(o))?.type === "array")) : s;
+  };
+  let s = dizili(sema);
+  for (const p of yol) {
+    const def = tanimi(s);
+    s = dizili(def?.type === "array" ? def.element : def?.shape?.[String(p)]);
+  }
+  const oge = tanimi(sade(tanimi(s)?.element));
+  const ad = yol.length > 0 ? yol.join(".") : "girdi";
+  if (oge?.type === "enum") {
+    const degerler = Object.values(oge.entries ?? {});
+    return `${ad}: dizi olarak yazılmalı, örn. ["${String(degerler[0])}"]; yazılabilecekler: ${secenekler(degerler)}`;
+  }
+  return oge?.type === "string" ? `${ad}: dizi olarak yazılmalı, örn. ["…"]; her değer ayrı öğedir` : `${ad}: dizi olarak yazılmalı (köşeli ayraç içinde)`;
 }
 
 /** Bilinmeyen alanlardan bu araçta başka adla bulunanlar: `tarih_bas → tarih_baslangic`. */
 function adOnerisi(sema: unknown, anahtarlar: readonly unknown[]): string {
-  const oneriler = anahtarlar.slice(0, BILINMEYEN_ALAN_AZAMI).flatMap((a) => {
-    const dogru = dogruAlanAdi(sema, String(a));
-    return dogru === null ? [] : [`${String(a)} → ${dogru}`];
+  const ilk = anahtarlar.slice(0, BILINMEYEN_ALAN_AZAMI).map(String);
+  const oneriler = ilk.flatMap((a) => {
+    const dogru = dogruAlanAdi(sema, a);
+    return dogru === null ? [] : [`${a} → ${dogru}`];
   });
-  return oneriler.length === 0 ? "" : ` — bunun yerine: ${oneriler.join(", ")}`;
+  const cumleler = ilk.flatMap((a) => {
+    const cumle = alanCumlesi(sema, a);
+    return cumle === null ? [] : [`${a}: ${cumle}`];
+  });
+  return (oneriler.length === 0 ? "" : ` — bunun yerine: ${oneriler.join(", ")}`) + (cumleler.length === 0 ? "" : ` — ${cumleler.join("; ")}`);
 }
 
 function sorunMetni(sorun: z.core.$ZodIssue, sema: unknown): string {
@@ -352,8 +384,8 @@ function sorunMetni(sorun: z.core.$ZodIssue, sema: unknown): string {
     case "invalid_value":
       return `${yol}: geçersiz değer${Array.isArray(ek.values) ? `; yazılabilecekler: ${secenekler(ek.values)}` : ""}`;
     default:
-      // `custom` ve `invalid_format` iletileri şemada Türkçe yazıldı.
-      return `${yol}: ${sorun.message}`;
+      // `custom` ve `invalid_format` iletileri şemada Türkçe yazıldı. Alan adıyla başlayana ad yeniden eklenmez.
+      return sorun.message.startsWith(`${yol}: `) ? sorun.message : `${yol}: ${sorun.message}`;
   }
 }
 
@@ -361,7 +393,11 @@ function sorunMetni(sorun: z.core.$ZodIssue, sema: unknown): string {
 export function girdiDogrula<T extends z.ZodType>(sema: T, ham: unknown, alanSozu: (alan: string) => string | null = () => null): z.infer<T> {
   const sonuc = sema.safeParse(turDonustur(sema, ham));
   if (sonuc.success) return sonuc.data as z.infer<T>;
-  throw new GirdiHatasi(sonuc.error.issues.map((s) => (s.path.length === 1 ? alanSozu(String(s.path[0])) : null) ?? sorunMetni(s, sema)));
+  // Dizi yerine metin yazılınca zod aynı alana uzunluk sorunu da ekler («en çok 6 karakter»): o alanda yalnız biçim söylenir.
+  const diziDegil = (s: z.core.$ZodIssue): boolean => s.code === "invalid_type" && s.expected === "array";
+  const bozukDiziler = new Set(sonuc.error.issues.filter(diziDegil).map((s) => s.path.join(".")));
+  const sorunlar = sonuc.error.issues.filter((s) => diziDegil(s) || !bozukDiziler.has(s.path.join(".")));
+  throw new GirdiHatasi(sorunlar.map((s) => (s.path.length === 1 ? alanSozu(String(s.path[0])) : null) ?? (diziDegil(s) ? diziSorunu(sema, s.path) : sorunMetni(s, sema))));
 }
 
 // --- yardımcılar -----------------------------------------------------------------------------------------------------------

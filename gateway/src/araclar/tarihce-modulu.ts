@@ -2,6 +2,6 @@
 export { kur } from "../dayanak/tarihce-kopru";
 export { kanunuOku } from "../dayanak/tarihce-oku";
 export { alintiTazeligi } from "./alinti-tazeligi";
-export { degisiklikKanunu, degisiklikMetni, gecisNotu } from "../dayanak/degisiklik-kanunu";
+export { degisiklikKanunu, degisiklikMetni, gecisNotu, suresindeAcilamadi } from "../dayanak/degisiklik-kanunu";
 export { mevzuatTakipZarfi, takipDurumuOku } from "./mevzuat-takip-govde";
 export { mevzuatTarihceZarfi } from "./tarihce-govde";

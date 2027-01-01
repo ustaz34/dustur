@@ -12,6 +12,8 @@ import type { Sebep } from "./tipler";
  */
 export const BEKCI_RETLERI = ["jeton_yok", "kuyruk_dolu", "istek_payi"] as const;
 export type BekciReddi = (typeof BEKCI_RETLERI)[number];
+/** Açık devreden, istek gönderilmeden dönen sonucun ayrıntısı; yalnız isteyen çağrıya yazılır (`CagriIstegi.devre_isareti`: belge metni kanaryası). */
+export const DEVREDEN_DONDU = "devre_acik";
 /** Jeton isteyen iş bundan geç başlayacaksa sırada bekletilmez: aracın bütçesi 50 sn'dir (`ARAC_BUTCESI_MS`), çağıran sonucu beklemeden giderdi ve istek jetonu boşa harcardı. */
 export const BEKLEME_AZAMI_MS = 45_000;
 
@@ -50,9 +52,12 @@ export const KISA_BEKLEME_MS = 8_000;
 /** Kaynak yanıt veremiyor mu: istek zaman aşımına uğradı ya da kaynak kendi arızasını bildirdi. İkisi de devreyi açmaz; aynı kaynağa hemen yeniden sormak yalnız bekletir. */
 export const yanitsizMi = (sonuc: CagriDurumu): boolean => !sonuc.tamam && (sonuc.sebep === "zaman_asimi" || sonuc.ayrinti === KAYNAK_ARIZASI);
 
+/** Bekçiye ulaşılamadı ya da bekçinin içinde hata oldu. Kaynak adı taşımaz (hangisi olduğu `ayrinti.<kaynak>` notundadır): birkaç kaynak düşse de zarfa bir kez yazılır. */
+const KAPI_GECICI_NOTU = "kapının geçici iç hatası, kaynakla ilgili değil; biraz sonra yeniden deneyin";
 /** Kaynağın kendi arızasının ve kısa bekleyişin sözü, öbür sonuçlarda `null`: ajan bunları kendi sorgusunun ya da kapının hatası, «kayıt yok» ya da kaynağın son sözü sanmasın. */
 export const YOKLUK_DEGIL = "kaydın olmadığını göstermez, biraz sonra yeniden deneyin";
 export function yanitsizlikNotu(kaynak: string, { ayrinti }: CagriDurumu): string | null {
+  if (ayrinti === "bekci_rpc" || ayrinti === "bekci_ic_hata") return KAPI_GECICI_NOTU;
   if (ayrinti === KAYNAK_ARIZASI) return `${kaynak}: kaynağın kendi sunucusu hata veriyor, sizin sorgunuzla ilgisi yok; ${YOKLUK_DEGIL}`;
   if (ayrinti === KISA_BEKLENDI) return `${kaynak}: az önce yanıt vermedi, en çok ${KISA_BEKLEME_MS / 1000} saniye beklendi; ${YOKLUK_DEGIL}`;
   return null;

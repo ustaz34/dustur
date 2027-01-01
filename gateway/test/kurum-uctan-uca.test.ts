@@ -194,18 +194,24 @@ describe("eksik satır notu", () => {
   const bozukSpk = (yil: number): string => sayfasi("spk").replaceAll("2026/9", `${yil}/9`).replace("2026-91.pdf", "2026-91.docx");
 
   test("spk: adres açılabilir; yılı dönen bültenindir, sayfası istenen sayfadır", async () => {
-    const KOK = (yil: number): string => `https://spk.gov.tr/spk-bultenleri/${yil}-yili-spk-bultenleri`;
-    for (const [g, yil, adres] of [
-      [{}, 2026, KOK(2026)],
-      [{ sayfa: 2 }, 2026, `${KOK(2026)}?s=2`],
-      [{ tarih_bitis: "2025-12-31" }, 2025, KOK(2025)],
-      [{ sorgu: "2026/92" }, 2026, KOK(2026)],
-      [{ sorgu: "2025/92" }, 2025, KOK(2025)],
-      [{ sorgu: "örnek konu" }, 2026, KOK(2026)],
-    ] as const) {
-      const z = zarfOku(await kurumKarariAra({ kurum: "spk", ...g }, duzen(() => html(bozukSpk(yil))).baglam));
-      expect(z.sorgu_yorumu.notlar, JSON.stringify(g)).toContain(`spk: bu sayfada 2 satır var, 1'i okunamadı; resmî sayfaya bakın: ${adres}`);
-      expect(notlar(z), JSON.stringify(g)).not.toContain("{");
+    // Yıl yazılmayan sorguda liste içinde bulunulan yılındır: saat sabit.
+    const geri = saatKaynaginiAyarla(() => new Date("2026-12-25T09:00:00Z"));
+    try {
+      const KOK = (yil: number): string => `https://spk.gov.tr/spk-bultenleri/${yil}-yili-spk-bultenleri`;
+      for (const [g, yil, adres] of [
+        [{}, 2026, KOK(2026)],
+        [{ sayfa: 2 }, 2026, `${KOK(2026)}?s=2`],
+        [{ tarih_bitis: "2025-12-31" }, 2025, KOK(2025)],
+        [{ sorgu: "2026/92" }, 2026, KOK(2026)],
+        [{ sorgu: "2025/92" }, 2025, KOK(2025)],
+        [{ sorgu: "örnek konu" }, 2026, KOK(2026)],
+      ] as const) {
+        const z = zarfOku(await kurumKarariAra({ kurum: "spk", ...g }, duzen(() => html(bozukSpk(yil))).baglam));
+        expect(z.sorgu_yorumu.notlar, JSON.stringify(g)).toContain(`spk: bu sayfada 2 satır var, 1'i okunamadı; resmî sayfaya bakın: ${adres}`);
+        expect(notlar(z), JSON.stringify(g)).not.toContain("{");
+      }
+    } finally {
+      geri();
     }
   });
 

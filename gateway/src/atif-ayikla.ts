@@ -72,10 +72,13 @@
 
 import { z } from "zod";
 
-import { MADDE_GIRDI_HATASI, MADDE_GIRDI_KALIBI, MADDE_NO_AZAMI_KARAKTER, maddeNoCoz, maddeNoYaz } from "./araclar/madde-ayikla";
+import { MADDE_GIRDI_HATASI, MADDE_GIRDI_KALIBI, maddeGirdiHatasi, MADDE_NO_AZAMI_KARAKTER, maddeNoCoz, maddeNoYaz } from "./araclar/madde-ayikla";
+import { daireCoz, genelKurulEsasi } from "./daire-normal";
+import { kanunNosuHatasi } from "./mevzuat-adi";
 import { KANUN_ADLARI, type KanunAdi } from "./kanun-adlari";
 import { Tarih } from "./tipler";
 import { katla, slug } from "./tr-uri";
+import { trKucuk } from "./turkce";
 
 export const ATIF_METIN_AZAMI = 200_000;
 export const AYIKLANAN_ATIF_AZAMI = 100;
@@ -126,13 +129,13 @@ export const KanunAtfi = z.strictObject({
   tur: z.literal("kanun"),
   no: z
     .string()
-    .regex(/^[0-9]{1,12}$/, "no 1–12 haneli rakam dizisi olmalı (örn. 6698)")
+    .regex(/^[0-9]{1,12}$/, { error: (s) => kanunNosuHatasi("no", s.input) })
     .describe("Kanun numarası, örn. 6698."),
   madde: z
     .string()
     .normalize("NFC") // ayrık yazılmış "53/Ç" (C + U+0327) da kabul edilir
     .max(MADDE_NO_AZAMI_KARAKTER)
-    .regex(MADDE_GIRDI_KALIBI, { error: MADDE_GIRDI_HATASI, abort: true }) // `abort`: ileti iki kez yazılmasın
+    .regex(MADDE_GIRDI_KALIBI, { error: (s) => maddeGirdiHatasi(s.input), abort: true }) // `abort`: ileti iki kez yazılmasın
     .refine((s) => maddeNoCoz(s) !== null, MADDE_GIRDI_HATASI)
     .describe('Madde numarası: "5", "5/A", "53/Ç"; ek, geçici, muvakkat ve mükerrer madde önekiyle: "ek 4", "geçici 3", "mükerrer 257". Önekli maddeyi düz numarayla sormayın, o başka bir maddedir.'),
   fikra: z.number().int().min(1).max(99).optional().describe("Fıkra numarası. Fıkraları numaralı maddede varlığı denetlenir (yoksa kunye_uyusmaz); numarasız maddede (ör. 6098) kunye_eslesir \"bilinmiyor\" olur. Fıkranın ne dediği denetlenmez."),
@@ -1654,7 +1657,15 @@ type MaddeOgesi = {
   bolu: boolean;
   tireli: boolean;
   bentli: boolean;
+  /** Bu maddeden "-" ya da "ila" ile başlayan aralığın sonu; ikinci uç madde olarak okunamadıysa ("344 ila m. 347") yalnız sayısı. */
+  aralikSonu?: MaddeOgesi | number;
 };
+
+/** İkinci ucun ardında kişi ya da ölçü sözü: «10-15 işçi», «10 ila 50 bin lira» madde aralığı diye bildirilmez. */
+const ARALIK_OLCUSU = /^[^\S\n]{0,2}(?:(?:isci|kisi|calisan|personel)\p{L}{0,8}|(?:bin|milyon|milyar|tl|lira|gun|gunluk|ay|aylik|yil|yillik|hafta|saat|adet|nusha|metre|m2|puan|taksit|yas)(?!\p{L}))/u;
+
+/** «344 ila m. 347»: ikinci uç kendi madde işaretiyle. Katlanmış metinde. */
+const ISARETLI_UC = /^(?:m\.|md\.|madde)[^\S\n]{0,3}(\d{1,4})(?![\p{L}\p{N}./])/u;
 /**
  * Bir madde anışı: "17, 18 ve 21. maddeleri" (`isaretli: false`) ya da "m. 347 ve 350", "madde 5" (`isaretli: true`). `son` fıkra ve bent kuyruğunu da içerir. `dusen`: listenin sonunda, madde
  * olduğu kesin olmayan sayı ("m. 18 ve 30 işçi"). `supheli`: sayı bir birimin de olabilir ("madde 5 yıl"). İkisi de atıf üretmez, sayılır. `numarali`: önünde satır içi listenin numarası var ("10- 13. maddesi").
@@ -2187,8 +2198,12 @@ function maddeListesiOku(m: Metin, i: number, kapali: boolean, sinir = Number.PO
     const a = burada(AYRAC, m.t, son);
     if (a === null || son + a[0].length >= sinir) break;
     const s = maddeOgesiOku(m, son + a[0].length);
-    if (s === null) break;
     const onceki = ogeler[ogeler.length - 1]!;
+    if (s === null) {
+      const uc = a[1] === undefined || onceki.bolu ? null : ISARETLI_UC.exec(m.t.slice(son + a[0].length, son + a[0].length + 16));
+      if (uc !== null && !ARALIK_OLCUSU.test(m.t.slice(son + a[0].length + uc[0].length, son + a[0].length + uc[0].length + 20))) onceki.aralikSonu = Number(uc[1]);
+      break;
+    }
     const numara = kapali ? null : (ayracliNumara(m, s) ?? tireliNumara(m, s));
     if (numara === "liste") break;
     if (numara === "belirsiz") return { ogeler, son, dusen: s };
@@ -2216,6 +2231,7 @@ function maddeListesiOku(m: Metin, i: number, kapali: boolean, sinir = Number.PO
       if (s.sayi >= 1900 || (soz !== null && !kuskulu) || (!s.bolu && MIKTAR.test(ardi))) break;
       if (!s.bolu && !/^[-–]$|ila/.test(a[0]) && (ESIK.test(ardi) || SINIR.test(ardi) || tirnakliKalem(m, onceki, s) || (!MADDE_GIBI_BITIS.test(ardi) && !(s.onek === "" ? duzSozdenOnceMadde(m, onceki, s, ardi, a[0]) : SAYILMAYAN.test(ardi))))) return { ogeler, son, dusen: s };
     }
+    if (a[1] !== undefined && !onceki.bolu && !ARALIK_OLCUSU.test(m.t.slice(s.son, s.son + 20))) onceki.aralikSonu = s;
     if (ogeler.length === LISTE_AZAMI) ogeler.pop();
     ogeler.push(s);
     son = s.son;
@@ -2931,18 +2947,27 @@ function tabloMaddeleri(m: Metin, capalar: readonly KanunCapasi[], bolumKanunu: 
 /** Belgenin kendi maddelerinin sırası süren dizisi. `kanun`: maddeler bu kanundan alıntılanmış da olabilir ("TBK hükümleri⏎Madde 49. …", "m. 49 – Haksız fiil (TBK)"): bağlanmaz, sayılır. */
 type KendiDizi = { uyeler: MaddeIfadesi[]; kanun: KanunCapasi | null };
 
+/** Metinde "-" ya da "ila" ile yazılan madde aralığı: yalnız uçları atıftır. */
+export type MaddeAraligi = { no: string; bas: string; son: string };
+const ARALIK_AZAMI = 10;
+
 /** Kanun atıfları ve atfa çevrilemeyen madde anışlarının (kanun adı + madde) sayısı: kanununun numarası çözülemeyen, ayıklanmayan türden ya da kanununa bağlanamayan madde. */
-function kanunAdaylari(metin: Metin): { adaylar: Aday[]; cozulemeyen: number } {
+function kanunAdaylari(metin: Metin): { adaylar: Aday[]; cozulemeyen: number; araliklar: MaddeAraligi[]; kesilenAralik: number } {
   const capalar = kanunCapalariniBul(metin);
   const m: Metin = { ...metin, numaralar: satirNumaralari(metin, capalar) };
   const adaylar: Aday[] = [];
   const cozulemeyen = new Set<string>();
-  if (capalar.length === 0) return { adaylar, cozulemeyen: 0 };
+  const araliklar = new Map<string, MaddeAraligi>();
+  if (capalar.length === 0) return { adaylar, cozulemeyen: 0, araliklar: [], kesilenAralik: 0 };
   /** `zincir`: ifade kanuna bir önceki maddenin devamı olarak bağlandı. İfadenin ilk maddesinden sonrakiler her zaman devamdır. */
   const yaz = (kanun: KanunCapasi, { bas, son, ogeler }: Aralik & { ogeler: readonly MaddeOgesi[] }, zincir = false): void => {
     for (const [i, o] of ogeler.entries()) {
       if (kanun.no === null || o.ozel !== null) cozulemeyen.add(`${kanun.anahtar}|${o.ozel ?? ""}|${o.madde}`);
       else {
+        const uc = o.aralikSonu;
+        const bitis = typeof uc === "number" ? (o.onek === "" ? String(uc) : `${o.onek} ${uc}`) : uc?.ozel === null ? uc.madde : null;
+        // Ardışık iki maddede ("344-345") arada denetlenmeyen yoktur; ikinci uç okunamadıysa kendisi de denetlenmemiştir.
+        if (bitis !== null && (typeof uc === "number" ? uc > o.sayi : uc!.sayi > o.sayi + 1)) araliklar.set(`${kanun.no}|${o.madde}|${bitis}`, { no: kanun.no, bas: o.madde, son: bitis });
         adaylar.push({
           bas: o.bas,
           atif: { tur: "kanun", no: kanun.no, madde: o.madde, ...(o.fikra === null ? {} : { fikra: o.fikra }) },
@@ -3234,7 +3259,7 @@ function kanunAdaylari(metin: Metin): { adaylar: Aday[]; cozulemeyen: number } {
     return k !== undefined && k.no !== null && BITISIK_ARA.test(m.t.slice(k.son, konum).replace(ONEK_ONCESI, "")) ? k : null;
   };
   for (const x of m.t.matchAll(NOKTALI_MADDE)) sayMadde(onundeki(x.index), String(Number(x[1] ?? x[2])));
-  return { adaylar: kesinler, cozulemeyen: cozulemeyen.size };
+  return { adaylar: kesinler, cozulemeyen: cozulemeyen.size, araliklar: [...araliklar.values()].slice(0, ARALIK_AZAMI), kesilenAralik: Math.max(0, araliklar.size - ARALIK_AZAMI) };
 }
 
 /** Atfın metindeki sözünün en büyük uzunluğu. */
@@ -3287,6 +3312,10 @@ export type AtifAyiklamaSonucu = {
    * Sözleşme ve yönetmelik maddesi, yakınında kanun anılmayan "5. madde" ve başka yerde zaten çıkmış madde sayılmaz.
    */
   cozulemeyenKanunMaddesi: number;
+  /** Aralık yazılmış maddeler (en çok 10): aradakiler atıf DEĞİLDİR, çağıran denetlenmediğini söyler. */
+  araliklar: readonly MaddeAraligi[];
+  /** `araliklar`a sığmayan aralık sayısı. */
+  kesilenAralik: number;
   /** Ortasındaki daire atılan ilk Genel Kurul numarası ("2017/11-10 → 2017/10"); yoksa `null`. Sonuçtaki numara metindekinden farklı görünür: çağıran söyler. */
   genelKurulYazimi: string | null;
   /** Metinde geçersiz (1–99 dışı) ya da tanınamayan ("ikinci", "son") fıkra ifadesiyle anılan kanun atıflarının `atifAnahtari`ları: atıf fıkrasız döner, fıkra "doğrulanamayan fıkra" sayılmalıdır. */
@@ -3314,7 +3343,7 @@ export type AtifAyiklamaSonucu = {
  * değiştirirdi (`SAYIM_SURUMU`). `ayniKanun`: «aynı Kanun'un 53. maddesi» son anılan kanuna bağlanır (`ayniKanunuBagla`). O da aynı nedenle yalnız istenince.
  */
 export function atiflariAyiklaDetay(metin: string, surenCumle = false, ayniKanun = false): AtifAyiklamaSonucu {
-  if (typeof metin !== "string" || metin === "") return { atiflar: [], yerler: new Map(), ayiklanamayanNumara: 0, cozulemeyenKanunMaddesi: 0, genelKurulYazimi: null, gecersizFikra: new Set(), tanimdanGelen: new Map(), zincirdenGelen: new Set(), atifTavaniAsildi: false, metinKesildi: false };
+  if (typeof metin !== "string" || metin === "") return { atiflar: [], yerler: new Map(), ayiklanamayanNumara: 0, cozulemeyenKanunMaddesi: 0, araliklar: [], kesilenAralik: 0, genelKurulYazimi: null, gecersizFikra: new Set(), tanimdanGelen: new Map(), zincirdenGelen: new Set(), atifTavaniAsildi: false, metinKesildi: false };
   const metinKesildi = metin.length > ATIF_METIN_AZAMI;
   const m = { ...metniHazirla(metinKesildi ? metin.slice(0, ATIF_METIN_AZAMI) : metin), surenCumle, ayniKanun };
   const kullanilan = new Set<string>();
@@ -3370,7 +3399,7 @@ export function atiflariAyiklaDetay(metin: string, surenCumle = false, ayniKanun
   }
   const yerler = new Map([...tekil.keys()].map((anahtar) => [anahtar, yerSozu(m.oz, enYakin.get(anahtar)!)]));
   const zincirdenGelen = new Set([...tekil].flatMap(([anahtar, a]) => (a.tur === "kanun" && !dogrudan.has(`${a.no}|${a.madde}`) ? [anahtar] : [])));
-  return { atiflar: [...tekil.values()], yerler, ayiklanamayanNumara, cozulemeyenKanunMaddesi: kanunlar.cozulemeyen + m.sirasiz, genelKurulYazimi: gk === undefined ? null : `${gk.yazim} → ${gk.yil}/${gk.sira}`, gecersizFikra: new Set([...gecersizAnahtarlar].filter((k) => tekil.has(k))), tanimdanGelen, zincirdenGelen, atifTavaniAsildi, metinKesildi };
+  return { atiflar: [...tekil.values()], yerler, ayiklanamayanNumara, cozulemeyenKanunMaddesi: kanunlar.cozulemeyen + m.sirasiz, araliklar: kanunlar.araliklar, kesilenAralik: kanunlar.kesilenAralik, genelKurulYazimi: gk === undefined ? null : `${gk.yazim} → ${gk.yil}/${gk.sira}`, gecersizFikra: new Set([...gecersizAnahtarlar].filter((k) => tekil.has(k))), tanimdanGelen, zincirdenGelen, atifTavaniAsildi, metinKesildi };
 }
 
 /** Serbest metindeki karar ve kanun atıflarını metin sırasıyla, tekrarsız ve en çok 100 olarak ayıklar. */
@@ -3515,4 +3544,136 @@ export function duzenlemeAtiflari(metin: string): { atiflar: DuzenlemeAtfi[]; ta
     if (bulunan.length === 0 && r.cozulemeyenKanunMaddesi > 0) ekle("", undefined, false);
   }
   return { atiflar: [...tekil.values()], tavanAsildi };
+}
+
+// --- arama sözüne yazılan karar atfı (tur 44) --------------------------------------------------------------------------------
+// İlke: yanlış hazır çağrı, hiç not vermemekten kötüdür. Numaralı çağrı yalnız BÜTÜN söz dar dilbilgisine (`NOT_DILBILGISI`) uyarsa yazılır; tek bir fazladan söz notu numarasız yapar. İçinde yabancı söz aranmaz.
+// Aşağıdaki öbür kalıplar yalnız numarasız notun ne zaman çıkacağını belirler. Kalıplar küçük harfli kopyada (`trKucuk`) çalışır.
+
+const D_NUMARA = String.raw`(?:19|20)\d{2}\/(?:(?:\(\d{1,2}\) ?\d{0,2}|\d{1,2})-\d{1,7}|[1-9]\d{0,6})(?![\d/])`;
+/** «E. N», «E:N», «E.No: N», «Esas (No) N»; `K` karşılığı aynı biçimdedir. */
+const onIsaretli = (harf: string, soz: string): string => String.raw`(?:${harf}(?:\.(?: ?no ?[.:]?)?|:| no ?[.:])|${soz}(?: (?:no|numarası|sayısı))? ?[.:]?) ?(${D_NUMARA})`;
+/** «N E.», «N Esas», «N sayılı esas». */
+const artIsaretli = (harf: string, soz: string): string => String.raw`(${D_NUMARA}) ?(?:sayılı )?(?:${harf}\.|${soz}(?!\p{L}))`;
+const D_TARIH = String.raw`(?:t\. ?)?\d{1,2}[./]\d{1,2}[./](?:19|20)\d{2}(?: tarihli| tarih)?`;
+/**
+ * Sözün TAMAMI: [T.C.] [kurum] daire ya da kurul [, tarih] ESAS [, KARAR] | KARAR, ESAS [, tarih] [sayılı] [karar/ilamı] [noktalama]. Gruplar: 1 kurum, 2 sıra, 3 «hd/cd», 4 «hukuk/ceza», 5 yalın daire,
+ * 6 kurul, 7–12 numara. İç içe yineleme yoktur ve söz uzunluğu `DILBILGISI_AZAMI` ile sınırlıdır.
+ */
+const NOT_DILBILGISI = new RegExp(
+  String.raw`^(?:t\. ?c\. ?)?(?:(yargıtay|y\.|danıştay|d\.)(?:['’]\p{L}{1,4})? ?)?` +
+    String.raw`(?:(\d{1,2}) ?\.? ?(?:(hd|cd|h\.d\.|c\.d\.)|(hukuk|ceza) daire(?:si(?:nin)?)?|(daire(?:si(?:nin)?)?(?: başkanlığı(?:nın)?)?|d\.))|(y?hgk|y?cgk|(?:hukuk|ceza) genel kurulu(?:nun)?|iddk|vddk))` +
+    String.raw`\.?(?:['’]\p{L}{1,5})?,? ?(?:${D_TARIH},? ?)?` +
+    `(?:(?:${onIsaretli("e", "esas")}|${artIsaretli("e", "esas")})(?:(?: ?[,;–-])? ?(?:${onIsaretli("k", "karar")}|${artIsaretli("k", "karar")}))?` +
+    `|(?:${onIsaretli("k", "karar")}|${artIsaretli("k", "karar")})(?: ?[,;–-])? ?(?:${onIsaretli("e", "esas")}|${artIsaretli("e", "esas")}))` +
+    String.raw`(?:,? ?${D_TARIH})?(?: sayılı)?(?: (?:kararı?|ilamı?))?[ .,;:!?]{0,3}$`,
+  "u",
+);
+const DILBILGISI_AZAMI = 200;
+
+type DarAtif = { mahkeme: Mahkeme; daire: string; esas_no: string; karar_no?: string };
+
+/** Sözün tamamı dilbilgisine uyuyor, kurum daireyle çelişmiyor ve daire tanınıyorsa atıf. */
+function darAtif(metin: string): DarAtif | null {
+  if (metin.length > 2 * DILBILGISI_AZAMI) return null;
+  const k = trKucuk(metin.replace(/\s+/gu, " ").trim());
+  const x = k.length > DILBILGISI_AZAMI ? null : NOT_DILBILGISI.exec(k);
+  if (x === null) return null;
+  const [, kurum, sira, kisa, acik, yalin, kurul] = x;
+  const ceza = kisa?.startsWith("c") === true || acik === "ceza";
+  const ad =
+    kurul !== undefined
+      ? /^y?hgk|^hukuk/u.test(kurul) ? "hgk" : /^y?cgk|^ceza/u.test(kurul) ? "cgk" : kurul
+      : yalin !== undefined ? `${Number(sira)}. daire` : `${Number(sira)}. ${ceza ? "ceza" : "hukuk"} dairesi`;
+  const daire = daireCoz(ad);
+  if (daire === null) return null;
+  const mahkeme: Mahkeme = daire.alan === "idare" ? "Danıştay" : "Yargıtay";
+  const yazilan = kurum === undefined ? null : kurum.startsWith("d") ? "Danıştay" : "Yargıtay";
+  // Açık «Hukuk/Ceza Dairesi» istinafta, yalın «Daire» başka mercilerde de vardır: kurum adı ister.
+  if (yazilan === null ? acik !== undefined || yalin !== undefined : yazilan !== mahkeme) return null;
+  if (sira !== undefined && Number(sira) > EN_BUYUK_DAIRE[mahkeme]) return null;
+  const numara = (y: number): string | undefined => {
+    const n = y === 0 ? (x[7] ?? x[8] ?? x[13] ?? x[14]) : (x[9] ?? x[10] ?? x[11] ?? x[12]);
+    return n === undefined ? undefined : genelKurulEsasi(n, daire.ad);
+  };
+  const [esas, karar] = [numara(0), numara(1)];
+  const duz = /^\d{4}\/[1-9]\d*$/u;
+  if (esas === undefined || !duz.test(esas)) return null;
+  return { mahkeme, daire: daire.ad, esas_no: esas, ...(karar !== undefined && duz.test(karar) ? { karar_no: karar } : {}) };
+}
+
+/** Daire ve kurul yazımları. */
+const NOT_DAIRESI = /(?<![\p{L}\p{N}])(?:\d{1,2} ?\.? ?(?:hd|cd|(?:hukuk|ceza) daire(?:si)?\p{L}{0,6}|daire(?:si)?\p{L}{0,6}|d\.)|y?hgk|y?cgk|(?:hukuk|ceza) genel kurul\p{L}{0,6}|iddk|vddk)(?!\p{L})/gu;
+/** Düz numara ya da ortasında daire yazan Genel Kurul esası. */
+const NOT_NUMARASI = /(?<![\p{N}/])(?<!\p{N}\.)(?:19|20)\d{2}\/(?:(?:\(\d{1,2}\) ?\d{0,2}|\d{1,2})(?:\.?(?:md|hd|cd|h\.d|c\.d)\.?)? ?- ?\d{1,9}(?![\p{N}/])|[1-9]\d{0,6}(?![\p{N}/]))/gu;
+/** Numaranın önündeki açık işaret: "E.", "E:", "K.No:", "Esas No", "Karar Sayısı:". */
+const ONCEKI_ISARET = /(?<![\p{L}\p{N}-])(?:(e|k)(?: ?[.:](?: ?no ?[.:]?)?| ?no ?[.:])|(esas|karar)(?: (?:no|numarası|sayısı) ?[.:]?| ?:)) ?$/u;
+/** Yalın "Esas 2024/512": yalnız sözün başında, noktalamadan ya da daire adından sonra ("karara esas 2023/1" değil). */
+const YALIN_ESAS = /(?:^|[,;(]|\p{N} ?k\.?|(?<!\p{L})(?:hd|cd|hgk|cgk|iddk|vddk|dairesi|kurulu|yargıtay|danıştay)\.?) ?esas $/u;
+/** Ardındaki açık işaret. "E" ve "K" noktasız yalnız ikili yazımda sayılır (`ciftMi`); "Esas" ardından başka söz geliyorsa işaret değildir. */
+const SONRAKI_ISARET = /^ ?(?:sayılı )?(e\.(?! ?k(?!\p{L}))(?!\p{L})|k\.(?!\p{L})|es\.|esas(?=$| ?[,;.)(]| (?:sayılı|numaralı|no|dosya|karar|\d{4}\/))|karar(?!\p{L}))/u;
+const NOKTASIZ_ISARET = /^ ?([ek])(?![\p{L}\p{N}.-])/u;
+/** İşaretsiz numaranın ardında karar sözü: numara esas diye verilmez, ama atıf olduğu bellidir. */
+const KARAR_SOZU_ARDI = /^ ?(?:(?:sayılı|numaralı|nolu|no\.lu) )?(?:kararı?n?[ıi]?(?!\p{L})|ilam|kr\.|\(k\))/u;
+/** Daire ile numara arasında yalnız bunlar varken numaradan sonra söz bitiyorsa ya da ikinci numara geliyorsa atıftır. */
+const DAIRE_NUMARA_ARASI = /^\.?(?:['’]\p{L}{1,5})?[ ,]{0,2}(?:\d{1,2}\.\d{1,2}\.\d{4}(?: tarihli)?,? ?)?$/u;
+const ATIF_SONU = /^ ?(?:$|[,;)]|-? ?\d{4}\/)/u;
+/** Anılan mercinin `mahkeme_duzeyi` değeri; nottaki öneri içindir. */
+const OBUR_DUZEYLER: readonly { kalip: RegExp; duzey: string }[] = [
+  { kalip: /(?<!\p{L})(?:(?:bam|bim)(?!\p{L})|bölge adliye|bölge idare|istinaf)/u, duzey: "istinaf" },
+  { kalip: /(?<!\p{L})(?:(?:iş|hukuk|ceza|ticaret|vergi|idare|aile|tüketici|icra|kadastro|çocuk|hakları) mahkemesi|ilk derece)(?<!bölge idare mahkemesi)/u, duzey: "ilk_derece" },
+  { kalip: /(?<!\p{L})(?:aym(?!\p{L})|anayasa mahkemesi)/u, duzey: "anayasa" },
+  { kalip: /uyuşmazlık mahkemesi/u, duzey: "uyusmazlik" },
+];
+const SAYISTAY_ANISI = /(?<!\p{L})sayıştay/u;
+
+/** Numarasız not: tam atıf okunamayan sözde atıf olduğu belliyse yazılır. */
+function yarimAtifNotu(metin: string): string | null {
+  const k = trKucuk(metin.slice(0, 2_000).replace(/\s+/gu, " "));
+  const numaralar = [...k.matchAll(NOT_NUMARASI)].slice(0, 8).map((x) => ({ bas: x.index, son: x.index + x[0].length }));
+  if (numaralar.length === 0) return null;
+  const daireSonlari = [...k.matchAll(NOT_DAIRESI)].map((x) => x.index + x[0].length);
+  const duzeyler = OBUR_DUZEYLER.filter((m) => m.kalip.test(k)).map((m) => m.duzey);
+  const sayistay = SAYISTAY_ANISI.test(k);
+
+  const once = (n: { bas: number }): string | undefined => {
+    const onu = k.slice(Math.max(0, n.bas - 24), n.bas);
+    const x = ONCEKI_ISARET.exec(onu);
+    return x !== null ? (x[1] ?? x[2]) : YALIN_ESAS.test(onu) ? "esas" : undefined;
+  };
+  const ardi = (n: { son: number }): string => k.slice(n.son, n.son + 24);
+  // "2024/512 E, 2025/880 K": noktasız harf yalnız ikisi birden yazılmışsa işarettir.
+  const ciftMi = numaralar.length > 1 && NOKTASIZ_ISARET.exec(ardi(numaralar[0]!)) !== null && NOKTASIZ_ISARET.exec(ardi(numaralar[1]!)) !== null;
+  const sonra = (n: { son: number }): string | undefined => (SONRAKI_ISARET.exec(ardi(n)) ?? (ciftMi ? NOKTASIZ_ISARET.exec(ardi(n)) : null))?.[1];
+  // İşaret ya hep önde ya hep arkadadır; «2024/512 K. 2025/880»de «K.» ikincinindir.
+  const onde = once(numaralar[0]!) !== undefined || (numaralar.length > 1 && sonra(numaralar[1]!) === undefined && once(numaralar[1]!) !== undefined);
+  const isaretli = numaralar.flatMap((n) => (onde ? once(n) : sonra(n)) ?? []);
+
+  const merciVar = daireSonlari.length > 0 || /(?<!\p{L})(?:yargıtay|y\.|danıştay|d\.(?= ?\d))/u.test(k) || sayistay || duzeyler.length > 0 || metin.slice(0, 2_000).search(MAHKEME_KISALTMASI) >= 0;
+  const ikili = isaretli.some((i) => i.startsWith("e")) && isaretli.some((i) => i.startsWith("k"));
+  const isaretsizAtif = numaralar.some((n) => KARAR_SOZU_ARDI.test(ardi(n)) || daireSonlari.some((son) => son <= n.bas && DAIRE_NUMARA_ARASI.test(k.slice(son, n.bas)) && ATIF_SONU.test(ardi(n))));
+  if (!(merciVar && (isaretli.length > 0 || isaretsizAtif)) && !ikili) return null;
+
+  const yalnizKarar = isaretli.length > 0 && isaretli.every((i) => i.startsWith("k"));
+  const duzeySozu = duzeyler.length === 0 ? "" : ` Anılan mahkeme için mahkeme_duzeyi: ${JSON.stringify(duzeyler)} ekleyin.`;
+  const sayistaySozu = sayistay ? ' Sayıştay kararları burada değil: kurum_karari_ara(kurum:"sayistay").' : "";
+  const kararSozu = yalnizKarar ? " Karar numarası tek başına aranamaz." : "";
+  return numarasizNot(`${kararSozu} Mahkemeyi ya da daireyi daire alanına, esas numarasını esas_no alanına ayrı yazın.${duzeySozu}${sayistaySozu}`);
+}
+
+const numarasizNot = (ek: string): string => `karar_atfi: metin bir karar numarası taşıyor; ${NUMARA_SOZLE_BULUNMAZ}${ek}`;
+
+const NUMARA_SOZLE_BULUNMAZ = "söz araması numarayı güvenilir bulmaz (boş ya da ilgisiz sonuç karar olmadığını göstermez).";
+
+/**
+ * `karar_ara.metin`e karar atfı yazılmışsa not; yoksa `null`. Numaralı hazır çağrı yalnız sözün tamamı dilbilgisine uyarsa (`darAtif`); ayıklayıcının tam atıf okuduğu başka sözde ve `yarimAtifNotu`nda not numarasızdır.
+ */
+export function kararAtfiNotu(metin: string): string | null {
+  const a = darAtif(metin);
+  if (a !== null) {
+    const dogrulama = a.karar_no === undefined ? "doğrulamak için kunye_dogrula daire, esas ve karar numarasını birlikte ister" : `atfı doğrulamak için kunye_dogrula(metin:${JSON.stringify(atifMetni({ tur: "karar", ...a, karar_no: a.karar_no }))})`;
+    return `karar_atfi: metin bir karar atfı taşıyor; ${NUMARA_SOZLE_BULUNMAZ} Hazır çağrı: karar_ara(daire:${JSON.stringify(a.daire)},esas_no:"${a.esas_no}"); ${dogrulama}`;
+  }
+  if (atiflariAyiklaDetay(metin).atiflar.some((x) => x.tur === "karar")) return numarasizNot(" Mahkemeyi ya da daireyi daire alanına, esas numarasını esas_no alanına ayrı yazın.");
+  return yarimAtifNotu(metin);
 }

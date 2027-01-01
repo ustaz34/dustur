@@ -2065,6 +2065,18 @@ describe("bütçe", () => {
     expect(d.saat.bekleyen).toBe(0);
   });
 
+  test("süre dolduğunda yanıtı beklenen kaynak erişilemedi yazılır; not nedeni süre olarak söyler", async () => {
+    const d = yeniDuzen(restKapali());
+    d.bekci.yanit("bedesten", "ara", () => askida()).yanit("bedesten", "mevzuat_ara", () => askida());
+    const bekleyen = kunyeDogrula(d.ctx, { atiflar: [atifOf(kayit(1)), atifOf(kayit(2))] });
+    await gercekBekle(20);
+    await d.saat.ilerle(50_001);
+    const z = gecerli(await bekleyen);
+    expect(z.kaynaklar_durumu).toEqual([{ kaynak: "bedesten", durum: "erisilemedi", sebep: "zaman_asimi", toplam: null }]);
+    expect(z.sorgu_yorumu.notlar.filter((n) => n.includes("yeniden sorun"))).toEqual(["yanıt alınamayan atıflar: atif_1, atif_2 (butce_asildi: çağrının 50 sn süresi doldu); bir dakika sonra yalnız bunları yeniden sorun"]);
+    expect(z.agent_action_hint).toBe("proceed_with_caveat");
+  });
+
   test("süre bitince işlenemeyen atıflar tek notta numarasıyla sayılır; işlenenler listeye girmez", async () => {
     const d = yeniDuzen(restKapali());
     const kayitlar = Array.from({ length: 5 }, (_, i) => kayit(200 + i));
@@ -2073,7 +2085,7 @@ describe("bütçe", () => {
     const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: kayitlar.map((k) => atifOf(k)) }));
     expect(z.sonuclar.map((_, i) => sonuc(z, i).hata_kodu)).toEqual([null, null, null, "butce_asildi", "butce_asildi"]);
     const yeniden = z.sorgu_yorumu.notlar.filter((n) => n.includes("yeniden sorun"));
-    expect(yeniden).toEqual(["yanıt alınamayan atıflar: atif_4, atif_5 (butce_asildi: çağrı başına en çok 20 ayrı kanun ya da karar ve 50 sn); bir dakika sonra yalnız bunları yeniden sorun"]);
+    expect(yeniden).toEqual(["yanıt alınamayan atıflar: atif_4, atif_5 (butce_asildi: çağrının 50 sn süresi doldu); bir dakika sonra yalnız bunları yeniden sorun"]);
   });
 
   test("süre dolarken kaynak hatasıyla dönen atıf butce_asildi alır ve yeniden sorulacaklar listesine girer; süre dolarken tamamlanan hüküm kalır", async () => {
@@ -2345,7 +2357,7 @@ describe("E5: ucuz iş önce", () => {
     };
     const atiflar = [1, 2, 3, 4].map((i) => atifOf(kayit(i)));
     const LISTE = "yanıt alınamayan atıflar: atif_2, atif_3, atif_4 (";
-    const BUTCE = "butce_asildi: çağrı başına en çok 20 ayrı kanun ya da karar ve 50 sn";
+    const BUTCE = "butce_asildi: çağrının 50 sn süresi doldu";
 
     const d = kur();
     const z = gecerli(await kunyeDogrula(d.ctx, { atiflar }));
@@ -2444,7 +2456,7 @@ describe("E5: ucuz iş önce", () => {
     const kayitlar = Array.from({ length: 21 }, (_, i) => kayit(100 + i));
     dunya(d, { bedesten: kayitlar });
     const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: [...kayitlar.map((k) => atifOf(k)), atifOf(kayitlar[20]!, { alinti: "kira bedelinin tespiti" })] }));
-    expect(yenidenNotlari(z)).toEqual(["yanıt alınamayan atıflar: atif_21, atif_22 (butce_asildi: çağrı başına en çok 20 ayrı kanun ya da karar ve 50 sn); bir dakika sonra yalnız bunları yeniden sorun"]);
+    expect(yenidenNotlari(z)).toEqual(["yanıt alınamayan atıflar: atif_21, atif_22 (butce_asildi: çağrı başına en çok 20 ayrı kanun ya da karar); bir dakika sonra yalnız bunları yeniden sorun"]);
     expect(d.bekci.sayi("bedesten", "getir")).toBe(0);
   });
 });
@@ -2558,7 +2570,7 @@ describe("E2 (tur 5): sınır atıfları değil ayrı kanun ve kararları sayar"
     expect(kodlar(z)).toEqual([...Array(20).fill(null), "butce_asildi", "butce_asildi", "butce_asildi", null, null]);
     expect([20, 21, 22].map((i) => sonuc(z, i).var)).toEqual(Array(3).fill("bilinmiyor"));
     expect([sonuc(z, 23).var, sonuc(z, 24).alinti_eslesir]).toEqual([true, true]);
-    expect(yenidenNotlari(z)).toEqual(["yanıt alınamayan atıflar: atif_21, atif_22, atif_23 (butce_asildi: çağrı başına en çok 20 ayrı kanun ya da karar ve 50 sn); bir dakika sonra yalnız bunları yeniden sorun"]);
+    expect(yenidenNotlari(z)).toEqual(["yanıt alınamayan atıflar: atif_21, atif_22, atif_23 (butce_asildi: çağrı başına en çok 20 ayrı kanun ya da karar); bir dakika sonra yalnız bunları yeniden sorun"]);
     expect(d.bekci.govdeler("bedesten", "mevzuat_ara").map((g) => g["mevzuat_no"])).not.toContain("6000");
     expect(d.bekci.govdeler("bedesten", "ara").map((g) => g["esas_sira"])).not.toContain(110);
   });
@@ -3750,7 +3762,7 @@ describe("kanun atfı", () => {
 
   test("H1: okunamayan önekli yazım girdi hatasıdır; ileti kabul edilen yazımları bir kez söyler", async () => {
     const d = yeniDuzen();
-    for (const madde of ["ek", "geçici 1-3", "ek 1/2", "geçici 3, 4", "bent 5", "ek geçici muvakkat 1", "Madde 5"]) {
+    for (const madde of ["ek", "geçici 1-3", "ek 1/2", "geçici 3, 4", "bent 5", "ek geçici muvakkat 1"]) {
       const e = await kunyeDogrula(d.ctx, { atiflar: [kanun(madde)] }).catch((x: unknown) => x);
       expect([madde, e instanceof GirdiHatasi, String((e as Error).message).match(/aralık, liste ve fıkra eki yazılmaz/g)?.length]).toEqual([madde, true, 1]);
     }
@@ -4984,7 +4996,7 @@ describe("M5/M6/M8: sabitler, birleşik tavan, olumsuz bulgu uyarısı", () => {
     expect(z.sonuclar).toHaveLength(100);
     expect(z.toplam).toBe(100);
     expect(z.uyari).toContain("sonuc_tavani_kesildi");
-    expect(z.sorgu_yorumu.notlar.join("\n")).toContain("en çok 20 ayrı kanun ya da karar ve 50 sn");
+    expect(z.sorgu_yorumu.notlar.join("\n")).toContain("en çok 20 ayrı kanun ya da karar)");
     expect(z.agent_action_hint).toBe("proceed_with_caveat");
   });
 
@@ -5112,7 +5124,7 @@ describe("toplu çağrının istek payı: yeniden sorma sözü", () => {
     const d = yeniDuzen(restKapali());
     d.bekci.yanit("bedesten", "ara", PAY);
     const z = gecerli(await kunyeDogrula(d.ctx, { atiflar: Array.from({ length: cekirdek.BELGE_SINIRI + 1 }, (_, i) => atifOf(kayit(i + 1))) }));
-    expect(yanitsizNotu(z)).toEqual([expect.stringMatching(/atif_21 \(bu toplu çağrının istek payı doldu; butce_asildi: .* 50 sn\); bir dakika sonra yalnız bunları yeniden sorun$/)]);
+    expect(yanitsizNotu(z)).toEqual([expect.stringMatching(/atif_21 \(bu toplu çağrının istek payı doldu; butce_asildi: çağrı başına en çok 20 ayrı kanun ya da karar\); bir dakika sonra yalnız bunları yeniden sorun$/)]);
   });
 
   test("pay hiç devreye girmediyse söz bugünküdür", async () => {
@@ -5643,4 +5655,45 @@ test("Sayıştay kaynağı kapalıyken daire atfı araca yönlendirilmez (tur 34
   };
   expect(await not("aktif")).toContain("kurum_karari_ara, kurum: sayistay");
   expect(await not("olculecek")).toContain("1 Sayıştay kararı (bu araçlarda yok, kurumun kendi sitesinden denetleyin)");
+});
+
+describe("aralıklı atıf: aradaki maddelerin denetlenmediği söylenir (tur 44)", () => {
+  const sor = async (girdi: unknown): Promise<Zarf> => gecerli(await kunyeDogrula(yeniDuzen().ctx, girdi));
+  const aralikNotlari = (z: Zarf): string[] => z.sorgu_yorumu.notlar.filter((n) => n.startsWith("aralik:"));
+
+  test("tek_not_atiflar_ornegiyle", async () => {
+    const z = await sor({ metin: "4857 sayılı Kanunun 18 ila 21. maddeleri" });
+    const [not, ...fazla] = aralikNotlari(z);
+    expect(fazla).toEqual([]);
+    expect(not).toContain("4857 m.19, m.20");
+    expect(not).toContain("DENETLENMEDİ");
+    expect(not).toContain('atiflar:[{tur:"kanun",no:"4857",madde:"19"}');
+    expect(z.sonuclar).toHaveLength(2);
+    expect(z.agent_action_hint).not.toBe("auto_proceed");
+  });
+
+  test("birden_cok_aralik_tek_notta_ve_uzun_aralik_kisaltilir", async () => {
+    const notlar = aralikNotlari(await sor({ metin: "TBK m.344-347 ve TCK 141-190" }));
+    expect(notlar).toHaveLength(1);
+    expect(notlar[0]).toContain("6098 m.345, m.346");
+    expect(notlar[0]).toContain("5237 m.142");
+    expect(notlar[0]!.length).toBeLessThan(600);
+  });
+
+  test("iki_ucu_ayiklanmayan_yazimda_bitis_de_denetlenmedi_sayilir", async () => {
+    expect(aralikNotlari(await sor({ metin: "TBK m. 344 ila m. 347" }))[0]).toContain("m.345, m.346, m.347");
+  });
+
+  test("aradakiler_atiflar_ile_verildiyse_not_yok", async () => {
+    const atiflar = ["345", "346"].map((madde) => ({ tur: "kanun", no: "6098", madde }));
+    expect(aralikNotlari(await sor({ metin: "TBK m.344-347", atiflar }))).toEqual([]);
+  });
+});
+
+describe("aralık notu: onu aşan aralıklar (tur 44, düzeltme turu 1)", () => {
+  test("kac_aralik_daha_oldugu_yazilir", async () => {
+    const metin = `TBK m. ${Array.from({ length: 12 }, (_, i) => `${i * 10 + 1}-${i * 10 + 3}`).join(", ")}`;
+    const z = gecerli(await kunyeDogrula(yeniDuzen().ctx, { metin }));
+    expect(z.sorgu_yorumu.notlar.find((n) => n.startsWith("aralik:"))).toContain("ve 2 aralık daha");
+  });
 });

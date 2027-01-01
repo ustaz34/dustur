@@ -2,7 +2,8 @@
 
 import { describe, expect, test } from "vitest";
 
-import { BEKLEME_AZAMI_MS, bekciReddi, bekciReddiNotu, kararReddiNotu, yanitsizMi } from "../src/bekci-reddi";
+import { BEKLEME_AZAMI_MS, bekciReddi, bekciReddiNotu, kararReddiNotu, yanitsizlikNotu, yanitsizMi } from "../src/bekci-reddi";
+import { zarflariBirlestir } from "../src/zarf";
 import { KAYNAK_ARIZASI } from "../src/kaynak/sabitler";
 import { manifestler } from "../src/manifestler";
 import type { CagriSonucu } from "../src/tipler";
@@ -112,5 +113,33 @@ describe("istek_payi: toplu çağrının kendi payı (`toplu/pay.ts`)", () => {
   test("bekçi bu kodu üretmez: kendi iki reddinin sözü değişmedi", () => {
     expect(bedesten.hiz.jeton.dolum_sn).toBeGreaterThan(0);
     for (const kod of ["jeton_yok", "kuyruk_dolu"]) expect(bekciReddiNotu("bedesten", ret(kod)), kod).toMatch(/bütün kullanıcılar için ortaktır, şu an doludur; yaklaşık 45 sn sonra yeniden deneyin$/);
+  });
+});
+
+describe("kapının kendi geçici hatası", () => {
+  const NOT = "kapının geçici iç hatası, kaynakla ilgili değil; biraz sonra yeniden deneyin";
+  const rpc = { tamam: false, sebep: "tr_isci_cevrimdisi", ayrinti: "bekci_rpc" } as const;
+  const ic = { tamam: false, sebep: "ayristirma", ayrinti: "bekci_ic_hata" } as const;
+
+  test("kaynak adı taşımayan tek cümle; sebep ve yanıtsızlık değerlendirmesi değişmez", () => {
+    for (const sonuc of [rpc, ic]) {
+      expect(bekciReddiNotu("bedesten", sonuc)).toBe(NOT);
+      expect(yanitsizlikNotu("yargitay", sonuc)).toBe(NOT);
+      expect([bekciReddi(sonuc), yanitsizMi(sonuc)]).toEqual([null, false]);
+    }
+    expect(bekciReddiNotu("bedesten", { tamam: false, sebep: "tr_isci_cevrimdisi", ayrinti: "kopru_mesgul" })).toBeNull();
+  });
+
+  test("iki kaynak düşse de zarfa bir kez yazılır", () => {
+    const z = zarflariBirlestir(
+      [
+        { kaynak: "bedesten", ...rpc },
+        { kaynak: "yargitay", ...ic },
+      ],
+      {},
+      new Set(),
+    );
+    expect(z.sorgu_yorumu.notlar.filter((n) => n === NOT)).toEqual([NOT]);
+    expect([z.durum, z.sebep]).toEqual(["kaynak_erisilemedi", "tr_isci_cevrimdisi"]);
   });
 });

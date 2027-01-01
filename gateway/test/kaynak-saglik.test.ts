@@ -371,8 +371,9 @@ describe("kaynak_saglik: görünümler", () => {
     const { ctx } = karisik();
     const zarf = await kaynakSaglikZarfi(ctx, HEPSI);
     expect(zarf.sorgu_yorumu.notlar).toContain(KANARYA_KAPSAM_NOTU);
-    const metin = JSON.stringify({ ...zarf, sorgu_yorumu: { ...zarf.sorgu_yorumu, notlar: zarf.sorgu_yorumu.notlar.filter((n) => n !== KANARYA_KAPSAM_NOTU) } });
-    // Özet, `kaynak` alanı eklenmeden önceki koddan (c02b9538) aynı durumla alındı; sonradan eklenen tek şey kanaryanın kapsam notudur.
+    const eklenen = (n: string): boolean => n === KANARYA_KAPSAM_NOTU || n.startsWith("Belge metni: ");
+    const metin = JSON.stringify({ ...zarf, sorgu_yorumu: { ...zarf.sorgu_yorumu, notlar: zarf.sorgu_yorumu.notlar.filter((n) => !eklenen(n)) } });
+    // Özet, `kaynak` alanı eklenmeden önceki koddan (c02b9538) aynı durumla alındı; sonradan eklenenler kanaryanın kapsam notu ve belge metni satırıdır.
     expect(createHash("sha256").update(metin).digest("hex")).toBe("ffa6908d84eaa97cbdcf8007b7cfce9c7910fd03c38dd7674e5e062b83ed5467");
   });
 
@@ -382,7 +383,7 @@ describe("kaynak_saglik: görünümler", () => {
     expect(adlar(zarf)).toEqual(["mevzuat_gov"]);
     expect(zarf).toMatchObject({ durum: "sonuc_var", kaynak: "mevzuat_gov", toplam: 1, sorgu: { kaynak: "mevzuat_gov" }, uyari: [], agent_action_hint: "auto_proceed" }); // aynı kovadaki resmi_gazete'nin eski kanaryası sızmaz
     expect(bekci.durumCagrilari).toEqual(["cumhurbaskanligi"]);
-    expect(zarf.sorgu_yorumu.notlar).toEqual([KAPSAM_DISI_NOTU, "Kanarya yalnız «ara» işlemini sınar."]);
+    expect(zarf.sorgu_yorumu.notlar).toEqual([KAPSAM_DISI_NOTU, "Kanarya yalnız «ara» işlemini sınar.", "Belge metni: henüz denenmedi."]);
     const taslak = await kaynakSaglikZarfi(ctx, { kaynak: "taslak" });
     expect(saglik(taslak)).toEqual({ taslak: "aktif_degil" });
     expect(taslak.sorgu_yorumu.notlar).toEqual([KAPSAM_DISI_NOTU]); // etkin olmayan kaynağın kanaryası koşmaz

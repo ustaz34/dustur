@@ -14,6 +14,7 @@ GORUNMEZ_VAKALARI = [
     ("a \u202e b\u202c", "a b"),
     ("\u2066\u061c\U000e0041", ""),
     ("hâkim i\u0307şçi kâ\xadğıt a\u0302 x\u200dy", "hâkim i\u0307şçi kâ\xadğıt a\u0302 x\u200dy"),
+    ("a\U000e0100b\U000e01efc\u2061d\u2064e\ufff9f\ufffbg", "abcdefg"),  # değişke seçici ekleri, görünmez işleçler, satır arası imleri
 ]
 """`gateway/test/kaynak/ortak.test.ts`teki `GORUNMEZ_VAKALARI` ile aynı."""
 

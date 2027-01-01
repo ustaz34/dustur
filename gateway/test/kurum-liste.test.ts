@@ -1366,7 +1366,11 @@ describe("incelemenin küçük bulguları", () => {
 
   test("tanınmayan kurum adı: bağlı kurumların adları yazar", async () => {
     const d = duzen(etkin(["reklam", "rtuk"]));
-    for (const kurum of ["adalet", "tbb"]) {
+    for (const g of [{ sorgu: "örnek" }, { karar_id: "1" }]) {
+      const cagri = "sorgu" in g ? kurumKarariAra : kurumKarariGetir;
+      expect(hataMetni(await cagri({ kurum: "adalet", ...g }, d.baglam))).toContain("kurum: tanınmayan ad; bağlı kurumlar: kvkk, reklam, rtuk; kurum alanına birini aynen yazın");
+    }
+    for (const kurum of ["tbb"]) {
       for (const z of [await ara(d, { kurum, sorgu: "örnek" }), await getir(d, { kurum, karar_id: "1" })]) {
         expect(z.sebep, kurum).toBe("kaynak_aktif_degil");
         expect(z.sorgu_yorumu.notlar, kurum).toEqual(["bağlı kurumlar: kvkk, reklam, rtuk; kurum alanına birini aynen yazın"]);

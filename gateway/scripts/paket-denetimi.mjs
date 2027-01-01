@@ -22,8 +22,8 @@ const GATEWAY = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const KIB = 1024;
 
 /** `toplam` 6.800 KiB: gövde resmi modülü (JBIG2/CCITT çözücüsü ≈130 KiB) ayrı yüklenir, açılışta derlenmez. */
-/** Bayt. Aşılırsa önce büyüyen parçaya bakılır (`npm run paket-denetimi` listeler); sınır, büyüme gerekliyse ve Cloudflare'in bildirdiği açılış süresi rahatsa yükseltilir. Betik 29 Aralık 2026'da 3.200 → 3.300 KiB (tur 34–36 kaynakları; Cloudflare'in bildirdiği açılış 228 ms, sınır 1 sn). */
-export const SINIRLAR = { toplam: 6_800 * KIB, betik: 3_300 * KIB, acilis: 1_900 * KIB };
+/** Bayt. Aşılırsa önce büyüyen parçaya bakılır (`npm run paket-denetimi` listeler); sınır, büyüme gerekliyse ve Cloudflare'in bildirdiği açılış süresi rahatsa yükseltilir. Betik 29 Aralık 2026'da 3.200 → 3.300 KiB (tur 34–36 kaynakları; Cloudflare'in bildirdiği açılış 228 ms, sınır 1 sn), 1 Ocak 2027'de 3.300 → 3.350 KiB (arıza haberi, belge metni kanaryası, atıf dilbilgisi; önceki sürümün açılışı 191 ms). */
+export const SINIRLAR = { toplam: 6_800 * KIB, betik: 3_350 * KIB, acilis: 1_900 * KIB };
 
 /** Pakete betik olarak girmemesi gerekenler ve onları dışarıda tutan ayar. */
 const GIRMEZ = [

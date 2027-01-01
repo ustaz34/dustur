@@ -214,8 +214,8 @@ _BLOK = frozenset(
 _HUCRE = frozenset({"td", "th"})
 _BOSLUK = re.compile(r"\s+")
 _YATAY_BOSLUK = re.compile(r"[^\S\n]+")
-_GORUNMEZ = re.compile("[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\U000e0000-\U000e007f]")
-"""Ekranda görünmeyen ama metinde okunan karakterler: etiket harfleri ve yön imleri. Belgeye gizli yönerge yazmaya yarar, Türkçe metinde işi yoktur."""
+_GORUNMEZ = re.compile("[\u061c\u200e\u200f\u202a-\u202e\u2061-\u2064\u2066-\u2069\ufff9-\ufffb\U000e0000-\U000e007f\U000e0100-\U000e01ef]")
+"""Ekranda görünmeyen ama metinde okunan karakterler: etiket harfleri, değişke seçici ekleri, görünmez işleçler, satır arası imleri ve yön imleri. Belgeye gizli yönerge yazmaya yarar, Türkçe metinde işi yoktur."""
 
 
 def gorunmezsiz(metin: str) -> str:

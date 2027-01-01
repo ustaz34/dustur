@@ -33,6 +33,7 @@ import {
   type FederasyonManifestleri,
   type KapsamKaydi,
 } from "../src/federasyon";
+import { kararAraZarfi } from "../src/araclar/karar";
 import { kunyeBul, kunyeKaydet } from "../src/kunye-onbellek";
 import { manifestler as gercekManifestler } from "../src/manifestler";
 import { sha256Hex } from "../src/ozet";
@@ -3058,3 +3059,18 @@ describe("sonAn", () => {
     }
   });
 });
+
+describe("metin'e yazılan karar atfı (tur 44)", () => {
+  const notlar = async (girdi: Parameters<typeof federasyonAra>[1]) => (await kararAraZarfi(duzen().ctx, girdi)).sorgu_yorumu.notlar;
+
+  test("atif_notu_ilk_nottur", async () => {
+    const n = await notlar({ metin: "Yargıtay 9. HD 2024/512 E. 2025/880 K." });
+    expect(n[0]).toContain('karar_ara(daire:"9. Hukuk Dairesi",esas_no:"2024/512")');
+    expect(n[0]).toContain("kunye_dogrula(metin:");
+  });
+
+  test("olagan_sorguda_ve_numara_alaniyla_not_cikmaz", async () => {
+    for (const girdi of [{ metin: "kira tespiti 2024" }, { metin: "9. HD 2024/512 E.", esas_no: "2024/512" }]) expect((await notlar(girdi)).filter((s) => s.includes("karar_ara("))).toEqual([]);
+  });
+});
+

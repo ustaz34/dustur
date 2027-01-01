@@ -7,6 +7,7 @@ import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { ANAHTAR_TAZELIK_SN } from "../../../kaplar/bildirim/src/http";
 import { ARALIKLAR_SN, GUNLUK_TAVAN, Teslimat } from "../../../kaplar/bildirim/src/teslimat";
 
 /** 27 Aralık 2026 12.00 İstanbul. */
@@ -1023,6 +1024,18 @@ describe("anahtar", () => {
       expect(o.gelen[1]!.imzalar).toHaveLength(1);
       expect(await o.t.anahtarlar()).toEqual([ikisi[0]]);
       expect(o.sql.exec("SELECT COUNT(*) AS n FROM teslimat_anahtar").one().n).toBe(1);
+    }));
+
+  test("`/v1/anahtar` tazeliği (5 dakika) örtüşmenin içindedir: yenilemeden önce alınmış liste yeni mesajı doğrular", () =>
+    icinde(async (o) => {
+      const uc = await acikUc(o);
+      const onbellekte = await o.t.anahtarlar();
+      expect(await o.t.anahtarYenile()).toEqual({ tamam: true });
+      o.t.ekle(uc, haber(1));
+      await o.kos(2 * ANAHTAR_TAZELIK_SN * 1_000); // izoledeki ve alıcıdaki süre art arda
+      const m = o.gelen[0]!;
+      expect(await Promise.all(m.imzalar.map((i) => imzaTutar(onbellekte[0]!.acik, uc, m, i)))).toContain(true);
+      expect(2 * ANAHTAR_TAZELIK_SN * 1_000).toBeLessThan(30 * GUN);
     }));
 
   test("yenileme günde en çok bir kezdir; aynı anda gelen iki çağrıdan biri yeniler", () =>

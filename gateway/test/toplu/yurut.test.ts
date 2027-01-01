@@ -230,7 +230,7 @@ describe("abonelik notu", () => {
     expect(biri.sorgu_yorumu.notlar[0]).toBe(ABONELIK_NOTU);
   });
   test("işler «yarım» kalıp hiç kayıt vermediyse de yazılmaz", async () => {
-    const z = await kosu(true, { aramalar: [{ ad: "k0", arac: "kurum_karari_ara", girdi: { kurum: "boyle_kurum_yok", sorgu: "kamera" } }] });
+    const z = await kosu(true, { aramalar: [{ ad: "k0", arac: "kurum_karari_ara", girdi: { kurum: "kik", sorgu: "kamera" } }] });
     expect([z.durum, z.dokum!.yarim]).toEqual(["kaynak_erisilemedi", 1]);
     expect(JSON.stringify(z)).not.toContain("proje_takip");
   });
@@ -1005,7 +1005,7 @@ describe("kayıt gelmeyen iş", () => {
     ["numarasi_okunamayan_kvkk_kimligi", belgeIsi({ kimlik: "kvkk:s7777" }), "http_404", 0, "künyesi önbellekte yok"],
     ["olmayan_kvkk_karari", belgeIsi({ tr_uri: "tr://kurul/kvkk/2024-9999" }), "http_404", 1, null],
     ["bagli_olmayan_kurul", belgeIsi({ tr_uri: "tr://kurul/rekabet/24-10-100-50" }), "kaynak_aktif_degil", 0, null, KAYNAK],
-    ...["rekabet", "spk", "uyap"].map((kurum): [string, Json, string, number, null, string] => [`bagli_olmayan_kurum_${kurum}`, aramaIsi("kurum_karari_ara", { kurum, sorgu: "hakim durum" }), "kaynak_aktif_degil", 0, null, KURUM]),
+    ...["rekabet", "spk"].map((kurum): [string, Json, string, number, null, string] => [`bagli_olmayan_kurum_${kurum}`, aramaIsi("kurum_karari_ara", { kurum, sorgu: "hakim durum" }), "kaynak_aktif_degil", 0, null, KURUM]),
     ["suzgeci_kapali_kaynakta", aramaIsi("karar_ara", { metin: '"kira"', mahkeme_turu: ["İş Mahkemesi"] }), "kaynak_aktif_degil", 0, null, KAYNAK],
     ["baska_alanin_karari", aramaIsi("karar_ara", { esas_no: "2019/1", daire: "2. Ceza Dairesi" }), "indeks_yok", 1, "0 sonuç kaynakta olmadığı anlamına gelmez"],
   ])("%s", async (_, g, sebep, istek, not, soz = SOZ) => {

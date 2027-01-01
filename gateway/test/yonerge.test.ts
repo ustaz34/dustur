@@ -38,6 +38,7 @@ import { manifestler } from "../src/manifestler";
 import { ayristir } from "../src/tr-uri";
 import { trKucuk } from "../src/turkce";
 import { SUNUCU_YONERGESI, sunucuYonergesi } from "../src/yonerge";
+import { yonergeyeEkle } from "../src/ariza";
 import { AGENT_ACTION_HINTLERI } from "../src/zarf";
 import { type Cagri, cagrilar, DIZGE } from "./yardimci/cagrilar";
 
@@ -117,6 +118,21 @@ describe("sunucu yönergesi: uzunluk ve ilk 500 karakter", () => {
     );
     expect(yonerge).toBe(yonerge.trim());
     expect(yonerge).not.toContain("\r");
+  });
+
+  // Arıza notu en çok 300 karakterdir ve haftalarca durabilir (bakım hatırlatması): sonda kalan kurallar eski sürümde kesilirdi.
+  test.each([["arşivli", true], ["arşivsiz", false]])("%s kurulumda ariza_notu_varken_de_kurallar_eski_surumde_gorunur", (_ad, arsiv) => {
+    const yonerge = sunucuYonergesi(manifestler, arsiv);
+    const not = `Sunucu notu (2027-01-16): ${"x".repeat(274)}`;
+    const notlu = yonergeyeEkle(yonerge, not);
+    expect(not.length).toBe(300);
+    expect(notlu.split("\n")[1]).toBe(not);
+    const kurallar = yonerge.slice(yonerge.indexOf("Kurallar:\n"), yonerge.indexOf("- Yanıt hukuki görüş değildir.") + "- Yanıt hukuki görüş değildir.".length);
+    expect(kurallar.split("\n").length).toBe(7);
+    expect(notlu.slice(0, ESKI_SINIR)).toContain(`\n\n${kurallar}\n`);
+    expect(notlu.slice(0, ESKI_SINIR)).toContain("- Kurul kararı, genelge: ");
+    // Yalnız sıra değişir: hiçbir satır düşmez, yinelenmez.
+    expect(notlu.split("\n").sort()).toEqual([...yonerge.split("\n"), not].sort());
   });
 
   test("ilk_500_karakter_sunucuyu_ve_iki_en_sik_isi_anlatir", () => {

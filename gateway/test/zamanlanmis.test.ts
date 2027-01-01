@@ -293,7 +293,7 @@ describe("her adım iz bırakır", () => {
     expect(await kos(GECE_CRONU)).toEqual([["gece_vektor", null], ["takip", null], ["nobet", null], ["sinir_gunu", null]]);
     expect(await kos(DOLDURMA_CRONU)).toEqual([["vektor_doldurma", null]]);
     expect(await kos(DOKTRIN_CRONU)).toEqual([["doktrin", null], ["openaire", null]]);
-    expect(await kos(KANARYA_CRONU)).toEqual([["kanarya", null]]);
+    expect(await kos(KANARYA_CRONU)).toEqual([["kanarya", null], ["metin_turu", null]]);
   });
 
   test("dusen_is_hata_adiyla_iz_birakir_oburleri_surer", async () => {

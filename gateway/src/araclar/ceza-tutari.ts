@@ -7,6 +7,8 @@ import { z } from "zod";
 
 import { cezaHesapla } from "../ceza/hesap";
 import { girdiDogrula, saatAl, type FederasyonBaglami } from "../federasyon";
+import { girdiCevirici } from "../girdi-donustur";
+import { kanunNosuHatasi, kisaltmadanNo } from "../mevzuat-adi";
 import { istanbulZamani, type CezaTutariSonucu } from "../tipler";
 import type { Zarf } from "../zarf";
 import type { AracBaglami } from "./baglam";
@@ -19,7 +21,7 @@ export const CezaTutariGirdisi = z
     kanun_no: z
       .string()
       .meta({ pattern: "^[1-9][0-9]{0,8}$" })
-      .refine((s) => /^[1-9][0-9]{0,8}$/.test(s), "yalnız kanun numarası yazın (ör. 6698)")
+      .refine((s) => /^[1-9][0-9]{0,8}$/.test(s), { error: (s) => kanunNosuHatasi("kanun_no", s.input) })
       .optional()
       .describe("Cezayı düzenleyen kanunun numarası, yalnız rakam (ör. 6698). Yazılmazsa tutar ve tutar_yili zorunludur."),
     yil: yil.optional().describe("Tutarı istenen takvim yılı. Yazılmazsa İstanbul'da bugünün yılı. Hangi yılın tutarının uygulanacağını araç seçmez."),
@@ -32,6 +34,8 @@ export const CezaTutariGirdisi = z
     else if (g.tutar === undefined && g.tutar_yili !== undefined) sorun("tutar", "tutar_yili verildiyse tutar da yazılır");
     else if (g.kanun_no === undefined && g.tutar === undefined) sorun("kanun_no", "kanun_no ya da tutar ile tutar_yili yazın");
   });
+
+girdiCevirici(CezaTutariGirdisi.shape.kanun_no.unwrap(), kisaltmadanNo);
 
 /** Açıklama en çok 2.048 karakterdir (önekle). İlk sözler ajanın sorarken kullandıklarıdır. */
 export const CEZA_TUTARI_TANIMI = {

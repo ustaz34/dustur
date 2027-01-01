@@ -5,8 +5,8 @@
 
 import { istanbulZamani } from "../gun";
 
-/** İş → ömrü (saat): son başarısı bundan eskiyse düşmüştür. 50: her gece koşan iş; bir gece düşerse iki başarının arası 48 saattir, uyarı ikinci düşmeyi bekler (tek düşme nottur). 36: on dakikada bir koşan doldurma. 840 (35 gün): ayda bir toplanan depo; her gece yoklanır, ayın ilk günlerinde ertelenebilir. */
-export const ZAMANLI_ISLER = { gece_vektor: 50, vektor_doldurma: 36, takip: 50, nobet: 50, sinir_gunu: 50, kanarya: 50, doktrin: 840, openaire: 840 } as const;
+/** İş → ömrü (saat): son başarısı bundan eskiyse düşmüştür. 50: her gece koşan iş; bir gece düşerse iki başarının arası 48 saattir, uyarı ikinci düşmeyi bekler (tek düşme nottur). 36: on dakikada bir koşan doldurma. 51: günlük belge metni denemesi; 50'den büyüktür, izi hiç olmayan iş (yayından sonraki ilk gün) düşmüş sayılmaz. 840 (35 gün): ayda bir toplanan depo; her gece yoklanır, ayın ilk günlerinde ertelenebilir. */
+export const ZAMANLI_ISLER = { gece_vektor: 50, vektor_doldurma: 36, takip: 50, nobet: 50, sinir_gunu: 50, kanarya: 50, metin_turu: 51, doktrin: 840, openaire: 840 } as const;
 export type ZamanliIs = keyof typeof ZAMANLI_ISLER;
 
 /** `is_durumu.ad` öneki. */

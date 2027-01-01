@@ -11,7 +11,9 @@ import { fileURLToPath } from "node:url";
 
 import { afterAll, describe, expect, test } from "vitest";
 
-import { baglamalar, ciftiDenetle, jsoncCoz, karsilastir, VARSAYILAN_CIFTLER } from "../scripts/yapilandirma-esitligi.mjs";
+import { DOKTRIN_CRONU, DOLDURMA_CRONU, GECE_CRONU, KANARYA_CRONU } from "../src/zamanlanmis";
+
+import { baglamalar, ciftiDenetle, cronSabitleri, jsoncCoz, karsilastir, VARSAYILAN_CIFTLER } from "../scripts/yapilandirma-esitligi.mjs";
 
 const GATEWAY = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BETIK = join(GATEWAY, "scripts", "yapilandirma-esitligi.mjs");
@@ -227,4 +229,87 @@ describe("komut satırı", () => {
     gizliYok(r.stdout + r.stderr);
     expect(r.stdout).not.toContain("@"); // e-posta biçimli hiçbir değer yazılmaz
   });
+});
+
+describe("değer farkı: cron ifadeleri ve ORTAM", () => {
+  const degistir = (eski: string, yeni: string): string => {
+    const metin = tamYerel();
+    expect(metin).toContain(eski);
+    return yaz(metin.replace(eski, yeni));
+  };
+
+  test("gece_cronu_farkli_yazilmissa 'farklı: cron' der, çıkış 1, ifade yazılmaz", () => {
+    const r = ciftiDenetle(ANA, degistir('"30 0 * * *"', '"0 0 * * *"'));
+    expect(r.kod).toBe(1);
+    const cikti = r.satirlar.join("\n");
+    expect(cikti).toContain("farklı: cron");
+    expect(cikti).not.toContain("0 0 * * *");
+    expect(cikti).not.toContain("30 0");
+    expect(cikti).not.toContain("eşit");
+    gizliYok(cikti);
+  });
+
+  // docs/kurulum.md §A.4: kurulum ilk Cron'a kendi dakikasını ve saatini (3–20 UTC) yazar.
+  test.each(['"41 6 * * *"', '"41 11 * * *"', '"0 3 * * *"', '"59 20 * * *"'])("kanaryanin_dakikasi_ve_saati_bilerek_farkli_olabilir: %s", (yeni) => {
+    const r = ciftiDenetle(ANA, degistir('"17 6 * * *"', yeni));
+    expect(r.kod).toBe(0);
+    expect(r.satirlar.join("\n")).not.toContain("farklı");
+  });
+
+  // Kapı sabit ifadeleri birebir eşler (src/zamanlanmis.ts): fazladan boşluk taşıyan satır kanaryaya düşer.
+  test.each(['"30  0 * * *"', '"30 0 * * * "', '" 30 0 * * *"'])("gece_cronunda_fazladan_bosluk_farktir: %s", (yeni) => {
+    const r = ciftiDenetle(ANA, degistir('"30 0 * * *"', yeni));
+    expect(r.kod).toBe(1);
+    expect(r.satirlar.join("\n")).toContain("farklı: cron");
+  });
+
+  test.each([
+    ["saati 3'ten küçük", '"17 2 * * *"'],
+    ["saati 20'den büyük", '"17 21 * * *"'],
+    ["saati liste", '"17 6,7 * * *"'],
+    ["ayın günü farklı", '"17 6 1 * *"'],
+    ["ayı farklı", '"17 6 * 1 *"'],
+    ["gün alanı farklı", '"17 6 * * 1"'],
+    ["dakikası yineleme", '"*/5 6 * * *"'],
+  ])("kanaryanin_%s_ise_farkli_sayilir", (_ad, yeni) => {
+    const r = ciftiDenetle(ANA, degistir('"17 6 * * *"', yeni));
+    expect(r.kod).toBe(1);
+    expect(r.satirlar.join("\n")).toContain("farklı: cron");
+  });
+
+  test("doldurma_ve_doktrin_cronlarinin_dakikasi_hosgorulmez", () => {
+    for (const [eski, yeni] of [
+      ['"50 2 * * *"', '"51 2 * * *"'],
+      ['"3,13,23,33,43,53 * * * *"', '"4,14,24,34,44,54 * * * *"'],
+    ] as const) {
+      expect(ciftiDenetle(ANA, degistir(eski, yeni)).kod, yeni).toBe(1);
+    }
+  });
+
+  test("cron_sirasi_onemsiz", () => {
+    const r = ciftiDenetle(ANA, degistir('"17 6 * * *", "30 0 * * *"', '"30 0 * * *", "17 6 * * *"'));
+    expect(r.kod).toBe(0);
+  });
+
+  test("ORTAM_farkli_ise 'farklı: ORTAM' der, çıkış 1, değer yazılmaz", () => {
+    const r = ciftiDenetle(ANA, degistir('"ORTAM": "uretim"', '"ORTAM": "gelistirme"'));
+    expect(r.kod).toBe(1);
+    const cikti = r.satirlar.join("\n");
+    expect(cikti).toContain("farklı: ORTAM");
+    expect(cikti).toContain("--var ile verin"); // ne yapılacağı da söylenir
+    expect(cikti).not.toContain("gelistirme");
+    expect(cikti).not.toContain("uretim");
+    gizliYok(cikti);
+  });
+
+  test("komut_satiri_ORTAM_farkinda_cikis_1_deger_yazmaz", () => {
+    const r = spawnSync(process.execPath, [BETIK, "--ana", ANA, "--yerel", degistir('"ORTAM": "uretim"', '"ORTAM": "GIZLI-hesap-9999"')], { encoding: "utf8", cwd: GATEWAY });
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain("farklı: ORTAM");
+    gizliYok(r.stdout + r.stderr);
+  });
+});
+
+test("cron_sabitleri_zamanlanmis_tsten_okunur", () => {
+  expect(cronSabitleri()).toEqual({ KANARYA: KANARYA_CRONU, GECE: GECE_CRONU, DOLDURMA: DOLDURMA_CRONU, DOKTRIN: DOKTRIN_CRONU });
 });

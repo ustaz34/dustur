@@ -24,6 +24,7 @@ import { pdfKur, satirlar as satirYaz, type Sayfa } from "../pdf-kur";
 import { bayt, bos, html, istemciYap, manifestAl, sahteAg, yonlendir, type SahteIsleyici } from "../yardimci";
 import "../../yardimci/reklam-metni";
 import "../../yardimci/spk-metni";
+import { spkAdaptoru, spkSayfasiDuzelt } from "../../../src/kaynak/adaptorler/spk";
 
 const D = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "fixtures", "kurullar");
 type IlkDilim = "reklam" | "rekabet" | "spk";
@@ -104,6 +105,24 @@ describe("trTarihOku", () => {
   ])("%s", (metin, beklenen) => expect(trTarihOku(metin)).toBe(beklenen));
 
   test.each([["29.02.2026"], ["31 Kasım 2026"], ["8 Foo 2026"], ["0.1.2026"], ["1.13.2026"], ["8 Ekim 20261"], ["Ekim 2026"], ["tarih 8 Ekim 2026"], ["2026-10-08"], ["3.10.0226"], ["31.12.1899"], ["1 Ocak 2101"], [""]])("okunamayan: %j", (metin) => expect(trTarihOku(metin)).toBeNull());
+});
+
+// SPK 2026/93'ü listesine «206/93» diye yazdı (1 Ocak 2027); dosyanın adı `2026-93.pdf`.
+describe("SPK: yılı yanlış yazılmış bülten numarası", () => {
+  const spkAra = async (sayfa: string) => {
+    const { istemci } = istemciYap("spk", html(sayfa));
+    const s = (await spkAdaptoru.islemler["ara"]!(istemci, {})) as AramaSonucu;
+    return [s.ogeler.map((o) => (o as { baslik: string }).baslik.split(" ")[0]), s.uyarilar.includes("ayristirma_kaymasi_olasi")];
+  };
+  test.each(["206/92", "20226/92", " 226 / 92"])("dosya adı sırayı doğruluyorsa yıl ondan okunur: %s", async (yazilan) => {
+    expect(await spkAra(degis(SAYFA.spk, "Bülten No : 2026/92", `Bülten No : ${yazilan}`))).toEqual([["2026/92", "2026/91"], false]);
+  });
+  test("sıra tutmuyorsa yazılana dokunulmaz, satırın okunamadığı söylenir", async () => {
+    expect(await spkAra(degis(SAYFA.spk, "Bülten No : 2026/92", "Bülten No : 206/93"))).toEqual([["2026/91"], true]);
+  });
+  test("dört haneli yıl ve öbür satırın numarası değiştirilmez", () => {
+    for (const sayfa of [degis(SAYFA.spk, "Bülten No : 2026/92", "Bülten No : 2025/92"), degis(degis(SAYFA.spk, "Bülten No : 2026/92", "Bülten"), "Bülten No : 2026/91", "Bülten No : 206/92"), SAYFA.spk]) expect(spkSayfasiDuzelt(sayfa)).toBe(sayfa);
+  });
 });
 
 describe("satırlar", () => {

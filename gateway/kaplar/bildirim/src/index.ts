@@ -6,7 +6,7 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import type { JWTVerifyGetKey } from "jose";
 
 import { Defter, IC_HATA } from "./defter";
-import { httpIsle } from "./http";
+import { anahtarOnbellegi, httpIsle } from "./http";
 import { githubAnahtarlari } from "./oidc";
 import { type BildirimOrtami, TEK_NESNE, yapilandirma, YapilandirmaHatasi } from "./ortam";
 import type { DefterYuzu, HttpHatasi, Yanit } from "./yuz";
@@ -21,6 +21,8 @@ const defteri = (env: BildirimOrtami) => env.DEFTER.getByName(TEK_NESNE) as unkn
 
 /** GitHub'ın açık anahtarları istekler arasında paylaşılır: her istekte yeniden indirilmez. */
 let anahtarlar: JWTVerifyGetKey | undefined;
+/** `/v1/anahtar` yanıtı (izole başına). */
+const acikAnahtarlar = anahtarOnbellegi();
 
 function gunluk(hata: unknown): string {
   const eksik = hata instanceof YapilandirmaHatasi;
@@ -44,7 +46,11 @@ export default {
   async fetch(istek, env): Promise<Response> {
     try {
       const { kendiKokeni } = yapilandirma(env);
-      return await httpIsle(istek, { defter: defteri(env), hedefKitle: kendiKokeni, anahtarlar: (anahtarlar ??= githubAnahtarlari()), an: new Date() });
+      const arizalar = async () => {
+        const y = await env.KAPI.arizalar?.();
+        return y?.tamam === true ? y.veri : null;
+      };
+      return await httpIsle(istek, { defter: defteri(env), hedefKitle: kendiKokeni, anahtarlar: (anahtarlar ??= githubAnahtarlari()), an: new Date(), onbellek: acikAnahtarlar, arizalar });
     } catch (hata) {
       return Response.json({ hata: gunluk(hata) } satisfies HttpHatasi, { status: 500, headers: { "cache-control": "no-store" } });
     }

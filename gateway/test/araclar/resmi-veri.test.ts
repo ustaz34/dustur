@@ -195,7 +195,7 @@ describe("sabit_not_her_yanitta", () => {
   test("etkin olmayan, tanınmayan ve kapalı kaynakta da yazar", async () => {
     const d = duzen(etkin(["cte_istatistik"]));
     expect(notlar(await sor(d, {}))).toContain(TUR_NOTLARI.uluslararasi_belge);
-    for (const kaynak of ["yok_boyle", "ornek_vakif", "toString"]) expect(notlar(await sor(d, { kaynak })), kaynak).toContain(GENEL_VERI_NOTU);
+    for (const kaynak of ["ornek_vakif", "kvkk"]) expect(notlar(await sor(d, { kaynak })), kaynak).toContain(GENEL_VERI_NOTU);
     expect(GENEL_VERI_NOTU).toMatch(/^Hukuki dayanak değildir;/);
     expect(await d.bitir()).toEqual([]);
   });
@@ -299,9 +299,13 @@ describe("okunamayan kaynak", () => {
     expect(await d.bitir()).toEqual([]);
   });
 
-  test("taninmayan_kaynak_etkinleri_sayar: bağlı kurumu ve öbür kaynakları da tanımaz", async () => {
+  test("taninmayan_kaynak_girdi_hatasidir: etkin kaynaklar sayılır; bağlı kurum ve öbür kaynaklar zarfla yanıtlanır", async () => {
     const d = duzen(etkin(["disisleri_arsiv"]));
-    for (const kaynak of ["lozan", "kvkk", "bedesten", "reklam", "Disisleri_Arsiv", "__proto__"]) {
+    for (const kaynak of ["lozan", "toString", "__proto__"]) {
+      const r = await resmiVeri({ kaynak }, d.baglam);
+      expect([r.isError, (r.content[0] as { text: string }).text], kaynak).toEqual([true, expect.stringContaining("kaynak: tanınmayan ad; yazılabilecekler: disisleri_arsiv; ")]);
+    }
+    for (const kaynak of ["kvkk", "bedesten", "reklam"]) {
       const z = await sor(d, { kaynak });
       expect(z, kaynak).toMatchObject({ durum: "kaynak_erisilemedi", sebep: "kaynak_aktif_degil", kapsam_notu: null });
       expect(notlar(z), kaynak).toContain("etkin kaynaklar: disisleri_arsiv; kaynak alanına birini aynen yazın");
@@ -319,7 +323,7 @@ describe("okunamayan kaynak", () => {
         expect(z.sorgu_yorumu.notlar, kurum).toEqual([`${kurum}: kurum değil, resmî veri kaynağıdır; resmi_veri aracıyla isteyin, kaynak: "${kurum}"`]);
       }
     }
-    for (const kurum of ["cellar", "rtük kurumu"]) for (const z of await yanitlari(kurum)) expect(notlar(z), kurum).toMatch(/^bağlı kurumlar: (?!.*resmi_veri)/);
+    for (const kurum of ["cellar"]) for (const z of await yanitlari(kurum)) expect(notlar(z), kurum).toMatch(/^bağlı kurumlar: (?!.*resmi_veri)/);
     expect(await d.bitir()).toEqual([]);
   });
 

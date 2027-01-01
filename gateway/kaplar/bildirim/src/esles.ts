@@ -624,6 +624,9 @@ function adresIstenenKanun(ad: string): string | null {
 }
 
 const KENDINI_TUTMAYAN = "bu satır hiçbir Resmî Gazete başlığıyla eşleşmez: resmî adı ya da daha belirli bir söz yazılmalı";
+/** Tek satıra yazılmış birkaç konu ya da kurul bir bütün olarak aranır ve çoğu kez hiçbir başlıkta geçmez. Baştaki ve sondaki ayraç sayılmaz; virgül de sayılmaz: resmî adlarda geçer. */
+const birkacSozMu = (s: string): boolean => /[;\n]/u.test(s.replace(/^[;\s]+/u, "").trimEnd().replace(/;$/u, ""));
+const AYRI_YAZIN = "bir satırda tek söz olmalı: `;` ile ya da alt alta yazılanların her birini listenin ayrı öğesi yapın";
 const basligiKur = (baslik: string): Baslik => baslikCoz(temizle(baslik));
 
 function adHatasi(ad: string): string | null {
@@ -706,12 +709,14 @@ export function aboneligiDenetle(a: unknown): AbonelikDenetimi {
     else if (!TURLE_BITEN.test(trKucuk(ayracsiz(temizle(ad))))) uyarilar.push({ satir: `${yer}.ad`, neden: TANINMAYAN_TUR });
   });
   liste("konular", LISTE_AZAMI).forEach((k, i) => {
+    if (sozMu(k, SOZ_AZAMI) && birkacSozMu(k)) return hata(`konular[${i}]`, AYRI_YAZIN);
     if (!sozMu(k, SOZ_AZAMI) || konuCoz(k) === null) hata(`konular[${i}]`, `konu en az iki sözcük ya da 6 harf olmalı (en çok ${SOZ_AZAMI} karakter), yalnız tür ve dolgu sözünden (\`yönetmelik\`, \`hakkında\`) oluşmamalı`);
     else if (!konuGeciyorMu(konuCoz(k)!, basligiKur(`${ayracsiz(k)} Hakkında Yönetmelik`).sozler)) hata(`konular[${i}]`, KENDINI_TUTMAYAN);
   });
   liste("kurullar", LISTE_AZAMI).forEach((k, i) => {
     const yer = `kurullar[${i}]`;
     if (!sozMu(k, SOZ_AZAMI)) return hata(yer, `kurulun açık adı gerekli (en çok ${SOZ_AZAMI} karakter)`);
+    if (birkacSozMu(k)) return hata(yer, AYRI_YAZIN);
     const { hata: neden, uyari } = kurulDenetle(k);
     if (neden !== undefined) hata(yer, neden);
     if (uyari !== undefined) uyarilar.push({ satir: yer, neden: uyari });

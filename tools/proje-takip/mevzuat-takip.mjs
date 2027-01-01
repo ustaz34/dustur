@@ -325,6 +325,26 @@ function yerSatirlari(o, { takip, yerGizli }) {
 /** İşaretin içine girebilen kimlik: haber kimliklerinin olağan karakterleri dışındakiler kodlanır, işaret erken kapanamaz. */
 const isaretKimligi = (id) => String(id).replace(/[^A-Za-z0-9:/_-]/g, (c) => encodeURIComponent(c).replace(/[^A-Za-z0-9%]/g, (d) => `%${d.charCodeAt(0).toString(16).toUpperCase()}`));
 export const haberIsareti = (id) => `<!-- mevzuat-haberi:${isaretKimligi(id)} -->`;
+/**
+ * Arıza kaydının ikinci satırındaki gizli işaret: görülen anahtarlar (`kod` ya da `kod:ad`). `anahtar@gün`: şimdi var; `!anahtar@gün`: düştü. Gün, anahtarın son duyurulduğu gündür.
+ */
+const anahtarIsareti = (anahtarlar) => `<!-- mevzuat-kodlar:${[...anahtarlar].map(([a, { gun, var: suruyor }]) => `${suruyor ? "" : "!"}${a}@${gun}`).sort().join(",")} -->`;
+/** anahtar → { gun, var } */
+function anahtarlariOku(govde) {
+  const yazili = /^<!-- mevzuat-uyari:[a-z]+(?: kapandi)? -->\r?\n\r?\n<!-- mevzuat-kodlar:([a-z0-9_:@!,-]*) -->/.exec(govde ?? "")?.[1] ?? "";
+  return new Map(yazili.split(",").filter(Boolean).map((x) => {
+    const [anahtar, gun = ""] = x.replace(/^!/, "").split("@");
+    return [anahtar, { gun, var: !x.startsWith("!") }];
+  }));
+}
+/** «Sık sık» ile düz arıza aynı sorundur: susturma ve yineleme sınırı ikisini tek anahtar sayar. */
+const anahtarKodu = (kod) => kod.replace(/^sik_/, "");
+/** Kalemin anahtarları: adı olan türde ad başına bir. */
+const kalemAnahtarlari = (k) => (k.adlar.length > 0 ? k.adlar.map((ad) => `${anahtarKodu(k.kod)}:${ad}`) : [anahtarKodu(k.kod)]);
+/** Tek başına kayıt açmayan tür (dünün dolan günlük kotası gün aşırı yinelenebilir): yalnız açık kayda girer. */
+const kayitAcar = (anahtar) => !anahtar.startsWith("kota_dolu_dun");
+/** Aynı anahtar bu kadar günde en çok bir kez yorum olur: gidip gelen kaynak e-posta yağdırmasın. */
+const YINELEME_GUNU = 7;
 const uyariIsareti = (konu, kapandi = false) => `<!-- mevzuat-uyari:${konu}${kapandi ? " kapandi" : ""} -->`;
 /** Yalnız ilk satır okunur: alıntı oraya giremez. */
 const haberIsaretiOku = (govde) => /^<!-- mevzuat-haberi:(\S+) -->/.exec(govde ?? "")?.[1] ?? null;
@@ -600,6 +620,8 @@ const UYARILAR = {
   sunucu: { baslik: "Mevzuat takibi: sunucuya ulaşılamadı", duzeldi: "Düzeldi: sunucuya ulaşıldı. Arada çıkan haberler bu koşuda alındı." },
   gazete: { baslik: "Mevzuat takibi çalışmıyor: Resmî Gazete okunamıyor", duzeldi: "Düzeldi: Resmî Gazete yeniden okunuyor." },
   program: { baslik: "Mevzuat takibi: programa ulaşılamadı", duzeldi: "Düzeldi: programa bekleyen ya da teslim edilemeyen haber yok." },
+  ariza: { baslik: "Düstur sunucusunda arıza", duzeldi: "Düzeldi: sunucu arıza bildirmiyor." },
+  bakim: { baslik: "Düstur: bakım günü yaklaşıyor", duzeldi: "Bekleyen bakım günü kalmadı." },
 };
 
 const hataListesi = (hatalar) => dizi(hatalar).slice(0, 50).map((h) => `- ${kod(h?.satir ?? "?")}: ${tekSatir(h?.neden, 500)}`).join("\n");
@@ -611,6 +633,20 @@ function listeUyarisi(neden, hatalar, durum) {
       ? "Sunucuya daha önce liste yollanmamış: şu an **hiçbir düzenleme izlenmiyor**."
       : `Sunucu, elindeki **eski** listeyle haber vermeyi sürdürüyor: \`${LISTE_YOLU}\` dosyasına sonradan eklenenler izlenmiyor.`;
   return [neden, hataListesi(hatalar), eskisi].filter(Boolean).join("\n\n");
+}
+
+/** Sunucunun arıza kaydından bir konunun kalemleri (`bakim`: hatırlatmalar, `ariza`: kalanı); boşsa false. */
+function arizaUyarisi(arizalar, konu) {
+  const kalemler = arizalar
+    .filter((a) => nesneMi(a) && doluMetin(a.ne) && (a.tur === "hatirlatma") === (konu === "bakim"))
+    .slice(0, 30)
+    .map((a) => ({
+      kod: /^[a-z0-9_]{1,40}$/.test(a.kod) ? a.kod : "diger",
+      adlar: dizi(a.adlar).filter((ad) => typeof ad === "string" && /^[a-z0-9_]{1,60}$/.test(ad)).slice(0, 100),
+      satir: `- ${tekSatir(a.ne, 300)} (ilk gün: ${gunYaz(a.ilk_gun)})${doluMetin(a.ne_yapmali) ? `. ${tekSatir(a.ne_yapmali, 300)}` : ""}`,
+    }));
+  if (kalemler.length === 0) return false;
+  return { giris: konu === "bakim" ? "Günü yaklaşan ya da geçen bakım işleri:" : "Sunucu şu sorunları bildiriyor:", kalemler };
 }
 
 const gunleriYaz = (gunler) => `${gunler.slice(0, 30).map(gunYaz).join(", ")}${gunler.length > 30 ? ` ve ${gunler.length - 30} gün daha` : ""}`;
@@ -872,6 +908,8 @@ export async function calistir({ ortam, kok = process.cwd(), getir = fetch, bekl
   if (durum !== null) {
     if (nesneMi(durum.gazete)) sorun.set("gazete", gazeteUyarisi(durum.gazete));
     if (nesneMi(durum.teslimat)) sorun.set("program", programUyarisi(durum.teslimat, adresGizli) ?? false);
+    // Alan yoksa (eski sunucu ya da kapı yanıt vermedi) açık arıza kaydına dokunulmaz.
+    if (Array.isArray(durum.sunucu_arizalari)) for (const konu of ["ariza", "bakim"]) sorun.set(konu, arizaUyarisi(durum.sunucu_arizalari, konu));
     if (durum.teslimat?.tavan_doldu) soyle("Programa bugün yollanabilecek haber sayısı doldu; kalanlar yarın gider.");
     if (durum.teslimat?.ic_hata) soyle("Sunucunun mesaj yollayan bölümü son koşusunda hata verdi; yeniden deneyecek.");
   }
@@ -934,9 +972,13 @@ async function uyarilariYaz(github, kayitlar, sorun, simdi, dustu) {
     await uyariYaz(github, kendi, konu, sorun.get(konu), simdi).catch((e) => dustu(`«${UYARILAR[konu].baslik}» uyarısı`, e));
   }
 }
-/** `uyari`: uyarının metni; sorun yoksa false ya da kapanış sözüyle `{ duzeldi }`. */
+/**
+ * `uyari`: uyarının metni ya da `{ giris, kalemler: [{ kod, adlar, satir }] }`; sorun yoksa false ya da kapanış sözüyle `{ duzeldi }`.
+ * GitHub gövde düzenlemesine e-posta atmaz: kalemli kayda yeni bir anahtar girince (ya da düşen geri gelince) yalnız yenileri yorum olarak da yazılır; kullanıcının kapattığı kayıt yalnız kendi kodlarını susturur.
+ */
 async function uyariYaz(github, kendi, konu, uyari, simdi) {
-  if (typeof uyari !== "string") {
+  const kalemler = uyari?.kalemler;
+  if (typeof uyari !== "string" && kalemler === undefined) {
     for (const k of kendi) {
       const alanlar = { body: satirSonu(k.body).replace(uyariIsareti(konu), uyariIsareti(konu, true)) };
       // Önce kapanır: sıra ters olsaydı kapatılamayan kayda her koşuda yorum yazılırdı.
@@ -948,13 +990,39 @@ async function uyariYaz(github, kendi, konu, uyari, simdi) {
     }
     return;
   }
-  const govde = [uyariIsareti(konu), uyari, "Sorun düzelince bu kayıt kendiliğinden kapanır."].join("\n\n").slice(0, GOVDE_AZAMI);
   const acik = kendi.find((k) => k.state === "open");
+  const bugun = new Date(simdi).toISOString().slice(0, 10);
+  const anahtarlar = [...new Set((kalemler ?? []).flatMap(kalemAnahtarlari))];
+  const eskiler = anahtarlariOku(acik?.body);
+  const yeni = new Set(anahtarlar.filter((a) => {
+    const e = eskiler.get(a);
+    return e === undefined || (!e.var && !(simdi - Date.parse(e.gun) < YINELEME_GUNU * GUN_MS));
+  }));
+  const isaretler = new Map([...eskiler].map(([a, e]) => [a, { gun: e.gun, var: false }]));
+  for (const a of anahtarlar) isaretler.set(a, { gun: yeni.has(a) ? bugun : eskiler.get(a).gun, var: true });
+  // Düşüp süresi geçen anahtar unutulur: yine gelirse yenidir.
+  for (const [a, e] of isaretler) if (!e.var && !(simdi - Date.parse(e.gun) < YINELEME_GUNU * GUN_MS)) isaretler.delete(a);
+  const metin = kalemler === undefined ? [uyari] : [anahtarIsareti(isaretler), uyari.giris, kalemler.map((k) => k.satir).join("\n")];
+  const govde = [uyariIsareti(konu), ...metin, "Sorun düzelince bu kayıt kendiliğinden kapanır."].join("\n\n").slice(0, GOVDE_AZAMI);
   if (acik !== undefined) {
+    const yeniler = (kalemler ?? []).flatMap((k) => {
+      if (!kalemAnahtarlari(k).some((a) => yeni.has(a))) return [];
+      const adlar = k.adlar.filter((ad) => yeni.has(`${anahtarKodu(k.kod)}:${ad}`));
+      return [adlar.length === 0 ? k.satir : `${k.satir} Yeni olan: ${adlar.map((ad) => tekSatir(ad)).join(", ")}.`];
+    });
+    // Yorum önce yazılır: gövde önce yazılsaydı düşen yorumun anahtarı duyurulmuş sayılırdı.
+    if (yeniler.length > 0) {
+      await github.yorumYaz(acik.number, ["Yeni:", yeniler.join("\n")].join("\n\n").slice(0, GOVDE_AZAMI)).catch((e) => {
+        if (!yazilamazKayit(e)) throw e;
+      });
+    }
     if (satirSonu(acik.body) !== satirSonu(govde)) await github.kayitDegistir(acik.number, { body: govde });
-  } else if (!kendi.some((k) => simdi - Date.parse(k.closed_at) < UYARI_SUSMA_GUNU * GUN_MS)) {
-    await github.kayitAc({ baslik: UYARILAR[konu].baslik, govde, etiketler: [ETIKET] });
+    return;
   }
+  const susanlar = kendi.filter((k) => simdi - Date.parse(k.closed_at) < UYARI_SUSMA_GUNU * GUN_MS);
+  const susan = new Set(susanlar.flatMap((k) => [...anahtarlariOku(k.body).keys()]));
+  if (kalemler !== undefined && !anahtarlar.some(kayitAcar)) return;
+  if (susanlar.length === 0 || anahtarlar.some((a) => kayitAcar(a) && !susan.has(a))) await github.kayitAc({ baslik: UYARILAR[konu].baslik, govde, etiketler: [ETIKET] });
 }
 
 /** Metni sonradan okunan yayım ve metne işlenme haberi, önceki haberin kaydına yorum olur. */

@@ -218,10 +218,16 @@ describe("kgk_listesi", () => {
   });
 
   test("tarihi okunamayan satır tarihsiz verilir; satırı kalmayan sayfa hatadır", async () => {
-    const tarihsiz = await ara(sayfa(satir(`${PDF}/a.pdf`, "Örnek duyuru", "18 XYZ. 2026")));
-    expect([tarihsiz.ogeler[0]!.tarih, dokum(tarihsiz)]).toEqual([null, "1/0/0/-/-"]);
-    for (const y of [sayfa(), sayfa(satir(`${PDF}/a.pdf`, "Örnek Sınav İlanı"))]) expect(await hata(cagir("ara", y).sonuc)).toEqual(["ayristirma_kaymasi", "liste_bos"]);
-    expect(await hata(cagir("ara", sayfa(), { sayfa: 2 }).sonuc)).toEqual(["http_400", "sayfa_toplamin_otesinde"]);
+    // Ocak ve şubatta duyurusuz sayfa hata değildir (aşağıda «yılbaşı»): saat aralıkta sabit.
+    const geri = saatKaynaginiAyarla(() => new Date("2026-12-25T09:00:00Z"));
+    try {
+      const tarihsiz = await ara(sayfa(satir(`${PDF}/a.pdf`, "Örnek duyuru", "18 XYZ. 2026")));
+      expect([tarihsiz.ogeler[0]!.tarih, dokum(tarihsiz)]).toEqual([null, "1/0/0/-/-"]);
+      for (const y of [sayfa(), sayfa(satir(`${PDF}/a.pdf`, "Örnek Sınav İlanı"))]) expect(await hata(cagir("ara", y).sonuc)).toEqual(["ayristirma_kaymasi", "liste_bos"]);
+      expect(await hata(cagir("ara", sayfa(), { sayfa: 2 }).sonuc)).toEqual(["http_400", "sayfa_toplamin_otesinde"]);
+    } finally {
+      geri();
+    }
   });
 
   test("dökümüyle gelen sağlıklı liste önbellekte durur, eksik satırlısı durmaz", async () => {

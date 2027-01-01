@@ -524,10 +524,12 @@ describe("sayaç hiçbir yan yoldan atlanmaz", () => {
           .map((s) => [relative(SRC, join(SRC, f)).replaceAll("\\", "/"), s.trim()] as const),
       );
     const gecen = (kalip: RegExp): string[] => satirlar.flatMap(([f, s]) => (kalip.test(s) ? [f] : [])).sort();
-    // `federasyon.ts`: `varsayilanBekci`nin stub'ı ve `bekciCagir`; `kunye-dogrula.ts`: gözcü; `toplu/pay.ts`: sayaç; `toplu/kosu.ts`: belgelerin belleği, sayacın önündedir (bellekte olan sayılmaz, olmayan sayaca gider). Son üçü ucu `bekciUcu`dan alır.
-    // `araclar/proje-takip-govde.ts`: bekçi değil, bildirim Worker'ı (`env.BILDIRIM`); araç toplu çağrıda yoktur, kaynağa istek göndermez.
-    expect(gecen(/\.cagir\(/)).toEqual(["araclar/proje-takip-govde.ts", "federasyon.ts", "federasyon.ts", "kunye-dogrula.ts", "toplu/kosu.ts", "toplu/pay.ts"]);
+    // `federasyon.ts`: `varsayilanBekci`nin stub'ı ve `bekciCagir`; `kunye-dogrula.ts`: gözcü ve uçuştaki çağrıların izi; `toplu/pay.ts`: sayaç; `toplu/kosu.ts`: belgelerin belleği, sayacın önündedir (bellekte olan sayılmaz, olmayan sayaca gider). Son üçü ucu `bekciUcu`dan alır.
+    // `araclar/proje-takip-govde.ts`: bekçi değil, bildirim Worker'ı (`env.BILDIRIM`); araç toplu çağrıda yoktur, kaynağa istek göndermez. `ariza-yenile.ts`: aynı Worker, zamanlanmış iş, yalnız `durum`. `metin-kanaryasi.ts`: zamanlanmış iş, ucu `bekciUcu`dan alıp sarar.
+    expect(gecen(/\.cagir\(/)).toEqual(["araclar/proje-takip-govde.ts", "ariza-yenile.ts", "federasyon.ts", "federasyon.ts", "kunye-dogrula.ts", "kunye-dogrula.ts", "metin-kanaryasi.ts", "toplu/kosu.ts", "toplu/pay.ts"]);
     expect(satirlar.flatMap(([f, s]) => (f === "araclar/proje-takip-govde.ts" && /\bbag\b/.test(s) ? (s.match(/\bbag\b(?: = [\w.]+|\.\w+)?/g) ?? []) : []))).toEqual(["bag = ctx.env.BILDIRIM", "bag", "bag.cagir"]);
+    expect(satirlar.flatMap(([f, s]) => (f === "ariza-yenile.ts" && s.includes(".cagir(") ? (s.match(/\w+\.cagir\([^)]*\)/g) ?? []) : []))).toEqual(['bag.cagir("durum", {})']);
+    expect(satirlar.flatMap(([f, s]) => (f === "ariza-yenile.ts" ? (s.match(/\bbag = [\w.]+/g) ?? []) : []))).toEqual(["bag = env.BILDIRIM"]);
     expect(gecen(/env\.BEKCI\b/)).toEqual(["federasyon.ts", "gazete-kapisi-govde.ts"]);
     // Dar istisna: bildirimin gövdesi bekçiyi yalnız günlük payını almak için açar, kaynağa giden isteği `tekCagri` ile yollar.
     const bildirim = satirlar.flatMap(([f, s]) => (f === "gazete-kapisi-govde.ts" ? [s] : []));

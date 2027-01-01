@@ -2,7 +2,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { mevzuatTakip } from "../../src/araclar/mevzuat-takip";
+import { MEVZUAT_TAKIP_TANIMI, mevzuatTakip } from "../../src/araclar/mevzuat-takip";
 import { TAKIP_AZAMI, TAKIP_OKUMA_AZAMI } from "../../src/araclar/mevzuat-takip-govde";
 import { degisiklikTemeli, TAKIP_BEKLEYEN_ADI, TAKIP_HATALAR_ADI, TAKIP_SON_GUN_ADI, TAKIP_SON_OZET_ADI } from "../../src/arsiv/takip";
 import type { FederasyonBaglami } from "../../src/federasyon";
@@ -737,5 +737,73 @@ describe("mevzuat_takip", () => {
     const { keys } = await env.KUNYE_KV.list();
     expect(keys).toEqual([{ name: "takip:v1:sahip:4857/18" }]);
     expect(Object.keys((await env.KUNYE_KV.get<Record<string, unknown>>(keys[0]!.name, "json"))!).sort()).toEqual(["ad", "bakis", "eklenme", "gorulen", "guncelSeri", "kimlik", "ozet", "sha"]);
+  });
+});
+
+describe("ek açıklama", () => {
+  test("cikar_kayit_sildigi_icin_yikici_isaretlidir", () => {
+    expect(MEVZUAT_TAKIP_TANIMI.anotasyonlar).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+  });
+});
+
+describe("askıda kalan KV ya da D1", () => {
+  const asili = <T,>(): Promise<T> => new Promise<T>(() => undefined);
+  const kvAskida = (...islemler: string[]): KVNamespace =>
+    new Proxy(env.KUNYE_KV, {
+      get: (hedef, ad) => {
+        if (islemler.includes(ad as string)) return () => asili();
+        const deger = Reflect.get(hedef, ad) as unknown;
+        return typeof deger === "function" ? deger.bind(hedef) : deger;
+      },
+    });
+  /** Araç bütçesi 500 ms'ye küçültülür; yanıt bütçe + 2 sn içinde gelmelidir. */
+  const kisitli = async (girdi: Record<string, unknown>, ek: Record<string, unknown>) => {
+    const basla = Date.now();
+    const s = await cagir(girdi, { ...ctx, sonAn: saat.simdi() + 500, ...ek } as unknown as FederasyonBaglami);
+    expect(Date.now() - basla).toBeLessThan(2_500);
+    return s;
+  };
+  const kvIle = (...islemler: string[]) => ({ env: { ...env, KUNYE_KV: kvAskida(...islemler) } });
+  const ekle = async () => {
+    await isKanunu(ESKI);
+    await cagir({ islem: "ekle", mevzuat_no: "4857" });
+  };
+
+  test.each(["list", "get"])("KV %s yanıt vermezse «okunamadı, boş demek değildir»", { timeout: 20_000 }, async (islem) => {
+    await ekle();
+    for (const girdi of [{ islem: "listele" }, { islem: "degisenler" }, { islem: "cikar", mevzuat_no: "4857" }, { islem: "ekle", mevzuat_no: "4857" }]) {
+      const s = await kisitli(girdi, kvIle(islem));
+      expect([girdi.islem, s.zarf.durum, s.zarf.sebep]).toEqual([girdi.islem, "kaynak_erisilemedi", "zaman_asimi"]);
+      expect(s.notlar).toContain("takip listesi okunamadı, boş demek değildir");
+    }
+  });
+
+  test("yazma süresinde bitmezse «yazıldı mı bilinmiyor»", { timeout: 20_000 }, async () => {
+    await isKanunu(ESKI);
+    const e = await kisitli({ islem: "ekle", mevzuat_no: "4857" }, kvIle("put"));
+    expect(e.zarf.durum).toBe("kaynak_erisilemedi");
+    expect(e.notlar).toContain("yazıldı mı bilinmiyor");
+    expect(e.notlar).toContain("listele");
+    expect(e.notlar).not.toContain("yazılmadı");
+    await ekle();
+    const c = await kisitli({ islem: "cikar", mevzuat_no: "4857" }, kvIle("delete"));
+    expect(c.notlar).toContain("silindi mi bilinmiyor");
+    expect(c.notlar).toContain("listele");
+    await isKanunu(YENI);
+    const d = await kisitli({ islem: "degisenler", okundu: true }, kvIle("put"));
+    expect(d.s.degisenler).toHaveLength(1);
+    expect(d.notlar).toContain("yazıldı mı bilinmiyor");
+    expect(d.notlar).not.toContain("okundu sayıldı");
+  });
+
+  test("D1 yanıt vermezse bütün işlemler bütçe içinde döner", { timeout: 30_000 }, async () => {
+    await ekle();
+    const asiliDeyim: Record<string, unknown> = { bind: () => asiliDeyim, all: asili, first: asili, run: asili };
+    const sicak = { prepare: () => asiliDeyim, batch: asili } as unknown as D1Database;
+    const ek = { arsiv: { ...ab, env: { ...ab.env, ARSIV_SICAK: sicak } } };
+    expect((await kisitli({ islem: "listele" }, ek)).s.takipler).toHaveLength(1);
+    expect((await kisitli({ islem: "degisenler" }, ek)).zarf.durum).toBe("kaynak_erisilemedi");
+    expect((await kisitli({ islem: "ekle", mevzuat_no: "4857", madde: "18" }, ek)).zarf.durum).toBe("kaynak_erisilemedi");
+    expect((await cagir({ islem: "listele" })).s.takipler.map((t) => t.madde)).toEqual([null]);
   });
 });

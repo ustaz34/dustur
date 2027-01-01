@@ -21,9 +21,11 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { McpAgent } from "agents/mcp";
 import { env } from "cloudflare:workers";
 
+import { arizaNotu, yonergeyeEkle } from "./ariza";
 import type { ArsivMesaji } from "./arsiv/tipler";
 import { varsayilanIsleyici } from "./authorize";
 import type { Env } from "./env";
+import { iletiGirisiniDenetle, istekOzetleri, KOPUS_ILETISI, KOPUS_ILETISI_YAZAN, kopanAkisiTamamla, type IstekOzeti, type Kimlik } from "./eski-akis";
 import { erisimAyari, gelistirmeAnahtariGecerliMi } from "./erisim";
 import { manifestler } from "./manifestler";
 import { sunucuYonergesi } from "./yonerge";
@@ -65,13 +67,84 @@ export class HukukMCP extends McpAgent<Env> {
   server = new McpServer(SUNUCU, { instructions: yonerge(this.env) });
 
   async init(): Promise<void> {
-    const { araclariKaydet } = await import("./araclar");
+    const [{ araclariKaydet }, not] = await Promise.all([import("./araclar"), arizaNotu(this.env.KUNYE_KV, Date.now())]);
+    // Sunucu alanı eşzamanlı kurulur ve KV'yi bekleyemez; arıza varsa yönergesi ikinci satırla yeniden kurulur (araçlar ondan sonra kaydedilir).
+    if (not !== null) this.server = new McpServer(SUNUCU, { instructions: yonergeyeEkle(yonerge(this.env), not) });
+    // Yeniden kurulan sunucuya uygulanmalı: öncekine takılan denetim onunla birlikte gider.
+    iletiGirisiniDenetle(this.server, (id) => this.ctx.waitUntil(this.ctx.storage.put(iptalAnahtari(id), true)));
     // Künye önbelleği ve ham arşiv yazımları yanıtı geciktirmesin: isolate yanıttan sonra da canlı kalır (`ctx.waitUntil`).
     araclariKaydet(this.server, { env: this.env, manifestler, arkaPlan: (is) => this.ctx.waitUntil(is) });
   }
+
+  /** Kopan akış için (RPC): bu kimliklerden istemcinin iptal ettikleri. Kayıt okununca silinir. */
+  async iptalEdilenler(kimlikler: Kimlik[]): Promise<Kimlik[]> {
+    const bulunan: Kimlik[] = [];
+    for (const id of kimlikler) if (await this.ctx.storage.delete(iptalAnahtari(id))) bulunan.push(id);
+    return bulunan;
+  }
 }
 
+/** `agents`in depo anahtarlarıyla (`__mcp_…`, `cf_…`) çakışmaz; 5 ile "5" ayrı kimliktir. */
+const iptalAnahtari = (id: Kimlik): string => `iptal:${JSON.stringify(id).slice(0, 256)}`;
+
 const eskiYol = HukukMCP.serve("/mcp");
+/** `agents`in ileti sınırı; daha büyüğünü o reddeder, gövde burada okunmaz. */
+const ESKI_GOVDE_AZAMI = 4 * 1024 * 1024;
+
+/**
+ * Yazabilen araçlar (`readOnlyHint` olmayanlar), sunucunun kendi `tools/list` yanıtından. Yalnız kopuşta çağrılır; öğrenilemezse `null` (her araç yazabilir sayılır).
+ */
+async function yazabilenAraclar(ortam: Env): Promise<ReadonlySet<string> | null> {
+  try {
+    const { sunucuyaSor } = await import("./yeni-protokol");
+    const { araclariKaydet } = await import("./araclar");
+    const sunucu = new McpServer(SUNUCU);
+    araclariKaydet(sunucu, { env: ortam, manifestler, arkaPlan: () => {} });
+    const yanit = await sunucuyaSor(sunucu, "tools/list", {});
+    if (!("result" in yanit)) return null;
+    const araclar = yanit.result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[];
+    return new Set(araclar.filter((a) => a.annotations?.readOnlyHint !== true).map((a) => a.name));
+  } catch {
+    return null;
+  }
+}
+
+/** Yanıtsız kalan isteklerin hata iletileri; istemcinin iptal ettikleri atlanır. */
+async function kopusHatalari(ortam: Env, oturum: string | null, kalan: IstekOzeti[]): Promise<{ id: Kimlik; mesaj: string }[]> {
+  let iptal: Kimlik[] = [];
+  try {
+    if (oturum !== null) {
+      const nesne = ortam.MCP_OBJECT.getByName(`streamable-http:${oturum}`) as unknown as Pick<HukukMCP, "iptalEdilenler">;
+      iptal = await nesne.iptalEdilenler(kalan.map((i) => i.id));
+    }
+  } catch {
+    // nesneye ulaşılamadı: iptal bilinmiyor, hata eklenir (iptal etmiş istemci onu yok sayar)
+  }
+  const kalanlar = kalan.filter((i) => !iptal.includes(i.id));
+  if (kalanlar.length === 0) return [];
+  const yazan = kalanlar.some((i) => i.arac !== undefined) ? await yazabilenAraclar(ortam) : null;
+  return kalanlar.map(({ id, arac }) => ({ id, mesaj: arac !== undefined && (yazan === null || yazan.has(arac)) ? KOPUS_ILETISI_YAZAN : KOPUS_ILETISI }));
+}
+
+/** Eski yol: `McpAgent`in POST akışı kopup boş kapanırsa yanıtsız isteklere hata eklenir (`eski-akis.ts`). */
+async function eskiYolYaniti(istek: Request, ortam: Env, ctx: ExecutionContext): Promise<Response> {
+  const okunur = istek.method === "POST" && !(Number(istek.headers.get("content-length")) > ESKI_GOVDE_AZAMI);
+  const kopya = okunur ? istek.clone() : null;
+  const yanit = await eskiYol.fetch(istek, ortam, ctx);
+  if (kopya === null) return yanit;
+  if (yanit.status !== 200 || !yanit.headers.get("content-type")?.startsWith("text/event-stream")) {
+    ctx.waitUntil(kopya.body?.cancel().catch(() => undefined) ?? Promise.resolve());
+    return yanit;
+  }
+  let istekler: IstekOzeti[] = [];
+  try {
+    istekler = istekOzetleri(await kopya.json());
+  } catch {
+    return yanit;
+  }
+  const oturum = yanit.headers.get("mcp-session-id") ?? istek.headers.get("mcp-session-id");
+  return kopanAkisiTamamla(yanit, istekler, (kalan) => kopusHatalari(ortam, oturum, kalan));
+}
 
 /**
  * İstek MCP 2026-07-28 ya da sonrasını mı konuşuyor? O sürümden beri her istek sürümünü başlıkta taşır; eski sürümlerin değerleri tarih olarak daha küçüktür, 2025-06-18 öncesi başlığı hiç göndermez.
@@ -85,9 +158,11 @@ export const yeniSurumMu = (istek: Request, ortam: Pick<Env, "YENI_PROTOKOL">): 
 async function yeniYol(istek: Request, ortam: Env, ctx: ExecutionContext): Promise<Response> {
   const { yeniProtokolYaniti } = await import("./yeni-protokol");
   const { araclariKaydet, YETENEKLER } = await import("./araclar");
+  // Yönerge yalnız `server/discover`da gider: öbür istekler KV'yi beklemez.
+  const not = istek.headers.get("mcp-method") === "server/discover" ? await arizaNotu(ortam.KUNYE_KV, Date.now()) : null;
   return yeniProtokolYaniti(istek, {
     sunucu: SUNUCU,
-    yonerge: yonerge(ortam),
+    yonerge: yonergeyeEkle(yonerge(ortam), not),
     yetenekler: YETENEKLER,
     sunucuKur: () => {
       const server = new McpServer(SUNUCU);
@@ -97,9 +172,10 @@ async function yeniYol(istek: Request, ortam: Env, ctx: ExecutionContext): Promi
   });
 }
 
+// Yabancı `Origin` bilerek reddedilmez: kimlik çerezle değil taşıyıcı belirteçle verildiği için tarayıcıdan sömürülemez, katı bir liste ise masaüstü istemcileri kırabilir.
 const saglayici = new OAuthProvider<Env>({
   apiRoute: "/mcp",
-  apiHandler: { fetch: async (istek, ortam, ctx) => (yeniSurumMu(istek, ortam) ? yeniYol(istek, ortam, ctx) : eskiYol.fetch(istek, ortam, ctx)) },
+  apiHandler: { fetch: async (istek, ortam, ctx) => (yeniSurumMu(istek, ortam) ? yeniYol(istek, ortam, ctx) : eskiYolYaniti(istek, ortam, ctx)) },
   defaultHandler: varsayilanIsleyici,
   authorizeEndpoint: "/authorize",
   tokenEndpoint: "/oauth/token",

@@ -67,8 +67,8 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
 import { ABONELIK_NOTU, abonelikNotu } from "../abonelik-notu";
-import { arsivAl, GirdiHatasi, saatAl, type FederasyonBaglami } from "../federasyon";
-import { turDonustur } from "../girdi-donustur";
+import { arsivAl, diziSorunu, GirdiHatasi, saatAl, type FederasyonBaglami } from "../federasyon";
+import { sade, tanimi, turDonustur } from "../girdi-donustur";
 import { HEDEF_TUR_ADLARI } from "../mevzuat-turleri";
 import {
   MevzuatKunye,
@@ -412,11 +412,35 @@ function sorunSatirlari(sorun: z.core.$ZodIssue, onek: readonly PropertyKey[], h
   }
 }
 
+/** Sorun «dizi beklenirken metin ya da sayı» mı? Birleşimde (`dizi | "bilinmiyor"`) dizi dalının sorunu aranır. */
+function diziDegilMi(sorun: z.core.$ZodIssue, ham: unknown): boolean {
+  let deger = ham;
+  for (const p of sorun.path) deger = (deger as Record<PropertyKey, unknown> | null | undefined)?.[p];
+  if (typeof deger !== "string" && typeof deger !== "number") return false;
+  if (sorun.code === "invalid_type") return sorun.expected === "array";
+  // Birleşimin öbür dalları yalnız sabit olmalı: metni de alan alanda (`sema`) «dizi olarak yazılmalı» denmez.
+  const diziDali = (d: readonly z.core.$ZodIssue[]): boolean => d.some((i) => i.code === "invalid_type" && i.expected === "array" && i.path.length === 0);
+  return sorun.code === "invalid_union" && sorun.errors.some(diziDali) && sorun.errors.every((d) => diziDali(d) || d.every((i) => i.code === "invalid_value"));
+}
+/** Alan dizinin yanında `"bilinmiyor"` da alıyor mu? */
+const tanimBilinmiyorlu = (sema: z.ZodType, yol: readonly PropertyKey[]): boolean => {
+  let s: unknown = sema;
+  for (const p of yol) s = tanimi(sade(s))?.shape?.[String(p)];
+  return (s as z.ZodType | undefined)?.safeParse(BILINMIYOR_SOZU).success === true;
+};
+const BILINMIYOR_SOZU = "bilinmiyor";
+
 function girdiDogrula<T extends z.ZodType>(sema: T, ham: unknown): z.infer<T> {
   const sonuc = sema.safeParse(turDonustur(sema, ham));
   if (sonuc.success) return sonuc.data as z.infer<T>;
   const ulkeler: UlkeToplayici = new Map();
-  const satirlar = sonuc.error.issues.flatMap((i) => sorunSatirlari(i, [], ham, ulkeler));
+  // Dizi yerine metin: yalnız doğru biçim söylenir; metnin boyuna takılan dizi sınırı («en çok 8 karakter») yazılmaz.
+  const diziler = sonuc.error.issues.flatMap((i) => (diziDegilMi(i, ham) ? [i.path] : []));
+  const bozuk = new Set(diziler.map((y) => y.join(".")));
+  const satirlar = [
+    ...diziler.map((y) => `${diziSorunu(sema, y)}${tanimBilinmiyorlu(sema, y) ? ' ya da "bilinmiyor"' : ""}`),
+    ...sonuc.error.issues.filter((i) => !bozuk.has(i.path.join("."))).flatMap((i) => sorunSatirlari(i, [], ham, ulkeler)),
+  ];
   throw new GirdiHatasi([...satirlar, ...ulkeSatirlari(ulkeler)]);
 }
 
@@ -463,6 +487,9 @@ export function genelNot(durumlar: readonly string[]): string {
 }
 
 const PROFIL_CELISKISI_ONEKI = "profil_celiskisi:";
+
+export const UZAKTAN_SATIS_NOTU =
+  "uzaktan_satis: telefon gibi uzaktan iletişim araçlarıyla satışta da 6502 m.48 uygulanır; mesafeli sözleşme kuralları bu profilde dönmedi (elektronik_ticaret: false). Uzaktan satış varsa maddeyi mevzuat_getir(mevzuat_no: \"6502\", madde: \"48\") ile okuyun; profili değiştirmeyin. Satış yalnız iş yerinde yapılıyorsa bu notun gereği yoktur.";
 
 export const SESSIZLIK_NOTU =
   "sema_tara sözlük tabanlıdır: işaret bulunmaması 'kişisel veri yok' ya da 'yurt dışına aktarım yok' demek değildir (sessizlik bulgu değildir). `taranan` neyin okunduğunu, " +
@@ -1212,6 +1239,8 @@ async function yanitKur(g: YanitGirdisi): Promise<Zarf> {
   const uyarilarTaban: string[] = [...d.uyarilar, ...saklamaDisi.filter((r) => kuralBayatMi(r, simdi)).map((r) => bayatKuralUyarisi(r.kimlik)).sort()];
   // genel not yanıttaki kuralların DURUM KARIŞIMINDAN üretilir (R2 I-5)
   const notlarTaban: string[] = [genelNot(kullanilanKurallar.map((r) => r.durum))];
+  // Mesafeli sözleşme kurallarının tetiği çevrim içi satışa bağlıdır: telefonla satan projede sessizce düşmesinler. Yükümlülük üretilmez.
+  if (g.profil.b2c_satis === true && g.profil.elektronik_ticaret === false && g.profil.aracilik_hizmeti === false && (g.alanlar === undefined || g.alanlar.includes("e_ticaret"))) notlarTaban.push(UZAKTAN_SATIS_NOTU);
   // kısa yönlendirmeler; belli kuralların metni istenmişse (`kimlikler`) yer onlarındır
   if (g.kimlikler === undefined) {
     notlarTaban.push(...abonelikNotu(g.ctx.env));

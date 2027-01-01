@@ -35,7 +35,7 @@
 // uyarılar yoktur (kanarya beklenmiyor / bilinmiyor; okunamayan kaynak zaten `kaynaklar_durumu`nda `erisilemedi`).
 //
 // KANARYANIN KAPSAMI. Kanarya kaynağın tek işlemini sınar (manifest `kanarya.islem`): listesi gelen kaynağın belge metni okunamıyor olabilir. Listelerde tek genel not (`KANARYA_KAPSAM_NOTU`), tek
-// kaynakta sınanan işlemin adı.
+// kaynakta sınanan işlemin adı. Belge metnini ayrı tur dener (`metin-kanaryasi.ts`); sonucu «Belge metni: …» satırındadır ve `saglik` değerini değiştirmez.
 //
 // `canli_toplam`: son kanaryanın `toplam` değeri (kanarya yok ya da `erisilemedi` ise null). `son_kanarya`: kaynağın son `KanaryaSonucu`'dur (günde bir kez
 // koşar; `zaman` alanı yaşını söyler): sağlık bu yüzden bir ANLIK ölçüm değil, son kanaryanın ve o anki devrenin özetidir.
@@ -43,7 +43,7 @@
 // --- Zarf --------------------------------------------------------------------------------------------------------------------------
 // `durum: sonuc_var` (en az bir manifest varsa; yoksa `sonuc_yok`). `kaynaklar_durumu`: sağlık BİLGİSİ alınabildiyse `tamam` (kaynak sağlıksız olsa da: araç
 // görevini yaptı), bekçi durumu okunamayan kaynak `erisilemedi/tr_isci_cevrimdisi` (ipucu `proceed_with_caveat`). `kapsam_notu` null; `sorgu_yorumu.notlar`ın
-// ilk satırı sabit kapsam dışı notudur (`KAPSAM_DISI_NOTU`). Manifest kaynaklarının sonuçları kaynak adına göre sıralıdır; arşiv ögesi (varsa) bu sıralamaya KATILMAZ, her zaman SONDADIR.
+// ilk satırı sabit kapsam dışı notudur (`KAPSAM_DISI_NOTU`); özet görünümde ondan önce arıza kaydının satırları gelir (`ariza.ts`). Manifest kaynaklarının sonuçları kaynak adına göre sıralıdır; arşiv ögesi (varsa) bu sıralamaya KATILMAZ, her zaman SONDADIR.
 //
 // `kapali.yaml` kaynakları (spec §5.8.2: bilinçli dışarıda bırakılanlar) LİSTELENMEZ: bunlar sorgulanabilir kaynak değildir (manifest/kanarya yok); sağlık
 // enum'unda "kapalı" değeri de yoktur ve onları `aktif_degil` saymak yanıltıcı olurdu. Kapalı kaynak gerektiren sorular `kapsam_notu: kaynak_kapali` ile yanıtlanır.
@@ -54,11 +54,13 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
+import { arizalariOku, OKUMA_SINIRI_MS, sinirli } from "../ariza";
 import type { BekciDurumu } from "../bekci";
 import { arsivSagligiOku, ARSIV_HATA_UYARISI, ARSIV_PAYDA_NOTU, type ArsivSaglikOkumasi } from "../arsiv/saglik";
 import { arsivAl, durumAl, GirdiHatasi, girdiDogrula, saatAl, yeniButce, type FederasyonBaglami, type FederasyonManifesti } from "../federasyon";
 import type { KanaryaSonucu } from "../kanarya-sonucu";
-import { SaglikSonucu, type Sonuc } from "../tipler";
+import { gunSirasi, METIN_ANAHTARI, METIN_TAZE_GUN, metinKaydiCoz, metinVerilirMi, type MetinDurumu, type MetinKaydi } from "../metin-kaydi";
+import { istanbulZamani, SaglikSonucu, type Sonuc } from "../tipler";
 import type { Zarf } from "../zarf";
 import type { AracBaglami } from "./baglam";
 import { aktifDegilZarfi, aracKaydet, benzersiz, guvenli, zarfKur, zarfSonucu, type KaynakDurumuGirdisi } from "./ortak";
@@ -68,6 +70,36 @@ export const KAPSAM_DISI_NOTU = "İstinaf ceza (BAM ceza), BİM ve tüketici hak
 
 /** Birden çok kaynağın sağlığında bir kez: sınanan işlem bütün manifestlerde arama ya da listedir (sınanır). */
 export const KANARYA_KAPSAM_NOTU = "Kanarya yalnız arama ya da listeyi sınar: «saglikli», belge metninin de okunduğunu göstermez.";
+
+const METIN_SOZU: Readonly<Record<MetinDurumu, string>> = { iyi: "okundu", dustu: "okunamadı", olculmedi: "ölçülemedi" };
+
+/** Belge metni kanaryasının satırı (`metin-kanaryasi.ts`). `tek`: yalnız o kaynağın son denemesi. */
+async function metinNotlari(kv: KVNamespace | undefined, etkinler: readonly [string, SaglikManifesti][], tek: boolean, simdi: number): Promise<string[]> {
+  if (etkinler.length === 0) return [];
+  const verilenler = etkinler.filter(([ad, m]) => metinVerilirMi(ad, m)).map(([ad]) => ad);
+  if (tek && verilenler.length === 0) return ["Belge metni: yalnız künye verilir, denenmez."];
+  // undefined: okunamadı.
+  const kayit = await sinirli<MetinKaydi | undefined>(async () => metinKaydiCoz(kv === undefined ? null : await kv.get(METIN_ANAHTARI)), OKUMA_SINIRI_MS, undefined);
+  if (kayit === undefined) return ["Belge metni: deneme kaydı okunamadı."];
+  const bugun = gunSirasi(istanbulZamani(simdi).slice(0, 10));
+  // Düşen ayrıca yazılır. Öbürlerinde `gun` son ölçümün (hiç yoksa ilk denemenin) günüdür.
+  const olculemeyen = (ad: string): number => {
+    const son = kayit[ad];
+    const gun = son === undefined || son.durum === "dustu" ? 0 : bugun - gunSirasi(son.gun);
+    return gun > METIN_TAZE_GUN ? gun : 0;
+  };
+  if (tek) {
+    const son = kayit[verilenler[0]!];
+    const gun = olculemeyen(verilenler[0]!);
+    if (gun > 0) return [`Belge metni ${gun} gündür ölçülemedi${son!.durum === "iyi" ? ` (son okuma ${son!.gun})` : ""}.`];
+    return [son === undefined ? "Belge metni: henüz denenmedi." : `Belge metni: ${son.gun} denemesinde ${METIN_SOZU[son.durum]}.`];
+  }
+  const okunan = verilenler.filter((ad) => kayit[ad]?.durum === "iyi" && bugun - gunSirasi(kayit[ad].gun) < METIN_TAZE_GUN);
+  const dusen = verilenler.filter((ad) => kayit[ad]?.durum === "dustu");
+  return [
+    `Belge metni: son ${METIN_TAZE_GUN} günde ${okunan.length}/${verilenler.length} kaynakta okundu; yalnız künye olduğu için denenmeyen: ${etkinler.length - verilenler.length}${dusen.length === 0 ? "" : `; okunamayan: ${dusen.join(", ")}`}${verilenler.flatMap((ad) => (olculemeyen(ad) === 0 ? [] : [`; ${ad} belge metni ${olculemeyen(ad)} gündür ölçülemedi`])).join("")}.`,
+  ];
+}
 
 const HEPSI = "hepsi";
 const ARSIV = "arsiv";
@@ -82,7 +114,7 @@ export const KaynakSaglikGirdisi = z.strictObject({
 export type KaynakSaglikGirdisi = z.infer<typeof KaynakSaglikGirdisi>;
 
 /** Sağlığın manifestlerden okuduğu alanlar. Üretilen `Manifestler` ve test manifestleri bunu sağlar. */
-export type SaglikManifesti = FederasyonManifesti & { readonly payda_notu?: string | null; readonly kanarya?: { readonly islem: string } };
+export type SaglikManifesti = FederasyonManifesti & { readonly payda_notu?: string | null; readonly kanarya?: { readonly islem: string }; readonly genel_adaptor?: { readonly metin?: unknown } | null };
 export type SaglikManifestleri = { readonly kaynaklar: Readonly<Record<string, SaglikManifesti>> };
 /** `AracBaglami` ve `FederasyonBaglami`'ndan atanabilir; yalnız manifest tipi `payda_notu`nu da ister. */
 export type SaglikBaglami = Omit<FederasyonBaglami, "manifestler"> & { manifestler: SaglikManifestleri };
@@ -211,8 +243,19 @@ export async function kaynakSaglikZarfi(ctx: SaglikBaglami, girdi: unknown): Pro
     kaynaklarDurumu.push(arsiv.saglik === "saglikli" ? { kaynak: ARSIV, durum: "tamam", sebep: null, toplam: null } : { kaynak: ARSIV, durum: "erisilemedi", sebep: arsiv.sebep ?? "baglanti_kesildi", toplam: null });
   }
 
+  // Özet görünümün ilk notları arıza kaydıdır (tasarım 2026-12-29 §2).
+  const ariza = kisa ? await arizalariOku(ctx.env.KUNYE_KV, simdi) : undefined;
+  const arizaNotlari =
+    ariza === undefined
+      ? []
+      : ariza === null
+        ? ["Arıza kaydı okunamadı."]
+        : ariza.arizalar.map((a) => `${a.tur === "ariza" ? "Arıza" : "Hatırlatma"} (ilk gün ${a.ilk_gun}): ${a.ne}. ${a.ne_yapmali}`);
+
   const tekManifest = tek === null ? undefined : girisler[0]?.[1];
-  const etkinSayisi = girisler.filter(([, m]) => m.durum === "aktif").length;
+  const etkinler = girisler.filter(([, m]) => m.durum === "aktif");
+  const etkinSayisi = etkinler.length;
+  const metinSatiri = await metinNotlari(ctx.env.KUNYE_KV, etkinler, tek !== null, simdi);
   const kisaNotlari = !kisa
     ? []
     : [
@@ -234,9 +277,11 @@ export async function kaynakSaglikZarfi(ctx: SaglikBaglami, girdi: unknown): Pro
     kaynaklarDurumu,
     sorgu: tek === null ? {} : { kaynak: tek },
     notlar: [
+      ...arizaNotlari,
       KAPSAM_DISI_NOTU,
       ...kisaNotlari,
       ...(etkinSayisi === 0 ? [] : tekManifest === undefined ? [KANARYA_KAPSAM_NOTU] : [`Kanarya yalnız «${tekManifest.kanarya?.islem}» işlemini sınar.`]),
+      ...metinSatiri,
       ...devreNotlari,
       ...adliNot("bekci_durumu_okunamadi", okunamayan),
       ...adliNot("kanarya_yok", kanaryasiz),

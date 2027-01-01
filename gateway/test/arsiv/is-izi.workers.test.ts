@@ -92,5 +92,5 @@ test("hata_adi_yalniz_sabit_ad_tasir", () => {
 });
 
 test("gunluk_isler_50_saat_doldurma_36_saat_aylik_isler_35_gun", () => {
-  expect(ZAMANLI_ISLER).toEqual({ gece_vektor: 50, vektor_doldurma: 36, takip: 50, nobet: 50, sinir_gunu: 50, kanarya: 50, doktrin: 35 * 24, openaire: 35 * 24 });
+  expect(ZAMANLI_ISLER).toEqual({ gece_vektor: 50, vektor_doldurma: 36, takip: 50, nobet: 50, sinir_gunu: 50, kanarya: 50, metin_turu: 51, doktrin: 35 * 24, openaire: 35 * 24 });
 });

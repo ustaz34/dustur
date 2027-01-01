@@ -107,6 +107,13 @@ describe("hesapla: girdi", () => {
     expect(redMetni({ sure: "kvkk_kurula_sikayet", baslangic: "2026-11-10", yanit_tarihi: "2026-11-31" })).toMatch(/^yanit_tarihi: /);
   });
 
+  // Noktalı gün yazan yanıtı almıştır: aynı cümlede hem `yok` hem gün önerilmez.
+  test("noktali_gunde_tek_oneri", () => {
+    const yanitla = (yanit_tarihi: string) => redMetni({ sure: "kvkk_kurula_sikayet", baslangic: "2026-11-10", yanit_tarihi });
+    expect(yanitla("31.12.2026")).toBe("yanit_tarihi: takvimde olan bir gün olmalı (YYYY-AA-GG): 2026-12-31 yazın");
+    expect(yanitla("31.11.2026")).toBe("yanit_tarihi: takvimde olan bir gün olmalı (YYYY-AA-GG); yanıt gelmediyse yok yazın");
+  });
+
   // Zarfın tarih kalıbı 0100–0999 yıllarını tanımaz: girdide yakalanmazsa ajan «Beklenmeyen hata… yeniden deneyin» görürdü.
   test("yanlis_yazilmis_yil_girdi_hatasidir", async () => {
     for (const baslangic of ["0226-12-01", "1899-12-31", "2101-01-01"]) {
@@ -221,7 +228,7 @@ describe("hesapla: girdi", () => {
     const gunlu = metin(await hesaplaAraci({ sure: "cayma", gun: 14 }, baglam()));
     expect(gunlu).toContain("baslangic: başlangıç günü eksik");
     expect(gunlu).toContain("bilinmeyen alan: gun");
-    expect(metin(await hesaplaAraci({ sure: "zamanasimi", baslangic: "2026-12-01" }, baglam()))).toMatch(/^Geçersiz girdi: sure: geçersiz değer; yazılabilecekler: kvkk_basvuru_yaniti, [^;]*, … toplam \d+$/);
+    expect(metin(await hesaplaAraci({ sure: "zamanasimi", baslangic: "2026-12-01" }, baglam()))).toMatch(/^Geçersiz girdi: sure: geçersiz değer; yazılabilecekler: kvkk_basvuru_yaniti, [^;]*listede_yok[^;…]*$/); // 25'in altında: hepsi yazılır
   });
 
   // Gün ve numara denetimi tektir (`girdiSorunlari`); şema onu çağırır, kopyasını taşımaz.
@@ -679,5 +686,18 @@ describe("hesapla: hata ve günlük", () => {
     expect(gunluk.length).toBeGreaterThan(0); // arşiv hatası günlüğe düşer
     const yazilan = JSON.stringify(gunluk);
     for (const deger of Object.values(GIRDI)) expect(yazilan).not.toContain(deger);
+  });
+});
+
+describe("hesapla: eksik bilgi susmaz (tur 44)", () => {
+  test("aciklama_iki_durum_alanini_ayirir", () => {
+    expect(HESAPLA_TANIMI.description).toContain("sonuclar[0].durum iki_tarih ise");
+    expect(HESAPLA_TANIMI.description).toContain("sonuclar[0].durum hesaplanamadi ise");
+    expect(HESAPLA_TANIMI.description.length + "Düstur (Türk hukuku): ".length).toBeLessThanOrEqual(2_048);
+  });
+
+  test("listede_yok_surenin_kurul_kararinda_olabilecegini_soyler", async () => {
+    const soz = metin(await hesaplaAraci({ sure: "listede_yok", baslangic: "2026-12-01" }, baglam()));
+    for (const parca of ["Kurul kararında", "kurum_karari_ara", "uyum_kontrol", "kişisel veri ihlali"]) expect(soz, parca).toContain(parca);
   });
 });

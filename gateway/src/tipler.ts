@@ -249,10 +249,18 @@ export function sebepGecerliMi(deger: unknown): deger is Sebep {
 }
 export const Sebep = z.custom<Sebep>(sebepGecerliMi, "bilinmeyen sebep");
 
+/** `31.12.2026` Türkçe yazımda tek anlamlıdır (gün.ay.yıl): takvimde varsa doğru biçimi iletide verilir. Başka yazımdan gün tahmin edilmez. */
+export function noktaliTarihOnerisi(yazilan: string): string {
+  const [, g, a, y] = /^([0-9]{1,2})\.([0-9]{1,2})\.([0-9]{4})$/.exec(yazilan) ?? [];
+  const gun = y === undefined ? null : `${y}-${a!.padStart(2, "0")}-${g!.padStart(2, "0")}`;
+  return gun !== null && takvimdeVarMi(gun) ? `: ${gun} yazın` : "";
+}
+const tarihBicimiSozu = (yazilan: string): string => `tarih YYYY-AA-GG biçiminde olmalı${noktaliTarihOnerisi(yazilan)}`;
+
 /** `YYYY-AA-GG`, takvimde var olan bir gün. */
 export const Tarih = z
   .string()
-  .regex(TARIH_KALIBI, "tarih YYYY-AA-GG biçiminde olmalı")
+  .regex(TARIH_KALIBI, { error: (s) => tarihBicimiSozu(String(s.input)), abort: true }) // `abort`: biçim tutmayana «takvimde yok» denmez
   .refine(takvimdeVarMi, "takvimde olmayan tarih");
 
 /** ISO 8601, `Europe/Istanbul` (`+03:00`). */
@@ -530,7 +538,7 @@ export const ArsivIsDurumu = z.record(z.string(), z.union([z.string(), z.number(
 /**
  * `kaynak_saglik` sonucunun `kaynak: "arsiv"` ögesindeki arşiv bölümü (Görev 13; spec §6, §8.1). Yalnız sayılar, durum adları ve tarihler taşır: sorgu metni, belge metni, kimlik listesi yok.
  * `null` = kayıt yok ya da okunamadı (okunamadıysa `sorgu_yorumu.notlar`da `arsiv_okunamadi: <alan>` ya da `dlq_sayisi_okunamadi: <sebep>` vardır); uydurma 0 yazılmaz.
- *   - `sicak_parca`: sıcak D1 `parca` satır sayısı. `soguk_kunye`: soğuk D1 `kunye` sayısı (tablo yalnız eklenir: en büyük rowid). `vektor_bekleyen`: vektörü bekleyen belge sayısı.
+ *   - `sicak_parca`: sıcak D1 `parca` satır sayısı (son gece sayımı; taze satır yoksa o anki). `soguk_kunye`: soğuk D1 `kunye` sayısı (tablo yalnız eklenir: en büyük rowid). `vektor_bekleyen`: vektörü bekleyen belge sayısı.
  *   - `dlq`: ölü mektup kuyruğundaki bekleyen ileti sayısı (`Queue.metrics().backlogCount`).
  *   - `gece_vektor`: gece yeniden kuyruklamanın `rowid` imleci, belge başına deneme sayacı tutulan belge sayısı ve eşik aşıldığı için atlanan belge sayısı.
  *   - `ice_aktarma`, `tohum`: ilgili `is_durumu` satırının izin listesindeki alanları. `takip`: günlük takibin son günü, son çalıştırma özeti, bekleyen aday ve kalıcı hata sayıları, fihristi bulunamayan günler.

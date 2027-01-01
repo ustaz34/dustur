@@ -46,6 +46,8 @@ export type KanaryaDikisi = {
   manifestler?: KanaryaManifestleri;
   bekci?: FederasyonBaglami["bekci"];
   saat?: Saat;
+  /** Başarılı kanaryanın yanıtı (kaynağın listesi): belge metni kanaryası ikinci kez istemesin (`metin-kanaryasi.ts`). */
+  veriGor?: (kaynak: string, veri: unknown) => void;
 };
 
 const KANARYA = "kanarya";
@@ -84,7 +86,7 @@ function gunluk(satir: Record<string, unknown>): void {
   }
 }
 
-async function kaynakKanaryasi(ctx: FederasyonBaglami, saat: Saat, kaynak: string, m: KanaryaManifesti): Promise<KanaryaSonucu> {
+async function kaynakKanaryasi(ctx: FederasyonBaglami, saat: Saat, kaynak: string, m: KanaryaManifesti, veriGor: KanaryaDikisi["veriGor"]): Promise<KanaryaSonucu> {
   /** `sureMs` tek denemenin süresidir (aradaki bekleme dahil değil). */
   const dene = async (govde: { sira?: number } = {}): Promise<{ sonuc: CagriSonucu; sureMs: number }> => {
     const baslangic = saat.simdi();
@@ -101,6 +103,7 @@ async function kaynakKanaryasi(ctx: FederasyonBaglami, saat: Saat, kaynak: strin
     if (bekciReddi(ikinci.sonuc) === null) deneme = ikinci;
   }
   const { sonuc, sureMs } = deneme;
+  if (sonuc.tamam) veriGor?.(kaynak, sonuc.veri);
   const bitis = saat.simdi();
   const { sonuc: kanarya, neden: bozukNedeni } = kanaryaSonucuNedenli(kaynak, m.kanarya, sonuc, bitis, kanaryaBeklenenAlanlar(kaynak, m.kanarya.govde));
   const neden = bozukNedeni ?? bekciReddi(sonuc);
@@ -127,7 +130,7 @@ export async function kanaryaCalistir(env: Env, dikis: KanaryaDikisi = {}): Prom
   const sonuclar = await Promise.all(
     aktifler.map(async ([kaynak, m]): Promise<[string, KanaryaSonucu] | null> => {
       try {
-        return [kaynak, await kaynakKanaryasi(ctx, saat, kaynak, m)];
+        return [kaynak, await kaynakKanaryasi(ctx, saat, kaynak, m, dikis.veriGor)];
       } catch {
         return null; // beklenmeyen iç hata: bu kaynak sonuçta yer almaz, diğerleri etkilenmez
       }

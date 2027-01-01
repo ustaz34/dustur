@@ -64,7 +64,7 @@ describe("karsi_tez_tara: girdi", () => {
     expect(sonuc.isError).toBe(true);
     expect(JSON.stringify(sonuc.content)).toContain("madde numarası");
     // Son ikisi kalıptan geçer, `maddeNoCoz` reddeder.
-    for (const madde of ["352/1", "madde 352", "0"]) expect(redMetni({ maddeler: [{ kanun_no: "6098", madde }] }), madde).toContain("biçiminde olmalı");
+    for (const madde of ["352/1", "bent 352", "0"]) expect(redMetni({ maddeler: [{ kanun_no: "6098", madde }] }), madde).toContain("biçiminde olmalı");
   });
 
   test("yil_araligi_ters_ise_reddedilir", () => {

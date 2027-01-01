@@ -5,6 +5,7 @@
 
 import type { JWTVerifyGetKey } from "jose";
 
+import { sinirli, type Ariza } from "../../../src/ariza";
 import { kimligiDogrula, KimlikDenetlenemedi } from "./oidc";
 import { RED, type DefterYuzu, type HttpHatasi } from "./yuz";
 
@@ -15,7 +16,30 @@ const YONTEMLER: ReadonlyMap<string, string> = new Map([
   ["/v1/anahtar", "GET"],
 ]);
 
-type Secenekler = { defter: DefterYuzu; hedefKitle: string; anahtarlar: JWTVerifyGetKey; an: Date };
+const ARIZA_SINIRI_MS = 5_000;
+
+/**
+ * `/v1/anahtar` girişsizdir: yanıt izolede bu kadar tutulur, her istek tek Durable Object'e gitmez. Anahtar yenilenince eskisi 30 gün daha birlikte imzalar (`teslimat.ts`), eski listeyi tutan alıcı
+ * bu sürede haber kaçırmaz.
+ */
+export const ANAHTAR_TAZELIK_SN = 300;
+
+/**
+ * Başarılı yanıtın hazır gövdesi ve geçerlilik sonu (ms). Süren okuma PAYLAŞILMAZ: Workers'ta bir isteğin başlattığı G/Ç sözünü başka isteğin beklemesi takılabilir; eşzamanlı ilk isteklerin her biri
+ * deftere gider. Hata saklanmaz.
+ */
+export type AnahtarOnbellegi = { kayit?: { govde: string; bitis: number } };
+export const anahtarOnbellegi = (): AnahtarOnbellegi => ({});
+
+type Secenekler = {
+  defter: DefterYuzu;
+  hedefKitle: string;
+  anahtarlar: JWTVerifyGetKey;
+  an: Date;
+  onbellek?: AnahtarOnbellegi;
+  /** Kapının arıza kaydı; null: okunamadı. */
+  arizalar?: () => Promise<Ariza[] | null>;
+};
 
 const json = (durum: number, govde: unknown, ek: Record<string, string> = {}): Response =>
   new Response(JSON.stringify(govde), { status: durum, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...ek } });
@@ -37,8 +61,7 @@ async function isle(istek: Request, o: Secenekler): Promise<Response> {
   if (yontem === undefined) return ret(404, "yol_yok");
   if (istek.method !== yontem) return ret(405, "yontem", { allow: yontem });
 
-  // Alanlar tek tek seçilir: defterin satırına eklenecek bir alan (özel anahtar) buradan çıkamaz.
-  if (adres.pathname === "/v1/anahtar") return json(200, { anahtarlar: (await o.defter.anahtarlar()).map(({ acik, bitis }) => ({ acik, bitis })) });
+  if (adres.pathname === "/v1/anahtar") return json(200, await anahtarGovdesi(o), { "cache-control": `public, max-age=${ANAHTAR_TAZELIK_SN}` });
 
   const kimlik = await kimligiDogrula(istek, o);
   const proje = kimlik === null ? null : await o.defter.depoProjesi(kimlik.depoNo);
@@ -48,7 +71,10 @@ async function isle(istek: Request, o: Secenekler): Promise<Response> {
     const sonra = siraOku(adres.searchParams.getAll("sonra"));
     if (sonra === null) return ret(400, "sonra");
     const sayfa = await o.defter.haberler(proje.projeNo, sonra);
-    return sayfa === null ? ret(401, "kimlik") : json(200, sayfa); // null: proje bu arada silindi, artık kayıtlı değil
+    if (sayfa === null) return ret(401, "kimlik"); // proje bu arada silindi, artık kayıtlı değil
+    // Kapı yanıt vermezse (ya da eski sürümse) alan eklenmez: betik açık arıza kaydına dokunmaz. Haberler yine gider.
+    const arizalar = o.arizalar === undefined ? null : await sinirli(o.arizalar, ARIZA_SINIRI_MS, null);
+    return json(200, arizalar === null ? sayfa : { ...sayfa, durum: { ...sayfa.durum, sunucu_arizalari: arizalar } });
   }
 
   if (kimlik.ref !== `refs/heads/${proje.dal}`) return ret(403, "dal");
@@ -59,6 +85,14 @@ async function isle(istek: Request, o: Secenekler): Promise<Response> {
   if (y.neden === RED.abonelik) return json(400, { hata: y.neden, hatalar: y.hatalar } satisfies HttpHatasi);
   if (y.neden === RED.proje_yok) return ret(401, "kimlik"); // proje bu arada silindi: artık kayıtlı değil
   throw new Error("defter beklenmeyen bir nedenle reddetti");
+}
+
+async function anahtarGovdesi({ defter, an, onbellek = anahtarOnbellegi() }: Secenekler): Promise<unknown> {
+  if (onbellek.kayit !== undefined && an.getTime() < onbellek.kayit.bitis) return JSON.parse(onbellek.kayit.govde);
+  // Alanlar tek tek seçilir: defterin satırına eklenecek bir alan (özel anahtar) buradan çıkamaz.
+  const govde = { anahtarlar: (await defter.anahtarlar()).map(({ acik, bitis }) => ({ acik, bitis })) };
+  onbellek.kayit = { govde: JSON.stringify(govde), bitis: an.getTime() + ANAHTAR_TAZELIK_SN * 1_000 };
+  return govde;
 }
 
 /** Yazılmamışsa 0 (baştan); tek ve düz yazılmış bir sıra değilse null. */

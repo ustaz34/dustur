@@ -11,7 +11,9 @@
 // stdout/stderr'e girmez. Ayrıştırma hatasında da hata iletisi yazılmaz (`JSON.parse` iletisi dosyanın bir parçasını içerebilir): yalnız "ayrıştırılamadı".
 //
 // Karşılaştırılan kümeler: `kv`, `r2`, `d1`, `vectorize`, `ai`, `kuyruk_uretici`, `kuyruk_tuketici` (kuyruk adı), `do`, `do_sinifi` (migrations), `servis`, `ratelimit`, `workflow`, `container`, `var` (yalnız
-// AD), paketleme ayarları (`modul_kurali`, `takma_ad`, `paketleme`) ve cron SAYISI. Çıkış: eksik (ana yapılandırmada olup yerelde olmayan) varsa 1; `--siki` ile fazla (yerelde olup ana yapılandırmada olmayan) da 1; aksi 0.
+// AD), paketleme ayarları (`modul_kurali`, `takma_ad`, `paketleme`) ve cron SAYISI.
+// İki DEĞER de karşılaştırılır, yalnız «farklı» denir, değer yazılmaz: cron ifadeleri (kanaryanın dakikası ve 3–20 arasındaki saati bilerek farklı olabilir) ve `vars.ORTAM`.
+// Çıkış: eksik (ana yapılandırmada olup yerelde olmayan) ya da farklı değer varsa 1; `--siki` ile fazla (yerelde olup ana yapılandırmada olmayan) da 1; aksi 0.
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -88,6 +90,37 @@ export function jsoncCoz(metin) {
   }
 }
 
+// --- cron ifadeleri --------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+/** `src/zamanlanmis.ts`teki cron sabitleri (`KANARYA`, `GECE` ...). Kapı bu ifadeleri birebir eşleştirir; tanımadığı her ifade kanaryadır. */
+export function cronSabitleri() {
+  const metin = readFileSync(join(GATEWAY, "src", "zamanlanmis.ts"), "utf8");
+  return Object.fromEntries([...metin.matchAll(/^export const ([A-Z]+)_CRONU = "([^"]+)";/gm)].map((e) => [e[1], e[2]]));
+}
+
+/**
+ * Kanarya satırı tek biçime indirilir: dakikası tek bir sayı, saati sabittekiyle aynı ya da 3–20 arasında tek bir sayı (docs/kurulum.md §A.4: her kurulum kendi dakika ve saatini yazar), gün, ay ve
+ * haftanın günü sabittekiyle aynı. Gerisi ham metniyle karşılaştırılır: kapı sabitleri birebir eşler, fazladan boşluk taşıyan gece ifadesi kanaryaya düşer.
+ */
+function cronBicimi(ifade, sabitler) {
+  const alanlar = String(ifade).trim().split(/\s+/);
+  const kanarya = sabitler.KANARYA?.split(" ");
+  const baskasi = Object.entries(sabitler).some(([ad, s]) => ad !== "KANARYA" && s === ifade);
+  const kanaryaMi =
+    !baskasi &&
+    kanarya !== undefined &&
+    alanlar.length === 5 &&
+    /^[0-5]?[0-9]$/.test(alanlar[0]) &&
+    (alanlar[1] === kanarya[1] || /^(0?[3-9]|1[0-9]|20)$/.test(alanlar[1])) &&
+    alanlar.slice(2).join(" ") === kanarya.slice(2).join(" ");
+  return kanaryaMi ? "kanarya" : String(ifade);
+}
+
+function cronKumesi(ayar) {
+  const sabitler = cronSabitleri();
+  return JSON.stringify(dizi(nesne(ayar.triggers).crons).map((c) => cronBicimi(c, sabitler)).sort());
+}
+
 // --- bağlama adları -------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 const dizi = (x) => (Array.isArray(x) ? x : []);
@@ -132,9 +165,10 @@ export function baglamalar(ayar) {
 }
 
 /**
- * İki yapılandırmayı karşılaştırır. `eksik`: ana yapılandırmada olup yerelde olmayan adlar; `fazla`: yerelde olup ana yapılandırmada olmayanlar; `cronEksik`: yerelde eksik cron sayısı.
+ * İki yapılandırmayı karşılaştırır. `eksik`: ana yapılandırmada olup yerelde olmayan adlar; `fazla`: yerelde olup ana yapılandırmada olmayanlar; `cronEksik`: yerelde eksik cron sayısı;
+ * `cronFarkli`, `ortamFarkli`: değer farkı (yalnız evet/hayır). Yerelde hiç olmayan `ORTAM` fark değil, eksik addır.
  *
- * @returns {{ eksik: string[], fazla: string[], cronEksik: number, anaSayisi: number, yerelSayisi: number }}
+ * @returns {{ eksik: string[], fazla: string[], cronEksik: number, cronFarkli: boolean, ortamFarkli: boolean, anaSayisi: number, yerelSayisi: number }}
  */
 export function karsilastir(ana, yerel) {
   const a = baglamalar(ana);
@@ -145,6 +179,8 @@ export function karsilastir(ana, yerel) {
     eksik: a.adlar.filter((ad) => !yerelKume.has(ad)),
     fazla: y.adlar.filter((ad) => !anaKume.has(ad)),
     cronEksik: Math.max(0, a.cronSayisi - y.cronSayisi),
+    cronFarkli: cronKumesi(ana) !== cronKumesi(yerel),
+    ortamFarkli: nesne(ana.vars).ORTAM !== undefined && nesne(yerel.vars).ORTAM !== undefined && nesne(ana.vars).ORTAM !== nesne(yerel.vars).ORTAM,
     anaSayisi: a.adlar.length,
     yerelSayisi: y.adlar.length,
   };
@@ -163,8 +199,10 @@ export function ciftiDenetle(anaYol, yerelYol, { siki = false } = {}) {
   const satirlar = [`${ad}: ana ${s.anaSayisi} ad, yerel ${s.yerelSayisi} ad`];
   if (s.eksik.length > 0) satirlar.push(`  EKSİK (ana yapılandırmada var, yerelde yok; deploy bunları DÜŞÜRÜR): ${s.eksik.join(", ")}`);
   if (s.cronEksik > 0) satirlar.push(`  EKSİK cron: yerelde ${s.cronEksik} adet eksik (cron sayısı ana yapılandırmadan az)`);
+  if (s.cronFarkli) satirlar.push("  farklı: cron");
+  if (s.ortamFarkli) satirlar.push("  farklı: ORTAM (yerel kopyada izlenen dosyadaki değeri bırakın; başka ortamı dosyaya yazmayın, yayın komutunda --var ile verin)");
   if (s.fazla.length > 0) satirlar.push(`  FAZLA (yerelde var, ana yapılandırmada yok): ${s.fazla.join(", ")}`);
-  const eksikVar = s.eksik.length > 0 || s.cronEksik > 0;
+  const eksikVar = s.eksik.length > 0 || s.cronEksik > 0 || s.cronFarkli || s.ortamFarkli;
   const kod = eksikVar || (siki && s.fazla.length > 0) ? 1 : 0;
   if (kod === 0) satirlar.push("  eşit");
   return { satirlar, kod };

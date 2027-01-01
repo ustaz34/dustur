@@ -903,6 +903,182 @@ describe("dış metin etkisizdir", () => {
   });
 });
 
+describe("sunucu arızası", () => {
+  const ariza = (ne: string, tur = "ariza", kod = tur === "ariza" ? "kaynak" : "aym_iptali") => ({ kod, ne, ne_yapmali: "kaynak_saglik() ile bakın.", ilk_gun: "2027-01-12", tur }) as never;
+  const kapat = (no: number) => void Object.assign(d.kayitlar[no]!, { state: "closed", closed_at: new Date(d.simdi).toISOString() });
+  const yorumlar = (no: number) => (d.yorumlar.get(no) ?? []).map((y) => y.body);
+  const bildir = (...arizalar: never[]) => void (d.durum = { ...durumKur(), sunucu_arizalari: arizalar });
+
+  test("tek kayıt açılır, değişince güncellenir, bitince kapanır", async () => {
+    bildir(ariza("aym kaynağı çalışmıyor"));
+    expect(await d.kos()).toBe(0);
+    await d.kos();
+    expect(d.kayitlar).toHaveLength(1);
+    expect(d.kayitlar[0]!.title).toBe("Düstur sunucusunda arıza");
+    expect(d.yazmalar()).toEqual([]);
+    expect(gorunen(d.kayitlar[0]!.body)).toContain("- aym kaynağı çalışmıyor (ilk gün: 12 Ocak 2027). kaynak\\_saglik() ile bakın.");
+    bildir(ariza("bddk kaynağı çalışmıyor"));
+    await d.kos();
+    expect(d.kayitlar).toHaveLength(1);
+    expect(d.kayitlar[0]!.body).toContain("bddk kaynağı");
+    bildir();
+    await d.kos();
+    expect(d.kayitlar[0]).toMatchObject({ state: "closed", state_reason: "completed" });
+  });
+
+  test("hatırlatma ayrı kayıttır ve arıza demez", async () => {
+    bildir(ariza("Sertifika bitiyor: 90 gün kaldı", "hatirlatma"));
+    await d.kos();
+    expect(d.kayitlar.map((k) => k.title)).toEqual(["Düstur: bakım günü yaklaşıyor"]);
+    expect(d.kayitlar[0]!.body).not.toMatch(/arıza|sorun(ları)? bildiriyor/i);
+    bildir(ariza("Sertifika bitiyor: 89 gün kaldı", "hatirlatma"));
+    await d.kos();
+    expect(d.kayitlar[0]!.body).toContain("89 gün");
+    expect(d.yorumlar.size).toBe(0);
+    bildir(ariza("Arşiv boş", "ariza", "arsiv_bos"), ariza("Sertifika bitiyor: 89 gün kaldı", "hatirlatma"));
+    await d.kos();
+    expect(d.acik("sunucusunda arıza")).toHaveLength(1);
+    expect(d.kayitlar).toHaveLength(2);
+    bildir(ariza("Arşiv boş", "ariza", "arsiv_bos"));
+    await d.kos();
+    expect(d.kayitlar[0]).toMatchObject({ state: "closed" });
+    expect(d.acik("sunucusunda arıza")).toHaveLength(1);
+  });
+
+  test("açık kayda yeni kod girince yalnız yeniler yorum olur; sıra, sayı ve gün değişince olmaz", async () => {
+    const [a, b, c] = [ariza("A çalışmıyor"), ariza("Arşiv boş", "ariza", "arsiv_bos"), ariza("Kota doldu", "ariza", "kota_dolu")];
+    bildir(a, b);
+    await d.kos();
+    expect(d.yorumlar.size).toBe(0);
+    for (const l of [[b, a], [b], [a, b]]) {
+      bildir(...(l as never[]));
+      await d.kos();
+    }
+    expect(d.yorumlar.size).toBe(0);
+    bildir(a, b, c);
+    await d.kos();
+    await d.kos();
+    expect(yorumlar(1)).toHaveLength(1);
+    expect(yorumlar(1)[0]).toContain("Kota doldu");
+    expect(yorumlar(1)[0]).not.toContain("Arşiv boş");
+    expect(d.kayitlar[0]!.body).toContain("Kota doldu");
+  });
+
+  const adli = (...adlar: string[]) => Object.assign(ariza(`${adlar.length} kaynak çalışmıyor (${adlar.join(", ")})`) as object, { adlar }) as never;
+
+  test("aynı türden ikinci sorun da yorum olur; düşen yalnız gövdeyi değiştirir", async () => {
+    bildir(adli("kvkk"));
+    await d.kos();
+    d.simdi += 2 * GUN_MS;
+    bildir(adli("kvkk", "rekabet"));
+    await d.kos();
+    await d.kos();
+    expect(yorumlar(1)).toHaveLength(1);
+    expect(yorumlar(1)[0]).toContain("Yeni olan: rekabet.");
+    bildir(adli("kvkk"));
+    await d.kos();
+    expect(yorumlar(1)).toHaveLength(1);
+    expect(d.kayitlar[0]!.body).not.toContain("(kvkk, rekabet)");
+  });
+
+  test("gidip gelen kaynak için 7 günde en çok bir yorum", async () => {
+    bildir(adli("kvkk"));
+    await d.kos();
+    const oyna = async (...adlar: string[]) => {
+      d.simdi += GUN_MS;
+      bildir(adli(...adlar));
+      await d.kos();
+      return yorumlar(1).length;
+    };
+    // 1. gün rekabet girer (yorum), sonra gün aşırı gidip gelir: 8. güne dek yorum yok.
+    const sayilar = [];
+    for (let gun = 1; gun <= 10; gun++) sayilar.push(await oyna(...(gun % 2 === 1 ? ["kvkk", "rekabet"] : ["kvkk"])));
+    expect(sayilar).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 2, 2]);
+    expect(d.kayitlar).toHaveLength(1);
+  });
+
+  test("adlar alanı olmayan sunucuyla açılan kayda adlı kalem gelince bir kez yorum olur; kötü ad atılır", async () => {
+    bildir(ariza("kvkk kaynağı çalışmıyor"));
+    await d.kos();
+    bildir(Object.assign(ariza("kvkk kaynağı çalışmıyor") as object, { adlar: ["kvkk", "a --> @x", 5] }) as never);
+    await d.kos();
+    await d.kos();
+    expect(yorumlar(1)).toHaveLength(1);
+    expect(yorumlar(1)[0]).not.toContain("@x");
+    expect(d.kayitlar[0]!.body.split("\n\n")[1]).toMatch(/^<!-- mevzuat-kodlar:[a-z0-9_:@!,-]* -->$/);
+  });
+
+  const kalemli = (kod: string, ...adlar: string[]) => Object.assign(ariza(`${kod} (${adlar.join(", ")})`, "ariza", kod) as object, { adlar }) as never;
+
+  test("«sık sık» ile düz arıza aynı anahtardır: kapatılan kayıt açılmaz, açık kayda yorum yazılmaz", async () => {
+    bildir(kalemli("kaynak", "kvkk"));
+    await d.kos();
+    bildir(kalemli("sik_kaynak", "kvkk"));
+    await d.kos();
+    expect(d.yorumlar.size).toBe(0);
+    kapat(0);
+    d.simdi += GUN_MS;
+    await d.kos();
+    bildir(kalemli("kaynak", "kvkk"));
+    await d.kos();
+    expect(d.kayitlar).toHaveLength(1);
+  });
+
+  test("dünün kotası tek başına kayıt açmaz; açık kayıtta görünür", async () => {
+    const kota = () => kalemli("kota_dolu_dun", "vektor_sorgu_gunluk");
+    for (let gun = 0; gun < 6; gun++) {
+      bildir(...((gun % 2 === 0 ? [kota()] : []) as never[]));
+      await d.kos();
+      d.simdi += GUN_MS;
+    }
+    expect(d.kayitlar).toEqual([]);
+    bildir(kalemli("kaynak", "kvkk"), kota());
+    await d.kos();
+    expect(d.kayitlar).toHaveLength(1);
+    expect(d.kayitlar[0]!.body).toContain("kota");
+    kapat(0);
+    d.simdi += GUN_MS;
+    bildir(kota());
+    await d.kos();
+    expect(d.kayitlar).toHaveLength(1);
+  });
+
+  test.each(["ariza", "hatirlatma"])("kullanıcının kapattığı kayıt yalnız kendi kodlarını susturur (%s)", async (tur) => {
+    const [a, b] = [ariza("Birinci", tur, "bir_1"), ariza("İkinci", tur, "iki_2")];
+    bildir(a);
+    await d.kos();
+    kapat(0);
+    d.simdi += GUN_MS;
+    await d.kos();
+    expect(d.kayitlar).toHaveLength(1);
+    bildir(a, b);
+    await d.kos();
+    expect(d.kayitlar).toHaveLength(2);
+    expect(d.kayitlar[1]).toMatchObject({ state: "open" });
+    expect(d.kayitlar[1]!.body).toContain("İkinci");
+    kapat(1);
+    bildir(b, a);
+    await d.kos();
+    expect(d.kayitlar).toHaveLength(2);
+  });
+
+  test("alan yoksa (eski sunucu) ve sunucuya ulaşılamadıysa dokunulmaz", async () => {
+    await d.kos();
+    expect(d.kayitlar).toEqual([]);
+    bildir(ariza("Arşiv boş"));
+    await d.kos();
+    d.durum = durumKur();
+    await d.kos();
+    expect(d.acik("sunucusunda arıza")).toHaveLength(1);
+    d.araya = (i) => {
+      if (i.url.startsWith(SUNUCU)) throw new TypeError("fetch failed");
+      return undefined;
+    };
+    await d.kos();
+    expect(d.acik("sunucusunda arıza")).toHaveLength(1);
+  });
+});
+
 describe("uyarılar", () => {
   const kesik = (i: Istek) => {
     if (i.url.startsWith(SUNUCU)) throw new TypeError("fetch failed");

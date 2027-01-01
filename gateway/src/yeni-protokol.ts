@@ -71,7 +71,7 @@ function istekSorunu(istek: Request, yontem: string, params: Nesne): Hata | null
 }
 
 /** İletiyi SDK v1 sunucusuna bellek içinden verir. */
-async function sunucuyaSor(sunucu: McpServer, method: string, params: Nesne): Promise<Sonuc> {
+export async function sunucuyaSor(sunucu: McpServer, method: string, params: Nesne): Promise<Sonuc> {
   return new Promise<Sonuc>((coz, reddet) => {
     const tasima: Transport = {
       start: async () => {},

@@ -55,7 +55,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 
-import { BEKLEME_AZAMI_MS, KISA_BEKLEME_MS, KISA_BEKLENDI, yanitsizMi, type BekciReddi } from "./bekci-reddi";
+import { BEKLEME_AZAMI_MS, KISA_BEKLEME_MS, KISA_BEKLENDI, yanitsizMi, type BekciReddi, DEVREDEN_DONDU } from "./bekci-reddi";
 import type { Env } from "./env";
 import type { kaynakCagirAyrintili } from "./kaynak/cagir";
 import { RETRY_AFTER_AZAMI_SN } from "./kaynak/sabitler";
@@ -116,7 +116,7 @@ export type BekciManifestleri = { readonly kaynaklar: Readonly<Record<string, Be
  * `kisa_bekle`: çağıran kaynağın az önce başka bir işlemde yanıt vermediğini gördü (`toplu/pay.ts`); kısa bekleyiş bekçinin kendi işareti olmadan da uygulanır, yalnız bunu isteyen çağırana.
  * `kisa_sure`: kaynak isteği uzun süre almaz (`CagirSecenekleri.kisaSure`). Aynı anahtarlı uçuşa katılan, ilk çağıranın süresini alır.
  */
-export type CagriIstegi = { kaynak: string; islem: string; govde: unknown; anahtar: string; baslama_siniri_ms?: number; arsiv_yedekli?: boolean; kisa_bekle?: boolean; kisa_sure?: boolean };
+export type CagriIstegi = { kaynak: string; islem: string; govde: unknown; anahtar: string; baslama_siniri_ms?: number; arsiv_yedekli?: boolean; kisa_bekle?: boolean; kisa_sure?: boolean; devre_isareti?: boolean };
 
 // `KanaryaSonucu` ve değerlendirmesi saf modüldedir (`kanarya-sonucu.ts`, Task 17); eski içe aktarmalar için yeniden dışa açılır.
 export type { KanaryaSonucu } from "./kanarya-sonucu";
@@ -157,6 +157,7 @@ type HizDurumu = { readonly sonGonderim: number | null; readonly jeton: JetonDur
 // --- yardımcılar ------------------------------------------------------------------------
 
 const basarisiz = (sebep: Sebep, ayrinti?: string): CagriSonucu => (ayrinti === undefined ? { tamam: false, sebep } : { tamam: false, sebep, ayrinti });
+const devreden = ({ devre_isareti }: CagriIstegi, sebep: Sebep): CagriSonucu => basarisiz(sebep, devre_isareti === true ? DEVREDEN_DONDU : undefined);
 const BILINMEYEN_ISLEM: CagriSonucu = basarisiz("ayristirma", "bilinmeyen_islem");
 const KUYRUK_DOLU: CagriSonucu = basarisiz("hiz_siniri", "kuyruk_dolu" satisfies BekciReddi);
 const JETON_YOK: CagriSonucu = basarisiz("hiz_siniri", "jeton_yok" satisfies BekciReddi);
@@ -361,7 +362,7 @@ export class KovaBekcisi extends DurableObject<Env> {
     }
 
     const acan = this.#acikDevre();
-    if (acan !== null) return basarisiz(acan.acan_sebep);
+    if (acan !== null) return devreden(istek, acan.acan_sebep);
     if (this.#kuyruk.length >= KUYRUK_AZAMI + (this.#ucusta ? 0 : 1)) return KUYRUK_DOLU; // uçuşta istek yokken sırası gelen iş de kuyruktadır
     const gelis = this.saat.simdi();
     if (sinir !== Infinity && tahminiBaslama(this.#kuyruk, yeni, this.#hizDurumu(gelis), gelis) - gelis > sinir) return baslayamadi(yeni);
@@ -536,7 +537,7 @@ export class KovaBekcisi extends DurableObject<Env> {
     const { istek, manifest } = oge;
     // Devre sırada beklerken açılmış olabilir: gönderim yapmadan açan sebeple çöz.
     const acan = this.#acikDevre();
-    if (acan !== null) return basarisiz(acan.acan_sebep);
+    if (acan !== null) return devreden(istek, acan.acan_sebep);
     // Gönderimden önce yüklenir: yüklenemezse jeton harcanmamış, damga yazılmamış olur; kaynağın yanıtı da yükleme hatasına kurban gitmez.
     let katman: KaynakKatmani;
     try {

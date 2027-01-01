@@ -4479,3 +4479,51 @@ describe("Tur 31 d3: kötü girdi ve nitelik sözü", () => {
     expect([x.ad === null, x.kisa]).toEqual([false, undefined]);
   });
 });
+
+describe("madde aralığı: uçlar ayıklanır, aralık bildirilir (tur 44)", () => {
+  const araliklar = (metin: string): string[] => atiflariAyiklaDetay(metin).araliklar.map((a) => `${a.no}:${a.bas}..${a.son}`);
+  test.each([
+    ["4857 sayılı Kanunun 18 ila 21. maddeleri", "4857:18..21"],
+    ["TBK m.344-347", "6098:344..347"],
+    ["TCK 141–147", "5237:141..147"],
+    ["TBK m. 344 ila m. 347", "6098:344..347"],
+    ["TBK madde 344 - madde 347", "6098:344..347"],
+    ["4857 sayılı Kanun'un 18 inci ila 21 inci maddeleri", "4857:18..21"],
+    ["TBK geçici 1-4. maddeleri", "6098:geçici 1..geçici 4"],
+  ])("%s", (metin, beklenen) => {
+    expect(araliklar(metin)).toEqual([beklenen]);
+  });
+
+  test.each([
+    "TBK m. 344 ve 347",
+    "TBK m. 344, 347",
+    "TBK m. 344-345",
+    "HMK m. 5/2-8",
+    "TBK m. 344/1-3",
+    "TBK m. 344 uyarınca 12-15.03.2024 tarihleri arasında",
+    "TBK m. 344 gereği 18-21 TL, sayfa 141-147",
+    "TBK m. 344'ün 1-3. fıkraları",
+    "TBK m. 344 - 2024 yılı kirası",
+    "TBK m. 5 – 12 ay",
+    "2004-2008 yılları arasında TBK m. 49",
+  ])("aralık sanılmaz: %s", (metin) => {
+    expect(araliklar(metin)).toEqual([]);
+  });
+
+  test("uzun_girdide_sure", () => {
+    const t = Date.now();
+    atiflariAyiklaDetay(`TBK m. ${"1-".repeat(20_000)}`);
+    expect(Date.now() - t).toBeLessThan(3_000);
+  });
+});
+
+describe("madde aralığı: ölçü sözü ve kesilen aralıklar (tur 44, düzeltme turu 1)", () => {
+  test.each(["TBK m. 10-15 işçi", "TBK m. 10 ila 50 bin lira", "TBK m. 10-15 gün", "TBK m. 10 ila m. 50 kişi", "TBK m. 10-15 çalışan"])("aralık sayılmaz: %s", (metin) => {
+    expect(atiflariAyiklaDetay(metin).araliklar).toEqual([]);
+  });
+
+  test("onu_asan_araliklar_sayilir", () => {
+    const r = atiflariAyiklaDetay(`TBK m. ${Array.from({ length: 12 }, (_, i) => `${i * 10 + 1}-${i * 10 + 3}`).join(", ")}`);
+    expect([r.araliklar.length, r.kesilenAralik]).toEqual([10, 2]);
+  });
+});

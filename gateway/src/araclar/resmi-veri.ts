@@ -1,7 +1,7 @@
 // `resmi_veri` (Tur 18): kanun ve karar olmayan resmî veri (antlaşma metni, istatistik dosyası). Kaynağın türü, tanımı, kimlik kalıbı ve atfı manifestin `veri` bloğundadır (`resmi-veri/kaynaklar.ts`); araç kaynağa özgü
 // kod taşımaz. Etkin veri kaynağı yoksa araç KAYDEDİLMEZ.
 //
-// NOT. «Hukuki dayanak değildir» notu, ögelerin kaçında tarih yazmadığı ve kaynağın istediği atıf her yanıtta yazar: liste, belge, boş sonuç, erişilemeyen ve tanınmayan kaynak.
+// NOT. «Hukuki dayanak değildir» notu, ögelerin kaçında tarih yazmadığı ve kaynağın istediği atıf her yanıtta yazar: liste, belge, boş sonuç, erişilemeyen kaynak. Hiç tanınmayan ad girdi hatasıdır.
 //
 // LİSTE. Listesi tek sayfa olan kaynakta (`genel_adaptor`) sayfa bir kez okunur, sözler yalnız başlık ve kimliklerde aranır, 20'şer verilir. Başka kaynakta sorgu ve sayfa kaynağa gider.
 //
@@ -32,6 +32,7 @@ import { zarflariBirlestir, type Sayfalama, type Zarf } from "../zarf";
 import type { AracBaglami } from "./baglam";
 import { aranacakSozVar, tekHarfNotu } from "./konu-terimleri";
 import { kapaliNotlari } from "./kurum-karari";
+import { kimlikBul } from "../kurum-takma-adlari";
 import { basligaUyanlar, eksikSatir, okunanAdres } from "./kurum-liste";
 import { listeyiSigdir, metniSigdir } from "../yanit-boyu";
 import { aracKaydet, belgeGorunumu, benzersiz, DerinlikAlanlari, guvenli, MAX_TOKEN_AZAMI, METIN_AZAMI, zarfKur, zarfSonucu, type AracTanimi, type BelgeCiktisi } from "./ortak";
@@ -435,7 +436,7 @@ const etkinNotu = (m: Manifestler): string[] => {
 };
 const BASKA_ARACLAR = "kanun için mevzuat_ara, yargı kararı için karar_ara, kurul kararı ve genelge için kurum_karari_ara";
 
-/** Okunamayan kaynak: henüz açılmamış, kapalı (`sources/kapali.yaml`: adı ve resmî sayfası verilir) ya da tanınmayan. Hiçbirine istek gitmez. */
+/** Okunamayan kaynak: henüz açılmamış, kapalı (`sources/kapali.yaml`: adı ve resmî sayfası verilir) ya da veri kaynağı olmayan bilinen ad. Hiçbirine istek gitmez. */
 function okunmayanKaynak(ctx: AracBaglami, g: Girdi, ayar: VeriAyari | null): Zarf {
   const m = ctx.manifestler;
   const kapali = ayar === null ? m.kapali.find((k) => k.kimlik === g.kaynak) : undefined;
@@ -456,7 +457,23 @@ function okunmayanKaynak(ctx: AracBaglami, g: Girdi, ayar: VeriAyari | null): Za
 
 /** Aracın zarfı. Geçersiz girdi `GirdiHatasi` fırlatır, istek atılmaz. */
 export async function resmiVeriZarfi(ctx: AracBaglami, girdi: unknown): Promise<Zarf> {
-  const g = girdiDogrula(ResmiVeriGirdisi, girdi);
+  const yazilan = girdiDogrula(ResmiVeriGirdisi, girdi);
+  const kaynak = kaynakAdiniCoz(yazilan.kaynak, ctx.manifestler);
+  if (kaynak === yazilan.kaynak) return kaynakZarfi(ctx, yazilan);
+  const z = await kaynakZarfi(ctx, { ...yazilan, kaynak });
+  return { ...z, sorgu: { ...z.sorgu, kaynak: yazilan.kaynak }, sorgu_yorumu: { ...z.sorgu_yorumu, notlar: [...z.sorgu_yorumu.notlar, `kaynak: «${yazilan.kaynak.trim()}» → ${kaynak}`] } };
+}
+
+/** Harf farkı giderilmiş kaynak adı. Hiç tanınmayan ad geçersiz girdidir (kaynak sorunu değildir); bilinen ama kapalı ya da veri kaynağı olmayan ad zarfla yanıtlanır. */
+function kaynakAdiniCoz(ad: string, m: AracBaglami["manifestler"]): string {
+  const bulunan = kimlikBul(ad, [...Object.keys(m.kaynaklar), ...m.kapali.map((k) => k.kimlik)]);
+  if (bulunan !== undefined) return bulunan;
+  const etkin = veriKaynaklari(m);
+  const gdpr = /^gdpr$/i.test(ad.trim()) && etkin.includes(AB_HUKUKU) ? [`GDPR ayrı bir kaynak değildir: resmi_veri(kaynak:"${AB_HUKUKU}", kimlik:"${AB_HUKUKU}:32016R0679") çağırın`] : [];
+  throw new GirdiHatasi([...gdpr, `kaynak: tanınmayan ad; yazılabilecekler: ${etkin.join(", ")}; ${BASKA_ARACLAR}`]);
+}
+
+async function kaynakZarfi(ctx: AracBaglami, g: Girdi): Promise<Zarf> {
   const { kaynak } = g;
   const sorgu = (g.sorgu ?? "").trim();
   const ayar = veriAyari(kaynak, ctx.manifestler);

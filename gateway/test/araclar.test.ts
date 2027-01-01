@@ -4226,7 +4226,7 @@ describe("mevzuat_getir: madde kanunun tam metninden ayıklanır", () => {
 
   test("okunamayan madde yazımı girdi hatasıdır, kaynağa gidilmez; ileti doğru biçimleri bir kez örnekler", async () => {
     const d = await tamMetinDuzeni();
-    for (const madde of ["Ek", "geçici", "Madde 5", "geçici 3/2", "ek 4-6", "ek 1, 2", "3 geçici", "asıl 5"]) {
+    for (const madde of ["Ek", "geçici", "geçici 3/2", "ek 4-6", "ek 1, 2", "3 geçici", "asıl 5"]) {
       const ileti = hataMetni(await mevzuatGetir({ mevzuat_no: "6698", madde }, d.ctx));
       expect(ileti.split('"53/Ç", "ek 4", "geçici 3" ya da "mükerrer 257" biçiminde olmalı').length, `${madde}: ${ileti}`).toBe(2);
     }

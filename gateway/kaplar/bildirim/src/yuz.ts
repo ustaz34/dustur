@@ -2,6 +2,7 @@
 //
 // PROJE: `projeNo` sunucunun ürettiği kimliktir (`p` + 16 küçük onaltılık hane) ve değişmez. Kullanıcı projeyi ADIYLA (`abonelik.json`daki `proje`) söyler. Depo eklenince `repository_id` projeye bağlanır.
 
+import type { Ariza } from "../../../src/ariza";
 import type { Olay } from "../../../src/gazete/tipler";
 import type { AbonelikHatasi, SunucuAboneligi } from "./esles";
 import type { Haber, OkunamayanKalem } from "./haber";
@@ -38,6 +39,8 @@ export type Durum = {
   /** Projeye GitHub deposu bağlı değilse null. `sessiz`: iş üç gündür uğramadı. */
   github: { depo_no: string; dal: string; son_ugrama: string | null; sessiz: boolean } | null;
   teslimat: TeslimatDurumu;
+  /** Yalnız GitHub işine (`/v1/haberler`): kapının arıza kaydı. Kapıdan okunamadıysa alan yoktur. */
+  sunucu_arizalari?: Ariza[];
 };
 export type AbonelikKaynagi = "github" | "mcp";
 export type EsitlemeSonucu = {

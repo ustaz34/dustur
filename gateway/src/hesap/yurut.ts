@@ -17,6 +17,7 @@ import { cezaYolu, enEskiDogrulama, kendiKanunu, sureCoz, type CozulmusSure } fr
 import { gunAdi, gunEkle } from "./gun";
 import { izlemeOku } from "./izleme";
 import { maddeleriKarsilastir } from "./karsilastir";
+import { noktaliTarihOnerisi } from "../tipler";
 import { maddeAdi } from "./madde-izi";
 import { adimlariYaz, BELIRSIZLIK, cezaKanunuNotu, GIRDI_SORUNU, INCELEME_NOTU, KURALSIZ_INCELEME_NOTU, NE_YAPMALI, nitelikYaz, NOT, secenekAdi, SURE_BILGISI, VARSAYIM, type AdimBaglami } from "./metinler";
 import { oku, type Okuma, type OkumaGirdisi, type OkumaSonucu } from "./oku";
@@ -51,7 +52,7 @@ function gunSorunu(alan: "baslangic" | "yanit_tarihi", g: string): string | null
   try {
     gunEkle(g, 0);
   } catch {
-    return GIRDI_SORUNU.gun(alan);
+    return GIRDI_SORUNU.gun(alan, noktaliTarihOnerisi(g));
   }
   return g < ILK_GIRDI || g > SON_GIRDI ? GIRDI_SORUNU.yil(alan, ILK_GIRDI, SON_GIRDI) : null;
 }

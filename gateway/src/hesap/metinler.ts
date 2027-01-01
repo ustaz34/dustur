@@ -329,7 +329,7 @@ const vergiDavasi = (g: HesapGirdisi): string =>
 /** Ceza sorularında `sorulan`: girdideki `sure`. */
 export const NE_YAPMALI = {
   listedeYok: yap(
-    "Bu süre araçta yok; hesap yapılmadı, araç dışarıdan gün sayısı kabul etmez. Süreyi yazan maddeyi mevzuat_ara ile bulup mevzuat_getir ile okuyun.",
+    "Bu süre araçta yok; hesap yapılmadı, araç dışarıdan gün sayısı kabul etmez. Süreyi yazan maddeyi mevzuat_ara ile bulup mevzuat_getir ile okuyun. Süre kanunda değil Kurul kararında olabilir (ör. kişisel veri ihlali bildirimi): kurum_karari_ara ve uyum_kontrol ile de bakın.",
   ),
   kanunSorun: yap(
     `Cezanın hangi kanundan verildiğini kullanıcıya sorun (ceza kararına baksın) ve numarasını kanun_no alanına yazın. Başvuru yolu, başvuru süresi ve ödeme süresi kanuna göre değişir, kimi kanunda genel süreden kısadır. ${GENEL_SURE}.`,
@@ -403,7 +403,8 @@ type GunAlani = "baslangic" | "yanit_tarihi";
 const yokYazin = (alan: GunAlani): string => (alan === "yanit_tarihi" ? "; yanıt gelmediyse yok yazın" : "");
 
 export const GIRDI_SORUNU = {
-  gun: (alan: GunAlani): string => `${alan}: takvimde olan bir gün olmalı (YYYY-AA-GG)${yokYazin(alan)}`,
+  /** `oneri`: yazılan günün doğru biçimi (`: 2026-12-31 yazın`). Varsa `yok` önerilmez: gün yazan yanıtı almıştır. */
+  gun: (alan: GunAlani, oneri: string): string => `${alan}: takvimde olan bir gün olmalı (YYYY-AA-GG)${oneri || yokYazin(alan)}`,
   yil: (alan: GunAlani, ilk: Gun, son: Gun): string => `${alan}: yıl ${ilk.slice(0, 4)} ile ${son.slice(0, 4)} arasında olmalı; yanlış yazılmış olabilir${yokYazin(alan)}`,
   yanitErken: "yanit_tarihi: başvuru gününden (baslangic) önce olamaz",
   kanunNo: "kanun_no: sıfırla başlamayan 1–9 haneli bir sayı olmalı (örn. 5326)",

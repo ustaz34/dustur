@@ -40,7 +40,7 @@ export const MEVZUAT_TAKIP_TANIMI = {
     "Değişiklikleri gece takibi okur: bakilan_son_gun'den sonrasına bakılmamıştır, bu günü kullanıcıya yazın. Ondan önce de okunamamış ya da kısmen okunmuş gün olabilir, notta yazar. Anayasa Mahkemesi iptalleri izlenmez. bekleyenler: Resmî Gazete'de yayımlanmış, metni daha yenilenmemiş düzenlemeler. " +
     "bakilamayan ya da notsuz_degisim varsa «değişmedi» demeyin. En çok 100 takip; yalnız kanunlar. Yanıt hukuki görüş değildir.",
   sema: MevzuatTakipGirdisi,
-  anotasyonlar: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  anotasyonlar: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
 } as const;
 
 export const mevzuatTakip = guvenli("mevzuat_takip", async (girdi: unknown, ctx: FederasyonBaglami): Promise<CallToolResult> => {

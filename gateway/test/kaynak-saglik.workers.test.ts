@@ -22,7 +22,7 @@ import { federasyonAra } from "../src/federasyon";
 import { kanaryaCalistir } from "../src/kanarya";
 import { ArsivSagligi, BILINEN_UYARI_ONEKLERI, istanbulZamani, type SaglikSonucu } from "../src/tipler";
 import { NOBET_ADI } from "../src/uyum/nobet";
-import { DOLDURMA_CRONU, zamanlanmisKur } from "../src/zamanlanmis";
+import { DOLDURMA_CRONU, GECE_CRONU, zamanlanmisKur } from "../src/zamanlanmis";
 import { ajanIpucu } from "../src/zarf";
 import { DB, KANUN_METNI, KARAR_METNI, SAAT, baglamEnv, hataliDb, kanun, karar, sahteBaglam, temizle, yazBelge } from "./arsiv/sicak-ortak";
 import { ARAMA, basari, bekciAl, butunBekcileriHazirla, hata, ilerle, KAYMA_ARAMASI, ortamiBitir, ortamiKur, SabitSaat, tamamlat, type KaynakOrtami } from "./yardimci/bekci-ortami";
@@ -330,7 +330,7 @@ describe("kaynak_saglik arşiv uyarıları, canlı hâl", () => {
     const z = await arsivZarfi(ab(0, sonra));
     expect(z.uyari).toEqual([
       "takip_geride:2026-12-20",
-      ...["gece_vektor", "vektor_doldurma", "takip", "nobet", "sinir_gunu", "kanarya"].map((ad) => `arsiv_is_dustu:${ad}`), // aylık işlerin 35 günü dolmadı
+      ...["gece_vektor", "vektor_doldurma", "takip", "nobet", "sinir_gunu", "kanarya", "metin_turu"].map((ad) => `arsiv_is_dustu:${ad}`), // aylık işlerin 35 günü dolmadı
       "arsiv_yukleme_durdu", // 18 Ocak geçti, yükleme sürmedi
       "nobet_guncel_degil",
     ]);
@@ -473,6 +473,85 @@ describe("kaynak_saglik sayım önbelleği", () => {
     expect(o.arsiv.sicak_parca).toBeGreaterThan(0);
     expect(o.uyarilar).toEqual([]);
     expect((await oku()).arsiv.sicak_parca).toBe(o.arsiv.sicak_parca); // başka bağlama kendi sayımını yapar
+  });
+});
+
+describe("kaynak_saglik gece sayımı", () => {
+  beforeEach(temizle);
+  afterEach(temizle);
+  const SAAT_MS = 3_600_000;
+  const satirYaz = (n: number, saatOnce: number, yalniz_fts = 3) => durumYaz("saglik_sayimi", { n, yalniz_fts, zaman: new Date(SAAT.getTime() - saatOnce * SAAT_MS).toISOString() });
+  /** Sayım SQL'ini ve `is_durumu` okumalarını sayan D1; `asili`: sayım hiç yanıt vermez. */
+  const izliDb = (asili = false) => {
+    const sqller: string[] = [];
+    const deyim: Record<string, unknown> = { all: () => new Promise(() => undefined) };
+    const db = new Proxy(DB, {
+      get(hedef, ad) {
+        if (ad === "prepare")
+          return (sql: string) => {
+            sqller.push(sql);
+            return asili && sql.includes("FROM parca)") ? deyim : hedef.prepare(sql);
+          };
+        const v = Reflect.get(hedef, ad, hedef) as unknown;
+        return typeof v === "function" ? (v.bind(hedef) as unknown) : v;
+      },
+    });
+    return { db, sayim: () => sqller.filter((s) => s.includes("FROM parca)")).length, durum: () => sqller.filter((s) => s.includes("FROM is_durumu")).length };
+  };
+  const oku = (db: D1Database, ms?: number) => arsivSagligiOku(sahteBaglam({ env: baglamEnv(db) }), ms);
+  const okunan = async (): Promise<number> => (await DB.prepare("SELECT kullanilan FROM kota WHERE kalem = 'd1_okunan_satir'").first<{ kullanilan: number }>())?.kullanilan ?? 0;
+
+  test("taze satır varsa tablo okunmaz: sayılar satırdan, zamanı notta, kota harcanmaz, ek sorgu yok", async () => {
+    await duzgunArsiv();
+    await satirYaz(211_692, 35);
+    const { db, sayim, durum } = izliDb(true);
+    const basla = Date.now();
+    const o = await oku(db, 5_000);
+    expect(Date.now() - basla).toBeLessThan(2_000);
+    expect([o.arsiv.sicak_parca, sayim(), durum(), await okunan()]).toEqual([211_692, 0, 1, 0]);
+    expect(o.notlar).toContain("3 belge anlam aramasında çıkmaz.");
+    expect(o.notlar).toContain(`sicak_parca son gece sayımıdır (${istanbulZamani(SAAT.getTime() - 35 * SAAT_MS)}).`);
+    expect(o.okunamayan).toEqual([]);
+  });
+
+  test.each([
+    ["36 saatten eski", () => satirYaz(211_692, 37)],
+    ["sıfır yazılmış", () => satirYaz(0, 1)],
+    ["biçimi bozuk", () => durumYaz("saglik_sayimi", { n: "çok", yalniz_fts: 0, zaman: SAAT.toISOString() })],
+    ["zamanı okunamıyor", () => durumYaz("saglik_sayimi", { n: 5, yalniz_fts: 0, zaman: "dün" })],
+  ])("satır %s ise canlı sayılır", async (_ad, yaz) => {
+    await duzgunArsiv();
+    await yaz();
+    const { db, sayim } = izliDb();
+    const o = await oku(db);
+    expect([sayim(), o.arsiv.sicak_parca! > 0, o.uyarilar]).toEqual([1, true, []]);
+    expect(o.notlar.join()).not.toContain("son gece sayımı");
+  });
+
+  test("durum satırları süresinde okunamazsa ayrıca sayım beklenmez", async () => {
+    await duzgunArsiv();
+    const asiliDeyim: Record<string, unknown> = { bind: () => asiliDeyim, all: () => new Promise(() => undefined), first: () => new Promise(() => undefined) };
+    const db = { prepare: () => asiliDeyim, batch: () => new Promise(() => undefined) } as unknown as D1Database;
+    const o = await oku(db, 200);
+    expect([o.arsiv.sicak_parca, o.okunamayan.includes("sicak_parca"), o.sebep]).toEqual([null, true, "zaman_asimi"]);
+  });
+
+  test("gece adımı sayımı is_durumu'na yazar", async () => {
+    await duzgunArsiv();
+    // Vektör bekleyen belge kalırsa gece adımı onu gerçek kuyruğa atar; tüketici sonraki sınamaların kotasına yazardı.
+    await DB.prepare("UPDATE belge SET indeks_durumu = 'yalniz_fts'").run();
+    const sozler: Promise<unknown>[] = [];
+    const bekci = () => ({ cagir: async () => hata("zaman_asimi"), durum: async () => ({ devre: "kapali" as const, son_kanarya: {} }) });
+    await zamanlanmisKur({ manifestler: { kaynaklar: {} } as never, bekci: bekci as never, arsiv: sahteBaglam(), saat: sabit })(
+      { cron: GECE_CRONU, scheduledTime: SAAT.getTime(), noRetry: () => undefined } as ScheduledController,
+      env as unknown as Env,
+      { waitUntil: (s: Promise<unknown>) => void sozler.push(s), passThroughOnException: () => undefined } as unknown as ExecutionContext,
+    );
+    await Promise.all(sozler);
+    const satir = await DB.prepare("SELECT deger_json FROM is_durumu WHERE ad = 'saglik_sayimi'").first<{ deger_json: string }>();
+    const parca = await DB.prepare("SELECT COUNT(*) AS n FROM parca").first<{ n: number }>();
+    expect(JSON.parse(satir!.deger_json)).toEqual({ n: parca!.n, yalniz_fts: 1, zaman: SAAT.toISOString() });
+    expect(await okunan()).toBeGreaterThan(0);
   });
 });
 
@@ -946,6 +1025,7 @@ describe("kaynak_saglik arşiv bölümü (Görev 13)", () => {
       gece_hatalari: GECE_HATALARI_ADI,
       olu_iletiler: OLU_ILETILER_ADI,
       nobet: NOBET_ADI,
+      sayim: "saglik_sayimi",
     });
     const kotaSemasi = ArsivSagligi.shape.kota.unwrap().shape;
     expect(Object.keys(kotaSemasi)).toEqual([...KOTA_KALEMLERI]);

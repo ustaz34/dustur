@@ -45,8 +45,13 @@ const ADLAR: Readonly<Record<ListeKurumu | "kvkk" | "kik" | "seddk" | "gib", rea
 
 const YAZIMDAN: ReadonlyMap<string, string> = new Map(Object.entries(ADLAR).flatMap(([kimlik, adlar]) => [kimlik, ...adlar].map((ad): [string, string] => [slug(ad), kimlik])));
 
+/** Kimlikler arasında harf ve Türkçe harf farkıyla eşleşen; yoksa `undefined`. */
+export const kimlikBul = (ad: string, kimlikler: readonly string[]): string | undefined => kimlikler.find((k) => k === ad) ?? kimlikler.find((k) => slug(k) === slug(ad));
+
+/** Kapalı tablodaki kurum kimliği mi? */
+export const tabloKurumuMu = (kimlik: string): boolean => Object.hasOwn(ADLAR, kimlik);
+
 /** Yazılan adın kaynak kimliği; tanınmıyorsa girdinin kendisi. Kapalı kaynak kimliği de harf farkıyla bulunur. */
-export function kurumAdiniCoz(ad: string, { kapali }: Pick<Manifestler, "kapali">): string {
-  const s = slug(ad);
-  return YAZIMDAN.get(s) ?? (kapali.some((k) => k.kimlik === s) ? s : ad);
+export function kurumAdiniCoz(ad: string, { kapali, kaynaklar }: Pick<Manifestler, "kapali"> & Partial<Pick<Manifestler, "kaynaklar">>): string {
+  return YAZIMDAN.get(slug(ad)) ?? kimlikBul(ad, [...kapali.map((k) => k.kimlik), ...Object.keys(kaynaklar ?? {})]) ?? ad;
 }

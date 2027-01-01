@@ -2,13 +2,15 @@
 //
 // YALNIZ İÇ DURUM OKUNUR: sıcak ve soğuk D1 (sayılar), `is_durumu` satırları (iş durumları), `kota` sayaçları (`kota.ts` `kotaDurumu`: kota tablosuna başka yerden SQL yazılmaz/okunmaz) ve DLQ derinliği
 // (`Queue.metrics()`) ve makale deposunun nesne listesi (R2 `list`, nesneler açılmaz: `doktrin/depo-durumu.ts`). Kaynak sitelere, Hugging Face'e, Workers AI'a ve Vectorize'a HİÇ gidilmez (`ArsivBaglami`nın `hf`, `embed`, `vektor` dikişlerine dokunulmaz; testle korunur).
-// Hiçbir şey yazılmaz. Sorgu metni, belge metni ve kimlik listeleri okunmaz/yazılmaz: yalnız sayılar, durum adları ve tarihler.
+// `arsivSagligiOku` hiçbir şey yazmaz (yazan yalnız gece adımının `saglikSayiminiYaz`ıdır). Sorgu metni, belge metni ve kimlik listeleri okunmaz/yazılmaz: yalnız sayılar, durum adları ve tarihler.
 //
 // SAYILAR.
 //   sicak_parca      `SELECT COUNT(*) FROM parca`; aynı deyim anlam aramasında hiç çıkmayacak belgeleri de sayar (`indeks_durumu = 'yalniz_fts'`, Resmî Gazete dışında: ≈ 24 bin satır; sayı nottadır). Sıcak katman tavanlıdır (≈ 215–290 bin parça), ama sayım o kadar satır OKUR: her sayım D1 `rows_read` harcar (sıcak parça sayısı kadar). Son inceleme R1 I-1: bu okuma
 //                    `d1_okunan_satir` akış kaleminden AYRILIR (`okuma-kotasi.ts`: tahmin `D1_OKUMA_TAHMINI_PARCA_SAYIMI` ön ayrılır, sayımdan sonra gerçek `rows_read` ile uzlaştırılır) ve okunan satır sayısı günlüğe de
 //                    yazılır (`arsiv_saglik_okuma`.`parca_rows_read`). Sayaç DOLUYSA sayım YAPILMAZ: `sicak_parca` null, `SICAK_PARCA_ATLANDI_NOTU` notu düşer; bu bir okuma hatası DEĞİLDİR (öge `bozuk` olmaz).
-//                    Sonuç isolate içinde `SAYIM_OMRU_MS` (5 dakika) tutulur, D1 bağlamasına göre: döngüyle çağıran istemci tabloyu her seferinde okutmaz. Yalnız başarılı ve sıfırdan büyük sayım tutulur; `is_durumu`,
+//                    GECE SAYIMI: tablo soğuk D1'de 8–10 sn sürer. Gece adımı sonunda sayımı `is_durumu`nun `saglik_sayimi` satırına yazar (`saglikSayiminiYaz`); satır `GECE_SAYIMI_OMRU_MS`ten taze ve `n` > 0 ise tablo okunmaz,
+//                    zamanı notta yazar. Satır yoksa, eskiyse, bozuksa ya da sıfır yazılmışsa (`arsiv_bos` yanlış alarmı olmasın) aşağıdaki canlı sayım yapılır.
+//                    Canlı sayımın sonucu isolate içinde `SAYIM_OMRU_MS` (5 dakika) tutulur, D1 bağlamasına göre: döngüyle çağıran istemci tabloyu her seferinde okutmaz. Yalnız başarılı ve sıfırdan büyük sayım tutulur; `is_durumu`,
 //                    kota ve öbür okumalar her çağrıda tazedir.
 //   soguk_kunye      `SELECT MAX(rowid) FROM kunye`: 11 milyon satırlık tabloda `COUNT(*)` bütün tabloyu okurdu (D1 `rows_read`: MAX(rowid) 1, COUNT(*) tablo kadar). `kunye` tablosu YALNIZ eklenir (`INSERT OR IGNORE`,
 //                    hiçbir yerde silinmez) ve rowid tablosunda (birincil anahtar METİN) yeni satırın rowid'i `MAX(rowid) + 1`dir; yok sayılan tekrar bir rowid tüketmez. Yani en büyük rowid satır sayısına
@@ -63,6 +65,7 @@ export const IS_DURUMU_ADLARI = {
   gece_hatalari: "gece_vektor_hatalari",
   olu_iletiler: OLU_ILETILER_ADI,
   nobet: NOBET_DURUM_ADI,
+  sayim: "saglik_sayimi",
 } as const;
 
 /** Kota uyarısı eşiği (yüzde): `kullanilan × 100 >= tavan × KOTA_UYARI_YUZDESI`; ikisi de `kotaPayi`nın verdiği ölçüdür. Spec §8.1: "Tavanın %80'inde". */
@@ -79,9 +82,12 @@ export const OKUMA_ZAMAN_ASIMI_MS = 8000;
 
 /** Arşiv ögesinin `payda_notu`: sayıların neyi saydığını söyler. */
 export const ARSIV_PAYDA_NOTU =
-  "Arşivin iç durumu: sicak_parca metin parçası, soguk_kunye karar künyesi, vektor_bekleyen anlam aramasında daha çıkmayan belgedir. " +
+  "Arşivin iç durumu: sicak_parca metin parçası (son gece sayımı; yoksa o anki), soguk_kunye karar künyesi, vektor_bekleyen anlam aramasında daha çıkmayan belgedir. " +
   "gece_vektor.hata_sayaci hata sayısı değildir: vektörü kuyruktaki belgedir; 3 gece bitmeyen atlanan'a geçer. " +
   "dlq ölü iletidir: saklama süresi dolunca düşer, 0 geçmişte hata olmadığını göstermez. d1_okunan_satir arşivin okuduğu satırdır.";
+
+/** Gece sayımı bundan eskiyse kullanılmaz: bir gece atlanmış demektir. */
+const GECE_SAYIMI_OMRU_MS = 36 * 60 * 60_000;
 
 /** `sicak_parca` sayımı `d1_okunan_satir` kotası dolu olduğu için YAPILMADI (okuma düşmedi: öge bozuk değil); `sorgu_yorumu.notlar`a düşer. Ajana dönen metindir: dahili süreç adı taşımaz. */
 export const SICAK_PARCA_ATLANDI_NOTU = "sicak_parca sayılmadı: d1_okunan_satir kotası dolu";
@@ -263,6 +269,31 @@ export const saglikSayimlariniBosalt = (): void => void (sayimlar = new WeakMap(
 /** `sicak_parca` ve anlam aramasına hiç girmeyecek belgeler (Resmî Gazete künyeleri bilerek öyledir: sayılmaz). İkisi de tabloyu okur: tek deyim, tek kota ayırması. */
 const SAYIM_SQL = "SELECT (SELECT COUNT(*) FROM parca) AS n, (SELECT COUNT(*) FROM belge WHERE indeks_durumu = 'yalniz_fts' AND tur <> 'rg') AS yalniz_fts";
 
+/** Sayımı yapar; okuma kotası ayrılır (dolu ise `OkumaKotasiDolu`). */
+async function sayimOku(ab: ArsivBaglami): Promise<Sayim | undefined> {
+  const { results, meta } = await okumaKotasiyla(ab, D1_OKUMA_TAHMINI_PARCA_SAYIMI, () => ab.env.ARSIV_SICAK.prepare(SAYIM_SQL).all<Sayim>());
+  gunluk({ olay: "arsiv_saglik_okuma", parca_rows_read: sayiOrNull(meta?.rows_read), sure_ms: typeof meta?.duration === "number" ? Math.round(meta.duration) : null });
+  return results[0];
+}
+
+/** Gece adımının sonu: sayımı `is_durumu`na yazar. Fırlatabilir (çağıran yakalar). */
+export async function saglikSayiminiYaz(ab: ArsivBaglami): Promise<void> {
+  const sayim = await sayimOku(ab);
+  if (sayim === undefined) return;
+  const zaman = ab.saat().toISOString();
+  await ab.env.ARSIV_SICAK.prepare("INSERT INTO is_durumu (ad, deger_json, guncelleme) VALUES (?1, ?2, ?3) ON CONFLICT (ad) DO UPDATE SET deger_json = excluded.deger_json, guncelleme = excluded.guncelleme")
+    .bind(IS_DURUMU_ADLARI.sayim, JSON.stringify({ n: sayim.n, yalniz_fts: sayim.yalniz_fts, zaman }), zaman)
+    .run();
+}
+
+/** Kullanılabilir gece sayımı; yoksa, eskiyse, biçimsizse ya da `n` sıfırsa `null` (canlı sayılır). */
+function geceSayimi(satirlar: readonly { ad: string; deger_json: string }[], simdi: number): (Sayim & { zaman: number }) | null {
+  const deger = jsonOku(satirlar.find((s) => s.ad === IS_DURUMU_ADLARI.sayim)?.deger_json ?? "null");
+  if (!nesneMi(deger) || !sayiMi(deger.n) || !sayiMi(deger.yalniz_fts) || typeof deger.zaman !== "string") return null;
+  const zaman = Date.parse(deger.zaman);
+  return deger.n > 0 && simdi - zaman <= GECE_SAYIMI_OMRU_MS ? { n: deger.n, yalniz_fts: deger.yalniz_fts, zaman } : null;
+}
+
 /** DLQ derinliği: `{deger}` ya da okunamama sebebi (`dlq_sayisi_okunamadi: <sebep>`). Fırlatmaz. */
 async function dlqOku(ab: ArsivBaglami, zamanAsimiMs: number): Promise<{ deger: number } | { sebep: "baglama_yok" | "zaman_asimi" | "okunamadi" | "gecersiz_yanit" }> {
   // Tip (`Env`) bağlamayı zorunlu ve yalnız `metrics()` taşıyan olarak bildirir; çalışma zamanında (testte, yanlış yapılandırmada) eksik/biçimsiz olabilir: koruma yine de gerekir.
@@ -284,32 +315,44 @@ export async function arsivSagligiOku(ab: ArsivBaglami, okumaZamanAsimiMs: numbe
   const adlar: string[] = [...Object.values(IS_DURUMU_ADLARI), ...Object.keys(ZAMANLI_ISLER).map((ad) => `${IS_IZI_ONEKI}${ad}`)];
   const simdi = ab.saat();
 
-  const [parca, bekleyen, kunye, durumlar, dlq, makale] = await Promise.all([
-    // Sayım sıcak parça sayısı kadar satır okur: `d1_okunan_satir` kotasından ayrılır (dolu ise `KOTA_DOLU`, sorgu gönderilmez).
-    dene(async () => {
+  // Sayım bu okumayı bekler: gece sayımı aynı sorgunun satırlarındadır.
+  const durumSozu = dene(
+    () =>
+      sicak
+        .prepare(`SELECT ad, deger_json, guncelleme FROM is_durumu WHERE ad IN (${adlar.map((_, i) => `?${i + 1}`).join(", ")})`)
+        .bind(...adlar)
+        .all<{ ad: string; deger_json: string; guncelleme: string }>(),
+    okumaZamanAsimiMs,
+  );
+  let geceZamani: number | null = null;
+  // Sayım sıcak parça sayısı kadar satır okur: `d1_okunan_satir` kotasından ayrılır (dolu ise `KOTA_DOLU`, sorgu gönderilmez).
+  const parcaSozu = durumSozu.then((d) => {
+    // Durum satırları süresinde gelmediyse aynı D1'den bir de sayım beklenmez.
+    if (!d.tamam && d.sebep === "zaman_asimi") return d;
+    const gece = d.tamam ? geceSayimi(d.deger.results, simdi.getTime()) : null;
+    if (gece !== null) {
+      geceZamani = gece.zaman;
+      return { tamam: true as const, deger: gece };
+    }
+    return dene(async () => {
       const tutulan = sayimlar.get(sicak);
       if (tutulan !== undefined && simdi.getTime() - tutulan.ms < SAYIM_OMRU_MS) return tutulan.sayim;
       try {
-        const { results, meta } = await okumaKotasiyla(ab, D1_OKUMA_TAHMINI_PARCA_SAYIMI, () => sicak.prepare(SAYIM_SQL).all<Sayim>());
-        gunluk({ olay: "arsiv_saglik_okuma", parca_rows_read: sayiOrNull(meta?.rows_read), sure_ms: typeof meta?.duration === "number" ? Math.round(meta.duration) : null });
-        const sayim = results[0];
+        const sayim = await sayimOku(ab);
         if (sayim !== undefined && sayim.n > 0) sayimlar.set(sicak, { ms: simdi.getTime(), sayim });
         return sayim;
       } catch (e) {
         if (e instanceof OkumaKotasiDolu) return KOTA_DOLU;
         throw e;
       }
-    }, okumaZamanAsimiMs),
+    }, okumaZamanAsimiMs);
+  });
+
+  const [parca, bekleyen, kunye, durumlar, dlq, makale] = await Promise.all([
+    parcaSozu,
     dene(() => sicak.prepare("SELECT COUNT(*) AS n FROM belge WHERE indeks_durumu = 'vektor_bekliyor'").first<{ n: number }>(), okumaZamanAsimiMs),
     ikiKezDene("soguk_kunye", () => soguk.prepare("SELECT MAX(rowid) AS n FROM kunye").first<{ n: number | null }>(), okumaZamanAsimiMs),
-    dene(
-      () =>
-        sicak
-          .prepare(`SELECT ad, deger_json, guncelleme FROM is_durumu WHERE ad IN (${adlar.map((_, i) => `?${i + 1}`).join(", ")})`)
-          .bind(...adlar)
-          .all<{ ad: string; deger_json: string; guncelleme: string }>(),
-      okumaZamanAsimiMs,
-    ),
+    durumSozu,
     dlqOku(ab, okumaZamanAsimiMs),
     dene(() => doktrinDurumNotu(ab.env.ARSIV_PAKET, istanbulZamani(simdi).slice(0, 10)), okumaZamanAsimiMs),
   ]);
@@ -399,6 +442,7 @@ export async function arsivSagligiOku(ab: ArsivBaglami, okumaZamanAsimiMs: numbe
   notAlanlari.push(...[...bozuk, ...durum.bicimsiz].map((ad) => `is_durumu:${ad}`));
   const notlar = [...durum.notlar, makale.tamam ? makale.deger : "Makale deposu okunamadı.", ...dolanlar];
   if (sayimAtlandi) notlar.push(SICAK_PARCA_ATLANDI_NOTU);
+  if (geceZamani !== null) notlar.push(`sicak_parca son gece sayımıdır (${istanbulZamani(geceZamani)}).`);
   if (yuzdeler.length > 0) notlar.push(`kota_yuzde_80: ${yuzdeler.join(", ")}`);
   notlar.push(...olaganlar);
   if (notAlanlari.length > 0) notlar.push(`arsiv_okunamadi: ${notAlanlari.join(", ")}`);

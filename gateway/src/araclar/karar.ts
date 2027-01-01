@@ -21,9 +21,10 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
-import { ATIF_METIN_AZAMI, atifAnahtari, atifMetni, atiflariAyiklaDetay, AYIKLANAN_ATIF_AZAMI, daireyiNormallestir, numaraAyir, type Atif } from "../atif-ayikla";
+import { ATIF_METIN_AZAMI, atifAnahtari, atifMetni, atiflariAyiklaDetay, AYIKLANAN_ATIF_AZAMI, daireyiNormallestir, kararAtfiNotu, numaraAyir, type Atif } from "../atif-ayikla";
 import { SOGUK_SUZGEC_UYARISI } from "../arsiv/karar-kolu";
 import { kararReddiNotu, kararSiniriDoluMu } from "../bekci-reddi";
+import { daireCoz, GENEL_KURUL_ESAS_KALIBI, genelKurulMu } from "../daire-normal";
 import { dayanakEkleri } from "../dayanak/durum";
 import { ATIF_AZAMI, DerinlikHatasi, imlecShasi } from "../derinlik";
 import { arsivAl, federasyonAra, girdiDogrula, GirdiHatasi, kararGetir, KararAraGirdisi, KararKimligi, yalnizArsivden, type FederasyonBaglami } from "../federasyon";
@@ -163,9 +164,33 @@ function retliNot(zarf: Zarf, not: string | null): Zarf {
   return { ...zarf, sorgu_yorumu: { ...zarf.sorgu_yorumu, notlar: notlar.toSpliced(son + 1, 0, not) } };
 }
 
+/** Numarayla karar arayan ajanın yolu: `karar_getir`e numara, `karar_ara`ya yalnız `karar_no` yazılınca hata iletisine eklenir. Girdiden yalnız biçimi tutan değer yansır. */
+function numaraYolu(ham: unknown): string | null {
+  if (typeof ham !== "object" || ham === null) return null;
+  const { daire, esas_no, karar_no } = ham as Record<string, unknown>;
+  if (daire === undefined && esas_no === undefined && karar_no === undefined) return null;
+  // Daire yalnız tanınan adıyla yansır. Ortasında daire yazan esas yalnız Genel Kurulda (ya da dairesiz) `karar_ara`dan geçer.
+  const coz = typeof daire === "string" && daire.length <= 100 ? daireCoz(daire) : null;
+  const gecerli = typeof esas_no === "string" && (/^\d{4}\/\d{1,9}$/.test(esas_no) || (GENEL_KURUL_ESAS_KALIBI.test(esas_no) && (daire === undefined || (coz !== null && genelKurulMu(coz.ad)))));
+  const ara = `karar_ara(${coz === null ? "" : `daire:${JSON.stringify(coz.ad)},`}esas_no:"${gecerli ? (esas_no as string) : "YYYY/N"}")`;
+  const tekBasina = esas_no === undefined && karar_no !== undefined ? "karar numarası tek başına aranamaz; " : "";
+  return `numarayla: ${tekBasina}önce ${ara} ile arayıp dönen kimlik ile karar_getir çağırın; atfı doğrulamak için kunye_dogrula(metin:"mahkeme, daire, esas ve karar numarası")`;
+}
+
+/** `is` girdi hatası verirse ve girdi numara taşıyorsa iletiye `numaraYolu` eklenir. */
+async function numaraYoluyla<T>(ham: unknown, is: () => T | Promise<T>): Promise<T> {
+  try {
+    return await is();
+  } catch (hata) {
+    const yol = hata instanceof GirdiHatasi ? numaraYolu(ham) : null;
+    throw yol === null ? hata : new GirdiHatasi([...(hata as GirdiHatasi).sorunlar, yol]);
+  }
+}
+
 export const kararAraZarfi = neredenli(async (ctx, girdi) => {
   const g = girdi as KararAraGirdisi;
-  const zarf = await federasyonAra(ctx, g); // girdiyi kendisi doğrular (GirdiHatasi)
+  const esassiz = (g as { esas_no?: unknown; metin?: unknown } | null)?.esas_no === undefined && (g as { metin?: unknown } | null)?.metin === undefined;
+  const zarf = await (esassiz ? numaraYoluyla(g, () => federasyonAra(ctx, g)) : federasyonAra(ctx, g)); // girdiyi kendisi doğrular (GirdiHatasi)
   const arsivVar = (ctx.ekArsiv ?? arsivAl(ctx)) !== null;
   // Arşiv numarayı yalnız yüksek yargıda, 1. sayfada ve tür süzgeci yokken arar; bu yanıtta zaten aradıysa yeniden sorulması bir şey getirmez.
   const arsivAranabilir = arsivVar && (g.sayfa ?? 1) === 1 && g.bedesten_turler === undefined && g.mahkeme_turu === undefined && (g.mahkeme_duzeyi?.includes("yuksek_yargi") ?? true);
@@ -181,7 +206,10 @@ export const kararAraZarfi = neredenli(async (ctx, girdi) => {
   );
   // Kurul konusu: yalnız konu aramasının ilk sayfasında, notların başında.
   const ipucu = g.metin === undefined || g.esas_no !== undefined || g.karar_no !== undefined || (g.sayfa ?? 1) > 1 ? null : kurumIpucu(g.metin, ctx.manifestler);
-  return ipucu === null ? sonuc : { ...sonuc, sorgu_yorumu: { ...sonuc.sorgu_yorumu, notlar: [ipucu, ...sonuc.sorgu_yorumu.notlar] } };
+  // Metne karar atfı yazılmışsa hazır çağrı İLK nottur: boş ya da ilgisiz listeyi okuyan ajan «karar yok» demesin.
+  const atif = g.metin === undefined || g.esas_no !== undefined || g.karar_no !== undefined ? null : kararAtfiNotu(g.metin);
+  const basNotlari = [atif, ipucu].filter((n) => n !== null);
+  return basNotlari.length === 0 ? sonuc : { ...sonuc, sorgu_yorumu: { ...sonuc.sorgu_yorumu, notlar: [...basNotlari, ...sonuc.sorgu_yorumu.notlar] } };
 }, true);
 
 /** `nereden: "canli"` ile istenen metin ortak sınıra takıldı: arşivdeki kopya bu sınıra bağlı değildir. Öbür çağrılarda arşive zaten bakılmıştır. */
@@ -195,7 +223,7 @@ const dayanakYokNotu = (neden: string): string => `dayanak maddeleri denetleneme
  * `devam_imleci` hataları `GirdiHatasi`/`DerinlikHatasi` olarak fırlar.
  */
 export const kararGetirZarfi = neredenli(async (ctx, girdi) => {
-  const g = girdiDogrula(KararGetirGirdisi, girdi);
+  const g = await numaraYoluyla(girdi, () => girdiDogrula(KararGetirGirdisi, girdi));
   const hedef = g.tr_uri === undefined ? null : ayristir(g.tr_uri.trim());
   if (hedef?.tur === "kanun") throw new GirdiHatasi(["tr_uri: kanun adresi bir karar değildir; mevzuat_getir aracını kullanın"]);
   if (hedef?.tur === "rg") throw new GirdiHatasi(["tr_uri: rg adresi bir karar değildir; fihrist için resmi_gazete_ara aracını, kalem metni için mevzuat_getir(tr_uri) kullanın"]);

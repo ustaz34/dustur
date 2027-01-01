@@ -1702,7 +1702,7 @@ describe("sema_tara", () => {
       ["hiçbir şey yok", {}, "sema"],
       ["yalnız profil", { profil: { kisisel_veri: true } }, "sema ya da paketler verilmeli"],
       ["sema tür hatası", { sema: 42 }, "sema"],
-      ["paketler tür hatası", { paketler: "stripe" }, "paketler"],
+      ["paketler tür hatası", { paketler: 42 }, "paketler: dizi olarak yazılmalı"],
       ["paketler öğe hatası", { paketler: [1] }, "paketler.0"],
       ["bilinmeyen alan", { sema: "", ekstra: true }, "ekstra"],
       ["profil hatası", { sema: "CREATE TABLE a (x int)", profil: { bilinmeyen: 1 } }, "bilinmeyen"],
@@ -1715,6 +1715,8 @@ describe("sema_tara", () => {
       expect(metin, ad).toContain(parca);
     }
     for (const girdi of [undefined, null, "sema", [], 5]) expect(hataMetni(await semaTaraAraci(girdi, d.ctx)), String(girdi)).toMatch(/^Geçersiz girdi: /);
+    expect(hataMetni(await semaTaraAraci({ sema: 42 }, d.ctx))).not.toContain("dizi olarak");
+    zarfOku(await semaTaraAraci({ paketler: "stripe" }, d.ctx)); // tek paket adı tek öğeli dizidir
     expect(d.bekci.cagrilar).toEqual([]);
   });
 
@@ -3418,7 +3420,7 @@ describe("R2 I-1: kimlikler (tam kayıt seçimi), özet alanları ve öncelik s�
     const bozuk = await hata(["SIZINTI-DEGERI.harf"]);
     expect(bozuk).toContain("kimlikler.0: geçersiz biçim (beklenen: küçük harf, rakam ve _ ile yazılmış, noktayla ayrılmış kural kimliği");
     expect(bozuk).not.toContain("SIZINTI");
-    expect(await hata("kvkk.t.a")).toContain("kimlikler: beklenen tür dizi");
+    expect(await hata(42)).toContain("kimlikler: dizi olarak yazılmalı");
     expect(await hata([42])).toContain("kimlikler.0: beklenen tür metin");
     expect(await hata([`kvkk.${"a".repeat(200)}`])).toContain("kimlikler.0: en çok 200 karakter olabilir");
     // 12 geçerli kimlik kabul edilir (kimlik katalogda olmasa da: yok sayılır)
@@ -4413,5 +4415,32 @@ describe("katalogun dayandığı kanunlar adıyla söylenir (düzeltme 3, B8)", 
     expect(yazilan).toEqual(kanunlar(gercek.katalog.kurallar));
     expect(cumle![1]!.split(", "), "her kanun numara (konu) biçiminde").toHaveLength(yazilan.length);
     expect(adresler(gercek.katalog.kurallar).filter((u) => !u.startsWith("tr://kanun/")), "kanun dışı dayanak yok (varsa cümle yanlış olur)").toEqual([]);
+  });
+});
+
+describe("uzaktan satış notu (tur 44)", () => {
+  const sor = async (profil: Record<string, unknown>, ek: Record<string, unknown> = {}) => kontrol(yeniDuzen(), { profil, ...ek, isaretci: false }, gomuluUyumKaynagi());
+  const uzaktan = (z: Zarf) => z.sorgu_yorumu.notlar.filter((n) => n.startsWith("uzaktan_satis:"));
+  const MAGAZA = { b2c_satis: true, elektronik_ticaret: false, aracilik_hizmeti: false };
+
+  test("cevrim_ici_olmayan_tuketici_satisinda_m48_soylenir_yukumluluk_uretilmez", async () => {
+    const z = await sor(MAGAZA);
+    const [not] = uzaktan(z);
+    expect(not).toContain("6502 m.48");
+    expect(not).toContain("telefon");
+    expect(not).not.toContain("elektronik_ticaret: true");
+    expect(not).toContain("mevzuat_getir(mevzuat_no: \"6502\", madde: \"48\")");
+    expect(JSON.stringify(z.sonuclar)).not.toContain("mesafeli_sozlesme.cayma_hakki");
+  });
+
+  test.each<[string, Record<string, unknown>, Record<string, unknown>]>([
+    ["elektronik ticaret bilinmiyor", { ...MAGAZA, elektronik_ticaret: "bilinmiyor" }, {}],
+    ["elektronik ticaret yazılmadı", { b2c_satis: true, aracilik_hizmeti: false }, {}],
+    ["aracılık var", { ...MAGAZA, aracilik_hizmeti: true }, {}],
+    ["aracılık yazılmadı (kural koşullu döner)", { b2c_satis: true, elektronik_ticaret: false }, {}],
+    ["tüketiciye satış yok", { ...MAGAZA, b2c_satis: false }, {}],
+    ["yalnız başka alan soruldu", MAGAZA, { alanlar: ["kvkk"] }],
+  ])("not yok: %s", async (_ad, profil, ek) => {
+    expect(uzaktan(await sor(profil, ek))).toEqual([]);
   });
 });

@@ -534,3 +534,45 @@ describe("tur 42 inceleme m3", () => {
     expect((await getir({ tr_uri: ADRES })).durum).toBe("sonuc_var");
   });
 });
+
+describe("askıda kalan okuma yanıtı askıda bırakmaz", () => {
+  const asili = <T,>(): Promise<T> => new Promise<T>(() => undefined);
+  const gercekSaat = {
+    simdi: () => Date.parse("2026-12-29T09:00:00Z"),
+    bekle: (ms: number, iptal?: AbortSignal) =>
+      new Promise<void>((coz) => {
+        const z = setTimeout(coz, ms);
+        iptal?.addEventListener("abort", () => (clearTimeout(z), coz()));
+      }),
+  };
+  const sureyle = async (girdi: Record<string, unknown>, ek: Partial<FederasyonBaglami>): Promise<[Zarf, number]> => {
+    const basla = Date.now();
+    const z = await mevzuatGetirZarfi({ ...baglam(), saat: gercekSaat, ...ek }, girdi);
+    return [z, Date.now() - basla];
+  };
+
+  test("KV yanıt vermezse saklanan eşleme yok sayılır, kanun yine açılır", { timeout: 30_000 }, async () => {
+    const askida = (anahtar: unknown): boolean => typeof anahtar === "string" && /^(d|yokd):v1:/.test(anahtar);
+    const kv = {
+      get: (a: string, ...r: unknown[]) => (askida(a) ? asili() : (env.KUNYE_KV.get as (...x: unknown[]) => unknown)(a, ...r)),
+      getWithMetadata: (a: string, ...r: unknown[]) => (env.KUNYE_KV.getWithMetadata as (...x: unknown[]) => unknown).call(env.KUNYE_KV, a, ...r),
+      put: (a: string, ...r: unknown[]) => (askida(a) ? asili() : (env.KUNYE_KV.put as (...x: unknown[]) => unknown).call(env.KUNYE_KV, a, ...r)),
+      list: (...r: unknown[]) => (env.KUNYE_KV.list as (...x: unknown[]) => unknown).call(env.KUNYE_KV, ...r),
+    } as unknown as KVNamespace;
+    const [z, ms] = await sureyle({ tr_uri: "tr://kanun/7589" }, { env: { ...env, KUNYE_KV: kv } });
+    expect(z.durum).toBe("sonuc_var");
+    expect(ms).toBeLessThan(10_000);
+  });
+
+  test("yayım günü sorgusu yanıt vermezse araç bütçesinde «açılamadı» döner", { timeout: 30_000 }, async () => {
+    const db = ab.env.ARSIV_SICAK;
+    const asiliDeyim = { bind: () => asiliDeyim, all: asili, first: asili, run: asili };
+    const sicak = { prepare: (sql: string) => (sql.includes("parca_fts MATCH ?1 AND b.tur = 'mevzuat'") ? asiliDeyim : db.prepare(sql)), batch: db.batch.bind(db) } as unknown as D1Database;
+    const [z, ms] = await sureyle({ tr_uri: "tr://kanun/7589" }, { arsiv: { ...ab, env: { ...ab.env, ARSIV_SICAK: sicak } }, sonAn: gercekSaat.simdi() + 500 });
+    expect(ms).toBeLessThan(2_500);
+    expect(z.durum).toBe("kaynak_erisilemedi");
+    expect(notlar(z)).toContain("açılamadı");
+    expect(notlar(z)).toContain("resmi_gazete_ara");
+    expect(z.kaynaklar_durumu).toContainEqual(expect.objectContaining({ kaynak: "arsiv", durum: "erisilemedi", sebep: "zaman_asimi" }));
+  });
+});
