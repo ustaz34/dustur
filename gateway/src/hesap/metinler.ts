@@ -233,6 +233,8 @@ export const BELIRSIZLIK = {
 
 // --- varsayımlar --------------------------------------------------------------------------------------------------------
 
+const UZAMA_ESIGI = `${DONEM} arasında biten süre uzayabilir, hemen sonra biten uzamaz`;
+
 export const VARSAYIM = {
   elektronik:
     "baslangic iletinin adrese ulaştığı gün sayıldı ve üzerine beş gün eklendi (7201 m.7/a). Verdiğiniz gün tebliğin yapılmış sayıldığı günse bu sonucu kullanmayın, teblig: fiziki ile yeniden sorun; yoksa beş gün iki kez eklenir ve tarih geç çıkar.",
@@ -256,6 +258,12 @@ export const VARSAYIM = {
     rejim === "hmk"
       ? "Adli tatil uzaması hesaba katıldı, çünkü işin adli tatile tabi olduğunu bildirdiniz (tatilde_gorulur: hayir; 6100 m.104). İş adli tatilde de görülenlerdense (6100 m.103) süre uzamaz ve daha erken biter; emin değilseniz bilinmiyor yazın."
       : "Çalışmaya ara verme uzaması hesaba katıldı, çünkü mahkemenin ara verdiğini bildirdiniz (tatilde_gorulur: hayir; 2577 m.8/3). Mahkeme ara vermiyorsa (2577 m.61/1) süre daha erken bitebilir; emin değilseniz bilinmiyor yazın.",
+
+  /** Dönemin son günlerinde biten süre uzar, hemen sonrasında biten uzamaz: geç başlayan süre daha erken bitebilir. `baska`: o başlangıç, `biter`: onunla çıkan gün. */
+  gecBaslarsa: (rejim: Rejim, baska: Gun, biter: Gun): string =>
+    `Başlangıç gününden emin değilseniz erken günü yazmak burada güvenli değildir: süre ${gunYaz(baska)} günü başladıysa daha erken, ${gunluYaz(biter)} günü bitebilir. ${UZAMA_ESIGI} (${REJIMLER[rejim].donem}). Olası her günü ayrı sorun.`,
+  erkenBaslarsa: (rejim: Rejim, baska: Gun, biter: Gun): string =>
+    `Karşı tarafı bekliyorsanız ve başlangıç gününden emin değilseniz: süre ${gunYaz(baska)} günü başladıysa daha geç, ${gunluYaz(biter)} günü bitebilir. ${UZAMA_ESIGI} (${REJIMLER[rejim].donem}). Olası her günü ayrı sorun.`,
 } as const;
 
 /** Ceza yolları listesindeki not; kanunun notu yoksa `null`. */

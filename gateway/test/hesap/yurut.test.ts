@@ -296,6 +296,28 @@ describe("adli tatil ve ara verme", () => {
     expect(varsayim(await hesapla({ sure: "hukuk_istinaf_temyiz", baslangic: "2026-07-10", teblig: "fiziki", tatilde_gorulur: "hayir" }))).toMatch(/Adli tatil uzaması hesaba katıldı.*6100 m\.104.*daha erken/);
     expect(varsayim(await hesapla(dava("2026-01-05", "hayir")))).not.toMatch(/tatilde_gorulur/);
   });
+
+  // dönemin son günlerinde biten süre 7 Eylül'e uzar, bir gün sonra biten uzamaz: geç başlayan süre daha erken biter
+  test("geç başlayan süre daha erken bitiyorsa erken günü yazmanın güvenli olmadığı yazar", async () => {
+    const y = await hesapla(dava("2026-07-02", "hayir"));
+    expect(uclar(y)).toEqual(tek("2026-09-07"));
+    expect(uclar(await hesapla(dava("2026-07-03", "hayir")))).toEqual(tek("2026-09-01"));
+    expect(varsayim(y)).toMatch(/3 Temmuz 2026 günü başladıysa daha erken, 1 Eylül 2026 Salı günü bitebilir.*2577 m\.8\/3/);
+    // hukuk davasında kendi maddesiyle: 17 Ağustos 2026'dan iki hafta 31 Ağustos'tur
+    expect(varsayim(await hesapla({ sure: "hukuk_cevap_dilekcesi", baslangic: "2026-08-17", teblig: "fiziki", tatilde_gorulur: "hayir" }))).toMatch(/18 Ağustos 2026 günü başladıysa daha erken, 1 Eylül 2026 Salı.*6100 m\.104/);
+    // kapıya yapıştırma ile tebliğin yapılmış sayılması arasındaki on beş gün de payın içindedir (7201 m.20): 18 Haziran'dan on beş gün sonrası 3 Temmuz'dur
+    expect(varsayim(await hesapla(dava("2026-06-18", "hayir")))).toMatch(/3 Temmuz 2026 günü başladıysa daha erken/);
+    expect(varsayim(await hesapla(dava("2026-06-17", "hayir")))).not.toMatch(/başladıysa daha erken/);
+    // erken gün uzamasız okumadansa ya da on beş gün içinde böyle bir başlangıç yoksa yazmaz
+    for (const g of [dava("2026-07-02", "evet"), dava("2026-07-02"), dava("2026-06-15", "hayir"), dava("2026-01-05", "hayir")]) expect(varsayim(await hesapla(g)), g.baslangic).not.toMatch(/başladıysa daha erken/);
+  });
+
+  test("erken başlayan süre daha geç bitiyorsa karşı tarafı bekleyene yazar", async () => {
+    const y = await hesapla(dava("2026-07-03", "hayir"));
+    expect(varsayim(y)).toMatch(/2 Temmuz 2026 günü başladıysa daha geç, 7 Eylül 2026 Pazartesi günü bitebilir.*2577 m\.8\/3/);
+    expect(varsayim(await hesapla(dava("2026-07-03")))).toMatch(/başladıysa daha geç/);
+    for (const g of [dava("2026-07-03", "evet"), dava("2026-07-02", "hayir"), dava("2026-01-05", "hayir")]) expect(varsayim(await hesapla(g)), g.baslangic).not.toMatch(/başladıysa daha geç/);
+  });
 });
 
 describe("sayının kaynağı", () => {

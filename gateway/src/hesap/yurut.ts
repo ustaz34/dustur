@@ -183,8 +183,38 @@ function belirsizlikler(s: CozulmusSure, r: Tamam, a: AdimBaglami, baslangic: Gu
   return eylul === null ? liste : [...liste, eylul];
 }
 
+/** Başlangıç gününün kaç gün yanlış yazılmış olabileceği: kapıya yapıştırma ile tebliğin yapılmış sayılması arası on beş gündür (7201 m.20), elektronik tebliğde beş (m.7/a). */
+const BASLANGIC_PAYI_GUN = 15;
+
+/**
+ * Tatil dönemi uzaması sıralamayı bozar: 31 Ağustos'ta biten süre 7 Eylül'e uzar, 1 Eylül'de biten uzamaz. Erken günü yazan geç tarih alabilir, karşı tarafı bekleyen de
+ * geç günü yazıp erken tarih alabilir. Yakındaki bir başlangıç böyle bir gün veriyorsa en yakını yazılır.
+ */
+function kaymaVarsayimlari(r: Tamam, okuma: OkumaGirdisi, takvim: Takvim, baslangic: Gun): string[] {
+  const kaydir = (n: number): Tamam | null => {
+    const s = oku({ ...okuma, sinirlar: okuma.sinirlar.map((x) => ({ ...x, baslangic: gunEkle(x.baslangic, n) })) }, takvim);
+    return s.tur === "tamam" ? s : null;
+  };
+  const gecUzadi = r.en_gec.secim.tatil_donemi !== "uzamaz";
+  const liste: string[] = [];
+  // hiçbir okuma uzamadıysa geç başlayan süre erkene, en geç gün zaten uzamışsa erken başlayan süre geçe kaymaz
+  for (let n = 1; n <= BASLANGIC_PAYI_GUN && r.donem_uygulandi; n++) {
+    const gun = kaydir(n)?.en_erken.gun;
+    if (gun === undefined || gun >= r.en_erken.gun) continue;
+    liste.push(VARSAYIM.gecBaslarsa(okuma.rejim, gunEkle(baslangic, n), gun));
+    break;
+  }
+  for (let n = 1; n <= BASLANGIC_PAYI_GUN && !gecUzadi; n++) {
+    const gun = kaydir(-n)?.en_gec.gun;
+    if (gun === undefined || gun <= r.en_gec.gun) continue;
+    liste.push(VARSAYIM.erkenBaslarsa(okuma.rejim, gunEkle(baslangic, -n), gun));
+    break;
+  }
+  return liste;
+}
+
 /** Girdideki koşulların sonuca etkisi; süre dosyasının varsayımlarından önce yazılır. */
-function kosulVarsayimlari(r: Tamam, { okuma, adim }: Sayim): string[] {
+function kosulVarsayimlari(r: Tamam, { okuma, adim }: Sayim, baslangic: Gun): string[] {
   const { rejim, teblig, tatilde_gorulur, takvim } = adim;
   const donemliRejim = rejim === "hmk" || rejim === "iyuk";
   const liste: string[] = [];
@@ -196,6 +226,8 @@ function kosulVarsayimlari(r: Tamam, { okuma, adim }: Sayim): string[] {
     const uzasaydi = oku({ ...okuma, tatilde_gorulur: "hayir" }, takvim);
     if (uzasaydi.tur === "tamam" && uzasaydi.en_gec.gun !== r.en_gec.gun) liste.push(VARSAYIM.uzamaYok(rejim, adim.ara_verme === "tartismali", uzasaydi.en_gec.gun));
   }
+  // yalnız dönemin uzattığı rejimde ve sonuç ağustos sonu ile eylül başı arasındayken olabilir
+  if (donemliRejim && r.en_gec.gun.slice(5, 7) === "09") liste.push(...kaymaVarsayimlari(r, okuma, takvim, baslangic));
   return liste;
 }
 
@@ -308,7 +340,7 @@ export async function sureHesapla(g: HesapGirdisi, { katalog, kurallar, bugun, a
       kullanim: s.kullanim,
       adimlar: adimlar(r, sayim.adim),
       belirsizlikler: belirsizlikler(s, r, sayim.adim, g.baslangic),
-      varsayimlar: [...kosulVarsayimlari(r, sayim), ...s.varsayimlar],
+      varsayimlar: [...kosulVarsayimlari(r, sayim, g.baslangic), ...s.varsayimlar],
       kapsamaz: [...(cezaNotu === null ? [] : [cezaNotu]), ...s.kapsamaz],
       nitelik: nitelikYaz(s.nitelik),
       dayanaklar: dayanaklar.map(yanitDayanagi),
